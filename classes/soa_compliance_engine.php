@@ -568,6 +568,12 @@ class soa_compliance_engine {
     /**
      * Run per-unit AQF/ASQA compliance checks.
      *
+     * @param int $userid
+     * @param int $courseid
+     * @param string $unitcode
+     * @param string $outcome
+     * @param mixed $student
+     * @param bool $useractive
      * @return array ['errors' => string[], 'warnings' => string[]]
      */
     public static function check_unit_compliance(

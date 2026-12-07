@@ -202,6 +202,7 @@ class results_importer {
 
     /**
      * Map a raw NAT outcome value to a valid AVETMISS national outcome identifier.
+     * @param string $raw
      */
     private static function map_outcome(string $raw): string {
         $raw = strtoupper(trim($raw));
@@ -220,6 +221,14 @@ class results_importer {
      * Build a register record from a staged NAT enrolment row.
      * Only the meaningful fields are set; NOT NULL columns not set here take their
      * schema defaults (deliverymode=10, fundingsourcenat=30, vetflag=Y, etc.).
+     * @param int $studentid
+     * @param int $courseid
+     * @param string $unitcode
+     * @param string|null $unitname
+     * @param string $qualcode
+     * @param \stdClass $row
+     * @param string $outcome
+     * @param int $now
      */
     private static function build_record(int $studentid, int $courseid, string $unitcode,
             ?string $unitname, string $qualcode, \stdClass $row, string $outcome, int $now): \stdClass {
@@ -249,6 +258,7 @@ class results_importer {
 
     /**
      * Parse a NAT fixed-width date (DDMMYYYY) to a unix timestamp, or null.
+     * @param string $d
      */
     private static function parse_nat_date(string $d): ?int {
         $d = trim($d);
@@ -271,6 +281,9 @@ class results_importer {
      * Build unitcode → Moodle courseid and unitcode → unit name maps for the staged units,
      * from the Qualification Builder (qualunits.courseid) and confirmed course_map entries.
      * Resolving a course id is for display/linking only and never enrols anyone.
+     * @param array $staged
+     * @param array $courseByUnit
+     * @param array $nameByUnit
      */
     private static function build_unit_maps(array $staged, array &$courseByUnit, array &$nameByUnit): void {
         global $DB;

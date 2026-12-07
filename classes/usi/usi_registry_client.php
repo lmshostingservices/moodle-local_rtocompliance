@@ -218,6 +218,9 @@ class usi_registry_client {
     
     /**
      * Build the Request Security Token (RST) SOAP message
+     * @param mixed $messageid
+     * @param mixed $timestamp
+     * @param mixed $expires
      */
     private function build_rst_request($messageid, $timestamp, $expires) {
         $relyingparty = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
@@ -262,6 +265,7 @@ XML;
     
     /**
      * Sign the SOAP request using the machine credential certificate
+     * @param mixed $request
      */
     private function sign_request($request) {
         if (empty($this->certificate_path) || !file_exists($this->certificate_path)) {
@@ -313,6 +317,9 @@ XML;
     
     /**
      * Send SOAP request to the service endpoint with TLS client authentication
+     * @param mixed $endpoint
+     * @param mixed $soapenvelope
+     * @param mixed $action
      */
     private function send_soap_request($endpoint, $soapenvelope, $action) {
         $headers = [
@@ -383,6 +390,7 @@ XML;
     
     /**
      * Parse the Request Security Token Response (RSTR)
+     * @param mixed $response
      */
     private function parse_rstr_response($response) {
         $doc = new \DOMDocument();
@@ -419,6 +427,11 @@ XML;
     
     /**
      * Call the USI Verification Service with the obtained security token
+     * @param mixed $token
+     * @param mixed $usi
+     * @param mixed $firstname
+     * @param mixed $lastname
+     * @param mixed $dateofbirth
      */
     private function call_usi_verification_service($token, $usi, $firstname, $lastname, $dateofbirth) {
         $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
@@ -443,6 +456,11 @@ XML;
     
     /**
      * Build the USI verification SOAP request
+     * @param mixed $token
+     * @param mixed $usi
+     * @param mixed $firstname
+     * @param mixed $lastname
+     * @param mixed $dateofbirth
      */
     private function build_usi_verify_request($token, $usi, $firstname, $lastname, $dateofbirth) {
         $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
@@ -490,6 +508,7 @@ XML;
     
     /**
      * Parse the USI verification response
+     * @param mixed $response
      */
     private function parse_usi_verify_response($response) {
         $doc = new \DOMDocument();
@@ -550,6 +569,10 @@ XML;
     
     /**
      * Validate input parameters
+     * @param mixed $usi
+     * @param mixed $firstname
+     * @param mixed $lastname
+     * @param mixed $dateofbirth
      */
     private function validate_input($usi, $firstname, $lastname, $dateofbirth) {
         if (empty($usi) || strlen($usi) !== 10) {
@@ -635,6 +658,8 @@ XML;
     
     /**
      * Log errors
+     * @param mixed $method
+     * @param mixed $message
      */
     private function log_error($method, $message) {
         if ($this->debug_mode) {

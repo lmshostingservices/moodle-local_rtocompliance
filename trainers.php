@@ -105,7 +105,12 @@ require_capability('local/rtocompliance:managetrainers', context_system::instanc
 $rtoc_captured_errors = [];
 $rtoc_is_admin        = is_siteadmin();
 
-/** Run a count_records_sql safely. Returns int. Captures any exception for admins. */
+/**
+ * Run a count_records_sql safely. Returns int. Captures any exception for admins.
+ * @param mixed $sql
+ * @param mixed $params
+ * @param mixed $label
+ */
 function local_rtocompliance_safe_count($sql, $params, $label) {
     global $DB, $rtoc_captured_errors;
     try {

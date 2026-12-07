@@ -358,6 +358,8 @@ class usi_verification_service {
     
     /**
      * Update student record with verification status
+     * @param mixed $studentid
+     * @param mixed $result
      */
     private function update_student_verification_status($studentid, $result) {
         global $DB;
@@ -431,6 +433,9 @@ class usi_verification_service {
     
     /**
      * Log verification attempt
+     * @param mixed $studentid
+     * @param mixed $usi
+     * @param mixed $result
      */
     private function log_verification_attempt($studentid, $usi, $result) {
         global $DB;
@@ -501,6 +506,8 @@ class usi_verification_service {
     
     /**
      * Get students requiring manual USI review
+     * @param mixed $page
+     * @param mixed $perpage
      */
     public function get_students_for_review($page = 0, $perpage = 50) {
         global $DB;
@@ -525,6 +532,9 @@ class usi_verification_service {
     
     /**
      * Manually verify a USI (admin override)
+     * @param mixed $studentid
+     * @param mixed $verifierid
+     * @param mixed $notes
      */
     public function manual_verify($studentid, $verifierid, $notes = '') {
         global $DB;

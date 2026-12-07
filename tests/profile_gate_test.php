@@ -62,6 +62,7 @@ class profile_gate_test extends \advanced_testcase {
 
     /**
      * Flag the course as nationally recognised so enrolments in it are reportable.
+     * @param int $courseid
      */
     protected function mark_recognised(int $courseid): void {
         global $DB;
@@ -79,6 +80,8 @@ class profile_gate_test extends \advanced_testcase {
 
     /**
      * Insert a students row. Pass overrides to fill in AVETMISS answers.
+     * @param int $userid
+     * @param array $overrides
      */
     protected function make_student_record(int $userid, array $overrides = []): int {
         global $DB;

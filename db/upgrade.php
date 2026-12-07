@@ -116,6 +116,7 @@ function local_rtocompliance_upgrade_sync_schema($dbman): array {
  * local_rtocompliance_students and local_rtocompliance_usilog,
  * dropping and recreating any indexes that touch that column first.
  * Called from savepoints 2026051700222 and 2026051700224.
+ * @param mixed $dbman
  */
 function local_rtocompliance_upgrade_widen_usi($dbman) {
     // --- local_rtocompliance_students ---

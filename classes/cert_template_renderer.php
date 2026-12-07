@@ -67,6 +67,8 @@ class cert_template_renderer {
      *
      * @param \stdClass $template      template row
      * @param array     $payload       resolved dynamic data (see resolve_payload())
+     * @param string $orientation_override
+     * @param bool $singlepageview
      * @return string raw PDF bytes
      */
     public static function render(\stdClass $template, array $payload, string $orientation_override = '', bool $singlepageview = false): string {
@@ -557,6 +559,13 @@ class cert_template_renderer {
      *   • A 12pt minimum font floor is enforced (per the "minimum 12" requirement).
      *
      * @param array $colw [code_w, title_w, date_w] in mm (scaled to fill the box).
+     * @param \pdf $pdf
+     * @param array $field
+     * @param array $payload
+     * @param float $pagew
+     * @param float $pageh
+     * @param array $page
+     * @param string $bg_to_paint
      */
     private static function render_units_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bg_to_paint, array $colw): void {
         $rows = json_decode($payload['qualification.units_table_rows_json'] ?? '[]', true);
@@ -713,6 +722,9 @@ class cert_template_renderer {
      * @param array $cells each ['text' => string, 'w' => colWidthMm, 'bold' => bool]
      * @param float $padx  horizontal cell padding per side (mm)
      * @param float $floor smallest size to try (pt)
+     * @param \pdf $pdf
+     * @param string $font
+     * @param float $startpt
      * @return float fitted font size (pt)
      */
     private static function fit_font_to_columns(\pdf $pdf, string $font, float $startpt, array $cells, float $padx, float $floor = 6.0): float {
@@ -751,6 +763,13 @@ class cert_template_renderer {
      *
      * Reads [{code,title,date,enroldate,result}] rows from
      * qualification.units_table_rows_json (built in resolve_payload / sample_payload).
+     * @param \pdf $pdf
+     * @param array $field
+     * @param array $payload
+     * @param float $pagew
+     * @param float $pageh
+     * @param array $page
+     * @param string $bg_to_paint
      */
     private static function render_ror_full_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bg_to_paint): void {
         $rows = json_decode($payload['qualification.units_table_rows_json'] ?? '[]', true);
@@ -952,6 +971,9 @@ class cert_template_renderer {
      * admin header colour with white bold caps labels; a single data row below carries the
      * live values (qualification is "CODE TITLE" with a single space, no hyphen). The row
      * height auto-syncs to the tallest cell so a long qualification title wraps cleanly.
+     * @param \pdf $pdf
+     * @param array $field
+     * @param array $payload
      */
     private static function render_student_details_table(\pdf $pdf, array $field, array $payload): void {
         $x = (float)($field['x_mm'] ?? 0);
@@ -1076,6 +1098,12 @@ class cert_template_renderer {
      * The bundled compliance assets (pix/nrt_logo.svg, aqf_logo.svg,
      * sta_logo.svg) are SVG, so calling Image() on them silently failed
      * and left the NRT/AQF/STA logo placeholders blank on every cert.
+     * @param \pdf $pdf
+     * @param string $path
+     * @param float $x
+     * @param float $y
+     * @param float $w
+     * @param float $h
      */
     private static function paint_image(\pdf $pdf, string $path, float $x, float $y, float $w, float $h): void {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -1096,6 +1124,12 @@ class cert_template_renderer {
      * Used for the compliance logos (NRT, organisation seal) so they render at the
      * box height with the box width matching the artwork and the logo centred — never
      * stretched. Raster images use TCPDF's 'CM' fit-box; SVG scales into the box.
+     * @param \pdf $pdf
+     * @param string $path
+     * @param float $x
+     * @param float $y
+     * @param float $w
+     * @param float $h
      */
     private static function paint_image_fit(\pdf $pdf, string $path, float $x, float $y, float $w, float $h): void {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
@@ -1153,6 +1187,8 @@ class cert_template_renderer {
 
     /**
      * Resolve the visible text for a text/date/dynamic field.
+     * @param array $field
+     * @param array $payload
      */
     private static function resolve_text(array $field, array $payload): string {
         $kind = $field['kind'] ?? 'text';
@@ -2051,6 +2087,7 @@ class cert_template_renderer {
      * Sample payload for the in-editor preview — used by
      * cert_template_preview.php so the admin can see what the template
      * looks like with realistic data before activating.
+     * @param string $certtype
      */
     public static function sample_payload(string $certtype): array {
         global $CFG;
@@ -2237,6 +2274,7 @@ class cert_template_renderer {
 
     /**
      * Helper: parse #rrggbb to [r, g, b] integers 0–255.
+     * @param string $hex
      */
     private static function hex_to_rgb(string $hex): array {
         $hex = ltrim($hex, '#');
@@ -2257,6 +2295,7 @@ class cert_template_renderer {
      * never fail on a missing font. If a TCPDF-ready embedded font file for the key has been added
      * to the plugin's fonts/ directory (fonts/<key>.php, generated from the TTF), it is used
      * verbatim so the PDF matches the editor exactly. Any error falls back to helvetica.
+     * @param string $font
      */
     private static function sanitise_font(string $font): string {
         global $CFG;
@@ -2311,6 +2350,7 @@ class cert_template_renderer {
 
     /**
      * Same for per-field uploaded images.
+     * @param int|null $itemid
      */
     public static function resolve_field_image_path(?int $itemid): ?string {
         if (empty($itemid)) {

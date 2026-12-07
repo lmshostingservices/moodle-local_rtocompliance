@@ -139,7 +139,7 @@ final class assistant_knowledge_test extends \advanced_testcase {
             $this->assertLessThanOrEqual(700, \core_text::strlen($n['note']));
         }
 
-        // No version may appear twice — version.php repeats some release_prev values.
+        // No version may appear twice.
         $versions = array_column($notes, 'version');
         $this->assertSame($versions, array_values(array_unique($versions)));
     }

@@ -492,6 +492,7 @@ class process_enrolment_task extends \core\task\adhoc_task {
      *             └── "ABC12345 CL1 2023 S1"      ← the course
      *
      * Self-contained (no lib.php dependency) so it is safe in scheduled/adhoc task context.
+     * @param int $courseid
      */
     private function detect_qualcode_from_category_ancestors(int $courseid): string {
         global $DB;
@@ -524,6 +525,7 @@ class process_enrolment_task extends \core\task\adhoc_task {
      * (course fullname or shortname). Returns '' if not found.
      * Self-contained duplicate of local_rtocompliance_extract_unit_code_from_name()
      * so it is safe in scheduled/adhoc task context without requiring lib.php.
+     * @param string $name
      */
     private function extract_avetmiss_code_from_name(string $name): string {
         if (preg_match('/^([A-Z]{2,8}[0-9]{3,6}[A-Z]{0,2})\b/i', trim($name), $m)) {
@@ -595,6 +597,8 @@ class process_enrolment_task extends \core\task\adhoc_task {
     /**
      * Resolve AVETMISS commencingprogramid for a student + program combination.
      * '1' = Commencing, '3' = Continuing, '4' = Recommencing (previously withdrawn).
+     * @param int $studentid
+     * @param string $programcode
      */
     private function resolve_commencing_id(int $studentid, string $programcode): string {
         global $DB;

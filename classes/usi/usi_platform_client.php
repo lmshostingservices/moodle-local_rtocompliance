@@ -242,6 +242,7 @@ class usi_platform_client {
 
     /**
      * Batch verify — calls verify_usi() per student.
+     * @param mixed $students
      */
     public function verify_batch($students) {
         $results = [];
