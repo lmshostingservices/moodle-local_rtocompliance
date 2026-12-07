@@ -61,14 +61,14 @@ require_login();
 
 // ─── Helper functions — same algorithm as reconcile.php ──────────────────────
 
-if (!function_exists('_rt_h')) {
-    function _rt_h(string $s): string {
+if (!function_exists('local_rtocompliance_rt_h')) {
+    function local_rtocompliance_rt_h(string $s): string {
         return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
     }
 }
 
-if (!function_exists('_rt_extract_unitcode')) {
-    function _rt_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
+if (!function_exists('local_rtocompliance_rt_extract_unitcode')) {
+    function local_rtocompliance_rt_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
         $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';
         $idn = strtoupper(trim($idnumber));
         if (preg_match('/^[A-Z]{2,7}[0-9]{3,5}[A-Z]?$/', $idn)) return $idn;
@@ -79,8 +79,8 @@ if (!function_exists('_rt_extract_unitcode')) {
     }
 }
 
-if (!function_exists('_rt_delivery_key')) {
-    function _rt_delivery_key(string $ddmmyyyy): string {
+if (!function_exists('local_rtocompliance_rt_delivery_key')) {
+    function local_rtocompliance_rt_delivery_key(string $ddmmyyyy): string {
         $ddmmyyyy = trim($ddmmyyyy);
         if (strlen($ddmmyyyy) !== 8 || !ctype_digit($ddmmyyyy)) return '';
         $month = (int)substr($ddmmyyyy, 2, 2);
@@ -90,8 +90,8 @@ if (!function_exists('_rt_delivery_key')) {
     }
 }
 
-if (!function_exists('_rt_course_delivery_key')) {
-    function _rt_course_delivery_key(string $shortname, string $catname = ''): string {
+if (!function_exists('local_rtocompliance_rt_course_delivery_key')) {
+    function local_rtocompliance_rt_course_delivery_key(string $shortname, string $catname = ''): string {
         foreach ([$catname, $shortname] as $src) {
             if ($src === '') continue;
             if (preg_match('/Semester\s+([12])\s+(\d{4})/i', $src, $m)) return $m[2] . '-S' . $m[1];
@@ -109,8 +109,8 @@ if (!function_exists('_rt_course_delivery_key')) {
     }
 }
 
-if (!function_exists('_rt_matches_pattern')) {
-    function _rt_matches_pattern(string $shortname, string $pattern): bool {
+if (!function_exists('local_rtocompliance_rt_matches_pattern')) {
+    function local_rtocompliance_rt_matches_pattern(string $shortname, string $pattern): bool {
         $normSn  = preg_replace('/[\s\-_]/', '', strtoupper($shortname));
         $normPat = preg_replace('/[\s\-_]/', '', strtoupper($pattern));
         return $normPat !== '' && strpos($normSn, $normPat) === 0;
@@ -123,10 +123,10 @@ if (!function_exists('_rt_matches_pattern')) {
  * Find the unit code of the first Moodle course that matches the pattern.
  * Returns '' if no course found or no unit code extractable.
  */
-if (!function_exists('_rt_pat_nat_unit')) {
-    function _rt_pat_nat_unit(string $pattern, array $courseDetail, array $courseToUnit): string {
+if (!function_exists('local_rtocompliance_rt_pat_nat_unit')) {
+    function local_rtocompliance_rt_pat_nat_unit(string $pattern, array $courseDetail, array $courseToUnit): string {
         foreach ($courseDetail as $cid => $cd) {
-            if (_rt_matches_pattern($cd->shortname, $pattern)) {
+            if (local_rtocompliance_rt_matches_pattern($cd->shortname, $pattern)) {
                 $uc = $courseToUnit[$cid] ?? '';
                 if ($uc !== '') return $uc;
             }
@@ -139,8 +139,8 @@ if (!function_exists('_rt_pat_nat_unit')) {
  * Find the reconciler verdict for the first course matching the pattern.
  * Buckets checked in priority order: KEEP > REMOVE > ADD > POST-IMPORT > REVIEW.
  */
-if (!function_exists('_rt_pat_reconciler')) {
-    function _rt_pat_reconciler(
+if (!function_exists('local_rtocompliance_rt_pat_reconciler')) {
+    function local_rtocompliance_rt_pat_reconciler(
         string $pattern, int $uid,
         array $keepEnrolments, array $removeEnrolments,
         array $addEnrolments, array $postImportEnrolments, array $reviewEnrolments,
@@ -156,7 +156,7 @@ if (!function_exists('_rt_pat_reconciler')) {
         foreach ($buckets as $verdict => $cidMap) {
             foreach (array_keys($cidMap) as $cid) {
                 $cd = $courseDetail[$cid] ?? null;
-                if ($cd && _rt_matches_pattern($cd->shortname, $pattern)) return $verdict;
+                if ($cd && local_rtocompliance_rt_matches_pattern($cd->shortname, $pattern)) return $verdict;
             }
         }
         return '—';
@@ -285,7 +285,7 @@ $_allCrs = $DB->get_recordset_sql(
       ORDER BY c.visible DESC, c.id DESC"
 );
 foreach ($_allCrs as $_c) {
-    $_uc  = _rt_extract_unitcode(
+    $_uc  = local_rtocompliance_rt_extract_unitcode(
         (string)$_c->idnumber, (string)$_c->shortname, (string)$_c->fullname
     );
     $_cid = (int)$_c->id;
@@ -302,7 +302,7 @@ foreach ($_allCrs as $_c) {
         $unitToPreferredCid[$_uc] = $_cid;
     }
     if (isset($_diagNatUcSet[$_uc])) {
-        $_dk = _rt_course_delivery_key(
+        $_dk = local_rtocompliance_rt_course_delivery_key(
             (string)$_c->shortname,
             isset($_c->catname) ? (string)$_c->catname : ''
         );
@@ -399,7 +399,7 @@ foreach ($regressionCases as $rc) {
     foreach (array_keys($_natSet6) as $_uc6) {
         if (isset($_covered6[$_uc6])) continue;
         $_sd6  = $natStartdate[$_lc6][$_uc6] ?? '';
-        $_dk6  = _rt_delivery_key($_sd6);
+        $_dk6  = local_rtocompliance_rt_delivery_key($_sd6);
         $_prefCid6 = ($_dk6 !== '') ? ($unitDeliveryCourseMap[$_uc6][$_dk6] ?? null) : null;
         if ($_prefCid6 === null) { $_prefCid6 = $unitToPreferredCid[$_uc6] ?? null; }
         if ($_prefCid6 === null) continue;
@@ -455,7 +455,7 @@ foreach ($regressionCases as $i => $rc) {
     foreach (['active' => $rc['expect_active'], 'archived' => $rc['expect_archived']] as $clientExpects => $patterns) {
         foreach ($patterns as $pat) {
             // NAT: find unit code for this pattern and check if it's in NAT data.
-            $natUnit    = _rt_pat_nat_unit($pat, $courseDetail, $courseToUnit);
+            $natUnit    = local_rtocompliance_rt_pat_nat_unit($pat, $courseDetail, $courseToUnit);
             $natPresent = ($natUnit !== '') && isset(($natUnits[$_lc] ?? [])[$natUnit]);
 
             // Moodle status: check all enrolments (including archived courses).
@@ -463,7 +463,7 @@ foreach ($regressionCases as $i => $rc) {
             $moodleSn     = '';
             foreach ($allMoodleEnrolCids[$_uid] ?? [] as $_pc => $_) {
                 $cd = $courseDetail[$_pc] ?? null;
-                if (!$cd || !_rt_matches_pattern($cd->shortname, $pat)) continue;
+                if (!$cd || !local_rtocompliance_rt_matches_pattern($cd->shortname, $pat)) continue;
                 $thisMs = ((int)$cd->visible === 1) ? 'active' : 'archived';
                 if ($moodleStatus === 'not_enrolled' || $thisMs === 'active') {
                     $moodleStatus = $thisMs;
@@ -473,7 +473,7 @@ foreach ($regressionCases as $i => $rc) {
             }
 
             // Reconciler verdict.
-            $reconciler = _rt_pat_reconciler(
+            $reconciler = local_rtocompliance_rt_pat_reconciler(
                 $pat, $_uid,
                 $keepEnrolments, $removeEnrolments,
                 $addEnrolments, $postImportEnrolments, $reviewEnrolments,
@@ -490,7 +490,7 @@ foreach ($regressionCases as $i => $rc) {
             // Best-matching courseid for logstore history (Step 8).
             $_histCid = null;
             foreach ($courseDetail as $_hcid => $_hcd) {
-                if (_rt_matches_pattern($_hcd->shortname, $pat)) {
+                if (local_rtocompliance_rt_matches_pattern($_hcd->shortname, $pat)) {
                     $_histCid = $_hcid;
                     break;
                 }
@@ -515,7 +515,7 @@ foreach ($regressionCases as $i => $rc) {
 
     foreach ($natUnits[$_lc] ?? [] as $_uc => $_outcome) {
         $_sd   = $natStartdate[$_lc][$_uc] ?? '';
-        $_dk   = _rt_delivery_key($_sd);
+        $_dk   = local_rtocompliance_rt_delivery_key($_sd);
         // Expected course from date-aware map, fallback to newest visible.
         $_expCid = ($_dk !== '') ? ($unitDeliveryCourseMap[$_uc][$_dk] ?? null) : null;
         if ($_expCid === null) $_expCid = $unitToPreferredCid[$_uc] ?? null;
@@ -564,7 +564,7 @@ $overallPass = $passCount === $totalCount;
 // ── Helper: classify logstore event array into a human-readable status ────────
 // Returns one of: never_enrolled | currently_enrolled | enrolled_then_removed |
 //                 restored_after_deletion | multiple_cycles | history_incomplete
-function _rt_history_status(array $events): string {
+function local_rtocompliance_rt_history_status(array $events): string {
     if (empty($events)) return 'never_enrolled';
     $creates = 0;
     $deletes = 0;
@@ -624,8 +624,9 @@ if ($logstoreAvailable) {
                                       '\core\event\user_enrolment_deleted')
                     AND relateduserid $_uSql8
                     AND courseid $_cSql8
+                    AND timecreated >= :lssince
                   ORDER BY timecreated ASC",
-                array_merge($_uP8, $_cP8)
+                array_merge($_uP8, $_cP8, ['lssince' => time() - 3 * YEARSECS])
             );
             foreach ($_lRs8 as $_lr8) {
                 $k8 = (int)$_lr8->relateduserid . ':' . (int)$_lr8->courseid;
@@ -652,7 +653,7 @@ if ($logstoreAvailable) {
 // ─────────────────────────────────────────────────────────────────────────────
 $PAGE->add_body_class('path-local-rtocompliance'); // v5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
-local_rtocompliance_render_nav_header();
+local_rtocompliance_render_nav_header('regression_test.php');
 echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;padding:1rem;">';
 ?>
 
@@ -688,8 +689,8 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
     <?php foreach ($regressionCases as $i => $rc): ?>
     <span style="padding:0.25rem 0.65rem;border-radius:4px;font-size:0.82em;font-weight:700;
                  background:<?= $results[$i]['pass'] ? '#198754' : '#dc3545' ?>;color:#fff;"
-          title="<?= _rt_h($rc['name']) ?>">
-      <?= _rt_h(explode(' ', $rc['name'])[0]) ?>
+          title="<?= local_rtocompliance_rt_h($rc['name']) ?>">
+      <?= local_rtocompliance_rt_h(explode(' ', $rc['name'])[0]) ?>
       <?= $results[$i]['pass'] ? 'PASS' : 'FAIL' ?>
     </span>
     <?php endforeach; ?>
@@ -734,9 +735,9 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
     <span style="font-size:1.1em;font-weight:700;color:<?= $headerClr ?>;">
       <?= $res['pass'] ? '&#10003;' : '&#10007;' ?>
     </span>
-    <strong style="color:<?= $headerClr ?>;font-size:1em;"><?= _rt_h($rc['name']) ?></strong>
+    <strong style="color:<?= $headerClr ?>;font-size:1em;"><?= local_rtocompliance_rt_h($rc['name']) ?></strong>
     <span style="color:#6c757d;font-size:0.82em;">
-      UID <?= (int)$rc['uid'] ?> &bull; Client <?= _rt_h($rc['clientid']) ?>
+      UID <?= (int)$rc['uid'] ?> &bull; Client <?= local_rtocompliance_rt_h($rc['clientid']) ?>
     </span>
     <?php if (!$res['nat_found']): ?>
     <span style="background:#ffc107;color:#000;border-radius:4px;padding:0.1rem 0.4rem;font-size:0.78em;">
@@ -795,10 +796,10 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
               if ($crow['nat_unit'] === '') {
                   $natHtml = '<span style="color:#dc3545;">No unit code</span>';
               } elseif ($crow['nat_present']) {
-                  $natHtml = '<code style="font-size:0.9em;">' . _rt_h($crow['nat_unit']) . '</code>'
+                  $natHtml = '<code style="font-size:0.9em;">' . local_rtocompliance_rt_h($crow['nat_unit']) . '</code>'
                            . ' <span style="color:#198754;font-size:0.85em;">&#10003; In NAT</span>';
               } else {
-                  $natHtml = '<code style="font-size:0.9em;">' . _rt_h($crow['nat_unit']) . '</code>'
+                  $natHtml = '<code style="font-size:0.9em;">' . local_rtocompliance_rt_h($crow['nat_unit']) . '</code>'
                            . ' <span style="color:#6c757d;font-size:0.85em;">Not in NAT</span>';
               }
 
@@ -806,11 +807,11 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
               switch ($crow['moodle_status']) {
                   case 'active':
                       $msHtml = '<span style="color:#198754;font-weight:600;">&#9679; Active</span>';
-                      if ($crow['moodle_sn']) $msHtml .= '<br><span style="color:#6c757d;font-size:0.85em;">' . _rt_h($crow['moodle_sn']) . '</span>';
+                      if ($crow['moodle_sn']) $msHtml .= '<br><span style="color:#6c757d;font-size:0.85em;">' . local_rtocompliance_rt_h($crow['moodle_sn']) . '</span>';
                       break;
                   case 'archived':
                       $msHtml = '<span style="color:#6c757d;font-weight:600;">&#9679; Archived</span>';
-                      if ($crow['moodle_sn']) $msHtml .= '<br><span style="color:#6c757d;font-size:0.85em;">' . _rt_h($crow['moodle_sn']) . '</span>';
+                      if ($crow['moodle_sn']) $msHtml .= '<br><span style="color:#6c757d;font-size:0.85em;">' . local_rtocompliance_rt_h($crow['moodle_sn']) . '</span>';
                       break;
                   default:
                       $msHtml = '<span style="color:#dc3545;font-weight:600;">&#9675; Not enrolled</span>';
@@ -827,7 +828,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
               ];
               [$recFg, $recBg] = $recColors[$crow['reconciler']] ?? ['#6c757d', '#f8f9fa'];
               $recHtml = '<span style="background:' . $recBg . ';color:' . $recFg . ';border-radius:4px;padding:0.1rem 0.45rem;font-weight:700;">'
-                       . _rt_h($crow['reconciler']) . '</span>';
+                       . local_rtocompliance_rt_h($crow['reconciler']) . '</span>';
 
               // Result cell
               $resultHtml = $crow['pass']
@@ -836,7 +837,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
           ?>
           <tr style="background:<?= $rowBg ?>;border-bottom:1px solid #f0f0f0;">
             <td style="padding:0.3rem 0.4rem;white-space:nowrap;">
-              <code style="font-size:0.92em;"><?= _rt_h($crow['pattern']) ?></code>
+              <code style="font-size:0.92em;"><?= local_rtocompliance_rt_h($crow['pattern']) ?></code>
             </td>
             <td style="padding:0.3rem 0.4rem;">
               <span style="background:<?= $expBg ?>;color:#fff;border-radius:4px;padding:0.1rem 0.4rem;font-size:0.82em;font-weight:600;">
@@ -853,7 +854,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
           if (!$crow['pass'] && $crow['client_expects'] === 'active' && $crow['courseid'] !== null && $logstoreAvailable):
               $_hKey    = ((int)$rc['uid']) . ':' . ((int)$crow['courseid']);
               $_hEvs    = $logstoreHistory[$_hKey] ?? null;
-              $_hStatus = _rt_history_status($_hEvs ?? []);
+              $_hStatus = local_rtocompliance_rt_history_status($_hEvs ?? []);
               // Status chip: label + colour per status value.
               static $_hStatusMeta = [
                   'never_enrolled'        => ['Never Enrolled',           '#6c757d'],
@@ -868,7 +869,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
           <tr style="background:#fff0f0;">
             <td colspan="6" style="padding:0.25rem 0.5rem 0.5rem 1.8rem;font-size:0.77em;color:#6c757d;border-bottom:1px solid #f0f0f0;">
               <span style="font-weight:600;color:#495057;">History:</span>
-              <span style="display:inline-block;margin:0 0.4rem;padding:0.1rem 0.55rem;border-radius:3px;font-size:0.88em;font-weight:700;background:<?= $_hColor ?>;color:#fff;"><?= _rt_h($_hLabel) ?></span>
+              <span style="display:inline-block;margin:0 0.4rem;padding:0.1rem 0.55rem;border-radius:3px;font-size:0.88em;font-weight:700;background:<?= $_hColor ?>;color:#fff;"><?= local_rtocompliance_rt_h($_hLabel) ?></span>
               <?php if ($_hEvs !== null):
                   // Render every event in chronological order (already ASC from query).
                   $_htParts = [];
@@ -878,7 +879,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
                           $_htParts[] = '<span style="color:#198754;">&#10003; Enrolled ' . date('d M Y H:i', $_htEv['ts']) . '</span>';
                       } elseif (strpos($_htEv['event'], 'enrolment_deleted') !== false) {
                           $_htParts[] = '<span style="color:#dc3545;">&#10007; Unenrolled ' . date('d M Y H:i', $_htEv['ts'])
-                                      . ' by <code style="font-size:1em;">' . _rt_h($_htActor) . '</code></span>';
+                                      . ' by <code style="font-size:1em;">' . local_rtocompliance_rt_h($_htActor) . '</code></span>';
                       }
                   }
                   if (empty($_htParts)) {
@@ -924,7 +925,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
               }
           }
       }
-      echo implode('<br>', array_map(fn($d) => '&bull; ' . _rt_h($d), $diffs));
+      echo implode('<br>', array_map(fn($d) => '&bull; ' . local_rtocompliance_rt_h($d), $diffs));
       ?>
     </div>
     <?php endif; ?>
@@ -964,19 +965,19 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
                       $rowBg   = '#fff5f5';
               }
               $outcomeLabel = $tr['outcome'] !== '' ? $tr['outcome'] : '<span style="color:#adb5bd;">—</span>';
-              $deliveryLabel = $tr['delivery_key'] !== '' ? '<code style="font-size:0.92em;">' . _rt_h($tr['delivery_key']) . '</code>' : '<span style="color:#adb5bd;">—</span>';
+              $deliveryLabel = $tr['delivery_key'] !== '' ? '<code style="font-size:0.92em;">' . local_rtocompliance_rt_h($tr['delivery_key']) . '</code>' : '<span style="color:#adb5bd;">—</span>';
           ?>
           <tr style="background:<?= $rowBg ?>;border-bottom:1px solid #f0f0f0;">
-            <td style="padding:0.25rem 0.4rem;"><code style="font-size:0.92em;"><?= _rt_h($tr['unitcode']) ?></code></td>
+            <td style="padding:0.25rem 0.4rem;"><code style="font-size:0.92em;"><?= local_rtocompliance_rt_h($tr['unitcode']) ?></code></td>
             <td style="padding:0.25rem 0.4rem;"><?= $outcomeLabel ?></td>
             <td style="padding:0.25rem 0.4rem;"><?= $deliveryLabel ?></td>
             <td style="padding:0.25rem 0.4rem;color:#495057;">
-              <?= $tr['expected_sn'] !== '—' ? _rt_h($tr['expected_sn']) : '<span style="color:#adb5bd;">No course found</span>' ?>
+              <?= $tr['expected_sn'] !== '—' ? local_rtocompliance_rt_h($tr['expected_sn']) : '<span style="color:#adb5bd;">No course found</span>' ?>
             </td>
             <td style="padding:0.25rem 0.4rem;">
               <span style="color:<?= $msClr ?>;font-weight:600;"><?= $msLabel ?></span>
               <?php if ($tr['moodle_sn'] && $tr['moodle_sn'] !== $tr['expected_sn']): ?>
-              <br><span style="color:#6c757d;font-size:0.9em;"><?= _rt_h($tr['moodle_sn']) ?></span>
+              <br><span style="color:#6c757d;font-size:0.9em;"><?= local_rtocompliance_rt_h($tr['moodle_sn']) ?></span>
               <?php endif; ?>
             </td>
           </tr>
@@ -992,7 +993,7 @@ echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;paddi
 <!-- Footer -->
 <div style="font-size:0.8em;color:#6c757d;margin-top:1rem;border-top:1px solid #dee2e6;padding-top:0.7rem;">
   <strong>Import used:</strong> #<?= (int)$importForTestId ?>
-  &mdash; <?= _rt_h($importRec->filename ?? '(unknown)') ?>
+  &mdash; <?= local_rtocompliance_rt_h($importRec->filename ?? '(unknown)') ?>
   &mdash; <?= date('d M Y H:i', (int)$importRec->timecreated) ?><br>
   <strong>How to add test cases:</strong> Add entries to <code>$regressionCases</code> in
   <code>local/rtocompliance/regression_test.php</code>.

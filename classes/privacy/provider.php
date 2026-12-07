@@ -124,6 +124,10 @@ class provider implements
             // table holds no student information at all.
             'local_rtocompliance_recognition' => ['setby'],
             'local_rtocompliance_certtmpl' => ['createdby', 'approvedby'],
+            'local_rtocompliance_exports' => ['exportedby'],
+            'local_rtocompliance_cricos_events' => ['reportedby'],
+            'local_rtocompliance_deadlines' => ['completedby'],
+            'local_rtocompliance_course_map' => ['usermodified'],
         ];
     }
 
@@ -259,6 +263,19 @@ class provider implements
             $collection->add_database_table(
                 $table, self::field_map($table, [$link['column']]), self::summary_key($table));
         }
+
+        // AVETMISS import staging: student details read from an uploaded NAT file before
+        // they are matched to Moodle users. Rows are not linked to a user id, so they are
+        // declared here and removed when the import they belong to is deleted.
+        $collection->add_database_table('local_rtocompliance_avetmiss_student', [
+            'firstname' => 'privacy:metadata:avetmiss_student:firstname',
+            'familyname' => 'privacy:metadata:avetmiss_student:familyname',
+            'email' => 'privacy:metadata:avetmiss_student:email',
+            'phone' => 'privacy:metadata:avetmiss_student:phone',
+            'dob' => 'privacy:metadata:avetmiss_student:dob',
+            'usi' => 'privacy:metadata:avetmiss_student:usi',
+            'postcode' => 'privacy:metadata:avetmiss_student:postcode',
+        ], 'privacy:metadata:avetmiss_student');
 
         // RPL-FILE-ERASURE (v5.9.416): RPL evidence and credit-transfer source
         // certificates are stored as files against rpl records.

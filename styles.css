@@ -25,7 +25,7 @@
 
 /* Icon span: always display as inline-flex container */
 .rtoc-icon,
-.support-icon {
+.path-local-rtocompliance .support-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -38,7 +38,7 @@
    The SVG width/height HTML attributes (injected by PHP) establish
    the intrinsic size; this CSS rule reinforces it. */
 .rtoc-icon > svg,
-.support-icon > svg {
+.path-local-rtocompliance .support-icon > svg {
     display: block;
     width: 1.25rem;
     height: 1.25rem;
@@ -161,10 +161,10 @@
     font-size: var(--rtoc-text-sm);
     line-height: 1.5;
 }
-[class*="path-local-rtocompliance"] .rtoc-info--blue  { background: #eff6ff; border-color: #bfdbfe; border-left-color: var(--rtoc-blue); }
+[class*="path-local-rtocompliance"] .rtoc-info--blue { background: #eff6ff; border-color: #bfdbfe; border-left-color: var(--rtoc-blue); }
 [class*="path-local-rtocompliance"] .rtoc-info--green { background: #f0fdf4; border-color: #bbf7d0; border-left-color: var(--rtoc-green); }
 [class*="path-local-rtocompliance"] .rtoc-info--amber { background: #fffbeb; border-color: #fde68a; border-left-color: var(--rtoc-amber); }
-[class*="path-local-rtocompliance"] .rtoc-info--red   { background: #fef2f2; border-color: #fecaca; border-left-color: var(--rtoc-rose); }
+[class*="path-local-rtocompliance"] .rtoc-info--red { background: #fef2f2; border-color: #fecaca; border-left-color: var(--rtoc-rose); }
 [class*="path-local-rtocompliance"] .rtoc-info h1,
 [class*="path-local-rtocompliance"] .rtoc-info h2,
 [class*="path-local-rtocompliance"] .rtoc-info h3,
@@ -2172,18 +2172,18 @@
     height: 24px;
 }
 
-[class*="path-local-rtocompliance"] .stat-blue .stat-icon-wrap   { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: var(--rtoc-shadow-blue); }
-[class*="path-local-rtocompliance"] .stat-green .stat-icon-wrap  { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: var(--rtoc-shadow-green); }
-[class*="path-local-rtocompliance"] .stat-amber .stat-icon-wrap  { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; box-shadow: var(--rtoc-shadow-amber); }
+[class*="path-local-rtocompliance"] .stat-blue .stat-icon-wrap { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; box-shadow: var(--rtoc-shadow-blue); }
+[class*="path-local-rtocompliance"] .stat-green .stat-icon-wrap { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: var(--rtoc-shadow-green); }
+[class*="path-local-rtocompliance"] .stat-amber .stat-icon-wrap { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; box-shadow: var(--rtoc-shadow-amber); }
 [class*="path-local-rtocompliance"] .stat-purple .stat-icon-wrap { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: #fff; box-shadow: var(--rtoc-shadow-purple); }
-[class*="path-local-rtocompliance"] .stat-rose .stat-icon-wrap   { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; box-shadow: var(--rtoc-shadow-rose); }
+[class*="path-local-rtocompliance"] .stat-rose .stat-icon-wrap { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; box-shadow: var(--rtoc-shadow-rose); }
 
 /* Coloured top accent bar per colour variant */
-[class*="path-local-rtocompliance"] .stat-card.stat-blue   { border-top: 3px solid #3b82f6; }
-[class*="path-local-rtocompliance"] .stat-card.stat-green  { border-top: 3px solid #10b981; }
-[class*="path-local-rtocompliance"] .stat-card.stat-amber  { border-top: 3px solid #f59e0b; }
+[class*="path-local-rtocompliance"] .stat-card.stat-blue { border-top: 3px solid #3b82f6; }
+[class*="path-local-rtocompliance"] .stat-card.stat-green { border-top: 3px solid #10b981; }
+[class*="path-local-rtocompliance"] .stat-card.stat-amber { border-top: 3px solid #f59e0b; }
 [class*="path-local-rtocompliance"] .stat-card.stat-purple { border-top: 3px solid #8b5cf6; }
-[class*="path-local-rtocompliance"] .stat-card.stat-rose   { border-top: 3px solid #f43f5e; }
+[class*="path-local-rtocompliance"] .stat-card.stat-rose { border-top: 3px solid #f43f5e; }
 
 /* Coloured stat-number per colour variant */
 [class*="path-local-rtocompliance"] .stat-card.stat-blue   .stat-number { color: #2563eb; }
@@ -5676,7 +5676,7 @@
    v1.0 — injected via before_footer_html_generation hook
    ================================================================ */
 
-:root {
+.path-local-rtocompliance {
     --rtoc-sb-width: 256px;
     --rtoc-sb-collapsed-width: 60px;
     --rtoc-sb-bg: #1a3354;
@@ -7368,13 +7368,13 @@
 }
 
 /* ── Vocational competency evidence checkboxes — left-align ──────────────── */
-#id_vocationalcompetencygroup,
-#fgroup_id_vocationalcompetencygroup .felement {
+.path-local-rtocompliance #id_vocationalcompetencygroup,
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement {
     text-align: left !important;
 }
 
-#fgroup_id_vocationalcompetencygroup .felement label,
-#fgroup_id_vocationalcompetencygroup .felement input[type="checkbox"] {
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement label,
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement input[type="checkbox"] {
     display: inline-block;
     vertical-align: middle;
 }
@@ -8396,10 +8396,10 @@
 .rtoc-tmpl-handle-ne { right: -5px; top: -5px;    cursor: nesw-resize; }
 .rtoc-tmpl-handle-se { right: -5px; bottom: -5px; cursor: nwse-resize; }
 .rtoc-tmpl-handle-sw { left: -5px;  bottom: -5px; cursor: nesw-resize; }
-.rtoc-tmpl-handle-n  { left: 50%;   top: -5px;    transform: translateX(-50%); cursor: ns-resize; }
-.rtoc-tmpl-handle-s  { left: 50%;   bottom: -5px; transform: translateX(-50%); cursor: ns-resize; }
-.rtoc-tmpl-handle-w  { left: -5px;  top: 50%;     transform: translateY(-50%); cursor: ew-resize; }
-.rtoc-tmpl-handle-e  { right: -5px; top: 50%;     transform: translateY(-50%); cursor: ew-resize; }
+.rtoc-tmpl-handle-n { left: 50%;   top: -5px;    transform: translateX(-50%); cursor: ns-resize; }
+.rtoc-tmpl-handle-s { left: 50%;   bottom: -5px; transform: translateX(-50%); cursor: ns-resize; }
+.rtoc-tmpl-handle-w { left: -5px;  top: 50%;     transform: translateY(-50%); cursor: ew-resize; }
+.rtoc-tmpl-handle-e { right: -5px; top: 50%;     transform: translateY(-50%); cursor: ew-resize; }
 .rtoc-tmpl-field-inner {
     width: 100%;
     height: 100%;
@@ -8513,7 +8513,7 @@
    !important so any Boost / theme override cannot squeeze the menu and
    re-truncate "Delete" to "D...".  The menu lives on document.body via JS,
    so the only style hook is its inline class names. */
-.rtoc-body-menu                { min-width: 13rem !important; white-space: nowrap !important; padding: 4px 0 !important; }
+.rtoc-body-menu { min-width: 13rem !important; white-space: nowrap !important; padding: 4px 0 !important; }
 .rtoc-body-menu .dropdown-item { white-space: nowrap !important; padding: 6px 18px !important; }
 
 /* v4.2.57 #2/#3/#4 — Trainer Edit form: Trainer/Assessor Role + Vocational
@@ -8524,15 +8524,15 @@
    the entire group as a plain vertical checkbox list with no box, no
    border, and tight 1.9 line-height — exactly the "plain list" mum asked
    for.  Each input + label pair flows naturally on its own line. */
-#fgroup_id_credentialrolesgroup .felement,
-#fgroup_id_vocationalcompetencygroup .felement {
+.path-local-rtocompliance #fgroup_id_credentialrolesgroup .felement,
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement {
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
     line-height: 2 !important;
 }
-#fgroup_id_credentialrolesgroup .felement label,
-#fgroup_id_vocationalcompetencygroup .felement label {
+.path-local-rtocompliance #fgroup_id_credentialrolesgroup .felement label,
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement label {
     margin: 0 0 0 6px !important;
     font-weight: normal !important;
     cursor: pointer;
@@ -8541,13 +8541,13 @@
     text-indent: 0 !important;
     padding-left: 0 !important;
 }
-#fgroup_id_credentialrolesgroup .felement input[type="checkbox"],
-#fgroup_id_vocationalcompetencygroup .felement input[type="checkbox"] {
+.path-local-rtocompliance #fgroup_id_credentialrolesgroup .felement input[type="checkbox"],
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement input[type="checkbox"] {
     vertical-align: middle;
     margin: 0 !important;
 }
-#fgroup_id_credentialrolesgroup .felement br,
-#fgroup_id_vocationalcompetencygroup .felement br {
+.path-local-rtocompliance #fgroup_id_credentialrolesgroup .felement br,
+.path-local-rtocompliance #fgroup_id_vocationalcompetencygroup .felement br {
     line-height: 0.4;
 }
 
@@ -8572,7 +8572,7 @@
     min-height: 1.2em;
 }
 .rtoc-ai-box .rtoc-ai-status.is-error { color: #b21f2d; }
-.rtoc-ai-box .rtoc-ai-hint  { width: 100%; }
+.rtoc-ai-box .rtoc-ai-hint { width: 100%; }
 
 /* ── BUG-MAY1-AUDIT #11/#12 (v4.2.44): Public certificate-verify page ─────
  * Tester reported "no gaps between words" on the verify page (e.g. label
@@ -8583,14 +8583,14 @@
  * give the page a centred card layout, a coloured success/fail ring icon,
  * and a clean two-column detail list with proper gap and alignment so each
  * label is clearly separated from its value. */
-.verify-container {
+.path-local-rtocompliance .verify-container {
     max-width: 640px;
     margin: 32px auto;
     padding: 0 20px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     color: #1f2937;
 }
-.verify-card {
+.path-local-rtocompliance .verify-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
@@ -8598,9 +8598,9 @@
     padding: 32px 36px;
     text-align: center;
 }
-.verify-card.verify-success { border-top: 4px solid #16a34a; }
-.verify-card.verify-failed  { border-top: 4px solid #dc2626; }
-.verify-icon {
+.path-local-rtocompliance .verify-card.verify-success { border-top: 4px solid #16a34a; }
+.path-local-rtocompliance .verify-card.verify-failed { border-top: 4px solid #dc2626; }
+.path-local-rtocompliance .verify-icon {
     width: 64px;
     height: 64px;
     border-radius: 50%;
@@ -8611,19 +8611,19 @@
     font-weight: 700;
     margin: 0 auto 16px;
 }
-.verify-success .verify-icon { background: #dcfce7; color: #15803d; }
-.verify-failed  .verify-icon { background: #fee2e2; color: #b91c1c; }
-.verify-title {
+.path-local-rtocompliance .verify-success .verify-icon { background: #dcfce7; color: #15803d; }
+.path-local-rtocompliance .verify-failed  .verify-icon { background: #fee2e2; color: #b91c1c; }
+.path-local-rtocompliance .verify-title {
     font-size: 1.4rem;
     margin: 0 0 6px;
     color: #0f172a;
 }
-.verify-card .text-muted {
+.path-local-rtocompliance .verify-card .text-muted {
     color: #64748b !important;
     margin: 0 0 22px;
     font-size: 0.92rem;
 }
-.verify-details {
+.path-local-rtocompliance .verify-details {
     display: grid;
     grid-template-columns: max-content 1fr;
     column-gap: 20px;     /* THE fix: explicit gap between label and value */
@@ -8635,22 +8635,22 @@
     border: 1px solid #e2e8f0;
     border-radius: 6px;
 }
-.verify-detail-row {
+.path-local-rtocompliance .verify-detail-row {
     display: contents;       /* lets each row participate in the parent grid */
 }
-.verify-detail-label {
+.path-local-rtocompliance .verify-detail-label {
     font-weight: 600;
     color: #475569;
     font-size: 0.85rem;
     padding-right: 6px;
 }
-.verify-detail-value {
+.path-local-rtocompliance .verify-detail-value {
     color: #0f172a;
     font-size: 0.92rem;
     word-break: break-word;
 }
 /* BUG-MAY1-AUDIT #14 (v4.2.44): authenticated user actions on verify page. */
-.verify-actions {
+.path-local-rtocompliance .verify-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -8659,17 +8659,17 @@
     padding-top: 18px;
     border-top: 1px solid #e2e8f0;
 }
-.verify-actions .btn { min-width: 120px; }
+.path-local-rtocompliance .verify-actions .btn { min-width: 120px; }
 
 /* ── v4.9.115: AVETMISS/NCVER cross-reference panel on verify page ─────────── */
-.verify-avetmiss-panel {
+.path-local-rtocompliance .verify-avetmiss-panel {
     margin-top: 22px;
     padding: 16px 18px;
     border-radius: 6px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
 }
-.verify-avetmiss-heading {
+.path-local-rtocompliance .verify-avetmiss-heading {
     font-size: 0.78rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -8677,7 +8677,7 @@
     color: #64748b;
     margin-bottom: 10px;
 }
-.verify-avetmiss-badge {
+.path-local-rtocompliance .verify-avetmiss-badge {
     display: inline-block;
     padding: 3px 10px;
     border-radius: 20px;
@@ -8686,22 +8686,22 @@
     letter-spacing: 0.03em;
     margin-bottom: 10px;
 }
-.verify-avetmiss-badge-ok  { background: #dcfce7; color: #15803d; }
-.verify-avetmiss-badge-na  { background: #f1f5f9; color: #64748b; }
-.verify-avetmiss-rows { display: flex; flex-direction: column; gap: 6px; }
-.verify-avetmiss-row {
+.path-local-rtocompliance .verify-avetmiss-badge-ok { background: #dcfce7; color: #15803d; }
+.path-local-rtocompliance .verify-avetmiss-badge-na { background: #f1f5f9; color: #64748b; }
+.path-local-rtocompliance .verify-avetmiss-rows { display: flex; flex-direction: column; gap: 6px; }
+.path-local-rtocompliance .verify-avetmiss-row {
     display: flex;
     align-items: baseline;
     gap: 8px;
     font-size: 0.85rem;
 }
-.verify-avetmiss-label {
+.path-local-rtocompliance .verify-avetmiss-label {
     flex: 0 0 160px;
     color: #64748b;
     font-size: 0.78rem;
 }
-.verify-avetmiss-val { color: #1e293b; }
-.verify-avetmiss-val code {
+.path-local-rtocompliance .verify-avetmiss-val { color: #1e293b; }
+.path-local-rtocompliance .verify-avetmiss-val code {
     font-size: 0.88rem;
     font-weight: 700;
     color: #15803d;
@@ -8709,14 +8709,14 @@
     padding: 1px 6px;
     border-radius: 3px;
 }
-.verify-avetmiss-note {
+.path-local-rtocompliance .verify-avetmiss-note {
     margin-top: 10px;
     margin-bottom: 0;
     font-size: 0.75rem;
     color: #94a3b8;
     line-height: 1.5;
 }
-.verify-avetmiss-notfound .verify-avetmiss-note { color: #94a3b8; }
+.path-local-rtocompliance .verify-avetmiss-notfound .verify-avetmiss-note { color: #94a3b8; }
 
 /* ── BUG-MAY1-AUDIT #4 (v4.2.44): No-box list for "Vocational Competency
  * Activities".  Replaces the heavy .generaltable layout with a flat stacked
@@ -9416,24 +9416,24 @@ html.rtoc-fs-open {
 
 /* Spacing utilities — define the BS4 names (ml/mr/pl/pr) that vanish under BS5,
    plus the BS5 names (ms/me/ps/pe) for forward safety. Scale matches Bootstrap. */
-[class*="path-local-rtocompliance"] .ml-0,[class*="path-local-rtocompliance"] .ms-0{margin-left:0 !important}
-[class*="path-local-rtocompliance"] .ml-1,[class*="path-local-rtocompliance"] .ms-1{margin-left:.25rem !important}
-[class*="path-local-rtocompliance"] .ml-2,[class*="path-local-rtocompliance"] .ms-2{margin-left:.5rem !important}
-[class*="path-local-rtocompliance"] .ml-3,[class*="path-local-rtocompliance"] .ms-3{margin-left:1rem !important}
-[class*="path-local-rtocompliance"] .mr-0,[class*="path-local-rtocompliance"] .me-0{margin-right:0 !important}
-[class*="path-local-rtocompliance"] .mr-1,[class*="path-local-rtocompliance"] .me-1{margin-right:.25rem !important}
-[class*="path-local-rtocompliance"] .mr-2,[class*="path-local-rtocompliance"] .me-2{margin-right:.5rem !important}
-[class*="path-local-rtocompliance"] .mr-3,[class*="path-local-rtocompliance"] .me-3{margin-right:1rem !important}
-[class*="path-local-rtocompliance"] .pl-0,[class*="path-local-rtocompliance"] .ps-0{padding-left:0 !important}
-[class*="path-local-rtocompliance"] .pl-1,[class*="path-local-rtocompliance"] .ps-1{padding-left:.25rem !important}
-[class*="path-local-rtocompliance"] .pl-2,[class*="path-local-rtocompliance"] .ps-2{padding-left:.5rem !important}
-[class*="path-local-rtocompliance"] .pl-3,[class*="path-local-rtocompliance"] .ps-3{padding-left:1rem !important}
-[class*="path-local-rtocompliance"] .pr-0,[class*="path-local-rtocompliance"] .pe-0{padding-right:0 !important}
-[class*="path-local-rtocompliance"] .pr-1,[class*="path-local-rtocompliance"] .pe-1{padding-right:.25rem !important}
-[class*="path-local-rtocompliance"] .pr-2,[class*="path-local-rtocompliance"] .pe-2{padding-right:.5rem !important}
-[class*="path-local-rtocompliance"] .pr-3,[class*="path-local-rtocompliance"] .pe-3{padding-right:1rem !important}
+[class*="path-local-rtocompliance"] .ml-0,[class*="path-local-rtocompliance"] .ms-0 {margin-left:0 !important}
+[class*="path-local-rtocompliance"] .ml-1,[class*="path-local-rtocompliance"] .ms-1 {margin-left:.25rem !important}
+[class*="path-local-rtocompliance"] .ml-2,[class*="path-local-rtocompliance"] .ms-2 {margin-left:.5rem !important}
+[class*="path-local-rtocompliance"] .ml-3,[class*="path-local-rtocompliance"] .ms-3 {margin-left:1rem !important}
+[class*="path-local-rtocompliance"] .mr-0,[class*="path-local-rtocompliance"] .me-0 {margin-right:0 !important}
+[class*="path-local-rtocompliance"] .mr-1,[class*="path-local-rtocompliance"] .me-1 {margin-right:.25rem !important}
+[class*="path-local-rtocompliance"] .mr-2,[class*="path-local-rtocompliance"] .me-2 {margin-right:.5rem !important}
+[class*="path-local-rtocompliance"] .mr-3,[class*="path-local-rtocompliance"] .me-3 {margin-right:1rem !important}
+[class*="path-local-rtocompliance"] .pl-0,[class*="path-local-rtocompliance"] .ps-0 {padding-left:0 !important}
+[class*="path-local-rtocompliance"] .pl-1,[class*="path-local-rtocompliance"] .ps-1 {padding-left:.25rem !important}
+[class*="path-local-rtocompliance"] .pl-2,[class*="path-local-rtocompliance"] .ps-2 {padding-left:.5rem !important}
+[class*="path-local-rtocompliance"] .pl-3,[class*="path-local-rtocompliance"] .ps-3 {padding-left:1rem !important}
+[class*="path-local-rtocompliance"] .pr-0,[class*="path-local-rtocompliance"] .pe-0 {padding-right:0 !important}
+[class*="path-local-rtocompliance"] .pr-1,[class*="path-local-rtocompliance"] .pe-1 {padding-right:.25rem !important}
+[class*="path-local-rtocompliance"] .pr-2,[class*="path-local-rtocompliance"] .pe-2 {padding-right:.5rem !important}
+[class*="path-local-rtocompliance"] .pr-3,[class*="path-local-rtocompliance"] .pe-3 {padding-right:1rem !important}
 /* Text alignment renamed in BS5 (text-left/right → text-start/end) */
-[class*="path-local-rtocompliance"] .text-left  { text-align: left  !important; }
+[class*="path-local-rtocompliance"] .text-left { text-align: left  !important; }
 [class*="path-local-rtocompliance"] .text-right { text-align: right !important; }
 /* Legacy .close button (BS4) → give it the BS5 .btn-close look if theme dropped it */
 [class*="path-local-rtocompliance"] button.close {
@@ -9499,7 +9499,7 @@ html.rtoc-fs-open {
    The sidebar is ALSO implemented in this file (the "v1.0" block above, ~line
    5358) using `[class*="path-local-rtocompliance"] #rtoc-sidebar` selectors and
    the `--rtoc-sb-*` tokens. Those selectors are HIGHER specificity than the
-   inline `#rtoc-sidebar {…}` block emitted by lib.php, so they win the cascade —
+   inline `#rtoc-sidebar (…)` block emitted by lib.php, so they win the cascade —
    which is why recolouring only the inline block left the menu dark.
 
    This block, appended last, redefines the `--rtoc-sb-*` tokens (light values)
@@ -9522,7 +9522,7 @@ html.rtoc-fs-open {
 }
 /* Brand title was hard-coded light for a dark bg — flip to dark ink on white. */
 [class*="path-local-rtocompliance"] #rtoc-sidebar .rtoc-sb-brand-title { color: #0f172a; }
-[class*="path-local-rtocompliance"] #rtoc-sidebar .rtoc-sb-brand-sub   { color: #64748b; }
+[class*="path-local-rtocompliance"] #rtoc-sidebar .rtoc-sb-brand-sub { color: #64748b; }
 /* Scrollbars: flip white-alpha (invisible on light) to dark-alpha. */
 [class*="path-local-rtocompliance"] #rtoc-sidebar .rtoc-sb-nav { scrollbar-color: rgba(15,23,42,0.18) transparent; }
 [class*="path-local-rtocompliance"] #rtoc-sidebar .rtoc-sb-nav::-webkit-scrollbar-thumb { background: rgba(15,23,42,0.18); }
@@ -9539,30 +9539,30 @@ html.rtoc-fs-open {
 
 
 /* v5.9.365 — BUTTON + NAV-TAB HOVER: stop Moodle Boost theme bleed on hover/focus. */
-[class*="path-local-rtocompliance"] .btn-primary,[class*="path-local-rtocompliance"] .btn-primary:hover,[class*="path-local-rtocompliance"] .btn-primary:focus,[class*="path-local-rtocompliance"] .btn-primary:active{background:#2563eb!important;background-image:none!important;border-color:#2563eb!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-success,[class*="path-local-rtocompliance"] .btn-success:hover,[class*="path-local-rtocompliance"] .btn-success:focus,[class*="path-local-rtocompliance"] .btn-success:active{background:#16a34a!important;background-image:none!important;border-color:#16a34a!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-secondary,[class*="path-local-rtocompliance"] .btn-secondary:hover,[class*="path-local-rtocompliance"] .btn-secondary:focus,[class*="path-local-rtocompliance"] .btn-secondary:active{background:#64748b!important;background-image:none!important;border-color:#64748b!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-danger,[class*="path-local-rtocompliance"] .btn-danger:hover,[class*="path-local-rtocompliance"] .btn-danger:focus,[class*="path-local-rtocompliance"] .btn-danger:active{background:#dc2626!important;background-image:none!important;border-color:#dc2626!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-warning,[class*="path-local-rtocompliance"] .btn-warning:hover,[class*="path-local-rtocompliance"] .btn-warning:focus,[class*="path-local-rtocompliance"] .btn-warning:active{background:#d97706!important;background-image:none!important;border-color:#d97706!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-info,[class*="path-local-rtocompliance"] .btn-info:hover,[class*="path-local-rtocompliance"] .btn-info:focus,[class*="path-local-rtocompliance"] .btn-info:active{background:#0ea5e9!important;background-image:none!important;border-color:#0ea5e9!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-dark,[class*="path-local-rtocompliance"] .btn-dark:hover,[class*="path-local-rtocompliance"] .btn-dark:focus,[class*="path-local-rtocompliance"] .btn-dark:active{background:#0f172a!important;background-image:none!important;border-color:#0f172a!important;color:#fff!important}
-[class*="path-local-rtocompliance"] .btn-primary:hover,[class*="path-local-rtocompliance"] .btn-success:hover,[class*="path-local-rtocompliance"] .btn-secondary:hover,[class*="path-local-rtocompliance"] .btn-danger:hover,[class*="path-local-rtocompliance"] .btn-warning:hover,[class*="path-local-rtocompliance"] .btn-info:hover,[class*="path-local-rtocompliance"] .btn-dark:hover{filter:brightness(.92)!important;text-decoration:none!important}
-[class*="path-local-rtocompliance"] .rtoc-main-content .btn.btn-light,[class*="path-local-rtocompliance"] .rtoc-main-content .btn-outline-secondary{background:#fff!important;background-image:none!important;border-color:#e2e8f0!important;color:#334155!important}
-[class*="path-local-rtocompliance"] .rtoc-main-content .btn-light:hover,[class*="path-local-rtocompliance"] .rtoc-main-content .btn-outline-secondary:hover{background:#f1f5f9!important;border-color:#cbd5e1!important;color:#0f172a!important}
-[class*="path-local-rtocompliance"] .rtoc-main-content .btn:focus,[class*="path-local-rtocompliance"] .rtoc-main-content .btn:focus-visible{box-shadow:0 0 0 3px rgba(37,99,235,.22)!important;outline:none!important}
-[class*="path-local-rtocompliance"] .nav-tabs{border-bottom:1px solid #e2e8f0!important}
-[class*="path-local-rtocompliance"] .nav-tabs .nav-link,[class*="path-local-rtocompliance"] .nav-tabs .nav-link:focus{color:#475569!important;background:transparent!important;border:1px solid transparent!important;border-top-left-radius:8px!important;border-top-right-radius:8px!important;margin-bottom:-1px!important}
-[class*="path-local-rtocompliance"] .nav-tabs .nav-link:hover{color:#0f172a!important;background:#f1f5f9!important;border-color:#e2e8f0 #e2e8f0 transparent #e2e8f0!important}
-[class*="path-local-rtocompliance"] .nav-tabs .nav-link.active,[class*="path-local-rtocompliance"] .nav-tabs .nav-link.active:hover,[class*="path-local-rtocompliance"] .nav-tabs .nav-link.active:focus{color:#2563eb!important;background:#fff!important;border-color:#e2e8f0 #e2e8f0 #fff #e2e8f0!important;font-weight:600!important}
+[class*="path-local-rtocompliance"] .btn-primary,[class*="path-local-rtocompliance"] .btn-primary:hover,[class*="path-local-rtocompliance"] .btn-primary:focus,[class*="path-local-rtocompliance"] .btn-primary:active {background:#2563eb!important;background-image:none!important;border-color:#2563eb!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-success,[class*="path-local-rtocompliance"] .btn-success:hover,[class*="path-local-rtocompliance"] .btn-success:focus,[class*="path-local-rtocompliance"] .btn-success:active {background:#16a34a!important;background-image:none!important;border-color:#16a34a!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-secondary,[class*="path-local-rtocompliance"] .btn-secondary:hover,[class*="path-local-rtocompliance"] .btn-secondary:focus,[class*="path-local-rtocompliance"] .btn-secondary:active {background:#64748b!important;background-image:none!important;border-color:#64748b!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-danger,[class*="path-local-rtocompliance"] .btn-danger:hover,[class*="path-local-rtocompliance"] .btn-danger:focus,[class*="path-local-rtocompliance"] .btn-danger:active {background:#dc2626!important;background-image:none!important;border-color:#dc2626!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-warning,[class*="path-local-rtocompliance"] .btn-warning:hover,[class*="path-local-rtocompliance"] .btn-warning:focus,[class*="path-local-rtocompliance"] .btn-warning:active {background:#d97706!important;background-image:none!important;border-color:#d97706!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-info,[class*="path-local-rtocompliance"] .btn-info:hover,[class*="path-local-rtocompliance"] .btn-info:focus,[class*="path-local-rtocompliance"] .btn-info:active {background:#0ea5e9!important;background-image:none!important;border-color:#0ea5e9!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-dark,[class*="path-local-rtocompliance"] .btn-dark:hover,[class*="path-local-rtocompliance"] .btn-dark:focus,[class*="path-local-rtocompliance"] .btn-dark:active {background:#0f172a!important;background-image:none!important;border-color:#0f172a!important;color:#fff!important}
+[class*="path-local-rtocompliance"] .btn-primary:hover,[class*="path-local-rtocompliance"] .btn-success:hover,[class*="path-local-rtocompliance"] .btn-secondary:hover,[class*="path-local-rtocompliance"] .btn-danger:hover,[class*="path-local-rtocompliance"] .btn-warning:hover,[class*="path-local-rtocompliance"] .btn-info:hover,[class*="path-local-rtocompliance"] .btn-dark:hover {filter:brightness(.92)!important;text-decoration:none!important}
+[class*="path-local-rtocompliance"] .rtoc-main-content .btn.btn-light,[class*="path-local-rtocompliance"] .rtoc-main-content .btn-outline-secondary {background:#fff!important;background-image:none!important;border-color:#e2e8f0!important;color:#334155!important}
+[class*="path-local-rtocompliance"] .rtoc-main-content .btn-light:hover,[class*="path-local-rtocompliance"] .rtoc-main-content .btn-outline-secondary:hover {background:#f1f5f9!important;border-color:#cbd5e1!important;color:#0f172a!important}
+[class*="path-local-rtocompliance"] .rtoc-main-content .btn:focus,[class*="path-local-rtocompliance"] .rtoc-main-content .btn:focus-visible {box-shadow:0 0 0 3px rgba(37,99,235,.22)!important;outline:none!important}
+[class*="path-local-rtocompliance"] .nav-tabs {border-bottom:1px solid #e2e8f0!important}
+[class*="path-local-rtocompliance"] .nav-tabs .nav-link,[class*="path-local-rtocompliance"] .nav-tabs .nav-link:focus {color:#475569!important;background:transparent!important;border:1px solid transparent!important;border-top-left-radius:8px!important;border-top-right-radius:8px!important;margin-bottom:-1px!important}
+[class*="path-local-rtocompliance"] .nav-tabs .nav-link:hover {color:#0f172a!important;background:#f1f5f9!important;border-color:#e2e8f0 #e2e8f0 transparent #e2e8f0!important}
+[class*="path-local-rtocompliance"] .nav-tabs .nav-link.active,[class*="path-local-rtocompliance"] .nav-tabs .nav-link.active:hover,[class*="path-local-rtocompliance"] .nav-tabs .nav-link.active:focus {color:#2563eb!important;background:#fff!important;border-color:#e2e8f0 #e2e8f0 #fff #e2e8f0!important;font-weight:600!important}
 /* end button+nav-tab hover v5.9.365 */
 
 /* ROR-TABLE-AUTHOR (v5.9.366) — Record-of-Results table mock inside the editor
    canvas field. Purely presentational so authors can see the 3-column layout;
    the real table is rendered by TCPDF at issue time. */
-.rtoc-tmpl-field-rortable .rtoc-tmpl-field-inner{width:100%;height:100%;overflow:hidden}
-.rtoc-tmpl-ror-mock{width:100%;border-collapse:collapse;table-layout:fixed;font-size:inherit;color:inherit}
-.rtoc-tmpl-ror-mock th,.rtoc-tmpl-ror-mock td{border:1px solid rgba(0,0,0,.18);padding:1px 3px;text-align:left;vertical-align:top;overflow:hidden;white-space:normal;word-break:break-word}
-.rtoc-tmpl-ror-mock thead th{font-weight:700;background:rgba(139,92,246,.10)}
+.rtoc-tmpl-field-rortable .rtoc-tmpl-field-inner {width:100%;height:100%;overflow:hidden}
+.rtoc-tmpl-ror-mock {width:100%;border-collapse:collapse;table-layout:fixed;font-size:inherit;color:inherit}
+.rtoc-tmpl-ror-mock th,.rtoc-tmpl-ror-mock td {border:1px solid rgba(0,0,0,.18);padding:1px 3px;text-align:left;vertical-align:top;overflow:hidden;white-space:normal;word-break:break-word}
+.rtoc-tmpl-ror-mock thead th {font-weight:700;background:rgba(139,92,246,.10)}
 /* end ror_table author v5.9.366 */
 
 
@@ -9729,8 +9729,8 @@ html.rtoc-fs-open {
 [class*="path-local-rtocompliance"] .badge-purple {
   background: #ede9fe !important; color: #6d28d9 !important; border-color:#ddd6fe !important; }
 [class*="path-local-rtocompliance"] .rtoc-badge-solid.badge-success { background: var(--rtoc-success-solid)!important; color:#fff!important; border:0!important; }
-[class*="path-local-rtocompliance"] .rtoc-badge-solid.badge-info    { background: var(--rtoc-info-solid)!important;    color:#fff!important; border:0!important; }
-[class*="path-local-rtocompliance"] .rtoc-badge-solid.badge-danger  { background: var(--rtoc-danger-solid)!important;  color:#fff!important; border:0!important; }
+[class*="path-local-rtocompliance"] .rtoc-badge-solid.badge-info { background: var(--rtoc-info-solid)!important;    color:#fff!important; border:0!important; }
+[class*="path-local-rtocompliance"] .rtoc-badge-solid.badge-danger { background: var(--rtoc-danger-solid)!important;  color:#fff!important; border:0!important; }
 [class*="path-local-rtocompliance"] .rtoc-badge-solid.badge-warning { background: var(--rtoc-warning-solid)!important; color:#fff!important; border:0!important; }
 
 /* ── 4. CARDS ── consistent radius/shadow + tasteful hover lift ── */
@@ -9968,7 +9968,7 @@ html.rtoc-fs-open {
 
 /* ==========================================================================
    OUTLINE BUTTON HOVER CONTRAST — DEFINITIVE (v6.2.11)
-   The base ".btn { color: gray-700 !important }" rule plus several partial
+   The base ".btn ( color: gray-700 !important )" rule plus several partial
    hover rules (which set only background, not text colour) left the outline
    action buttons (Edit / Preview / Make non-active / Archive / Duplicate /
    Reset to ASQA starter / Delete) with dark text on a coloured/tinted hover
@@ -10104,7 +10104,7 @@ html.rtoc-fs-open {
 /* ─────────────────────────────────────────────────────────────────────────────
    STUDENT RESULTS FILTER BAR (v6.2.57) — a proper responsive filter bar. The old
    inline flex row collapsed into a full-width vertical stack because Bootstrap's
-   .form-control { width:100% } overrides flex sizing on bare control children. A
+   .form-control ( width:100% ) overrides flex sizing on bare control children. A
    CSS grid places the filters across the page in equal columns that wrap on narrow
    screens; the search sits full-width on top and the actions in their own row.
    ───────────────────────────────────────────────────────────────────────────── */

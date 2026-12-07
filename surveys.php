@@ -43,7 +43,7 @@ $PAGE->set_heading(get_string('surveys', 'local_rtocompliance'));
  * @param int    $year   Survey period year (e.g. 2026)
  * @param int    $count  Number of completed responses available for analysis
  */
-function rtoc_render_run_analysis_form($type, $year, $count) {
+function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
     $confirmmsg = "Run AI analysis on {$count} completed " . ($type === 'employer' ? 'employer' : 'learner')
                 . " survey response" . ($count === 1 ? '' : 's') . " for {$year}?\\n\\n"
                 . "This will deduct 5 platform credits from your balance and may take 30-60 seconds.";
@@ -203,7 +203,7 @@ echo html_writer::link(
 // of the page is left as a plain navigation link because it's a generic entry
 // point that lets her switch survey type / year before running.
 if ($learnercount > 0) {
-    rtoc_render_run_analysis_form('learner', $currentyear, $learnercount);
+    local_rtocompliance_render_run_analysis_form('learner', $currentyear, $learnercount);
 } else {
     echo html_writer::tag(
         'span',
@@ -253,7 +253,7 @@ echo html_writer::link(
 // BUG-SURVEY-AI-NORESP (v4.2.32): same disabled-state pre-check as learner — see comment above.
 // BUG-SURVEY-AI-2CLICK (v4.2.34): one-click POST form, see learner comment above.
 if ($employercount > 0) {
-    rtoc_render_run_analysis_form('employer', $currentyear, $employercount);
+    local_rtocompliance_render_run_analysis_form('employer', $currentyear, $employercount);
 } else {
     echo html_writer::tag(
         'span',

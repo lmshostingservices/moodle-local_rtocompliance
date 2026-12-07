@@ -164,7 +164,7 @@ $categoryLabels = [
 $likelihoodLabels = [1 => 'Rare', 2 => 'Unlikely', 3 => 'Possible', 4 => 'Likely', 5 => 'Almost Certain'];
 $impactLabels     = [1 => 'Insignificant', 2 => 'Minor', 3 => 'Moderate', 4 => 'Major', 5 => 'Catastrophic'];
 
-function rtoc_risk_level_class($likelihood, $impact) {
+function local_rtocompliance_risk_level_class($likelihood, $impact) {
     $score = $likelihood * $impact;
     if ($score >= 16) return ['badge-danger', 'Critical'];
     if ($score >= 9)  return ['badge-warning', 'High'];
@@ -248,7 +248,7 @@ if ($risks) {
     echo html_writer::start_tag('tbody');
 
     foreach ($risks as $risk) {
-        [$levelClass, $levelLabel] = rtoc_risk_level_class($risk->likelihood, $risk->impact);
+        [$levelClass, $levelLabel] = local_rtocompliance_risk_level_class($risk->likelihood, $risk->impact);
 
         $levelTitles = [
             'Critical' => 'Critical: the most serious rating (score 16 or more). Needs action now.',

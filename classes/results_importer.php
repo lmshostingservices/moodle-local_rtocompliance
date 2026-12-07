@@ -49,7 +49,7 @@ class results_importer {
     /**
      * Populate the results register from a completed NAT import's staging rows.
      *
-     * @param int $importid  local_rtocompliance_imports id (the staged import batch)
+     * @param int $importid  local_rtocompliance_avetmiss id (the staged import batch)
      * @return array counts + unmatched clientids:
      *   ['written'=>int, 'updated'=>int, 'skipped_manual'=>int, 'students'=>int, 'unmatched'=>string[]]
      */

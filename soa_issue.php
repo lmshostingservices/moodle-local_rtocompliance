@@ -42,19 +42,19 @@
 // v5.9.368 DIAG-REMOVED: the HTTP-500 tracing instrumentation (per-request temp files,
 // error_log spam, and a shutdown handler) has been removed. _soa_log() is kept as a
 // no-op so the many call sites throughout this file stay valid without side effects.
-if (!function_exists('_soa_log')) {
-    function _soa_log(string $step): void { /* no-op */ }
+if (!function_exists('local_rtocompliance_soa_log')) {
+    function local_rtocompliance_soa_log(string $step): void { /* no-op */ }
 }
-_soa_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
+local_rtocompliance_soa_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
 
 require_once(__DIR__ . '/../../config.php');
-_soa_log('config.php loaded');
+local_rtocompliance_soa_log('config.php loaded');
 
 require_once($CFG->libdir . '/adminlib.php');
-_soa_log('adminlib.php loaded');
+local_rtocompliance_soa_log('adminlib.php loaded');
 
 require_once(__DIR__ . '/lib.php');
-_soa_log('lib.php loaded');
+local_rtocompliance_soa_log('lib.php loaded');
 // NOTE: Neither soa_compliance_engine nor usi_platform_client are require_once'd here.
 // Both classes live in classes/ and are handled by Moodle's PSR-4 autoloader via the
 // use statements below. Explicitly requiring classes/ files on an admin page that loads
@@ -69,7 +69,7 @@ use local_rtocompliance\usi\usi_platform_client;
 
 admin_externalpage_setup('local_rtocompliance_soa_issue');
 require_login();
-_soa_log('admin_externalpage_setup done');
+local_rtocompliance_soa_log('admin_externalpage_setup done');
 $context = context_system::instance();
 require_capability('local/rtocompliance:issuecerts', $context);
 

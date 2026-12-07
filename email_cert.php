@@ -61,7 +61,7 @@ $returnurl = new moodle_url('/local/rtocompliance/certificates.php');
  * @param int $http
  * @return void
  */
-function rtoc_email_cert_json_response(array $payload, int $http = 200): void {
+function local_rtocompliance_email_cert_json_response(array $payload, int $http = 200): void {
     header('Content-Type: application/json');
     http_response_code($http);
     echo json_encode($payload);
@@ -92,7 +92,7 @@ if (in_array($cert->certtype, ['testamur', 'statement'])) {
 // Already-emailed guard.
 if ($cert->emailsent) {
     if ($ajax) {
-        rtoc_email_cert_json_response(
+        local_rtocompliance_email_cert_json_response(
             [
                 'ok'    => false,
                 'error' => get_string('certificate_already_emailed', 'local_rtocompliance'),
@@ -114,16 +114,16 @@ if ($ajax) {
         require_sesskey();
         $result = local_rtocompliance_send_certificate_email($cert, $user);
         if (!$result['ok']) {
-            rtoc_email_cert_json_response(['ok' => false, 'error' => $result['error']], 500);
+            local_rtocompliance_email_cert_json_response(['ok' => false, 'error' => $result['error']], 500);
         }
-        rtoc_email_cert_json_response(
+        local_rtocompliance_email_cert_json_response(
             [
                 'ok'      => true,
                 'email'   => $result['email'],
                 'message' => 'Certificate emailed to ' . $result['email'],
         ]);
     } catch (\Throwable $e) {
-        rtoc_email_cert_json_response(['ok' => false, 'error' => $e->getMessage()], 500);
+        local_rtocompliance_email_cert_json_response(['ok' => false, 'error' => $e->getMessage()], 500);
     }
 }
 

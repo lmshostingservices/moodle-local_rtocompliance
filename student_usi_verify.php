@@ -116,8 +116,8 @@ if ($ajax && !empty($result['confirmation_required'])) {
 $student = $DB->get_record('local_rtocompliance_students', ['id' => $profileid]);
 
 // ── Build the updated USI cell HTML (mirrors students.php display logic) ─────
-if (!function_exists('rtoc_build_usi_cell')) {
-function rtoc_build_usi_cell(object $student): string {
+if (!function_exists('local_rtocompliance_build_usi_cell')) {
+function local_rtocompliance_build_usi_cell(object $student): string {
     if (empty($student->usi)) {
         return '<span class="rtoc-usi-missing">Missing</span>';
     }
@@ -165,7 +165,7 @@ function rtoc_build_usi_cell(object $student): string {
 }
 } // End function_exists('rtoc_build_usi_cell')
 
-$cellhtml = rtoc_build_usi_cell($student);
+$cellhtml = local_rtocompliance_build_usi_cell($student);
 $success  = !empty($result['success']);
 $message  = $result['message'] ?? ($success ? 'USI verified successfully.' : 'Verification could not be completed.');
 
