@@ -3,6 +3,23 @@
 A complete ASQA 2025 Standards compliance and Student Management System (SMS)
 for Australian Registered Training Organisations, built as a Moodle local plugin.
 
+## Summary
+
+ASQA 2025 Standards compliance and student management for Australian RTOs, inside Moodle:
+AVETMISS NAT export, USI verification, certificates and Statements of Attainment, and the
+registers an RTO keeps for audit.
+
+## Description
+
+RTO Compliance adds the records and workflows an Australian Registered Training Organisation
+needs to meet the ASQA 2025 Standards without leaving Moodle. It keeps AVETMISS student
+profiles and results, generates the NAT files for NCVER, verifies USIs, issues testamurs,
+Statements of Attainment and Records of Results from editable templates, and keeps the
+complaints and appeals, trainer credential, validation, third-party, fee protection,
+insurance and governance registers. A Training and Assessment Strategy builder and an
+in-page compliance assistant are included. Some AI features use the LMS Labs service or the
+site's own AI provider; see the Bring your own AI section.
+
 ## Features
 
 - AVETMISS 2.3 NAT import, validation and export
