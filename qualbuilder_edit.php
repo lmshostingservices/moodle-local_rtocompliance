@@ -197,7 +197,7 @@ $jsPayload = json_encode(
         // NOMINAL HOURS PHASE 2 (v5.9.421): batch endpoint used to populate authoritative
         // nominal hours for every unit at once (TGA does not publish them), so the
         // qualification total rolls up from the plugin's own reference table.
-        'nominalHoursEndpoint' => (new moodle_url('/local/rtocompliance/nominalhours_lookup.php'))->out(false),
+        'nominalHoursEndpoint' => 'local_rtocompliance_nominal_hours',
         // Full category tree for the two-level picker (qual root → semester child).
         // Available immediately on page load — no TGA call required.
         'categoryTree'     => $catTree,

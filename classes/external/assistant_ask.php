@@ -30,7 +30,6 @@ use core_external\external_value;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class assistant_ask extends external_api {
-
     /**
      * Parameters.
      *
@@ -61,13 +60,17 @@ class assistant_ask extends external_api {
     public static function execute(array $messages, string $page = '', array $pageparams = []): array {
         global $CFG, $USER;
         require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
-        $params = self::validate_parameters(self::execute_parameters(),
-            ['messages' => $messages, 'page' => $page, 'pageparams' => $pageparams]);
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            ['messages' => $messages, 'page' => $page, 'pageparams' => $pageparams]
+        );
         $context = \context_system::instance();
         self::validate_context($context);
         // Any staff member who can see the plugin may use the assistant.
-        if (!has_any_capability(['local/rtocompliance:viewall', 'local/rtocompliance:manage',
-                'local/rtocompliance:viewreports'], $context)) {
+        if (
+            !has_any_capability(['local/rtocompliance:viewall', 'local/rtocompliance:manage',
+                'local/rtocompliance:viewreports'], $context)
+        ) {
             require_capability('local/rtocompliance:viewall', $context);
         }
 

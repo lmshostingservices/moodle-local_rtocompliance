@@ -907,9 +907,6 @@ echo html_writer::end_div(); // .certificates-container
 // Kept inline & dependency-free so we don't have to write & build an AMD module
 // for a one-page UX touch-up. Uses native fetch() — Moodle's supported browsers
 // (modern Chrome/Firefox/Safari/Edge) all have fetch.
-$emailEndpoint   = (new moodle_url('/local/rtocompliance/email_cert.php'))->out(false);
-$reissueEndpoint = (new moodle_url('/local/rtocompliance/reissue_cert.php'))->out(false);
-$deleteEndpoint  = (new moodle_url('/local/rtocompliance/delete_cert.php'))->out(false);
 $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))->out(false);
 ?>
 <?php if ($view === 'table'): ?>
@@ -924,9 +921,21 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
 <script>
 (function () {
     'use strict';
-    var EMAIL_URL   = <?php echo json_encode($emailEndpoint); ?>;
-    var REISSUE_URL = <?php echo json_encode($reissueEndpoint); ?>;
-    var DELETE_URL  = <?php echo json_encode($deleteEndpoint); ?>;
+    // Calls a plugin web service through core/ajax; resolves to {ok, body}.
+    function wsCall(methodname, args, wrap) {
+        return new Promise(function (resolve, reject) {
+            require(['core/ajax'], function (Ajax) {
+                var callargs = wrap ? {action: '', args: JSON.stringify(args)} : args;
+                Ajax.call([{methodname: methodname, args: callargs}])[0].then(function (r) {
+                    var body = wrap ? JSON.parse(r.result) : r;
+                    resolve({ok: true, body: body});
+                    return body;
+                }).catch(function (e) {
+                    reject(new Error((e && (e.message || e.error)) || 'Request failed'));
+                });
+            });
+        });
+    }
     var BULK_URL    = <?php echo json_encode($bulkEndpoint); ?>;
     var SESSKEY     = <?php echo json_encode(sesskey()); ?>;
 
@@ -944,20 +953,9 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
     document.querySelectorAll('.rtoc-cert-email-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var id = btn.dataset.certId;
-            var sesskey = btn.dataset.sesskey;
             setBtnBusy(btn, true, 'Sending...');
-            var fd = new FormData();
-            fd.append('id', id);
-            fd.append('ajax', '1');
-            fd.append('sesskey', sesskey);
-            fetch(EMAIL_URL, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin'
-            }).then(function (r) {
-                return r.json().then(function (j) { return { ok: r.ok, body: j }; });
-            }).then(function (res) {
+            wsCall('local_rtocompliance_email_certificate', {id: parseInt(id, 10)}, false)
+            .then(function (res) {
                 if (res.body && res.body.ok) {
                     btn.textContent = 'Emailed';
                     btn.classList.remove('btn-secondary');
@@ -980,7 +978,6 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
             var id        = btn.dataset.certId;
             var num       = btn.dataset.certNumber;
             var name      = btn.dataset.fullname;
-            var sesskey   = btn.dataset.sesskey;
             var msg = 'Reissue ' + num + ' for ' + name + '?\n\n' +
                       'A new certificate will be issued with a fresh certificate number ' +
                       'and today\'s issue date. The original is preserved for the audit trail.\n\n' +
@@ -989,17 +986,8 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
                 return;
             }
             setBtnBusy(btn, true, 'Reissuing...');
-            var fd = new FormData();
-            fd.append('id', id);
-            fd.append('sesskey', sesskey);
-            fetch(REISSUE_URL, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin'
-            }).then(function (r) {
-                return r.json().then(function (j) { return { ok: r.ok, body: j }; });
-            }).then(function (res) {
+            wsCall('local_rtocompliance_reissue_certificate', {id: id}, true)
+            .then(function (res) {
                 if (res.body && res.body.ok) {
                     btn.textContent = 'Reissued: ' + res.body.new_certnumber;
                     btn.classList.remove('btn-warning');
@@ -1029,7 +1017,6 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
             var id      = btn.dataset.certId;
             var num     = btn.dataset.certNumber;
             var name    = btn.dataset.fullname;
-            var sesskey = btn.dataset.sesskey;
             var msg = 'Delete certificate ' + num + ' for ' + name + '?\n\n' +
                       'The certificate will be revoked and removed from the issued list. ' +
                       'This action cannot be undone.';
@@ -1037,17 +1024,8 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
                 return;
             }
             setBtnBusy(btn, true, 'Deleting...');
-            var fd = new FormData();
-            fd.append('id', id);
-            fd.append('sesskey', sesskey);
-            fetch(DELETE_URL, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin'
-            }).then(function (r) {
-                return r.json().then(function (j) { return { ok: r.ok, body: j }; });
-            }).then(function (res) {
+            wsCall('local_rtocompliance_revoke_certificate', {id: id}, true)
+            .then(function (res) {
                 if (res.body && res.body.ok) {
                     btn.textContent = 'Deleted';
                     btn.classList.remove('btn-outline-danger');

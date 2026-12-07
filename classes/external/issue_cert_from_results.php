@@ -30,7 +30,6 @@ use core_external\external_value;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class issue_cert_from_results extends external_api {
-
     /**
      * Parameters.
      *
@@ -82,7 +81,11 @@ class issue_cert_from_results extends external_api {
                 'issuedate' => new external_value(PARAM_TEXT, 'Issue date'),
             ]), 'Certificates already issued', VALUE_DEFAULT, []),
             'errors' => new external_multiple_structure(
-                new external_value(PARAM_TEXT, 'Error'), 'Errors', VALUE_DEFAULT, []),
+                new external_value(PARAM_TEXT, 'Error'),
+                'Errors',
+                VALUE_DEFAULT,
+                []
+            ),
             'studentname' => new external_value(PARAM_TEXT, 'Student name', VALUE_DEFAULT, ''),
         ]);
     }

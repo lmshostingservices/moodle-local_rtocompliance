@@ -32,7 +32,6 @@ use local_rtocompliance\certificate_validator;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class validate_cert_template extends external_api {
-
     /**
      * Parameters.
      *

@@ -192,6 +192,48 @@ $functions = [
         'type'        => 'write',
         'ajax'        => true,
     ],
+    'local_rtocompliance_soa_action' => [
+        'classname'   => 'local_rtocompliance\\external\\soa_action',
+        'description' => 'Look up students and units and issue Statements of Attainment',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:issuecerts',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_nominal_hours' => [
+        'classname'   => 'local_rtocompliance\\external\\nominal_hours',
+        'description' => 'Look up nominal hours for one or more units',
+        'type'        => 'read',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_revoke_certificate' => [
+        'classname'   => 'local_rtocompliance\\external\\revoke_certificate',
+        'description' => 'Revoke a certificate',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:issuecerts',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_reissue_certificate' => [
+        'classname'   => 'local_rtocompliance\\external\\reissue_certificate',
+        'description' => 'Reissue a certificate with a new number',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:issuecerts',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_email_certificate' => [
+        'classname'   => 'local_rtocompliance\\external\\email_certificate',
+        'description' => 'Email an issued certificate to its student',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:issuecerts',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_usi_verify' => [
+        'classname'   => 'local_rtocompliance\\external\\usi_verify',
+        'description' => 'Verify a student USI with the USI Registry',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
 ];
 
 $services = [

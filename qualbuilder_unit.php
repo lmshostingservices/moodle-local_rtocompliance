@@ -339,8 +339,8 @@ if ($form->is_cancelled()) {
 $PAGE->add_body_class("path-local-rtocompliance");
 
 // NOMINAL-HOURS-INTERNAL (v5.9.418): auto-fill nominal hours from the plugin's OWN
-// authoritative reference table (nominalhours_lookup.php) — no longer from lms-labs.com.
-$nhendpoint = (new moodle_url('/local/rtocompliance/nominalhours_lookup.php'))->out(false);
+// authoritative reference table (local_rtocompliance_nominal_hours web service).
+$nhendpoint = 'local_rtocompliance_nominal_hours';
 $PAGE->requires->js_call_amd(
     'local_rtocompliance/nominalhours_autofill', 'init', [
         'id_unitcode', 'id_unitname', 'id_nominalhours', $nhendpoint,
