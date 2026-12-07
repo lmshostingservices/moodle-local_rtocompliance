@@ -558,7 +558,6 @@ class cert_template_renderer {
      *     the branded background, so long qualifications never clip.
      *   • A 12pt minimum font floor is enforced (per the "minimum 12" requirement).
      *
-     * @param array $colw [code_w, title_w, date_w] in mm (scaled to fill the box).
      * @param \pdf $pdf
      * @param array $field
      * @param array $payload
@@ -566,6 +565,7 @@ class cert_template_renderer {
      * @param float $pageh
      * @param array $page
      * @param string $bg_to_paint
+     * @param array $colw [code_w, title_w, date_w] in mm (scaled to fill the box).
      */
     private static function render_units_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bg_to_paint, array $colw): void {
         $rows = json_decode($payload['qualification.units_table_rows_json'] ?? '[]', true);
@@ -719,12 +719,12 @@ class cert_template_renderer {
      * header words) can never wrap or clip. There is NO forced minimum — the floor only stops
      * the search from producing unreadable microtype when a box is genuinely tiny.
      *
-     * @param array $cells each ['text' => string, 'w' => colWidthMm, 'bold' => bool]
-     * @param float $padx  horizontal cell padding per side (mm)
-     * @param float $floor smallest size to try (pt)
      * @param \pdf $pdf
      * @param string $font
      * @param float $startpt
+     * @param array $cells each ['text' => string, 'w' => colWidthMm, 'bold' => bool]
+     * @param float $padx  horizontal cell padding per side (mm)
+     * @param float $floor smallest size to try (pt)
      * @return float fitted font size (pt)
      */
     private static function fit_font_to_columns(\pdf $pdf, string $font, float $startpt, array $cells, float $padx, float $floor = 6.0): float {
@@ -2326,7 +2326,7 @@ class cert_template_renderer {
      * TCPDF can read.  Called by the renderer/preview page when assembling
      * the final design before render().
      *
-     * @param int $itemid
+     * @param int|null $itemid
      * @return string|null path or null if not found
      */
     public static function resolve_bg_image_path(?int $itemid): ?string {

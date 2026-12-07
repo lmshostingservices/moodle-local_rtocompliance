@@ -702,7 +702,6 @@ class provider implements
     /**
      * Purge the file areas attached to a set of rpl record ids.
      *
-     * @param array $rplids
      * @param string $owningtable
      * @param array $itemids
      */
