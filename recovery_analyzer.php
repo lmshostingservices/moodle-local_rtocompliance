@@ -106,6 +106,7 @@ function local_rtocompliance_ra_csvpath(string $tok, string $name): string {
  * Parse a CSV string (handles \r\n, \r, \n; quoted fields).
  * Returns [headers => [], rows => [assoc_array, ...]].
  * Returns null on empty input.
+ * @param string $raw
  */
 function local_rtocompliance_ra_parse_csv(string $raw): ?array {
     $raw = str_replace("\r\n", "\n", str_replace("\r", "\n", $raw));
@@ -130,6 +131,9 @@ function local_rtocompliance_ra_parse_csv(string $raw): ?array {
 /**
  * Extract AVETMISS unit code from course idnumber / shortname / fullname.
  * Same regex as reconcile.php _reconcile_extract_unitcode().
+ * @param string $idnumber
+ * @param string $shortname
+ * @param string $fullname
  */
 function local_rtocompliance_ra_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
     $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';

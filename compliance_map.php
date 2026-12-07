@@ -49,6 +49,7 @@ $PAGE->add_body_class('path-local-rtocompliance');
 /**
  * Local icon helper (mirrors the dashboard's minimal inline set; falls back to a
  * generic file glyph). Kept self-contained so this page has no hard dependency.
+ * @param string $name
  */
 function local_rtocompliance_cmap_icon(string $name): string {
     $p = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';

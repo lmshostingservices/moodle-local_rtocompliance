@@ -214,6 +214,7 @@ class local_rtocompliance_observer {
      * simply because they completed a Moodle module. Module completion means progress,
      * not failure. We now only update the timemodified timestamp to keep the record fresh.
      * Note: '65' does not exist in AVETMISS 2.3. The correct fail code is '30'.
+     * @param \core\event\course_module_completion_updated $event
      */
     public static function course_module_completion_updated(\core\event\course_module_completion_updated $event) {
         global $DB;
@@ -245,6 +246,7 @@ class local_rtocompliance_observer {
      * Grade >= pass threshold -> '20' Competent; below -> '30' Not Yet Competent.
      * Note: '65' does NOT exist in AVETMISS 2.3 — '30' is the correct fail code.
      * Then queues a check_completion task to trigger auto-certificate if all units done.
+     * @param \core\event\user_graded $event
      */
     public static function user_graded(\core\event\user_graded $event) {
         global $DB;
@@ -347,6 +349,7 @@ class local_rtocompliance_observer {
      * The method is retained so that an event cache still referencing it during the
      * upgrade resolves cleanly rather than fataling; it can be deleted in a later
      * release once all sites have upgraded past 6.3.0.
+     * @param \core\event\user_loggedin $event
      */
     public static function user_loggedin(\core\event\user_loggedin $event): void {
         global $DB, $SESSION;
@@ -394,6 +397,8 @@ class local_rtocompliance_observer {
      *   grade >= threshold  ->  '20'  Competency achieved/pass
      *   grade < threshold   ->  '30'  Competency not achieved/fail (NOT '65' -- '65' is not in AVETMISS 2.3)
      *   no grademax defined ->  '70'  Leave as Continuing (no grade scale set)
+     * @param float $finalgrade
+     * @param float $grademax
      */
     public static function grade_to_outcome(float $finalgrade, float $grademax): string {
         if ($grademax <= 0) {

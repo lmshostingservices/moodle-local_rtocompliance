@@ -241,6 +241,8 @@ class survey_analyzer {
     /**
      * Send survey data to the platform API, which deducts credits and calls OpenAI.
      *
+     * @param string $surveytype
+     * @param string $responsestext
      * @throws \moodle_exception on API or credential error.
      */
     private function call_platform_api(string $surveytype, string $responsestext): array {

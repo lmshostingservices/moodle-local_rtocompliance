@@ -407,6 +407,7 @@ function local_rtocompliance_inject_sidebar_once(): string {
  * @param string $current_page The current page title
  * @param string|null $parent_page Optional parent page for breadcrumb
  * @param string|null $parent_url Optional parent page URL
+ * @param mixed $help_anchor
  * @return string HTML for the navigation header
  */
 function local_rtocompliance_render_nav_header($current_page, $parent_page = null, $parent_url = null, $help_anchor = '') {
@@ -5193,6 +5194,7 @@ function local_rtocompliance_resolve_cert_types_for_course(int $courseid, int $u
  * NOTE: outcome is hardcoded to '20' (Competent). Use
  * local_rtocompliance_get_qualbuilder_unit_list_with_outcomes() when you need
  * the student's actual AVETMISS outcome per unit (e.g. Record of Results cert).
+ * @param int $qualbuilderid
  */
 function local_rtocompliance_get_qualbuilder_unit_list(int $qualbuilderid): array {
     global $DB;
@@ -5350,6 +5352,8 @@ function local_rtocompliance_get_qualbuilder_unit_list_with_outcomes(int $qualbu
  * Check whether a student has completed ALL courses linked to units in a qualification.
  * Returns true only when every unit that has a linked courseid shows as complete.
  * Units without a linked course are ignored (not a blocker).
+ * @param int $qualbuilderid
+ * @param int $userid
  */
 function local_rtocompliance_check_full_qual_completion(int $qualbuilderid, int $userid): bool {
     global $DB;
@@ -5512,6 +5516,8 @@ function local_rtocompliance_check_full_qual_completion(int $qualbuilderid, int 
 /**
  * Get only the units whose linked course the student has completed.
  * Used to build a partial-qualification SoA unit list.
+ * @param int $qualbuilderid
+ * @param int $userid
  */
 function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, int $userid): array {
     global $DB;
@@ -5890,6 +5896,13 @@ function local_rtocompliance_compliance_modules(): array {
  * and delivery mode set to "not applicable" (90). Writes ONLY to the plugin
  * register — never Moodle {user_enrolments} or {course_completions}.
  *
+ * @param int $studentid
+ * @param string $unitcode
+ * @param string $unitname
+ * @param string $qualcode
+ * @param string $qualname
+ * @param string $rpltype
+ * @param int $decisiondate
  * @return bool true if a register row was written/updated.
  */
 function local_rtocompliance_apply_rpl_outcome(int $studentid, string $unitcode, string $unitname,
@@ -6451,6 +6464,7 @@ function local_rtocompliance_cert_issue_snapshot(): string {
  * Competent. Persisting it to the register (for NAT export / certificates) is done
  * by the completion reconciler ("Sync results from Moodle completions").
  *
+ * @param int $userid
  * @return array [courseid => timecompleted]
  */
 function local_rtocompliance_moodle_completed_courses(int $userid): array {
@@ -8036,6 +8050,7 @@ function local_rtocompliance_validate_usi_format($usi) {
  * Parse TAS entryrequirements text into an array of Yes/No question strings.
  * Each non-empty line (stripped of leading bullets/numbers) becomes one question.
  * Shared by suitability_send.php and suitability_bulk.php.
+ * @param string $text
  */
 function local_rtocompliance_parse_suitability_questions(string $text): array {
     $lines = preg_split('/\r?\n/', $text);
@@ -8055,6 +8070,9 @@ function local_rtocompliance_parse_suitability_questions(string $text): array {
 /**
  * Email the suitability checklist link to the student.
  * Shared by suitability_send.php and suitability_bulk.php.
+ * @param object $user
+ * @param object $tas
+ * @param string $token
  */
 function local_rtocompliance_send_suitability_email(object $user, object $tas, string $token): void {
     global $CFG;
@@ -8105,6 +8123,8 @@ function local_rtocompliance_send_suitability_email(object $user, object $tas, s
  * Auto-send a suitability checklist when a student is enrolled (called by observer).
  * Skips silently if the student already has any suitability record for this TAS,
  * or if the TAS has no entry requirements, or if the user has no valid email.
+ * @param int $userid
+ * @param int $tasid
  */
 function local_rtocompliance_auto_send_suitability(int $userid, int $tasid): void {
     global $DB;
@@ -9119,6 +9139,7 @@ JSEND;
 
 /**
  * Return a minimal SVG icon string for use in stat-icon-wrap divs.
+ * @param string $name
  */
 function local_rtocompliance_stat_icon(string $name): string {
     static $icons = [];
@@ -9229,6 +9250,7 @@ function local_rtocompliance_user_role(): string {
  *
  * Site Administration → RTO Compliance is preserved (settings.php) for the
  * actual configuration screens, but it is no longer the only entry point.
+ * @param global_navigation $nav
  */
 function local_rtocompliance_extend_navigation(global_navigation $nav) {
     global $PAGE, $SESSION;
@@ -9430,6 +9452,7 @@ function local_rtocompliance_send_certificate_email(object $cert, object $user):
  *
  * @param object $cert Row from local_rtocompliance_certs.
  * @param object $user Row from {user}.
+ * @param string $orientation_override
  * @return string Raw PDF bytes.
  */
 function local_rtocompliance_render_certificate_pdf_string(object $cert, object $user, string $orientation_override = ''): string {
@@ -9583,6 +9606,7 @@ function local_rtocompliance_render_certificate_pdf_string(object $cert, object 
  *
  * @param object $cert
  * @param object $user
+ * @param string $orientation_override
  * @return string Raw PDF bytes
  */
 function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object $user, string $orientation_override = ''): string {
@@ -10279,6 +10303,7 @@ function local_rtocompliance_scan_coursemap_for_quals(): array {
  *
  * @param string[] $codes  Qualification codes to create (case-insensitive).
  * @param bool     $usetga Attempt TGA enrichment.
+ * @param string $source
  * @return array ['created'=>[...], 'skipped'=>[...], 'errors'=>[...]]
  */
 function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $usetga = false, string $source = 'categories'): array {
@@ -11030,6 +11055,7 @@ function local_rtocompliance_create_semester_intakes(array $intakes): array {
  * troubleshooting section for the most common cross-page tasks.
  *
  * @param string $currentscript the basename of the page the user is on (e.g. 'students.php')
+ * @param array $pageparams
  * @return string knowledge-base text for the assistant's system context
  */
 function local_rtocompliance_assistant_kb(string $currentscript = '', array $pageparams = []): string {

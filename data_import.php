@@ -204,6 +204,7 @@ function local_rtocompliance_avetmiss_outcome_label(string $code): string {
 /**
  * Strip a leading field-delimiter quote from a NAT line.
  * Handles: ASCII " (0x22), Windows-1252 0x93/0x94, UTF-8 U+201C/U+201D/U+201E.
+ * @param string $line
  */
 function local_rtocompliance_strip_leading_quote(string $line): string {
     if (!isset($line[0])) return $line;
@@ -224,6 +225,8 @@ function local_rtocompliance_strip_leading_quote(string $line): string {
  * Find the first field-delimiter quote in $str starting at $offset.
  * Checks ASCII " (0x22), Windows-1252 0x93/0x94, and UTF-8 U+201C/U+201D/U+201E.
  * Returns the byte offset (0-indexed within $str) or false if not found.
+ * @param string $str
+ * @param int $offset
  */
 function local_rtocompliance_find_field_quote(string $str, int $offset = 0) {
     $best = false;
@@ -246,6 +249,8 @@ function local_rtocompliance_find_field_quote(string $str, int $offset = 0) {
 /**
  * Return the byte length of the quote character at position $pos in $str.
  * Returns 3 for UTF-8 smart quotes (E2 80 9x), 1 for ASCII/Windows-1252.
+ * @param string $str
+ * @param int $pos
  */
 function local_rtocompliance_quote_byte_len(string $str, int $pos): int {
     if (!isset($str[$pos])) return 1;
@@ -1827,6 +1832,7 @@ function local_rtocompliance_group_by_timestamp(array $files): array {
 
 /**
  * Human-readable label for an auto-detected USI column position.
+ * @param int $usiPos
  */
 function local_rtocompliance_nat_format_label(int $usiPos): string {
     if ($usiPos === -2)  return 'Tab-delimited SMS export (quoted name field, USI in 3rd column)';
@@ -1842,6 +1848,7 @@ function local_rtocompliance_nat_format_label(int $usiPos): string {
  * to avoid loading the entire file into a PHP array. For disk-backed tmppath entries
  * the file is opened with fgets(); for legacy in-memory 'content' entries the already-
  * normalised string is split with explode(). Yields non-blank lines only.
+ * @param array $file
  */
 function local_rtocompliance_nat_lines(array $file): Generator {
     // BUG-ENCODING-NATIMPORT (v4.9.169): AVETMISS NAT files from some SMS vendors
@@ -2114,6 +2121,7 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiPosOverride =
  * whether the file carries the optional leading 10-char training-organisation id
  * (22-char rows, as this plugin exports) or not (12-char rows).
  *
+ * @param string $line
  * @return array|null ['clientid'=>string,'type'=>string]
  */
 function local_rtocompliance_parse_nat00090_line(string $line): ?array {
@@ -2134,6 +2142,7 @@ function local_rtocompliance_parse_nat00090_line(string $line): ?array {
  * line. The 3-char achievement code is the LAST 3 characters; the client identifier is
  * the 10 characters before it. Robust to the optional org-id prefix (23 vs 13 chars).
  *
+ * @param string $line
  * @return array|null ['clientid'=>string,'code'=>string]
  */
 function local_rtocompliance_parse_nat00100_line(string $line): ?array {
@@ -2583,6 +2592,9 @@ if (!function_exists('local_rtocompliance_foe_extract_unitcode')) {
      * Also added step 2 (idnumber prefix match) that _reconcile_extract_unitcode() gained
      * in v5.9.112 but was never backported here.
      * These two functions must stay in sync.
+     * @param string $idnumber
+     * @param string $shortname
+     * @param string $fullname
      */
     function local_rtocompliance_foe_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
         $idn = strtoupper(trim($idnumber));

@@ -114,6 +114,9 @@ if (!function_exists('local_rtocompliance_reconcile_extract_unitcode')) {
      * v5.9.111 and earlier only did an exact match on idnumber, then fell through to
      * shortname — so courses like "ABC12345 (CP1) S1-2016" were invisible to the
      * reconciler. The prefix match on idnumber (step 2) fixes this.
+     * @param string $idnumber
+     * @param string $shortname
+     * @param string $fullname
      */
     function local_rtocompliance_reconcile_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
         $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';
@@ -176,6 +179,7 @@ function local_rtocompliance_reconcile_n(int $n): string    { return number_form
  *
  * This is not a universal Australian VET rule — it reflects this RTO's delivery calendar.
  * Year is taken from characters 5–8 of the DDMMYYYY string.
+ * @param string $ddmmyyyy
  */
 function local_rtocompliance_reconcile_delivery_key(string $ddmmyyyy): string {
     $ddmmyyyy = trim($ddmmyyyy);
@@ -213,6 +217,7 @@ function local_rtocompliance_reconcile_delivery_key(string $ddmmyyyy): string {
  *   "S2 2025"           → 2025-S2  (SN then YYYY — full four-digit year)
  *   "25S2" / "25S1"     → 2025-S2  (two-digit year prefix)
  *   "S223" / "S124"     → 2023-S2  (SN then two-digit year — old convention)
+ * @param string $text
  */
 function local_rtocompliance_reconcile_delivery_key_from_text(string $text): string {
     if ($text === '') return '';
@@ -270,6 +275,7 @@ function local_rtocompliance_reconcile_delivery_key_from_text(string $text): str
  * Normalise an AVETMISS unit code by stripping trailing version letters.
  * ABC12345 → ABC12345   ABC12345 B → ABC12345   ABC12345 → ABC12345
  * Allows a NAT record for ABC12345 to match a Moodle course coded ABC12345.
+ * @param string $uc
  */
 function local_rtocompliance_reconcile_normalize_unitcode(string $uc): string {
     $uc = strtoupper(trim($uc));
@@ -281,6 +287,7 @@ function local_rtocompliance_reconcile_normalize_unitcode(string $uc): string {
  * Extract a qualification-type abbreviation from a category name.
  * "26 XYZ S1" → "XYZ"   "26 PQR S2" → "PQR"   "Archive" → ""
  * Used to prevent a PQR student being recommended a XYZ course.
+ * @param string $catname
  */
 function local_rtocompliance_reconcile_extract_qual_type(string $catname): string {
     static $skip = ['THE','AND','FOR','OF','IN','AT','TO','BY','ON','IS','IT',
@@ -311,6 +318,15 @@ function local_rtocompliance_reconcile_extract_qual_type(string $catname): strin
  *   Qual-type mismatch (XYZ vs PQR):    -200  (hard block)
  *
  * Returns ['score' => int, 'flags' => string[], 'courseDk' => string].
+ * @param object $cDet
+ * @param array $cAncestorNames
+ * @param string $natDk
+ * @param string $natQc
+ * @param array $catQualBranch
+ * @param string $studentQualType
+ * @param array $qualMap
+ * @param int $studentQualCatId
+ * @param array $catById
  */
 function local_rtocompliance_reconcile_score_candidate(
     object $cDet,
@@ -437,6 +453,8 @@ function local_rtocompliance_reconcile_score_candidate(
 /**
  * Extract a delivery key from a Moodle course's category name or shortname.
  * Category name is checked first (most authoritative), then shortname.
+ * @param string $shortname
+ * @param string $catname
  */
 function local_rtocompliance_reconcile_course_delivery_key(string $shortname, string $catname = ''): string {
     foreach ([$catname, $shortname] as $_src) {
@@ -462,6 +480,7 @@ function local_rtocompliance_reconcile_course_delivery_key(string $shortname, st
  * @param string   $shortname    Course shortname.
  * @param array    $catPath      Category names from root (index 0) to direct parent (last index).
  * @param string  &$matchedFrom  Output: which text produced the match (for trace diagnostics).
+ * @param string $matchedFrom
  */
 function local_rtocompliance_reconcile_course_delivery_key_path(string $shortname, array $catPath, string &$matchedFrom = ''): string {
     // Reverse so direct parent is tried first; shortname is last

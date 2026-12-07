@@ -703,6 +703,8 @@ class provider implements
      * Purge the file areas attached to a set of rpl record ids.
      *
      * @param array $rplids
+     * @param string $owningtable
+     * @param array $itemids
      */
     protected static function delete_files_for_items(string $owningtable, array $itemids) {
         global $DB;

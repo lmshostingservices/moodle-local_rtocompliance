@@ -86,6 +86,9 @@ function local_rtocompliance_fba_csvpath(string $tok): string {
 /**
  * Extract AVETMISS unit code from course idnumber / shortname / fullname.
  * Same regex as data_import.php _foe_extract_unitcode() and reconcile.php.
+ * @param string $idnumber
+ * @param string $shortname
+ * @param string $fullname
  */
 function local_rtocompliance_fba_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
     $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';

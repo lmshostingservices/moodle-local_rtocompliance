@@ -171,22 +171,18 @@ final class knowledge {
     }
 
     /**
-     * Release notes, parsed out of version.php.
+     * Release notes, parsed out of CHANGELOG.md.
      *
-     * This is the mechanism that keeps the assistant current without anyone remembering to
-     * write documentation: the release note is already mandatory on every build, so parsing
-     * it means the next version explains itself the moment it is installed.
-     *
-     * version.php declares the current release plus a long tail of `$plugin->release_prev`
-     * lines, each with its note in a trailing comment. PHP is last-assignment-wins so only
-     * the final release_prev matters at runtime, but every line is a genuine historical note
-     * and they are listed newest-first.
+     * This keeps the assistant current without anyone remembering to write separate
+     * documentation: every release already adds a CHANGELOG.md section, so parsing it
+     * means the next version explains itself the moment it is installed. Sections are
+     * headed "## [vX.Y.Z] - YYYY-MM-DD" (or "## X.Y.Z - YYYY-MM-DD") and listed newest-first.
      *
      * @param  int $limit how many releases to return
      * @return array<int, array{version:string,note:string}>
      */
     public static function release_notes(int $limit = self::RELEASE_LIMIT): array {
-        $path = self::plugin_dir() . '/version.php';
+        $path = self::plugin_dir() . '/CHANGELOG.md';
         if (!is_readable($path)) {
             return [];
         }
@@ -205,39 +201,29 @@ final class knowledge {
 
         $out  = [];
         $seen = [];
-        // Matches both $plugin->release and $plugin->release_prev, with the note in the
-        // trailing // comment. Notes routinely contain apostrophes, so the version string is
-        // captured from the single-quoted literal and the note from everything after '//'.
-        $pattern = '/^\$plugin->release(?:_prev)?\s*=\s*\'([^\']+)\'\s*;\s*\/\/\s*(.*)$/m';
-        if (preg_match_all($pattern, $src, $matches, PREG_SET_ORDER)) {
-            foreach ($matches as $m) {
-                $version = trim($m[1]);
-                $note    = trim($m[2]);
-                if ($version === '' || $note === '' || isset($seen[$version])) {
-                    continue;
-                }
-                // Strip the leading "vX.Y.Z " the notes conventionally repeat.
-                $note = preg_replace('/^v?' . preg_quote($version, '/') . '\s+/i', '', $note);
-                // Some notes carry a "PREV: ..." tail describing an earlier release. It used
-                // to be stripped on the assumption that every such release has its own line
-                // further down; that is not always true (v6.3.8 exists only inside v6.3.9's
-                // tail). The tail is now kept, though in practice RELEASE_NOTE_MAX usually
-                // truncates before reaching it — this is deliberately a summary of recent
-                // releases, not a complete changelog.
-                $note = trim(preg_replace('/\s+/', ' ', (string) $note));
-                if ($note === '') {
-                    continue;
-                }
-                $seen[$version] = true;
-                // Mark a truncated note, so the model can tell "that is all there was" from
-                // "the rest was cut" and does not answer confidently from half a sentence.
-                if (\core_text::strlen($note) > self::RELEASE_NOTE_MAX) {
-                    $note = \core_text::substr($note, 0, self::RELEASE_NOTE_MAX) . '… [note truncated]';
-                }
-                $out[] = ['version' => $version, 'note' => $note];
-                if (count($out) >= $limit) {
-                    break;
-                }
+        $sections = preg_split('/^## /m', $src);
+        foreach ($sections as $section) {
+            if (!preg_match('/^\[?v?([0-9][0-9A-Za-z.\-]*)\]?[^\n]*\n(.*)$/s', $section, $m)) {
+                continue;
+            }
+            $version = trim($m[1]);
+            // Drop markdown markers, keep the words.
+            $note = preg_replace('/^#+\s*/m', '', $m[2]);
+            $note = str_replace(['**', '`'], '', (string) $note);
+            $note = preg_replace('/^\s*[-*]\s+/m', '', (string) $note);
+            $note = trim(preg_replace('/\s+/', ' ', (string) $note));
+            if ($version === '' || $note === '' || isset($seen[$version])) {
+                continue;
+            }
+            $seen[$version] = true;
+            // Mark a truncated note, so the model can tell "that is all there was" from
+            // "the rest was cut" and does not answer confidently from half a sentence.
+            if (\core_text::strlen($note) > self::RELEASE_NOTE_MAX) {
+                $note = \core_text::substr($note, 0, self::RELEASE_NOTE_MAX) . '… [note truncated]';
+            }
+            $out[] = ['version' => $version, 'note' => $note];
+            if (count($out) >= $limit) {
+                break;
             }
         }
 

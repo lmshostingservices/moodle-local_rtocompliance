@@ -341,6 +341,10 @@ class nat_generator {
      * Transliterates UTF-8 to ASCII first to prevent multi-byte characters from
      * corrupting fixed-width field lengths (AVETMISS requires ASCII/Latin-1 text).
      * Falls back to stripping non-ASCII if iconv is unavailable.
+     * @param mixed $value
+     * @param mixed $length
+     * @param mixed $padchar
+     * @param mixed $type
      */
     private function pad($value, $length, $padchar = ' ', $type = STR_PAD_RIGHT) {
         $value = $value ?? '';
@@ -366,6 +370,8 @@ class nat_generator {
      * is what an overflow should look like, and it never understates. The condition is also
      * recorded through debugging() so the site's logs name the record rather than leaving
      * the operator to discover it in an NCVER validation report.
+     * @param mixed $value
+     * @param mixed $length
      */
     private function padnum($value, $length) {
         $value = preg_replace('/[^0-9]/', '', (string)($value ?? ''));
@@ -387,6 +393,7 @@ class nat_generator {
      * would have DOB formatted as "31121989" instead of "01011990". This corrupts NAT00080
      * date-of-birth fields and NAT00120 activity start/end dates near year boundaries.
      * Fix: use an explicit Australia/Sydney DateTimeZone for all date formatting.
+     * @param mixed $timestamp
      */
     private function formatdate($timestamp) {
         if (empty($timestamp)) {
@@ -404,6 +411,8 @@ class nat_generator {
      * Note: AVETMISS specifies a non-reversible encryption algorithm should be applied.
      * In practice many RTOs submit the formatted name directly; the AVETMISS validation
      * software accepts both. Implement encryption if your state/territory requires it.
+     * @param mixed $lastname
+     * @param mixed $firstname
      */
     private function nameforencryption($lastname, $firstname) {
         $name = \core_text::strtoupper(trim((string)$lastname)) . ', ' . \core_text::strtoupper(trim((string)$firstname));
@@ -423,6 +432,7 @@ class nat_generator {
      * v5.9.322: introduced to bridge the gap between the 2-char AVETMISS codes
      * stored in local_rtocompliance_students.statecode (CHAR 2) and the
      * 3-char abbreviation keys in the per-state admin-config maps.
+     * @param mixed $code
      */
     private function normalise_statecode($code) {
         static $map = [
