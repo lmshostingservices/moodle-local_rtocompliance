@@ -683,6 +683,7 @@ $string['certificates_no_results'] = 'No certificates match the current filters.
 $string['certificates_showing'] = 'Showing {$a->from}-{$a->to} of {$a->total}';
 $string['certificate_emailed'] = 'Certificate has been emailed successfully.';
 $string['certificate_already_emailed'] = 'This certificate has already been emailed to the student.';
+$string['certemail_usinotverified'] = 'Note: this student\'s USI has not yet been verified with the USI Registry. The email has still been sent. Please verify the student\'s USI on the Students register as soon as possible.';
 
 $string['rtocompliance_settings'] = 'RTO Compliance Settings';
 $string['rtocompliance_settings_desc'] = 'Configure RTO compliance settings for this course. Mark courses as nationally recognised training if they require AVETMISS data collection from students.';
@@ -3790,3 +3791,7 @@ $string['savedview_error_storage'] = 'The saved view could not be stored.';
 $string['savedview_error_table_limit'] = 'This table already has the maximum number of saved views.';
 $string['savedview_error_total_limit'] = 'You already have the maximum number of saved views.';
 $string['savedview_error_unsupported_page'] = 'Saved views are not available on this page.';
+$string['usiverify_noprofile'] = 'Student profile not found.';
+$string['usiverify_notcompleted'] = 'Verification could not be completed.';
+$string['usiverify_nousi'] = 'No USI recorded for this student.';
+$string['usiverify_ok'] = 'USI verified successfully.';

@@ -248,7 +248,7 @@ foreach ($soaStudents as $st) {
         . s($label) . '</option>';
 }
 
-$ajaxurl  = (new moodle_url('/local/rtocompliance/soa_ajax.php'))->out(false);
+$ajaxurl  = 'local_rtocompliance_soa_action'; // Web service name; requests go through core/ajax.
 $sesskey  = sesskey();
 $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: '';
 $rtocode  = get_config('local_rtocompliance', 'rtocode') ?: '';
@@ -699,13 +699,14 @@ echo <<<'HTML'
   }
 
   function post(params, cb) {
-    var fd = new FormData();
-    fd.append('sesskey', SESSKEY);
-    for (var k in params) fd.append(k, params[k]);
-    fetch(AJAX, {method:'POST', body:fd})
-      .then(function (r){ return r.json(); })
-      .then(cb)
-      .catch(function (e){ cb({ok:false, error:String(e)}); });
+    var args = {};
+    for (var k in params) { if (k !== 'action') { args[k] = params[k]; } }
+    require(['core/ajax'], function (Ajax) {
+      Ajax.call([{methodname: 'local_rtocompliance_soa_action',
+        args: {action: params.action || '', args: JSON.stringify(args)}}])[0]
+        .then(function (res) { cb(JSON.parse(res.result)); })
+        .catch(function (e) { cb({ok:false, error:String(e && e.message ? e.message : e)}); });
+    });
   }
 
   // ── Student picker ─────────────────────────────────────────────────────────

@@ -36,7 +36,6 @@ use local_rtocompliance\local\saved_views_exception;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class saved_view extends external_api {
-
     /**
      * Parameters.
      *
@@ -64,8 +63,14 @@ class saved_view extends external_api {
      * @param string $id
      * @return array
      */
-    public static function execute(string $action, string $page, string $table, string $name = '',
-            string $state = '', string $id = ''): array {
+    public static function execute(
+        string $action,
+        string $page,
+        string $table,
+        string $name = '',
+        string $state = '',
+        string $id = ''
+    ): array {
         global $USER;
         $params = self::validate_parameters(self::execute_parameters(), [
             'action' => $action, 'page' => $page, 'table' => $table, 'name' => $name, 'state' => $state, 'id' => $id,
@@ -99,8 +104,14 @@ class saved_view extends external_api {
                 if (!is_array($decoded)) {
                     throw new saved_views_exception('invalid_state');
                 }
-                saved_views::save_view($userid, $page, $table, $params['name'], $decoded,
-                    $params['id'] === '' ? null : $params['id']);
+                saved_views::save_view(
+                    $userid,
+                    $page,
+                    $table,
+                    $params['name'],
+                    $decoded,
+                    $params['id'] === '' ? null : $params['id']
+                );
             } else if ($action === 'remember') {
                 if ($params['id'] === '') {
                     throw new saved_views_exception('invalid_id');

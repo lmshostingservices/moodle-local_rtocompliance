@@ -900,12 +900,17 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
         }
         var codes = missing.filter(function(c, i, a) { return a.indexOf(c) === i; }).join(',');
         QB.nominalFilled = true;   // set immediately so a concurrent render can't double-fire
-        $.ajax({
-            url: QB.endpointNominal,
-            method: 'GET',
-            dataType: 'json',
-            data: { codes: codes, sesskey: INIT.sesskey },
-        }).done(function(resp) {
+        var finish = function() {
+            QB.nominalFilled = true;
+            recomputeNominalTotal();
+            if (typeof renderComplianceDashboard === 'function') { renderComplianceDashboard(); }
+            if (done) { done(); }
+        };
+        ajax.call([{
+            methodname: QB.endpointNominal,
+            args: {action: '', args: JSON.stringify({codes: codes})}
+        }])[0].then(function(r) {
+            var resp = JSON.parse(r.result);
             if (resp && resp.success && resp.hours) {
                 QB.currentUnits.forEach(function(u) {
                     if (!(parseInt(u.nominalhours, 10) > 0) && resp.hours[u.unitcode]) {
@@ -913,12 +918,9 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     }
                 });
             }
-        }).always(function() {
-            QB.nominalFilled = true;
-            recomputeNominalTotal();
-            if (typeof renderComplianceDashboard === 'function') { renderComplianceDashboard(); }
-            if (done) { done(); }
-        });
+            finish();
+            return resp;
+        }).catch(finish);
     }
 
     function refreshCourseDropdowns() {

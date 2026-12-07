@@ -35,7 +35,6 @@ use local_rtocompliance\local\register_lookup;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class recognition_step extends external_api {
-
     /**
      * Parameters.
      *
@@ -60,8 +59,10 @@ class recognition_step extends external_api {
     public static function execute(string $step = 'batch', int $runstart = 0, int $batch = 5): array {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
-        $params = self::validate_parameters(self::execute_parameters(),
-            ['step' => $step, 'runstart' => $runstart, 'batch' => $batch]);
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            ['step' => $step, 'runstart' => $runstart, 'batch' => $batch]
+        );
         $context = \context_system::instance();
         self::validate_context($context);
         require_capability('local/rtocompliance:manage', $context);
