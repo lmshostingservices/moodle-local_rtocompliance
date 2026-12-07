@@ -54,7 +54,6 @@ $PAGE->set_title('Send Student Declaration');
 $PAGE->set_heading('Send Student Declaration');
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/students.php'));
 $PAGE->navbar->add('Send Student Declaration');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // The fixed declaration checklist items (ASQA compliance requirement)

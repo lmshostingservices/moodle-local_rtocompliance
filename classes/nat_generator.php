@@ -341,6 +341,10 @@ class nat_generator {
      * Transliterates UTF-8 to ASCII first to prevent multi-byte characters from
      * corrupting fixed-width field lengths (AVETMISS requires ASCII/Latin-1 text).
      * Falls back to stripping non-ASCII if iconv is unavailable.
+     * @param mixed $value
+     * @param mixed $length
+     * @param mixed $padchar
+     * @param mixed $type
      */
     private function pad($value, $length, $padchar = ' ', $type = STR_PAD_RIGHT) {
         $value = $value ?? '';
@@ -366,6 +370,8 @@ class nat_generator {
      * is what an overflow should look like, and it never understates. The condition is also
      * recorded through debugging() so the site's logs name the record rather than leaving
      * the operator to discover it in an NCVER validation report.
+     * @param mixed $value
+     * @param mixed $length
      */
     private function padnum($value, $length) {
         $value = preg_replace('/[^0-9]/', '', (string)($value ?? ''));
@@ -387,6 +393,7 @@ class nat_generator {
      * would have DOB formatted as "31121989" instead of "01011990". This corrupts NAT00080
      * date-of-birth fields and NAT00120 activity start/end dates near year boundaries.
      * Fix: use an explicit Australia/Sydney DateTimeZone for all date formatting.
+     * @param mixed $timestamp
      */
     private function formatdate($timestamp) {
         if (empty($timestamp)) {
@@ -404,9 +411,11 @@ class nat_generator {
      * Note: AVETMISS specifies a non-reversible encryption algorithm should be applied.
      * In practice many RTOs submit the formatted name directly; the AVETMISS validation
      * software accepts both. Implement encryption if your state/territory requires it.
+     * @param mixed $lastname
+     * @param mixed $firstname
      */
     private function nameforencryption($lastname, $firstname) {
-        $name = strtoupper(trim($lastname)) . ', ' . strtoupper(trim($firstname));
+        $name = \core_text::strtoupper(trim((string)$lastname)) . ', ' . \core_text::strtoupper(trim((string)$firstname));
         return $this->pad($name, 60);
     }
 
@@ -423,6 +432,7 @@ class nat_generator {
      * v5.9.322: introduced to bridge the gap between the 2-char AVETMISS codes
      * stored in local_rtocompliance_students.statecode (CHAR 2) and the
      * 3-char abbreviation keys in the per-state admin-config maps.
+     * @param mixed $code
      */
     private function normalise_statecode($code) {
         static $map = [
@@ -850,6 +860,15 @@ class nat_generator {
             // broke the 327-char record length (it became 337), pushed the USI to 160-169
             // (spec 150-159) and the DOB off-position, and failed AVS validation + the plugin's
             // own unit test. Prefix removed; all fields below sit at their correct spec positions.
+            // USI exemption code (INTOFF or INDIV) for a student with no identifier.
+            // Worked out first because the postcode field below depends on it.
+            $exemptcode = '';
+            if (trim((string) ($student->usi ?? '')) === '' && !empty($student->usiexempt)) {
+                $candidate = strtoupper(trim((string) ($student->usiexemptcode ?? '')));
+                if (in_array($candidate, ['INTOFF', 'INDIV'], true)) {
+                    $exemptcode = $candidate;
+                }
+            }
             $record = '';
             // FIELD POSITIONS CORRECTED (v6.4.8). Every comment from position 71
             // onward used to read 10 characters too high - 81-82 for highest school
@@ -900,13 +919,7 @@ class nat_generator {
             // A student who holds one is reported with it, exemption flag or not, because
             // lodging the code over a real identifier would discard a verified value and
             // break the client's history at NCVER.
-            $exemptcode = '';
-            if (trim((string) ($student->usi ?? '')) === '' && !empty($student->usiexempt)) {
-                $candidate = strtoupper(trim((string) ($student->usiexemptcode ?? '')));
-                if (in_array($candidate, ['INTOFF', 'INDIV'], true)) {
-                    $exemptcode = $candidate;
-                }
-            }
+            // (The exemption code itself is worked out before the record is built.)
             $record .= $this->pad($exemptcode !== '' ? $exemptcode : ($student->usi ?: ''), 10);                           // Pos 150-159: Unique student identifier
             $record .= $this->pad($student->statecode ?: $this->defaultstate, 2);                   // Pos 160-161: State identifier
             $record .= $this->pad($student->buildingname ?: '', 50);                  // Pos 162-211: Address building/property name

@@ -24,6 +24,7 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
+require_once($CFG->libdir . '/filelib.php');
 require_once($CFG->libdir . '/tablelib.php');
 
 use local_rtocompliance\avetmiss_codes;
@@ -819,7 +820,6 @@ $PAGE->set_heading(get_string('students', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('pluginname', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/index.php'));
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 // ── USI Verification setup check ─────────────────────────────────────────────
@@ -835,20 +835,14 @@ $_usi_api_configured = ($_usi_apiurl !== '' && $_usi_siteid !== '' && $_usi_apik
 $_usi_cert_ok = false;
 if ($_usi_api_configured) {
     // Quick status ping — short timeout so it doesn't slow the page.
-    $curl = curl_init(rtrim($_usi_apiurl, '/') . '/api/usi/status');
-    curl_setopt_array(
-        $curl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => [
-                'X-Site-Id: ' . $_usi_siteid,
-                'X-Api-Key: ' . $_usi_apikey,
-            ],
-            CURLOPT_TIMEOUT => 5,
-            CURLOPT_CONNECTTIMEOUT => 3,
+    $curl = new \curl();
+    $curl->setHeader([
+        'X-Site-Id: ' . $_usi_siteid,
+        'X-Api-Key: ' . $_usi_apikey,
     ]);
-    $resp = curl_exec($curl);
-    $code = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-    curl_close($curl);
+    $resp = $curl->get(rtrim($_usi_apiurl, '/') . '/api/usi/status', [],
+        ['CURLOPT_TIMEOUT' => 5, 'CURLOPT_CONNECTTIMEOUT' => 3]);
+    $code = (int)($curl->get_info()['http_code'] ?? 0);
     if ($code === 200 && $resp) {
         $decoded = json_decode($resp, true);
         // Platform returns 'certReady' (not 'hasCert' — hasCert was a typo that
@@ -2003,24 +1997,20 @@ echo html_writer::script(
         spinner.textContent = "Verifying via usi.gov.au...";
         cell.appendChild(spinner);
 
-        var url = USI_VERIFY_URL
-            + "?profileid=" + encodeURIComponent(profileid)
-            + "&sesskey=" + encodeURIComponent(USI_SESSKEY)
-            + "&ajax=1"
-            + "&confirm_name_mismatch=" + (confirmNameMismatch ? "1" : "0");
-
-        fetch(url, {
-            method: "GET",
-            headers: { "Accept": "application/json" },
-            credentials: "same-origin"
+        new Promise(function (resolve, reject) {
+            require(["core/ajax"], function (Ajax) {
+                Ajax.call([{
+                    methodname: "local_rtocompliance_usi_verify",
+                    args: {profileid: parseInt(profileid, 10), confirmnamemismatch: !!confirmNameMismatch}
+                }])[0].then(resolve).catch(reject);
+            });
         })
-        .then(function (r) { return r.json(); })
         .then(function (data) {
             if (data && data.confirmation_required) {
                 cell.innerHTML = origHtml;
                 var rtoName = (data.rto_firstname + " " + data.rto_lastname).trim() || "(blank)";
                 var moodleName = (data.moodle_firstname + " " + data.moodle_lastname).trim() || "(blank)";
-                var promptText = data.message
+                var promptText = (data.servicemessage || data.message)
                     + "\n\nRTO Compliance name to be sent: " + rtoName
                     + "\nMoodle account name: " + moodleName;
                 if (window.confirm(promptText)) {
@@ -2061,11 +2051,9 @@ echo html_writer::script(
     window.addEventListener("resize", rtocCloseMenu, true);
 
     // ── USI "Verify via usi.gov.au" inline AJAX ──────────────────────────────
-    // Clicking any .rtoc-usi-verify-btn POSTs to student_usi_verify.php and
+    // Clicking any .rtoc-usi-verify-btn calls the local_rtocompliance_usi_verify web service and
     // replaces the USI cell HTML in-place so the admin sees the result immediately
     // without a full page reload.
-    var USI_VERIFY_URL = ' . json_encode((new moodle_url('/local/rtocompliance/student_usi_verify.php'))->out(false)) . ';
-    var USI_SESSKEY    = ' . json_encode(sesskey()) . ';
 
     // Show a dismissible error message directly below the USI cell.
     function rtocShowVerifyError(cell, msg) {

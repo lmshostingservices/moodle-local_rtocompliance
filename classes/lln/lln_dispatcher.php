@@ -48,6 +48,9 @@ class lln_dispatcher {
      * adapter first; if it returns null (and the active adapter isn't
      * already manual), falls back to the manual adapter.
      *
+     * @param int $userid
+     * @param int $tasid
+     * @param \stdClass|null $suit
      * @return array|null see adapter_interface::get_level().
      */
     public static function fetch_for(int $userid, int $tasid, ?\stdClass $suit = null): ?array {

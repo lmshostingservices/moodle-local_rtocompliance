@@ -43,7 +43,6 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/how_it_works.php'));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('howitworks_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('howitworks_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 echo $OUTPUT->header();

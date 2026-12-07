@@ -72,7 +72,6 @@ if (!$courseid) {
     $PAGE->set_url('/local/rtocompliance/generate_course_certs.php');
     $PAGE->set_title('Generate Certificates by Course');
     $PAGE->set_heading('Generate Certificates by Course');
-    $PAGE->requires->css('/local/rtocompliance/styles.css');
     $PAGE->add_body_class('path-local-rtocompliance');
 
     echo $OUTPUT->header();
@@ -238,7 +237,6 @@ if ($coursecategoryrow && (int)$coursecategoryrow->parent > 0) {
 $PAGE->set_url('/local/rtocompliance/generate_course_certs.php', ['courseid' => $courseid]);
 $PAGE->set_title('Generate Certificates by Course — ' . format_string($course->fullname));
 $PAGE->set_heading('Generate Certificates by Course — ' . format_string($course->fullname));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ── POST: bulk generation (issue missing OR force-regenerate) ────────────────

@@ -283,6 +283,11 @@ $employerrate  = $employertotal > 0 ? round(($employercount / $employertotal) * 
 /**
  * Render one Quality Indicator block: the indicator score(s) plus the
  * scale-level average scores that make it up.
+ * @param mixed $bank
+ * @param mixed $stats
+ * @param mixed $completed
+ * @param mixed $total
+ * @param mixed $rate
  */
 function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $total, $rate) {
     $fmt = function ($v) {

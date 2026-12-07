@@ -60,7 +60,6 @@ if (!$qualid) {
     $PAGE->set_url('/local/rtocompliance/generate_qual_certs.php');
     $PAGE->set_title('Generate Certificates by Qualification');
     $PAGE->set_heading('Generate Certificates by Qualification');
-    $PAGE->requires->css('/local/rtocompliance/styles.css');
     $PAGE->add_body_class('path-local-rtocompliance');
 
     echo $OUTPUT->header();
@@ -158,7 +157,6 @@ $qual = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualid], '*
 $PAGE->set_url('/local/rtocompliance/generate_qual_certs.php', ['qualid' => $qualid]);
 $PAGE->set_title('Generate Certificates — ' . format_string($qual->qualificationname));
 $PAGE->set_heading('Generate Certificates by Qualification');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // All unit-courses linked to this qualification (for completion detection).

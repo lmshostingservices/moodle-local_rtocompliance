@@ -71,6 +71,7 @@ final class saved_views_test extends \advanced_testcase {
     }
 
     /**
+     * @param string $value
      * @return array{query:array<string,string>,sort:array{column:string,direction:string}|null}
      */
     private function state(string $value = 'active'): array {

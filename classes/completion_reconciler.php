@@ -553,6 +553,7 @@ class completion_reconciler {
     /**
      * Translate a (possibly superseded) unit code to its current equivalent,
      * following chained supersessions with a loop guard.
+     * @param string $uc
      */
     public static function current_code(string $uc): string {
         $uc = strtoupper(trim($uc));
@@ -573,6 +574,8 @@ class completion_reconciler {
      * unit only (case-insensitive) so we never create parallel rows for the same
      * unit. Preference order: a row that already carries a programcode, then a
      * more-progressed status, then the most recently modified.
+     * @param int $studentid
+     * @param string $unitcode
      */
     protected static function find_existing(int $studentid, string $unitcode) {
         global $DB;
@@ -593,6 +596,7 @@ class completion_reconciler {
      * units. Semester/mnemonic tags (16S2, 20S2, MSP, CP1) do not match the code
      * pattern, so they are never mistaken for units.
      *
+     * @param string $name
      * @return string[] uppercased codes in order of appearance.
      */
     protected static function extract_all_unitcodes(string $name): array {

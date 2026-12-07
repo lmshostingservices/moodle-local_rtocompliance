@@ -36,9 +36,8 @@ require_login();
 $PAGE->set_title(get_string('dashboard', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
-function rtoc_icon($name, $class = '') {
+function local_rtocompliance_icon($name, $class = '') {
     $icons = [
         'users' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
         'user' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
@@ -250,7 +249,7 @@ $setup_all_done = $setup_complete === $setup_total;
 echo html_writer::start_div('setup-progress-card' . ($setup_all_done ? ' setup-done' : ''));
 echo html_writer::start_div('setup-progress-header');
 echo html_writer::start_div('setup-progress-title-row');
-echo rtoc_icon($setup_all_done ? 'check-circle' : 'rocket', 'setup-progress-icon');
+echo local_rtocompliance_icon($setup_all_done ? 'check-circle' : 'rocket', 'setup-progress-icon');
 echo html_writer::start_div('setup-progress-title-wrap');
 echo html_writer::tag('h3', $setup_all_done ? 'Setup Complete — You\'re Ready!' : 'Setup Progress', ['class' => 'setup-progress-title']);
 echo html_writer::tag(
@@ -328,7 +327,7 @@ $statItems = [
 foreach ($statItems as $stat) {
     echo html_writer::start_div('stat-card stat-' . $stat['color']);
     echo html_writer::start_div('stat-icon-wrap');
-    echo rtoc_icon($stat['icon']);
+    echo local_rtocompliance_icon($stat['icon']);
     echo html_writer::end_div();
     echo html_writer::start_div('stat-info');
     echo html_writer::tag('span', $stat['value'], ['class' => 'stat-number']);
@@ -630,13 +629,13 @@ if ($hasAlerts) {
         foreach ($group['items'] as $alert) {
             echo html_writer::start_tag('a', ['href' => new moodle_url($alert['url']), 'class' => 'alert-card alert-' . $alert['severity']]);
             echo html_writer::start_div('alert-icon-wrap');
-            echo rtoc_icon($alert['icon']);
+            echo local_rtocompliance_icon($alert['icon']);
             echo html_writer::end_div();
             echo html_writer::start_div('alert-content');
             echo html_writer::tag('span', $alert['value'], ['class' => 'alert-number']);
             echo html_writer::tag('span', $alert['label'], ['class' => 'alert-label']);
             echo html_writer::end_div();
-            echo html_writer::tag('span', rtoc_icon('arrow-right'), ['class' => 'alert-arrow']);
+            echo html_writer::tag('span', local_rtocompliance_icon('arrow-right'), ['class' => 'alert-arrow']);
             echo html_writer::end_tag('a');
         }
         echo '</div>';
@@ -672,7 +671,7 @@ if (!empty($qualproducts)) {
         $typeicons = ['qualification' => 'graduation-cap', 'skillset' => 'briefcase', 'singleunit' => 'book-open'];
         $icon = $typeicons[$qp->producttype] ?? 'briefcase';
         echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qp->id]))->out() . '" class="rtoc-product-card">
-            <div class="product-icon">' . rtoc_icon($icon) . '</div>
+            <div class="product-icon">' . local_rtocompliance_icon($icon) . '</div>
             <div class="product-info">
                 <div class="product-code">' . s($qp->qualificationcode) . '</div>
                 <div class="product-name">' . s($qp->qualificationname) . '</div>

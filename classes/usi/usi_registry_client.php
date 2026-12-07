@@ -218,6 +218,9 @@ class usi_registry_client {
     
     /**
      * Build the Request Security Token (RST) SOAP message
+     * @param mixed $messageid
+     * @param mixed $timestamp
+     * @param mixed $expires
      */
     private function build_rst_request($messageid, $timestamp, $expires) {
         $relyingparty = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
@@ -262,6 +265,7 @@ XML;
     
     /**
      * Sign the SOAP request using the machine credential certificate
+     * @param mixed $request
      */
     private function sign_request($request) {
         if (empty($this->certificate_path) || !file_exists($this->certificate_path)) {
@@ -313,6 +317,9 @@ XML;
     
     /**
      * Send SOAP request to the service endpoint with TLS client authentication
+     * @param mixed $endpoint
+     * @param mixed $soapenvelope
+     * @param mixed $action
      */
     private function send_soap_request($endpoint, $soapenvelope, $action) {
         $headers = [
@@ -320,69 +327,52 @@ XML;
             'SOAPAction: "http://docs.oasis-open.org/ws-sx/ws-trust/200512/RST/' . $action . '"',
         ];
         
-        $ch = curl_init($endpoint);
-        curl_setopt_array(
-            $ch, [
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => $soapenvelope,
-                CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => self::REQUEST_TIMEOUT_SECONDS,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_SSLVERSION => CURL_SSLVERSION_TLSv1_2,
-        ]);
-        
-        // Configure TLS client certificate authentication for MAS-ST
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+
+        // Moodle's curl wrapper, so the site's proxy, CA bundle and blocked-hosts
+        // settings apply to the USI Registry call too.
+        $curl = new \curl();
+        $curl->setHeader($headers);
+        $options = [
+            'CURLOPT_TIMEOUT' => self::REQUEST_TIMEOUT_SECONDS,
+            'CURLOPT_SSL_VERIFYPEER' => true,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
+            'CURLOPT_SSLVERSION' => CURL_SSLVERSION_TLSv1_2,
+        ];
+
+        // Configure TLS client certificate authentication for MAS-ST.
         if (!empty($this->certificate_path) && file_exists($this->certificate_path)) {
             $ext = strtolower(pathinfo($this->certificate_path, PATHINFO_EXTENSION));
-            
+            $options['CURLOPT_SSLCERT'] = $this->certificate_path;
+            if (!empty($this->certificate_password)) {
+                $options['CURLOPT_SSLCERTPASSWD'] = $this->certificate_password;
+            }
             if ($ext === 'p12' || $ext === 'pfx') {
-                // PKCS#12 certificate format
-                curl_setopt($ch, CURLOPT_SSLCERTTYPE, 'P12');
-                curl_setopt($ch, CURLOPT_SSLCERT, $this->certificate_path);
-                if (!empty($this->certificate_password)) {
-                    curl_setopt($ch, CURLOPT_SSLCERTPASSWD, $this->certificate_password);
-                }
+                $options['CURLOPT_SSLCERTTYPE'] = 'P12';
             } else {
-                // PEM certificate format
-                curl_setopt($ch, CURLOPT_SSLCERTTYPE, 'PEM');
-                curl_setopt($ch, CURLOPT_SSLCERT, $this->certificate_path);
-                if (!empty($this->certificate_password)) {
-                    curl_setopt($ch, CURLOPT_SSLCERTPASSWD, $this->certificate_password);
-                }
-                
-                // Check for separate key file
+                $options['CURLOPT_SSLCERTTYPE'] = 'PEM';
+                // Check for a separate key file.
                 $keypath = preg_replace('/\.(pem|crt|cer)$/i', '.key', $this->certificate_path);
                 if (file_exists($keypath)) {
-                    curl_setopt($ch, CURLOPT_SSLKEY, $keypath);
+                    $options['CURLOPT_SSLKEY'] = $keypath;
                     if (!empty($this->certificate_password)) {
-                        curl_setopt($ch, CURLOPT_SSLKEYPASSWD, $this->certificate_password);
+                        $options['CURLOPT_SSLKEYPASSWD'] = $this->certificate_password;
                     }
                 }
             }
         }
-        
+
+        $response = $curl->post($endpoint, $soapenvelope, $options);
+        $info = $curl->get_info();
+        $httpcode = (int)($info['http_code'] ?? 0);
+        $errno = $curl->get_errno();
+        $error = $errno ? $curl->error : '';
+
         if ($this->debug_mode) {
-            curl_setopt($ch, CURLOPT_VERBOSE, true);
-            $verbose = fopen('php://temp', 'w+');
-            curl_setopt($ch, CURLOPT_STDERR, $verbose);
+            $this->log_error('send_soap_request_debug', json_encode($info));
         }
-        
-        $response = curl_exec($ch);
-        $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-        $errno = curl_errno($ch);
-        
-        if ($this->debug_mode && isset($verbose)) {
-            rewind($verbose);
-            $verboselog = stream_get_contents($verbose);
-            $this->log_error('send_soap_request_debug', $verboselog);
-            fclose($verbose);
-        }
-        
-        curl_close($ch);
-        
+
         if ($error) {
             $this->last_error = "cURL error ($errno): $error";
             $this->log_error('send_soap_request', "cURL error ($errno): $error");
@@ -400,6 +390,7 @@ XML;
     
     /**
      * Parse the Request Security Token Response (RSTR)
+     * @param mixed $response
      */
     private function parse_rstr_response($response) {
         $doc = new \DOMDocument();
@@ -436,6 +427,11 @@ XML;
     
     /**
      * Call the USI Verification Service with the obtained security token
+     * @param mixed $token
+     * @param mixed $usi
+     * @param mixed $firstname
+     * @param mixed $lastname
+     * @param mixed $dateofbirth
      */
     private function call_usi_verification_service($token, $usi, $firstname, $lastname, $dateofbirth) {
         $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
@@ -460,6 +456,11 @@ XML;
     
     /**
      * Build the USI verification SOAP request
+     * @param mixed $token
+     * @param mixed $usi
+     * @param mixed $firstname
+     * @param mixed $lastname
+     * @param mixed $dateofbirth
      */
     private function build_usi_verify_request($token, $usi, $firstname, $lastname, $dateofbirth) {
         $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
@@ -507,6 +508,7 @@ XML;
     
     /**
      * Parse the USI verification response
+     * @param mixed $response
      */
     private function parse_usi_verify_response($response) {
         $doc = new \DOMDocument();
@@ -567,6 +569,10 @@ XML;
     
     /**
      * Validate input parameters
+     * @param mixed $usi
+     * @param mixed $firstname
+     * @param mixed $lastname
+     * @param mixed $dateofbirth
      */
     private function validate_input($usi, $firstname, $lastname, $dateofbirth) {
         if (empty($usi) || strlen($usi) !== 10) {
@@ -652,12 +658,13 @@ XML;
     
     /**
      * Log errors
+     * @param mixed $method
+     * @param mixed $message
      */
     private function log_error($method, $message) {
         if ($this->debug_mode) {
             debugging("USI Registry Client [$method]: $message", DEBUG_DEVELOPER);
         }
-        error_log("local_rtocompliance USI: [$method] $message");
     }
     
     /**

@@ -150,7 +150,6 @@ $PAGE->set_context($usercontext);
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('mydocuments', 'local_rtocompliance') . ' — ' . fullname($user));
 $PAGE->set_heading(fullname($user) . ' — ' . get_string('mydocuments', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ── Fetch data ────────────────────────────────────────────────────────────

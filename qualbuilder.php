@@ -41,7 +41,6 @@ $PAGE->set_heading(get_string('qualbuilder', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('pluginname', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/index.php'));
 $PAGE->navbar->add(get_string('qualbuilder', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $navheader = local_rtocompliance_render_nav_header(get_string('qualificationbuilder', 'local_rtocompliance'), null, null, 'qualbuilder');
 

@@ -116,6 +116,7 @@ function local_rtocompliance_upgrade_sync_schema($dbman): array {
  * local_rtocompliance_students and local_rtocompliance_usilog,
  * dropping and recreating any indexes that touch that column first.
  * Called from savepoints 2026051700222 and 2026051700224.
+ * @param mixed $dbman
  */
 function local_rtocompliance_upgrade_widen_usi($dbman) {
     // --- local_rtocompliance_students ---
@@ -10605,7 +10606,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026070332) {
-        // RELEASE-STAMP-FIX (v5.9.204): RTOCOMPLIANCE_RECONCILER_RELEASE constant in
+        // RELEASE-STAMP-FIX (v5.9.204): LOCAL_RTOCOMPLIANCE_RECONCILER_RELEASE constant in
         // reconcile.php was hardcoded as '5.9.200' and never bumped through v5.9.201-203.
         // This caused the run-stamp footer to always show "5.9.200" regardless of which
         // version was installed — the constant is now '5.9.204'. No DB schema changes.
@@ -10849,7 +10850,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070341) {
         // MULTI-UNIT-COVERAGE (v5.9.198): Two fixes.
         // FIX 1 — Version stamp: release string is now a hardcoded constant
-        //   (RTOCOMPLIANCE_RECONCILER_RELEASE) in reconcile.php instead of
+        //   (LOCAL_RTOCOMPLIANCE_RECONCILER_RELEASE) in reconcile.php instead of
         //   get_config() which never received the release string. Stamp now always
         //   shows the version whose bytecode is actually executing.
         // FIX 2 — Combined-course unit extraction: courses like "BSBCUS501C &
@@ -15593,6 +15594,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // PRE-1970-DOB-SAVE and STAFF-NOT-LEARNER: no DB schema changes.
         // Existing rows are deliberately left as they are.
         upgrade_plugin_savepoint(true, 2026100600, 'local', 'rtocompliance');
+    }
+
+    if ($oldversion < 2026120702) {
+        // Remove the data import page's old per-request diagnostic checkpoint.
+        unset_config('_di_cp', 'local_rtocompliance');
+        upgrade_plugin_savepoint(true, 2026120702, 'local', 'rtocompliance');
     }
 
     return true;

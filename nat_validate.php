@@ -61,9 +61,9 @@ $PAGE->set_title($strtitle);
 $PAGE->set_heading($strtitle);
 
 // ─── Sensible working-set caps (process with recordsets, not one giant load) ──
-const NATVAL_MAX_STUDENTS = 8000;    // Reportable students processed
-const NATVAL_MAX_ENROL    = 30000;   // Enrolments processed
-const NATVAL_ROWS_PER_CARD = 100;    // Rows shown per finding card
+const LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS = 8000;    // Reportable students processed
+const LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL    = 30000;   // Enrolments processed
+const LOCAL_RTOCOMPLIANCE_NATVAL_ROWS_PER_CARD = 100;    // Rows shown per finding card
 
 // ─── Validation code sets ────────────────────────────────────────────────────
 $sexcodes        = avetmiss_codes::get_sex_codes();               // M / F / @
@@ -83,23 +83,23 @@ $validoutcomes = ['20','30','40','51','52','60','61','70','81','82','85','90'];
 $finaloutcomes = ['20','30','40','51','52','60','61','81','82'];
 
 // ─── Small helpers ────────────────────────────────────────────────────────────
-if (!function_exists('natval_blank')) {
-    function natval_blank($v): bool {
+if (!function_exists('local_rtocompliance_natval_blank')) {
+    function local_rtocompliance_natval_blank($v): bool {
         return $v === null || trim((string)$v) === '';
     }
 }
-if (!function_exists('natval_valid_code')) {
+if (!function_exists('local_rtocompliance_natval_valid_code')) {
     // A value is valid if it is a key in the supplied code=>label map. The maps
     // already carry the accepted "not stated" placeholders (@, @@, @@@@) for the
     // fields where NCVER permits them, so isset() covers "not stated is valid".
-    function natval_valid_code($v, array $codes): bool {
+    function local_rtocompliance_natval_valid_code($v, array $codes): bool {
         return isset($codes[trim((string)$v)]);
     }
 }
-if (!function_exists('natval_fullname')) {
+if (!function_exists('local_rtocompliance_natval_fullname')) {
     // Lazily resolve userid -> display name with a static cache so we never fire
     // one query per row. Read-only.
-    function natval_fullname($userid): string {
+    function local_rtocompliance_natval_fullname($userid): string {
         static $cache = [];
         global $DB;
         $userid = (int)$userid;
@@ -160,7 +160,7 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
 
 if ($DB->get_manager()->table_exists($studenttable)) {
     try {
-        $rs = $DB->get_recordset($studenttable, null, 'id ASC', 'id, clientid, userid', 0, NATVAL_MAX_STUDENTS + 5000);
+        $rs = $DB->get_recordset($studenttable, null, 'id ASC', 'id, clientid, userid', 0, LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS + 5000);
         foreach ($rs as $s) {
             $studentmeta[(int)$s->id] = ['clientid' => $s->clientid, 'userid' => (int)$s->userid];
         }
@@ -183,20 +183,20 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             if (empty($reportable[$sid])) {
                 continue;   // prospect-only record — do not flag
             }
-            if ($studentschecked >= NATVAL_MAX_STUDENTS) {
+            if ($studentschecked >= LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS) {
                 $studentstruncated = true;
                 break;
             }
             $studentschecked++;
 
-            $clientid = !natval_blank($s->clientid) ? trim($s->clientid) : ('student#' . $sid);
-            $name = natval_fullname($s->userid);
+            $clientid = !local_rtocompliance_natval_blank($s->clientid) ? trim($s->clientid) : ('student#' . $sid);
+            $name = local_rtocompliance_natval_fullname($s->userid);
             $ref = $clientid . ($name !== '' ? ' (' . $name . ')' : '');
 
             // USI --------------------------------------------------------------
             $usires = avetmiss_codes::validate_usi($s->usi);
-            if (natval_blank($s->usi) || empty($usires['valid'])) {
-                $why = natval_blank($s->usi) ? 'is missing' : ('is invalid (' . ($usires['error'] ?? 'bad format') . ')');
+            if (local_rtocompliance_natval_blank($s->usi) || empty($usires['valid'])) {
+                $why = local_rtocompliance_natval_blank($s->usi) ? 'is missing' : ('is invalid (' . ($usires['error'] ?? 'bad format') . ')');
                 $add('ERROR', 'USI', $ref, 'usi', "USI $why. A valid verified USI is required for every reportable student.");
             } else if ((int)$s->usiverified === 0) {
                 $add('WARNING', 'USI', $ref, 'usiverified', 'USI is present and valid but has not been verified with the USI Registry — certificates cannot be issued until verified.');
@@ -205,7 +205,7 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             // Date of birth ----------------------------------------------------
             // v6.3.10: pre-1970 DOBs are NEGATIVE timestamps and are valid; only
             // 0, a pre-1900 date (clearly bad data) or a future date is an error.
-            if (natval_blank($s->dateofbirth) || !is_numeric($s->dateofbirth) || (int)$s->dateofbirth === 0
+            if (local_rtocompliance_natval_blank($s->dateofbirth) || !is_numeric($s->dateofbirth) || (int)$s->dateofbirth === 0
                     || (int)$s->dateofbirth < -2208988800 || (int)$s->dateofbirth > time()) {
                 $add('ERROR', 'Date of birth', $ref, 'dateofbirth', 'Date of birth is empty or invalid — NCVER requires a real date of birth.');
             }
@@ -227,37 +227,37 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             }
 
             // State code -------------------------------------------------------
-            if (natval_blank($s->statecode) || !natval_valid_code($s->statecode, $statecodes)) {
+            if (local_rtocompliance_natval_blank($s->statecode) || !local_rtocompliance_natval_valid_code($s->statecode, $statecodes)) {
                 $add('ERROR', 'State', $ref, 'statecode', "State code '" . trim((string)$s->statecode) . "' is not a valid AVETMISS state/territory code.");
             }
 
             // Country of birth -------------------------------------------------
-            if (natval_blank($s->countryofbirth) || !natval_valid_code($s->countryofbirth, $countrycodes)) {
+            if (local_rtocompliance_natval_blank($s->countryofbirth) || !local_rtocompliance_natval_valid_code($s->countryofbirth, $countrycodes)) {
                 $add('ERROR', 'Country of birth', $ref, 'countryofbirth', "Country of birth '" . trim((string)$s->countryofbirth) . "' is blank or not a valid SACC country code.");
             }
 
             // Language at home -------------------------------------------------
-            if (natval_blank($s->languageathome) || !natval_valid_code($s->languageathome, $langcodes)) {
+            if (local_rtocompliance_natval_blank($s->languageathome) || !local_rtocompliance_natval_valid_code($s->languageathome, $langcodes)) {
                 $add('ERROR', 'Language', $ref, 'languageathome', "Language spoken at home '" . trim((string)$s->languageathome) . "' is blank or not a valid ASCL language code.");
             }
 
             // Indigenous status (‘@’ Not stated is permitted) ------------------
-            if (!natval_valid_code($s->indigenousstatus, $indigcodes)) {
+            if (!local_rtocompliance_natval_valid_code($s->indigenousstatus, $indigcodes)) {
                 $add('ERROR', 'Indigenous status', $ref, 'indigenousstatus', "Indigenous status '" . trim((string)$s->indigenousstatus) . "' is not a valid code (1-4, or @ Not stated).");
             }
 
             // Labour force status (‘@@’ Not stated permitted) ------------------
-            if (!natval_valid_code($s->labourforcestatus, $labourcodes)) {
+            if (!local_rtocompliance_natval_valid_code($s->labourforcestatus, $labourcodes)) {
                 $add('ERROR', 'Labour force status', $ref, 'labourforcestatus', "Labour force status '" . trim((string)$s->labourforcestatus) . "' is not a valid AVETMISS code.");
             }
 
             // Highest school level (‘@@’ Not stated permitted) -----------------
-            if (!natval_valid_code($s->highestschoollevel, $schoolcodes)) {
+            if (!local_rtocompliance_natval_valid_code($s->highestschoollevel, $schoolcodes)) {
                 $add('ERROR', 'School level', $ref, 'highestschoollevel', "Highest school level completed '" . trim((string)$s->highestschoollevel) . "' is not a valid code.");
             }
 
             // At-school flag (Y/N only) ----------------------------------------
-            if (!natval_valid_code($s->atschoolflag, $atschoolcodes)) {
+            if (!local_rtocompliance_natval_valid_code($s->atschoolflag, $atschoolcodes)) {
                 $add('ERROR', 'At-school flag', $ref, 'atschoolflag', "At-school flag '" . trim((string)$s->atschoolflag) . "' must be Y or N.");
             }
 
@@ -270,7 +270,7 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             // Prior-education flag = Y but no prior-ed detail (NAT00100) --------
             $haspriored = false;
             foreach (['priorachevement1', 'priorachevement2', 'priorachevement3', 'priorachevement4'] as $pf) {
-                if (isset($s->$pf) && !natval_blank($s->$pf)) {
+                if (isset($s->$pf) && !local_rtocompliance_natval_blank($s->$pf)) {
                     $haspriored = true;
                     break;
                 }
@@ -293,15 +293,15 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
         $rs = $DB->get_recordset($enrolmenttable, null, 'id ASC', $fields);
         $now = time();
         foreach ($rs as $en) {
-            if ($enrolmentschecked >= NATVAL_MAX_ENROL) {
+            if ($enrolmentschecked >= LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL) {
                 $enroltruncated = true;
                 break;
             }
             $enrolmentschecked++;
 
-            $unit = !natval_blank($en->unitcode) ? trim($en->unitcode) : '(blank unit)';
+            $unit = !local_rtocompliance_natval_blank($en->unitcode) ? trim($en->unitcode) : '(blank unit)';
             $sidmeta = $studentmeta[(int)$en->studentid] ?? null;
-            $cid = ($sidmeta && !natval_blank($sidmeta['clientid'])) ? trim($sidmeta['clientid']) : ('student#' . (int)$en->studentid);
+            $cid = ($sidmeta && !local_rtocompliance_natval_blank($sidmeta['clientid'])) ? trim($sidmeta['clientid']) : ('student#' . (int)$en->studentid);
             $ref = $unit . ' / ' . $cid;
 
             $outcome  = trim((string)$en->outcomeidentifier);
@@ -330,12 +330,12 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
             }
 
             // Program code blank -----------------------------------------------
-            if (natval_blank($en->programcode)) {
+            if (local_rtocompliance_natval_blank($en->programcode)) {
                 $add('ERROR', 'Program code', $ref, 'programcode', 'Program / qualification code is blank.');
             }
 
             // Unit code blank --------------------------------------------------
-            if (natval_blank($en->unitcode)) {
+            if (local_rtocompliance_natval_blank($en->unitcode)) {
                 $add('ERROR', 'Unit code', $ref, 'unitcode', 'Subject / unit code is blank.');
             }
 
@@ -345,12 +345,12 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
             }
 
             // Delivery mode invalid --------------------------------------------
-            if (!natval_valid_code($en->deliverymode, $deliverycodes)) {
+            if (!local_rtocompliance_natval_valid_code($en->deliverymode, $deliverycodes)) {
                 $add('WARNING', 'Delivery mode', $ref, 'deliverymode', "Delivery mode '" . $delivery . "' is not a valid national delivery-mode code (10/20/30/40/90).");
             }
 
             // Funding source (national) invalid --------------------------------
-            if (!natval_valid_code($en->fundingsourcenat, $fundingcodes)) {
+            if (!local_rtocompliance_natval_valid_code($en->fundingsourcenat, $fundingcodes)) {
                 $add('WARNING', 'Funding source', $ref, 'fundingsourcenat', "National funding source '" . trim((string)$en->fundingsourcenat) . "' is not a valid code.");
             }
 
@@ -574,8 +574,8 @@ details.natval-card > summary::-webkit-details-marker { display: none; }
   <?php if ($studentstruncated || $enroltruncated) { ?>
     <div class="natval-alert">
       Working-set cap reached
-      <?php if ($studentstruncated) { echo '(first ' . NATVAL_MAX_STUDENTS . ' reportable students shown) '; } ?>
-      <?php if ($enroltruncated) { echo '(first ' . NATVAL_MAX_ENROL . ' enrolments shown) '; } ?>
+      <?php if ($studentstruncated) { echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS . ' reportable students shown) '; } ?>
+      <?php if ($enroltruncated) { echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL . ' enrolments shown) '; } ?>
       &mdash; export the CSV for the full run or narrow the data set.
     </div>
   <?php } ?>
@@ -588,7 +588,7 @@ details.natval-card > summary::-webkit-details-marker { display: none; }
     <?php foreach ($bycategory as $cat => $grp) {
         $rows = $grp['rows'];
         $total = count($rows);
-        $shown = min($total, NATVAL_ROWS_PER_CARD);
+        $shown = min($total, LOCAL_RTOCOMPLIANCE_NATVAL_ROWS_PER_CARD);
         $openattr = $grp['ERROR'] > 0 ? ' open' : '';
     ?>
       <details class="natval-card"<?php echo $openattr; ?>>

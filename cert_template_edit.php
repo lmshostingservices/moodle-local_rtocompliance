@@ -61,7 +61,6 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(format_string($template->name) . ' — ' . get_string('cert_templates', 'local_rtocompliance'));
 $PAGE->set_heading(format_string($template->name));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // Handle POST save.
 if (data_submitted() && confirm_sesskey()) {
@@ -1653,7 +1652,7 @@ $jsdata = [
     // LIVE-VALIDATION (v6.2.16) — the editor re-POSTs the current (unsaved) design
     // here after every field add/delete/change and swaps the ASQA validator panel
     // with the freshly rendered result, so recommendations clear live.
-    'validateurl'    => (new moodle_url('/local/rtocompliance/cert_template_validate.php'))->out(false),
+    'validateurl'    => 'local_rtocompliance_validate_cert_template',
     'sesskey'        => sesskey(),
     'orientation'    => ($design['page']['orientation'] ?? 'L') === 'P' ? 'P' : 'L',
 ];

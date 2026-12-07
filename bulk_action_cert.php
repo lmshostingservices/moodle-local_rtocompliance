@@ -252,7 +252,7 @@ if ($action === 'download_zip') {
     @set_time_limit(120);
     @ini_set('memory_limit', '512M');
 
-    $temppath = tempnam($CFG->tempdir, 'rtoc_certbundle_') . '.zip';
+    $temppath = make_request_directory() . '/certbundle.zip';
     $zip = new ZipArchive();
     if ($zip->open($temppath, ZipArchive::CREATE) !== true) {
         header('Content-Type: application/json');

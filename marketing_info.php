@@ -35,7 +35,6 @@ $PAGE->set_url('/local/rtocompliance/marketing_info.php');
 $PAGE->set_title('Marketing Information');
 $PAGE->set_heading('Marketing Information');
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class("path-local-rtocompliance");
 
 $context = context_system::instance();

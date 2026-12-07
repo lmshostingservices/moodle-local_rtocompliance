@@ -26,44 +26,13 @@
 // exported from Wisenet and other AVETMISS-compliant Student Management Systems.
 // Stores results in local_rtocompliance_avetmiss* tables.
 
-// DIAG-v5.9.7: Step-by-step breadcrumb logging. Each marker writes to a file in
-// /tmp AND to the PHP error log. Check /tmp/rtoc_di_*.txt or PHP error log.
-// Remove this block once the root cause is identified.
-$_di_log = sys_get_temp_dir() . '/rtoc_di_' . date('Ymd_His') . '_' . getmypid() . '.txt';
-function _di_log(string $step): void {
-    global $_di_log;
-    $line = date('[H:i:s] ') . $step . "\n";
-    @file_put_contents($_di_log, $line, FILE_APPEND);
-    error_log('[RTOC-DI] ' . $step);
-}
-register_shutdown_function (
-    function () {
-        $err = error_get_last();
-        if ($err) {
-            _di_log('SHUTDOWN fatal type=' . $err['type'] . ' msg=' . $err['message'] . ' in ' . $err['file'] . ':' . $err['line']);
-        } else {
-            _di_log('SHUTDOWN normal');
-        }
-    });
-_di_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
-
 require_once(__DIR__ . '/../../config.php');
-_di_log('config.php loaded');
-// DB fallback: write checkpoint to Moodle config for post-mortem diagnostics
-// even if /tmp writes or OPcache are causing the file-based log to be missed.
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'config_loaded']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 require_once($CFG->libdir . '/adminlib.php');
-_di_log('adminlib.php loaded');
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'adminlib_loaded']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 require_once(__DIR__ . '/lib.php');
-_di_log('lib.php loaded');
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'lib_loaded']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 admin_externalpage_setup('local_rtocompliance_dataimport');
-_di_log('admin_externalpage_setup done');
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'setup_done']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 // FIX-CONTEXT-UNDEFINED (v5.9.2): $context was never set in this file, causing a TypeError
 // on PHP 8+ whenever any of the require_capability() calls below were reached (qcm_search,
@@ -82,7 +51,6 @@ $histpage       = max(0, optional_param('histpage',       0,          PARAM_INT)
 $PAGE->set_url(new moodle_url('/local/rtocompliance/data_import.php'));
 $PAGE->set_title(get_string('dataimport_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('dataimport_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -99,10 +67,10 @@ $PAGE->add_body_class('path-local-rtocompliance');
 //
 // This guard intercepts every one of those actions BEFORE any handler runs, so
 // none of that code can execute. The individual write calls downstream are ALSO
-// disabled behind the RTOC_ENROL_WRITES_DISABLED constant (defense in depth) —
+// disabled behind the LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED constant (defense in depth) —
 // see the enrol/completion call sites below. Together these guarantee the
 // "no Moodle enrolments created or deleted" constraint holds absolutely.
-define('RTOC_ENROL_WRITES_DISABLED', true);
+define('LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED', true);
 // NO-CORE-WRITES (v5.9.414): audit found three more actions that still wrote to
 // Moodle core tables and were NOT in this retired list — 'repairnames' (edits
 // {user} firstname/lastname/email), 'backfill_records' (set_field {user}.idnumber),
@@ -236,6 +204,7 @@ function local_rtocompliance_avetmiss_outcome_label(string $code): string {
 /**
  * Strip a leading field-delimiter quote from a NAT line.
  * Handles: ASCII " (0x22), Windows-1252 0x93/0x94, UTF-8 U+201C/U+201D/U+201E.
+ * @param string $line
  */
 function local_rtocompliance_strip_leading_quote(string $line): string {
     if (!isset($line[0])) return $line;
@@ -256,6 +225,8 @@ function local_rtocompliance_strip_leading_quote(string $line): string {
  * Find the first field-delimiter quote in $str starting at $offset.
  * Checks ASCII " (0x22), Windows-1252 0x93/0x94, and UTF-8 U+201C/U+201D/U+201E.
  * Returns the byte offset (0-indexed within $str) or false if not found.
+ * @param string $str
+ * @param int $offset
  */
 function local_rtocompliance_find_field_quote(string $str, int $offset = 0) {
     $best = false;
@@ -278,6 +249,8 @@ function local_rtocompliance_find_field_quote(string $str, int $offset = 0) {
 /**
  * Return the byte length of the quote character at position $pos in $str.
  * Returns 3 for UTF-8 smart quotes (E2 80 9x), 1 for ASCII/Windows-1252.
+ * @param string $str
+ * @param int $pos
  */
 function local_rtocompliance_quote_byte_len(string $str, int $pos): int {
     if (!isset($str[$pos])) return 1;
@@ -1859,6 +1832,7 @@ function local_rtocompliance_group_by_timestamp(array $files): array {
 
 /**
  * Human-readable label for an auto-detected USI column position.
+ * @param int $usiPos
  */
 function local_rtocompliance_nat_format_label(int $usiPos): string {
     if ($usiPos === -2)  return 'Tab-delimited SMS export (quoted name field, USI in 3rd column)';
@@ -1874,6 +1848,7 @@ function local_rtocompliance_nat_format_label(int $usiPos): string {
  * to avoid loading the entire file into a PHP array. For disk-backed tmppath entries
  * the file is opened with fgets(); for legacy in-memory 'content' entries the already-
  * normalised string is split with explode(). Yields non-blank lines only.
+ * @param array $file
  */
 function local_rtocompliance_nat_lines(array $file): Generator {
     // BUG-ENCODING-NATIMPORT (v4.9.169): AVETMISS NAT files from some SMS vendors
@@ -2146,6 +2121,7 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiPosOverride =
  * whether the file carries the optional leading 10-char training-organisation id
  * (22-char rows, as this plugin exports) or not (12-char rows).
  *
+ * @param string $line
  * @return array|null ['clientid'=>string,'type'=>string]
  */
 function local_rtocompliance_parse_nat00090_line(string $line): ?array {
@@ -2166,6 +2142,7 @@ function local_rtocompliance_parse_nat00090_line(string $line): ?array {
  * line. The 3-char achievement code is the LAST 3 characters; the client identifier is
  * the 10 characters before it. Robust to the optional org-id prefix (23 vs 13 chars).
  *
+ * @param string $line
  * @return array|null ['clientid'=>string,'code'=>string]
  */
 function local_rtocompliance_parse_nat00100_line(string $line): ?array {
@@ -2378,7 +2355,7 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             // Primary unenrolment via the manual enrol plugin instance stored in foe_pending.
             if ($_ueBeforeRow) {
-                if (!RTOC_ENROL_WRITES_DISABLED) { $_enrolPlugin->unenrol_user($inst, $_rowUid); }
+                if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $_enrolPlugin->unenrol_user($inst, $_rowUid); }
             }
 
             // SWEEP: Remove ANY remaining active enrolments for this user+course via
@@ -2398,7 +2375,7 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_oPlugin = enrol_get_plugin($_oi->enrol);
                 $_oInst   = $DB->get_record('enrol', ['id' => (int)$_oi->id], '*', IGNORE_MISSING);
                 if ($_oPlugin && $_oInst) {
-                    try { if (!RTOC_ENROL_WRITES_DISABLED) { $_oPlugin->unenrol_user($_oInst, $_rowUid); } } catch (\Exception $_oe) {}
+                    try { if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $_oPlugin->unenrol_user($_oInst, $_rowUid); } } catch (\Exception $_oe) {}
                 }
             }
 
@@ -2421,12 +2398,12 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
                 $_errors++;
                 // Log full context to PHP error log for server-side diagnosis.
-                error_log(
+                debugging(
                     '[FOE] unenrol_user() SILENT FAIL: userid=' . $_rowUid
                         . ' courseid=' . $_rowCid . ' enrolid=' . $_rowEid
                         . ' ue_before=' . $_ueAllBefore . ' ue_after=' . $_ueAllAfter
                         . ' inst_enrol=' . ($inst->enrol ?? '?')
-                    . ' inst_status=' . ($inst->status ?? '?'));
+                    . ' inst_status=' . ($inst->status ?? '?'), DEBUG_DEVELOPER);
                 continue;
             }
 
@@ -2440,7 +2417,7 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         'course' => $_rowCid,
                 ]);
                 foreach ($ccRows as $ccRec) {
-                    if (!RTOC_ENROL_WRITES_DISABLED) { $DB->delete_records('course_completions', ['id' => (int)$ccRec->id]); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $DB->delete_records('course_completions', ['id' => (int)$ccRec->id]); }
                     $_completions++;
                 }
             } catch (\Exception $cce) { /* ignore */ }
@@ -2449,10 +2426,10 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (\Exception $fe) {
             $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
             $_errors++;
-            error_log(
+            debugging(
                 '[FOE] unenrol_user() EXCEPTION: userid=' . $_rowUid
                     . ' courseid=' . $_rowCid . ' enrolid=' . $_rowEid
-                . ' msg=' . $fe->getMessage());
+                . ' msg=' . $fe->getMessage(), DEBUG_DEVELOPER);
         }
     }
 
@@ -2531,7 +2508,7 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
             $inst = $DB->get_record('enrol', ['id' => (int)$rb->enrolid]);
             if ($inst) {
                 try {
-                    if (!RTOC_ENROL_WRITES_DISABLED) { $enrolplugin->unenrol_user($inst, (int)$rb->userid); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $enrolplugin->unenrol_user($inst, (int)$rb->userid); }
                     $unenroled++;
                 } catch (\Exception $e) {
                     debugging(
@@ -2546,7 +2523,7 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
         if ((int)$rb->cc_id > 0) {
             try {
                 if ((int)$rb->cc_inserted === 1) {
-                    if (!RTOC_ENROL_WRITES_DISABLED) { $DB->delete_records('course_completions', ['id' => (int)$rb->cc_id]); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $DB->delete_records('course_completions', ['id' => (int)$rb->cc_id]); }
                 } else {
                     $DB->set_field('course_completions', 'timecompleted', null, ['id' => (int)$rb->cc_id]);
                 }
@@ -2598,7 +2575,7 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
 // AVETMISS unit codes (ABC12345, BSBOPS505, BSBLDR522, ABC12345 …) while
 // rejecting Wisenet-style IDs like "LIE5020226" (7 digits, too many) and
 // combined IDs like "LIE5020226/LIE5020226" (contains "/").
-if (!function_exists('_foe_extract_unitcode')) {
+if (!function_exists('local_rtocompliance_foe_extract_unitcode')) {
     /**
      * Extract an AVETMISS unit code from a Moodle course's idnumber / shortname / fullname.
      *
@@ -2615,8 +2592,11 @@ if (!function_exists('_foe_extract_unitcode')) {
      * Also added step 2 (idnumber prefix match) that _reconcile_extract_unitcode() gained
      * in v5.9.112 but was never backported here.
      * These two functions must stay in sync.
+     * @param string $idnumber
+     * @param string $shortname
+     * @param string $fullname
      */
-    function _foe_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
+    function local_rtocompliance_foe_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
         $idn = strtoupper(trim($idnumber));
         $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';
         // Step 1: idnumber is exactly a unit code (with optional trailing letter)
@@ -2880,7 +2860,7 @@ if ($action === 'foe_trace' && $importid) {
 
     foreach ($_allEnrolRows as $_ae) {
         // FOE-NAME-EXTRACT (v5.9.93): try idnumber, then shortname, then fullname
-        $_aeUc       = _foe_extract_unitcode(
+        $_aeUc       = local_rtocompliance_foe_extract_unitcode(
             (string)($_ae->idnumber ?? ''),
             (string)($_ae->shortname ?? ''),
             (string)($_ae->fullname ?? '')
@@ -3419,7 +3399,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // Key = courseid, value = ['unitcode' => ..., 'fullname' => ..., 'reason' => ...]
     $_courseExcludedNotInNat = [];
     foreach ($_allCourses as $_cc) {
-        $_uc = _foe_extract_unitcode(
+        $_uc = local_rtocompliance_foe_extract_unitcode(
             (string)$_cc->idnumber,
             (string)$_cc->shortname,
             (string)$_cc->fullname
@@ -3702,7 +3682,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
                 $_dbInMap  = isset($_courseIdnumber[$_dbCrsId]);
                 $_dbUcMapped = $_courseIdnumber[$_dbCrsId] ?? '';
                 // What unit code would _foe_extract_unitcode return for this course right now?
-                $_dbUcLive = _foe_extract_unitcode(
+                $_dbUcLive = local_rtocompliance_foe_extract_unitcode(
                     (string)($_dbe->idnumber ?? ''),
                     (string)($_dbe->shortname ?? ''),
                     (string)($_dbe->fullname ?? '')
@@ -6221,15 +6201,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '' && confirm_sesskey()
     // object into the DB; if the serialised blob exceeds MySQL max_allowed_packet the DB
     // write fails → error page.  Fix: write each uploaded file to a temp directory and
     // store only on-disk paths in the session (a few hundred bytes).
-    // FIX-NATUPLOAD-TMPDIR (v4.9.145): make_temp_directory() depends on $CFG->tempdir
-    // permissions/quota and can itself throw a moodle_exception.  Use PHP's native
-    // sys_get_temp_dir() (/tmp on Linux) which is always writable by the web server.
-    // Fall back to session storage if even that fails.
+    // Stash the uploaded files in Moodle's temp directory; fall back to session
+    // storage if the directory cannot be created.
     $groups    = local_rtocompliance_group_by_timestamp($uploaded);
-    $natTmpDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
-        . DIRECTORY_SEPARATOR . 'rtoc_nat_' . (int)$USER->id . '_' . time() . '_' . mt_rand(1000, 9999);
-    if (!@mkdir($natTmpDir, 0700, true) && !is_dir($natTmpDir)) {
-        $natTmpDir = ''; // temp-dir creation failed — fall back to session storage
+    $natTmpDir = make_temp_directory('local_rtocompliance/nat_' . (int)$USER->id . '_' . time() . '_' . random_string(6), false);
+    if (!$natTmpDir) {
+        $natTmpDir = ''; // Temp-dir creation failed: fall back to session storage.
     }
     $useTmpFiles = ($natTmpDir !== '');
     $pending = ['expires' => time() + 1800, 'tmpdir' => $natTmpDir, 'groups' => []];
@@ -7436,7 +7413,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     continue;   // Already enrolled in this specific unit course
                 }
                 try {
-                    if (!RTOC_ENROL_WRITES_DISABLED) { $enrolplugin->enrol_user($inst, $userid, $studentroleid, time(), 0); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $enrolplugin->enrol_user($inst, $userid, $studentroleid, time(), 0); }
                     $enrolledByCourse[$cid][$userid] = true;
                     $totalenrolled++;
                     if (isset($archiveCourseIdSet[$cid])) { $totalarchiveenrolled++; }

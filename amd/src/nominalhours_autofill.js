@@ -1,4 +1,5 @@
-define(['core/str'], function(Str) {
+/* eslint-disable camelcase */ // Keys are the plugin's language string identifiers.
+define(['core/str', 'core/ajax'], function(Str, Ajax) {
     'use strict';
 
     // AMD-STRINGS (v6.3.21): every user-facing string on this module comes from the language
@@ -62,7 +63,7 @@ define(['core/str'], function(Str) {
     // the debounce timer fires 800 ms later — two concurrent requests race,
     // and the slower (debounce) response silently overwrites whatever the
     // faster (blur) response already populated.
-    var currentXhr = null;
+    var requestSeq = 0;
     var apiUrl = '';
 
     /**
@@ -75,11 +76,11 @@ define(['core/str'], function(Str) {
      */
     function init(codeFieldId, titleFieldId, hoursFieldId, apiurl) {
         // NOMINAL-HOURS-INTERNAL (v5.9.418): apiurl is now the plugin's OWN internal
-        // lookup endpoint (nominalhours_lookup.php), not lms-labs.com — the lookup
+        // lookup web service (local_rtocompliance_nominal_hours), not lms-labs.com — the lookup
         // resolves the authoritative local reference table (NCVER + state overrides).
-        apiUrl = apiurl || (window.M && M.cfg ? M.cfg.wwwroot + '/local/rtocompliance/nominalhours_lookup.php' : '');
+        apiUrl = apiurl || 'local_rtocompliance_nominal_hours';
 
-        var codeField  = document.getElementById(codeFieldId);
+        var codeField = document.getElementById(codeFieldId);
         var titleField = titleFieldId ? document.getElementById(titleFieldId) : null;
         var hoursField = document.getElementById(hoursFieldId);
 
@@ -92,6 +93,8 @@ define(['core/str'], function(Str) {
         loadStrings().then(function() {
             injectLookupButton(codeField, titleField, hoursField);
             return S;
+        }).catch(function() {
+            // Strings failed to load: leave the form without the lookup button.
         });
 
         codeField.addEventListener('blur', function() {
@@ -120,6 +123,12 @@ define(['core/str'], function(Str) {
         });
     }
 
+    /**
+     * Inject lookup button.
+     * @param {*} codeField
+     * @param {*} titleField
+     * @param {*} hoursField
+     */
     function injectLookupButton(codeField, titleField, hoursField) {
         var existingBtn = document.getElementById('btn-rtoc-lookup-nominalhours');
         if (existingBtn) {
@@ -154,7 +163,9 @@ define(['core/str'], function(Str) {
             var code = codeField.value.trim();
             if (!code) {
                 showLookupStatus(hoursField, 'Enter a code first (e.g. BSB50420 or BSBWHS411).', 'info');
-                setTimeout(function() { hideLookupStatus(); }, 4000);
+                setTimeout(function() {
+                    hideLookupStatus();
+                }, 4000);
                 return;
             }
             lookupNominalHours(code, titleField, hoursField);
@@ -165,10 +176,15 @@ define(['core/str'], function(Str) {
         }
     }
 
+    /**
+     * Lookup nominal hours.
+     * @param {string} rawcode
+     * @param {*} titleField
+     * @param {*} hoursField
+     */
     function lookupNominalHours(rawcode, titleField, hoursField) {
         var code = rawcode.toUpperCase().replace(/\s+/g, '');
         // NOMINAL-HOURS-INTERNAL (v5.9.418): query the internal endpoint by ?code=.
-        var url = apiUrl + (apiUrl.indexOf('?') >= 0 ? '&' : '?') + 'code=' + encodeURIComponent(code);
 
         showLookupStatus(hoursField, fill(S.nominalhours_lookup_searching, code), 'info');
 
@@ -178,73 +194,66 @@ define(['core/str'], function(Str) {
             btn.textContent = S.nominalhours_lookup_busy;
         }
 
-        // Abort any in-flight request before starting a new one.
-        if (currentXhr) {
-            currentXhr.abort();
-            currentXhr = null;
-        }
+        // Ignore the answer to any request that a newer lookup has superseded.
+        requestSeq++;
+        var seq = requestSeq;
+        var resetBtn = function() {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = S.nominalhours_lookup_btn;
+            }
+        };
 
-        var xhr = new XMLHttpRequest();
-        currentXhr = xhr;
-        xhr.open('GET', url, true);
-        xhr.timeout = 15000;
-
-        xhr.onreadystatechange = function() {
-            // Ignore callbacks from a superseded request.
-            if (xhr !== currentXhr) { return; }
-            if (xhr.readyState !== 4) {
+        Ajax.call([{
+            methodname: apiUrl,
+            args: {action: '', args: JSON.stringify({code: code})}
+        }])[0].then(function(resp) {
+            if (seq !== requestSeq) {
+                return null;
+            }
+            resetBtn();
+            var data = JSON.parse(resp.result);
+            if (titleField && data.unitTitle && !titleField.value.trim()) {
+                titleField.value = data.unitTitle;
+            }
+            if (data.success && data.nominalHours) {
+                hoursField.value = data.nominalHours;
+                var src = (data.source === 'database')
+                    ? S.nominalhours_source_local
+                    : S.nominalhours_source_ncver;
+                showLookupStatus(hoursField,
+                    '\u2713 ' + fill(S.nominalhours_lookup_found,
+                        {hours: data.nominalHours, source: src}), 'success');
+                setTimeout(function() {
+                    hideLookupStatus();
+                }, 5000);
+            } else {
+                var titleMsg = data.unitTitle ? code + ' (' + data.unitTitle + ')' : code;
+                showLookupStatus(hoursField,
+                    fill(S.nominalhours_lookup_none, titleMsg), 'warning');
+                setTimeout(function() {
+                    hideLookupStatus();
+                }, 6000);
+            }
+            return data;
+        }).catch(function() {
+            if (seq !== requestSeq) {
                 return;
             }
-
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = S.nominalhours_lookup_btn;
-            }
-
-            if (xhr.status === 200) {
-                try {
-                    var data = JSON.parse(xhr.responseText);
-
-                    if (titleField && data.unitTitle && !titleField.value.trim()) {
-                        titleField.value = data.unitTitle;
-                    }
-
-                    if (data.success && data.nominalHours) {
-                        hoursField.value = data.nominalHours;
-                        var src = (data.source === 'database')
-                            ? S.nominalhours_source_local
-                            : S.nominalhours_source_ncver;
-                        showLookupStatus(hoursField,
-                            '\u2713 ' + fill(S.nominalhours_lookup_found,
-                                {hours: data.nominalHours, source: src}), 'success');
-                        setTimeout(function() { hideLookupStatus(); }, 5000);
-                    } else {
-                        var titleMsg = data.unitTitle ? code + ' (' + data.unitTitle + ')' : code;
-                        showLookupStatus(hoursField,
-                            fill(S.nominalhours_lookup_none, titleMsg), 'warning');
-                        setTimeout(function() { hideLookupStatus(); }, 6000);
-                    }
-                } catch (e) {
-                    hideLookupStatus();
-                }
-            } else {
-                showLookupStatus(hoursField, S.nominalhours_lookup_failed, 'warning');
-                setTimeout(function() { hideLookupStatus(); }, 5000);
-            }
-        };
-
-        xhr.ontimeout = function() {
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = S.nominalhours_lookup_btn;
-            }
-            showLookupStatus(hoursField, S.nominalhours_lookup_timeout, 'warning');
-            setTimeout(function() { hideLookupStatus(); }, 5000);
-        };
-
-        xhr.send();
+            resetBtn();
+            showLookupStatus(hoursField, S.nominalhours_lookup_failed, 'warning');
+            setTimeout(function() {
+                hideLookupStatus();
+            }, 5000);
+        });
     }
 
+    /**
+     * Show lookup status.
+     * @param {*} hoursField
+     * @param {string} msg
+     * @param {string} type
+     */
     function showLookupStatus(hoursField, msg, type) {
         var statusId = 'rtoc-nominalhours-lookup-status';
         var el = document.getElementById(statusId);
@@ -277,6 +286,9 @@ define(['core/str'], function(Str) {
         el.style.display = 'inline-block';
     }
 
+    /**
+     * Hide lookup status.
+     */
     function hideLookupStatus() {
         var el = document.getElementById('rtoc-nominalhours-lookup-status');
         if (el) {

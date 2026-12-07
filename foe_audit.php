@@ -58,8 +58,8 @@ $NC_LABELS = [
 ];
 
 // ── Unit code extraction — must stay in sync with data_import.php _foe_extract_unitcode() ─
-if (!function_exists('_foa_extract_unitcode')) {
-    function _foa_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
+if (!function_exists('local_rtocompliance_foa_extract_unitcode')) {
+    function local_rtocompliance_foa_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
         $idn = strtoupper(trim($idnumber));
         $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';
         if (preg_match('/^[A-Z]{2,7}[0-9]{3,5}[A-Z]?$/', $idn)) return $idn;
@@ -71,16 +71,16 @@ if (!function_exists('_foa_extract_unitcode')) {
 }
 
 // ── HTML helpers ──────────────────────────────────────────────────────────────
-function _foa_ok(string $msg): string {
+function local_rtocompliance_foa_ok(string $msg): string {
     return '<span style="display:inline-block;background:#d4edda;color:#155724;padding:2px 9px;border-radius:4px;font-weight:600;">&#10003; PASS</span> ' . $msg;
 }
-function _foa_fail(string $msg): string {
+function local_rtocompliance_foa_fail(string $msg): string {
     return '<span style="display:inline-block;background:#f8d7da;color:#721c24;padding:2px 9px;border-radius:4px;font-weight:600;">&#10007; FAIL</span> ' . $msg;
 }
-function _foa_warn(string $msg): string {
+function local_rtocompliance_foa_warn(string $msg): string {
     return '<span style="display:inline-block;background:#fff3cd;color:#856404;padding:2px 9px;border-radius:4px;font-weight:600;">&#9888; WARN</span> ' . $msg;
 }
-function _foa_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+function local_rtocompliance_foa_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 
 $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
@@ -109,7 +109,7 @@ foreach ($_imports as $_imp) {
     $sel = ($importid === (int)$_imp->id) ? ' selected' : '';
     echo '<option value="' . (int)$_imp->id . '"' . $sel . '>'
        . 'Import #' . (int)$_imp->id
-       . ' (' . _foa_h((string)$_imp->collectionyear) . ')'
+       . ' (' . local_rtocompliance_foa_h((string)$_imp->collectionyear) . ')'
        . ' — ' . number_format((int)$_imp->unit_rows) . ' unit rows'
        . ', ' . number_format((int)$_imp->student_rows) . ' students'
        . '</option>';
@@ -118,7 +118,7 @@ echo '</select>';
 echo '</div>';
 echo '<div>';
 echo '<label style="font-weight:600;display:block;margin-bottom:0.25rem;">NAT Client ID</label>';
-echo '<input type="text" name="clientid" value="' . _foa_h($clientid) . '" placeholder="e.g. 29663" style="padding:5px 10px;border:1px solid #ced4da;border-radius:4px;width:180px;">';
+echo '<input type="text" name="clientid" value="' . local_rtocompliance_foa_h($clientid) . '" placeholder="e.g. 29663" style="padding:5px 10px;border:1px solid #ced4da;border-radius:4px;width:180px;">';
 echo '</div>';
 echo '<div><button type="submit" class="btn btn-primary">Run Forensic Audit</button></div>';
 echo '</div>';
@@ -156,15 +156,15 @@ if ($_s1mu) {
     $_resolvedUid  = (int)$_s1mu->id;
     $_resolvedName = trim($_s1mu->firstname . ' ' . $_s1mu->lastname);
     $_resolvedVia  = 'idnumber';
-    echo '<p>' . _foa_ok('<code>mdl_user.idnumber = ' . _foa_h($clientid) . '</code> → userid <strong>' . $_resolvedUid . '</strong>') . '</p>';
+    echo '<p>' . local_rtocompliance_foa_ok('<code>mdl_user.idnumber = ' . local_rtocompliance_foa_h($clientid) . '</code> → userid <strong>' . $_resolvedUid . '</strong>') . '</p>';
 } elseif ($_s1byUser) {
     $_resolvedUid  = (int)$_s1byUser->id;
     $_resolvedName = trim($_s1byUser->firstname . ' ' . $_s1byUser->lastname);
     $_resolvedVia  = 'username';
-    echo '<p>' . _foa_warn('idnumber match failed. Matched via <code>mdl_user.username</code> instead.') . '</p>';
-    echo '<p>' . _foa_ok('<code>mdl_user.username = ' . _foa_h($clientid) . '</code> → userid <strong>' . $_resolvedUid . '</strong>') . '</p>';
+    echo '<p>' . local_rtocompliance_foa_warn('idnumber match failed. Matched via <code>mdl_user.username</code> instead.') . '</p>';
+    echo '<p>' . local_rtocompliance_foa_ok('<code>mdl_user.username = ' . local_rtocompliance_foa_h($clientid) . '</code> → userid <strong>' . $_resolvedUid . '</strong>') . '</p>';
 } else {
-    echo '<p>' . _foa_fail('No Moodle user found with <code>idnumber</code> or <code>username</code> = <code>' . _foa_h($clientid) . '</code>. Check the client ID.') . '</p>';
+    echo '<p>' . local_rtocompliance_foa_fail('No Moodle user found with <code>idnumber</code> or <code>username</code> = <code>' . local_rtocompliance_foa_h($clientid) . '</code>. Check the client ID.') . '</p>';
 }
 
 $_user = $_s1mu ?: $_s1byUser;
@@ -172,13 +172,13 @@ if ($_user && $_resolvedUid) {
     echo '<table class="table table-sm table-bordered" style="max-width:560px;font-size:0.9em;margin-top:0.5rem;">';
     echo '<tr><th style="width:180px;">Field</th><th>Value</th></tr>';
     echo '<tr><td>userid</td><td><strong>' . $_resolvedUid . '</strong></td></tr>';
-    echo '<tr><td>username</td><td><code>' . _foa_h((string)$_user->username) . '</code></td></tr>';
-    echo '<tr><td>idnumber</td><td><code>' . (_foa_h((string)$_user->idnumber) ?: '<em style="color:#6c757d;">blank</em>') . '</code></td></tr>';
-    echo '<tr><td>Full name</td><td>' . _foa_h($_resolvedName) . '</td></tr>';
-    echo '<tr><td>Email</td><td>' . _foa_h((string)$_user->email) . '</td></tr>';
+    echo '<tr><td>username</td><td><code>' . local_rtocompliance_foa_h((string)$_user->username) . '</code></td></tr>';
+    echo '<tr><td>idnumber</td><td><code>' . (local_rtocompliance_foa_h((string)$_user->idnumber) ?: '<em style="color:#6c757d;">blank</em>') . '</code></td></tr>';
+    echo '<tr><td>Full name</td><td>' . local_rtocompliance_foa_h($_resolvedName) . '</td></tr>';
+    echo '<tr><td>Email</td><td>' . local_rtocompliance_foa_h((string)$_user->email) . '</td></tr>';
     echo '<tr><td>Suspended</td><td>' . ((int)$_user->suspended ? '<span style="color:#dc3545;">YES</span>' : 'No') . '</td></tr>';
-    echo '<tr><td>Resolved via</td><td><code>' . _foa_h($_resolvedVia) . '</code></td></tr>';
-    echo '<tr><td>NAT clientid used</td><td><code>' . _foa_h($clientid) . '</code></td></tr>';
+    echo '<tr><td>Resolved via</td><td><code>' . local_rtocompliance_foa_h($_resolvedVia) . '</code></td></tr>';
+    echo '<tr><td>NAT clientid used</td><td><code>' . local_rtocompliance_foa_h($clientid) . '</code></td></tr>';
     echo '</table>';
 }
 
@@ -191,7 +191,7 @@ if (!$_resolvedUid) {
 // STEP 2 — Build expected NAT unit set ($allStudentUnits for this student)
 // ═════════════════════════════════════════════════════════════════════════════
 echo '<hr><h4 style="margin-bottom:0.8rem;">Step 2 — Expected NAT Units for Import #' . $importid . '</h4>';
-echo '<p style="font-size:0.91em;color:#6c757d;">Source table: <code>local_rtocompliance_avetmiss_enrolment WHERE importid=' . $importid . ' AND LOWER(clientid)=\'' . _foa_h($clientid) . '\'</code></p>';
+echo '<p style="font-size:0.91em;color:#6c757d;">Source table: <code>local_rtocompliance_avetmiss_enrolment WHERE importid=' . $importid . ' AND LOWER(clientid)=\'' . local_rtocompliance_foa_h($clientid) . '\'</code></p>';
 
 $_s2rows = $DB->get_records_sql(
     "SELECT unitcode, outcome
@@ -209,7 +209,7 @@ foreach ($_s2rows as $_s2r) {
 }
 
 if (empty($allStudentUnits)) {
-    echo '<p>' . _foa_fail('Client ID <code>' . _foa_h($clientid) . '</code> has <strong>ZERO rows</strong> in the staging enrolment table for import #' . $importid . '.') . '</p>';
+    echo '<p>' . local_rtocompliance_foa_fail('Client ID <code>' . local_rtocompliance_foa_h($clientid) . '</code> has <strong>ZERO rows</strong> in the staging enrolment table for import #' . $importid . '.') . '</p>';
     echo '<p>This means FOE would have treated this student as having <em>no NAT units at all</em>.</p>';
     // Check other imports for comparison
     $_otherImports = $DB->get_records_sql(
@@ -218,7 +218,7 @@ if (empty($allStudentUnits)) {
         ['cid' => $clientid]
     );
     if (!empty($_otherImports)) {
-        echo '<p>' . _foa_warn('However, this client <strong>does</strong> appear in other imports:') . '</p>';
+        echo '<p>' . local_rtocompliance_foa_warn('However, this client <strong>does</strong> appear in other imports:') . '</p>';
         echo '<ul>';
         foreach ($_otherImports as $_oi) {
             echo '<li>Import #' . (int)$_oi->importid . ' — ' . (int)$_oi->cnt . ' unit rows</li>';
@@ -242,7 +242,7 @@ foreach ($allStudentUnits as $_uc => $_oc) {
     else $_ocOther[$_oc] = ($_ocOther[$_oc] ?? 0) + 1;
 }
 
-echo '<p>' . _foa_ok(count($allStudentUnits) . ' unit(s) found in NAT staging for this student in import #' . $importid . '.') . '</p>';
+echo '<p>' . local_rtocompliance_foa_ok(count($allStudentUnits) . ' unit(s) found in NAT staging for this student in import #' . $importid . '.') . '</p>';
 
 // CRITICAL OUTCOME ANALYSIS
 echo '<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:1rem;margin:0.8rem 0;">';
@@ -254,7 +254,7 @@ if ($_ocEmpty > 0) echo '<li><em>empty/null</em> (unknown — safe, not flagged 
 foreach ($_ocOther as $_poc => $_pcnt) {
     $ncFlag = in_array($_poc, $NC_CODES, true);
     $ncLabel = $ncFlag ? ' <span style="color:#dc3545;">IN NON_CONTINUING LIST → REMOVE</span>' : ' (not in non-continuing list — safe)';
-    echo '<li><code>' . _foa_h($_poc) . '</code>' . $ncLabel . ' = <strong>' . $_pcnt . '</strong></li>';
+    echo '<li><code>' . local_rtocompliance_foa_h($_poc) . '</code>' . $ncLabel . ' = <strong>' . $_pcnt . '</strong></li>';
 }
 echo '</ul>';
 if ($_oc30 > 0 && $_oc70 === 0) {
@@ -274,8 +274,8 @@ foreach ($allStudentUnits as $_uc => $_oc) {
     $ocMean  = $NC_LABELS[$_oc] ?? ($_oc === '70' ? 'Continuing activity (safe)' : ($_oc === '' ? '<em>empty — unknown/safe</em>' : 'Unknown code'));
     echo '<tr>';
     echo '<td>' . $_s2n++ . '</td>';
-    echo '<td><code>' . _foa_h($_uc) . '</code></td>';
-    echo '<td><code>' . (_foa_h($_oc) ?: '<em>empty</em>') . '</code></td>';
+    echo '<td><code>' . local_rtocompliance_foa_h($_uc) . '</code></td>';
+    echo '<td><code>' . (local_rtocompliance_foa_h($_oc) ?: '<em>empty</em>') . '</code></td>';
     echo '<td>' . $ocMean . '</td>';
     echo '<td>' . $ncLabel . '</td>';
     echo '</tr>';
@@ -300,18 +300,18 @@ $_s3rows = $DB->get_records_sql(
 );
 
 if (empty($_s3rows)) {
-    echo '<p>' . _foa_fail('No enrolments found for userid=' . $_resolvedUid . ' in any course. Student has no Moodle enrolments at all.') . '</p>';
+    echo '<p>' . local_rtocompliance_foa_fail('No enrolments found for userid=' . $_resolvedUid . ' in any course. Student has no Moodle enrolments at all.') . '</p>';
     echo $OUTPUT->footer();
     exit;
 }
 
-echo '<p>' . _foa_ok(count($_s3rows) . ' total enrolment row(s) across all courses and methods.') . '</p>';
+echo '<p>' . local_rtocompliance_foa_ok(count($_s3rows) . ' total enrolment row(s) across all courses and methods.') . '</p>';
 
 echo '<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size:0.84em;">';
 echo '<thead class="thead-light"><tr><th>Method</th><th>UE Status</th><th>Course</th><th>Course idnumber</th><th>Extracted Unit Code</th><th>Category</th><th>Visible</th></tr></thead><tbody>';
 $_s3byId = [];
 foreach ($_s3rows as $_s3r) {
-    $_uc = _foa_extract_unitcode(
+    $_uc = local_rtocompliance_foa_extract_unitcode(
         (string)$_s3r->courseidn,
         (string)$_s3r->shortname,
         (string)$_s3r->fullname
@@ -327,13 +327,13 @@ foreach ($_s3rows as $_s3r) {
         'visible'   => (int)$_s3r->visible,
         'unitcode'  => $_uc,
     ];
-    $_ucCell = $_uc !== '' ? '<code>' . _foa_h($_uc) . '</code>' : '<em style="color:#dc3545;">NONE — course invisible to FOE</em>';
+    $_ucCell = $_uc !== '' ? '<code>' . local_rtocompliance_foa_h($_uc) . '</code>' : '<em style="color:#dc3545;">NONE — course invisible to FOE</em>';
     $_rowStyle = ((int)$_s3r->ue_status !== 0) ? ' style="opacity:0.5;"' : '';
     echo '<tr' . $_rowStyle . '>';
-    echo '<td><code>' . _foa_h((string)$_s3r->enrol) . '</code></td>';
+    echo '<td><code>' . local_rtocompliance_foa_h((string)$_s3r->enrol) . '</code></td>';
     echo '<td>' . ((int)$_s3r->ue_status === 0 ? 'Active' : '<em>Inactive(' . (int)$_s3r->ue_status . ')</em>') . '</td>';
-    echo '<td>' . _foa_h((string)$_s3r->fullname) . '</td>';
-    echo '<td><code>' . (_foa_h((string)$_s3r->courseidn) ?: '<em>blank</em>') . '</code></td>';
+    echo '<td>' . local_rtocompliance_foa_h((string)$_s3r->fullname) . '</td>';
+    echo '<td><code>' . (local_rtocompliance_foa_h((string)$_s3r->courseidn) ?: '<em>blank</em>') . '</code></td>';
     echo '<td>' . $_ucCell . '</td>';
     echo '<td>' . (int)$_s3r->category . '</td>';
     echo '<td>' . ((int)$_s3r->visible ? 'Yes' : '<span style="color:#856404;">Hidden</span>') . '</td>';
@@ -377,10 +377,10 @@ foreach ($_s3byId as $_cid => $_cr) {
         $_skipCount++;
         $_decision = $_isManual
             ? '<span style="color:#6c757d;">SKIP — inactive enrolment</span>'
-            : '<span style="color:#6c757d;">SKIP — non-manual method (' . _foa_h($_cr['method']) . ')</span>';
+            : '<span style="color:#6c757d;">SKIP — non-manual method (' . local_rtocompliance_foa_h($_cr['method']) . ')</span>';
         echo '<tr style="opacity:0.55;">'
-           . '<td>' . _foa_h($_cr['fullname']) . '</td>'
-           . '<td><code>' . _foa_h($_cr['method']) . '</code></td>'
+           . '<td>' . local_rtocompliance_foa_h($_cr['fullname']) . '</td>'
+           . '<td><code>' . local_rtocompliance_foa_h($_cr['method']) . '</code></td>'
            . '<td>' . ($_isActive ? 'Active' : '<em>Inactive</em>') . '</td>'
            . '<td>—</td><td>—</td><td>—</td><td>—</td>'
            . '<td>' . $_decision . '</td>'
@@ -390,7 +390,7 @@ foreach ($_s3byId as $_cid => $_cr) {
     if ($_uc === '') {
         $_skipCount++;
         echo '<tr style="opacity:0.65;">'
-           . '<td>' . _foa_h($_cr['fullname']) . '</td>'
+           . '<td>' . local_rtocompliance_foa_h($_cr['fullname']) . '</td>'
            . '<td><code>manual</code></td>'
            . '<td>Active</td>'
            . '<td><em style="color:#dc3545;">NONE</em></td>'
@@ -419,28 +419,28 @@ foreach ($_s3byId as $_cid => $_cr) {
             'reasons'   => $_reasons,
         ];
         $_decisionCell = '<span style="background:#f8d7da;color:#721c24;font-weight:700;padding:2px 8px;border-radius:3px;">'
-            . '&#10007; REMOVE</span><br><small>' . _foa_h(implode('; ', $_reasons)) . '</small>';
+            . '&#10007; REMOVE</span><br><small>' . local_rtocompliance_foa_h(implode('; ', $_reasons)) . '</small>';
     } else {
         $_keepCount++;
         $_ocLabel = $_outcome === '70' ? 'Continuing' : ($_outcome === '' ? 'empty/unknown' : $_outcome);
         $_decisionCell = '<span style="background:#d4edda;color:#155724;font-weight:700;padding:2px 8px;border-radius:3px;">&#10003; KEEP</span>'
-            . '<br><small>unit in NAT, outcome: ' . _foa_h($_ocLabel) . '</small>';
+            . '<br><small>unit in NAT, outcome: ' . local_rtocompliance_foa_h($_ocLabel) . '</small>';
     }
 
     $_natCell = $_inNat
-        ? '<span style="color:#155724;">YES — outcome <code>' . _foa_h($_outcome) . '</code></span>'
+        ? '<span style="color:#155724;">YES — outcome <code>' . local_rtocompliance_foa_h($_outcome) . '</code></span>'
         : '<span style="color:#dc3545;font-weight:600;">NO — absent from NAT (Criterion 1)</span>';
     $_ncCell  = $_isNonCont
-        ? '<span style="color:#dc3545;font-weight:600;">YES — ' . _foa_h($NC_LABELS[$_outcome] ?? $_outcome) . ' (Criterion 2)</span>'
-        : '<span style="color:#155724;">' . ($_inNat ? 'No — outcome ' . _foa_h($_outcome ?: 'empty') . ' is safe' : '—') . '</span>';
+        ? '<span style="color:#dc3545;font-weight:600;">YES — ' . local_rtocompliance_foa_h($NC_LABELS[$_outcome] ?? $_outcome) . ' (Criterion 2)</span>'
+        : '<span style="color:#155724;">' . ($_inNat ? 'No — outcome ' . local_rtocompliance_foa_h($_outcome ?: 'empty') . ' is safe' : '—') . '</span>';
 
     echo '<tr>';
-    echo '<td>' . _foa_h($_cr['fullname']) . '</td>';
+    echo '<td>' . local_rtocompliance_foa_h($_cr['fullname']) . '</td>';
     echo '<td><code>manual</code></td>';
     echo '<td>Active</td>';
-    echo '<td><code>' . _foa_h($_uc) . '</code></td>';
+    echo '<td><code>' . local_rtocompliance_foa_h($_uc) . '</code></td>';
     echo '<td>' . $_natCell . '</td>';
-    echo '<td>' . ($_outcome !== null ? '<code>' . _foa_h($_outcome) . '</code>' : '<em style="color:#6c757d;">null</em>') . '</td>';
+    echo '<td>' . ($_outcome !== null ? '<code>' . local_rtocompliance_foa_h($_outcome) . '</code>' : '<em style="color:#6c757d;">null</em>') . '</td>';
     echo '<td>' . $_ncCell . '</td>';
     echo '<td>' . $_decisionCell . '</td>';
     echo '</tr>';
@@ -448,7 +448,7 @@ foreach ($_s3byId as $_cid => $_cr) {
 echo '</tbody></table></div>';
 
 echo '<div style="background:#f8f9fa;border-radius:6px;padding:0.8rem;margin:0.5rem 0;font-size:0.92em;">';
-echo '<strong>Step 4 Summary for ' . _foa_h($_resolvedName) . ' (clientid=' . _foa_h($clientid) . '):</strong> ';
+echo '<strong>Step 4 Summary for ' . local_rtocompliance_foa_h($_resolvedName) . ' (clientid=' . local_rtocompliance_foa_h($clientid) . '):</strong> ';
 echo '<span style="color:#dc3545;font-weight:600;">' . $_removeCount . ' REMOVE</span> &nbsp;|&nbsp; ';
 echo '<span style="color:#155724;font-weight:600;">' . $_keepCount . ' KEEP</span> &nbsp;|&nbsp; ';
 echo '<span style="color:#6c757d;">' . $_skipCount . ' skipped (inactive / non-manual / no unit code)</span>';
@@ -464,11 +464,11 @@ if (!empty($_removeRows)) {
     foreach ($_removeRows as $_rcid => $_rr) {
         $reqUc = $_rr['unitcode'];
         echo '<div style="background:#fff;border:1px solid #f5c6cb;border-radius:6px;padding:1.2rem;margin-bottom:1.2rem;">';
-        echo '<strong style="font-size:1.05em;">Course: ' . _foa_h($_rr['fullname']) . '</strong>';
+        echo '<strong style="font-size:1.05em;">Course: ' . local_rtocompliance_foa_h($_rr['fullname']) . '</strong>';
         echo '<table class="table table-sm" style="font-size:0.88em;margin:0.7rem 0;">';
-        echo '<tr><td style="width:260px;">clientid used for lookup</td><td><code>' . _foa_h($clientid) . '</code></td></tr>';
-        echo '<tr><td>Unit code extracted from course</td><td><code>' . _foa_h($reqUc) . '</code></td></tr>';
-        echo '<tr><td>Course idnumber field</td><td><code>' . (_foa_h($_rr['courseidn']) ?: '<em>blank</em>') . '</code></td></tr>';
+        echo '<tr><td style="width:260px;">clientid used for lookup</td><td><code>' . local_rtocompliance_foa_h($clientid) . '</code></td></tr>';
+        echo '<tr><td>Unit code extracted from course</td><td><code>' . local_rtocompliance_foa_h($reqUc) . '</code></td></tr>';
+        echo '<tr><td>Course idnumber field</td><td><code>' . (local_rtocompliance_foa_h($_rr['courseidn']) ?: '<em>blank</em>') . '</code></td></tr>';
 
         // Does the client exist in allStudentUnits? (always yes at this point)
         echo '<tr><td>Client exists in \$allStudentUnits?</td><td><span style="color:#155724;font-weight:600;">YES</span></td></tr>';
@@ -476,28 +476,28 @@ if (!empty($_removeRows)) {
 
         // Was the requested unit found?
         $_exactFound = array_key_exists($reqUc, $allStudentUnits);
-        echo '<tr><td>Requested unit key <code>' . _foa_h($reqUc) . '</code> found?</td>'
+        echo '<tr><td>Requested unit key <code>' . local_rtocompliance_foa_h($reqUc) . '</code> found?</td>'
            . '<td>' . ($_exactFound
-               ? '<span style="color:#155724;font-weight:600;">YES — value: <code>' . _foa_h($allStudentUnits[$reqUc]) . '</code></span>'
-               : '<span style="color:#dc3545;font-weight:600;">NO — \$allStudentUnits[\'' . _foa_h($clientid) . '\'][\'' . _foa_h($reqUc) . '\'] returned null</span>')
+               ? '<span style="color:#155724;font-weight:600;">YES — value: <code>' . local_rtocompliance_foa_h($allStudentUnits[$reqUc]) . '</code></span>'
+               : '<span style="color:#dc3545;font-weight:600;">NO — \$allStudentUnits[\'' . local_rtocompliance_foa_h($clientid) . '\'][\'' . local_rtocompliance_foa_h($reqUc) . '\'] returned null</span>')
            . '</td></tr>';
 
         // Outcome value returned
         $_retOutcome = $allStudentUnits[$reqUc] ?? null;
         echo '<tr><td>Value returned by <code>?? null</code></td><td>'
            . ($reqUc !== null && $_exactFound
-               ? '<code>' . _foa_h($_retOutcome) . '</code>'
+               ? '<code>' . local_rtocompliance_foa_h($_retOutcome) . '</code>'
                : '<code style="color:#dc3545;">null</code>')
            . '</td></tr>';
 
         // Why REMOVE?
-        echo '<tr><td>REMOVE reason(s)</td><td style="color:#dc3545;font-weight:600;">' . _foa_h(implode('; ', $_rr['reasons'])) . '</td></tr>';
+        echo '<tr><td>REMOVE reason(s)</td><td style="color:#dc3545;font-weight:600;">' . local_rtocompliance_foa_h(implode('; ', $_rr['reasons'])) . '</td></tr>';
 
         // Criterion 2 detail if applicable
         if ($_rr['outcome'] !== null) {
             echo '<tr><td>Outcome in NON_CONTINUING list?</td>'
                . '<td>' . (in_array($_rr['outcome'], $NC_CODES, true)
-                   ? '<span style="color:#dc3545;font-weight:600;">YES — outcome ' . _foa_h($_rr['outcome']) . ' (' . _foa_h($NC_LABELS[$_rr['outcome']] ?? '') . ')</span>'
+                   ? '<span style="color:#dc3545;font-weight:600;">YES — outcome ' . local_rtocompliance_foa_h($_rr['outcome']) . ' (' . local_rtocompliance_foa_h($NC_LABELS[$_rr['outcome']] ?? '') . ')</span>'
                    : 'No')
                . '</td></tr>';
         }
@@ -518,8 +518,8 @@ if (!empty($_removeRows)) {
             echo '<p style="color:#856404;font-weight:600;">&#9888; Near-match unit codes found in NAT data (possible regex divergence or suffix mismatch):</p>';
             echo '<ul style="margin:0;">';
             foreach ($_nearMatches as $_nm => $_no) {
-                echo '<li><code>' . _foa_h($_nm) . '</code> (outcome: <code>' . _foa_h($_no) . '</code>)'
-                   . ' — difference from requested <code>' . _foa_h($reqUc) . '</code>: '
+                echo '<li><code>' . local_rtocompliance_foa_h($_nm) . '</code> (outcome: <code>' . local_rtocompliance_foa_h($_no) . '</code>)'
+                   . ' — difference from requested <code>' . local_rtocompliance_foa_h($reqUc) . '</code>: '
                    . (strpos($_availUc, $reqUc) === 0 ? 'NAT code has extra suffix' : (strpos($reqUc, $_nm) === 0 ? 'extracted code has extra suffix' : 'edit distance ' . levenshtein($reqUc, $_nm)))
                    . '</li>';
             }
@@ -533,7 +533,7 @@ if (!empty($_removeRows)) {
         echo '<div style="font-size:0.84em;background:#f8f9fa;padding:0.5rem;border-radius:4px;margin-top:0.4rem;columns:3;">';
         foreach ($allStudentUnits as $_k => $_v) {
             $hi = ($reqUc === $_k) ? ' style="background:#d4edda;font-weight:600;"' : '';
-            echo '<code' . $hi . '>' . _foa_h($_k) . '</code> → <code>' . _foa_h($_v ?: '(empty)') . '</code><br>';
+            echo '<code' . $hi . '>' . local_rtocompliance_foa_h($_k) . '</code> → <code>' . local_rtocompliance_foa_h($_v ?: '(empty)') . '</code><br>';
         }
         echo '</div></details>';
         echo '</div>';
@@ -571,8 +571,8 @@ foreach ($_distRows as $_dr) {
         ? '<span style="color:#dc3545;font-weight:600;">YES</span>'
         : '<span style="color:#155724;">No</span>';
     echo '<tr>';
-    echo '<td><code>' . _foa_h($_dr->outcome_code) . '</code></td>';
-    echo '<td>' . _foa_h($_label) . '</td>';
+    echo '<td><code>' . local_rtocompliance_foa_h($_dr->outcome_code) . '</code></td>';
+    echo '<td>' . local_rtocompliance_foa_h($_label) . '</td>';
     echo '<td>' . number_format($_cnt) . '</td>';
     echo '<td>' . $_ncCell . '</td>';
     echo '<td>' . $_action . '</td>';

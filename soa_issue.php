@@ -42,19 +42,19 @@
 // v5.9.368 DIAG-REMOVED: the HTTP-500 tracing instrumentation (per-request temp files,
 // error_log spam, and a shutdown handler) has been removed. _soa_log() is kept as a
 // no-op so the many call sites throughout this file stay valid without side effects.
-if (!function_exists('_soa_log')) {
-    function _soa_log(string $step): void { /* no-op */ }
+if (!function_exists('local_rtocompliance_soa_log')) {
+    function local_rtocompliance_soa_log(string $step): void { /* no-op */ }
 }
-_soa_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
+local_rtocompliance_soa_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
 
 require_once(__DIR__ . '/../../config.php');
-_soa_log('config.php loaded');
+local_rtocompliance_soa_log('config.php loaded');
 
 require_once($CFG->libdir . '/adminlib.php');
-_soa_log('adminlib.php loaded');
+local_rtocompliance_soa_log('adminlib.php loaded');
 
 require_once(__DIR__ . '/lib.php');
-_soa_log('lib.php loaded');
+local_rtocompliance_soa_log('lib.php loaded');
 // NOTE: Neither soa_compliance_engine nor usi_platform_client are require_once'd here.
 // Both classes live in classes/ and are handled by Moodle's PSR-4 autoloader via the
 // use statements below. Explicitly requiring classes/ files on an admin page that loads
@@ -69,7 +69,7 @@ use local_rtocompliance\usi\usi_platform_client;
 
 admin_externalpage_setup('local_rtocompliance_soa_issue');
 require_login();
-_soa_log('admin_externalpage_setup done');
+local_rtocompliance_soa_log('admin_externalpage_setup done');
 $context = context_system::instance();
 require_capability('local/rtocompliance:issuecerts', $context);
 
@@ -77,7 +77,6 @@ $PAGE->set_url('/local/rtocompliance/soa_issue.php');
 $PAGE->set_title('Issue Multi-Unit Statement of Attainment');
 $PAGE->set_heading('Issue Multi-Unit SOA');
 $PAGE->add_body_class('path-local-rtocompliance');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // SOA-SEARCH-OVERHAUL (v5.9.382): the picker now lists STUDENTS WHO HAVE RESULTS
 // (the population that can actually receive an SoA), each tagged with the
@@ -248,7 +247,7 @@ foreach ($soaStudents as $st) {
         . s($label) . '</option>';
 }
 
-$ajaxurl  = (new moodle_url('/local/rtocompliance/soa_ajax.php'))->out(false);
+$ajaxurl  = 'local_rtocompliance_soa_action'; // Web service name; requests go through core/ajax.
 $sesskey  = sesskey();
 $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: '';
 $rtocode  = get_config('local_rtocompliance', 'rtocode') ?: '';
@@ -699,13 +698,14 @@ echo <<<'HTML'
   }
 
   function post(params, cb) {
-    var fd = new FormData();
-    fd.append('sesskey', SESSKEY);
-    for (var k in params) fd.append(k, params[k]);
-    fetch(AJAX, {method:'POST', body:fd})
-      .then(function (r){ return r.json(); })
-      .then(cb)
-      .catch(function (e){ cb({ok:false, error:String(e)}); });
+    var args = {};
+    for (var k in params) { if (k !== 'action') { args[k] = params[k]; } }
+    require(['core/ajax'], function (Ajax) {
+      Ajax.call([{methodname: 'local_rtocompliance_soa_action',
+        args: {action: params.action || '', args: JSON.stringify(args)}}])[0]
+        .then(function (res) { cb(JSON.parse(res.result)); })
+        .catch(function (e) { cb({ok:false, error:String(e && e.message ? e.message : e)}); });
+    });
   }
 
   // ── Student picker ─────────────────────────────────────────────────────────

@@ -49,7 +49,6 @@ $PAGE->set_title(get_string('suitability_view_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('suitability_view_title', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/students.php'));
 $PAGE->navbar->add(get_string('suitability_view_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 $suit    = $DB->get_record('local_rtocompliance_suitability', ['id' => $id], '*', MUST_EXIST);

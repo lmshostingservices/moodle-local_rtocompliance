@@ -1,3 +1,36 @@
+## [v6.8.0] - 2026-12-07
+
+**Moodle Marketplace review fixes: web services, scoped styles, backup and restore, and NAT export fixes.**
+
+### Changed
+
+- Every page script now calls Moodle web services (core/ajax) instead of the plugin's own JSON
+  scripts. 16 external functions replace ajax.php, assistant.php, byok_ai.php,
+  cert_template_validate.php, recognition_ajax.php, saved_views_ajax.php, soa_ajax.php,
+  delete_cert.php, reissue_cert.php and nominalhours_lookup.php, and the JSON modes of
+  email_cert.php and student_usi_verify.php.
+- styles.css is scoped to the plugin's pages, so it no longer changes other Moodle pages.
+- Global functions and constants carry the local_rtocompliance prefix.
+- HTTP calls use Moodle's curl class (site proxy and security settings apply), temporary files
+  use Moodle's temp directories, and developer traces use debugging() instead of the PHP log.
+- version.php holds only the version fields; release notes live in this file, and the compliance
+  assistant now reads them from here.
+
+### Added
+
+- Course backup and restore: course settings and the course to qualification map always; AVETMISS
+  results and fee records when the backup includes user data.
+- Privacy API metadata and export for every table that records a user.
+
+### Fixed
+
+- NAT00080: the INTOFF USI exemption never set the overseas postcode, and accented names were
+  lodged partly in lower case (MuLLER instead of MULLER).
+- The code-list audit skipped residential country.
+- Test certificates from the template editor fell back to the legacy layout.
+- The data import page wrote a diagnostic file to /tmp and a config value on every load.
+- A broken rule in styles.css stopped part of the stylesheet from applying.
+
 ## [v6.7.1] - 2026-11-26
 
 **The LMS Labs API key is no longer in the page source, and validation events open on fresh installs.**

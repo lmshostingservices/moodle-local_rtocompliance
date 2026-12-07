@@ -37,6 +37,12 @@ class certificate_validator_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
+
+        // Certificates need the RTO's identity on them.
+        set_config('rtoname', 'Test Training Pty Ltd', 'local_rtocompliance');
+        set_config('rtocode', '12345', 'local_rtocompliance');
+        set_config('signatoryname', 'Pat Signatory', 'local_rtocompliance');
+        set_config('signatorytitle', 'CEO', 'local_rtocompliance');
         
         $this->testuser = $this->getDataGenerator()->create_user(
             [
@@ -196,7 +202,7 @@ class certificate_validator_test extends \advanced_testcase {
         $this->create_test_enrolment(
             $student->id, [
                 'unitcode' => 'BSBLDR523',
-                'outcomeidentifier' => '52',
+                'outcomeidentifier' => '81',
         ]);
         
         $result = certificate_validator::can_issue_testamur($this->testuser->id, 'BSB50420');
@@ -539,7 +545,7 @@ class certificate_validator_test extends \advanced_testcase {
         $this->create_test_enrolment(
             $student->id, [
                 'unitcode' => 'BSBCRT511',
-                'outcomeidentifier' => '52',
+                'outcomeidentifier' => '51',
                 'status' => 'completed',
         ]);
         $this->create_test_enrolment(

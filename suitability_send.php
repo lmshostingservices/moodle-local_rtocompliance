@@ -56,14 +56,13 @@ $PAGE->set_title(get_string('suitability_send_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('suitability_send_title', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/students.php'));
 $PAGE->navbar->add(get_string('suitability_send_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // Hard-fail on guest/missing user.
 $user = core_user::get_user($userid, '*', MUST_EXIST);
 if (isguestuser($user) || empty($user->email) || strpos($user->email, '@') === false) {
     throw new moodle_exception(
-        'error', 'local_rtocompliance', '',
+        'suitabilitysendinvaliduser', 'local_rtocompliance', '',
         'Cannot send suitability review to user id ' . $userid . ': account is the guest user, deleted, or has no valid email.');
 }
 

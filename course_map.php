@@ -42,7 +42,6 @@ $filterq = optional_param('filterq', '',  PARAM_ALPHANUMEXT);
 $PAGE->set_url('/local/rtocompliance/course_map.php');
 $PAGE->set_title('Moodle Course Map');
 $PAGE->set_heading('Moodle → AVETMISS Course Map');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 $tableExists = $DB->get_manager()->table_exists('local_rtocompliance_course_map');

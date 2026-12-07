@@ -294,6 +294,8 @@ class validation_form extends \moodleform {
      * Standard 1.5 (T-P1-1): a validation cannot be marked Completed unless the
      * validator-independence declaration checkbox has been ticked. When it is
      * not, the form is rejected here so the record's status is never persisted.
+     * @param mixed $data
+     * @param mixed $files
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);

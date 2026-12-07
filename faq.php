@@ -33,7 +33,6 @@ require_capability('local/rtocompliance:manage', context_system::instance());
 $PAGE->set_url(new moodle_url('/local/rtocompliance/faq.php'));
 $PAGE->set_title(get_string('faq_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('faq_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 $siteurl = rtrim((string) $CFG->wwwroot, '/');

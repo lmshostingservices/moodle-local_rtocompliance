@@ -267,12 +267,7 @@
 
     /* -- API call ---------------------------------------------------------- */
     function aiPost(route, body) {
-        return fetch(aiUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sesskey: sesskey, route: route, body: body })
-        });
+        return new Promise(function (resolve, reject) { require(['local_rtocompliance/ai_request'], function (AiRequest) { AiRequest.post(route, body).then(resolve, reject); }); });
     }
 
     function generateSuggestions(keyword) {

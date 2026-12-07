@@ -52,7 +52,6 @@ $PAGE->set_context(context_system::instance());
 $PAGE->set_title('Student Declaration');
 $PAGE->set_heading('Student Declaration');
 $PAGE->set_pagelayout('base');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // The fixed checklist items

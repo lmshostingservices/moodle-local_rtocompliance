@@ -790,7 +790,10 @@ class cert_template {
         ];
     }
 
-    /** @return array A blank page design with no fields. */
+    /**
+     * @return array A blank page design with no fields.
+     * @param string $orientation
+     */
     private static function blank_page(string $orientation): array {
         $w = ($orientation === 'P') ? 210 : 297;
         $h = ($orientation === 'P') ? 297 : 210;
@@ -809,6 +812,9 @@ class cert_template {
 
     /**
      * Helper: build a dynamic field with default styling.
+     * @param string $id
+     * @param string $kind
+     * @param array $overrides
      */
     private static function mkf(string &$id, string $kind, array $overrides): array {
         $defaults = [
@@ -1303,7 +1309,10 @@ class cert_template {
         return '';
     }
 
-    /** Returns served URL of a branding file by pseudo-itemid, or null. */
+    /**
+     * Returns served URL of a branding file by pseudo-itemid, or null.
+     * @param int $itemid
+     */
     public static function get_branding_url(int $itemid): ?string {
         $fs = get_file_storage();
         $context = \context_system::instance();
@@ -1372,7 +1381,10 @@ class cert_template {
         return null;
     }
 
-    /** Returns server filesystem path of a branding file (for TCPDF), or null. */
+    /**
+     * Returns server filesystem path of a branding file (for TCPDF), or null.
+     * @param int $itemid
+     */
     public static function get_branding_path(int $itemid): ?string {
         $fs = get_file_storage();
         $context = \context_system::instance();
@@ -1393,6 +1405,8 @@ class cert_template {
     /**
      * Replace the branding file at the given pseudo-itemid with the
      * uploaded $_FILES entry. Returns true on success.
+     * @param int $itemid
+     * @param array $upload
      */
     public static function save_branding_file(int $itemid, array $upload): bool {
         if (empty($upload['tmp_name']) || !empty($upload['error'])) {
@@ -1423,7 +1437,10 @@ class cert_template {
         }
     }
 
-    /** Delete a branding file by pseudo-itemid. */
+    /**
+     * Delete a branding file by pseudo-itemid.
+     * @param int $itemid
+     */
     public static function delete_branding_file(int $itemid): void {
         $fs = get_file_storage();
         $context = \context_system::instance();

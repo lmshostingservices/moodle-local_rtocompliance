@@ -114,21 +114,18 @@ class appeal_form extends \moodleform {
             status.style.display = "inline";
             btn.disabled = true;
 
-            var params = new URLSearchParams({
-                action: "generate_resolution",
-                sesskey: M.cfg.sesskey,
-                context_type: "grounds_for_appeal",
+            var params = ({
+                contexttype: "grounds_for_appeal",
                 appealtype: appealtype ? appealtype.value : "",
                 reference: ref ? ref.value : "",
                 originaldecision: origdec ? origdec.value : ""
             });
 
-            fetch(M.cfg.wwwroot + "/local/rtocompliance/ajax.php", {
-                method: "POST",
-                headers: {"Content-Type": "application/x-www-form-urlencoded"},
-                body: params.toString()
+            new Promise(function (resolve, reject) {
+                require(["core/ajax"], function (Ajax) {
+                    Ajax.call([{methodname: "local_rtocompliance_generate_resolution", args: params}])[0].then(resolve).catch(reject);
+                });
             })
-            .then(function (r) { return r.json(); })
             .then(function (data) {
                 btn.disabled = false;
                 status.style.display = "none";
@@ -245,22 +242,19 @@ class appeal_form extends \moodleform {
             status.style.display = "inline";
             btn.disabled = true;
 
-            var params = new URLSearchParams({
-                action: "generate_resolution",
-                sesskey: M.cfg.sesskey,
-                context_type: "appeal",
+            var params = ({
+                contexttype: "appeal",
                 appealtype: appealtype ? appealtype.value : "",
                 groundsforappeal: grounds ? grounds.value : "",
                 originaldecision: origdec ? origdec.value : "",
                 status: outcome ? outcome.value : ""
             });
 
-            fetch(M.cfg.wwwroot + "/local/rtocompliance/ajax.php", {
-                method: "POST",
-                headers: {"Content-Type": "application/x-www-form-urlencoded"},
-                body: params.toString()
+            new Promise(function (resolve, reject) {
+                require(["core/ajax"], function (Ajax) {
+                    Ajax.call([{methodname: "local_rtocompliance_generate_resolution", args: params}])[0].then(resolve).catch(reject);
+                });
             })
-            .then(function (r) { return r.json(); })
             .then(function (data) {
                 btn.disabled = false;
                 status.style.display = "none";

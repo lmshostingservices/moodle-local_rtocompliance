@@ -71,12 +71,12 @@ $download = optional_param('download', '', PARAM_ALPHA);
 $importid = optional_param('importid', 0,  PARAM_INT);
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function _ra_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
-function _ra_n(int $n): string    { return number_format($n); }
+function local_rtocompliance_ra_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+function local_rtocompliance_ra_n(int $n): string    { return number_format($n); }
 // Classify logstore event array into a human-readable history status.
 // Returns one of: never_enrolled | currently_enrolled | enrolled_then_removed |
 //                 restored_after_deletion | multiple_cycles | history_incomplete
-function _ra_ls_history_status(array $events): string {
+function local_rtocompliance_ra_ls_history_status(array $events): string {
     if (empty($events)) return 'never_enrolled';
     $creates = 0;
     $deletes = 0;
@@ -98,16 +98,17 @@ function _ra_ls_history_status(array $events): string {
     if ($lastEvt === 'd')               return 'enrolled_then_removed';
     return 'never_enrolled';
 }
-function _ra_csvpath(string $tok, string $name): string {
-    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rtoc_ra_' . $tok . '_' . $name . '.csv';
+function local_rtocompliance_ra_csvpath(string $tok, string $name): string {
+    return make_temp_directory('local_rtocompliance') . DIRECTORY_SEPARATOR . 'rtoc_ra_' . $tok . '_' . $name . '.csv';
 }
 
 /**
  * Parse a CSV string (handles \r\n, \r, \n; quoted fields).
  * Returns [headers => [], rows => [assoc_array, ...]].
  * Returns null on empty input.
+ * @param string $raw
  */
-function _ra_parse_csv(string $raw): ?array {
+function local_rtocompliance_ra_parse_csv(string $raw): ?array {
     $raw = str_replace("\r\n", "\n", str_replace("\r", "\n", $raw));
     $lines = explode("\n", trim($raw));
     if (count($lines) < 2) return null;
@@ -130,8 +131,11 @@ function _ra_parse_csv(string $raw): ?array {
 /**
  * Extract AVETMISS unit code from course idnumber / shortname / fullname.
  * Same regex as reconcile.php _reconcile_extract_unitcode().
+ * @param string $idnumber
+ * @param string $shortname
+ * @param string $fullname
  */
-function _ra_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
+function local_rtocompliance_ra_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
     $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';
     $idn = strtoupper(trim($idnumber));
     if (preg_match('/^[A-Z]{2,7}[0-9]{3,5}[A-Z]?$/', $idn)) return $idn;
@@ -152,7 +156,7 @@ if ($action === 'download' && $download && $token) {
         'new'      => 'new_since_friday.csv',
         'recovery' => 'recovery_candidates.csv',
     ];
-    $path = _ra_csvpath($token, $download);
+    $path = local_rtocompliance_ra_csvpath($token, $download);
     if (!file_exists($path)) {
         redirect(new moodle_url('/local/rtocompliance/recovery_analyzer.php'));
     }
@@ -193,12 +197,12 @@ if ($action !== 'analyse') {
     // Load available NAT imports for the optional comparison selector
     $_imports = $DB->get_records_sql(
         "SELECT id, collectionyear, timecreated
-           FROM {local_rtocompliance_imports}
+           FROM {local_rtocompliance_avetmiss}
           ORDER BY id DESC
           LIMIT 10"
     );
 
-    local_rtocompliance_render_nav_header($PAGE);
+    echo local_rtocompliance_render_nav_header('Enrolment Recovery Analyzer');
     $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
     echo $OUTPUT->header();
     ?>
@@ -228,7 +232,7 @@ if ($action !== 'analyse') {
           Run this SQL query against the <strong>Friday backup Moodle database</strong>
           (e.g. via phpMyAdmin, TablePlus, or MySQL CLI) and export the result as CSV.
         </p>
-        <pre style="background:#1e1e1e;color:#d4d4d4;padding:1rem;border-radius:6px;font-size:0.8em;overflow-x:auto;"><?= _ra_h($_sqlTemplate) ?></pre>
+        <pre style="background:#1e1e1e;color:#d4d4d4;padding:1rem;border-radius:6px;font-size:0.8em;overflow-x:auto;"><?= local_rtocompliance_ra_h($_sqlTemplate) ?></pre>
         <small class="text-muted">
           Export as CSV with headers. Save the file and upload it below.
         </small>
@@ -260,7 +264,7 @@ if ($action !== 'analyse') {
               <?php foreach ($_imports as $_imp): ?>
               <option value="<?= (int)$_imp->id ?>">
                 Import #<?= (int)$_imp->id ?>
-                <?= $_imp->collectionyear ? ' (' . _ra_h($_imp->collectionyear) . ')' : '' ?>
+                <?= $_imp->collectionyear ? ' (' . local_rtocompliance_ra_h($_imp->collectionyear) . ')' : '' ?>
                 &mdash; <?= date('d M Y', (int)$_imp->timecreated) ?>
               </option>
               <?php endforeach; ?>
@@ -293,9 +297,9 @@ if ($action !== 'analyse') {
       foreach ($docs as [$title, $clr, $file, $desc]): ?>
       <div class="col-md-4 mb-3">
         <div class="card h-100 border-<?= $clr ?>">
-          <div class="card-header bg-<?= $clr ?> text-white fw-bold" style="font-size:0.85em;"><?= _ra_h($title) ?></div>
+          <div class="card-header bg-<?= $clr ?> text-white fw-bold" style="font-size:0.85em;"><?= local_rtocompliance_ra_h($title) ?></div>
           <div class="card-body" style="font-size:0.83em;">
-            <code><?= _ra_h($file) ?></code><br><br>
+            <code><?= local_rtocompliance_ra_h($file) ?></code><br><br>
             <?= $desc ?>
           </div>
         </div>
@@ -323,7 +327,7 @@ if ($rawCsv === false || strlen(trim($rawCsv)) < 10) {
     redirect(new moodle_url('/local/rtocompliance/recovery_analyzer.php'), 'Uploaded file is empty or unreadable.', null, \core\output\notification::NOTIFY_ERROR);
 }
 
-$parsed = _ra_parse_csv($rawCsv);
+$parsed = local_rtocompliance_ra_parse_csv($rawCsv);
 if ($parsed === null || count($parsed['rows']) === 0) {
     redirect(new moodle_url('/local/rtocompliance/recovery_analyzer.php'), 'CSV could not be parsed or has no data rows.', null, \core\output\notification::NOTIFY_ERROR);
 }
@@ -469,7 +473,7 @@ $importRec      = null;
 $natLoaded      = false;
 
 if ($importid > 0) {
-    $importRec = $DB->get_record('local_rtocompliance_imports', ['id' => $importid]);
+    $importRec = $DB->get_record('local_rtocompliance_avetmiss', ['id' => $importid]);
     if ($importRec) {
         $natLoaded = true;
         $_natRs = $DB->get_recordset_select(
@@ -501,7 +505,7 @@ foreach ($_crsAll as $_ca) {
     $_sna = strtolower(trim((string)$_ca->shortname));
     $courseIdByLcSn[$_sna] = (int)$_ca->id;
     if ($natLoaded) {
-        $_uca = _ra_extract_unitcode(
+        $_uca = local_rtocompliance_ra_extract_unitcode(
             (string)$_ca->idnumber, (string)$_ca->shortname, (string)$_ca->fullname
         );
         if ($_uca !== '') $courseUnitCode[$_sna] = $_uca;
@@ -626,8 +630,9 @@ if ($raLogstoreAvailable && !empty($rptRecovery)) {
                                       '\core\event\user_enrolment_deleted')
                     AND relateduserid $_ruSql5b
                     AND courseid $_rcSql5b
+                    AND timecreated >= :rlsince
                   ORDER BY timecreated ASC",
-                array_merge($_ruP5b, $_rcP5b)
+                array_merge($_ruP5b, $_rcP5b, ['rlsince' => time() - 3 * YEARSECS])
             );
             foreach ($_rlRs5b as $_rlr5b) {
                 $rk5b = (int)$_rlr5b->relateduserid . ':' . (int)$_rlr5b->courseid;
@@ -679,7 +684,7 @@ foreach ($rptRecovery as &$_rrecRef) {
         $_rrecRef['deleted_at'] = date('Y-m-d', $_rDeleted5b['ts']);
         $_rrecRef['deleted_by'] = $raLogstoreActorNames[$_rDeleted5b['actor']] ?? 'user#' . $_rDeleted5b['actor'];
     }
-    $_rrecRef['history_status']   = _ra_ls_history_status($_rEvs5b);
+    $_rrecRef['history_status']   = local_rtocompliance_ra_ls_history_status($_rEvs5b);
     $_rrecRef['_logstore_events'] = $_rEvs5b; // Full event list for HTML timeline
 }
 unset($_rrecRef);
@@ -710,7 +715,7 @@ foreach ($resolvedUids as $lcUn => $uid) {
 $newToken = bin2hex(random_bytes(16));
 
 // Report 1 — Lost
-$fLost = fopen(_ra_csvpath($newToken, 'lost'), 'w');
+$fLost = fopen(local_rtocompliance_ra_csvpath($newToken, 'lost'), 'w');
 fputcsv(
     $fLost, ['username','client_id','firstname','lastname',
     'course_shortname','course_fullname','category','enrolled_on','enrol_method','moodle_matched'], ',', '"', '\\');
@@ -723,7 +728,7 @@ foreach ($rptLost as $r) {
 fclose($fLost);
 
 // Report 2 — New
-$fNew = fopen(_ra_csvpath($newToken, 'new'), 'w');
+$fNew = fopen(local_rtocompliance_ra_csvpath($newToken, 'new'), 'w');
 fputcsv(
     $fNew, ['username','client_id','firstname','lastname',
     'course_shortname','course_fullname','category','enrolled_on','enrol_method','unit_code'], ',', '"', '\\');
@@ -736,7 +741,7 @@ foreach ($rptNew as $r) {
 fclose($fNew);
 
 // Report 3 — Recovery Candidates (includes logstore history columns)
-$fRec = fopen(_ra_csvpath($newToken, 'recovery'), 'w');
+$fRec = fopen(local_rtocompliance_ra_csvpath($newToken, 'recovery'), 'w');
 fputcsv(
     $fRec, ['username','client_id','firstname','lastname',
         'course_shortname','course_fullname','category','enrolled_on','enrol_method',
@@ -759,7 +764,7 @@ $_dlBase = new moodle_url(
         'token'  => $newToken,
 ]);
 
-local_rtocompliance_render_nav_header($PAGE);
+echo local_rtocompliance_render_nav_header('Enrolment Recovery Analyzer');
 echo $OUTPUT->header();
 ?>
 <div class="rtoc-main-content">
@@ -773,15 +778,15 @@ echo $OUTPUT->header();
 
 <h3>&#128202; Recovery Analysis Results</h3>
 <p class="text-muted" style="font-size:0.93em;">
-  Backup rows parsed: <strong><?= _ra_n($_totalBackupRows) ?></strong> &nbsp;|&nbsp;
-  Unique students in backup: <strong><?= _ra_n(count($fridayRows)) ?></strong> &nbsp;|&nbsp;
-  Matched to current Moodle: <strong><?= _ra_n(count(array_filter($resolvedUids))) ?></strong>
+  Backup rows parsed: <strong><?= local_rtocompliance_ra_n($_totalBackupRows) ?></strong> &nbsp;|&nbsp;
+  Unique students in backup: <strong><?= local_rtocompliance_ra_n(count($fridayRows)) ?></strong> &nbsp;|&nbsp;
+  Matched to current Moodle: <strong><?= local_rtocompliance_ra_n(count(array_filter($resolvedUids))) ?></strong>
   <?php if ($_unmatchedCount > 0): ?>
-  &nbsp;|&nbsp; <span style="color:#dc3545;">Not found in current Moodle: <strong><?= _ra_n($_unmatchedCount) ?></strong></span>
+  &nbsp;|&nbsp; <span style="color:#dc3545;">Not found in current Moodle: <strong><?= local_rtocompliance_ra_n($_unmatchedCount) ?></strong></span>
   <?php endif; ?>
   <?php if ($natLoaded && $importRec): ?>
   &nbsp;|&nbsp; NAT Import: <strong>#<?= (int)$importRec->id ?>
-  <?= $importRec->collectionyear ? '(' . _ra_h($importRec->collectionyear) . ')' : '' ?></strong>
+  <?= $importRec->collectionyear ? '(' . local_rtocompliance_ra_h($importRec->collectionyear) . ')' : '' ?></strong>
   <?php endif; ?>
 </p>
 
@@ -790,7 +795,7 @@ echo $OUTPUT->header();
   <div class="col-md-4">
     <div class="card text-white bg-danger mb-3">
       <div class="card-body text-center">
-        <div style="font-size:2.2rem;font-weight:700;"><?= _ra_n(count($rptLost)) ?></div>
+        <div style="font-size:2.2rem;font-weight:700;"><?= local_rtocompliance_ra_n(count($rptLost)) ?></div>
         <div>Lost Enrolments</div>
         <small>(FoE removed)</small>
       </div>
@@ -799,7 +804,7 @@ echo $OUTPUT->header();
   <div class="col-md-4">
     <div class="card text-white bg-warning mb-3">
       <div class="card-body text-center">
-        <div style="font-size:2.2rem;font-weight:700;"><?= _ra_n(count($rptNew)) ?></div>
+        <div style="font-size:2.2rem;font-weight:700;"><?= local_rtocompliance_ra_n(count($rptNew)) ?></div>
         <div>New Since Friday</div>
         <small>(IMIS / manual admin)</small>
       </div>
@@ -808,9 +813,9 @@ echo $OUTPUT->header();
   <div class="col-md-4">
     <div class="card text-white bg-success mb-3">
       <div class="card-body text-center">
-        <div style="font-size:2.2rem;font-weight:700;"><?= _ra_n($_countLostRestore) ?></div>
+        <div style="font-size:2.2rem;font-weight:700;"><?= local_rtocompliance_ra_n($_countLostRestore) ?></div>
         <div>&#10003; Restore</div>
-        <small><?= _ra_n($_countLostReview) ?> review &nbsp; <?= _ra_n($_countLostSkip) ?> skip</small>
+        <small><?= local_rtocompliance_ra_n($_countLostReview) ?> review &nbsp; <?= local_rtocompliance_ra_n($_countLostSkip) ?> skip</small>
       </div>
     </div>
   </div>
@@ -841,7 +846,7 @@ echo $OUTPUT->header();
 <div class="card mb-4" style="border:2px solid #198754;">
   <div class="card-header" style="background:#198754;color:#fff;font-weight:600;cursor:pointer;"
        onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';">
-    &#10003; Recovery Candidates preview (first 50 of <?= _ra_n(count($rptRecovery)) ?>) — click to expand
+    &#10003; Recovery Candidates preview (first 50 of <?= local_rtocompliance_ra_n(count($rptRecovery)) ?>) — click to expand
   </div>
   <div class="card-body" style="display:none;overflow-x:auto;">
     <table class="table table-sm table-bordered" style="font-size:0.82em;">
@@ -870,7 +875,7 @@ echo $OUTPUT->header();
         // History Status chip.
         $_rvStatus = $_rv['history_status'] ?? 'never_enrolled';
         [$_rvStLabel, $_rvStColor] = $_raStatusMeta[$_rvStatus] ?? ['Unknown', '#6c757d'];
-        $_statusChip = '<span style="display:inline-block;padding:0.1rem 0.5rem;border-radius:3px;font-size:0.82em;font-weight:700;white-space:nowrap;background:' . $_rvStColor . ';color:#fff;">' . _ra_h($_rvStLabel) . '</span>';
+        $_statusChip = '<span style="display:inline-block;padding:0.1rem 0.5rem;border-radius:3px;font-size:0.82em;font-weight:700;white-space:nowrap;background:' . $_rvStColor . ';color:#fff;">' . local_rtocompliance_ra_h($_rvStLabel) . '</span>';
         // Full timeline cell — iterate all events in chronological order.
         $_timelineCell = '<span style="color:#adb5bd;font-size:0.9em;">—</span>';
         if ($raLogstoreAvailable) {
@@ -883,7 +888,7 @@ echo $OUTPUT->header();
                         $_rvParts[] = '<span style="color:#198754;">&#10003; ' . date('d M Y', $_rvEv['ts']) . '</span>';
                     } elseif (strpos($_rvEv['event'], 'enrolment_deleted') !== false) {
                         $_rvParts[] = '<span style="color:#dc3545;">&#10007; ' . date('d M Y', $_rvEv['ts'])
-                                   . ' <code style="font-size:0.95em;">' . _ra_h($_rvActor) . '</code></span>';
+                                   . ' <code style="font-size:0.95em;">' . local_rtocompliance_ra_h($_rvActor) . '</code></span>';
                     }
                 }
                 if (!empty($_rvParts)) {
@@ -902,14 +907,14 @@ echo $OUTPUT->header();
         }
       ?>
       <tr style="background:<?= $_bg ?>;">
-        <td><?= _ra_h($_rv['firstname'] . ' ' . $_rv['lastname']) ?>
-            <br><small style="color:#6c757d;"><?= _ra_h($_rv['username']) ?></small></td>
-        <td><code><?= _ra_h($_rv['course_shortname']) ?></code></td>
-        <td><code><?= _ra_h($_rv['unit_code']) ?></code></td>
-        <td><?= _ra_h($_rv['category']) ?></td>
-        <td><?= _ra_h($_rv['enrolled_on']) ?></td>
-        <td><strong><?= _ra_h($_rv['classification']) ?></strong>
-            <br><small style="color:#6c757d;font-size:0.85em;"><?= _ra_h($_rv['reason']) ?></small></td>
+        <td><?= local_rtocompliance_ra_h($_rv['firstname'] . ' ' . $_rv['lastname']) ?>
+            <br><small style="color:#6c757d;"><?= local_rtocompliance_ra_h($_rv['username']) ?></small></td>
+        <td><code><?= local_rtocompliance_ra_h($_rv['course_shortname']) ?></code></td>
+        <td><code><?= local_rtocompliance_ra_h($_rv['unit_code']) ?></code></td>
+        <td><?= local_rtocompliance_ra_h($_rv['category']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_rv['enrolled_on']) ?></td>
+        <td><strong><?= local_rtocompliance_ra_h($_rv['classification']) ?></strong>
+            <br><small style="color:#6c757d;font-size:0.85em;"><?= local_rtocompliance_ra_h($_rv['reason']) ?></small></td>
         <td><?= $_statusChip ?></td>
         <td style="font-size:0.85em;"><?= $_timelineCell ?></td>
       </tr>
@@ -918,7 +923,7 @@ echo $OUTPUT->header();
     </table>
     <?php if (count($rptRecovery) > 50): ?>
     <p class="text-muted" style="font-size:0.85em;">
-      Showing 50 of <?= _ra_n(count($rptRecovery)) ?> rows. Download the CSV for the full list.
+      Showing 50 of <?= local_rtocompliance_ra_n(count($rptRecovery)) ?> rows. Download the CSV for the full list.
     </p>
     <?php endif; ?>
   </div>
@@ -935,7 +940,7 @@ echo $OUTPUT->header();
 <div class="card mb-4" style="border:2px solid #dc3545;">
   <div class="card-header" style="background:#dc3545;color:#fff;font-weight:600;cursor:pointer;"
        onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';">
-    &#128683; Lost Enrolments preview (first 50 of <?= _ra_n(count($rptLost)) ?>) — click to expand
+    &#128683; Lost Enrolments preview (first 50 of <?= local_rtocompliance_ra_n(count($rptLost)) ?>) — click to expand
   </div>
   <div class="card-body" style="display:none;overflow-x:auto;">
     <?php if (empty($rptLost)): ?>
@@ -951,19 +956,19 @@ echo $OUTPUT->header();
       <tbody>
       <?php foreach (array_slice($rptLost, 0, 50) as $_r): ?>
       <tr>
-        <td><?= _ra_h($_r['firstname'] . ' ' . $_r['lastname']) ?>
-            <br><small style="color:#6c757d;"><?= _ra_h($_r['username']) ?></small></td>
-        <td><code><?= _ra_h($_r['course_shortname']) ?></code></td>
-        <td><?= _ra_h($_r['category']) ?></td>
-        <td><?= _ra_h($_r['enrolled_on']) ?></td>
-        <td><?= _ra_h($_r['enrol_method']) ?></td>
-        <td><?= _ra_h($_r['moodle_matched']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['firstname'] . ' ' . $_r['lastname']) ?>
+            <br><small style="color:#6c757d;"><?= local_rtocompliance_ra_h($_r['username']) ?></small></td>
+        <td><code><?= local_rtocompliance_ra_h($_r['course_shortname']) ?></code></td>
+        <td><?= local_rtocompliance_ra_h($_r['category']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['enrolled_on']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['enrol_method']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['moodle_matched']) ?></td>
       </tr>
       <?php endforeach; ?>
       </tbody>
     </table>
     <?php if (count($rptLost) > 50): ?>
-    <p class="text-muted" style="font-size:0.85em;">Showing 50 of <?= _ra_n(count($rptLost)) ?>. Download the CSV for the full list.</p>
+    <p class="text-muted" style="font-size:0.85em;">Showing 50 of <?= local_rtocompliance_ra_n(count($rptLost)) ?>. Download the CSV for the full list.</p>
     <?php endif; ?>
     <?php endif; ?>
   </div>
@@ -973,7 +978,7 @@ echo $OUTPUT->header();
 <div class="card mb-4" style="border:2px solid #ffc107;">
   <div class="card-header" style="background:#ffc107;color:#000;font-weight:600;cursor:pointer;"
        onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';">
-    &#43; New Since Friday preview (first 50 of <?= _ra_n(count($rptNew)) ?>) — click to expand
+    &#43; New Since Friday preview (first 50 of <?= local_rtocompliance_ra_n(count($rptNew)) ?>) — click to expand
   </div>
   <div class="card-body" style="display:none;overflow-x:auto;">
     <?php if (empty($rptNew)): ?>
@@ -989,19 +994,19 @@ echo $OUTPUT->header();
       <tbody>
       <?php foreach (array_slice($rptNew, 0, 50) as $_r): ?>
       <tr>
-        <td><?= _ra_h($_r['firstname'] . ' ' . $_r['lastname']) ?>
-            <br><small style="color:#6c757d;"><?= _ra_h($_r['username']) ?></small></td>
-        <td><code><?= _ra_h($_r['course_shortname']) ?></code></td>
-        <td><code><?= _ra_h($_r['unit_code']) ?></code></td>
-        <td><?= _ra_h($_r['category']) ?></td>
-        <td><?= _ra_h($_r['enrolled_on']) ?></td>
-        <td><?= _ra_h($_r['enrol_method']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['firstname'] . ' ' . $_r['lastname']) ?>
+            <br><small style="color:#6c757d;"><?= local_rtocompliance_ra_h($_r['username']) ?></small></td>
+        <td><code><?= local_rtocompliance_ra_h($_r['course_shortname']) ?></code></td>
+        <td><code><?= local_rtocompliance_ra_h($_r['unit_code']) ?></code></td>
+        <td><?= local_rtocompliance_ra_h($_r['category']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['enrolled_on']) ?></td>
+        <td><?= local_rtocompliance_ra_h($_r['enrol_method']) ?></td>
       </tr>
       <?php endforeach; ?>
       </tbody>
     </table>
     <?php if (count($rptNew) > 50): ?>
-    <p class="text-muted" style="font-size:0.85em;">Showing 50 of <?= _ra_n(count($rptNew)) ?>. Download the CSV for the full list.</p>
+    <p class="text-muted" style="font-size:0.85em;">Showing 50 of <?= local_rtocompliance_ra_n(count($rptNew)) ?>. Download the CSV for the full list.</p>
     <?php endif; ?>
     <?php endif; ?>
   </div>

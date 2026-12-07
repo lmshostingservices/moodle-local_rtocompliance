@@ -68,7 +68,6 @@ $PAGE->set_pagelayout('embedded');
 // to match the form heading and ASQA-aligned feature name.
 $PAGE->set_title('Student Eligibility Checklist');
 $PAGE->add_body_class('path-local-rtocompliance rtoc-suitability-form');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 echo $OUTPUT->header();
 
@@ -362,7 +361,7 @@ echo '
 .rtoc-suit-advice { background: #fff; border: 1px solid #dee2e6; border-radius: 4px; padding: 14px 18px; margin-top: 12px; white-space: pre-wrap; font-size: 0.92rem; color: #222; line-height: 1.55; }
 @media print {
     @page { size: A4 portrait; margin: 14mm 12mm 14mm 12mm; }
-    body  { background: #fff !important; }
+    body.rtoc-suitability-form  { background: #fff !important; }
     .rtoc-suit-container { max-width: 100%; margin: 0; padding: 0; }
     .rtoc-suit-card { border: none; padding: 0; box-shadow: none; }
     .rtoc-suit-section { background: #fff !important; border: 1px solid #aaa !important; }

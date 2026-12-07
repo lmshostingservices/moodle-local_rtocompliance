@@ -34,7 +34,6 @@ require_login();
 $PAGE->set_title(get_string('transitions', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('transitions', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

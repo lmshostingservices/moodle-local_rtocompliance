@@ -88,7 +88,6 @@ if (empty($qualbuilderid)) {
     $PAGE->set_heading(get_string('student_results', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('pluginname', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/index.php'));
     $PAGE->navbar->add(get_string('student_results', 'local_rtocompliance'));
-    $PAGE->requires->css('/local/rtocompliance/styles.css');
 
     // RECONCILE-COMPLETIONS (v5.9.374): on-demand sync of the results register
     // from Moodle course completions (any category, incl. archived / semester-copy
@@ -931,7 +930,6 @@ $PAGE->navbar->add(get_string('qualbuilder', 'local_rtocompliance'), new moodle_
 $PAGE->navbar->add($product->qualificationcode, new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]));
 $PAGE->navbar->add(get_string('student_results', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // RESULTS-SELECTED-UNITS-FIX (v5.9.295): must filter selected=1 so that:
 // (a) "Units in Product" stat matches Core+Elective counts (which both use selected=1),
@@ -1728,16 +1726,38 @@ if (empty($students)) {
 }
 
 // TASK-45 (v5.9.345): Inline JavaScript for certificate issuance from this page.
-// Uses plain XHR (no AMD dependency) to call ajax.php?action=issue_cert_from_results
-// with userid + qualbuilderid + sesskey.  Updates the cert-row div in place.
-$ajaxurljson  = json_encode((new moodle_url('/local/rtocompliance/ajax.php'))->out(false));
-$sesskeyjson  = json_encode(sesskey());
+// Calls the local_rtocompliance_issue_cert_from_results web service for userid + qualbuilderid
+// and updates the cert-row div in place.
 echo '<script>
 (function () {
     "use strict";
 
-    var AJAX_URL = ' . $ajaxurljson . ';
-    var SESSKEY  = ' . $sesskeyjson . ';
+    // Calls the local_rtocompliance_issue_cert_from_results web service through core/ajax.
+    // Shaped like the request object the handlers below already use.
+    function rtocServiceRequest() {
+        var req = {responseText: "", onload: null, onerror: null};
+        req.open = function () {};
+        req.setRequestHeader = function () {};
+        req.send = function (body) {
+            var args = {};
+            body.split("&").forEach(function (pair) {
+                var kv = pair.split("=");
+                args[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || "");
+            });
+            require(["core/ajax"], function (Ajax) {
+                Ajax.call([{methodname: "local_rtocompliance_issue_cert_from_results",
+                    args: {userid: parseInt(args.userid, 10), qualbuilderid: parseInt(args.qualbuilderid, 10)}}])[0]
+                    .then(function (data) {
+                        req.responseText = JSON.stringify(data);
+                        if (req.onload) { req.onload(); }
+                    })
+                    .catch(function () {
+                        if (req.onerror) { req.onerror(); }
+                    });
+            });
+        };
+        return req;
+    }
 
     window.rtoIssueCert = function (btn) {
         var userid        = btn.dataset.userid;
@@ -1747,8 +1767,8 @@ echo '<script>
         btn.disabled    = true;
         btn.textContent = "\u23F3 Issuing\u2026";
 
-        var xhr = new XMLHttpRequest();
-        xhr.open("POST", AJAX_URL, true);
+        var xhr = rtocServiceRequest();
+        xhr.open("POST", "", true);
         xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
         xhr.onload = function () {
             var data;
@@ -1792,9 +1812,8 @@ echo '<script>
             btn.disabled    = false;
             btn.textContent = "\u{1F3C5} Issue Certificate";
         };
-        xhr.send("action=issue_cert_from_results&userid=" + encodeURIComponent(userid) +
-                 "&qualbuilderid=" + encodeURIComponent(qualbuilderid) +
-                 "&sesskey=" + encodeURIComponent(SESSKEY));
+        xhr.send("userid=" + encodeURIComponent(userid) +
+                 "&qualbuilderid=" + encodeURIComponent(qualbuilderid));
     };
 
     window.rtoIssueAllPending = function () {
@@ -1820,8 +1839,8 @@ echo '<script>
             btn.disabled    = true;
             btn.textContent = "\u23F3 Issuing\u2026";
             if (bulkStatus) bulkStatus.textContent = "Issuing " + (i + 1) + " of " + total + "\u2026";
-            var xhr = new XMLHttpRequest();
-            xhr.open("POST", AJAX_URL, true);
+            var xhr = rtocServiceRequest();
+            xhr.open("POST", "", true);
             xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
             xhr.onload = function () {
                 var data;
@@ -1852,9 +1871,8 @@ echo '<script>
                 next(i + 1);
             };
             xhr.onerror = function () { btn.disabled = false; btn.textContent = "\u{1F3C5} Issue Certificate"; next(i + 1); };
-            xhr.send("action=issue_cert_from_results&userid=" + encodeURIComponent(userid) +
-                     "&qualbuilderid=" + encodeURIComponent(qualbuilderid) +
-                     "&sesskey=" + encodeURIComponent(SESSKEY));
+            xhr.send("userid=" + encodeURIComponent(userid) +
+                     "&qualbuilderid=" + encodeURIComponent(qualbuilderid));
         }
         next(0);
     };

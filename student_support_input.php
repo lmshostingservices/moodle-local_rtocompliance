@@ -169,7 +169,6 @@ if ($studentid && isset($studentoptions[$studentid])) {
     $selectedname = $studentoptions[$studentid];
 }
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class("path-local-rtocompliance");
 
 echo $OUTPUT->header();
@@ -463,12 +462,7 @@ echo html_writer::end_div(); // compliance-container
         status.style.color  = '#6b7280';
 
         var request = { studentName: STUDENT, llnLevel: llnLevel, riskLevel: risk };
-        fetch(AI_URL, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sesskey: SESSKEY, route: '/api/rto/ai-support-autofill', body: request })
-        })
+        new Promise(function (resolve, reject) { require(['local_rtocompliance/ai_request'], function (AiRequest) { AiRequest.post('/api/rto/ai-support-autofill', request).then(resolve, reject); }); })
         .then(function (r) { return r.json(); })
         .then(function (data) {
             btn.disabled    = false;

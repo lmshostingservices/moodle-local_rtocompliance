@@ -60,7 +60,7 @@ if ($isownprofile) {
         if ($debug) {
             debugging("student_profile.php DEBUG: User lacks viewall/manage capability for userid=$userid", DEBUG_DEVELOPER);
         }
-        throw new moodle_exception('nopermissions', 'error', '', get_string('viewall', 'local_rtocompliance'));
+        throw new moodle_exception('nopermissions', 'error', '', get_string('rtocompliance:viewall', 'local_rtocompliance'));
     }
 }
 
@@ -261,7 +261,7 @@ if ($form->is_cancelled()) {
         $olddata['lastname'] = $student->lastname ?? '';
     }
 
-    $validationerrors = validate_student_profile($data, !empty($student->usiexempt));
+    $validationerrors = local_rtocompliance_validate_student_profile($data, !empty($student->usiexempt));
     $data->validationerrors = !empty($validationerrors) ? json_encode($validationerrors) : null;
     $data->timemodified = $now;
 
@@ -441,7 +441,7 @@ if ($form->is_cancelled()) {
     }
 }
 
-function validate_student_profile($data, $usiexempt = false) {
+function local_rtocompliance_validate_student_profile($data, $usiexempt = false) {
     $errors = [];
 
     if (empty($data->usi)) {

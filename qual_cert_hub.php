@@ -52,7 +52,7 @@ $action = optional_param('action', '',      PARAM_ALPHANUMEXT); // PARAM_ALPHA s
 // HELPER: build detection variables for a qualification
 // Faithfully mirrors generate_qual_certs.php lines 120–253.
 // ═══════════════════════════════════════════════════════════════════════════════
-function qch_build_detection_vars(stdClass $qual): array {
+function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
     global $DB;
     $dbman  = $DB->get_manager();
     $qbid   = (int)$qual->id;
@@ -192,7 +192,7 @@ function qch_build_detection_vars(stdClass $qual): array {
 // Faithfully mirrors generate_qual_certs.php lines 555–673.
 // Returns array keyed by Moodle userid; each value has user fields + timecompleted.
 // ═══════════════════════════════════════════════════════════════════════════════
-function qch_get_completers(stdClass $qual, array $det): array {
+function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): array {
     global $DB;
     $qbid                     = $det['qualid'];
     $alllinkedcourseids       = $det['alllinkedcourseids'];
@@ -305,7 +305,7 @@ function qch_get_completers(stdClass $qual, array $det): array {
 // Cache key format: local_rtocompliance / hub_stats_{qualid}
 // Returns array keys: enrolled, complete, issued, pending, ts, from_cache.
 // ═══════════════════════════════════════════════════════════════════════════════
-function qch_get_hub_stats(stdClass $q, $dbman_home, bool $forceRefresh = false): array {
+function local_rtocompliance_qch_get_hub_stats(stdClass $q, $dbman_home, bool $forceRefresh = false): array {
     global $DB;
     $cacheKey = 'hub_stats_' . (int)$q->id;
     $ttl      = 15 * 60; // 15 minutes in seconds
@@ -340,8 +340,8 @@ function qch_get_hub_stats(stdClass $q, $dbman_home, bool $forceRefresh = false)
     }
 
     // Two-source completers (the expensive part).
-    $det           = qch_build_detection_vars($q);
-    $completers    = qch_get_completers($q, $det);
+    $det           = local_rtocompliance_qch_build_detection_vars($q);
+    $completers    = local_rtocompliance_qch_get_completers($q, $det);
     $completeCount = count($completers);
 
     // Issued testamur count.
@@ -384,7 +384,7 @@ function qch_get_hub_stats(stdClass $q, $dbman_home, bool $forceRefresh = false)
 // Faithfully mirrors generate_qual_certs.php lines 260–462.
 // Returns ['issued', 'skipped', 'failed', 'voided', 'messages', 'creditsExhausted'].
 // ═══════════════════════════════════════════════════════════════════════════════
-function qch_issue_batch(stdClass $qual, array $userids, array $det, int $sendemail, int $forceregen): array {
+function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, array $det, int $sendemail, int $forceregen): array {
     global $DB;
     if (empty($userids)) {
         return ['issued' => 0, 'skipped' => 0, 'failed' => 0, 'voided' => 0, 'messages' => [], 'creditsExhausted' => false];
@@ -631,8 +631,8 @@ if ($action === 'issue' && confirm_sesskey() && $qualid > 0) {
     // on batch issuance — the plugin no longer writes the core {user}.suspended field.
     unset($activate);
 
-    $det    = qch_build_detection_vars($qual);
-    $result = qch_issue_batch($qual, $userids, $det, $sendemail, $forceregen);
+    $det    = local_rtocompliance_qch_build_detection_vars($qual);
+    $result = local_rtocompliance_qch_issue_batch($qual, $userids, $det, $sendemail, $forceregen);
 
     $modeLabel = $forceregen ? 'Force-regenerated' : 'Issued';
     $usinote   = !empty($result['usiskipped']) ? " Skipped (no USI): {$result['usiskipped']}." : '';
@@ -661,8 +661,8 @@ if ($action === 'issue' && confirm_sesskey() && $qualid > 0) {
 if ($action === 'issue_all_pending' && confirm_sesskey() && $qualid > 0) {
     $qual      = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualid], '*', MUST_EXIST);
     $sendemail = optional_param('sendemail', 1, PARAM_INT);
-    $det       = qch_build_detection_vars($qual);
-    $completers = qch_get_completers($qual, $det);
+    $det       = local_rtocompliance_qch_build_detection_vars($qual);
+    $completers = local_rtocompliance_qch_get_completers($qual, $det);
 
     // Build list of userids without an active testamur.
     if (!empty($completers)) {
@@ -705,7 +705,7 @@ if ($action === 'issue_all_pending' && confirm_sesskey() && $qualid > 0) {
         $preheldnote = '';
     }
 
-    $result  = qch_issue_batch($qual, $pending, $det, $sendemail, 0);
+    $result  = local_rtocompliance_qch_issue_batch($qual, $pending, $det, $sendemail, 0);
     $usinote2 = !empty($result['usiskipped']) ? " Skipped (no USI): {$result['usiskipped']}." : '';
     $summary = "Issued: {$result['issued']} cert(s). Skipped (already exists): {$result['skipped']}.{$usinote2} Failed: {$result['failed']}.{$preheldnote}";
     if ($result['creditsExhausted']) {
@@ -743,8 +743,8 @@ if ($action === 'scan_missed' && confirm_sesskey()) {
     $studentsTableExists = $dbman_scan->table_exists('local_rtocompliance_students');
 
     foreach ($quals as $q) {
-        $det        = qch_build_detection_vars($q);
-        $completers = qch_get_completers($q, $det);
+        $det        = local_rtocompliance_qch_build_detection_vars($q);
+        $completers = local_rtocompliance_qch_get_completers($q, $det);
         if (empty($completers) || !$studentsTableExists) {
             continue;
         }
@@ -885,7 +885,7 @@ if ($action === 'refresh_stats' && confirm_sesskey()) {
 if ($action === 'process_queue' && confirm_sesskey() && $qualid > 0) {
     $qual      = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualid], '*', MUST_EXIST);
     $sendemail = optional_param('sendemail', 1, PARAM_INT);
-    $det       = qch_build_detection_vars($qual);
+    $det       = local_rtocompliance_qch_build_detection_vars($qual);
 
     $pendingRows = $DB->get_records_sql(
         "SELECT ac.*, s.userid
@@ -904,7 +904,7 @@ if ($action === 'process_queue' && confirm_sesskey() && $qualid > 0) {
             $notComplete++;
             continue;
         }
-        $result = qch_issue_batch($qual, [(int)$row->userid], $det, $sendemail, 0);
+        $result = local_rtocompliance_qch_issue_batch($qual, [(int)$row->userid], $det, $sendemail, 0);
         if ($result['issued'] > 0) {
             $processed++;
         }
@@ -930,7 +930,6 @@ $pageurl   = $qualid
 $PAGE->set_url($pageurl);
 $PAGE->set_title($pagetitle);
 $PAGE->set_heading($pagetitle);
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 echo $OUTPUT->header();
@@ -1227,7 +1226,7 @@ HUBCASCADE;
         foreach ($quals as $q) {
 
             // ── Cached stats (complete, pending, issued, enrolled). ──────────
-            $stats         = qch_get_hub_stats($q, $dbman_home);
+            $stats         = local_rtocompliance_qch_get_hub_stats($q, $dbman_home);
             $enrolledCount = (int)$stats['enrolled'];
             $completeCount = (int)$stats['complete'];
             $issuedCount   = (int)$stats['issued'];
@@ -1323,8 +1322,8 @@ HUBCASCADE;
 $qual = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualid], '*', MUST_EXIST);
 
 // Build detection vars and completers once (reused across all tabs).
-$det           = qch_build_detection_vars($qual);
-$allcompleters = qch_get_completers($qual, $det);
+$det           = local_rtocompliance_qch_build_detection_vars($qual);
+$allcompleters = local_rtocompliance_qch_get_completers($qual, $det);
 $qualcode      = $qual->qualificationcode;
 $qualname      = format_string($qual->qualificationname);
 

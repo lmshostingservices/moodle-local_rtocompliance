@@ -28,10 +28,10 @@ require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
 
 // Safe mb_ wrappers — mb_strlen/mb_substr are uncatchable fatals if mbstring missing.
-function rtoc_mb_strlen($s) {
+function local_rtocompliance_mb_strlen($s) {
     return function_exists('mb_strlen') ? mb_strlen($s) : strlen($s);
 }
-function rtoc_mb_substr($s, $start, $len) {
+function local_rtocompliance_mb_substr($s, $start, $len) {
     return function_exists('mb_substr') ? mb_substr($s, $start, $len) : substr($s, $start, $len);
 }
 
@@ -47,7 +47,7 @@ function rtoc_mb_substr($s, $start, $len) {
  * @return array  ['text' => string, 'error' => bool]
  *   'error' is true only when the value is clearly corrupt/unreadable JSON.
  */
-function rtoc_decode_vocqual(string $raw): array {
+function local_rtocompliance_decode_vocqual(string $raw): array {
     $raw = trim($raw);
     if ($raw === '') {
         return ['text' => '', 'error' => false];
@@ -105,8 +105,13 @@ require_capability('local/rtocompliance:managetrainers', context_system::instanc
 $rtoc_captured_errors = [];
 $rtoc_is_admin        = is_siteadmin();
 
-/** Run a count_records_sql safely. Returns int. Captures any exception for admins. */
-function rtoc_safe_count($sql, $params, $label) {
+/**
+ * Run a count_records_sql safely. Returns int. Captures any exception for admins.
+ * @param mixed $sql
+ * @param mixed $params
+ * @param mixed $label
+ */
+function local_rtocompliance_safe_count($sql, $params, $label) {
     global $DB, $rtoc_captured_errors;
     try {
         return (int)$DB->count_records_sql($sql, $params);
@@ -223,7 +228,6 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/trainers.php', ['page' => $p
 $PAGE->set_title(get_string('trainers', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('trainers', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
@@ -299,23 +303,23 @@ catch (\Throwable $e) {
     $rtoc_captured_errors[] = '[total] ' . $e->getMessage();
 }
 // TAE status based on taeexpirydate (not nextreviewdate which is for general credential review)
-$_current_t  = rtoc_safe_count(
+$_current_t  = local_rtocompliance_safe_count(
     "SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential != '' AND taecredential != 'Working Towards' AND (taeexpirydate IS NULL OR taeexpirydate = 0 OR taeexpirydate >= :now)",
     ['now' => $_now], 'tae_current'
 );
-$_expiring_t = rtoc_safe_count(
+$_expiring_t = local_rtocompliance_safe_count(
     "SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential != '' AND taecredential != 'Working Towards' AND taeexpirydate IS NOT NULL AND taeexpirydate != 0 AND taeexpirydate >= :now AND taeexpirydate < :d30",
     ['now' => $_now, 'd30' => $_now30], 'tae_expiring'
 );
-$_expired_t  = rtoc_safe_count(
+$_expired_t  = local_rtocompliance_safe_count(
     "SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential != '' AND taecredential != 'Working Towards' AND taeexpirydate IS NOT NULL AND taeexpirydate != 0 AND taeexpirydate < :now",
     ['now' => $_now], 'tae_expired'
 );
 $_missing_t  = count($unregistered_teachers);
-$_tae116_t   = rtoc_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential LIKE :tae", ['tae' => '%TAE40116%'], 'tae116');
-$_tae122_t   = rtoc_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential LIKE :tae", ['tae' => '%TAE40122%'], 'tae122');
-$_tae110_t   = rtoc_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential LIKE :tae", ['tae' => '%TAE40110%'], 'tae110');
-$_notae_t    = rtoc_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential IS NULL OR taecredential = '' OR taecredential = 'Working Towards'", [], 'tae_missing');
+$_tae116_t   = local_rtocompliance_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential LIKE :tae", ['tae' => '%TAE40116%'], 'tae116');
+$_tae122_t   = local_rtocompliance_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential LIKE :tae", ['tae' => '%TAE40122%'], 'tae122');
+$_tae110_t   = local_rtocompliance_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential LIKE :tae", ['tae' => '%TAE40110%'], 'tae110');
+$_notae_t    = local_rtocompliance_safe_count("SELECT COUNT(*) FROM {local_rtocompliance_trainers} WHERE taecredential IS NULL OR taecredential = '' OR taecredential = 'Working Towards'", [], 'tae_missing');
 try { $_wwcc_t = (int)$DB->count_records('local_rtocompliance_trainers', ['wwccstatus' => 'current']); }
 catch (\Throwable $e) {
     $_wwcc_t = 0;
@@ -424,7 +428,7 @@ if (!empty($status)) {
                    . " AND t.taecredential IS NOT NULL AND t.taecredential != '' AND t.taecredential != 'Working Towards'";
     }
 }
-$totalcount = rtoc_safe_count($countsql, $params, 'totalcount');
+$totalcount = local_rtocompliance_safe_count($countsql, $params, 'totalcount');
 
 $sortSqlDir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
 $sql .= " ORDER BY u.lastname $sortSqlDir, u.firstname $sortSqlDir";
@@ -656,7 +660,7 @@ if ($trainers) {
 
         $vocCompDisplay = '-';
         if (!empty($trainer->vocationalqualifications)) {
-            $vocResult = rtoc_decode_vocqual($trainer->vocationalqualifications);
+            $vocResult = local_rtocompliance_decode_vocqual($trainer->vocationalqualifications);
             if ($vocResult['error'] || trim($vocResult['text']) === '') {
                 // Corrupt / unreadable data — show a clear actionable message
                 $warnIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" '
@@ -671,8 +675,8 @@ if ($trainers) {
                     . '</span>';
             } else {
                 $displayText  = $vocResult['text'];
-                $vocQualShort = rtoc_mb_strlen($displayText) > 60
-                    ? rtoc_mb_substr($displayText, 0, 60) . '…'
+                $vocQualShort = local_rtocompliance_mb_strlen($displayText) > 60
+                    ? local_rtocompliance_mb_substr($displayText, 0, 60) . '…'
                     : $displayText;
                 $vocCompDisplay = html_writer::tag(
                     'span', htmlspecialchars($vocQualShort),
@@ -725,8 +729,8 @@ if ($trainers) {
         // Units being delivered (truncated for table readability)
         $scopeDisplay = '-';
         if (!empty($trainer->scopenotes)) {
-            $scopeShort = rtoc_mb_strlen($trainer->scopenotes) > 60
-                ? rtoc_mb_substr($trainer->scopenotes, 0, 60) . '…'
+            $scopeShort = local_rtocompliance_mb_strlen($trainer->scopenotes) > 60
+                ? local_rtocompliance_mb_substr($trainer->scopenotes, 0, 60) . '…'
                 : $trainer->scopenotes;
             $scopeDisplay = html_writer::tag(
                 'span', htmlspecialchars($scopeShort),
@@ -810,8 +814,8 @@ if ($trainers) {
 
         // Truncate TAE credential for table (full text in detail row)
         $taeCredShort = !empty($trainer->taecredential)
-            ? (rtoc_mb_strlen($trainer->taecredential) > 30
-                ? rtoc_mb_substr($trainer->taecredential, 0, 30) . '…'
+            ? (local_rtocompliance_mb_strlen($trainer->taecredential) > 30
+                ? local_rtocompliance_mb_substr($trainer->taecredential, 0, 30) . '…'
                 : $trainer->taecredential)
             : '-';
         $taeCredDisplay = !empty($trainer->taecredential)

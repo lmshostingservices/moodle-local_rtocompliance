@@ -262,7 +262,7 @@ class before_footer_html_generation {
             if ($fieldsjson === false) {
                 $fieldsjson = '[]';
             }
-            $savedviewsendpoint = (new \moodle_url('/local/rtocompliance/saved_views_ajax.php'))->out();
+            $savedviewsendpoint = 'local_rtocompliance_saved_view';
             $savedviewsjs = (new \moodle_url('/local/rtocompliance/js/savedviews.js'))->out();
             $savedviewscss = (new \moodle_url('/local/rtocompliance/styles/savedviews.css'))->out();
             $hook->add_html(

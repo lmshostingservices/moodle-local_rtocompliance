@@ -116,7 +116,7 @@
 
         var page = element.getAttribute('data-page') || '';
         var endpoint = element.getAttribute('data-endpoint') || '';
-        var sesskey = element.getAttribute('data-sesskey') || '';
+        var sesskey = element.getAttribute('data-sesskey') || 'ws';
         if (!page || !endpoint || !sesskey) {
             return null;
         }
@@ -357,34 +357,21 @@
     }
 
     function post(instance, action, extra) {
-        var params = new URLSearchParams();
-        params.set('action', action);
-        params.set('page', instance.config.page);
-        params.set('table', instance.tableKey);
-        params.set('sesskey', instance.config.sesskey);
+        var args = {action: action, page: instance.config.page, table: instance.tableKey};
         Object.keys(extra || {}).forEach(function (name) {
             if (extra[name] !== undefined && extra[name] !== null) {
-                params.set(name, String(extra[name]));
+                args[name] = String(extra[name]);
             }
         });
-        return window.fetch(instance.config.endpoint, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'},
-            body: params.toString()
-        }).then(function (response) {
-            return response.text().then(function (text) {
-                var data;
-                try {
-                    data = JSON.parse(text);
-                } catch (error) {
-                    throw new Error('The saved views response was not valid JSON.');
-                }
-                if (!response.ok || !data || data.ok !== true) {
-                    throw new Error((data && (data.message || data.error)) || 'Saved views request failed.');
-                }
-                return data;
+        return new Promise(function (resolve, reject) {
+            require(['core/ajax'], function (Ajax) {
+                Ajax.call([{methodname: 'local_rtocompliance_saved_view', args: args}])[0].then(resolve, reject);
             });
+        }).then(function (data) {
+            if (!data || data.ok !== true) {
+                throw new Error((data && (data.message || data.error)) || 'Saved views request failed.');
+            }
+            return data;
         });
     }
 
