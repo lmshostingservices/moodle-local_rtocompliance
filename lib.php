@@ -11407,7 +11407,7 @@ function local_rtocompliance_assistant_widget_html(): string {
         return '';
     }
 
-    $asst_endpoint = (new moodle_url('/local/rtocompliance/assistant.php'))->out(false);
+    $asst_endpoint = 'local_rtocompliance_assistant_ask';
     // CACHE-BUST (v6.3.15): the script tag carried no revision, so a browser holding the
     // previous build's copy kept POSTing the old request shape after an upgrade — silently
     // losing the page context until the file happened to be refetched. Stamping the plugin

@@ -32,8 +32,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_rtocompliance';
-$plugin->version   = 2026112601;
-$plugin->release   = '6.7.1'; // API key kept out of pages; validation events work on fresh installs.
+$plugin->version   = 2026120700;
+$plugin->release   = '6.8.0'; // Moodle Marketplace review fixes: web services, scoped CSS, prefixed names, privacy.
+$plugin->release_prev   = '6.7.1'; // API key kept out of pages; validation events work on fresh installs.
 $plugin->release_prev   = '6.7.0'; // Bring your own AI: the AI features run on the site's own AI, with no LMS Labs credits.
 $plugin->release_prev   = '6.6.5'; // Staff name comparison, RTO profile editing and a confirmation guard before USI checks.
 $plugin->release_prev   = '6.6.3'; // v6.6.3 THE COMPLETE-YOUR-DETAILS POPUP IGNORED THE STUDENT DATA ENFORCEMENT SETTING. With the AVETMISS profile lock switched off, students were still shown the popup at login and on every page. The popup ran its own eligibility check instead of asking the lock, so it also ignored the staff bypass capability, log-in-as, the nationally-recognised-training condition and the configured mandatory field list (it always asked for the USI). It had never run until the v6.3.32 page-url guard fix; that fix brought it to life. It now uses the lock's own predicate, so it shows only to a student the lock would hold, listing only the fields the lock requires. No data change.

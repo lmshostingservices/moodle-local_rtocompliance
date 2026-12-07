@@ -422,12 +422,7 @@ echo '<div id="rtoc-val-ai-config"'
             status.textContent = 'Generating\u2026';
 
             var request = { methods: checked, productname: productname, productcode: productcode };
-            fetch(AI_URL, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ sesskey: SESSKEY, route: '/api/rto/ai-methodology-suggest', body: request })
-            })
+            new Promise(function (resolve, reject) { require(['local_rtocompliance/ai_request'], function (AiRequest) { AiRequest.post('/api/rto/ai-methodology-suggest', request).then(resolve, reject); }); })
             .then(function (r) { return r.json(); })
             .then(function (d) {
                 btn.disabled = false;

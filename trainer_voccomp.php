@@ -498,7 +498,6 @@ echo html_writer::script(
     var status = document.getElementById("rtoc-ai-voccomp-desc-status");
     var target = document.getElementById("id_description");
     if (!target) { if (status) { status.textContent = "Error: textarea not found."; status.classList.add("is-error"); } return; }
-    var ajax   = "' . $CFG->wwwroot . '/local/rtocompliance/ajax.php";
 
     function val(id) { var el = document.getElementById(id); return el ? (el.value || "") : ""; }
     function txtOf(sel) {
@@ -527,10 +526,8 @@ echo html_writer::script(
         status.textContent = "Generating...";
         status.classList.remove("is-error");
 
-        var fd = new FormData();
-        fd.append("action", "ai_draft_text");
+        var fd = {seed: [], append: function (k, v) { var m = /^seed\\[(\\w+)\\]$/.exec(k); if (m) { this.seed.push({name: m[1], value: String(v)}); } else if (k === "contexttype") { this.contexttype = v; } }};
         fd.append("contexttype", "voccomp_description");
-        fd.append("sesskey", M.cfg.sesskey);
         fd.append("seed[activitytype]",  txtOf("[name=activitytype]"));
         fd.append("seed[title]",         val("id_title"));
         fd.append("seed[qualification]", val("id_qualification"));
@@ -539,17 +536,10 @@ echo html_writer::script(
         fd.append("seed[enddate]",       dateText("enddate"));
         fd.append("seed[totalhours]",    val("id_totalhours"));
 
-        fetch(ajax, { method: "POST", body: fd, credentials: "same-origin" })
-            .then(function (r) {
-                var st = r.status;
-                return r.text().then(function (raw) {
-                    try {
-                        var j = JSON.parse(raw);
-                        j.__httpStatus = st;
-                        return j;
-                    } catch (e) {
-                        return { success: false, error: "Bad response (HTTP " + st + "): " + raw.substring(0, 120), __httpStatus: st };
-                    }
+        new Promise(function (resolve, reject) {
+                require(["core/ajax"], function (Ajax) {
+                    Ajax.call([{methodname: "local_rtocompliance_ai_draft_text",
+                        args: {contexttype: fd.contexttype, seed: fd.seed}}])[0].then(resolve).catch(reject);
                 });
             })
             .then(function (j) {

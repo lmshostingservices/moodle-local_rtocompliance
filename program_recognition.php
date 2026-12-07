@@ -225,7 +225,7 @@ $progressstrings = [
     'result_error'    => get_string('recognition_register_error', 'local_rtocompliance'),
 ];
 echo html_writer::script('window.rtocRecognition = ' . json_encode([
-    'endpoint' => (new moodle_url('/local/rtocompliance/recognition_ajax.php'))->out(false),
+    'endpoint' => 'local_rtocompliance_recognition_step',
     'sesskey'  => sesskey(),
     'strings'  => $progressstrings,
 ], JSON_UNESCAPED_SLASHES) . ';');

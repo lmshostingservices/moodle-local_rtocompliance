@@ -1653,7 +1653,7 @@ $jsdata = [
     // LIVE-VALIDATION (v6.2.16) — the editor re-POSTs the current (unsaved) design
     // here after every field add/delete/change and swaps the ASQA validator panel
     // with the freshly rendered result, so recommendations clear live.
-    'validateurl'    => (new moodle_url('/local/rtocompliance/cert_template_validate.php'))->out(false),
+    'validateurl'    => 'local_rtocompliance_validate_cert_template',
     'sesskey'        => sesskey(),
     'orientation'    => ($design['page']['orientation'] ?? 'L') === 'P' ? 'P' : 'L',
 ];

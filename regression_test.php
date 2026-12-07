@@ -653,7 +653,7 @@ if ($logstoreAvailable) {
 // ─────────────────────────────────────────────────────────────────────────────
 $PAGE->add_body_class('path-local-rtocompliance'); // v5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
-local_rtocompliance_render_nav_header('regression_test.php');
+echo local_rtocompliance_render_nav_header('Regression Test');
 echo '<div class="rtoc-main-content" style="max-width:1200px;margin:0 auto;padding:1rem;">';
 ?>
 

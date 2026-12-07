@@ -232,7 +232,7 @@ final class byok_test extends \advanced_testcase {
 
     public function test_pages_and_switching_off(): void {
         $attributes = byok::page_attributes();
-        $this->assertStringEndsWith('/local/rtocompliance/byok_ai.php', $attributes['data-byok-url']);
+        $this->assertSame('local_rtocompliance_ai_request', $attributes['data-byok-url']);
         $this->assertSame($attributes['data-ai-url'], $attributes['data-byok-url']);
         $this->assertSame(sesskey(), $attributes['data-sesskey']);
         $this->assertSame('1', $attributes['data-ai-ready']);

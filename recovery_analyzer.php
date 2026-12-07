@@ -198,7 +198,7 @@ if ($action !== 'analyse') {
           LIMIT 10"
     );
 
-    local_rtocompliance_render_nav_header($PAGE);
+    echo local_rtocompliance_render_nav_header('Enrolment Recovery Analyzer');
     $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
     echo $OUTPUT->header();
     ?>
@@ -760,7 +760,7 @@ $_dlBase = new moodle_url(
         'token'  => $newToken,
 ]);
 
-local_rtocompliance_render_nav_header($PAGE);
+echo local_rtocompliance_render_nav_header('Enrolment Recovery Analyzer');
 echo $OUTPUT->header();
 ?>
 <div class="rtoc-main-content">

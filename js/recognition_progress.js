@@ -24,7 +24,7 @@
     var endpoint = cfg.endpoint;
     var sesskey = cfg.sesskey;
     var strings = cfg.strings || {};
-    if (!endpoint || !sesskey) {
+    if (!endpoint) {
         return; // Leave the plain form submit in place.
     }
 
@@ -53,36 +53,21 @@
     }
 
     /**
-     * POST to the endpoint and parse the JSON envelope.
+     * Run one step through the local_rtocompliance_recognition_step web service.
      *
      * @param {object} params
      * @returns {Promise<object>}
      */
     function post(params) {
-        var body = new URLSearchParams();
-        body.append('sesskey', sesskey);
-        Object.keys(params).forEach(function (k) {
-            body.append(k, params[k]);
-        });
-        return fetch(endpoint, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-            credentials: 'same-origin',
-            body: body.toString()
-        }).then(function (r) {
-            return r.text().then(function (text) {
-                var data;
-                try {
-                    data = JSON.parse(text);
-                } catch (e) {
-                    // An HTML error page, a login redirect, or a proxy notice.
-                    throw new Error(strings.badresponse || 'Unexpected response from the server.');
-                }
-                if (!data.ok) {
-                    throw new Error(data.error || 'error');
-                }
-                return data;
+        return new Promise(function (resolve, reject) {
+            require(['core/ajax'], function (Ajax) {
+                Ajax.call([{methodname: 'local_rtocompliance_recognition_step', args: params}])[0].then(resolve, reject);
             });
+        }).then(function (data) {
+            if (!data.ok) {
+                throw new Error(data.error || 'error');
+            }
+            return data;
         });
     }
 

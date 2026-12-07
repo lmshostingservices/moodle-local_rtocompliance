@@ -1072,12 +1072,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 } catch(e) {}
             }
 
-            // Bug J fix (client side): pass sesskey so ajax.php require_sesskey() check passes.
-            var tgaSesskey = (typeof M !== "undefined" && M.cfg && M.cfg.sesskey) ? M.cfg.sesskey : "";
-            var tgaUrl = "/local/rtocompliance/ajax.php?action=tga_qualification&sesskey=" + encodeURIComponent(tgaSesskey) + "&code=" + encodeURIComponent(qualCode);
-
-            fetch(tgaUrl)
-            .then(function (r) { return r.json(); })
+            // The lookup goes through the plugin web service (core/ajax adds the sesskey).
+            new Promise(function (resolve, reject) {
+                require(["core/ajax"], function (Ajax) {
+                    Ajax.call([{methodname: "local_rtocompliance_tga_qualification",
+                        args: {code: qualCode}}])[0].then(resolve).catch(reject);
+                });
+            })
             .then(function (data) {
                 if (!data.success || !data.units || data.units.length === 0) {
                     statusEl.innerHTML = "<span style=\\"color:#cc0000;\\">No units found for " + qualCode + ". You can fill in the fields manually.</span>";

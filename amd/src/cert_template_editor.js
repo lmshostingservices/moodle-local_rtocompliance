@@ -285,7 +285,7 @@ define('local_rtocompliance/cert_template_editor', [], function() { // FIX-AMD-N
     }
 
     // LIVE-VALIDATION (v6.2.16) — debounce a POST of the current (unsaved) design to
-    // cert_template_validate.php and swap the ASQA validator panel with the freshly
+    // the validate_cert_template web service and swap the ASQA validator panel with the freshly
     // rendered result. The "Fix" click listener is delegated on the panel element
     // itself (see wireValidatorFixButtons), so replacing only its innerHTML keeps the
     // buttons live. A monotonic sequence guards against out-of-order responses.
@@ -300,14 +300,11 @@ define('local_rtocompliance/cert_template_editor', [], function() { // FIX-AMD-N
         var panel = document.getElementById('rtoc-tmpl-validation');
         if (!panel) { return; }
         var seq = ++revalidateSeq;
-        var body = new FormData();
-        body.append('sesskey', validateSesskey);
-        body.append('certtype', certtype);
         var json;
         try { json = serializeDesignForSave(); } catch (e) { return; }
-        body.append('design', json);
-        window.fetch(validateUrl, { method: 'POST', body: body, credentials: 'same-origin' })
-            .then(function(r) { return r.json(); })
+        require(['core/ajax'], function(Ajax) {
+            Ajax.call([{methodname: 'local_rtocompliance_validate_cert_template',
+                args: {certtype: certtype, design: json}}])[0]
             .then(function(res) {
                 // Ignore a stale response if a newer revalidation has since fired.
                 if (seq !== revalidateSeq) { return; }
@@ -316,6 +313,7 @@ define('local_rtocompliance/cert_template_editor', [], function() { // FIX-AMD-N
                 }
             })
             .catch(function() { /* leave the last-rendered panel in place on error */ });
+        });
     }
 
     function snapshotDesign() {
