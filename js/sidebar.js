@@ -78,12 +78,7 @@
         var sesskey = cfg.getAttribute('data-sesskey') || '';
         if (!aiUrl || cfg.getAttribute('data-ai-ready') !== '1') return;
         // POST /api/credits — returns { credits, creditsRaw, isUnlimited }
-        fetch(aiUrl, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sesskey: sesskey, route: '/api/credits', body: {} })
-        })
+        new Promise(function (resolve, reject) { require(['local_rtocompliance/ai_request'], function (AiRequest) { AiRequest.post('/api/credits', {}).then(resolve, reject); }); })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
             if (!d) return;

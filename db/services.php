@@ -132,6 +132,66 @@ $functions = [
         'capabilities' => 'local/rtocompliance:manage',
         'ajax'        => true,
     ],
+    'local_rtocompliance_tga_qualification' => [
+        'classname'   => 'local_rtocompliance\\external\\tga_qualification',
+        'description' => 'Look up a qualification and its units on training.gov.au',
+        'type'        => 'read',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_generate_resolution' => [
+        'classname'   => 'local_rtocompliance\\external\\generate_resolution',
+        'description' => 'Draft complaint or appeal text with AI',
+        'type'        => 'read',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_ai_draft_text' => [
+        'classname'   => 'local_rtocompliance\\external\\ai_draft_text',
+        'description' => 'Draft trainer or consultation text with AI',
+        'type'        => 'read',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_issue_cert_from_results' => [
+        'classname'   => 'local_rtocompliance\\external\\issue_cert_from_results',
+        'description' => 'Issue the certificates a student has earned for a qualification',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_ai_request' => [
+        'classname'   => 'local_rtocompliance\\external\\ai_request',
+        'description' => 'Send an AI request; the API key is added on the server',
+        'type'        => 'read',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_assistant_ask' => [
+        'classname'   => 'local_rtocompliance\\external\\assistant_ask',
+        'description' => 'Ask the RTO Compliance assistant a question',
+        'type'        => 'read',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_validate_cert_template' => [
+        'classname'   => 'local_rtocompliance\\external\\validate_cert_template',
+        'description' => 'Check an unsaved certificate template design',
+        'type'        => 'read',
+        'capabilities' => 'local/rtocompliance:managecerttemplates',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_recognition_step' => [
+        'classname'   => 'local_rtocompliance\\external\\recognition_step',
+        'description' => 'Run one step of the program recognition register check',
+        'type'        => 'write',
+        'capabilities' => 'local/rtocompliance:manage',
+        'ajax'        => true,
+    ],
+    'local_rtocompliance_saved_view' => [
+        'classname'   => 'local_rtocompliance\\external\\saved_view',
+        'description' => 'List, save or delete the current user\'s saved table views',
+        'type'        => 'write',
+        'ajax'        => true,
+    ],
 ];
 
 $services = [

@@ -741,7 +741,6 @@ if ($form) {
 echo html_writer::script(
     '
 (function () {
-    var ajax = "' . $CFG->wwwroot . '/local/rtocompliance/ajax.php";
     var buttons = document.querySelectorAll("#rtoc-ai-consult-feedback, #rtoc-ai-consult-training, #rtoc-ai-consult-assessment");
     if (!buttons.length) return;
 
@@ -777,10 +776,8 @@ echo html_writer::script(
             statusEl.textContent = "Generating...";
             statusEl.classList.remove("is-error");
 
-            var fd = new FormData();
-            fd.append("action", "ai_draft_text");
+            var fd = {seed: [], append: function (k, v) { var m = /^seed\\[(\\w+)\\]$/.exec(k); if (m) { this.seed.push({name: m[1], value: String(v)}); } else if (k === "contexttype") { this.contexttype = v; } }};
             fd.append("contexttype", ctx);
-            fd.append("sesskey", M.cfg.sesskey);
             fd.append("seed[participantname]",    v("participantname"));
             fd.append("seed[participantorg]",     v("participantorg"));
             fd.append("seed[participantrole]",    v("participantrole"));
@@ -796,8 +793,12 @@ echo html_writer::script(
                 fd.append("seed[categories]", gridChecked("rtoc-assessment-grid"));
             }
 
-            fetch(ajax, { method: "POST", body: fd, credentials: "same-origin" })
-                .then(function (r) { return r.json(); })
+            new Promise(function (resolve, reject) {
+                require(["core/ajax"], function (Ajax) {
+                    Ajax.call([{methodname: "local_rtocompliance_ai_draft_text",
+                        args: {contexttype: fd.contexttype, seed: fd.seed}}])[0].then(resolve).catch(reject);
+                });
+            })
                 .then(function (j) {
                     btn.disabled = false;
                     if (j && j.success && j.text) {

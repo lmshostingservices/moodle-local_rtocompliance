@@ -47,10 +47,10 @@ class byok {
         '/api/assistant/ask' => 'ask',
     ];
 
-    /** @var string[] The routes the browser may ask for through byok_ai.php. */
+    /** @var string[] The routes the browser may ask for through the local_rtocompliance_ai_request web service. */
     const BROWSER_ROUTES = ['/api/rto/ai-suggest', '/api/rto/ai-support-autofill', '/api/rto/ai-methodology-suggest'];
 
-    /** @var string The LMS Labs credit balance route, which the sidebar asks for through byok_ai.php. */
+    /** @var string The LMS Labs credit balance route, which the sidebar asks for through the local_rtocompliance_ai_request web service. */
     const CREDITS_ROUTE = '/api/credits';
 
     /** @var int The largest request body accepted, in bytes. */
@@ -159,7 +159,7 @@ class byok {
     /**
      * A page script's request sent on to LMS Labs from the server, with the site's key added here.
      *
-     * The key never reaches the browser: the scripts post to byok_ai.php and this adds it, as the plugin's
+     * The key never reaches the browser: the scripts call the ai_request web service and this adds it, as the plugin's
      * server calls do.
      *
      * @param string $route one of BROWSER_ROUTES or CREDITS_ROUTE
@@ -190,14 +190,15 @@ class byok {
     }
 
     /**
-     * Data attributes for a page's AI config element. The scripts send every AI request to byok_ai.php, which
-     * answers it on the site's own AI or sends it on to LMS Labs with the key, so the key is never in the page.
+     * Data attributes for a page's AI config element. The scripts send every AI request to the
+     * local_rtocompliance_ai_request web service, which answers it on the site's own AI or sends it on to
+     * LMS Labs with the key, so the key is never in the page.
      *
      * @return array attribute => value
      */
     public static function page_attributes(): array {
         $attributes = [
-            'data-ai-url' => (new \moodle_url('/local/rtocompliance/byok_ai.php'))->out(false),
+            'data-ai-url' => 'local_rtocompliance_ai_request',
             'data-sesskey' => sesskey(),
             'data-ai-ready' => self::ai_ready() ? '1' : '0',
         ];

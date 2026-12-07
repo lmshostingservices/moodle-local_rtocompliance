@@ -151,7 +151,7 @@ if ($form->is_cancelled()) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 $PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
-$PAGE->requires->js('/local/rtocompliance/js/transition_ai.js', false);
+$PAGE->requires->js_call_amd('local_rtocompliance/transition_ai', 'init');
 echo $OUTPUT->header();
 
 $_rtoc_aicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';

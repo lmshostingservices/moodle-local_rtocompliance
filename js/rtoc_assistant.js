@@ -15,7 +15,7 @@
     if (!root || root.dataset.mounted === '1') { return; }
     root.dataset.mounted = '1';
 
-    var ENDPOINT = root.getAttribute('data-endpoint');
+    var ENDPOINT = root.getAttribute('data-endpoint'); // Web service name, kept for reference.
     var SESSKEY  = root.getAttribute('data-sesskey');
     var PAGE     = root.getAttribute('data-page') || '';
     var COST     = root.getAttribute('data-cost') || '1';
@@ -225,11 +225,14 @@
         setBusy(true);
         var typing = typingRow();
 
-        fetch(ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sesskey: SESSKEY, page: PAGE, pageparams: pageParams(), messages: history })
-        }).then(function (r) { return r.json(); }).then(function (data) {
+        var ids = pageParams();
+        var pairs = Object.keys(ids).map(function (k) { return { name: k, value: parseInt(ids[k], 10) || 0 }; });
+        new Promise(function (resolve, reject) {
+            require(['core/ajax'], function (Ajax) {
+                Ajax.call([{ methodname: 'local_rtocompliance_assistant_ask',
+                    args: { messages: history, page: PAGE, pageparams: pairs } }])[0].then(resolve, reject);
+            });
+        }).then(function (data) {
             typing.remove();
             setBusy(false);
             if (data && data.ok && data.reply) {

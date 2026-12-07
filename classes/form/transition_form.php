@@ -103,13 +103,23 @@ class transition_form extends \moodleform {
         // FEAT-TRANSITION-AI (v4.4.69): AI Generate button for Transition Plan field.
         $mform->addElement(
             'static', 'transitionplan_ai', '',
-                '<div class="rtoc-ai-box">' .
-                '<button type="button" id="rtoc-ai-transitionplan" class="btn btn-primary" data-target="id_transitionplan" data-context="transitionplan">' .
-                '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Transition Plan' .
-                '</button>' .
-                '<span id="rtoc-ai-transitionplan-status" class="rtoc-ai-status"></span>' .
-                '<small class="rtoc-ai-hint d-block mt-1 text-muted">Uses the superseded/replacement qualification details, teach-out deadline and number of students affected to draft a compliant transition plan (Standard 1.12 of the Standards for RTOs 2025).</small>' .
-            '</div>');
+            \html_writer::div(
+                \html_writer::tag('button',
+                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('ai_transitionplan_button', 'local_rtocompliance'), [
+                    'type' => 'button',
+                    'id' => 'rtoc-ai-transitionplan',
+                    'class' => 'btn btn-primary',
+                    'data-target' => 'id_transitionplan',
+                    'data-confirm' => get_string('ai_replace_confirm', 'local_rtocompliance'),
+                    'data-generating' => get_string('ai_generating', 'local_rtocompliance'),
+                    'data-inserted' => get_string('ai_draft_inserted', 'local_rtocompliance'),
+                    'data-failed' => get_string('ai_request_failed', 'local_rtocompliance'),
+                ]) .
+                \html_writer::span('', 'rtoc-ai-status', ['id' => 'rtoc-ai-transitionplan-status']) .
+                \html_writer::tag('small', get_string('ai_transitionplan_hint', 'local_rtocompliance'),
+                    ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']),
+                'rtoc-ai-box'
+            ));
 
         $mform->addElement('text', 'mappingdocument', get_string('mapping_document', 'local_rtocompliance'), ['size' => 80, 'maxlength' => 255]);
         $mform->setType('mappingdocument', PARAM_TEXT);
