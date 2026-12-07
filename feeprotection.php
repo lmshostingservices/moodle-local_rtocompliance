@@ -34,7 +34,6 @@ require_login();
 $PAGE->set_title(get_string('feeprotection', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('feeprotection', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // Check if table exists first
 $tableexists = $DB->get_manager()->table_exists('local_rtocompliance_fees');

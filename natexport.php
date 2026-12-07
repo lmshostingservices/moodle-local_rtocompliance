@@ -37,7 +37,6 @@ $year = optional_param('year', date('Y'), PARAM_INT);
 $PAGE->set_title(get_string('natexport', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('nat_export_title', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $navheader = local_rtocompliance_render_nav_header(get_string('natexport', 'local_rtocompliance'), null, null, 'natexport');
 

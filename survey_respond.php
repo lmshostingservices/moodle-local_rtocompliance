@@ -58,7 +58,6 @@ $PAGE->set_context(context_system::instance());
 $PAGE->set_url('/local/rtocompliance/survey_respond.php', ['token' => $token]);
 $PAGE->set_title('Training Survey');
 $PAGE->set_heading('Training Survey');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // Already completed?

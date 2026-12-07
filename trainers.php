@@ -223,7 +223,6 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/trainers.php', ['page' => $p
 $PAGE->set_title(get_string('trainers', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('trainers', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

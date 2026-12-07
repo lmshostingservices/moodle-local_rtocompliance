@@ -44,7 +44,6 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/compliance_map.php'));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('compliancemap', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('compliancemap', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 /**

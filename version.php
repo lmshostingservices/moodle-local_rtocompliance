@@ -32,7 +32,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_rtocompliance';
-$plugin->version   = 2026120701;
+$plugin->version   = 2026120702;
 $plugin->release   = '6.8.0'; // Moodle Marketplace review fixes: web services, scoped CSS, prefixed names, privacy.
 $plugin->release_prev   = '6.7.1'; // API key kept out of pages; validation events work on fresh installs.
 $plugin->release_prev   = '6.7.0'; // Bring your own AI: the AI features run on the site's own AI, with no LMS Labs credits.

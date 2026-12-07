@@ -26,44 +26,13 @@
 // exported from Wisenet and other AVETMISS-compliant Student Management Systems.
 // Stores results in local_rtocompliance_avetmiss* tables.
 
-// DIAG-v5.9.7: Step-by-step breadcrumb logging. Each marker writes to a file in
-// /tmp AND to the PHP error log. Check /tmp/rtoc_di_*.txt or PHP error log.
-// Remove this block once the root cause is identified.
-$_di_log = sys_get_temp_dir() . '/rtoc_di_' . date('Ymd_His') . '_' . getmypid() . '.txt';
-function local_rtocompliance_di_log(string $step): void {
-    global $_di_log;
-    $line = date('[H:i:s] ') . $step . "\n";
-    @file_put_contents($_di_log, $line, FILE_APPEND);
-    error_log('[RTOC-DI] ' . $step);
-}
-register_shutdown_function (
-    function () {
-        $err = error_get_last();
-        if ($err) {
-            local_rtocompliance_di_log('SHUTDOWN fatal type=' . $err['type'] . ' msg=' . $err['message'] . ' in ' . $err['file'] . ':' . $err['line']);
-        } else {
-            local_rtocompliance_di_log('SHUTDOWN normal');
-        }
-    });
-local_rtocompliance_di_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
-
 require_once(__DIR__ . '/../../config.php');
-local_rtocompliance_di_log('config.php loaded');
-// DB fallback: write checkpoint to Moodle config for post-mortem diagnostics
-// even if /tmp writes or OPcache are causing the file-based log to be missed.
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'config_loaded']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 require_once($CFG->libdir . '/adminlib.php');
-local_rtocompliance_di_log('adminlib.php loaded');
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'adminlib_loaded']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 require_once(__DIR__ . '/lib.php');
-local_rtocompliance_di_log('lib.php loaded');
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'lib_loaded']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 admin_externalpage_setup('local_rtocompliance_dataimport');
-local_rtocompliance_di_log('admin_externalpage_setup done');
-try { set_config('_di_cp', json_encode(['t'=>date('c'),'pid'=>getmypid(),'step'=>'setup_done']), 'local_rtocompliance'); } catch(\Throwable $_e) {}
 
 // FIX-CONTEXT-UNDEFINED (v5.9.2): $context was never set in this file, causing a TypeError
 // on PHP 8+ whenever any of the require_capability() calls below were reached (qcm_search,
@@ -82,7 +51,6 @@ $histpage       = max(0, optional_param('histpage',       0,          PARAM_INT)
 $PAGE->set_url(new moodle_url('/local/rtocompliance/data_import.php'));
 $PAGE->set_title(get_string('dataimport_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('dataimport_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2421,12 +2389,12 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
                 $_errors++;
                 // Log full context to PHP error log for server-side diagnosis.
-                error_log(
+                debugging(
                     '[FOE] unenrol_user() SILENT FAIL: userid=' . $_rowUid
                         . ' courseid=' . $_rowCid . ' enrolid=' . $_rowEid
                         . ' ue_before=' . $_ueAllBefore . ' ue_after=' . $_ueAllAfter
                         . ' inst_enrol=' . ($inst->enrol ?? '?')
-                    . ' inst_status=' . ($inst->status ?? '?'));
+                    . ' inst_status=' . ($inst->status ?? '?'), DEBUG_DEVELOPER);
                 continue;
             }
 
@@ -2449,10 +2417,10 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (\Exception $fe) {
             $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
             $_errors++;
-            error_log(
+            debugging(
                 '[FOE] unenrol_user() EXCEPTION: userid=' . $_rowUid
                     . ' courseid=' . $_rowCid . ' enrolid=' . $_rowEid
-                . ' msg=' . $fe->getMessage());
+                . ' msg=' . $fe->getMessage(), DEBUG_DEVELOPER);
         }
     }
 
@@ -6221,15 +6189,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '' && confirm_sesskey()
     // object into the DB; if the serialised blob exceeds MySQL max_allowed_packet the DB
     // write fails → error page.  Fix: write each uploaded file to a temp directory and
     // store only on-disk paths in the session (a few hundred bytes).
-    // FIX-NATUPLOAD-TMPDIR (v4.9.145): make_temp_directory() depends on $CFG->tempdir
-    // permissions/quota and can itself throw a moodle_exception.  Use PHP's native
-    // sys_get_temp_dir() (/tmp on Linux) which is always writable by the web server.
-    // Fall back to session storage if even that fails.
+    // Stash the uploaded files in Moodle's temp directory; fall back to session
+    // storage if the directory cannot be created.
     $groups    = local_rtocompliance_group_by_timestamp($uploaded);
-    $natTmpDir = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
-        . DIRECTORY_SEPARATOR . 'rtoc_nat_' . (int)$USER->id . '_' . time() . '_' . mt_rand(1000, 9999);
-    if (!@mkdir($natTmpDir, 0700, true) && !is_dir($natTmpDir)) {
-        $natTmpDir = ''; // temp-dir creation failed — fall back to session storage
+    $natTmpDir = make_temp_directory('local_rtocompliance/nat_' . (int)$USER->id . '_' . time() . '_' . random_string(6), false);
+    if (!$natTmpDir) {
+        $natTmpDir = ''; // Temp-dir creation failed: fall back to session storage.
     }
     $useTmpFiles = ($natTmpDir !== '');
     $pending = ['expires' => time() + 1800, 'tmpdir' => $natTmpDir, 'groups' => []];

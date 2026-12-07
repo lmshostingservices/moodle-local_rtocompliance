@@ -132,7 +132,7 @@ if (count($files) === 1) {
 }
 
 // Build a ZIP in memory using PHP's ZipArchive.
-$zipfile = tempnam(sys_get_temp_dir(), 'rtoc_pack_') . '.zip';
+$zipfile = make_request_directory() . '/certpack.zip';
 $zip = new ZipArchive();
 if ($zip->open($zipfile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
     throw new moodle_exception('cannotcreatezip', 'error', '', 'Could not create certificate ZIP archive.');

@@ -167,7 +167,6 @@ if ($action === 'undo_exclude' && $courseid > 0 && confirm_sesskey()) {
 $PAGE->set_url(new moodle_url('/local/rtocompliance/skipped_programcodes.php'));
 $PAGE->set_title('Skipped Qualification Codes');
 $PAGE->set_heading('Enrolments with No Qualification Code');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ── LOAD DATA ─────────────────────────────────────────────────────────────────

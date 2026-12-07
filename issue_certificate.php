@@ -392,12 +392,12 @@ if ($form->is_cancelled()) {
     } catch (\Throwable $eins) {
         // Log orphaned credit charge for manual review — admin can apply a
         // compensatory grant via the AI Grader credits dashboard.
-        error_log(
+        debugging(
             '[local_rtocompliance] CREDIT-ORPHAN: 5 credits consumed but '
                 . 'cert DB insert failed. certnumber=' . $certnumber
                 . ' userid=' . ($data->userid ?? '?')
                 . ' issuedby=' . $USER->id
-            . ' error=' . $eins->getMessage());
+            . ' error=' . $eins->getMessage(), DEBUG_DEVELOPER);
         redirect(
             $PAGE->url,
             'Certificate database insert failed after credits were deducted — '

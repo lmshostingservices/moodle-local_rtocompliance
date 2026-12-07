@@ -77,7 +77,6 @@ $PAGE->set_url('/local/rtocompliance/soa_issue.php');
 $PAGE->set_title('Issue Multi-Unit Statement of Attainment');
 $PAGE->set_heading('Issue Multi-Unit SOA');
 $PAGE->add_body_class('path-local-rtocompliance');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // SOA-SEARCH-OVERHAUL (v5.9.382): the picker now lists STUDENTS WHO HAVE RESULTS
 // (the population that can actually receive an SoA), each tagged with the

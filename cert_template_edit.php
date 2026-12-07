@@ -61,7 +61,6 @@ $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(format_string($template->name) . ' — ' . get_string('cert_templates', 'local_rtocompliance'));
 $PAGE->set_heading(format_string($template->name));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // Handle POST save.
 if (data_submitted() && confirm_sesskey()) {

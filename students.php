@@ -24,6 +24,7 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
+require_once($CFG->libdir . '/filelib.php');
 require_once($CFG->libdir . '/tablelib.php');
 
 use local_rtocompliance\avetmiss_codes;
@@ -819,7 +820,6 @@ $PAGE->set_heading(get_string('students', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('pluginname', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/index.php'));
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 // ── USI Verification setup check ─────────────────────────────────────────────
@@ -835,20 +835,14 @@ $_usi_api_configured = ($_usi_apiurl !== '' && $_usi_siteid !== '' && $_usi_apik
 $_usi_cert_ok = false;
 if ($_usi_api_configured) {
     // Quick status ping — short timeout so it doesn't slow the page.
-    $curl = curl_init(rtrim($_usi_apiurl, '/') . '/api/usi/status');
-    curl_setopt_array(
-        $curl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => [
-                'X-Site-Id: ' . $_usi_siteid,
-                'X-Api-Key: ' . $_usi_apikey,
-            ],
-            CURLOPT_TIMEOUT => 5,
-            CURLOPT_CONNECTTIMEOUT => 3,
+    $curl = new \curl();
+    $curl->setHeader([
+        'X-Site-Id: ' . $_usi_siteid,
+        'X-Api-Key: ' . $_usi_apikey,
     ]);
-    $resp = curl_exec($curl);
-    $code = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-    curl_close($curl);
+    $resp = $curl->get(rtrim($_usi_apiurl, '/') . '/api/usi/status', [],
+        ['CURLOPT_TIMEOUT' => 5, 'CURLOPT_CONNECTTIMEOUT' => 3]);
+    $code = (int)($curl->get_info()['http_code'] ?? 0);
     if ($code === 200 && $resp) {
         $decoded = json_decode($resp, true);
         // Platform returns 'certReady' (not 'hasCert' — hasCert was a typo that

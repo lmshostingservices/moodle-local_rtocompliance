@@ -46,7 +46,6 @@ require_capability('local/rtocompliance:issuecerts', context_system::instance())
 $PAGE->set_title(get_string('certificates', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('certificates', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // ── Filter / pagination / sort params (all GET-driven, bookmarkable) ────────
 $search       = trim(optional_param('search',     '',     PARAM_TEXT));

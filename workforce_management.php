@@ -35,7 +35,6 @@ $PAGE->set_url('/local/rtocompliance/workforce_management.php');
 $PAGE->set_title('VET Workforce Management');
 $PAGE->set_heading('VET Workforce Management');
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class("path-local-rtocompliance");
 
 echo $OUTPUT->header();

@@ -56,7 +56,6 @@ $PAGE->set_url('/local/rtocompliance/student_support.php');
 $PAGE->set_title('Student Support');
 $PAGE->set_heading('Student Support');
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class("path-local-rtocompliance");
 
 echo $OUTPUT->header();

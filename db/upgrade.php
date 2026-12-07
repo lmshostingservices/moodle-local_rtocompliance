@@ -15595,5 +15595,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026100600, 'local', 'rtocompliance');
     }
 
+    if ($oldversion < 2026120702) {
+        // Remove the data import page's old per-request diagnostic checkpoint.
+        unset_config('_di_cp', 'local_rtocompliance');
+        upgrade_plugin_savepoint(true, 2026120702, 'local', 'rtocompliance');
+    }
+
     return true;
 }

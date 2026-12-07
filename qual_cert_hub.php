@@ -930,7 +930,6 @@ $pageurl   = $qualid
 $PAGE->set_url($pageurl);
 $PAGE->set_title($pagetitle);
 $PAGE->set_heading($pagetitle);
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 echo $OUTPUT->header();

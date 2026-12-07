@@ -38,7 +38,6 @@ require_login();
 $action = optional_param('action', '', PARAM_ALPHA);
 $id     = optional_param('id', 0, PARAM_INT);
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 if ($action === 'delete' && $id && confirm_sesskey()) {
     $loc = $DB->get_record('local_rtocompliance_locations', ['id' => $id], '*', MUST_EXIST);

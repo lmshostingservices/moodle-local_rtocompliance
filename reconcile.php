@@ -159,7 +159,7 @@ if (!function_exists('local_rtocompliance_reconcile_extract_unitcode')) {
 
 // ─── Temp CSV file path ───────────────────────────────────────────────────────
 function local_rtocompliance_reconcile_csvpath(string $token, string $name): string {
-    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rtoc_recon_' . $token . '_' . $name . '.csv';
+    return make_temp_directory('local_rtocompliance') . DIRECTORY_SEPARATOR . 'rtoc_recon_' . $token . '_' . $name . '.csv';
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -568,7 +568,7 @@ if ($action === 'natdownload' && $importid) {
     if ($natfile === 'nat_all_zip') {
         if (!empty($ndFiles) && class_exists('ZipArchive')) {
             $zip    = new ZipArchive();
-            $tmpZip = tempnam(sys_get_temp_dir(), 'natzip_') . '.zip';
+            $tmpZip = make_request_directory() . '/natexport.zip';
             if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
                 foreach ($ndFiles as $fn => $content) { $zip->addFromString($fn, $content); }
                 $zip->close();
@@ -951,10 +951,10 @@ if ($action === 'analyse' && $importid) {
     // executes.  If the log shows NO new entry after a Re-run click, the request
     // never reached this branch.  If it DOES appear, the engine ran.
     // Check with: grep "RECONCILER_ENGINE" /path/to/php_error.log | tail -5
-    error_log(
+    debugging(
         'RECONCILER_ENGINE_START importid=' . intval($importid)
             . ' release=' . LOCAL_RTOCOMPLIANCE_RECONCILER_RELEASE
-        . ' ts=' . date('c'));
+        . ' ts=' . date('c'), DEBUG_DEVELOPER);
 
     // ── Pre-step: process qualification mapping CSV if submitted with the landing form ──
     // When the admin uploads a mapping CSV at the same time as clicking "Run Reconciliation",
@@ -1486,13 +1486,13 @@ if ($action === 'analyse' && $importid) {
         $_t216NatBsb = array_filter(
             array_keys($_diagNatUcSet),
             fn($_k216) => str_starts_with($_k216, 'BSBLDR5') || str_starts_with($_k216, 'BSBMGT5') || str_starts_with($_k216, 'BSBOPS5'));
-        error_log(
+        debugging(
             'TRACE_NAT_BSB_CODES v5.9.216 all_matching=[' . implode(', ', $_t216NatBsb) . ']'
                 . ' BSBLDR522=' . (isset($_diagNatUcSet['BSBLDR522']) ? 'YES' : 'NO')
                 . ' BSBLDR522A=' . (isset($_diagNatUcSet['BSBLDR522A']) ? 'YES' : 'NO')
                 . ' BSBLDR522B=' . (isset($_diagNatUcSet['BSBLDR522B']) ? 'YES' : 'NO')
                 . ' BSBMGT502=' . (isset($_diagNatUcSet['BSBMGT502']) ? 'YES' : 'NO')
-            . ' BSBOPS505=' . (isset($_diagNatUcSet['BSBOPS505']) ? 'YES' : 'NO'));
+            . ' BSBOPS505=' . (isset($_diagNatUcSet['BSBOPS505']) ? 'YES' : 'NO'), DEBUG_DEVELOPER);
     }
 
     $_allCrs = $DB->get_recordset_sql(
@@ -1589,7 +1589,7 @@ if ($action === 'analyse' && $importid) {
             $courseAllUnits[$_cid] = array_values($_allUcsMerged);
             // TRACE v5.9.216: Full field detail for course 727 at the point courseAllUnits is set.
             if ($_cid === 727) {
-                error_log(
+                debugging(
                     'TRACE_CID727_STEP3 v5.9.216'
                         . ' idn=[' . substr($_idn_up, 0, 80) . ']'
                         . ' shn=[' . substr($_sn_up, 0, 80) . ']'
@@ -1598,7 +1598,7 @@ if ($action === 'analyse' && $importid) {
                         . ' fnList=[' . implode(', ', $_fnList) . ']'
                         . ' courseAllUnits=[' . implode(', ', $courseAllUnits[727]) . ']'
                         . ' primary_in_NAT=' . (isset($_diagNatUcSet[$_uc]) ? 'YES' : 'NO')
-                    . ' BSBLDR522_in_NAT=' . (isset($_diagNatUcSet['BSBLDR522']) ? 'YES' : 'NO'));
+                    . ' BSBLDR522_in_NAT=' . (isset($_diagNatUcSet['BSBLDR522']) ? 'YES' : 'NO'), DEBUG_DEVELOPER);
             }
         }
 
@@ -1725,7 +1725,7 @@ if ($action === 'analyse' && $importid) {
         if (in_array('BSBLDR522', $courseAllUnits[$_cid] ?? [], true) ||
             in_array('BSBLDR522A', $courseAllUnits[$_cid] ?? [], true) ||
             in_array('BSBLDR522B', $courseAllUnits[$_cid] ?? [], true)) {
-            error_log(
+            debugging(
                 'TRACE_BSBLDR522_IN_COURSE v5.9.216 cid=' . $_cid
                     . ' idn=[' . substr($_idn_up, 0, 60) . ']'
                     . ' shn=[' . substr($_sn_up, 0, 60) . ']'
@@ -1736,7 +1736,7 @@ if ($action === 'analyse' && $importid) {
                     . ' primary_in_NAT=' . (isset($_diagNatUcSet[$_uc]) ? 'YES' : 'NO')
                     . ' BSBLDR522_in_NAT=' . (isset($_diagNatUcSet['BSBLDR522']) ? 'YES' : 'NO')
                     . ' after_direct_reg_unitAllCids=' . count($unitAllCids['BSBLDR522'] ?? [])
-                . ' after_direct_reg_normAllCids=' . count($normUnitAllCids['BSBLDR522'] ?? []));
+                . ' after_direct_reg_normAllCids=' . count($normUnitAllCids['BSBLDR522'] ?? []), DEBUG_DEVELOPER);
         }
 
         // Date-aware delivery key using full category path (multi-level search).
@@ -1905,7 +1905,7 @@ if ($action === 'analyse' && $importid) {
     // TRACE v5.9.216: Post-Step-3 pool state — did Step 3 register BSBLDR522?
     // If unitAllCids and normUnitAllCids are both empty here, no Step 3 course
     // had BSBLDR522 in a form that any registration path recognised.
-    error_log(
+    debugging(
         'TRACE_POST_STEP3 v5.9.216'
             . ' unitAllCids_LDR522=' . count($unitAllCids['BSBLDR522'] ?? [])
             . ' normUnitAllCids_LDR522=' . count($normUnitAllCids['BSBLDR522'] ?? [])
@@ -1914,7 +1914,7 @@ if ($action === 'analyse' && $importid) {
             . ' cid727_in_courseDetail=' . (array_key_exists(727, $courseDetail) ? 'YES' : 'NO')
             . ' cid727_uc=' . ($courseToUnit[727] ?? 'MISSING')
             . ' cid727_allUnits=[' . implode(',', $courseAllUnits[727] ?? []) . ']'
-        . ' LDR522_courses_in_unitAllCids=[' . implode(',', $unitAllCids['BSBLDR522'] ?? []) . ']');
+        . ' LDR522_courses_in_unitAllCids=[' . implode(',', $unitAllCids['BSBLDR522'] ?? []) . ']', DEBUG_DEVELOPER);
 
     // ── Pre-Step 3.5a: Qualification Root Discovery ──────────────────────────
     // Before fingerprinting, discover every "qualification root" category in
@@ -2576,7 +2576,7 @@ if ($action === 'analyse' && $importid) {
     }
 
     // TRACE v5.9.216: Post-Step-4.5 state — did back-fill change anything for BSBLDR522?
-    error_log(
+    debugging(
         'TRACE_POST_STEP45 v5.9.216'
             . ' unitAllCids_LDR522=' . count($unitAllCids['BSBLDR522'] ?? [])
             . ' normUnitAllCids_LDR522=' . count($normUnitAllCids['BSBLDR522'] ?? [])
@@ -2585,7 +2585,7 @@ if ($action === 'analyse' && $importid) {
             . ' cid727_allUnits=[' . implode(',', $courseAllUnits[727] ?? []) . ']'
             . ' cid808_in_courseAllUnits=' . (array_key_exists(808, $courseAllUnits) ? 'YES' : 'NO')
             . ' cid808_allUnits=[' . implode(',', $courseAllUnits[808] ?? []) . ']'
-        . ' LDR522_courses=[' . implode(',', $unitAllCids['BSBLDR522'] ?? []) . ']');
+        . ' LDR522_courses=[' . implode(',', $unitAllCids['BSBLDR522'] ?? []) . ']', DEBUG_DEVELOPER);
 
     // ── Step 5: KEEP / POST-IMPORT / REMOVE / REVIEW ──────────────────────────
     // KEEP        = unit code IS in student's NAT — any delivery is legitimate
@@ -2611,11 +2611,11 @@ if ($action === 'analyse' && $importid) {
     // Remove after confirmed on target Moodle instance.
     foreach ([727, 808] as $_diag215Cid) {
         if (array_key_exists($_diag215Cid, $courseDetail)) {
-            error_log(
+            debugging(
                 'RECONCILER_STEP5_COURSEALLUNITS_DIAG cid=' . $_diag215Cid .
                           ' count=' . count($courseAllUnits[$_diag215Cid] ?? []) .
                           ' codes=' . implode(',', $courseAllUnits[$_diag215Cid] ?? []) .
-                      ' bf45=' . (array_key_exists($_diag215Cid, $courseAllUnits) ? 'SET' : 'UNSET'));
+                      ' bf45=' . (array_key_exists($_diag215Cid, $courseAllUnits) ? 'SET' : 'UNSET'), DEBUG_DEVELOPER);
         }
     }
 
@@ -2900,9 +2900,9 @@ if ($action === 'analyse' && $importid) {
     try {
         $DB->execute('DELETE FROM {local_rtocompliance_qualdebug}');
     } catch (Throwable $_qdDelEx) {
-        error_log(
+        debugging(
             'RECONCILER_QUALDEBUG_DELETE_FAILED v5.9.216: ' . $_qdDelEx->getMessage()
-            . ' — table may not exist; scoring continues normally.');
+            . ' — table may not exist; scoring continues normally.', DEBUG_DEVELOPER);
     }
     $_qdRows = []; // Accumulate rows for bulk-insert after the scoring loop
 
@@ -2971,19 +2971,19 @@ if ($action === 'analyse' && $importid) {
             // Version 5.9.210 DIAGNOSTIC: log pool state for BSBMGT502 on first encounter per run
             if ($_uc6 === 'BSBMGT502' && !isset($_qdBsbmgt502Logged)) {
                 $_qdBsbmgt502Logged = true;
-                error_log(
+                debugging(
                     'POOL_DIAG_BSBMGT502'
                         . ' unitAllCids=' . count($unitAllCids['BSBMGT502'] ?? [])
                         . ' normUnitAllCids=' . count($normUnitAllCids['BSBMGT502'] ?? [])
                         . ' candPool=' . count($_candPool6)
-                    . ' ts=' . date('c'));
+                    . ' ts=' . date('c'), DEBUG_DEVELOPER);
             }
             // TRACE v5.9.216: BSBLDR522 pool — first encounter per run.
             if (($_uc6 === 'BSBLDR522' || $_uc6 === 'BSBLDR522A' || $_uc6 === 'BSBLDR522B')
                 && !isset($_t216Ldr522Logged)) {
                 $_t216Ldr522Logged = true;
                 $_t216NormUc6 = local_rtocompliance_reconcile_normalize_unitcode($_uc6);
-                error_log(
+                debugging(
                     'POOL_DIAG_BSBLDR522 v5.9.216'
                         . ' uc=[' . $_uc6 . ']'
                         . ' normUc=[' . $_t216NormUc6 . ']'
@@ -2993,7 +2993,7 @@ if ($action === 'analyse' && $importid) {
                         . ' candPool=' . count($_candPool6)
                         . ' pool_cids=[' . implode(',', $_candPool6) . ']'
                         . ' covered=' . (isset($_covered6[$_uc6]) ? 'YES' : 'NO')
-                    . ' ts=' . date('c'));
+                    . ' ts=' . date('c'), DEBUG_DEVELOPER);
             }
 
             // Score every candidate
@@ -3354,10 +3354,10 @@ if ($action === 'analyse' && $importid) {
             }
         }
     }
-    error_log(
+    debugging(
         'RECONCILER_ENGINE_QUALDEBUG_WRITTEN importid=' . intval($importid)
             . ' rows=' . count($_qdRows)
-        . ' ts=' . date('c'));
+        . ' ts=' . date('c'), DEBUG_DEVELOPER);
 
     // ── Step 6b: Enhanced Friday Backup analysis — 4-source RESTORE classification ──
     // Sources used:

@@ -169,7 +169,6 @@ if ($studentid && isset($studentoptions[$studentid])) {
     $selectedname = $studentoptions[$studentid];
 }
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class("path-local-rtocompliance");
 
 echo $OUTPUT->header();

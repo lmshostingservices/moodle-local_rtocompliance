@@ -44,7 +44,6 @@ $PAGE->set_context(context_system::instance());
 $PAGE->set_pagelayout('embedded');
 $PAGE->set_title(get_string('verify_certificate', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

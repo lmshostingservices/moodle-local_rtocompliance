@@ -45,7 +45,6 @@ $PAGE->set_title(get_string('suitability_fill_gaps_title', 'local_rtocompliance'
 $PAGE->set_heading(get_string('suitability_fill_gaps_title', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/students.php'));
 $PAGE->navbar->add(get_string('suitability_fill_gaps_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ─── POST handler (both modes) ────────────────────────────────────────────────
