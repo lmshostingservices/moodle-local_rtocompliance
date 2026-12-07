@@ -479,8 +479,7 @@ function local_rtocompliance_reconcile_course_delivery_key(string $shortname, st
  *
  * @param string   $shortname    Course shortname.
  * @param array    $catPath      Category names from root (index 0) to direct parent (last index).
- * @param string  &$matchedFrom  Output: which text produced the match (for trace diagnostics).
- * @param string $matchedFrom
+ * @param string   $matchedFrom  Output (by reference): which text produced the match (for trace diagnostics).
  */
 function local_rtocompliance_reconcile_course_delivery_key_path(string $shortname, array $catPath, string &$matchedFrom = ''): string {
     // Reverse so direct parent is tried first; shortname is last
