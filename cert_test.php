@@ -39,6 +39,8 @@ use local_rtocompliance\cert_template_renderer;
 require_login();
 $context = context_system::instance();
 require_capability('local/rtocompliance:managecerttemplates', $context);
+// Set early: the PDF branch below renders before the page header is built.
+$PAGE->set_context($context);
 
 $generate    = optional_param('generate', 0, PARAM_INT);
 $certtype    = optional_param('certtype', '', PARAM_ALPHA);

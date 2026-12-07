@@ -1,3 +1,4 @@
+/* eslint-disable camelcase */ // Keys are the plugin's language string identifiers.
 define(['core/str', 'core/ajax'], function(Str, Ajax) {
     'use strict';
 
@@ -79,7 +80,7 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         // resolves the authoritative local reference table (NCVER + state overrides).
         apiUrl = apiurl || 'local_rtocompliance_nominal_hours';
 
-        var codeField  = document.getElementById(codeFieldId);
+        var codeField = document.getElementById(codeFieldId);
         var titleField = titleFieldId ? document.getElementById(titleFieldId) : null;
         var hoursField = document.getElementById(hoursFieldId);
 
@@ -92,6 +93,8 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         loadStrings().then(function() {
             injectLookupButton(codeField, titleField, hoursField);
             return S;
+        }).catch(function() {
+            // Strings failed to load: leave the form without the lookup button.
         });
 
         codeField.addEventListener('blur', function() {
@@ -120,6 +123,12 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         });
     }
 
+    /**
+     * Inject lookup button.
+     * @param {*} codeField
+     * @param {*} titleField
+     * @param {*} hoursField
+     */
     function injectLookupButton(codeField, titleField, hoursField) {
         var existingBtn = document.getElementById('btn-rtoc-lookup-nominalhours');
         if (existingBtn) {
@@ -154,7 +163,9 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
             var code = codeField.value.trim();
             if (!code) {
                 showLookupStatus(hoursField, 'Enter a code first (e.g. BSB50420 or BSBWHS411).', 'info');
-                setTimeout(function() { hideLookupStatus(); }, 4000);
+                setTimeout(function() {
+                    hideLookupStatus();
+                }, 4000);
                 return;
             }
             lookupNominalHours(code, titleField, hoursField);
@@ -165,6 +176,12 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         }
     }
 
+    /**
+     * Lookup nominal hours.
+     * @param {string} rawcode
+     * @param {*} titleField
+     * @param {*} hoursField
+     */
     function lookupNominalHours(rawcode, titleField, hoursField) {
         var code = rawcode.toUpperCase().replace(/\s+/g, '');
         // NOMINAL-HOURS-INTERNAL (v5.9.418): query the internal endpoint by ?code=.
@@ -231,6 +248,12 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         });
     }
 
+    /**
+     * Show lookup status.
+     * @param {*} hoursField
+     * @param {string} msg
+     * @param {string} type
+     */
     function showLookupStatus(hoursField, msg, type) {
         var statusId = 'rtoc-nominalhours-lookup-status';
         var el = document.getElementById(statusId);
@@ -263,6 +286,9 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         el.style.display = 'inline-block';
     }
 
+    /**
+     * Hide lookup status.
+     */
     function hideLookupStatus() {
         var el = document.getElementById('rtoc-nominalhours-lookup-status');
         if (el) {
