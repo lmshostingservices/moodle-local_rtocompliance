@@ -55,6 +55,7 @@ class codelist_audit {
             'sex'                 => 'get_sex_codes',
             'statecode'           => 'get_state_codes',
             'countryofbirth'      => 'get_country_codes',
+            'residentialcountry'  => 'get_country_codes',
             'languageathome'      => 'get_language_codes',
             'englishproficiency'  => 'get_english_proficiency_codes',
             'indigenousstatus'    => 'get_indigenous_status_codes',

@@ -50,13 +50,15 @@ class avetmiss_codes_test extends \advanced_testcase {
     public function test_get_completion_outcomes_returns_competent_codes() {
         $completionOutcomes = avetmiss_codes::get_completion_outcomes();
         
+        // Only successful outcomes count towards a completion. '52' (RPL not granted)
+        // and '82' (not satisfactorily completed) are final but not competent.
         $this->assertContains('20', $completionOutcomes);
         $this->assertContains('51', $completionOutcomes);
-        $this->assertContains('52', $completionOutcomes);
         $this->assertContains('60', $completionOutcomes);
         $this->assertContains('81', $completionOutcomes);
-        $this->assertContains('82', $completionOutcomes);
-        
+
+        $this->assertNotContains('52', $completionOutcomes);
+        $this->assertNotContains('82', $completionOutcomes);
         $this->assertNotContains('30', $completionOutcomes);
         $this->assertNotContains('40', $completionOutcomes);
         $this->assertNotContains('70', $completionOutcomes);
@@ -65,11 +67,10 @@ class avetmiss_codes_test extends \advanced_testcase {
     public function test_get_continuing_outcomes_returns_in_progress_codes() {
         $continuingOutcomes = avetmiss_codes::get_continuing_outcomes();
         
-        $this->assertContains('00', $continuingOutcomes);
-        $this->assertContains('65', $continuingOutcomes);
-        $this->assertContains('66', $continuingOutcomes);
+        // AVETMISS Release 8.0 continuing outcomes: 70 (continuing enrolment) and
+        // 85 (not yet started). '00', '65', '66' and '90' are not Release 8.0 codes.
         $this->assertContains('70', $continuingOutcomes);
-        $this->assertContains('90', $continuingOutcomes);
+        $this->assertContains('85', $continuingOutcomes);
         
         $this->assertNotContains('20', $continuingOutcomes);
         $this->assertNotContains('51', $continuingOutcomes);
@@ -104,8 +105,11 @@ class avetmiss_codes_test extends \advanced_testcase {
         $this->assertArrayHasKey('4302', $languages);
         $this->assertEquals('Azeri', $languages['4302']);
         
+        // ASCL: 5102 is Malayalam and Hindi is 5203.
         $this->assertArrayHasKey('5102', $languages);
-        $this->assertEquals('Hindi', $languages['5102']);
+        $this->assertEquals('Malayalam', $languages['5102']);
+        $this->assertArrayHasKey('5203', $languages);
+        $this->assertEquals('Hindi', $languages['5203']);
     }
     
     public function test_get_indigenous_status_codes() {

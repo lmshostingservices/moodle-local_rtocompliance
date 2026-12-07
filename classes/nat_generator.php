@@ -406,7 +406,7 @@ class nat_generator {
      * software accepts both. Implement encryption if your state/territory requires it.
      */
     private function nameforencryption($lastname, $firstname) {
-        $name = strtoupper(trim($lastname)) . ', ' . strtoupper(trim($firstname));
+        $name = \core_text::strtoupper(trim((string)$lastname)) . ', ' . \core_text::strtoupper(trim((string)$firstname));
         return $this->pad($name, 60);
     }
 
@@ -850,6 +850,15 @@ class nat_generator {
             // broke the 327-char record length (it became 337), pushed the USI to 160-169
             // (spec 150-159) and the DOB off-position, and failed AVS validation + the plugin's
             // own unit test. Prefix removed; all fields below sit at their correct spec positions.
+            // USI exemption code (INTOFF or INDIV) for a student with no identifier.
+            // Worked out first because the postcode field below depends on it.
+            $exemptcode = '';
+            if (trim((string) ($student->usi ?? '')) === '' && !empty($student->usiexempt)) {
+                $candidate = strtoupper(trim((string) ($student->usiexemptcode ?? '')));
+                if (in_array($candidate, ['INTOFF', 'INDIV'], true)) {
+                    $exemptcode = $candidate;
+                }
+            }
             $record = '';
             // FIELD POSITIONS CORRECTED (v6.4.8). Every comment from position 71
             // onward used to read 10 characters too high - 81-82 for highest school
@@ -900,13 +909,7 @@ class nat_generator {
             // A student who holds one is reported with it, exemption flag or not, because
             // lodging the code over a real identifier would discard a verified value and
             // break the client's history at NCVER.
-            $exemptcode = '';
-            if (trim((string) ($student->usi ?? '')) === '' && !empty($student->usiexempt)) {
-                $candidate = strtoupper(trim((string) ($student->usiexemptcode ?? '')));
-                if (in_array($candidate, ['INTOFF', 'INDIV'], true)) {
-                    $exemptcode = $candidate;
-                }
-            }
+            // (The exemption code itself is worked out before the record is built.)
             $record .= $this->pad($exemptcode !== '' ? $exemptcode : ($student->usi ?: ''), 10);                           // Pos 150-159: Unique student identifier
             $record .= $this->pad($student->statecode ?: $this->defaultstate, 2);                   // Pos 160-161: State identifier
             $record .= $this->pad($student->buildingname ?: '', 50);                  // Pos 162-211: Address building/property name

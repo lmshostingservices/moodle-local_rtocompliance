@@ -86,14 +86,16 @@ final class backup_restore_test extends \advanced_testcase {
     private function backup_and_restore(int $courseid, bool $users): int {
         global $USER, $CFG;
         $CFG->backup_file_logger_level = backup::LOG_NONE;
+        // MODE_IMPORT keeps the backup in the temp directory for the restore below.
         $bc = new backup_controller(
             backup::TYPE_1COURSE,
             $courseid,
             backup::FORMAT_MOODLE,
             backup::INTERACTIVE_NO,
-            backup::MODE_GENERAL,
+            backup::MODE_IMPORT,
             $USER->id
         );
+        $bc->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
         $bc->get_plan()->get_setting('users')->set_value($users);
         $bc->execute_plan();
         $backupid = $bc->get_backupid();
@@ -109,7 +111,9 @@ final class backup_restore_test extends \advanced_testcase {
             $USER->id,
             backup::TARGET_NEW_COURSE
         );
-        $rc->get_plan()->get_setting('users')->set_value($users);
+        if ($rc->get_plan()->setting_exists('users')) {
+            $rc->get_plan()->get_setting('users')->set_value($users);
+        }
         $rc->execute_precheck();
         $rc->execute_plan();
         $rc->destroy();
