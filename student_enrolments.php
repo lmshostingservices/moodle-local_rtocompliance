@@ -108,7 +108,7 @@ $PAGE->navbar->add(get_string('enrolments', 'local_rtocompliance'));
 // STAFF-NOT-LEARNER (v6.6.4): courses where the person is staff and not also a student are
 // left out, so "Import from Moodle enrolments" cannot create learner rows for the courses a
 // trainer teaches, and the not-yet-imported panel does not offer them.
-function rtocompliance_get_moodle_enrolments($userid) {
+function local_rtocompliance_get_moodle_enrolments($userid) {
     global $DB;
     $rows = $DB->get_records_sql(
         "SELECT DISTINCT c.id AS courseid, c.fullname, c.shortname, c.startdate AS coursestart,
@@ -151,7 +151,7 @@ if ($action === 'import' && confirm_sesskey()) {
         $resolved_import_contract = substr($slotmap_import[$import_contract_slot] ?? '', 0, 20);
     }
 
-    $moodle_enrolments = rtocompliance_get_moodle_enrolments($userid);
+    $moodle_enrolments = local_rtocompliance_get_moodle_enrolments($userid);
     $now = time();
     $imported = 0;
     $skipped  = 0;
@@ -873,7 +873,7 @@ echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px
 // ----------------------------------------------------------------
 // Detect Moodle-native course enrolments not yet in the RTO table.
 // ----------------------------------------------------------------
-$moodle_courses = rtocompliance_get_moodle_enrolments($userid);
+$moodle_courses = local_rtocompliance_get_moodle_enrolments($userid);
 $rto_courseids  = $DB->get_fieldset_select(
     'local_rtocompliance_enrolments',
     'courseid',

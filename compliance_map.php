@@ -51,7 +51,7 @@ $PAGE->add_body_class('path-local-rtocompliance');
  * Local icon helper (mirrors the dashboard's minimal inline set; falls back to a
  * generic file glyph). Kept self-contained so this page has no hard dependency.
  */
-function cmap_icon(string $name): string {
+function local_rtocompliance_cmap_icon(string $name): string {
     $p = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
     $paths = [
         'clipboard-list' => '<path d="M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M9 2v2h6V2"/><path d="M9 12h6M9 16h6"/>',
@@ -121,7 +121,7 @@ foreach ($moduleCategories as $category) {
     echo '<div class="cmap-cards">';
     foreach ($category['modules'] as $module) {
         echo '<a class="cmap-card" href="' . (new moodle_url($module['url']))->out() . '">';
-        echo '<span class="cmap-ico">' . cmap_icon($module['icon']) . '</span>';
+        echo '<span class="cmap-ico">' . local_rtocompliance_cmap_icon($module['icon']) . '</span>';
         echo '<span class="cmap-info">';
         echo '<span class="cmap-title">' . $module['title'] . '</span>';
         echo '<span class="cmap-desc">' . $module['desc'] . '</span>';

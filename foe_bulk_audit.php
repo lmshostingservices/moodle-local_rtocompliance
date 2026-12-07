@@ -76,10 +76,10 @@ $download  = optional_param('download',  '',           PARAM_ALPHA);
 $token     = optional_param('token',     '',           PARAM_ALPHANUM);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function _fba_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
-function _fba_n(int $n): string    { return number_format($n); }
+function local_rtocompliance_fba_h(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+function local_rtocompliance_fba_n(int $n): string    { return number_format($n); }
 
-function _fba_csvpath(string $tok): string {
+function local_rtocompliance_fba_csvpath(string $tok): string {
     return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rtoc_fba_' . $tok . '.csv';
 }
 
@@ -87,7 +87,7 @@ function _fba_csvpath(string $tok): string {
  * Extract AVETMISS unit code from course idnumber / shortname / fullname.
  * Same regex as data_import.php _foe_extract_unitcode() and reconcile.php.
  */
-function _fba_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
+function local_rtocompliance_fba_extract_unitcode(string $idnumber, string $shortname, string $fullname): string {
     $pat = '/^([A-Z]{2,7}[0-9]{3,5}[A-Z]?)(?:[^A-Z0-9]|$)/';
     $idn = strtoupper(trim($idnumber));
     if (preg_match('/^[A-Z]{2,7}[0-9]{3,5}[A-Z]?$/', $idn)) return $idn;
@@ -99,7 +99,7 @@ function _fba_extract_unitcode(string $idnumber, string $shortname, string $full
     return '';
 }
 
-function _fba_verdict_chip(string $verdict): string {
+function local_rtocompliance_fba_verdict_chip(string $verdict): string {
     static $map = [
         'RESTORE REQUIRED'      => ['#dc3545', '#fff'],
         'Correctly removed'     => ['#198754', '#fff'],
@@ -109,12 +109,12 @@ function _fba_verdict_chip(string $verdict): string {
     [$bg, $fg] = $map[$verdict] ?? ['#6c757d', '#fff'];
     return '<span style="display:inline-block;padding:0.15rem 0.55rem;border-radius:3px;'
          . 'font-size:0.82em;font-weight:700;white-space:nowrap;background:' . $bg . ';color:' . $fg . ';">'
-         . _fba_h($verdict) . '</span>';
+         . local_rtocompliance_fba_h($verdict) . '</span>';
 }
 
 // ── CSV download handler ───────────────────────────────────────────────────────
 if ($action === 'download' && $token) {
-    $path = _fba_csvpath($token);
+    $path = local_rtocompliance_fba_csvpath($token);
     if (!file_exists($path)) {
         redirect(new moodle_url('/local/rtocompliance/foe_bulk_audit.php'));
     }
@@ -127,7 +127,7 @@ if ($action === 'download' && $token) {
 
 // ── Load imports for form selector ────────────────────────────────────────────
 $_imports = $DB->get_records_sql(
-    "SELECT id, collectionyear, timecreated FROM {local_rtocompliance_imports} ORDER BY id DESC"
+    "SELECT id, collectionyear, timecreated FROM {local_rtocompliance_avetmiss} ORDER BY id DESC"
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -162,13 +162,14 @@ if ($action !== 'run') {
     try {
         $_totalEver = (int)$DB->count_records_select(
             'logstore_standard_log',
-            "eventname = '\\\\core\\\\event\\\\user_enrolment_deleted'"
+            "eventname = :evt AND timecreated >= :since",
+            ['evt' => '\\core\\event\\user_enrolment_deleted', 'since' => time() - 3 * YEARSECS]
         );
     } catch (Throwable $e) {}
 
     echo '<div class="alert alert-info" style="max-width:700px;font-size:0.9em;">'
        . '<strong>Logstore check:</strong> '
-       . number_format($_totalEver) . ' total <code>user_enrolment_deleted</code> event(s) in the log. '
+       . number_format($_totalEver) . ' <code>user_enrolment_deleted</code> event(s) in the log in the last 3 years. '
        . (($_totalEver === 0)
            ? '<strong style="color:#dc3545;">Zero events — standard logging was either not enabled or no enrolments have been removed.</strong>'
            : 'Standard logging is active.')
@@ -184,13 +185,13 @@ if ($action !== 'run') {
 
     echo '<div class="form-group mb-3">'
        . '<label class="fw-bold">FOE run window — start date</label>'
-       . '<input type="date" name="datestart" class="form-control" style="max-width:220px;" value="' . _fba_h($datestart) . '" required>'
+       . '<input type="date" name="datestart" class="form-control" style="max-width:220px;" value="' . local_rtocompliance_fba_h($datestart) . '" required>'
        . '<small class="form-text text-muted">First day of the FOE run, inclusive. Widen by one day if uncertain of server timezone vs AEST.</small>'
        . '</div>';
 
     echo '<div class="form-group mb-3">'
        . '<label class="fw-bold">FOE run window — end date <span class="fw-normal text-muted">(exclusive)</span></label>'
-       . '<input type="date" name="dateend" class="form-control" style="max-width:220px;" value="' . _fba_h($dateend) . '" required>'
+       . '<input type="date" name="dateend" class="form-control" style="max-width:220px;" value="' . local_rtocompliance_fba_h($dateend) . '" required>'
        . '<small class="form-text text-muted">The day AFTER the last day of the run, e.g. 2026-06-29 to include 28 June.</small>'
        . '</div>';
 
@@ -202,7 +203,7 @@ if ($action !== 'run') {
         $_sel = ((int)$_imp->id === $importid) ? ' selected' : '';
         echo '<option value="' . (int)$_imp->id . '"' . $_sel . '>'
            . 'Import #' . (int)$_imp->id
-           . (!empty($_imp->collectionyear) ? ' (' . _fba_h($_imp->collectionyear) . ')' : '')
+           . (!empty($_imp->collectionyear) ? ' (' . local_rtocompliance_fba_h($_imp->collectionyear) . ')' : '')
            . ' — ' . date('d M Y', (int)$_imp->timecreated)
            . '</option>';
     }
@@ -232,8 +233,8 @@ if ($action !== 'run') {
     ];
     foreach ($vlegend as [$lbl, $clr, $desc]) {
         echo '<div class="mb-2 d-flex align-items-start gap-2">'
-           . '<span style="flex-shrink:0;display:inline-block;padding:0.15rem 0.55rem;border-radius:3px;font-size:0.82em;font-weight:700;background:' . $clr . ';color:#fff;">' . _fba_h($lbl) . '</span>'
-           . '<span>' . _fba_h($desc) . '</span>'
+           . '<span style="flex-shrink:0;display:inline-block;padding:0.15rem 0.55rem;border-radius:3px;font-size:0.82em;font-weight:700;background:' . $clr . ';color:#fff;">' . local_rtocompliance_fba_h($lbl) . '</span>'
+           . '<span>' . local_rtocompliance_fba_h($desc) . '</span>'
            . '</div>';
     }
     echo '</div></div>';
@@ -350,7 +351,7 @@ foreach (array_chunk(array_keys($_crsIdSet), 500) as $_chunk) {
         "SELECT id, shortname, fullname, idnumber FROM {course} WHERE id $_sql", $_p
     );
     foreach ($_rs as $_c) {
-        $_uc = _fba_extract_unitcode((string)$_c->idnumber, (string)$_c->shortname, (string)$_c->fullname);
+        $_uc = local_rtocompliance_fba_extract_unitcode((string)$_c->idnumber, (string)$_c->shortname, (string)$_c->fullname);
         $_courseMap[(int)$_c->id] = (object)[
             'shortname' => (string)$_c->shortname,
             'fullname'  => (string)$_c->fullname,
@@ -367,7 +368,7 @@ $natLoaded = false;
 $importRec = null;
 
 if ($importid > 0) {
-    $importRec = $DB->get_record('local_rtocompliance_imports', ['id' => $importid]);
+    $importRec = $DB->get_record('local_rtocompliance_avetmiss', ['id' => $importid]);
     if ($importRec) {
         $natLoaded = true;
         $_natRs = $DB->get_recordset_select(
@@ -490,7 +491,7 @@ foreach ($_deletions as [$_actorUid, $_stuUid, $_cid, $_ts, $_other]) {
 
 // ── 8. Write CSV ──────────────────────────────────────────────────────────────
 $_tok     = md5(uniqid('fba', true));
-$_csvPath = _fba_csvpath($_tok);
+$_csvPath = local_rtocompliance_fba_csvpath($_tok);
 $_fh = @fopen($_csvPath, 'w');
 if ($_fh) {
     fprintf($_fh, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
@@ -532,16 +533,16 @@ foreach ([
     echo '<div class="col-auto mb-2"><div style="padding:0.6rem 1.1rem;border-radius:5px;'
        . 'background:' . $bg . ';color:' . $fg . ';text-align:center;min-width:120px;">'
        . '<div style="font-size:1.7rem;font-weight:700;line-height:1;">' . number_format($n) . '</div>'
-       . '<div style="font-size:0.74rem;font-weight:600;margin-top:0.25rem;">' . _fba_h($lbl) . '</div>'
+       . '<div style="font-size:0.74rem;font-weight:600;margin-top:0.25rem;">' . local_rtocompliance_fba_h($lbl) . '</div>'
        . '</div></div>';
 }
 echo '</div>';
 
 // ── Context bar ───────────────────────────────────────────────────────────────
 echo '<p class="text-muted mb-2" style="font-size:0.88em;">'
-   . 'Window: <strong>' . _fba_h($datestart) . '</strong> to <strong>' . _fba_h($dateend) . '</strong>'
+   . 'Window: <strong>' . local_rtocompliance_fba_h($datestart) . '</strong> to <strong>' . local_rtocompliance_fba_h($dateend) . '</strong>'
    . ($importRec ? ' &nbsp;|&nbsp; NAT import: <strong>#' . (int)$importRec->id
-       . (!empty($importRec->collectionyear) ? ' (' . _fba_h($importRec->collectionyear) . ')' : '')
+       . (!empty($importRec->collectionyear) ? ' (' . local_rtocompliance_fba_h($importRec->collectionyear) . ')' : '')
        . ' — ' . date('d M Y', (int)$importRec->timecreated) . '</strong>'
      : ' &nbsp;|&nbsp; <em>No NAT import — verdicts not available</em>')
    . ($actorid > 0 ? ' &nbsp;|&nbsp; Actor filter: userid <strong>' . $actorid . '</strong>' : '')
@@ -574,7 +575,7 @@ foreach ([
        . 'onclick="fbaFilter(' . json_encode($fverdict) . ');'
        . 'document.querySelectorAll(\'#fba-tabs .nav-link\').forEach(function (x){x.classList.remove(\'active\')});'
        . 'this.classList.add(\'active\');return false;" '
-       . 'id="fba-tabs">' . _fba_h($label) . '</a>'
+       . 'id="fba-tabs">' . local_rtocompliance_fba_h($label) . '</a>'
        . '</li>';
 }
 echo '</ul>';
@@ -603,21 +604,21 @@ echo '<tbody id="fba-tbody">';
 
 foreach ($_rows as $_r) {
     if ($_htmlRows >= $_htmlCap) break;
-    echo '<tr data-verdict="' . _fba_h($_r['verdict']) . '">';
-    echo '<td style="white-space:nowrap;color:#6c757d;">' . _fba_h($_r['deleted_at']) . '</td>';
-    echo '<td><code style="font-size:0.85em;">' . _fba_h($_r['deleted_by']) . '</code></td>';
+    echo '<tr data-verdict="' . local_rtocompliance_fba_h($_r['verdict']) . '">';
+    echo '<td style="white-space:nowrap;color:#6c757d;">' . local_rtocompliance_fba_h($_r['deleted_at']) . '</td>';
+    echo '<td><code style="font-size:0.85em;">' . local_rtocompliance_fba_h($_r['deleted_by']) . '</code></td>';
     echo '<td>'
-       . '<strong>' . _fba_h($_r['student_name']) . '</strong><br>'
-       . '<code style="font-size:0.8em;">' . _fba_h($_r['student_username']) . '</code>'
+       . '<strong>' . local_rtocompliance_fba_h($_r['student_name']) . '</strong><br>'
+       . '<code style="font-size:0.8em;">' . local_rtocompliance_fba_h($_r['student_username']) . '</code>'
        . '</td>';
-    echo '<td><code style="font-size:0.8em;">' . _fba_h($_r['client_id']) . '</code></td>';
+    echo '<td><code style="font-size:0.8em;">' . local_rtocompliance_fba_h($_r['client_id']) . '</code></td>';
     echo '<td>'
-       . '<strong>' . _fba_h($_r['course_shortname']) . '</strong><br>'
+       . '<strong>' . local_rtocompliance_fba_h($_r['course_shortname']) . '</strong><br>'
        . '<span style="font-size:0.8em;color:#6c757d;">'
-       . _fba_h(mb_strimwidth($_r['course_fullname'], 0, 70, '…'))
+       . local_rtocompliance_fba_h(mb_strimwidth($_r['course_fullname'], 0, 70, '…'))
        . '</span></td>';
-    echo '<td><code>' . _fba_h($_r['unit_code']) . '</code></td>';
-    echo '<td>' . _fba_h($_r['enrol_method']) . '</td>';
+    echo '<td><code>' . local_rtocompliance_fba_h($_r['unit_code']) . '</code></td>';
+    echo '<td>' . local_rtocompliance_fba_h($_r['enrol_method']) . '</td>';
     // Should Exist Today
     echo '<td>';
     if ($_r['should_exist'] === 'Yes') {
@@ -628,7 +629,7 @@ foreach ($_rows as $_r) {
         echo '<span style="color:#6c757d;">Unknown</span>';
     }
     echo '<br><span style="font-size:0.78em;color:#6c757d;">'
-       . _fba_h(mb_strimwidth($_r['should_reason'], 0, 90, '…'))
+       . local_rtocompliance_fba_h(mb_strimwidth($_r['should_reason'], 0, 90, '…'))
        . '</span></td>';
     // Exists Today
     echo '<td>';
@@ -638,7 +639,7 @@ foreach ($_rows as $_r) {
         echo '<span style="color:#dc3545;">No</span>';
     }
     echo '</td>';
-    echo '<td>' . _fba_verdict_chip($_r['verdict']) . '</td>';
+    echo '<td>' . local_rtocompliance_fba_verdict_chip($_r['verdict']) . '</td>';
     echo '</tr>';
     $_htmlRows++;
 }

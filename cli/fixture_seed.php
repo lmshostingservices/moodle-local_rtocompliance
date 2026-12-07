@@ -86,7 +86,7 @@ EOL;
 
 $verbose = $options['verbose'];
 
-function log_message($message, $is_verbose = false) {
+function local_rtocompliance_log_message($message, $is_verbose = false) {
     global $verbose;
     if (!$is_verbose || $verbose) {
         cli_writeln($message);
@@ -103,17 +103,17 @@ $rtoconfig = [
     'email' => 'admin@testtraining.edu.au',
 ];
 
-log_message("=== RTO Compliance Test Fixture Seeder ===\n");
+local_rtocompliance_log_message("=== RTO Compliance Test Fixture Seeder ===\n");
 
 // Set RTO configuration
 foreach ($rtoconfig as $key => $value) {
     set_config($key, $value, 'local_rtocompliance');
 }
-log_message("✓ RTO configuration set");
+local_rtocompliance_log_message("✓ RTO configuration set");
 
 // Clean existing test data if requested
 if ($options['clean']) {
-    log_message("Cleaning existing test data...");
+    local_rtocompliance_log_message("Cleaning existing test data...");
     
     // Delete test users
     $testusers = $DB->get_records_select('user', "username LIKE 'rtotest_%'");
@@ -135,7 +135,7 @@ if ($options['clean']) {
     $DB->delete_records_select('local_rtocompliance_surveys', "1=1");
     $DB->delete_records_select('local_rtocompliance_log', "1=1");
     
-    log_message("✓ Existing test data cleaned\n");
+    local_rtocompliance_log_message("✓ Existing test data cleaned\n");
 }
 
 // ============================================
@@ -233,7 +233,7 @@ $qualifications = [
 // CREATE TEST COURSES
 // ============================================
 
-log_message("\n--- Creating Test Courses ---");
+local_rtocompliance_log_message("\n--- Creating Test Courses ---");
 
 $createdcourses = [];
 $coursestoCreate = min($options['courses'], count($qualifications));
@@ -255,7 +255,7 @@ for ($i = 0; $i < $coursestoCreate; $i++) {
             'course' => $course,
             'qualification' => $qual,
         ];
-        log_message("  ✓ Created course: {$qual['code']} - {$qual['name']}", true);
+        local_rtocompliance_log_message("  ✓ Created course: {$qual['code']} - {$qual['name']}", true);
     } catch (Exception $e) {
         // Course might already exist
         $existing = $DB->get_record('course', ['shortname' => $coursedata->shortname]);
@@ -264,18 +264,18 @@ for ($i = 0; $i < $coursestoCreate; $i++) {
                 'course' => $existing,
                 'qualification' => $qual,
             ];
-            log_message("  → Course exists: {$qual['code']}", true);
+            local_rtocompliance_log_message("  → Course exists: {$qual['code']}", true);
         }
     }
 }
 
-log_message("✓ Created/found " . count($createdcourses) . " test courses");
+local_rtocompliance_log_message("✓ Created/found " . count($createdcourses) . " test courses");
 
 // ============================================
 // CREATE TEST TRAINERS
 // ============================================
 
-log_message("\n--- Creating Test Trainers ---");
+local_rtocompliance_log_message("\n--- Creating Test Trainers ---");
 
 $createdtrainers = [];
 $trainernames = [
@@ -354,16 +354,16 @@ for ($i = 0; $i < min($options['trainers'], count($trainernames)); $i++) {
     }
     
     $createdtrainers[] = $userid;
-    log_message("  ✓ Created trainer: {$name[0]} {$name[1]}", true);
+    local_rtocompliance_log_message("  ✓ Created trainer: {$name[0]} {$name[1]}", true);
 }
 
-log_message("✓ Created " . count($createdtrainers) . " test trainers");
+local_rtocompliance_log_message("✓ Created " . count($createdtrainers) . " test trainers");
 
 // ============================================
 // CREATE TEST STUDENTS
 // ============================================
 
-log_message("\n--- Creating Test Students ---");
+local_rtocompliance_log_message("\n--- Creating Test Students ---");
 
 $studentfirstnames = ['James', 'Emma', 'Oliver', 'Sophia', 'William', 'Isabella', 'Benjamin', 'Mia', 'Lucas', 'Charlotte', 
                       'Henry', 'Amelia', 'Alexander', 'Harper', 'Mason', 'Evelyn', 'Ethan', 'Abigail', 'Jacob', 'Emily',
@@ -451,16 +451,16 @@ for ($i = 0; $i < $options['students']; $i++) {
         'name' => "$firstname $lastname",
     ];
     
-    log_message("  ✓ Created student: $firstname $lastname (USI: $usi)", true);
+    local_rtocompliance_log_message("  ✓ Created student: $firstname $lastname (USI: $usi)", true);
 }
 
-log_message("✓ Created " . count($createdstudents) . " test students");
+local_rtocompliance_log_message("✓ Created " . count($createdstudents) . " test students");
 
 // ============================================
 // CREATE ENROLMENTS
 // ============================================
 
-log_message("\n--- Creating Test Enrolments ---");
+local_rtocompliance_log_message("\n--- Creating Test Enrolments ---");
 
 $outcomes = ['00', '20', '30', '40', '51', '52', '60', '70', '81', '90'];
 $completionOutcomes = ['20', '51', '52', '60', '81', '82'];
@@ -542,13 +542,13 @@ foreach ($createdstudents as $student) {
     }
 }
 
-log_message("✓ Created $enrolmentCount test enrolments");
+local_rtocompliance_log_message("✓ Created $enrolmentCount test enrolments");
 
 // ============================================
 // CREATE SAMPLE CERTIFICATES
 // ============================================
 
-log_message("\n--- Creating Sample Certificates ---");
+local_rtocompliance_log_message("\n--- Creating Sample Certificates ---");
 
 $certCount = 0;
 $certTypes = ['testamur', 'statement', 'statement', 'attendance']; // Weight towards statements
@@ -613,13 +613,13 @@ foreach ($studentsWithCompletions as $student) {
     $certCount++;
 }
 
-log_message("✓ Created $certCount sample certificates");
+local_rtocompliance_log_message("✓ Created $certCount sample certificates");
 
 // ============================================
 // CREATE SURVEY RESPONSES
 // ============================================
 
-log_message("\n--- Creating Survey Responses ---");
+local_rtocompliance_log_message("\n--- Creating Survey Responses ---");
 
 $surveyCount = 0;
 $year = (int)date('Y');
@@ -678,13 +678,13 @@ for ($i = 0; $i < 5; $i++) {
     $surveyCount++;
 }
 
-log_message("✓ Created $surveyCount survey responses");
+local_rtocompliance_log_message("✓ Created $surveyCount survey responses");
 
 // ============================================
 // CREATE AUDIT LOG ENTRIES
 // ============================================
 
-log_message("\n--- Creating Audit Log Entries ---");
+local_rtocompliance_log_message("\n--- Creating Audit Log Entries ---");
 
 $logActions = [
     ['action' => 'student_created', 'component' => 'students'],
@@ -714,26 +714,26 @@ for ($i = 0; $i < 50; $i++) {
     $DB->insert_record('local_rtocompliance_log', $logrecord);
 }
 
-log_message("✓ Created 50 audit log entries");
+local_rtocompliance_log_message("✓ Created 50 audit log entries");
 
 // ============================================
 // SUMMARY
 // ============================================
 
-log_message("\n=== Fixture Seeding Complete ===\n");
-log_message("Summary:");
-log_message("  • RTO Code: {$rtoconfig['rtocode']}");
-log_message("  • Courses: " . count($createdcourses));
-log_message("  • Trainers: " . count($createdtrainers));
-log_message("  • Students: " . count($createdstudents));
-log_message("  • Enrolments: $enrolmentCount");
-log_message("  • Certificates: $certCount");
-log_message("  • Surveys: $surveyCount");
-log_message("");
-log_message("Test user credentials:");
-log_message("  • Username pattern: rtotest_student_N or rtotest_trainer_N");
-log_message("  • Password: TestPassword1!");
-log_message("");
-log_message("Ready for testing!");
+local_rtocompliance_log_message("\n=== Fixture Seeding Complete ===\n");
+local_rtocompliance_log_message("Summary:");
+local_rtocompliance_log_message("  • RTO Code: {$rtoconfig['rtocode']}");
+local_rtocompliance_log_message("  • Courses: " . count($createdcourses));
+local_rtocompliance_log_message("  • Trainers: " . count($createdtrainers));
+local_rtocompliance_log_message("  • Students: " . count($createdstudents));
+local_rtocompliance_log_message("  • Enrolments: $enrolmentCount");
+local_rtocompliance_log_message("  • Certificates: $certCount");
+local_rtocompliance_log_message("  • Surveys: $surveyCount");
+local_rtocompliance_log_message("");
+local_rtocompliance_log_message("Test user credentials:");
+local_rtocompliance_log_message("  • Username pattern: rtotest_student_N or rtotest_trainer_N");
+local_rtocompliance_log_message("  • Password: TestPassword1!");
+local_rtocompliance_log_message("");
+local_rtocompliance_log_message("Ready for testing!");
 
 exit(0);

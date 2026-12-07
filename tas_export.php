@@ -40,14 +40,14 @@ $tas = $DB->get_record('local_rtocompliance_tas', ['id' => $id], '*', MUST_EXIST
 $PAGE->set_url(new moodle_url('/local/rtocompliance/tas_export.php', ['id' => $id, 'format' => $format]));
 $PAGE->set_pagelayout('print');
 
-function format_section_content($content) {
+function local_rtocompliance_format_section_content($content) {
     if (empty($content)) {
         return '<em class="text-muted">No content entered</em>';
     }
     return nl2br(htmlspecialchars($content));
 }
 
-function get_section_content($tas, $sectionnum) {
+function local_rtocompliance_get_section_content($tas, $sectionnum) {
     switch ($sectionnum) {
         case 1:
             $content = [];
@@ -256,10 +256,10 @@ ob_start();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TAS Export - <?php echo htmlspecialchars($tas->qualificationcode); ?></title>
     <style>
-        * {
+        body.rtoc-tas-export * {
             box-sizing: border-box;
         }
-        body {
+        body.rtoc-tas-export {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 11pt;
             line-height: 1.5;
@@ -420,7 +420,7 @@ ob_start();
             transition: width 0.3s;
         }
         @media print {
-            body {
+            body.rtoc-tas-export {
                 padding: 0;
             }
             .section {
@@ -432,7 +432,7 @@ ob_start();
         }
     </style>
 </head>
-<body>
+<body class="rtoc-tas-export">
     <div class="no-print" style="margin-bottom: 20px;">
         <button onclick="window.print()" style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 11pt;">
             Print / Save as PDF
@@ -507,8 +507,8 @@ ob_start();
             </div>
             <div class="section-content">
                 <?php 
-                $sectionContent = get_section_content($tas, $num);
-                echo format_section_content($sectionContent);
+                $sectionContent = local_rtocompliance_get_section_content($tas, $num);
+                echo local_rtocompliance_format_section_content($sectionContent);
                 ?>
             </div>
         </div>

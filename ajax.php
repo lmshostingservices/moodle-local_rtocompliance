@@ -36,7 +36,7 @@ require_sesskey();
 // where lib/filelib.php has not been fully bootstrapped before this script runs.
 // Falls back to file_get_contents() + stream_context on servers where ext-curl
 // is unavailable (rare but possible on some shared hosting environments).
-function rtocompliance_curl_post(string $url, string $body, array $headers, int $timeout = 60): array {
+function local_rtocompliance_curl_post(string $url, string $body, array $headers, int $timeout = 60): array {
     // Bring your own AI: the AI routes are answered on this site's own AI, with no LMS Labs credits.
     $ownai = \local_rtocompliance\byok::post($url, $body);
     if ($ownai !== null) {
@@ -73,7 +73,7 @@ function rtocompliance_curl_post(string $url, string $body, array $headers, int 
     return ['response' => ($response !== false ? $response : ''), 'httpcode' => ($response !== false ? $httpcode : 0), 'error' => ($response === false ? 'HTTP request failed' : '')];
 }
 
-function rtocompliance_curl_get(string $url, array $headers, int $timeout = 30): array {
+function local_rtocompliance_curl_get(string $url, array $headers, int $timeout = 30): array {
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt_array(
@@ -132,7 +132,7 @@ if ($action === 'tga_qualification' || $action === 'tgaqualification') {
     $url = $apiurl . '/api/tga/qualification/' . urlencode($code);
 
     // FIX-MAY5-CURL-NOTFOUND (v4.4.45): Use native curl helper (no Moodle \curl class dependency).
-    $result   = rtocompliance_curl_get($url, ['X-API-Key: ' . ($apikey ?? ''), 'Content-Type: application/json'], 30);
+    $result   = local_rtocompliance_curl_get($url, ['X-API-Key: ' . ($apikey ?? ''), 'Content-Type: application/json'], 30);
     $response = $result['response'];
     $httpcode = $result['httpcode'];
     $error    = $result['error'];
@@ -357,7 +357,7 @@ if ($action === 'generate_resolution') {
             'keyword'  => $keyword,
             'count'    => 1,
     ]);
-    $sr = rtocompliance_curl_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
+    $sr = local_rtocompliance_curl_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
     if ($sr['error']) {
         echo json_encode(['success' => false, 'error' => 'Network error: ' . $sr['error']]);
         exit;
@@ -548,7 +548,7 @@ if ($action === 'ai_draft_text') {
                 'keyword'  => $keyword,
                 'count'    => 1,
         ]);
-        $sr = rtocompliance_curl_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
+        $sr = local_rtocompliance_curl_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
         if ($sr['error']) {
             echo json_encode(['success' => false, 'error' => 'Network error: ' . $sr['error']]);
             exit;
@@ -596,7 +596,7 @@ if ($action === 'ai_draft_text') {
     ];
 
     // FIX-MAY5-CURL-NOTFOUND (v4.4.45): Use native curl helper (no Moodle \curl class dependency).
-    $result   = rtocompliance_curl_post($apiurl . '/api/moodle/course-assistant/chat', json_encode($postdata), ['Content-Type: application/json', 'Accept: application/json'], 60);
+    $result   = local_rtocompliance_curl_post($apiurl . '/api/moodle/course-assistant/chat', json_encode($postdata), ['Content-Type: application/json', 'Accept: application/json'], 60);
     $response = $result['response'];
     $httpcode = $result['httpcode'];
     $error    = $result['error'];

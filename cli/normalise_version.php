@@ -63,9 +63,9 @@ require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/clilib.php');
 
 // The version v6.3.0 declares in version.php.
-const RTOC_TARGET_VERSION = 2026081400;
+const LOCAL_RTOCOMPLIANCE_TARGET_VERSION = 2026081400;
 // What a stranded site is reset to: one below the target, so the upgrade runs.
-const RTOC_RESET_TO       = 2026081300;
+const LOCAL_RTOCOMPLIANCE_RESET_TO       = 2026081300;
 
 list($options, $unrecognised) = cli_get_params(
     ['execute' => false, 'help' => false],
@@ -85,21 +85,21 @@ if ($options['help']) {
 }
 
 $component = 'local_rtocompliance';
-$stored = $DB->get_field('config_plugins', 'value', ['plugin' => $component, 'name' => 'version']);
+$stored = get_config($component, 'version');
 
 if ($stored === false) {
     cli_writeln("No stored version found for {$component} — the plugin is not installed on this site.");
-    cli_writeln("Nothing to do: a fresh install will record " . RTOC_TARGET_VERSION . " correctly.");
+    cli_writeln("Nothing to do: a fresh install will record " . LOCAL_RTOCOMPLIANCE_TARGET_VERSION . " correctly.");
     exit(0);
 }
 
 $storeddigits = strlen((string)(int)$stored);
 cli_writeln("Stored version : {$stored}  ({$storeddigits} digits)");
-cli_writeln("Target version : " . RTOC_TARGET_VERSION . "  (10 digits, correct Moodle YYYYMMDDXX format)");
+cli_writeln("Target version : " . LOCAL_RTOCOMPLIANCE_TARGET_VERSION . "  (10 digits, correct Moodle YYYYMMDDXX format)");
 cli_writeln('');
 
 if ($storeddigits <= 10) {
-    if ((int)$stored >= RTOC_TARGET_VERSION) {
+    if ((int)$stored >= LOCAL_RTOCOMPLIANCE_TARGET_VERSION) {
         cli_writeln("Already at or above the target version — nothing to do.");
     } else {
         cli_writeln("Stored version is already in correct 10-digit format and is lower than the");
@@ -116,15 +116,15 @@ cli_writeln('');
 
 if (empty($options['execute'])) {
     cli_writeln("DRY RUN — nothing changed.");
-    cli_writeln("Would set config_plugins.value to " . RTOC_RESET_TO . " for plugin={$component}, name=version.");
+    cli_writeln("Would set the stored plugin version to " . LOCAL_RTOCOMPLIANCE_RESET_TO . " for plugin={$component}, name=version.");
     cli_writeln("Re-run with --execute to apply, then run: php admin/cli/upgrade.php");
     exit(0);
 }
 
-$DB->set_field('config_plugins', 'value', RTOC_RESET_TO, ['plugin' => $component, 'name' => 'version']);
+set_config('version', LOCAL_RTOCOMPLIANCE_RESET_TO, $component);
 purge_all_caches();
 
-cli_writeln("Done. Stored version reset to " . RTOC_RESET_TO . " and caches purged.");
+cli_writeln("Done. Stored version reset to " . LOCAL_RTOCOMPLIANCE_RESET_TO . " and caches purged.");
 cli_writeln("Now run:  php admin/cli/upgrade.php");
 cli_writeln("(or visit Site administration → Notifications)");
 exit(0);

@@ -43,8 +43,8 @@ $PAGE->requires->css('/local/rtocompliance/styles.css');
 // FIX-SUPPORT-ICON-REDECLARE (v5.9.50): guard against "Cannot redeclare function support_icon"
 // if this file is somehow loaded twice under different path contexts (same root cause as
 // FIX-SOA-ISSUE-500 — PSR-4 autoloader + explicit require path conflict).
-if (!function_exists('support_icon')) {
-function support_icon($name, $class = '') {
+if (!function_exists('local_rtocompliance_support_icon')) {
+function local_rtocompliance_support_icon($name, $class = '') {
     $icons = [
         'layout-dashboard' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
         'user-check' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>',
@@ -107,7 +107,7 @@ $rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
 echo html_writer::start_div('support-container');
 
 echo html_writer::start_div('support-header');
-echo html_writer::tag('h1', support_icon('book-open', 'header-icon') . ' Support Centre', ['class' => 'support-title']);
+echo html_writer::tag('h1', local_rtocompliance_support_icon('book-open', 'header-icon') . ' Support Centre', ['class' => 'support-title']);
 echo html_writer::tag('p', 'Help and compliance guides for ' . s($rtoname), ['class' => 'support-subtitle']);
 echo html_writer::end_div();
 
@@ -129,7 +129,7 @@ echo html_writer::end_div();
 echo html_writer::start_div('get-started-section');
 echo html_writer::start_div('get-started-header');
 echo html_writer::start_div('get-started-icon-wrap');
-echo support_icon('rocket', 'get-started-icon');
+echo local_rtocompliance_support_icon('rocket', 'get-started-icon');
 echo html_writer::end_div();
 echo html_writer::start_div('get-started-title-wrap');
 echo html_writer::tag('h2', 'Get Started Guide', ['class' => 'get-started-title']);
@@ -206,13 +206,13 @@ foreach ($getStartedSteps as $step) {
     echo html_writer::start_div('step-content');
     echo html_writer::start_div('step-header');
     echo html_writer::start_div('step-icon-small icon-' . $step['color']);
-    echo support_icon($step['icon']);
+    echo local_rtocompliance_support_icon($step['icon']);
     echo html_writer::end_div();
     echo html_writer::tag('h3', $step['title'], ['class' => 'step-title']);
     echo html_writer::end_div();
     echo html_writer::tag('p', $step['description'], ['class' => 'step-description']);
     echo html_writer::tag(
-        'a', $step['link_text'] . ' ' . support_icon('arrow-right'), [
+        'a', $step['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'), [
             'href' => $step['link'],
             'class' => 'step-link link-' . $step['color']
     ]);
@@ -224,7 +224,7 @@ foreach ($getStartedSteps as $step) {
 echo html_writer::end_div();
 
 echo html_writer::start_div('get-started-tip');
-echo support_icon('lightbulb', 'tip-icon');
+echo local_rtocompliance_support_icon('lightbulb', 'tip-icon');
 echo html_writer::tag(
     'p',
         '<strong>Pro Tip:</strong> New here? Open <a href="' . (new moodle_url('/local/rtocompliance/how_it_works.php'))->out() . '"><strong>How It Works</strong></a> (top of the left menu) for a plain-English overview of the whole system first. ' .
@@ -238,7 +238,7 @@ echo html_writer::end_div();
 // What's New panel — updated each audit/release cycle
 echo html_writer::start_div('whats-new-panel');
 echo html_writer::start_div('whats-new-header');
-echo support_icon('star', 'whats-new-icon');
+echo local_rtocompliance_support_icon('star', 'whats-new-icon');
 echo html_writer::tag('h2', "What's New — v5.9.425", ['class' => 'whats-new-title']);
 echo html_writer::end_div();
 echo html_writer::tag(
@@ -963,7 +963,7 @@ foreach ($supportModules as $module) {
     
     echo html_writer::start_div('support-card-header');
     echo html_writer::start_div('support-card-icon icon-' . $module['color']);
-    echo support_icon($module['icon']);
+    echo local_rtocompliance_support_icon($module['icon']);
     echo html_writer::end_div();
     echo html_writer::start_div('support-card-titles');
     echo html_writer::tag('h3', $module['title'], ['class' => 'support-card-title']);
@@ -980,7 +980,7 @@ foreach ($supportModules as $module) {
     
     if (!empty($module['how_to'])) {
         echo html_writer::start_div('support-how-to');
-        echo html_writer::tag('h4', support_icon('lightbulb') . ' How to Use', ['class' => 'how-to-title']);
+        echo html_writer::tag('h4', local_rtocompliance_support_icon('lightbulb') . ' How to Use', ['class' => 'how-to-title']);
         echo html_writer::start_tag('ol', ['class' => 'how-to-list']);
         foreach ($module['how_to'] as $step) {
             echo html_writer::tag('li', $step);
@@ -990,7 +990,7 @@ foreach ($supportModules as $module) {
     }
     
     echo html_writer::tag(
-        'a', $module['link_text'] . ' ' . support_icon('arrow-right'), [
+        'a', $module['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'), [
             'href' => $module['url'],
             'class' => 'support-card-link link-' . $module['color']
     ]);
@@ -1009,7 +1009,7 @@ $faq_index = 0;
 foreach ($faq_categories as $cat) {
     echo html_writer::start_div('faq-category');
     echo html_writer::start_div('faq-category-heading');
-    echo support_icon($cat['icon'], 'faq-cat-icon');
+    echo local_rtocompliance_support_icon($cat['icon'], 'faq-cat-icon');
     echo html_writer::tag('h3', $cat['category'], ['class' => 'faq-cat-title']);
     echo html_writer::end_div();
     echo html_writer::start_div('faq-section');
@@ -1017,7 +1017,7 @@ foreach ($faq_categories as $cat) {
         echo html_writer::start_div('faq-item', ['data-faq' => $faq_index]);
         echo html_writer::start_div('faq-question');
         echo html_writer::tag('span', $faq['question'], ['class' => 'faq-q-text']);
-        echo support_icon('chevron-down', 'faq-chevron');
+        echo local_rtocompliance_support_icon('chevron-down', 'faq-chevron');
         echo html_writer::end_div();
         echo html_writer::tag('div', $faq['answer'], ['class' => 'faq-answer']);
         echo html_writer::end_div();

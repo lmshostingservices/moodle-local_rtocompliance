@@ -40,7 +40,7 @@ $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 
 $PAGE->requires->css('/local/rtocompliance/styles.css');
 
-function pg_icon($name, $class = '') {
+function local_rtocompliance_pg_icon($name, $class = '') {
     $icons = [
         'book-open' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
         'clipboard-list' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
@@ -377,16 +377,16 @@ if ($guideid && isset($practiceGuides[$guideid])) {
     echo html_writer::start_div('compliance-container');
 
     echo html_writer::start_div('compliance-header');
-    echo html_writer::tag('h2', pg_icon($guide['icon'], 'header-icon') . ' Practice Guide: ' . $guide['title']);
+    echo html_writer::tag('h2', local_rtocompliance_pg_icon($guide['icon'], 'header-icon') . ' Practice Guide: ' . $guide['title']);
     echo html_writer::start_div('', ['style' => 'display:flex;gap:12px;flex-shrink:0;flex-wrap:wrap;']);
     echo html_writer::link(
         $guide['url'],
-        pg_icon('external-link') . ' View on ASQA',
+        local_rtocompliance_pg_icon('external-link') . ' View on ASQA',
         ['class' => 'btn btn-outline-primary', 'target' => '_blank', 'style' => 'display:inline-flex;align-items:center;gap:8px;']
     );
     echo html_writer::link(
         $guide['pdf'],
-        pg_icon('download') . ' Download PDF',
+        local_rtocompliance_pg_icon('download') . ' Download PDF',
         ['class' => 'btn btn-primary', 'target' => '_blank', 'style' => 'display:inline-flex;align-items:center;gap:8px;']
     );
     echo html_writer::end_div();
@@ -413,7 +413,7 @@ if ($guideid && isset($practiceGuides[$guideid])) {
         echo '<p class="sa-mapping-text">' . $q['mapping'] . '</p>';
         echo html_writer::link(
             new moodle_url($q['link']),
-            'Open Module ' . pg_icon('arrow-right'),
+            'Open Module ' . local_rtocompliance_pg_icon('arrow-right'),
             ['class' => 'sa-link']
         );
         echo '</div>';
@@ -431,7 +431,7 @@ if ($guideid && isset($practiceGuides[$guideid])) {
     echo html_writer::start_div('compliance-container');
 
     echo html_writer::start_div('compliance-header');
-    echo html_writer::tag('h2', pg_icon('book-open', 'header-icon') . ' ASQA Practice Guides');
+    echo html_writer::tag('h2', local_rtocompliance_pg_icon('book-open', 'header-icon') . ' ASQA Practice Guides');
     echo html_writer::end_div();
 
     echo html_writer::tag('p', 'Self-Assurance for Standards for RTOs 2025 — ASQA Practice Guides help you understand regulatory expectations under the 2025 Standards. Each guide includes self-assurance questions - use them to evaluate your compliance and see how RTO Compliance addresses each requirement.', ['class' => 'text-muted', 'style' => 'margin-bottom:1.5rem;']);
@@ -485,14 +485,14 @@ if ($guideid && isset($practiceGuides[$guideid])) {
                     'href' => new moodle_url('/local/rtocompliance/practice_guides.php', ['guide' => $id]),
                     'class' => 'practice-guide-card'
             ]);
-            echo '<div class="pg-card-icon">' . pg_icon($guide['icon']) . '</div>';
+            echo '<div class="pg-card-icon">' . local_rtocompliance_pg_icon($guide['icon']) . '</div>';
             echo '<div class="pg-card-content">';
             echo '<h5 class="pg-card-title">' . $guide['title'] . '</h5>';
             echo '<p class="pg-card-standards">Standards ' . $guide['standards'] . '</p>';
             echo '<p class="pg-card-desc">' . $guide['description'] . '</p>';
             echo '<span class="pg-card-questions">' . count($guide['questions']) . ' self-assurance questions</span>';
             echo '</div>';
-            echo '<div class="pg-card-arrow">' . pg_icon('arrow-right') . '</div>';
+            echo '<div class="pg-card-arrow">' . local_rtocompliance_pg_icon('arrow-right') . '</div>';
             echo html_writer::end_tag('a');
         }
         
