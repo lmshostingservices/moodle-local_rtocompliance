@@ -35,7 +35,6 @@ $PAGE->set_url('/local/rtocompliance/marketing_cards.php');
 $PAGE->set_title('Standard 2.1 — Pre-Enrolment Information Cards');
 $PAGE->set_heading('Standard 2.1 — Pre-Enrolment Information Cards');
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class("path-local-rtocompliance");
 
 echo $OUTPUT->header();

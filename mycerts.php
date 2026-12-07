@@ -56,7 +56,6 @@ $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('mycertificates', 'local_rtocompliance') . ' — ' . fullname($user));
 $PAGE->set_heading(fullname($user) . ' — ' . get_string('mycertificates', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 echo $OUTPUT->header();

@@ -50,7 +50,6 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/asqa_standards_map.php'));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('asqamap', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('asqamap', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ── The map ──────────────────────────────────────────────────────────────────

@@ -46,7 +46,6 @@ require_capability('local/rtocompliance:manage', context_system::instance());
 $PAGE->set_url(new moodle_url('/local/rtocompliance/codelist_audit.php'));
 $PAGE->set_title(get_string('codelist_report', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('codelist_report', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 echo $OUTPUT->header();

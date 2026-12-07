@@ -57,7 +57,6 @@ $PAGE->set_title('Industry Consultation - ' . $tas->qualificationcode);
 $PAGE->navbar->add(get_string('tas', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/tas.php'));
 $PAGE->navbar->add('Edit TAS', new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $tasid]));
 $PAGE->navbar->add('Industry Consultation');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $tablename = 'local_rtocompliance_tas_consult';
 
@@ -205,7 +204,7 @@ if ($generatetemplate) {
 
     $document = $xml . '<w:document ' . $ns . '><w:body>' . $body . '</w:body></w:document>';
 
-    $tmpfile = tempnam(sys_get_temp_dir(), 'docx_');
+    $tmpfile = make_request_directory() . '/consultation.docx';
     $zip = new ZipArchive();
     $zip->open($tmpfile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
     $zip->addFromString('[Content_Types].xml', $contenttypes);

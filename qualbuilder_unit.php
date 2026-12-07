@@ -61,7 +61,6 @@ if (!$qualbuilderid) {
     $PAGE->set_title(get_string('add_unit', 'local_rtocompliance'));
     $PAGE->set_heading(get_string('add_unit', 'local_rtocompliance'));
     $PAGE->add_body_class('path-local-rtocompliance');
-    $PAGE->requires->css('/local/rtocompliance/styles.css');
     $products = $DB->get_records(
         'local_rtocompliance_qualbuilder', ['status' => 'active'],
         'qualificationcode ASC', 'id, qualificationcode, qualificationname');
@@ -150,7 +149,6 @@ if ($action === 'delete' && $id) {
         );
     } else {
         $PAGE->add_body_class("path-local-rtocompliance");
-        $PAGE->requires->css('/local/rtocompliance/styles.css');
         echo $OUTPUT->header();
         echo local_rtocompliance_render_nav_header(
             get_string('edit_unit', 'local_rtocompliance'),

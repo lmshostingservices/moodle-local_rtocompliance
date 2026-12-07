@@ -49,7 +49,6 @@ if (!in_array($source, ['categories', 'coursemap'], true)) {
 $PAGE->set_url('/local/rtocompliance/qualbuilder_autocreate.php');
 $PAGE->set_title('Auto-Create Qualifications');
 $PAGE->set_heading('Auto-Create Qualifications');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 $PAGE->navbar->add(
     get_string('qualbuilder', 'local_rtocompliance'),

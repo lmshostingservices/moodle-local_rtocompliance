@@ -68,7 +68,6 @@ $PAGE->set_pagelayout('embedded');
 // to match the form heading and ASQA-aligned feature name.
 $PAGE->set_title('Student Eligibility Checklist');
 $PAGE->add_body_class('path-local-rtocompliance rtoc-suitability-form');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 echo $OUTPUT->header();
 

@@ -41,7 +41,6 @@ $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $PAGE->set_url('/local/rtocompliance/qualbuilder_recover.php');
 $PAGE->set_title('Recover Unmapped Completions');
 $PAGE->set_heading('Recover Unmapped Completions');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 $PAGE->navbar->add(
     get_string('qualbuilder', 'local_rtocompliance'),

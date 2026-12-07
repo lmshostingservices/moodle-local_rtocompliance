@@ -31,7 +31,6 @@ require_capability('local/rtocompliance:managetrainers', context_system::instanc
 $PAGE->set_title(get_string('supervision_log', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('supervision_log', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

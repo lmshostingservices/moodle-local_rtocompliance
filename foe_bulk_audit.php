@@ -80,7 +80,7 @@ function local_rtocompliance_fba_h(string $s): string { return htmlspecialchars(
 function local_rtocompliance_fba_n(int $n): string    { return number_format($n); }
 
 function local_rtocompliance_fba_csvpath(string $tok): string {
-    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rtoc_fba_' . $tok . '.csv';
+    return make_temp_directory('local_rtocompliance') . DIRECTORY_SEPARATOR . 'rtoc_fba_' . $tok . '.csv';
 }
 
 /**

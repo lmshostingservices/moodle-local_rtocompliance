@@ -38,7 +38,6 @@ $PAGE->set_url('/local/rtocompliance/validation.php', ['tab' => $tab]);
 $PAGE->set_title(get_string('validation', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('validation', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

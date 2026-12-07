@@ -88,7 +88,6 @@ if (empty($qualbuilderid)) {
     $PAGE->set_heading(get_string('student_results', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('pluginname', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/index.php'));
     $PAGE->navbar->add(get_string('student_results', 'local_rtocompliance'));
-    $PAGE->requires->css('/local/rtocompliance/styles.css');
 
     // RECONCILE-COMPLETIONS (v5.9.374): on-demand sync of the results register
     // from Moodle course completions (any category, incl. archived / semester-copy
@@ -931,7 +930,6 @@ $PAGE->navbar->add(get_string('qualbuilder', 'local_rtocompliance'), new moodle_
 $PAGE->navbar->add($product->qualificationcode, new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]));
 $PAGE->navbar->add(get_string('student_results', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // RESULTS-SELECTED-UNITS-FIX (v5.9.295): must filter selected=1 so that:
 // (a) "Units in Product" stat matches Core+Elective counts (which both use selected=1),

@@ -320,69 +320,52 @@ XML;
             'SOAPAction: "http://docs.oasis-open.org/ws-sx/ws-trust/200512/RST/' . $action . '"',
         ];
         
-        $ch = curl_init($endpoint);
-        curl_setopt_array(
-            $ch, [
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => $soapenvelope,
-                CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => self::REQUEST_TIMEOUT_SECONDS,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-                CURLOPT_SSLVERSION => CURL_SSLVERSION_TLSv1_2,
-        ]);
-        
-        // Configure TLS client certificate authentication for MAS-ST
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+
+        // Moodle's curl wrapper, so the site's proxy, CA bundle and blocked-hosts
+        // settings apply to the USI Registry call too.
+        $curl = new \curl();
+        $curl->setHeader($headers);
+        $options = [
+            'CURLOPT_TIMEOUT' => self::REQUEST_TIMEOUT_SECONDS,
+            'CURLOPT_SSL_VERIFYPEER' => true,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
+            'CURLOPT_SSLVERSION' => CURL_SSLVERSION_TLSv1_2,
+        ];
+
+        // Configure TLS client certificate authentication for MAS-ST.
         if (!empty($this->certificate_path) && file_exists($this->certificate_path)) {
             $ext = strtolower(pathinfo($this->certificate_path, PATHINFO_EXTENSION));
-            
+            $options['CURLOPT_SSLCERT'] = $this->certificate_path;
+            if (!empty($this->certificate_password)) {
+                $options['CURLOPT_SSLCERTPASSWD'] = $this->certificate_password;
+            }
             if ($ext === 'p12' || $ext === 'pfx') {
-                // PKCS#12 certificate format
-                curl_setopt($ch, CURLOPT_SSLCERTTYPE, 'P12');
-                curl_setopt($ch, CURLOPT_SSLCERT, $this->certificate_path);
-                if (!empty($this->certificate_password)) {
-                    curl_setopt($ch, CURLOPT_SSLCERTPASSWD, $this->certificate_password);
-                }
+                $options['CURLOPT_SSLCERTTYPE'] = 'P12';
             } else {
-                // PEM certificate format
-                curl_setopt($ch, CURLOPT_SSLCERTTYPE, 'PEM');
-                curl_setopt($ch, CURLOPT_SSLCERT, $this->certificate_path);
-                if (!empty($this->certificate_password)) {
-                    curl_setopt($ch, CURLOPT_SSLCERTPASSWD, $this->certificate_password);
-                }
-                
-                // Check for separate key file
+                $options['CURLOPT_SSLCERTTYPE'] = 'PEM';
+                // Check for a separate key file.
                 $keypath = preg_replace('/\.(pem|crt|cer)$/i', '.key', $this->certificate_path);
                 if (file_exists($keypath)) {
-                    curl_setopt($ch, CURLOPT_SSLKEY, $keypath);
+                    $options['CURLOPT_SSLKEY'] = $keypath;
                     if (!empty($this->certificate_password)) {
-                        curl_setopt($ch, CURLOPT_SSLKEYPASSWD, $this->certificate_password);
+                        $options['CURLOPT_SSLKEYPASSWD'] = $this->certificate_password;
                     }
                 }
             }
         }
-        
+
+        $response = $curl->post($endpoint, $soapenvelope, $options);
+        $info = $curl->get_info();
+        $httpcode = (int)($info['http_code'] ?? 0);
+        $errno = $curl->get_errno();
+        $error = $errno ? $curl->error : '';
+
         if ($this->debug_mode) {
-            curl_setopt($ch, CURLOPT_VERBOSE, true);
-            $verbose = fopen('php://temp', 'w+');
-            curl_setopt($ch, CURLOPT_STDERR, $verbose);
+            $this->log_error('send_soap_request_debug', json_encode($info));
         }
-        
-        $response = curl_exec($ch);
-        $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-        $errno = curl_errno($ch);
-        
-        if ($this->debug_mode && isset($verbose)) {
-            rewind($verbose);
-            $verboselog = stream_get_contents($verbose);
-            $this->log_error('send_soap_request_debug', $verboselog);
-            fclose($verbose);
-        }
-        
-        curl_close($ch);
-        
+
         if ($error) {
             $this->last_error = "cURL error ($errno): $error";
             $this->log_error('send_soap_request', "cURL error ($errno): $error");
@@ -657,7 +640,6 @@ XML;
         if ($this->debug_mode) {
             debugging("USI Registry Client [$method]: $message", DEBUG_DEVELOPER);
         }
-        error_log("local_rtocompliance USI: [$method] $message");
     }
     
     /**

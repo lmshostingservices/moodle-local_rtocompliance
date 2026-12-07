@@ -8012,7 +8012,7 @@ function local_rtocompliance_log_action(string $action, string $component, int $
         $DB->insert_record('local_rtocompliance_log', $record);
     } catch (Exception $e) {
         // Fail silently — logging must never break the primary workflow.
-        error_log('local_rtocompliance_log_action error: ' . $e->getMessage());
+        debugging('local_rtocompliance_log_action error: ' . $e->getMessage(), DEBUG_DEVELOPER);
     }
 }
 

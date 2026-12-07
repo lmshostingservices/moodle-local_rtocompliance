@@ -53,7 +53,6 @@ $PAGE->set_heading(get_string('myavetmissprofile', 'local_rtocompliance'));
 
 $PAGE->navbar->add(get_string('myavetmissprofile', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $student = $DB->get_record('local_rtocompliance_students', ['userid' => $userid]);
 

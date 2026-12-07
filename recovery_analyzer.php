@@ -99,7 +99,7 @@ function local_rtocompliance_ra_ls_history_status(array $events): string {
     return 'never_enrolled';
 }
 function local_rtocompliance_ra_csvpath(string $tok, string $name): string {
-    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rtoc_ra_' . $tok . '_' . $name . '.csv';
+    return make_temp_directory('local_rtocompliance') . DIRECTORY_SEPARATOR . 'rtoc_ra_' . $tok . '_' . $name . '.csv';
 }
 
 /**

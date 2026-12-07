@@ -46,7 +46,6 @@ if ($delete && confirm_sesskey()) {
 $PAGE->set_title(get_string('tas', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('tas', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

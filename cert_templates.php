@@ -140,7 +140,6 @@ $any_missing_active = in_array(null, $active_by_type, true);
 $PAGE->set_title(get_string('cert_templates', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('cert_templates', 'local_rtocompliance'));
 $PAGE->set_url(new moodle_url('/local/rtocompliance/cert_templates.php'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();

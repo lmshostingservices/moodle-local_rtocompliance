@@ -24,6 +24,7 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
+require_once($CFG->libdir . '/filelib.php');
 
 admin_externalpage_setup('local_rtocompliance_ai_usage_report');
 require_login();
@@ -56,17 +57,10 @@ $report      = null;
 $fetch_error = '';
 if ($apikey) {
     $url  = $apibase . '/api/rto/credit-usage-history?apiKey=' . rawurlencode($apikey) . '&days=' . $days;
-    $curl = curl_init($url);
-    curl_setopt_array(
-        $curl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 10,
-            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
-            CURLOPT_SSL_VERIFYPEER => true,
-    ]);
-    $raw = curl_exec($curl);
-    $err = curl_error($curl);
-    curl_close($curl);
+    $curl = new \curl(['ignoresecurity' => false]);
+    $curl->setHeader(['Accept: application/json']);
+    $raw = $curl->get($url, [], ['CURLOPT_TIMEOUT' => 10, 'CURLOPT_CONNECTTIMEOUT' => 5]);
+    $err = $curl->get_errno() ? $curl->error : '';
     if ($err) {
         $fetch_error = 'Connection error: ' . s($err);
     } else {

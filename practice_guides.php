@@ -38,7 +38,6 @@ $PAGE->set_url('/local/rtocompliance/practice_guides.php', ['guide' => $guideid]
 $PAGE->set_title('ASQA Practice Guides - Self-Assurance');
 $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 function local_rtocompliance_pg_icon($name, $class = '') {
     $icons = [

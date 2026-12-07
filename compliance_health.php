@@ -53,7 +53,6 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/compliance_health.php'));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title($healthtitle);
 $PAGE->set_heading($healthtitle);
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ---------------------------------------------------------------------------

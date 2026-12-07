@@ -36,7 +36,6 @@ require_login();
 $PAGE->set_title(get_string('dashboard', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 function local_rtocompliance_icon($name, $class = '') {
     $icons = [

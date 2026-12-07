@@ -166,7 +166,6 @@ if ($action === 'bulk_apply' && $qualbuilderid > 0 && confirm_sesskey()) {
 
 $PAGE->set_title(get_string('repair_programcodes_title', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('repair_programcodes_title', 'local_rtocompliance'));
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 $navheader = local_rtocompliance_render_nav_header(

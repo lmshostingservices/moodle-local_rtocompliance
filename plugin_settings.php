@@ -62,7 +62,6 @@ require_login();
 $thisurl = new moodle_url('/local/rtocompliance/plugin_settings.php', ['section' => $section]);
 $PAGE->set_url($thisurl);
 $PAGE->add_body_class('path-local-rtocompliance');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // Handle form submission.
 if ($data = data_submitted()) {

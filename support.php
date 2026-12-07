@@ -38,7 +38,6 @@ require_login();
 $PAGE->set_title(get_string('support_docs', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 // FIX-SUPPORT-ICON-REDECLARE (v5.9.50): guard against "Cannot redeclare function support_icon"
 // if this file is somehow loaded twice under different path contexts (same root cause as

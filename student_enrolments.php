@@ -63,7 +63,6 @@ if (!$user) {
     $PAGE->set_title(get_string('enrolments', 'local_rtocompliance'));
     $PAGE->set_heading(get_string('enrolments', 'local_rtocompliance'));
     $PAGE->add_body_class("path-local-rtocompliance");
-    $PAGE->requires->css('/local/rtocompliance/styles.css');
     echo $OUTPUT->header();
     echo local_rtocompliance_render_nav_header(
         get_string('enrolments', 'local_rtocompliance'),
@@ -347,7 +346,6 @@ if ($action === 'delete' && $enrolid) {
         );
     } else {
         $PAGE->add_body_class("path-local-rtocompliance");
-        $PAGE->requires->css('/local/rtocompliance/styles.css');
         echo $OUTPUT->header();
         echo local_rtocompliance_render_nav_header(
             get_string('enrolments', 'local_rtocompliance'),
@@ -658,14 +656,14 @@ if ($action === 'edit' || $action === 'add') {
         // outcome/status pair so admins can grep error_log for "[rto/enrolment-save-debug]"
         // and confirm the form actually transmitted the user's selection.  Same
         // diagnostic pattern as BUG-USI-PLATFORM-MSG (v4.2.18).
-        error_log(
+        debugging(
             '[rto/enrolment-save-debug] action=' . $action
                 . ' enrolid=' . ($enrolid ?: 'new')
                 . ' studentid=' . $student->id
                 . ' iscreate=' . ($iscreate ? '1' : '0')
                 . ' submitted_outcome=' . var_export($data->outcomeidentifier ?? null, true)
                 . ' submitted_status=' . var_export($data->status ?? null, true)
-            . ' submitted_id=' . var_export($data->id ?? null, true));
+            . ' submitted_id=' . var_export($data->id ?? null, true), DEBUG_DEVELOPER);
 
         try {
             if (!$iscreate) {
@@ -694,10 +692,10 @@ if ($action === 'edit' || $action === 'add') {
                 $userfacing .= ' [' . $detail . ']';
             }
             // Always log the full trace server-side so we can grep for "[rto/enrolment-save]".
-            error_log(
+            debugging(
                 '[rto/enrolment-save] ' . $cls . ' studentid=' . $student->id
                     . ' enrolid=' . ($enrolid ?: 'new') . ' action=' . $action . ' :: '
-                . $msg . "\n" . $e->getTraceAsString());
+                . $msg . "\n" . $e->getTraceAsString(), DEBUG_DEVELOPER);
 
             redirect(
                 new moodle_url(
@@ -757,10 +755,10 @@ if ($action === 'edit' || $action === 'add') {
         if ($saved) {
             $verifymsg .= ' (outcome=' . ($saved->outcomeidentifier ?? '?')
                 . ', status=' . ($saved->status ?? '?') . ')';
-            error_log(
+            debugging(
                 '[rto/enrolment-save-debug] PERSISTED enrolid=' . $saved->id
                     . ' outcome=' . var_export($saved->outcomeidentifier, true)
-                . ' status=' . var_export($saved->status, true));
+                . ' status=' . var_export($saved->status, true), DEBUG_DEVELOPER);
         }
 
         redirect(
@@ -828,11 +826,11 @@ if ($action === 'edit' || $action === 'add') {
             $banner .= '</ul>';
         }
         \core\notification::error($banner);
-        error_log(
+        debugging(
             '[rto/enrolment-save-validfail] action=' . $action
                 . ' enrolid=' . ($enrolid ?: 'new')
                 . ' studentid=' . $student->id
-            . ' errors=' . json_encode(array_keys($errors)));
+            . ' errors=' . json_encode(array_keys($errors)), DEBUG_DEVELOPER);
     }
 
     $PAGE->add_body_class("path-local-rtocompliance");

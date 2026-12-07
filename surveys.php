@@ -87,7 +87,6 @@ function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
     }
 }
 
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();

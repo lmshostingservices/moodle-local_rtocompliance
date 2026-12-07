@@ -44,7 +44,6 @@ $traineruser = $DB->get_record('user', ['id' => $trainer->userid], 'id,firstname
 $PAGE->set_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $id]);
 $PAGE->set_title('Vocational Competency Register - ' . fullname($traineruser));
 $PAGE->set_heading('Vocational Competency Register');
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 
 $activitytypes = [
     '' => 'Select activity type...',

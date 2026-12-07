@@ -57,7 +57,6 @@ $PAGE->set_heading(get_string('recognition_title', 'local_rtocompliance'));
 // The plugin's stylesheet is scoped to [class*="path-local-rtocompliance"], and
 // admin_externalpage_setup() gives the body an admin-setting-* page type instead, so
 // without this class the sidebar and every plugin style silently do not apply.
-$PAGE->requires->css('/local/rtocompliance/styles.css');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 $returnurl = new moodle_url('/local/rtocompliance/program_recognition.php');
