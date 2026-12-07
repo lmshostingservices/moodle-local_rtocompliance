@@ -1912,11 +1912,20 @@ class cert_template_renderer {
             }
         }
 
+        // Callers do not always load every name field; fill the gaps so fullname()
+        // does not raise a debugging notice.
+        $nameuser = clone $user;
+        foreach (\core_user\fields::get_name_fields() as $namefield) {
+            if (!property_exists($nameuser, $namefield)) {
+                $nameuser->$namefield = '';
+            }
+        }
+
         return [
             // F4 (v5.9.390): certtype travels in the payload so render() can apply a
             // render-time backstop that drops elements forbidden for this cert type.
             'certtype'                                  => $cert->certtype ?? '',
-            'student.fullname'                          => fullname($user),
+            'student.fullname'                          => fullname($nameuser),
             'student.usi'                               => $usi,
             'student.dob'                               => isset($user->profile_field_dob) ? $user->profile_field_dob : '',
             'qualification.code'                        => $cert->qualificationcode ?? '',
