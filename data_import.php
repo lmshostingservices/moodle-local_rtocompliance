@@ -6833,9 +6833,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         $instanceByCourse   = [];   // Courseid → enrol record
         $enrolledByCourse   = [];   // Courseid → [userid => true]
         $courseIdnumber     = [];   // Courseid → idnumber (unit code) for NAT completion matching
+        // Preload the manual enrolment instances and active enrolments of every course in
+        // the category with two queries, instead of two queries per course.
+        $_catCids = array_map(function ($c) {
+            return (int)$c->id;
+        }, array_values($catCourses));
+        $_manualByCourse = [];
+        $_activeByCourse = [];
+        if ($_catCids) {
+            [$_ccSql, $_ccParams] = $DB->get_in_or_equal($_catCids, SQL_PARAMS_NAMED, 'pcc');
+            foreach ($DB->get_records_select('enrol', "enrol = 'manual' AND courseid $_ccSql", $_ccParams, 'id ASC') as $_mi) {
+                if (!isset($_manualByCourse[(int)$_mi->courseid])) {
+                    $_manualByCourse[(int)$_mi->courseid] = $_mi;
+                }
+            }
+            $_aeRs = $DB->get_recordset_sql(
+                "SELECT DISTINCT e.courseid, ue.userid
+                   FROM {user_enrolments} ue
+                   JOIN {enrol} e ON e.id = ue.enrolid
+                  WHERE e.courseid $_ccSql AND ue.status = 0",
+                $_ccParams
+            );
+            foreach ($_aeRs as $_ae) {
+                $_activeByCourse[(int)$_ae->courseid][(int)$_ae->userid] = true;
+            }
+            $_aeRs->close();
+        }
         foreach ($catCourses as $catCourse) {
             $cid  = (int)$catCourse->id;
-            $inst = $DB->get_record('enrol', ['enrol' => 'manual', 'courseid' => $cid]);
+            $inst = $_manualByCourse[$cid] ?? false;
             if (!$inst) {
                 $instid = $enrolplugin->add_default_instance($catCourse);
                 if (!$instid) continue;
@@ -6851,14 +6877,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             if (!empty($catCourse->idnumber)) {
                 $courseIdnumber[$cid] = strtoupper(trim((string)$catCourse->idnumber));
             }
-            $enrolledByCourse[$cid] = array_flip(
-                $DB->get_fieldset_sql(
-                    "SELECT DISTINCT ue.userid
-                   FROM {user_enrolments} ue
-                   JOIN {enrol} e ON e.id = ue.enrolid
-                  WHERE e.courseid = :cid AND ue.status = 0",
-                    ['cid' => $cid]
-            ));
+            $enrolledByCourse[$cid] = $_activeByCourse[$cid] ?? [];
 
             // ARCHIVE-COURSE-AUTOENROL (v5.2.39): for each primary course in this
             // category, also wire up any archive courses linked via qualunit_courses

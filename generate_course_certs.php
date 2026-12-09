@@ -1058,6 +1058,7 @@ echo html_writer::end_div();
 
 // ── Credit cost confirmation modal (CERT-COST-POPUP) ─────────────────────────
 $_gcp_balance_json = json_encode($_gcp_balance_val);
+$_gcp_credits_url = s(local_rtocompliance_credits_info_url());
 echo <<<HTML
 <div class="modal fade" id="rtocCertCostModal" tabindex="-1" role="dialog" aria-labelledby="rtocCertCostModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
@@ -1178,7 +1179,7 @@ function rtocBulkCertConfirm() {
             html += '<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 14px;font-size:0.88rem;color:#7f1d1d;">';
             html += '<strong>&#9888; Insufficient credits.</strong> You need <strong>' + totalCost.toLocaleString() + '</strong> credits ';
             html += 'but only have <strong>' + balanceVal.toLocaleString() + '</strong>. ';
-            html += '<a href="https://lms-labs.com/pricing" target="_blank" style="color:#b91c1c;text-decoration:underline;">Purchase more credits &rarr;</a>';
+            html += '<a href="{$_gcp_credits_url}" target="_blank" rel="noopener" style="color:#b91c1c;text-decoration:underline;">How credits work &rarr;</a>';
             html += '</div>';
             document.getElementById('rtocCertCostConfirmBtn').disabled = true;
         } else {

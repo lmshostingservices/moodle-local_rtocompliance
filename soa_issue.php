@@ -305,8 +305,8 @@ echo '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;
 echo '<div><strong style="color:#0369a1;">Credit Cost:</strong> <span style="color:#374151;">Each SOA costs <strong>5 credits</strong></span></div>';
 echo '<div style="display:flex;align-items:center;gap:10px;">Current balance: ' . $balBadge;
 if ($cfgd && !$unlim) {
-    $buyurl = 'https://lms-labs.com/pricing';
-    echo ' <a href="' . s($buyurl) . '" target="_blank" style="font-size:13px;color:#0369a1;text-decoration:underline;">+ Purchase credits</a>';
+    $buyurl = local_rtocompliance_credits_info_url();
+    echo ' <a href="' . s($buyurl) . '" target="_blank" rel="noopener" style="font-size:13px;color:#0369a1;text-decoration:underline;">How credits work</a>';
 }
 echo '</div></div>';
 
@@ -1528,7 +1528,7 @@ echo <<<'HTML'
         resultEl.innerHTML =
           '<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;padding:14px;color:#991b1b;">'+
           '<strong>&#10007; Could not generate SOA</strong><br>'+escHtml(r.error)+detail+
-          (r.buyUrl ? '<br><br><a href="'+escHtml(r.buyUrl)+'" target="_blank" class="btn btn-sm btn-primary" title="Buy more certificate credits">Purchase Credits</a>' : '')+
+          (r.buyUrl ? '<br><br><a href="'+escHtml(r.buyUrl)+'" target="_blank" class="btn btn-sm btn-primary" title="How LMS Labs credits work">How credits work</a>' : '')+
           '</div>';
         updateSelectionSummary();
       }

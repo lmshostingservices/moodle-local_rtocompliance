@@ -168,7 +168,7 @@ if ($tab == 'complaints') {
         echo html_writer::end_div();
     } else {
         echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/risk_xp', '', 'moodle', ['class' => 'empty-state-icon']);
+        echo $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']);
         echo html_writer::tag('h3', 'No Complaints Recorded');
         echo html_writer::tag('p', 'Complaints will appear here when they are lodged. Track the full lifecycle from receipt through resolution.');
         echo html_writer::link(

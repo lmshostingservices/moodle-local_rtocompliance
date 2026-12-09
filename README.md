@@ -35,6 +35,26 @@ site's own AI provider; see the Bring your own AI section.
 - Guided What / Why / How / Key Features help card on every page
 - AI drafting, survey analysis and a compliance assistant, on LMS Labs credits or your own AI
 
+## What the Marketplace purchase includes
+
+The purchase includes the whole plugin. Everything that runs inside Moodle works without
+an LMS Labs account: student records and AVETMISS profiles, NAT import, validation and
+export, the registers, the TAS builder, certificate templates and the reports.
+
+Some features call the LMS Labs service and need a free LMS Labs account (a Site ID and API
+key entered in the plugin settings) and LMS Labs credits:
+
+- USI verification with the USI Registry
+- training.gov.au look-ups in the Qualification Builder and on the compliance forms
+- the AI features (AI Suggest, complaint and appeal drafts, survey analysis, the compliance
+  assistant), unless the site uses its own AI as described below
+- certificate and Statement of Attainment issue on a site connected to LMS Labs uses 5 credits
+  each; a site that is not connected issues them without credits
+
+Credits are bought from LMS Labs, separately from the Marketplace purchase. The plugin shows
+the balance and links to the documentation that explains how credits work; it does not sell
+credits or plugin access.
+
 ## Bring your own AI
 
 With a yearly LMS Labs licence, an administrator can choose the site's own AI for text in AI Grader

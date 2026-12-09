@@ -368,8 +368,8 @@ if ($form->is_cancelled()) {
         if (!empty($creditresult['buyUrl'])) {
             $buymsg = ' ' . html_writer::link(
                 $creditresult['buyUrl'],
-                'Purchase credits',
-                ['class' => 'btn btn-sm btn-primary', 'target' => '_blank', 'title' => 'Open the credit purchase page in a new tab']
+                'How credits work',
+                ['class' => 'btn btn-sm btn-primary', 'target' => '_blank', 'title' => 'Open the credits documentation in a new tab']
             );
         }
         redirect(
@@ -592,10 +592,10 @@ if (!$credpanel_balance['configured']) {
 
     $buy_link = '';
     if (!$unlimited) {
-        $buy_url  = 'https://lms-labs.com/pricing';
+        $buy_url  = local_rtocompliance_credits_info_url();
         $buy_link = '&ensp;' . html_writer::link(
             $buy_url,
-                '+ Purchase credits',
+                'How credits work',
                 ['target' => '_blank',
              'style'  => 'font-size:13px;color:#0369a1;text-decoration:underline;white-space:nowrap;']);
     }
@@ -606,7 +606,7 @@ if (!$credpanel_balance['configured']) {
             'div',
                 '&#9888; You do not have enough credits to issue a certificate. Each certificate costs <strong>' .
                 $cert_cost . ' credits</strong> and your current balance is <strong>' . number_format($balance_val) .
-                '</strong>. Please purchase more credits before proceeding.',
+                '</strong>. Top up your LMS Labs credits before proceeding.',
                 ['style' => 'background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#7f1d1d;']
         );
     }

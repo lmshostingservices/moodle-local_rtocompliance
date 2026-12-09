@@ -204,6 +204,84 @@ class provider implements
     }
 
     /**
+     * Tables holding a CRICOS student's own records, linked only through the CRICOS
+     * student record (local_rtocompliance_cricos_students.id) or through a CoE.
+     *
+     * These rows describe the overseas student - their CoE, weekly attendance with
+     * free-text notes, course-progress reviews, reportable events and course
+     * variations - so they are exported and deleted with that student. Some also
+     * carry a staff stamp (reviewedby, reportedby, approvedby); that stamp is
+     * declared through authorship_tables() and does not stop the student's erasure.
+     *
+     * @return array table => ['column' => link column, 'via' => 'cricos_students'|'cricos_coe']
+     */
+    protected static function cricos_child_tables(): array {
+        return [
+            'local_rtocompliance_cricos_coe' => ['column' => 'cricosstudentid', 'via' => 'cricos_students'],
+            'local_rtocompliance_cricos_attendance' => ['column' => 'cricosstudentid', 'via' => 'cricos_students'],
+            'local_rtocompliance_cricos_progress' => ['column' => 'cricosstudentid', 'via' => 'cricos_students'],
+            'local_rtocompliance_cricos_events' => ['column' => 'cricosstudentid', 'via' => 'cricos_students'],
+            'local_rtocompliance_cricos_scv' => ['column' => 'coeid', 'via' => 'cricos_coe'],
+        ];
+    }
+
+    /**
+     * Ids of the CRICOS student records belonging to a set of Moodle users.
+     *
+     * A CRICOS record is found through its own userid or through the student record
+     * it hangs off (studentid), because the CRICOS screens can write either.
+     *
+     * @param array $userids Moodle user ids.
+     * @param array $studentids local_rtocompliance_students ids of the same users.
+     * @return array CRICOS student ids.
+     */
+    protected static function cricos_student_ids(array $userids, array $studentids): array {
+        global $DB;
+        if (!$userids || !$DB->get_manager()->table_exists('local_rtocompliance_cricos_students')) {
+            return [];
+        }
+        list($usql, $params) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'cu');
+        $where = "userid $usql";
+        if ($studentids) {
+            list($ssql, $sparams) = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'cs');
+            $where .= " OR studentid $ssql";
+            $params += $sparams;
+        }
+        return array_map('intval', $DB->get_fieldset_select('local_rtocompliance_cricos_students', 'id', $where, $params));
+    }
+
+    /**
+     * Rows of every CRICOS child table for a set of CRICOS student ids.
+     *
+     * @param array $cricosids CRICOS student ids.
+     * @return array table => [id => row]
+     */
+    protected static function cricos_child_rows(array $cricosids): array {
+        global $DB;
+        $result = [];
+        if (!$cricosids) {
+            return $result;
+        }
+        $coeids = [];
+        if ($DB->get_manager()->table_exists('local_rtocompliance_cricos_coe')) {
+            list($insql, $params) = $DB->get_in_or_equal($cricosids, SQL_PARAMS_NAMED, 'cc');
+            $coeids = $DB->get_fieldset_select('local_rtocompliance_cricos_coe', 'id', "cricosstudentid $insql", $params);
+        }
+        foreach (self::cricos_child_tables() as $table => $link) {
+            if (!$DB->get_manager()->table_exists($table)) {
+                continue;
+            }
+            $ids = $link['via'] === 'cricos_coe' ? $coeids : $cricosids;
+            if (!$ids) {
+                continue;
+            }
+            list($insql, $params) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'cr');
+            $result[$table] = $DB->get_records_select($table, $link['column'] . ' ' . $insql, $params);
+        }
+        return $result;
+    }
+
+    /**
      * File areas holding personal uploads, and the table whose id is the itemid.
      *
      * Every area listed here is purged when the rows of its owning table go. Areas
@@ -260,6 +338,15 @@ class provider implements
                 $table, self::field_map($table, $columns), self::summary_key($table));
         }
         foreach (self::foreignkey_tables() as $table => $link) {
+            $collection->add_database_table(
+                $table, self::field_map($table, [$link['column']]), self::summary_key($table));
+        }
+        // CRICOS child tables already declared as authorship tables carry their link
+        // column through field_map(); the rest are declared here.
+        foreach (self::cricos_child_tables() as $table => $link) {
+            if (isset(self::authorship_tables()[$table])) {
+                continue;
+            }
             $collection->add_database_table(
                 $table, self::field_map($table, [$link['column']]), self::summary_key($table));
         }
@@ -357,7 +444,9 @@ class provider implements
             $columns,
             self::metadata_only_columns()[$table] ?? [],
             isset(self::secondary_student_links()[$table])
-                ? [self::secondary_student_links()[$table]] : []));
+                ? [self::secondary_student_links()[$table]] : [],
+            isset(self::cricos_child_tables()[$table])
+                ? [self::cricos_child_tables()[$table]['column']] : []));
         $map = [];
         foreach ($columns as $column) {
             $map[$column] = 'privacy:metadata:' . $short . ':' . $column;
@@ -470,6 +559,13 @@ class provider implements
             self::export_rows($context, $root, $table, $rows);
         }
 
+        // CRICOS records of this person, reached through their CRICOS student record.
+        $studentids = self::parent_ids_for_user('local_rtocompliance_students', (int) $user->id);
+        $cricosids = self::cricos_student_ids([(int) $user->id], $studentids);
+        foreach (self::cricos_child_rows($cricosids) as $table => $rows) {
+            self::export_rows($context, $root, $table, $rows);
+        }
+
         // Authorship rows are exported too: the user is entitled to see the records
         // that carry their name, even though those records are retained.
         foreach (self::authorship_tables() as $table => $columns) {
@@ -542,6 +638,11 @@ class provider implements
         }
         // PRIVACY-COMPLETE (v6.3.28): this previously truncated only the log table.
         self::delete_all_personal_files();
+        foreach (array_keys(self::cricos_child_tables()) as $table) {
+            if ($DB->get_manager()->table_exists($table)) {
+                $DB->delete_records($table);
+            }
+        }
         foreach (array_keys(self::secondary_student_links()) as $table) {
             if ($DB->get_manager()->table_exists($table)) {
                 $DB->delete_records($table);
@@ -668,8 +769,17 @@ class provider implements
             $DB->delete_records_select($table, $link['column'] . ' ' . $insql, $params);
         }
 
-        // 4. Rows reachable only through the student id, before the student row goes.
+        // 4. CRICOS records (CoE, attendance, progress, events, variations), found
+        //    through the CRICOS student record before that record is deleted.
         $studentids = $parents['local_rtocompliance_students'] ?? [];
+        $cricosids = self::cricos_student_ids($userids, $studentids);
+        foreach (self::cricos_child_rows($cricosids) as $table => $rows) {
+            if ($rows) {
+                $DB->delete_records_list($table, 'id', array_keys($rows));
+            }
+        }
+
+        // 5. Rows reachable only through the student id, before the student row goes.
         if ($studentids) {
             list($ssql, $sparams) = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'sl');
             foreach (self::secondary_student_links() as $table => $column) {
@@ -679,7 +789,7 @@ class provider implements
             }
         }
 
-        // 5. Subject rows.
+        // 6. Subject rows.
         foreach (self::subject_tables() as $table => $columns) {
             if (!$DB->get_manager()->table_exists($table)) {
                 continue;
@@ -689,14 +799,14 @@ class provider implements
             }
         }
 
-        // 6. Saved table views (v6.3.32). These are the erasing person\'s own
+        // 7. Saved table views (v6.3.32). These are the erasing person\'s own
         // private display preferences, not somebody else\'s compliance record,
         // so they are SUBJECT data and go with the rest.
         foreach ($userids as $userid) {
             saved_views::delete_user_preferences((int) $userid);
         }
 
-        // 7. Authorship rows are deliberately NOT deleted - see the class docblock.
+        // 8. Authorship rows are deliberately NOT deleted - see the class docblock.
     }
 
     /**

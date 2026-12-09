@@ -316,7 +316,7 @@ class survey_analyzer {
             $credreq = $data['creditsRequired'] ?? self::CREDIT_COST;
             $credrem = $data['creditsRemaining'] ?? 0;
             throw new \Exception(
-                "Insufficient platform credits — this analysis needs {$credreq} credits but you only have {$credrem}. Top up at https://lms-labs.com/pricing."
+                "Insufficient platform credits — this analysis needs {$credreq} credits but you only have {$credrem}. See " . \local_rtocompliance\local\credits::INFO_URL . "."
             );
         }
 

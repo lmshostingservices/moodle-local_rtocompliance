@@ -61,7 +61,7 @@ if ($DB->get_manager()->table_exists('local_rtocompliance_insurance')) {
 }
 
 $requiredtypes = [
-    'public_liability' => ['name' => 'Public Liability', 'icon' => 'i/risk_xp', 'found' => false],
+    'public_liability' => ['name' => 'Public Liability', 'icon' => 'i/warning', 'found' => false],
     'professional_indemnity' => ['name' => 'Professional Indemnity', 'icon' => 'i/checkpermissions', 'found' => false],
     // FIX-INSURANCE-TYPE-MISMATCH (v5.9.276): the form (insurance_form.php)
     // stores the value 'workers_comp' in the DB but this lookup key was

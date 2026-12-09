@@ -27,7 +27,6 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once("$CFG->libdir/externallib.php");
 require_once("$CFG->libdir/filelib.php");
-require_once(__DIR__ . '/audit_logger.php');
 
 use external_api;
 use external_function_parameters;

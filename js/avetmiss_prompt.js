@@ -21,6 +21,9 @@
  * session (a student who clicks "Remind me later" is not nagged again until they open a
  * new session or complete their profile). The primary button is a plain link, so the
  * profile is always reachable.
+ *
+ * @copyright  2025 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 (function () {
     'use strict';
