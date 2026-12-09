@@ -122,8 +122,6 @@ class saved_view_pages_test extends \advanced_testcase {
             'data_import.php',
             'deadlines.php',
             'feeprotection.php',
-            'foe_audit.php',
-            'foe_bulk_audit.php',
             'governance.php',
             'insurance.php',
             'locations.php',
@@ -165,12 +163,12 @@ class saved_view_pages_test extends \advanced_testcase {
      * presentation-only state remain outside the operational saved-view list.
      */
     public function test_non_operational_candidate_pages_are_excluded(): void {
-        // v6.3.32: ai_usage_report.php, foe_audit.php, support.php and surveys.php were
+        // v6.3.32: ai_usage_report.php, support.php and surveys.php were
         // moved INTO the registry. They are read-only reports with no parameter that
         // mutates, exports, downloads or carries a token, and one unambiguous capability
         // each, so they meet the same bar as auditlog.php and insurance.php, which were
         // already registered. The pages below stay out: ai_analysis.php,
-        // marketing_info.php, recovery_analyzer.php and tas_consultation.php act on a
+        // marketing_info.php and tas_consultation.php act on a
         // request; natexport.php and qi_export.php are export endpoints; mydocs.php and
         // student_support.php authorise a target user inside the page, so one registry
         // capability would state an access rule the page does not have.
@@ -180,7 +178,6 @@ class saved_view_pages_test extends \advanced_testcase {
             'mydocs.php',
             'natexport.php',
             'qi_export.php',
-            'recovery_analyzer.php',
             'student_support.php',
             'tas_consultation.php',
         ] as $page) {

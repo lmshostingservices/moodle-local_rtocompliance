@@ -1,3 +1,36 @@
+## [v6.8.1] - 2026-12-09
+
+**Moodle Marketplace review fixes: internal support tools removed, CRICOS records in privacy requests, no purchase links.**
+
+### Removed
+
+- The internal support tools "Complaint Student Regression Tests" (regression_test.php),
+  "Enrolment Recovery Analyzer" (recovery_analyzer.php), "FOE Bulk Deletion Audit"
+  (foe_bulk_audit.php) and the FOE forensic audit (foe_audit.php), with their admin menu
+  entries. They were written for one site, failed with developer debugging on, and
+  regression_test.php held personal data that must not ship in the plugin.
+
+### Fixed
+
+- Privacy: CRICOS Confirmation of Enrolment, weekly attendance, course-progress, reportable
+  event and course-variation records are now declared, included in a data export and deleted
+  with the student, found through the CRICOS student record.
+- NAT Reconciliation reads enrolment deletions through the site's log manager (any enabled
+  log store), bounded by user, course and time, instead of querying logstore_standard_log.
+  It now matches the enrolled learner (relateduserid) rather than the person who removed them.
+- The complaints and insurance pages use an icon that exists in core (no 404).
+- Emailed certificates use a request directory for the temporary PDF.
+- Data import preloads enrolment instances and active enrolments for a category in two
+  queries instead of two per course.
+
+### Changed
+
+- Credit balance links point to the documentation on how LMS Labs credits work instead of a
+  purchase page, and messages no longer link to pricing.
+- README states what the Marketplace purchase includes and what needs an LMS Labs account.
+- Legacy page scripts in js/ carry the standard Moodle licence header; classes rely on the
+  autoloader instead of including each other.
+
 ## [v6.8.0] - 2026-12-07
 
 **Moodle Marketplace review fixes: web services, scoped styles, backup and restore, and NAT export fixes.**

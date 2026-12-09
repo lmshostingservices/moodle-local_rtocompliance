@@ -8438,16 +8438,16 @@ function local_rtocompliance_render_sidebar(): string {
 
     // Footer: Credit balance widget + Settings link
     $settingsurl  = (new moodle_url('/local/rtocompliance/plugin_settings.php', ['section' => 'local_rtocompliance_settings']))->out();
-    $purchaseurl  = 'https://lms-labs.com/pricing';
+    $purchaseurl  = local_rtocompliance_credits_info_url();
 
     // Credit icon SVG (lightning bolt)
     $creditsvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
 
     $html .= '<div class="rtoc-sb-footer">';
 
-    // Credits widget — clickable link to purchase page, hidden when collapsed
+    // Credits widget — links to the documentation on how credits work, hidden when collapsed
     $html .= '<a href="' . htmlspecialchars($purchaseurl) . '" class="rtoc-sb-credits" id="rtoc-sb-credits-widget"'
-           . ' title="Platform credits — click to purchase more" target="_blank" rel="noopener">';
+           . ' title="Platform credits — how credits work" target="_blank" rel="noopener">';
     $html .= '<div class="rtoc-sb-credits-icon">' . $creditsvg . '</div>';
     $html .= '<div class="rtoc-sb-credits-text">';
     $html .= '<span class="rtoc-sb-credits-val" id="rtoc-sb-credits-val">—</span>';
@@ -9138,6 +9138,18 @@ JSEND;
 
 
 /**
+ * Documentation page explaining LMS Labs credits.
+ *
+ * The plugin never links to a page that sells credits or plugin access: it points to
+ * the documentation, which explains what the optional credit service covers.
+ *
+ * @return string
+ */
+function local_rtocompliance_credits_info_url(): string {
+    return \local_rtocompliance\local\credits::INFO_URL;
+}
+
+/**
  * Return a minimal SVG icon string for use in stat-icon-wrap divs.
  * @param string $name
  */
@@ -9366,7 +9378,8 @@ function local_rtocompliance_send_certificate_email(object $cert, object $user):
     // (see audit notes in v4.2.58 changelog).
     $pdfbytes = local_rtocompliance_render_certificate_pdf_string($cert, $user);
     $filename = 'certificate_' . $cert->certnumber . '.pdf';
-    $temppath = $CFG->tempdir . '/' . $filename;
+    // make_request_directory() is removed by Moodle when the request ends.
+    $temppath = make_request_directory() . '/' . $filename;
     file_put_contents($temppath, $pdfbytes);
 
     // FIX-TEMPFILE-CLEANUP (v5.9.277): register a shutdown function to clean up

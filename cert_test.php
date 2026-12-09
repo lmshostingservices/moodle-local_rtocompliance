@@ -148,7 +148,7 @@ if ($generate && isset($validtypes[$certtype])) {
 
         // Write PDF bytes to a temp file for email_to_user().
         $tempfilename = 'test-cert-email-' . $samplecert->certnumber . '.pdf';
-        $temppath     = $CFG->tempdir . '/' . $tempfilename;
+        $temppath     = make_request_directory() . '/' . $tempfilename;
         file_put_contents($temppath, $pdfdata);
         register_shutdown_function (
             function () use ($temppath) {

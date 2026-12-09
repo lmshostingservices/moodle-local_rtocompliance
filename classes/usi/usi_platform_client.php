@@ -408,7 +408,9 @@ class usi_platform_client {
             'ok'     => (bool) ($data['ok'] ?? false),
             'error'  => $data['error']  ?? null,
             'credits' => $data['credits'] ?? 0,
-            'buyUrl'  => $data['buyUrl']  ?? null,
+            // The platform's own purchase link is not passed on: the plugin points to the
+            // credits documentation instead (Marketplace listing policy).
+            'buyUrl'  => \local_rtocompliance\local\credits::INFO_URL,
         ];
     }
 

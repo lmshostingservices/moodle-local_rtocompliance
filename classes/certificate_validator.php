@@ -25,8 +25,6 @@ namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once(__DIR__ . '/avetmiss_codes.php');
-
 class certificate_validator {
     // CERT-TEMPLATE-BUILDER-PRO (v4.2.43) — rules rebuilt to match the
     // ASQA "Issuing AQF qualifications and statements of attainment"

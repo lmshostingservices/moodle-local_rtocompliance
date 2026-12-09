@@ -4116,26 +4116,29 @@ if ($action === 'analyse' && $importid) {
         $_logWinEnd   = $_importTs + 86400;
 
         if (!empty($_remUids) && !empty($_remCids)) {
-            try {
-                [$_uidSql, $_uidParams] = $DB->get_in_or_equal($_remUids, SQL_PARAMS_NAMED, 'ru');
-                [$_cidSql, $_cidParams] = $DB->get_in_or_equal($_remCids, SQL_PARAMS_NAMED, 'rc');
-                $_logParams = array_merge(
-                    ['evt' => '\core\event\user_enrolment_deleted', 'tstart' => $_logWinStart, 'tend' => $_logWinEnd],
-                    $_uidParams, $_cidParams
-                );
-                $_logRs = $DB->get_recordset_sql(
-                    "SELECT userid, courseid FROM {logstore_standard_log}
-                      WHERE eventname = :evt
-                        AND userid $_uidSql AND courseid $_cidSql
-                        AND timecreated >= :tstart AND timecreated <= :tend",
-                    $_logParams
-                );
-                foreach ($_logRs as $_lRow) {
-                    $_foeDeletedMap[(int)$_lRow->userid][(int)$_lRow->courseid] = true;
+            // Read enrolment deletions through the site's log manager, so the page works
+            // whichever log store is enabled (or none). The query is bounded by user,
+            // course and the time window above.
+            $_logReaders = get_log_manager()->get_readers('\\core\\log\\sql_internal_table_reader');
+            $_logReader = reset($_logReaders);
+            if ($_logReader) {
+                foreach (array_chunk($_remUids, 500) as $_uidChunk) {
+                    [$_uidSql, $_uidParams] = $DB->get_in_or_equal($_uidChunk, SQL_PARAMS_NAMED, 'ru');
+                    [$_cidSql, $_cidParams] = $DB->get_in_or_equal($_remCids, SQL_PARAMS_NAMED, 'rc');
+                    $_logParams = array_merge(
+                        ['evt' => '\\core\\event\\user_enrolment_deleted', 'tstart' => $_logWinStart, 'tend' => $_logWinEnd],
+                        $_uidParams, $_cidParams
+                    );
+                    $_logEvents = $_logReader->get_events_select_iterator(
+                        "eventname = :evt AND relateduserid $_uidSql AND courseid $_cidSql
+                         AND timecreated >= :tstart AND timecreated <= :tend",
+                        $_logParams, 'timecreated ASC', 0, 0
+                    );
+                    foreach ($_logEvents as $_lEvent) {
+                        $_foeDeletedMap[(int)$_lEvent->relateduserid][(int)$_lEvent->courseid] = true;
+                    }
+                    $_logEvents->close();
                 }
-                $_logRs->close();
-            } catch (\Throwable $_logEx) {
-                // The logstore_standard_log table may not exist on all installations — silently skip
             }
         }
 

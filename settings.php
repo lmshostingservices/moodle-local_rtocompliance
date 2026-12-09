@@ -370,30 +370,6 @@ if ($canviewfull) {
 
     $ADMIN->add(
         'local_rtocompliance_category', new admin_externalpage(
-            'local_rtocompliance_regression_test',
-            'Complaint Student Regression Tests',
-            new moodle_url('/local/rtocompliance/regression_test.php'),
-            'local/rtocompliance:manage'
-    ));
-
-    $ADMIN->add(
-        'local_rtocompliance_category', new admin_externalpage(
-            'local_rtocompliance_recovery_analyzer',
-            'Enrolment Recovery Analyzer',
-            new moodle_url('/local/rtocompliance/recovery_analyzer.php'),
-            'local/rtocompliance:manage'
-    ));
-
-    $ADMIN->add(
-        'local_rtocompliance_category', new admin_externalpage(
-            'local_rtocompliance_foe_bulk_audit',
-            'FOE Bulk Deletion Audit',
-            new moodle_url('/local/rtocompliance/foe_bulk_audit.php'),
-            'local/rtocompliance:manage'
-    ));
-
-    $ADMIN->add(
-        'local_rtocompliance_category', new admin_externalpage(
             'local_rtocompliance_natexport',
             get_string('natexport', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/natexport.php'),
@@ -564,7 +540,6 @@ if ($canviewfull) {
             new moodle_url('https://lms-labs.com/docs/rto-compliance'),
             'local/rtocompliance:manage'
     ));
-
 
     // ========================================================================
     // SETTINGS PAGES — site-admin only (RTO API keys, USI cert path, AI keys,

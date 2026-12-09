@@ -996,7 +996,7 @@ $bulkEndpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
                     setBtnBusy(btn, false);
                     var err = (res.body && res.body.error) || 'Unknown error';
                     if (res.body && res.body.buyUrl) {
-                        if (confirm(err + '\n\nOpen credit purchase page?')) {
+                        if (confirm(err + '\n\nOpen the credits documentation?')) {
                             window.open(res.body.buyUrl, '_blank');
                         }
                     } else {

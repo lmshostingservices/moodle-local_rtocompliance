@@ -35,8 +35,6 @@ namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once(__DIR__ . '/cert_template.php');
-
 class cert_template_renderer {
     /**
      * CONTINUATION-TOP (v6.3.19): where a units table resumes on a continuation page.

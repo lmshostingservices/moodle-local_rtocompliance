@@ -25,8 +25,6 @@ namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
 
-require_once(__DIR__ . '/avetmiss_codes.php');
-
 /**
  * AVETMISS NAT file generator.
  *
