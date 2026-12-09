@@ -71,7 +71,8 @@ final class privacy_cricos_test extends \core_privacy\tests\provider_testcase {
         $ids['students'] = $this->insert('local_rtocompliance_students', ['userid' => $userid]);
         $ids['cricos'] = $this->insert('local_rtocompliance_cricos_students',
             ['userid' => $userid, 'studentid' => $ids['students']]);
-        $ids['coe'] = $this->insert('local_rtocompliance_cricos_coe', ['cricosstudentid' => $ids['cricos']]);
+        $ids['coe'] = $this->insert('local_rtocompliance_cricos_coe',
+            ['cricosstudentid' => $ids['cricos'], 'coenumber' => 'E' . $userid]);
         foreach (['cricos_attendance', 'cricos_progress', 'cricos_events'] as $t) {
             $ids[$t] = $this->insert('local_rtocompliance_' . $t,
                 ['cricosstudentid' => $ids['cricos'], 'coeid' => $ids['coe']]);
