@@ -44,6 +44,7 @@ class estimate_table_capacity extends external_api {
             'field' => new external_value(PARAM_RAW, 'Field JSON'), // pipeline-ignore: PARAM_RAW - JSON, decoded below.
             'pagew' => new external_value(PARAM_FLOAT, 'Page width in mm'),
             'pageh' => new external_value(PARAM_FLOAT, 'Page height in mm'),
+            'certtype' => new external_value(PARAM_ALPHANUMEXT, 'Template certificate type', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -53,13 +54,14 @@ class estimate_table_capacity extends external_api {
      * @param string $field
      * @param float $pagew
      * @param float $pageh
+     * @param string $certtype
      * @return array
      */
-    public static function execute(string $field, float $pagew, float $pageh): array {
+    public static function execute(string $field, float $pagew, float $pageh, string $certtype = ''): array {
         global $DB;
         $params = self::validate_parameters(
             self::execute_parameters(),
-            ['field' => $field, 'pagew' => $pagew, 'pageh' => $pageh]
+            ['field' => $field, 'pagew' => $pagew, 'pageh' => $pageh, 'certtype' => $certtype]
         );
         $context = \context_system::instance();
         self::validate_context($context);
@@ -114,8 +116,18 @@ class estimate_table_capacity extends external_api {
             $qual = null;
         }
 
-        // Target: the largest qualification's full unit list, or 12 when there is none.
-        $target = count($rows) > 0 ? count($rows) : 12;
+        // Target: the most units this certificate can list for the largest qualification.
+        // SOA-TARGET (v6.8.3): a Statement of Attainment is for partial completion, so it lists
+        // at most one unit fewer than the qualification (completing every unit earns the
+        // testamur). Other types list the full qualification. 12 when there is no qualification.
+        $n = count($rows);
+        if ($n === 0) {
+            $target = 12;
+        } else if ($params['certtype'] === 'statement') {
+            $target = max(1, $n - 1);
+        } else {
+            $target = $n;
+        }
         $cap = cert_template_renderer::estimate_table_capacity($f, $pw, $ph, $rows, $target);
         if ($cap === null) {
             return $empty;

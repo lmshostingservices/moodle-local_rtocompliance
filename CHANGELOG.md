@@ -1,3 +1,18 @@
+## [v6.8.3] - 2026-12-11
+
+**The units-per-page hint only warns when something actually does not fit.**
+
+### Changed
+
+- The template editor's units hint is yellow only when the largest active qualification's real
+  unit list does not fit on the first page. When it fits, the hint is green with a tick.
+- The "every title wraps to two lines" box height is now a plain tip rather than a warning.
+- For a Statement of Attainment the tip is sized for one unit fewer than the qualification,
+  since completing every unit earns the testamur instead. Other certificate types use the full list.
+- The web service `local_rtocompliance_estimate_table_capacity` takes an optional `certtype`.
+
+No change to how certificates print. Nothing to do after upgrading.
+
 ## [v6.8.2] - 2026-12-11
 
 **Exact units-per-page figures in the template editor; a more compact Statement of Attainment table.**
