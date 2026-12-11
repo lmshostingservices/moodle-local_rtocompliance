@@ -60,7 +60,6 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         'qualification.units_col_names':    true,
         'qualification.units_col_results':  true,
     };
-    var rorQualData = [];
     var headerColour = '#0f6cbf'; // STYLE-A-TABLE (v5.9.447) — units table header bar fill.
     // CERT-TABLE-HEADINGS (v6.3.20) — site-wide column heading wording + the built-in
     // defaults (used as input placeholders). A field-level head_<slot> override wins.
@@ -128,7 +127,6 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         brandingAqfUrl = data.brandingaqfurl || '';
         brandingStaUrl = data.brandingstaurl || '';
         rtoIdentity = data.rtoidentity || {};
-        rorQualData = data.rorqualdata || [];
         headerColour = data.headercolour || '#0f6cbf';
         // CERT-TABLE-HEADINGS (v6.3.20) — site wording + built-in defaults for the mock.
         tableHeadings = data.tableheadings || {};
@@ -1672,8 +1670,14 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
 
     // ROR-CAPACITY-HINT (v5.9.340) — compute and display how many rows the
     // selected field can hold vs how many units the largest qualification has.
-    // Formula: rows = h_mm / (fontsize_pt × 0.352 + 1.5mm line gap).
-    // Only shown for the four ror_table-type dynamic keys.
+    // TABLE-CAPACITY (v6.8.2): the hint states exact figures measured by the PDF renderer
+    // itself (local_rtocompliance_estimate_table_capacity), for one-line and two-line unit
+    // titles and for the largest active qualification's real titles. The old formula
+    // (h / (pt x 0.352 + 1.5)) ignored the header row and wrapped titles and overstated
+    // capacity.
+    var capacityTimer = null;
+    var capacitySeq = 0;
+
     /**
      * Update ror capacity hint.
      * @param {*} field
@@ -1683,37 +1687,117 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         if (!hint) {
             return;
         }
-        // ROR-TABLE-AUTHOR (v5.9.366) — also show the capacity hint for the
-        // first-class ror_table field, not just the legacy per-column dynamic keys.
         var isRor = field && ((field.kind === 'dynamic' && ROR_KEYS[field.dynamickey]) || field.kind === 'ror_table');
         if (!isRor) {
             hint.style.display = 'none';
             return;
         }
-        var hMm = parseFloat(field.h_mm) || 0;
-        var fs = parseFloat(field.fontsize) || 12;
-        var lineHeightMm = fs * 0.352 + 1.5;
-        var capacity = lineHeightMm > 0 ? Math.floor(hMm / lineHeightMm) : 0;
+        var measurable = field.kind === 'ror_table'
+            || (field.kind === 'dynamic' && field.dynamickey === 'qualification.units');
+        if (!measurable) {
+            hint.className = 'rtoc-ror-capacity-hint alert alert-info small py-1 px-2 mb-1';
+            hint.innerHTML = 'Units per page are measured for the units table field. Replace these separate '
+                + 'columns with the units table to see exact figures.';
+            hint.style.display = '';
+            return;
+        }
+        if (capacityTimer) {
+            window.clearTimeout(capacityTimer);
+        }
+        var seq = ++capacitySeq;
+        capacityTimer = window.setTimeout(function() {
+            var json;
+            try {
+                json = JSON.stringify(field, function(k, v) {
+                    return k === '_pendingfile' ? undefined : v;
+                });
+            } catch (e) {
+                return;
+            }
+            require(['core/ajax'], function(Ajax) {
+                Ajax.call([{
+                    methodname: 'local_rtocompliance_estimate_table_capacity',
+                    args: {field: json, pagew: pageW, pageh: pageH}
+                }])[0].then(function(res) {
+                    if (seq !== capacitySeq || !res || !res.ok) {
+                        return null;
+                    }
+                    renderCapacityHint(hint, field, res);
+                    return res;
+                }).catch(function() {
+                    // Leave the previous figures in place; the PDF itself is unaffected.
+                });
+            });
+        }, 350);
+    }
 
-        var qualLine = '';
-        var isWarning = false;
-        if (rorQualData.length > 0) {
-            var top = rorQualData[0]; // Highest unit count first
-            var display = top.code
-                ? escapeHtml(top.code)
-                : escapeHtml(top.name || 'Unknown');
-            qualLine = ' <strong>' + display + '</strong> has ' + top.unit_count + ' unit' + (top.unit_count !== 1 ? 's' : '') + '.';
-            if (capacity < top.unit_count) {
-                isWarning = true;
+    /**
+     * Write the measured capacity figures into the hint.
+     * @param {HTMLElement} hint
+     * @param {*} field
+     * @param {*} res
+     */
+    function renderCapacityHint(hint, field, res) {
+        var fs = parseFloat(field.fontsize) || 11;
+        var plural = function(n) {
+            return n + ' unit' + (n !== 1 ? 's' : '');
+        };
+        var html = '<strong>Units per page at ' + fs + 'pt</strong> (measured with the certificate renderer, '
+            + 'header row included):<br>';
+        if (res.page1_twoline === 0 && res.page1_oneline === 0) {
+            html += 'This box is too short to hold a single unit on the first page, so every unit starts on page 2. '
+                + 'Make the box taller.<br>';
+        } else {
+            html += '&bull; First page: <strong>' + plural(res.page1_twoline) + '</strong> if every unit title wraps '
+                + 'to two lines; <strong>' + res.page1_oneline + '</strong> if every title fits on one line.<br>';
+        }
+        html += '&bull; Each further page: <strong>' + res.cont_twoline + '</strong> two-line / <strong>'
+            + res.cont_oneline + '</strong> one-line.<br>';
+        var warn = false;
+        if (res.qualunits > 0) {
+            var pages = res.qualpages || [];
+            var name = escapeHtml(res.qualcode || res.qualname || 'The largest qualification');
+            html += '<strong>' + name + '</strong> (your largest active qualification) has '
+                + plural(res.qualunits) + '. With its actual unit titles ';
+            if (pages.length <= 1) {
+                html += 'they all fit on the first page.';
+            } else {
+                warn = true;
+                html += 'they print across <strong>' + pages.length + ' pages</strong> ('
+                    + pages.join(' + ') + ').';
+            }
+            if (res.qualmaxlines > 2) {
+                html += ' Some of its titles wrap to ' + res.qualmaxlines + ' lines, so fewer units fit than the '
+                    + 'two-line figure.';
+            }
+            html += '<br>';
+        }
+        if (res.targetunits > 0) {
+            var curH = parseFloat(field.h_mm) || 0;
+            var label = res.qualunits > 0 ? 'all ' + res.targetunits + ' units of ' + escapeHtml(res.qualcode || 'it')
+                : res.targetunits + ' units';
+            if (res.targetheight <= 0) {
+                html += 'Even a full-height box cannot hold ' + label + ' with two-line titles on the first page '
+                    + 'at this font size. Move the box up or use a smaller font.<br>';
+            } else if (curH >= res.targetheight) {
+                html += '&#10003; Box height ' + curH + 'mm fits ' + label + ' on the first page even if every title '
+                    + 'wraps to two lines (needs ' + res.targetheight + 'mm).<br>';
+            } else {
+                warn = true;
+                html += 'To fit ' + label + ' on the first page even if every title wraps to two lines, set '
+                    + '<strong>Height to ' + res.targetheight + 'mm</strong> (now ' + curH + 'mm; '
+                    + Math.round((res.targetheight - curH) * 10) / 10 + 'mm more). Move the fields above the '
+                    + 'table up to make room.<br>';
             }
         }
-
-        hint.className = isWarning
+        html += 'Units that do not fit continue on the next page automatically. None are left off.';
+        if (field.kind === 'ror_table' && field.col3mode === 'result') {
+            html += ' The result key prints under the last unit and moves to a new page if there is no room.';
+        }
+        hint.className = warn
             ? 'rtoc-ror-capacity-hint alert alert-warning small py-1 px-2 mb-1'
             : 'rtoc-ror-capacity-hint alert alert-info small py-1 px-2 mb-1';
-        hint.innerHTML = 'At <strong>' + fs + 'pt</strong>, this field fits approximately '
-            + '<strong>' + capacity + '</strong> row' + (capacity !== 1 ? 's' : '') + '.'
-            + qualLine;
+        hint.innerHTML = html;
         hint.style.display = '';
     }
 

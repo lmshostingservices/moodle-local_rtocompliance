@@ -1,3 +1,26 @@
+## [v6.8.2] - 2026-12-11
+
+**Exact units-per-page figures in the template editor; a more compact Statement of Attainment table.**
+
+### Fixed
+
+- The template editor's "fits approximately N rows" hint overstated capacity. It used its own
+  formula that ignored the header row and assumed every unit title sat on one line. On a
+  105mm-tall 10pt SoA table it said 20 where the PDF held 14 one-line or 8 two-line units. The hint
+  now reports figures measured by the PDF renderer itself: units on the first page with one-line
+  and two-line titles, units per continuation page, the real page split of the largest active
+  qualification, and the box height needed to fit that qualification's full unit list on page 1
+  with two-line titles (new web service `local_rtocompliance_estimate_table_capacity`).
+
+### Changed
+
+- Statement of Attainment units table: tighter row padding and line height, and a one-line header
+  bar when the headings fit. The same 105mm box now holds 18 one-line or 10 two-line units
+  (was 14 / 8). The five-column Record of Results table is unchanged.
+- Default portrait Statement of Attainment: header block tightened and the units table enlarged
+  to 126mm, so 13 units fit on the first page even when every title wraps to two lines. Saved
+  templates are not changed.
+
 ## [v6.8.1] - 2026-12-09
 
 **Moodle Marketplace review fixes: internal support tools removed, CRICOS records in privacy requests, no purchase links.**

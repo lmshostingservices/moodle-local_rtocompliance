@@ -61,6 +61,27 @@ class cert_template_renderer {
     public static $last_ror_page_count = 1;
 
     /**
+     * SOA-COMPACT (v6.8.2): line-height ratio and vertical cell padding (mm) used by the
+     * three-column units table (Statement of Attainment). Tighter than the TCPDF defaults
+     * (1.25 / 1.0mm) so more units fit per page while wrapped titles stay legible.
+     */
+    private const UNITS_LINE_RATIO = 1.1;
+    /** @var float Vertical cell padding (mm) for the units table. */
+    private const UNITS_PAD_Y = 0.7;
+
+    /**
+     * TABLE-CAPACITY (v6.8.2): unit rows drawn on each page by the most recent units table
+     * (index 0 = the template's own page, 1+ = continuation pages). Read by
+     * estimate_table_capacity() so the editor reports the renderer's real numbers.
+     *
+     * @var int[]
+     */
+    public static $lasttablerowsperpage = [];
+
+    /** @var int Most lines any one unit title wrapped to in the most recent units table. */
+    public static $lasttablemaxtitlelines = 0;
+
+    /**
      * Render a template to raw PDF bytes.
      *
      * @param \stdClass $template      template row
@@ -419,14 +440,9 @@ class cert_template_renderer {
             // full ASQA-mapped five-column table — Enrolment Date | Unit Code | Unit Title |
             // Result | Completion Date — with a result-code legend beneath. Statements of
             // Attainment (col3mode='date') keep the existing three-column layout unchanged.
-            if (($field['col3mode'] ?? 'date') === 'result') {
-                self::render_ror_full_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
-                return;
-            }
-            $c1w = (float)($field['col1_w'] ?? 30.0);
-            $c2w = (float)($field['col2_w'] ?? 110.0);
-            $c3w = (float)($field['col3_w'] ?? 36.0);
-            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint, [$c1w, $c2w, $c3w]);
+            // TABLE-CAPACITY (v6.8.2): routing lives in draw_units_table_field() so the
+            // editor's capacity estimate runs exactly the code that draws the PDF.
+            self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
             return;
         }
 
@@ -448,10 +464,7 @@ class cert_template_renderer {
             $traw = $payload['qualification.units_table_rows_json'] ?? '[]';
             $trows = json_decode($traw, true);
             if (is_array($trows) && !empty($trows)) {
-                $codew = 34.0;   // Wider code column for the 12pt unit code
-                $datew = 30.0;
-                $titlew = max(40.0, $w - $codew - $datew);
-                self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint, [$codew, $titlew, $datew]);
+                self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
                 return;
             }
         }
@@ -543,6 +556,163 @@ class cert_template_renderer {
     }
 
     /**
+     * TABLE-CAPACITY (v6.8.2): draw a units table field with the layout its kind uses —
+     * ror_table in result mode gets the five-column Record of Results table; every other
+     * units table (Statement of Attainment) the three-column table.
+     *
+     * @param \pdf $pdf
+     * @param array $field
+     * @param array $payload
+     * @param float $pagew
+     * @param float $pageh
+     * @param array $page
+     * @param string $bg_to_paint
+     * @return bool false when the field is not a units table
+     */
+    private static function draw_units_table_field(
+        \pdf $pdf,
+        array $field,
+        array $payload,
+        float $pagew,
+        float $pageh,
+        array $page,
+        string $bg_to_paint
+    ): bool {
+        $kind = $field['kind'] ?? '';
+        if ($kind === 'ror_table') {
+            if (($field['col3mode'] ?? 'date') === 'result') {
+                self::render_ror_full_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
+                return true;
+            }
+            $c1w = (float)($field['col1_w'] ?? 30.0);
+            $c2w = (float)($field['col2_w'] ?? 110.0);
+            $c3w = (float)($field['col3_w'] ?? 36.0);
+            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint, [$c1w, $c2w, $c3w]);
+            return true;
+        }
+        if ($kind === 'dynamic' && ($field['dynamickey'] ?? '') === 'qualification.units') {
+            $w = (float)($field['w_mm'] ?? 180);
+            $codew = 34.0;   // Wider code column for the 12pt unit code.
+            $datew = 30.0;
+            $titlew = max(40.0, $w - $codew - $datew);
+            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint, [$codew, $titlew, $datew]);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * TABLE-CAPACITY (v6.8.2): how many units a template's units table holds per page,
+     * measured by drawing the table on a scratch PDF with the real renderer — so the
+     * figures the editor shows an RTO are the figures the issued PDF will have.
+     *
+     * Two fixed cases are measured (every unit title on one line; every title wrapped to
+     * two lines), plus, when $realrows is given, the exact page split for that list.
+     *
+     * @param array $field units table field from the design
+     * @param float $pagew page width (mm)
+     * @param float $pageh page height (mm)
+     * @param array $realrows optional [{code,title}] rows of a real qualification
+     * @param int $target units that must fit on the first page with two-line titles (0 = skip)
+     * @return array|null null when the field is not a units table
+     */
+    public static function estimate_table_capacity(
+        array $field,
+        float $pagew,
+        float $pageh,
+        array $realrows = [],
+        int $target = 0
+    ): ?array {
+        global $CFG;
+        require_once($CFG->libdir . '/pdflib.php');
+
+        $kind = $field['kind'] ?? '';
+        $isunits = $kind === 'ror_table'
+            || ($kind === 'dynamic' && ($field['dynamickey'] ?? '') === 'qualification.units');
+        if (!$isunits) {
+            return null;
+        }
+
+        // Representative fixed-column values: the longest real unit code when there is one,
+        // a full-length date, and the widest common result code.
+        $code = 'BSBWHS521';
+        foreach ($realrows as $r) {
+            if (strlen((string)($r['code'] ?? '')) > strlen($code)) {
+                $code = (string)$r['code'];
+            }
+        }
+        $mkrow = function (string $c, string $title) {
+            return ['code' => $c, 'title' => $title, 'date' => '28 Sep 2026',
+                'enroldate' => '28 Sep 2026', 'result' => 'NYC'];
+        };
+
+        $savedpages = self::$last_ror_page_count;
+        $probe = function (array $rows) use (&$field, $pagew, $pageh): array {
+            $pdf = new \pdf($pagew > $pageh ? 'L' : 'P', 'mm', [$pagew, $pageh], true, 'UTF-8', false);
+            $pdf->setPrintHeader(false);
+            $pdf->setPrintFooter(false);
+            $pdf->SetMargins(0, 0, 0);
+            $pdf->SetAutoPageBreak(false, 0);
+            $pdf->AddPage('', [$pagew, $pageh]);
+            $payload = ['qualification.units_table_rows_json' => json_encode($rows)];
+            self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, [], '');
+            return ['pages' => self::$lasttablerowsperpage, 'maxlines' => self::$lasttablemaxtitlelines];
+        };
+
+        $n = 120;
+        $one = $probe(array_fill(0, $n, $mkrow($code, 'Unit title')));
+        $two = $probe(array_fill(0, $n, $mkrow($code, "Unit title\nsecond line")));
+        $result = [
+            'page1_oneline' => (int)($one['pages'][0] ?? 0),
+            'page1_twoline' => (int)($two['pages'][0] ?? 0),
+            'cont_oneline'  => (int)($one['pages'][1] ?? 0),
+            'cont_twoline'  => (int)($two['pages'][1] ?? 0),
+            'real_pages'    => [],
+            'real_maxlines' => 0,
+        ];
+        if (!empty($realrows)) {
+            $rows = [];
+            foreach ($realrows as $r) {
+                $rows[] = $mkrow((string)($r['code'] ?? ''), (string)($r['title'] ?? ''));
+            }
+            $real = $probe($rows);
+            $result['real_pages'] = array_map('intval', $real['pages']);
+            $result['real_maxlines'] = (int)$real['maxlines'];
+        }
+
+        // SOA-FIT-TARGET (v6.8.2): the smallest box height (to 0.5mm) that holds $target units
+        // on the first page even when every title wraps to two lines. 0 = cannot fit on the page.
+        $result['target_units'] = $target;
+        $result['target_height'] = 0.0;
+        if ($target > 0) {
+            $twos = array_fill(0, $target, $mkrow($code, "Unit title\nsecond line"));
+            $fits = function (float $hh) use ($probe, $twos, &$field): bool {
+                $saved = $field['h_mm'] ?? null;
+                $field['h_mm'] = $hh;
+                $r = $probe($twos);
+                $field['h_mm'] = $saved;
+                return ((int)($r['pages'][0] ?? 0)) >= count($twos);
+            };
+            $maxh = $pageh - (float)($field['y_mm'] ?? 0);
+            if ($maxh > 0 && $fits($maxh)) {
+                $lo = 0.0;
+                $hi = $maxh;
+                while ($hi - $lo > 0.5) {
+                    $mid = ($lo + $hi) / 2;
+                    if ($fits($mid)) {
+                        $hi = $mid;
+                    } else {
+                        $lo = $mid;
+                    }
+                }
+                $result['target_height'] = ceil($hi * 2) / 2;
+            }
+        }
+        self::$last_ror_page_count = $savedpages;
+        return $result;
+    }
+
+    /**
      * STYLE-A-UNITS-TABLE (v5.9.447) — draw the shaded 3-column units table used
      * on both the Statement of Attainment and the Record of Results.
      *
@@ -603,7 +773,15 @@ class cert_template_renderer {
         $bodytx = [30, 41, 59];      // slate-800 body text.
 
         $padx = 1.6;
-        $pdf->setCellPaddings($padx, 1.0, $padx, 1.0);
+        // SOA-COMPACT (v6.8.2): tighter vertical padding and line height for this table only;
+        // both are restored before returning so later fields are unaffected.
+        $pady = self::UNITS_PAD_Y;
+        $pdf->setCellPaddings($padx, $pady, $padx, $pady);
+        $prevratio = $pdf->getCellHeightRatio();
+        $pdf->setCellHeightRatio(self::UNITS_LINE_RATIO);
+        $linemm = function (float $pt): float {
+            return $pt * 0.3528 * self::UNITS_LINE_RATIO;
+        };
 
         // ROR-RESULTS-COLUMN (v6.2.9): the third column shows the assessment RESULT for a
         // Record of Results (col3mode='result') and the completion date for a Statement of
@@ -640,10 +818,22 @@ class cert_template_renderer {
             }
         }
         $headfs = self::fit_font_to_columns($pdf, $font, min($basefs, 10.0), $headwords, $padx);
-        $headH  = 2 * ($headfs * 0.3528 * 1.15) + 2.6;
+        // SOA-COMPACT (v6.8.2): a one-line header bar when every heading fits its column on
+        // one line (the usual "UNIT CODE | UNIT TITLE | DATE"); two lines only when one wraps.
+        $headlines = 1;
+        $pdf->SetFont($font, 'B', $headfs);
+        foreach ($heads as $i => $hd) {
+            if ($pdf->GetStringWidth($hd) > $hwid[$i] - 2 * $padx - 0.3) {
+                $headlines = 2;
+                break;
+            }
+        }
+        $headH  = $headlines * $linemm($headfs) + 2 * $pady + 0.6;
 
         $maxY = $y + $h;
         $curY = $y;
+        self::$lasttablerowsperpage = [0];
+        self::$lasttablemaxtitlelines = 0;
 
         // Closure to paint the header bar at the current Y.
         $drawHeader = function () use (&$curY, $pdf, $font, $headfs, $headH,
@@ -674,7 +864,9 @@ class cert_template_renderer {
             $pdf->SetFont($font, '', $bodyfs);
             // The title column wraps, so it governs the row height.
             $th = $pdf->getStringHeight($c2w, $title, false, true, '', 0);
-            $rowH = max($th, $bodyfs * 0.3528 * 1.15 + 2.4);
+            $rowH = max($th, $linemm($bodyfs) + 2 * $pady);
+            $titlelines = (int)$pdf->getNumLines($title, $c2w);
+            self::$lasttablemaxtitlelines = max(self::$lasttablemaxtitlelines, $titlelines);
 
             // Continuation page when the next row would overflow the field box.
             if ($curY + $rowH > $maxY + 0.5) {
@@ -686,6 +878,7 @@ class cert_template_renderer {
                 // fields that paint below the table on the final page.
                 $curY = min($y, self::CONTINUATION_TOP_MM);
                 $drawHeader();
+                self::$lasttablerowsperpage[] = 0;
             }
 
             $fill = ($rowidx % 2 === 1);
@@ -703,10 +896,12 @@ class cert_template_renderer {
 
             $curY += $rowH;
             $rowidx++;
+            self::$lasttablerowsperpage[count(self::$lasttablerowsperpage) - 1]++;
         }
 
-        // Reset cell padding so later fields are unaffected.
+        // Reset cell padding and line height so later fields are unaffected.
         $pdf->setCellPaddings(0, 0, 0, 0);
+        $pdf->setCellHeightRatio($prevratio);
     }
 
     /**
@@ -860,6 +1055,8 @@ class cert_template_renderer {
 
         $maxY = $y + $h;
         $curY = $y;
+        self::$lasttablerowsperpage = [0];
+        self::$lasttablemaxtitlelines = 0;
 
         $drawHeader = function () use (&$curY, $pdf, $font, $headfs, $headH,
             $hr, $hg, $hb, $border, $colw, $colx, $colhead, $colalign): void {
@@ -892,6 +1089,8 @@ class cert_template_renderer {
             // The title column wraps, so it governs the row height.
             $th = $pdf->getStringHeight($colw[2], $vals[2], false, true, '', 0);
             $rowH = max($th, $bodyfs * 0.3528 * 1.15 + 2.4);
+            $titlelines = (int)$pdf->getNumLines($vals[2], $colw[2]);
+            self::$lasttablemaxtitlelines = max(self::$lasttablemaxtitlelines, $titlelines);
 
             if ($curY + $rowH > $maxY + 0.5) {
                 $pdf->AddPage('', [$pagew, $pageh]);
@@ -902,6 +1101,7 @@ class cert_template_renderer {
                 // fields that paint below the table on the final page.
                 $curY = min($y, self::CONTINUATION_TOP_MM);
                 $drawHeader();
+                self::$lasttablerowsperpage[] = 0;
             }
 
             $fill = ($rowidx % 2 === 1);
@@ -922,6 +1122,7 @@ class cert_template_renderer {
 
             $curY += $rowH;
             $rowidx++;
+            self::$lasttablerowsperpage[count(self::$lasttablerowsperpage) - 1]++;
         }
 
         // RESULT-KEY (v6.2.51): legend printed beneath the table for student reference.

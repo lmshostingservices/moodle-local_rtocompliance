@@ -179,6 +179,13 @@ $functions = [
         'capabilities' => 'local/rtocompliance:managecerttemplates',
         'ajax'        => true,
     ],
+    'local_rtocompliance_estimate_table_capacity' => [
+        'classname'   => 'local_rtocompliance\\external\\estimate_table_capacity',
+        'description' => 'Units per page a certificate units table holds, measured with the PDF renderer',
+        'type'        => 'read',
+        'capabilities' => 'local/rtocompliance:managecerttemplates',
+        'ajax'        => true,
+    ],
     'local_rtocompliance_recognition_step' => [
         'classname'   => 'local_rtocompliance\\external\\recognition_step',
         'description' => 'Run one step of the program recognition register check',

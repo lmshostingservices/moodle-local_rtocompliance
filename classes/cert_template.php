@@ -908,18 +908,21 @@ class cert_template {
         // NOT-A-TESTAMUR banner (mandatory per ASQA fact sheet page 4).
         $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'not_a_testamur_statement', 'x_mm' => 15, 'y_mm' => 8, 'w_mm' => 180, 'h_mm' => 12, 'fontsize' => 9, 'fontstyle' => 'B', 'align' => 'C', 'color' => '#7c2d12']);
         // Header.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'rto.logo',                    'x_mm' => 15,  'y_mm' => 24, 'w_mm' => 50, 'h_mm' => 22]);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'nrt_logo',                    'x_mm' => 145, 'y_mm' => 24, 'w_mm' => 50, 'h_mm' => 22]);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'rto.name',                    'x_mm' => 15,  'y_mm' => 50, 'w_mm' => 180, 'h_mm' => 8, 'fontsize' => 14, 'fontstyle' => 'B', 'align' => 'C']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'rto.code',                    'x_mm' => 15,  'y_mm' => 58, 'w_mm' => 180, 'h_mm' => 5, 'fontsize' => 9,  'align' => 'C', 'color' => '#666666']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'rto.logo',                    'x_mm' => 15,  'y_mm' => 22, 'w_mm' => 50, 'h_mm' => 20]);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'nrt_logo',                    'x_mm' => 145, 'y_mm' => 22, 'w_mm' => 50, 'h_mm' => 20]);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'rto.name',                    'x_mm' => 15,  'y_mm' => 44, 'w_mm' => 180, 'h_mm' => 7, 'fontsize' => 14, 'fontstyle' => 'B', 'align' => 'C']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'rto.code',                    'x_mm' => 15,  'y_mm' => 51, 'w_mm' => 180, 'h_mm' => 5, 'fontsize' => 9,  'align' => 'C', 'color' => '#666666']);
         // Heading.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'statement_of_attainment_heading', 'x_mm' => 15, 'y_mm' => 70, 'w_mm' => 180, 'h_mm' => 12, 'fontsize' => 24, 'fontstyle' => 'B', 'align' => 'C', 'font' => 'times']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'statement_of_attainment_heading', 'x_mm' => 15, 'y_mm' => 59, 'w_mm' => 180, 'h_mm' => 11, 'fontsize' => 22, 'fontstyle' => 'B', 'align' => 'C', 'font' => 'times']);
         // Recipient — SoA uses "This is a statement that [NAME] has attained" (ASQA p.4).
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'soa_intro_statement',         'x_mm' => 15, 'y_mm' => 86, 'w_mm' => 180, 'h_mm' => 6, 'fontsize' => 11, 'fontstyle' => 'I', 'align' => 'C']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'student.fullname',            'x_mm' => 15, 'y_mm' => 94, 'w_mm' => 180, 'h_mm' => 12, 'fontsize' => 20, 'fontstyle' => 'B', 'align' => 'C', 'font' => 'times']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'soa_attained_statement',      'x_mm' => 15, 'y_mm' => 110, 'w_mm' => 180, 'h_mm' => 6, 'fontsize' => 11, 'fontstyle' => 'I', 'align' => 'C']);
-        // Units.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'qualification.units',         'x_mm' => 15, 'y_mm' => 120, 'w_mm' => 180, 'h_mm' => 70, 'fontsize' => 10]);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'soa_intro_statement',         'x_mm' => 15, 'y_mm' => 72, 'w_mm' => 180, 'h_mm' => 5, 'fontsize' => 11, 'fontstyle' => 'I', 'align' => 'C']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'student.fullname',            'x_mm' => 15, 'y_mm' => 78, 'w_mm' => 180, 'h_mm' => 10, 'fontsize' => 18, 'fontstyle' => 'B', 'align' => 'C', 'font' => 'times']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'soa_attained_statement',      'x_mm' => 15, 'y_mm' => 89, 'w_mm' => 180, 'h_mm' => 5, 'fontsize' => 11, 'fontstyle' => 'I', 'align' => 'C']);
+        // Units. SOA-FIT-13 (v6.8.2): the header block is tightened and the table box is
+        // 126mm tall so the first page holds 13 units even when every unit title wraps to
+        // two lines (measured with the renderer at 10pt) — a full 13-unit qualification
+        // such as BSB30120, and therefore every partial-completion SoA for it.
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'qualification.units',         'x_mm' => 15, 'y_mm' => 96, 'w_mm' => 180, 'h_mm' => 126, 'fontsize' => 10]);
         // SOA-STATEMENT-DEDUPE (v5.9.406): the ASQA-mandated "form part of" line is
         // the SINGLE compliance statement on the default SoA — it auto-builds from the
         // qualification code + name at render time. The near-identical
@@ -929,25 +932,25 @@ class cert_template {
         // in the field palette for RTOs issuing SoAs for accredited courses. The box is
         // now 10mm tall so a two-line qualification title wraps cleanly instead of
         // colliding with the descriptors below, and the descriptors are re-spaced.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'qualification.partofstatement','x_mm' => 15, 'y_mm' => 191, 'w_mm' => 180, 'h_mm' => 10, 'fontsize' => 10, 'fontstyle' => 'I', 'align' => 'C']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'qualification.partofstatement','x_mm' => 15, 'y_mm' => 223, 'w_mm' => 180, 'h_mm' => 9, 'fontsize' => 9, 'fontstyle' => 'I', 'align' => 'C']);
         // Version 4.2.61 — Optional descriptors per fact sheet page 4. Render blank when unused.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'skill_set_statement',         'x_mm' => 15, 'y_mm' => 202, 'w_mm' => 180, 'h_mm' => 6, 'fontsize' => 9, 'fontstyle' => 'I', 'align' => 'C', 'color' => '#444444']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'language_statement',          'x_mm' => 15, 'y_mm' => 209, 'w_mm' => 180, 'h_mm' => 6, 'fontsize' => 9, 'fontstyle' => 'I', 'align' => 'C', 'color' => '#444444']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'skill_set_statement',         'x_mm' => 15, 'y_mm' => 232, 'w_mm' => 180, 'h_mm' => 4, 'fontsize' => 8, 'fontstyle' => 'I', 'align' => 'C', 'color' => '#444444']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'language_statement',          'x_mm' => 15, 'y_mm' => 236, 'w_mm' => 180, 'h_mm' => 4, 'fontsize' => 8, 'fontstyle' => 'I', 'align' => 'C', 'color' => '#444444']);
         // Signature.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'signatory.signature',         'x_mm' => 20, 'y_mm' => 220, 'w_mm' => 60, 'h_mm' => 14]);
-        $fields[] = self::mkf($id, 'line',    ['x_mm' => 20, 'y_mm' => 234, 'w_mm' => 70, 'h_mm' => 0, 'linewidth' => 0.4]);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'signatory.signature',         'x_mm' => 20, 'y_mm' => 242, 'w_mm' => 60, 'h_mm' => 12]);
+        $fields[] = self::mkf($id, 'line',    ['x_mm' => 20, 'y_mm' => 254, 'w_mm' => 70, 'h_mm' => 0, 'linewidth' => 0.4]);
         // Version 4.2.61 — fact sheet labels.
-        $fields[] = self::mkf($id, 'text',    ['x_mm' => 20, 'y_mm' => 235, 'w_mm' => 70, 'h_mm' => 4, 'fontsize' => 7, 'fontstyle' => 'I', 'color' => '#888888', 'text' => 'AUTHORISED PERSON']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'signatory.name',              'x_mm' => 20, 'y_mm' => 239, 'w_mm' => 70, 'h_mm' => 5, 'fontsize' => 10, 'fontstyle' => 'B']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'signatory.title',             'x_mm' => 20, 'y_mm' => 244, 'w_mm' => 70, 'h_mm' => 5, 'fontsize' => 9, 'color' => '#666666']);
+        $fields[] = self::mkf($id, 'text',    ['x_mm' => 20, 'y_mm' => 255, 'w_mm' => 70, 'h_mm' => 4, 'fontsize' => 7, 'fontstyle' => 'I', 'color' => '#888888', 'text' => 'AUTHORISED PERSON']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'signatory.name',              'x_mm' => 20, 'y_mm' => 259, 'w_mm' => 70, 'h_mm' => 5, 'fontsize' => 10, 'fontstyle' => 'B']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'signatory.title',             'x_mm' => 20, 'y_mm' => 264, 'w_mm' => 70, 'h_mm' => 4, 'fontsize' => 9, 'color' => '#666666']);
         // Cert metadata right column.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'cert.number',                 'x_mm' => 110, 'y_mm' => 235, 'w_mm' => 85, 'h_mm' => 5, 'fontsize' => 9, 'align' => 'R', 'color' => '#666666']);
-        $fields[] = self::mkf($id, 'text',    ['x_mm' => 110, 'y_mm' => 240, 'w_mm' => 85, 'h_mm' => 4, 'fontsize' => 7, 'fontstyle' => 'I', 'align' => 'R', 'color' => '#888888', 'text' => 'DATE']);
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'cert.issuedate',              'x_mm' => 110, 'y_mm' => 244, 'w_mm' => 85, 'h_mm' => 5, 'fontsize' => 9, 'align' => 'R', 'color' => '#666666']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'cert.number',                 'x_mm' => 110, 'y_mm' => 244, 'w_mm' => 85, 'h_mm' => 5, 'fontsize' => 9, 'align' => 'R', 'color' => '#666666']);
+        $fields[] = self::mkf($id, 'text',    ['x_mm' => 110, 'y_mm' => 249, 'w_mm' => 85, 'h_mm' => 4, 'fontsize' => 7, 'fontstyle' => 'I', 'align' => 'R', 'color' => '#888888', 'text' => 'DATE']);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'cert.issuedate',              'x_mm' => 110, 'y_mm' => 253, 'w_mm' => 85, 'h_mm' => 5, 'fontsize' => 9, 'align' => 'R', 'color' => '#666666']);
         // CERT-QR-ONLY-DEFAULT (v5.9.406): QR-only default; verify-URL text removed from starter.
         // ASQA-ORG-SEAL (v5.2.55): organisation_seal required on statement — placed below
         // the footer content (y=257, page is 297mm so plenty of room). Admin can reposition.
-        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'organisation_seal',            'x_mm' => 55, 'y_mm' => 257, 'w_mm' => 100, 'h_mm' => 18]);
+        $fields[] = self::mkf($id, 'dynamic', ['dynamickey' => 'organisation_seal',            'x_mm' => 55, 'y_mm' => 268, 'w_mm' => 100, 'h_mm' => 16]);
 
         $design['fields'] = $fields;
         return $design;

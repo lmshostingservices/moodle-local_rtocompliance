@@ -1026,9 +1026,10 @@ echo html_writer::end_div(); // rtoc-align-toolbar
 echo html_writer::end_div(); // Pos group body
 echo html_writer::end_tag('details');
 
-// ROR-CAPACITY-HINT (v5.9.340) — overflow estimate hint shown only when a
-// ror_table-type dynamic field (units or RoR columns) is selected. Updated
-// live by cert_template_editor.js as the admin changes height or font size.
+// ROR-CAPACITY-HINT (v5.9.340, exact since v6.8.2) — units-per-page hint shown when a
+// units table field is selected. Filled by cert_template_editor.js from the
+// local_rtocompliance_estimate_table_capacity web service, which measures the table
+// with the PDF renderer itself.
 echo html_writer::div('', 'rtoc-ror-capacity-hint', ['id' => 'p-ror-capacity-hint', 'style' => 'display:none;']);
 
 // ── Sub-group: Typography ─────────────────────────────────────────────────────
@@ -1459,37 +1460,6 @@ FLOATPROPS
 // so nothing renders in the background and no stray window opens. The "Preview" button in the top
 // action bar still opens the true issued PDF in a new tab.
 
-// ROR-CAPACITY-HINT (v5.9.340) — fetch the top qualifying qualifications
-// by unit count so the JS overflow hint can tell designers "Qual XYZ has
-// M units" when they configure a ror_table-style field.  Non-fatal: if the
-// qualbuilder tables don't exist yet (fresh install) the hint just omits
-// the qual-specific line.
-$rorqualdata = [];
-try {
-    $rorrows = $DB->get_records_sql(
-        "SELECT qb.id, qb.qualificationcode AS code, qb.qualificationname AS name,
-                COUNT(qu.id) AS unit_count
-           FROM {local_rtocompliance_qualbuilder} qb
-           JOIN {local_rtocompliance_qualunits} qu ON qu.qualbuilderid = qb.id
-          WHERE qb.status = 'active'
-            AND qu.selected = 1
-          GROUP BY qb.id, qb.qualificationcode, qb.qualificationname
-          ORDER BY unit_count DESC
-          LIMIT 10",
-        []
-    );
-    foreach ($rorrows as $row) {
-        $rorqualdata[] = [
-            'code'       => (string) $row->code,
-            'name'       => (string) $row->name,
-            'unit_count' => (int)    $row->unit_count,
-        ];
-    }
-} catch (\Throwable $e) {
-    // Non-fatal — hint will still show capacity estimate without qual name.
-    debugging('ROR capacity hint query failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
-}
-
 // CERT-TEMPLATE-BUILDER-PRO (v4.2.43) — pass everything the editor JS
 // needs: design state, dynamic-field catalogue, the starter-design
 // coordinates so one-click Fix buttons can re-add a missing required
@@ -1629,7 +1599,6 @@ $jsdata = [
         ];
     })(),
     // ROR-CAPACITY-HINT (v5.9.340) — qualifications sorted by unit count descending.
-    'rorqualdata'    => $rorqualdata,
     // STYLE-A-TABLE (v5.9.447) — units table header colour so the canvas mock
     // matches the issued PDF's shaded header bar. CERT-HEADER-THEME-COLOUR (v6.2.8):
     // resolved via the shared helper so the editor canvas, the live preview and the
