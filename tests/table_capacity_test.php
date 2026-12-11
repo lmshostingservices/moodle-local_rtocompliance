@@ -83,4 +83,36 @@ final class table_capacity_test extends \advanced_testcase {
             297.0
         ));
     }
+
+    /**
+     * A Statement of Attainment is measured for one unit fewer than the qualification.
+     *
+     * @covers \local_rtocompliance\external\estimate_table_capacity::execute
+     */
+    public function test_statement_target_is_one_fewer_than_qualification(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $now = time();
+        $qb = $DB->insert_record('local_rtocompliance_qualbuilder', (object)[
+            'qualificationcode' => 'BSB30120', 'qualificationname' => 'Certificate III in Business',
+            'status' => 'active', 'timecreated' => $now, 'timemodified' => $now]);
+        for ($i = 0; $i < 13; $i++) {
+            $DB->insert_record('local_rtocompliance_qualunits', (object)[
+                'qualbuilderid' => $qb, 'unitcode' => 'BSBTST' . (301 + $i), 'unitname' => 'Apply workplace skills',
+                'unittype' => 'core', 'sequenceorder' => $i, 'selected' => 1, 'status' => 'active',
+                'timecreated' => $now, 'timemodified' => $now]);
+        }
+        $field = json_encode(['kind' => 'dynamic', 'dynamickey' => 'qualification.units', 'x_mm' => 15,
+            'y_mm' => 96, 'w_mm' => 180, 'h_mm' => 117, 'font' => 'helvetica', 'fontsize' => 10]);
+
+        $soa = external\estimate_table_capacity::execute($field, 210.0, 297.0, 'statement');
+        $this->assertSame(13, $soa['qualunits']);
+        $this->assertSame(12, $soa['targetunits']);
+        $this->assertLessThanOrEqual(117.0, $soa['targetheight']);
+
+        $ror = external\estimate_table_capacity::execute($field, 210.0, 297.0, 'ror');
+        $this->assertSame(13, $ror['targetunits']);
+        $this->assertGreaterThan($soa['targetheight'], $ror['targetheight']);
+    }
 }

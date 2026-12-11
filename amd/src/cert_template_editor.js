@@ -1717,7 +1717,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             require(['core/ajax'], function(Ajax) {
                 Ajax.call([{
                     methodname: 'local_rtocompliance_estimate_table_capacity',
-                    args: {field: json, pagew: pageW, pageh: pageH}
+                    args: {field: json, pagew: pageW, pageh: pageH, certtype: certtype || ''}
                 }])[0].then(function(res) {
                     if (seq !== capacitySeq || !res || !res.ok) {
                         return null;
@@ -1753,50 +1753,59 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         }
         html += '&bull; Each further page: <strong>' + res.cont_twoline + '</strong> two-line / <strong>'
             + res.cont_oneline + '</strong> one-line.<br>';
+        // HINT-CALM (v6.8.3): warn only when the largest qualification's real units do not fit on
+        // the first page. The two-line worst case is shown as a plain tip, never as a warning.
         var warn = false;
+        var allok = false;
+        var name = escapeHtml(res.qualcode || res.qualname || 'your largest qualification');
         if (res.qualunits > 0) {
             var pages = res.qualpages || [];
-            var name = escapeHtml(res.qualcode || res.qualname || 'The largest qualification');
-            html += '<strong>' + name + '</strong> (your largest active qualification) has '
-                + plural(res.qualunits) + '. With its actual unit titles ';
             if (pages.length <= 1) {
-                html += 'they all fit on the first page.';
+                allok = true;
+                html += '&#10003; <strong>' + name + '</strong> (your largest active qualification, '
+                    + plural(res.qualunits) + ') fits on the first page with its actual unit titles.';
             } else {
                 warn = true;
-                html += 'they print across <strong>' + pages.length + ' pages</strong> ('
+                html += '<strong>' + name + '</strong> (your largest active qualification, ' + plural(res.qualunits)
+                    + ') prints across <strong>' + pages.length + ' pages</strong> with its actual unit titles ('
                     + pages.join(' + ') + ').';
             }
             if (res.qualmaxlines > 2) {
-                html += ' Some of its titles wrap to ' + res.qualmaxlines + ' lines, so fewer units fit than the '
-                    + 'two-line figure.';
+                html += ' Some of its titles wrap to ' + res.qualmaxlines + ' lines.';
             }
             html += '<br>';
         }
         if (res.targetunits > 0) {
             var curH = parseFloat(field.h_mm) || 0;
-            var label = res.qualunits > 0 ? 'all ' + res.targetunits + ' units of ' + escapeHtml(res.qualcode || 'it')
-                : res.targetunits + ' units';
-            if (res.targetheight <= 0) {
-                html += 'Even a full-height box cannot hold ' + label + ' with two-line titles on the first page '
-                    + 'at this font size. Move the box up or use a smaller font.<br>';
-            } else if (curH >= res.targetheight) {
-                html += '&#10003; Box height ' + curH + 'mm fits ' + label + ' on the first page even if every title '
-                    + 'wraps to two lines (needs ' + res.targetheight + 'mm).<br>';
-            } else {
-                warn = true;
-                html += 'To fit ' + label + ' on the first page even if every title wraps to two lines, set '
-                    + '<strong>Height to ' + res.targetheight + 'mm</strong> (now ' + curH + 'mm; '
-                    + Math.round((res.targetheight - curH) * 10) / 10 + 'mm more). Move the fields above the '
-                    + 'table up to make room.<br>';
+            var isSoa = certtype === 'statement' && res.qualunits > 0;
+            var label = plural(res.targetunits);
+            if (isSoa) {
+                label += ' (the most a Statement of Attainment for ' + name + ' can list; completing all '
+                    + res.qualunits + ' earns the testamur)';
+            } else if (res.qualunits > 0) {
+                label = 'all ' + plural(res.targetunits) + ' of ' + name;
             }
+            var tip = '<span class="text-muted">';
+            if (res.targetheight <= 0) {
+                tip += 'Tip: even a full-height box cannot hold ' + label + ' on the first page if every title '
+                    + 'wraps to two lines at this font size.';
+                allok = false;
+            } else if (curH >= res.targetheight) {
+                tip += '&#10003; This box holds ' + label + ' on the first page even if every title wraps to two '
+                    + 'lines.';
+            } else {
+                allok = false;
+                tip += 'Tip: to hold ' + label + ' on the first page even if every title wraps to two lines, the '
+                    + 'box would need to be ' + res.targetheight + 'mm tall (now ' + curH + 'mm).';
+            }
+            html += tip + '</span><br>';
         }
         html += 'Units that do not fit continue on the next page automatically. None are left off.';
         if (field.kind === 'ror_table' && field.col3mode === 'result') {
             html += ' The result key prints under the last unit and moves to a new page if there is no room.';
         }
-        hint.className = warn
-            ? 'rtoc-ror-capacity-hint alert alert-warning small py-1 px-2 mb-1'
-            : 'rtoc-ror-capacity-hint alert alert-info small py-1 px-2 mb-1';
+        var tone = warn ? 'alert-warning' : (allok ? 'alert-success' : 'alert-info');
+        hint.className = 'rtoc-ror-capacity-hint alert ' + tone + ' small py-1 px-2 mb-1';
         hint.innerHTML = html;
         hint.style.display = '';
     }
