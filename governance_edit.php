@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -55,7 +56,8 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/governance_edit.php', ['id' 
 if ($type === 'changes' || $type === 'adc') {
     $backurl = new moodle_url(
         '/local/rtocompliance/governance.php',
-        ['tab' => $type === 'changes' ? 'changes' : 'adc']);
+        ['tab' => $type === 'changes' ? 'changes' : 'adc']
+    );
     $table   = $type === 'changes' ? 'local_rtocompliance_materialchanges' : 'local_rtocompliance_adc';
     $record  = $id ? $DB->get_record($table, ['id' => $id], '*', MUST_EXIST) : null;
 
@@ -111,14 +113,19 @@ if ($type === 'changes' || $type === 'adc') {
             $msg = 'Record updated.';
         } else {
             $rec->timecreated = $now;
-            if ($type === 'adc') { $rec->createdby = $USER->id; }
+            if ($type === 'adc') {
+                $rec->createdby = $USER->id;
+            }
             $DB->insert_record($table, $rec);
             $msg = 'Record saved.';
         }
         if (function_exists('local_rtocompliance_log_action')) {
             local_rtocompliance_log_action(
                 $id ? 'update' : 'create',
-                $type === 'changes' ? 'materialchange' : 'adc', $id, []);
+                $type === 'changes' ? 'materialchange' : 'adc',
+                $id,
+                []
+            );
         }
         redirect($backurl, $msg, null, \core\output\notification::NOTIFY_SUCCESS);
     }
@@ -131,17 +138,22 @@ if ($type === 'changes' || $type === 'adc') {
     $PAGE->add_body_class('path-local-rtocompliance');
     echo $OUTPUT->header();
     echo local_rtocompliance_render_nav_header(
-        $heading, get_string('governance', 'local_rtocompliance'),
-        '/local/rtocompliance/governance.php', 'governance');
+        $heading,
+        get_string('governance', 'local_rtocompliance'),
+        '/local/rtocompliance/governance.php',
+        'governance'
+    );
     echo local_rtocompliance_page_banner($heading);
 
     $fdate = function ($ts) {
         return (!empty($ts)) ? date('Y-m-d', (int) $ts) : '';
     };
     echo html_writer::start_tag(
-        'form', ['method' => 'post',
+        'form',
+        ['method' => 'post',
             'action' => (new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $id, 'type' => $type]))->out(false),
-        'style' => 'max-width:760px;']);
+        'style' => 'max-width:760px;']
+    );
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'savegov', 'value' => '1']);
 
@@ -149,8 +161,11 @@ if ($type === 'changes' || $type === 'adc') {
         echo html_writer::start_div('form-group', ['style' => 'margin-bottom:12px;']);
         echo html_writer::tag('label', $label, ['class' => 'form-label', 'style' => 'font-weight:600;']);
         echo html_writer::empty_tag(
-            'input', ['type' => $inputtype, 'name' => $name, 'value' => s($val),
-            'class' => 'form-control', 'placeholder' => $ph]);
+            'input',
+            ['type' => $inputtype, 'name' => $name, 'value' => s($val),
+            'class' => 'form-control',
+            'placeholder' => $ph]
+        );
         echo html_writer::end_div();
     };
     $area = function ($name, $label, $val, $ph = '') {
@@ -169,35 +184,49 @@ if ($type === 'changes' || $type === 'adc') {
         echo html_writer::start_div('form-group', ['style' => 'margin-bottom:12px;']);
         echo html_writer::tag(
             'label',
-                html_writer::empty_tag(
-                'input', array_merge(
-                ['type' => 'checkbox', 'name' => $name, 'value' => '1', 'style' => 'margin-right:8px;'],
-                    $val ? ['checked' => 'checked'] : [])) . $label,
-            ['style' => 'font-weight:500;']);
+            html_writer::empty_tag(
+                'input',
+                array_merge(
+                    ['type' => 'checkbox', 'name' => $name, 'value' => '1', 'style' => 'margin-right:8px;'],
+                    $val ? ['checked' => 'checked'] : []
+                )
+            ) . $label,
+            ['style' => 'font-weight:500;']
+        );
         echo html_writer::end_div();
     };
 
     if ($type === 'changes') {
         $text('reference', 'Reference', $record->reference ?? '', 'Auto-generated if left blank');
         $select(
-            'changetype', 'Change type', [
+            'changetype',
+            'Change type',
+            [
                 'governance' => 'Governance / management', 'ownership' => 'Ownership', 'location' => 'Delivery location',
                 'scope' => 'Scope of registration', 'other' => 'Other',
-        ], $record->changetype ?? 'governance');
+            ],
+            $record->changetype ?? 'governance'
+        );
         $area('changedescription', 'Description of the change *', $record->changedescription ?? '');
         $text('effectivedate', 'Effective date', $fdate($record->effectivedate ?? 0), '', 'date');
         echo html_writer::tag(
-            'p', 'ASQA must be notified within 10 business days of a material change. The notification deadline is calculated automatically from the effective date.',
-            ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']);
+            'p',
+            'ASQA must be notified within 10 business days of a material change. The notification deadline is calculated automatically from the effective date.',
+            ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']
+        );
         $check('asqanotified', 'ASQA has been notified', !empty($record->asqanotified));
         $text('asqanotificationdate', 'Date ASQA notified', $fdate($record->asqanotificationdate ?? 0), '', 'date');
         $check('asqaacknowledged', 'ASQA has acknowledged', !empty($record->asqaacknowledged));
         $text('asqareference', 'ASQA reference', $record->asqareference ?? '');
         $select(
-            'status', 'Status', [
+            'status',
+            'Status',
+            [
                 'pending' => 'Pending', 'notified' => 'Notified', 'acknowledged' => 'Acknowledged',
                 'completed' => 'Completed', 'overdue' => 'Overdue',
-        ], $record->status ?? 'pending');
+            ],
+            $record->status ?? 'pending'
+        );
         $area('impactassessment', 'Impact assessment', $record->impactassessment ?? '');
         $area('mitigationactions', 'Mitigation actions', $record->mitigationactions ?? '');
         $area('evidence', 'Evidence', $record->evidence ?? '');
@@ -211,9 +240,13 @@ if ($type === 'changes' || $type === 'adc') {
         $text('evidencecount', 'Evidence items collected', $record->evidencecount ?? 0, '', 'number');
         $text('submissiondate', 'Submission date (leave blank until submitted)', $fdate($record->submissiondate ?? 0), '', 'date');
         $select(
-            'status', 'Status', [
+            'status',
+            'Status',
+            [
                 'due' => 'Due', 'inprogress' => 'In progress', 'submitted' => 'Submitted', 'confirmed' => 'Confirmed',
-        ], $record->status ?? 'due');
+            ],
+            $record->status ?? 'due'
+        );
         $text('asqaconfirmationref', 'ASQA confirmation reference', $record->asqaconfirmationref ?? '');
         $area('notes', 'Notes', $record->notes ?? '');
     }
@@ -224,7 +257,9 @@ if ($type === 'changes' || $type === 'adc') {
     if ($id) {
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $id, 'type' => $type, 'delete' => 1, 'sesskey' => sesskey()]),
-            'Delete', ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete this record permanently?");']);
+            'Delete',
+            ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete this record permanently?");']
+        );
     }
     echo html_writer::end_div();
     echo html_writer::end_tag('form');
@@ -264,7 +299,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/governance.php'));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->fullname = $data->fullname;
     $record->positiontype = $data->positiontype;

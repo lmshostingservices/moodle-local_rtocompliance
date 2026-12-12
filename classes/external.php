@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -40,7 +41,8 @@ class external extends external_api {
         return new external_function_parameters(
             [
                 'userid' => new external_value(PARAM_INT, 'Moodle user ID', VALUE_REQUIRED),
-        ]);
+            ]
+        );
     }
 
     public static function get_student($userid) {
@@ -97,7 +99,8 @@ class external extends external_api {
                 'indigenousstatus' => new external_value(PARAM_TEXT, 'Indigenous status code'),
                 'disabilityflag' => new external_value(PARAM_TEXT, 'Disability flag'),
                 'profilecomplete' => new external_value(PARAM_INT, 'Profile complete flag'),
-        ]);
+            ]
+        );
     }
 
     public static function get_enrolments_parameters() {
@@ -106,18 +109,21 @@ class external extends external_api {
                 'studentid' => new external_value(PARAM_INT, 'Student record ID', VALUE_DEFAULT, 0),
                 'userid' => new external_value(PARAM_INT, 'Moodle user ID', VALUE_DEFAULT, 0),
                 'status' => new external_value(PARAM_ALPHA, 'Filter by status', VALUE_DEFAULT, ''),
-        ]);
+            ]
+        );
     }
 
     public static function get_enrolments($studentid = 0, $userid = 0, $status = '') {
         global $DB;
 
         $params = self::validate_parameters(
-            self::get_enrolments_parameters(), [
+            self::get_enrolments_parameters(),
+            [
                 'studentid' => $studentid,
                 'userid' => $userid,
                 'status' => $status,
-        ]);
+            ]
+        );
 
         $context = \context_system::instance();
         self::validate_context($context);
@@ -129,7 +135,7 @@ class external extends external_api {
         if ($params['studentid'] > 0) {
             $where[] = 'e.studentid = ?';
             $sqlparams[] = $params['studentid'];
-        } elseif ($params['userid'] > 0) {
+        } else if ($params['userid'] > 0) {
             $student = $DB->get_record('local_rtocompliance_students', ['userid' => $params['userid']]);
             if (!$student) {
                 return [];
@@ -194,7 +200,8 @@ class external extends external_api {
                     'deliverymode' => new external_value(PARAM_TEXT, 'Delivery mode code'),
                     'fundingsourcenat' => new external_value(PARAM_TEXT, 'National funding source code'),
                     'status' => new external_value(PARAM_TEXT, 'Enrolment status'),
-            ])
+                ]
+            )
         );
     }
 
@@ -233,7 +240,8 @@ class external extends external_api {
                 'high_count' => new external_value(PARAM_INT, 'High priority alerts'),
                 'medium_count' => new external_value(PARAM_INT, 'Medium priority alerts'),
                 'low_count' => new external_value(PARAM_INT, 'Low priority alerts'),
-        ]);
+            ]
+        );
     }
 
     public static function get_certificates_parameters() {
@@ -241,17 +249,20 @@ class external extends external_api {
             [
                 'studentid' => new external_value(PARAM_INT, 'Student record ID', VALUE_DEFAULT, 0),
                 'status' => new external_value(PARAM_ALPHA, 'Filter by status', VALUE_DEFAULT, ''),
-        ]);
+            ]
+        );
     }
 
     public static function get_certificates($studentid = 0, $status = '') {
         global $DB;
 
         $params = self::validate_parameters(
-            self::get_certificates_parameters(), [
+            self::get_certificates_parameters(),
+            [
                 'studentid' => $studentid,
                 'status' => $status,
-        ]);
+            ]
+        );
 
         $context = \context_system::instance();
         self::validate_context($context);
@@ -323,7 +334,8 @@ class external extends external_api {
                     'expirydate' => new external_value(PARAM_INT, 'Expiry date timestamp'),
                     'status' => new external_value(PARAM_TEXT, 'Certificate status'),
                     'verificationurl' => new external_value(PARAM_TEXT, 'QR verification URL'),
-            ])
+                ]
+            )
         );
     }
 
@@ -333,18 +345,21 @@ class external extends external_api {
                 'enrolmentid' => new external_value(PARAM_INT, 'Enrolment record ID', VALUE_REQUIRED),
                 'outcomeidentifier' => new external_value(PARAM_TEXT, 'AVETMISS outcome code', VALUE_REQUIRED),
                 'activityenddate' => new external_value(PARAM_INT, 'Activity end date timestamp', VALUE_DEFAULT, 0),
-        ]);
+            ]
+        );
     }
 
     public static function update_enrolment_outcome($enrolmentid, $outcomeidentifier, $activityenddate = 0) {
         global $DB, $USER;
 
         $params = self::validate_parameters(
-            self::update_enrolment_outcome_parameters(), [
+            self::update_enrolment_outcome_parameters(),
+            [
                 'enrolmentid' => $enrolmentid,
                 'outcomeidentifier' => $outcomeidentifier,
                 'activityenddate' => $activityenddate,
-        ]);
+            ]
+        );
 
         $context = \context_system::instance();
         self::validate_context($context);
@@ -404,7 +419,8 @@ class external extends external_api {
             [
                 'success' => new external_value(PARAM_BOOL, 'Success status'),
                 'message' => new external_value(PARAM_TEXT, 'Result message'),
-        ]);
+            ]
+        );
     }
 
     public static function run_compliance_scan_parameters() {
@@ -461,32 +477,34 @@ class external extends external_api {
                 'success' => new external_value(PARAM_BOOL, 'Success status'),
                 'alerts_generated' => new external_value(PARAM_INT, 'Number of alerts generated'),
                 'message' => new external_value(PARAM_TEXT, 'Result message'),
-        ]);
+            ]
+        );
     }
 
     public static function tga_search_qualification_parameters() {
         return new external_function_parameters(
             [
                 'code' => new external_value(PARAM_TEXT, 'Qualification code to search (e.g. BSB50420)', VALUE_REQUIRED),
-        ]);
+            ]
+        );
     }
 
     public static function tga_search_qualification($code) {
         global $CFG;
-        
+
         $params = self::validate_parameters(self::tga_search_qualification_parameters(), ['code' => $code]);
         $context = \context_system::instance();
         self::validate_context($context);
         require_capability('local/rtocompliance:manage', $context);
-        
+
         $code = strtoupper(trim($params['code']));
-        
+
         // Explicitly include aiconfig lib.php if available
         $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
         if (file_exists($aiconfiglib)) {
             require_once($aiconfiglib);
         }
-        
+
         $apiurl = get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com';
         // Priority 1: Central Config (recommended for multi-plugin setups).
         if (function_exists('local_aiconfig_get_apikey')) {
@@ -494,7 +512,7 @@ class external extends external_api {
         } else {
             $apikey = get_config('local_rtocompliance', 'apikey');
         }
-        
+
         if (empty($apikey)) {
             return [
                 'success' => false,
@@ -503,7 +521,7 @@ class external extends external_api {
                 'units' => [],
             ];
         }
-        
+
         $url = $apiurl . '/api/tga/qualification/' . urlencode($code);
 
         // BUG-24 FIX: Raw curl_init() bypasses Moodle's proxy, SSL certificate, and
@@ -549,7 +567,7 @@ class external extends external_api {
                 'units' => [],
             ];
         }
-        
+
         $units = [];
         if (!empty($data['units'])) {
             foreach ($data['units'] as $unit) {
@@ -567,7 +585,7 @@ class external extends external_api {
                 ];
             }
         }
-        
+
         return [
             'success' => true,
             'error' => '',
@@ -586,48 +604,54 @@ class external extends external_api {
                 'success' => new external_value(PARAM_BOOL, 'Success status'),
                 'error' => new external_value(PARAM_TEXT, 'Error message if failed'),
                 'qualification' => new external_single_structure(
-                [
+                    [
                         'code' => new external_value(PARAM_TEXT, 'Qualification code'),
                         'title' => new external_value(PARAM_TEXT, 'Qualification title'),
                         'status' => new external_value(PARAM_TEXT, 'Currency status'),
-                ], 'Qualification details', VALUE_OPTIONAL),
+                    ],
+                    'Qualification details',
+                    VALUE_OPTIONAL
+                ),
                 'units' => new external_multiple_structure(
                     new external_single_structure(
-                    [
+                        [
                             'unitcode' => new external_value(PARAM_TEXT, 'Unit code'),
                             'unitname' => new external_value(PARAM_TEXT, 'Unit name'),
                             'unittype' => new external_value(PARAM_TEXT, 'Unit type: core, elective'),
                             'nominalhours' => new external_value(PARAM_INT, 'Nominal hours'),
-                    ]),
+                        ]
+                    ),
                     'List of units',
                     VALUE_OPTIONAL
                 ),
-        ]);
+            ]
+        );
     }
 
     public static function tga_search_unit_parameters() {
         return new external_function_parameters(
             [
                 'query' => new external_value(PARAM_TEXT, 'Unit code or search term', VALUE_REQUIRED),
-        ]);
+            ]
+        );
     }
 
     public static function tga_search_unit($query) {
         global $CFG;
-        
+
         $params = self::validate_parameters(self::tga_search_unit_parameters(), ['query' => $query]);
         $context = \context_system::instance();
         self::validate_context($context);
         require_capability('local/rtocompliance:manage', $context);
-        
+
         $query = trim($params['query']);
-        
+
         // Explicitly include aiconfig lib.php if available
         $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
         if (file_exists($aiconfiglib)) {
             require_once($aiconfiglib);
         }
-        
+
         $apiurl = get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com';
         // Priority 1: Central Config (recommended for multi-plugin setups).
         if (function_exists('local_aiconfig_get_apikey')) {
@@ -635,7 +659,7 @@ class external extends external_api {
         } else {
             $apikey = get_config('local_rtocompliance', 'apikey');
         }
-        
+
         if (empty($apikey)) {
             return [
                 'success' => false,
@@ -643,7 +667,7 @@ class external extends external_api {
                 'units' => [],
             ];
         }
-        
+
         $url = $apiurl . '/api/tga/search?filter=' . urlencode($query) . '&type=unit';
 
         // BUG-24 FIX (part 2): Same raw curl_init() issue as tga_search_qualification above.
@@ -671,9 +695,9 @@ class external extends external_api {
                 'units' => [],
             ];
         }
-        
+
         $data = json_decode($response, true);
-        
+
         $units = [];
         if (!empty($data['results'])) {
             foreach ($data['results'] as $result) {
@@ -684,7 +708,7 @@ class external extends external_api {
                 ];
             }
         }
-        
+
         return [
             'success' => true,
             'error' => '',
@@ -699,68 +723,78 @@ class external extends external_api {
                 'error' => new external_value(PARAM_TEXT, 'Error message if failed'),
                 'units' => new external_multiple_structure(
                     new external_single_structure(
-                    [
+                        [
                             'unitcode' => new external_value(PARAM_TEXT, 'Unit code'),
                             'unitname' => new external_value(PARAM_TEXT, 'Unit name'),
                             'status' => new external_value(PARAM_TEXT, 'Currency status'),
-                    ]),
+                        ]
+                    ),
                     'Search results',
                     VALUE_OPTIONAL
                 ),
-        ]);
+            ]
+        );
     }
 
     public static function qualbuilder_import_units_parameters() {
         return new external_function_parameters(
             [
                 'qualbuilderid' => new external_value(PARAM_INT, 'Qualification builder ID', VALUE_REQUIRED),
-                'units' => new external_value(PARAM_RAW, 'JSON array of units to import', VALUE_REQUIRED),  // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
-        ]);
+                'units' => new external_value(PARAM_RAW, 'JSON array of units to import', VALUE_REQUIRED), // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
+            ]
+        );
     }
 
     public static function qualbuilder_import_units($qualbuilderid, $units) {
         global $DB, $USER;
-        
+
         $params = self::validate_parameters(
-            self::qualbuilder_import_units_parameters(), [
+            self::qualbuilder_import_units_parameters(),
+            [
                 'qualbuilderid' => $qualbuilderid,
                 'units' => $units,
-        ]);
+            ]
+        );
         $context = \context_system::instance();
         self::validate_context($context);
         require_capability('local/rtocompliance:manage', $context);
-        
+
         $product = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $params['qualbuilderid']], '*', MUST_EXIST);
-        
+
         $unitsdata = json_decode($params['units'], true);
         if (!is_array($unitsdata)) {
             return ['success' => false, 'imported' => 0, 'message' => 'Invalid units data'];
         }
-        
+
         $now = time();
         $imported = 0;
         $skipped = 0;
-        
+
         $existingunits = $DB->get_records_menu(
-            'local_rtocompliance_qualunits', 
-            ['qualbuilderid' => $params['qualbuilderid']], '', 'unitcode, id');
-        
+            'local_rtocompliance_qualunits',
+            ['qualbuilderid' => $params['qualbuilderid']],
+            '',
+            'unitcode, id'
+        );
+
         $maxorder = $DB->get_field_sql(
             "SELECT MAX(sequenceorder) FROM {local_rtocompliance_qualunits} WHERE qualbuilderid = ?",
             [$params['qualbuilderid']]
         ) ?: 0;
-        
+
         foreach ($unitsdata as $unit) {
             $unitcode = strtoupper(trim($unit['unitcode'] ?? ''));
-            if (empty($unitcode)) continue;
-            
+            if (empty($unitcode)) {
+                continue;
+            }
+
             if (isset($existingunits[$unitcode])) {
                 $skipped++;
                 continue;
             }
-            
+
             $maxorder++;
-            
+
             $record = new \stdClass();
             $record->qualbuilderid = $params['qualbuilderid'];
             $record->unitcode = $unitcode;
@@ -774,21 +808,21 @@ class external extends external_api {
             $record->status = 'active';
             $record->timecreated = $now;
             $record->timemodified = $now;
-            
+
             $DB->insert_record('local_rtocompliance_qualunits', $record);
             $imported++;
         }
-        
+
         $DB->set_field('local_rtocompliance_qualbuilder', 'validationpassed', 0, ['id' => $params['qualbuilderid']]);
         $DB->set_field('local_rtocompliance_qualbuilder', 'timemodified', $now, ['id' => $params['qualbuilderid']]);
-        
+
         audit_logger::log_create(
             'qualunit',
             $params['qualbuilderid'],
             "Bulk imported $imported units from TGA",
             ['imported' => $imported, 'skipped' => $skipped]
         );
-        
+
         return [
             'success' => true,
             'imported' => $imported,
@@ -802,7 +836,8 @@ class external extends external_api {
                 'success' => new external_value(PARAM_BOOL, 'Success status'),
                 'imported' => new external_value(PARAM_INT, 'Number of units imported'),
                 'message' => new external_value(PARAM_TEXT, 'Result message'),
-        ]);
+            ]
+        );
     }
 
     // =====================================================================
@@ -814,7 +849,8 @@ class external extends external_api {
             [
                 'code'       => new external_value(PARAM_ALPHANUMEXT, 'Qualification/SkillSet/Unit code', VALUE_REQUIRED),
                 'categoryid' => new external_value(PARAM_INT, 'Already-selected qual root category ID (0 = unknown)', VALUE_DEFAULT, 0),
-        ]);
+            ]
+        );
     }
 
     public static function tga_get_builder_data($code, $categoryid = 0) {
@@ -852,7 +888,7 @@ class external extends external_api {
             'pointsrequired'        => 0,
             'pointssystem'          => 0,
             'corepointsrequired'    => 0,
-            'electivepointsrequired'=> 0,
+            'electivepointsrequired' => 0,
             'units'                 => [],
             'moodlecategories'      => [],
             'moodlecourses'         => [],
@@ -877,7 +913,7 @@ class external extends external_api {
                 'unitcode'     => $u['code'] ?? '',
                 'unitname'     => $u['title'] ?? '',
                 'iscore'       => !empty($u['isCore']) ? 1 : 0,
-                'electivegroup'=> $u['group'] ?: '',
+                'electivegroup' => $u['group'] ?: '',
                 'grouplabel'   => $u['groupLabel'] ?? '',
                 'nominalhours' => (int)($u['nominalHours'] ?? 0),
                 'creditpoints' => (int)($u['creditPoints'] ?? 0),
@@ -906,7 +942,7 @@ class external extends external_api {
 
         // Helper: walk parent chain to find the depth-0 (root) ancestor of a category.
         // Max 10 hops to guard against cyclic data.
-        $getrootcatid = function (int $catid) use ($catparentmap) : int {
+        $getrootcatid = function (int $catid) use ($catparentmap): int {
             $hops = 0;
             while (isset($catparentmap[$catid]) && $catparentmap[$catid] !== 0 && $hops < 10) {
                 $catid = $catparentmap[$catid];
@@ -947,7 +983,7 @@ class external extends external_api {
                     }
                 }
             }
-            list($insqlvalue, $inparamsvalue) = $DB->get_in_or_equal($subtreecatids, SQL_PARAMS_NAMED, 'qbcat');
+            [$insqlvalue, $inparamsvalue] = $DB->get_in_or_equal($subtreecatids, SQL_PARAMS_NAMED, 'qbcat');
             $coursers = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course}
@@ -982,9 +1018,9 @@ class external extends external_api {
         // dictionary lookup instead of fragile string-matching tier logic.
         //
         // Sources checked per course (highest confidence first):
-        //   1. idnumber — admins often set this to the exact unit code on the RTO
-        //   2. shortname — e.g. "ATI 2652" contains codes like "ABC12345" if embedded
-        //   3. fullname  — e.g. "ATI 2652 – ABC12345 ABC12345 ABC12345 Plan and..."
+        // 1. idnumber — admins often set this to the exact unit code on the RTO
+        // 2. shortname — e.g. "ATI 2652" contains codes like "ABC12345" if embedded
+        // 3. fullname  — e.g. "ATI 2652 – ABC12345 ABC12345 ABC12345 Plan and..."
         //
         // Pattern: 2–7 uppercase letters + 3–6 digits + optional trailing letter.
         // Minimum 6 characters to filter noise (HTML5, COVID19, etc.).
@@ -1021,7 +1057,9 @@ class external extends external_api {
             $tgaunitcodes    = array_map(
                 function ($u) {
                     return strtoupper($u['unitcode']);
-                }, $unitdata);
+                },
+                $unitdata
+            );
             $subtreecourseids = array_column($moodlecourses, 'id');
             $crossrs = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
@@ -1029,17 +1067,23 @@ class external extends external_api {
             );
             $crossadded = [];
             foreach ($crossrs as $cc) {
-                if (in_array((int)$cc->id, $subtreecourseids, true)) { continue; }
+                if (in_array((int)$cc->id, $subtreecourseids, true)) {
+                    continue;
+                }
                 $idn2       = trim((string)($cc->idnumber ?? ''));
                 $srctext    = strtoupper(($idn2 ? $idn2 . ' ' : '') . $cc->shortname . ' ' . $cc->fullname);
-                if (!preg_match_all($ucpattern, $srctext, $cm2)) { continue; }
+                if (!preg_match_all($ucpattern, $srctext, $cm2)) {
+                    continue;
+                }
                 $matched = [];
                 foreach (array_unique($cm2[1]) as $c2) {
                     if (strlen($c2) >= 6 && in_array($c2, $tgaunitcodes, true)) {
                         $matched[] = $c2;
                     }
                 }
-                if (empty($matched)) { continue; }
+                if (empty($matched)) {
+                    continue;
+                }
                 foreach ($matched as $mc2) {
                     $unitcodemap[] = [
                         'unitcode'  => $mc2,
@@ -1055,7 +1099,7 @@ class external extends external_api {
                         'fullname'  => $cc->fullname,
                         'category'  => (int)$cc->category,
                         'sortorder' => (int)$cc->sortorder,
-                        'rootcatid' => 0,   // 0 = cross-package; not in this qual's category tree
+                        'rootcatid' => 0, // 0 = cross-package; not in this qual's category tree
                     ];
                     $crossadded[] = (int)$cc->id;
                 }
@@ -1091,7 +1135,7 @@ class external extends external_api {
             'pointsrequired'        => $pointsrequired,
             'pointssystem'          => $pointssystem,
             'corepointsrequired'    => $corepointsrequired,
-            'electivepointsrequired'=> $electivepointsrequired,
+            'electivepointsrequired' => $electivepointsrequired,
             'units'                 => $unitdata,
             'moodlecategories'      => $moodlecats,
             'moodlecourses'         => $moodlecourses,
@@ -1104,19 +1148,19 @@ class external extends external_api {
             [
                 'success'          => new external_value(PARAM_BOOL, 'Success'),
                 'error'            => new external_value(PARAM_TEXT, 'Error message'),
-                'qualification'    => new external_value(PARAM_RAW, 'Qualification JSON {code,title,type,aqfLevel}'),  // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
-                'packagingrules'   => new external_value(PARAM_RAW, 'Rules text JSON array'),  // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
+                'qualification'    => new external_value(PARAM_RAW, 'Qualification JSON {code,title,type,aqfLevel}'), // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
+                'packagingrules'   => new external_value(PARAM_RAW, 'Rules text JSON array'), // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
                 'totalunits'       => new external_value(PARAM_INT, 'Total units required'),
                 'corerequired'     => new external_value(PARAM_INT, 'Core units required'),
                 'electiverequired' => new external_value(PARAM_INT, 'Elective units required'),
-                'grouprules'       => new external_value(PARAM_RAW, 'Group requirements JSON {A:{min,max},...}'),  // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
+                'grouprules'       => new external_value(PARAM_RAW, 'Group requirements JSON {A:{min,max},...}'), // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
                 'pointsrequired'        => new external_value(PARAM_INT, 'Credit points required (0 = not a points-based qual)'),
                 'pointssystem'          => new external_value(PARAM_INT, '1 = qualification uses credit points system'),
                 'corepointsrequired'    => new external_value(PARAM_INT, 'Sum of core unit credit points (minimum core pts)'),
-                'electivepointsrequired'=> new external_value(PARAM_INT, 'Elective pts required = pointsrequired - corepointsrequired'),
+                'electivepointsrequired' => new external_value(PARAM_INT, 'Elective pts required = pointsrequired - corepointsrequired'),
                 'units'            => new external_multiple_structure(
                     new external_single_structure(
-                    [
+                        [
                             'unitcode'      => new external_value(PARAM_TEXT, 'Unit code'),
                             'unitname'      => new external_value(PARAM_TEXT, 'Unit name'),
                             'iscore'        => new external_value(PARAM_INT, '1=core, 0=elective'),
@@ -1124,38 +1168,43 @@ class external extends external_api {
                             'grouplabel'    => new external_value(PARAM_TEXT, 'Group label from TGA'),
                             'nominalhours'  => new external_value(PARAM_INT, 'Nominal hours'),
                             'creditpoints'  => new external_value(PARAM_INT, 'Credit point value (0 if not points-based)'),
-                    ])
+                        ]
+                    )
                 ),
                 'moodlecategories' => new external_multiple_structure(
                     new external_single_structure(
-                    [
-                            'id'       => new external_value(PARAM_INT,  'Category ID'),
+                        [
+                            'id'       => new external_value(PARAM_INT, 'Category ID'),
                             'name'     => new external_value(PARAM_TEXT, 'Category name'),
-                            'parent'   => new external_value(PARAM_INT,  'Parent category ID (0 = root)'),
+                            'parent'   => new external_value(PARAM_INT, 'Parent category ID (0 = root)'),
                             'idnumber' => new external_value(PARAM_TEXT, 'Category idnumber (qual code on VET roots)'),
-                    ])
+                        ]
+                    )
                 ),
                 'moodlecourses'    => new external_multiple_structure(
                     new external_single_structure(
-                    [
-                            'id'        => new external_value(PARAM_INT,  'Course ID'),
+                        [
+                            'id'        => new external_value(PARAM_INT, 'Course ID'),
                             'shortname' => new external_value(PARAM_TEXT, 'Shortname'),
                             'fullname'  => new external_value(PARAM_TEXT, 'Full name'),
-                            'category'  => new external_value(PARAM_INT,  'Immediate parent category ID'),
-                            'sortorder' => new external_value(PARAM_INT,  'Moodle sortorder — used to match unit list order to the Manage Courses page'),
-                            'rootcatid' => new external_value(PARAM_INT,  'Depth-0 ancestor category ID'),
-                    ])
+                            'category'  => new external_value(PARAM_INT, 'Immediate parent category ID'),
+                            'sortorder' => new external_value(PARAM_INT, 'Moodle sortorder — used to match unit list order to the Manage Courses page'),
+                            'rootcatid' => new external_value(PARAM_INT, 'Depth-0 ancestor category ID'),
+                        ]
+                    )
                 ),
                 'unitcodemap'      => new external_multiple_structure(
                     new external_single_structure(
-                    [
+                        [
                             'unitcode'  => new external_value(PARAM_TEXT, 'VET unit code extracted from course name/idnumber'),
-                            'courseid'  => new external_value(PARAM_INT,  'Course ID'),
-                            'category'  => new external_value(PARAM_INT,  'Category ID (semester)'),
+                            'courseid'  => new external_value(PARAM_INT, 'Course ID'),
+                            'category'  => new external_value(PARAM_INT, 'Category ID (semester)'),
                             'shortname' => new external_value(PARAM_TEXT, 'Course shortname'),
-                    ])
+                        ]
+                    )
                 ),
-        ]);
+            ]
+        );
     }
 
     // =====================================================================
@@ -1165,31 +1214,46 @@ class external extends external_api {
     public static function qualbuilder_auto_build_parameters() {
         return new external_function_parameters(
             [
-                'qualbuilderid'     => new external_value(PARAM_INT,          'QB record ID (0 = create)', VALUE_DEFAULT, 0),
-                'producttype'       => new external_value(PARAM_ALPHA,        'qualification|skillset|singleunit'),
-                'qualificationcode' => new external_value(PARAM_ALPHANUMEXT,  'Qualification code'),
-                'qualificationname' => new external_value(PARAM_TEXT,         'Qualification name'),
-                'aqflevel'          => new external_value(PARAM_INT,          'AQF level 1-10',  VALUE_DEFAULT, 0),
-                'categoryid'        => new external_value(PARAM_INT,          'Moodle category', VALUE_DEFAULT, 0),
-                'nominalhours'      => new external_value(PARAM_INT,          'Nominal hours',   VALUE_DEFAULT, 0),
-                'status'            => new external_value(PARAM_ALPHA,        'draft|active|superseded', VALUE_DEFAULT, 'draft'),
-                'totalunits'        => new external_value(PARAM_INT,          'Total units required',  VALUE_DEFAULT, 0),
-                'coreunitcount'     => new external_value(PARAM_INT,          'Core units required',   VALUE_DEFAULT, 0),
-                'electivecount'     => new external_value(PARAM_INT,          'Elective units required', VALUE_DEFAULT, 0),
-                'electiverules'     => new external_value(PARAM_RAW,          'Elective rules JSON', VALUE_DEFAULT, ''),  // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
-                'units'             => new external_value(PARAM_RAW,          'Units JSON array', VALUE_DEFAULT, '[]'),  // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
-                'streamname'        => new external_value(PARAM_TEXT,         'Stream / variant name', VALUE_DEFAULT, ''),
-        ]);
+                'qualbuilderid'     => new external_value(PARAM_INT, 'QB record ID (0 = create)', VALUE_DEFAULT, 0),
+                'producttype'       => new external_value(PARAM_ALPHA, 'qualification|skillset|singleunit'),
+                'qualificationcode' => new external_value(PARAM_ALPHANUMEXT, 'Qualification code'),
+                'qualificationname' => new external_value(PARAM_TEXT, 'Qualification name'),
+                'aqflevel'          => new external_value(PARAM_INT, 'AQF level 1-10', VALUE_DEFAULT, 0),
+                'categoryid'        => new external_value(PARAM_INT, 'Moodle category', VALUE_DEFAULT, 0),
+                'nominalhours'      => new external_value(PARAM_INT, 'Nominal hours', VALUE_DEFAULT, 0),
+                'status'            => new external_value(PARAM_ALPHA, 'draft|active|superseded', VALUE_DEFAULT, 'draft'),
+                'totalunits'        => new external_value(PARAM_INT, 'Total units required', VALUE_DEFAULT, 0),
+                'coreunitcount'     => new external_value(PARAM_INT, 'Core units required', VALUE_DEFAULT, 0),
+                'electivecount'     => new external_value(PARAM_INT, 'Elective units required', VALUE_DEFAULT, 0),
+                'electiverules'     => new external_value(PARAM_RAW, 'Elective rules JSON', VALUE_DEFAULT, ''), // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
+                'units'             => new external_value(PARAM_RAW, 'Units JSON array', VALUE_DEFAULT, '[]'), // pipeline-ignore: PARAM_RAW — web service parameter carrying a JSON document; decoded and validated by the handler
+                'streamname'        => new external_value(PARAM_TEXT, 'Stream / variant name', VALUE_DEFAULT, ''),
+            ]
+        );
     }
 
-    public static function qualbuilder_auto_build($qualbuilderid, $producttype, $qualificationcode,
-        $qualificationname, $aqflevel, $categoryid, $nominalhours, $status,
-        $totalunits, $coreunitcount, $electivecount, $electiverules, $units, $streamname = '') {
+    public static function qualbuilder_auto_build(
+        $qualbuilderid,
+        $producttype,
+        $qualificationcode,
+        $qualificationname,
+        $aqflevel,
+        $categoryid,
+        $nominalhours,
+        $status,
+        $totalunits,
+        $coreunitcount,
+        $electivecount,
+        $electiverules,
+        $units,
+        $streamname = ''
+    ) {
 
         global $DB, $USER;
 
         $params = self::validate_parameters(
-            self::qualbuilder_auto_build_parameters(), [
+            self::qualbuilder_auto_build_parameters(),
+            [
                 'qualbuilderid'     => $qualbuilderid,
                 'producttype'       => $producttype,
                 'qualificationcode' => $qualificationcode,
@@ -1204,7 +1268,8 @@ class external extends external_api {
                 'electiverules'     => $electiverules,
                 'units'             => $units,
                 'streamname'        => $streamname,
-        ]);
+            ]
+        );
 
         $context = \context_system::instance();
         self::validate_context($context);
@@ -1244,25 +1309,31 @@ class external extends external_api {
         // that this qualification lives in that Moodle category. Propagate it immediately
         // so both downstream systems are in sync without requiring manual extra steps:
         //
-        //   (a) local_rtocompliance_qualmap  → reconciler finds the qual root on the
-        //       very next run; no category-name discovery pass needed.
-        //   (b) mdl_course_categories.idnumber → SOA engine can identify the
-        //       qualification from its category; also powers the reconciler's new
-        //       category_idnumber discovery path (highest confidence).
+        // (a) local_rtocompliance_qualmap  → reconciler finds the qual root on the
+        // very next run; no category-name discovery pass needed.
+        // (b) mdl_course_categories.idnumber → SOA engine can identify the
+        // qualification from its category; also powers the reconciler's new
+        // category_idnumber discovery path (highest confidence).
         //
         // Rules: never overwrite a human 'manual' qualmap entry; never overwrite an
         // idnumber that the admin has already set to something else.
         if (!empty($record->categoryid) && !empty($record->qualificationcode)) {
             $qmexist  = $DB->get_record(
                 'local_rtocompliance_qualmap',
-                ['qualcode' => $record->qualificationcode], 'id,method', IGNORE_MISSING);
+                ['qualcode' => $record->qualificationcode],
+                'id,method',
+                IGNORE_MISSING
+            );
             $qmcatname = $DB->get_field(
-                'course_categories', 'name',
-                ['id' => $record->categoryid]) ?: '';
+                'course_categories',
+                'name',
+                ['id' => $record->categoryid]
+            ) ?: '';
 
             if (!$qmexist) {
                 $DB->insert_record(
-                    'local_rtocompliance_qualmap', (object)[
+                    'local_rtocompliance_qualmap',
+                    (object)[
                         'qualcode'     => $record->qualificationcode,
                         'categoryid'   => $record->categoryid,
                         'catname'      => $qmcatname,
@@ -1270,25 +1341,31 @@ class external extends external_api {
                         'method'       => 'qualbuilder',
                         'timecreated'  => $now,
                         'timemodified' => $now,
-                ]);
-            } elseif ($qmexist->method !== 'manual') {
+                    ]
+                );
+            } else if ($qmexist->method !== 'manual') {
                 $DB->update_record(
-                    'local_rtocompliance_qualmap', (object)[
+                    'local_rtocompliance_qualmap',
+                    (object)[
                         'id'           => $qmexist->id,
                         'categoryid'   => $record->categoryid,
                         'catname'      => $qmcatname,
                         'confidence'   => 100,
                         'method'       => 'qualbuilder',
                         'timemodified' => $now,
-                ]);
+                    ]
+                );
             }
 
             // Set category.idnumber if currently blank — never overwrite an existing value.
             $catidn = $DB->get_field('course_categories', 'idnumber', ['id' => $record->categoryid]);
             if ($catidn === '' || $catidn === null) {
                 $DB->set_field(
-                    'course_categories', 'idnumber',
-                    $record->qualificationcode, ['id' => $record->categoryid]);
+                    'course_categories',
+                    'idnumber',
+                    $record->qualificationcode,
+                    ['id' => $record->categoryid]
+                );
             }
         }
 
@@ -1300,19 +1377,26 @@ class external extends external_api {
             if ($dbman->table_exists('local_rtocompliance_qualunit_courses')) {
                 $oldids = $DB->get_fieldset_select(
                     'local_rtocompliance_qualunits',
-                    'id', 'qualbuilderid = :qbid', ['qbid' => $qualbuilderid]);
+                    'id',
+                    'qualbuilderid = :qbid',
+                    ['qbid' => $qualbuilderid]
+                );
                 if ($oldids) {
-                    list($insql, $inparams) = $DB->get_in_or_equal($oldids);
+                    [$insql, $inparams] = $DB->get_in_or_equal($oldids);
                     $DB->delete_records_select(
                         'local_rtocompliance_qualunit_courses',
-                        "qualunitid $insql", $inparams);
+                        "qualunitid $insql",
+                        $inparams
+                    );
                 }
             }
             $DB->delete_records('local_rtocompliance_qualunits', ['qualbuilderid' => $qualbuilderid]);
             $seq = 0;
             foreach ($unitsdata as $u) {
                 $unitcode = strtoupper(trim($u['unitcode'] ?? ''));
-                if (empty($unitcode)) continue;
+                if (empty($unitcode)) {
+                    continue;
+                }
                 $urec = new \stdClass();
                 $urec->qualbuilderid  = $qualbuilderid;
                 $urec->unitcode       = $unitcode;
@@ -1334,11 +1418,15 @@ class external extends external_api {
                 // (e.g. teacher cohort variants CD / EL / ND for the same unit code).
                 // The reconciler watches all of them so students in any variant get their
                 // AVETMISS enrolment recorded and their cert fires correctly.
-                if ($dbman->table_exists('local_rtocompliance_qualunit_courses') &&
-                        !empty($u['variants']) && is_array($u['variants'])) {
+                if (
+                    $dbman->table_exists('local_rtocompliance_qualunit_courses') &&
+                        !empty($u['variants']) && is_array($u['variants'])
+                ) {
                     foreach ($u['variants'] as $variantcourseid) {
                         $variantcourseid = (int)$variantcourseid;
-                        if ($variantcourseid <= 0) continue;
+                        if ($variantcourseid <= 0) {
+                            continue;
+                        }
                         $quc = new \stdClass();
                         $quc->qualunitid     = $newunitid;
                         $quc->courseid       = $variantcourseid;
@@ -1356,7 +1444,8 @@ class external extends external_api {
         }
 
         audit_logger::log_update(
-            'qualbuilder', $qualbuilderid,
+            'qualbuilder',
+            $qualbuilderid,
             'Smart builder saved: ' . $record->qualificationcode,
             null,
             ['code' => $record->qualificationcode, 'units_count' => count($unitsdata ?? [])]
@@ -1373,9 +1462,10 @@ class external extends external_api {
         return new external_single_structure(
             [
                 'success'       => new external_value(PARAM_BOOL, 'Success'),
-                'qualbuilderid' => new external_value(PARAM_INT,  'Qualification builder ID'),
+                'qualbuilderid' => new external_value(PARAM_INT, 'Qualification builder ID'),
                 'message'       => new external_value(PARAM_TEXT, 'Result message'),
-        ]);
+            ]
+        );
     }
 
     // The get_courses_for_category endpoint is lightweight: returns just the Moodle course list
@@ -1386,9 +1476,10 @@ class external extends external_api {
     public static function get_courses_for_category_parameters() {
         return new external_function_parameters(
             [
-                'categoryid' => new external_value(PARAM_INT,  'Qualification root category ID'),
+                'categoryid' => new external_value(PARAM_INT, 'Qualification root category ID'),
                 'unitcodes'  => new external_value(PARAM_TEXT, 'Comma-separated unit codes to filter cross-package supplement scan (optional)', VALUE_DEFAULT, ''),
-        ]);
+            ]
+        );
     }
 
     public static function get_courses_for_category($categoryid, $unitcodes = '') {
@@ -1413,7 +1504,9 @@ class external extends external_api {
         if ($filterraw !== '') {
             foreach (explode(',', $filterraw) as $fc) {
                 $fc = trim(strtoupper($fc));
-                if (strlen($fc) >= 6) { $filtercodes[] = $fc; }
+                if (strlen($fc) >= 6) {
+                    $filtercodes[] = $fc;
+                }
             }
         }
 
@@ -1439,7 +1532,7 @@ class external extends external_api {
                     }
                 }
             }
-            list($insqlvalue, $inparamsvalue) = $DB->get_in_or_equal($subtreecatids, SQL_PARAMS_NAMED, 'qbcat');
+            [$insqlvalue, $inparamsvalue] = $DB->get_in_or_equal($subtreecatids, SQL_PARAMS_NAMED, 'qbcat');
             $coursers = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course}
@@ -1505,22 +1598,32 @@ class external extends external_api {
             );
             $crossadded2 = [];
             foreach ($crossrs2 as $cc2) {
-                if (in_array((int)$cc2->id, $subtreecourseids2, true)) { continue; }
+                if (in_array((int)$cc2->id, $subtreecourseids2, true)) {
+                    continue;
+                }
                 $idn3    = trim((string)($cc2->idnumber ?? ''));
                 $srctxt2 = strtoupper(($idn3 ? $idn3 . ' ' : '') . $cc2->shortname . ' ' . $cc2->fullname);
-                if (!preg_match_all($ucpattern, $srctxt2, $cm3)) { continue; }
+                if (!preg_match_all($ucpattern, $srctxt2, $cm3)) {
+                    continue;
+                }
                 $allcodes = [];
                 foreach (array_unique($cm3[1]) as $c3) {
-                    if (strlen($c3) >= 6) { $allcodes[] = $c3; }
+                    if (strlen($c3) >= 6) {
+                        $allcodes[] = $c3;
+                    }
                 }
-                if (empty($allcodes)) { continue; }
+                if (empty($allcodes)) {
+                    continue;
+                }
 
                 // Apply filter: if a filter list was supplied, keep only codes on it.
                 // If no filter list, keep all codes (unfiltered fallback).
                 $matched3 = empty($filtercodes)
                     ? $allcodes
                     : array_values(array_intersect($allcodes, $filtercodes));
-                if (empty($matched3)) { continue; }
+                if (empty($matched3)) {
+                    continue;
+                }
 
                 foreach ($matched3 as $mc3) {
                     $unitcodemap[] = [
@@ -1553,25 +1656,28 @@ class external extends external_api {
             [
                 'courses' => new external_multiple_structure(
                     new external_single_structure(
-                    [
-                            'id'        => new external_value(PARAM_INT,  'Course ID'),
+                        [
+                            'id'        => new external_value(PARAM_INT, 'Course ID'),
                             'shortname' => new external_value(PARAM_TEXT, 'Course shortname'),
                             'fullname'  => new external_value(PARAM_TEXT, 'Course fullname'),
-                            'category'  => new external_value(PARAM_INT,  'Category ID'),
-                            'sortorder' => new external_value(PARAM_INT,  'Moodle sortorder'),
-                            'rootcatid' => new external_value(PARAM_INT,  'Root qual category ID'),
-                    ])
+                            'category'  => new external_value(PARAM_INT, 'Category ID'),
+                            'sortorder' => new external_value(PARAM_INT, 'Moodle sortorder'),
+                            'rootcatid' => new external_value(PARAM_INT, 'Root qual category ID'),
+                        ]
+                    )
                 ),
                 'unitcodemap' => new external_multiple_structure(
                     new external_single_structure(
-                    [
+                        [
                             'unitcode'  => new external_value(PARAM_TEXT, 'VET unit code'),
-                            'courseid'  => new external_value(PARAM_INT,  'Course ID'),
-                            'category'  => new external_value(PARAM_INT,  'Category ID'),
+                            'courseid'  => new external_value(PARAM_INT, 'Course ID'),
+                            'category'  => new external_value(PARAM_INT, 'Category ID'),
                             'shortname' => new external_value(PARAM_TEXT, 'Course shortname'),
-                    ])
+                        ]
+                    )
                 ),
-        ]);
+            ]
+        );
     }
 
     /**
@@ -1583,7 +1689,8 @@ class external extends external_api {
         return new external_function_parameters(
             [
                 'query' => new external_value(PARAM_TEXT, 'Search text matched against name and USI', VALUE_REQUIRED),
-        ]);
+            ]
+        );
     }
 
     /**
@@ -1642,7 +1749,10 @@ class external extends external_api {
                JOIN {user} u ON u.id = s.userid
               WHERE u.deleted = 0 AND $where
            ORDER BY u.lastname, u.firstname",
-            $sqlparams, 0, 30);
+            $sqlparams,
+            0,
+            30
+        );
 
         $out = [];
         foreach ($recs as $r) {
@@ -1670,8 +1780,10 @@ class external extends external_api {
                             'id'   => new external_value(PARAM_INT, 'local_rtocompliance_students.id'),
                             'name' => new external_value(PARAM_TEXT, 'Student full name'),
                             'usi'  => new external_value(PARAM_TEXT, 'Unique Student Identifier, may be empty'),
-                    ])
+                        ]
+                    )
                 ),
-        ]);
+            ]
+        );
     }
 }

@@ -46,8 +46,11 @@ require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
 class sync_course_map_task extends \core\task\scheduled_task {
     public function get_name(): string {
         return get_string(
-            'task_sync_course_map', 'local_rtocompliance',
-            null, true) ?: 'Sync RTO Compliance Moodle Course Map';
+            'task_sync_course_map',
+            'local_rtocompliance',
+            null,
+            true
+        ) ?: 'Sync RTO Compliance Moodle Course Map';
     }
 
     public function execute(): void {
@@ -72,11 +75,12 @@ class sync_course_map_task extends \core\task\scheduled_task {
         );
         if ($stalerecs) {
             $staleids = array_column((array) $stalerecs, 'id', 'id');
-            list($insql, $params) = $DB->get_in_or_equal(array_keys($staleids), SQL_PARAMS_NAMED);
+            [$insql, $params] = $DB->get_in_or_equal(array_keys($staleids), SQL_PARAMS_NAMED);
             $DB->execute("DELETE FROM {local_rtocompliance_course_map} WHERE id $insql", $params);
             mtrace(
                 'local_rtocompliance course map: pruned ' . count($staleids)
-                . ' stale auto-entry/entries (Moodle course deleted).');
+                . ' stale auto-entry/entries (Moodle course deleted).'
+            );
         }
 
         // Also prune stale 'qb' entries: QB no longer links these courses.
@@ -106,11 +110,12 @@ class sync_course_map_task extends \core\task\scheduled_task {
         );
         if ($staleqb) {
             $staleqbids = array_column((array) $staleqb, 'id', 'id');
-            list($insql2, $params2) = $DB->get_in_or_equal(array_keys($staleqbids), SQL_PARAMS_NAMED);
+            [$insql2, $params2] = $DB->get_in_or_equal(array_keys($staleqbids), SQL_PARAMS_NAMED);
             $DB->execute("DELETE FROM {local_rtocompliance_course_map} WHERE id $insql2", $params2);
             mtrace(
                 'local_rtocompliance course map: pruned ' . count($staleqbids)
-                . ' stale qb-entry/entries (no longer in Qual Builder).');
+                . ' stale qb-entry/entries (no longer in Qual Builder).'
+            );
         }
 
         // ── Step 2: Full reseed — new QB links + new category-tree courses ────
@@ -120,6 +125,7 @@ class sync_course_map_task extends \core\task\scheduled_task {
                 . ' inserted='      . $result['inserted']
                 . ', skipped='      . $result['skipped']
                 . ', quals_scanned=' . count($result['quals_scanned'])
-            . ' (' . implode(', ', $result['quals_scanned']) . ')');
+            . ' (' . implode(', ', $result['quals_scanned']) . ')'
+        );
     }
 }

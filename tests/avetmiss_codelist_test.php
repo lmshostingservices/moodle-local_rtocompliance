@@ -83,8 +83,11 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         // it 'Not Specified' in the country file and 'not specified' in the language
         // file, and neither is a label to show an operator in a menu. The identifier is
         // what has to match; the words next to it are ours.
-        $this->assertArrayHasKey($notspecified, $actual,
-            "$getter() must offer NCVER's not-specified value '$notspecified'.");
+        $this->assertArrayHasKey(
+            $notspecified,
+            $actual,
+            "$getter() must offer NCVER's not-specified value '$notspecified'."
+        );
         unset($shipped[$notspecified], $actual[$notspecified]);
 
         $expectedkeys = array_map('strval', array_keys($shipped));
@@ -95,12 +98,18 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         $missing = array_values(array_diff($expectedkeys, $actualkeys));
         $extra   = array_values(array_diff($actualkeys, $expectedkeys));
 
-        $this->assertSame([], $missing,
+        $this->assertSame(
+            [],
+            $missing,
             "$getter() is missing identifiers that NCVER publishes. A code that cannot be "
-            . 'selected is a code that gets recorded as something else: ' . implode(', ', array_slice($missing, 0, 20)));
-        $this->assertSame([], $extra,
+            . 'selected is a code that gets recorded as something else: ' . implode(', ', array_slice($missing, 0, 20))
+        );
+        $this->assertSame(
+            [],
+            $extra,
             "$getter() offers identifiers NCVER does not publish. These cannot be reported "
-            . 'and will be rejected on load: ' . implode(', ', array_slice($extra, 0, 20)));
+            . 'and will be rejected on load: ' . implode(', ', array_slice($extra, 0, 20))
+        );
 
         // Labels matter as much as codes. A right code under a wrong label is the exact
         // defect that put 6103 (Macau) into an Indian student's record: the operator
@@ -115,8 +124,11 @@ final class avetmiss_codelist_test extends \advanced_testcase {
                 $mismatched[] = "$code: file '" . $label . "' vs array '" . $actual[$code] . "'";
             }
         }
-        $this->assertSame([], $mismatched,
-            "$getter() labels disagree with NCVER's file: " . implode(' | ', array_slice($mismatched, 0, 10)));
+        $this->assertSame(
+            [],
+            $mismatched,
+            "$getter() labels disagree with NCVER's file: " . implode(' | ', array_slice($mismatched, 0, 10))
+        );
     }
 
     public function test_country_codes_match_ncver_sacc_file(): void {
@@ -142,9 +154,12 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         // The first option of each menu. The browser submits the first option when the
         // stored value has no match, so what sits here decides what a silent save writes.
         $this->assertSame('Unknown', $language['0000']);
-        $this->assertSame('Non verbal', $language['0001'],
+        $this->assertSame(
+            'Non verbal',
+            $language['0001'],
             "ASCL 0001 is 'Non verbal'. The old list labelled it 'Inadequately described' and "
-            . 'put it first, so students the browser defaulted were recorded as non-verbal.');
+            . 'put it first, so students the browser defaulted were recorded as non-verbal.'
+        );
 
         // The four entries whose wrongness was traced to real audit-log corruptions.
         $this->assertSame('Macau (SAR of China)', $country['6103']);
@@ -205,20 +220,26 @@ final class avetmiss_codelist_test extends \advanced_testcase {
      */
     public function test_codes_missing_before_the_production_audit(): void {
         $sex = avetmiss_codes::get_sex_codes();
-        $this->assertSame('Other', $sex['X'],
+        $this->assertSame(
+            'Other',
+            $sex['X'],
             "AVETMISS Release 8.0 renamed Sex to Gender and the scheme is M/F/X. NCVER's "
             . "Data Support Bulletin: a response other than Male/Female 'should be coded "
-            . "for the National VET Provider Collection at this point in time as Other'.");
+            . "for the National VET Provider Collection at this point in time as Other'."
+        );
         $this->assertSame('Not stated', $sex['@']);
         $this->assertSame('Male', $sex['M']);
         $this->assertSame('Female', $sex['F']);
         $this->assertCount(4, $sex);
 
         $state = avetmiss_codes::get_state_codes();
-        $this->assertArrayHasKey('@@', $state,
+        $this->assertArrayHasKey(
+            '@@',
+            $state,
             "'@@' is the standard's own not-stated value for State identifier: "
             . "\"If State identifier is not '@@', then State identifier and Postcode "
-            . 'combination must match" (Collection Specifications, Client file).');
+            . 'combination must match" (Collection Specifications, Client file).'
+        );
         $this->assertSame('New South Wales', $state['01']);
         $this->assertSame('Other (Overseas but not an Australian Territory or Dependency)', $state['99']);
     }
@@ -233,12 +254,18 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         foreach (['get_country_codes', 'get_language_codes'] as $getter) {
             foreach (avetmiss_codes::$getter() as $code => $label) {
                 $code = (string)$code;
-                $this->assertMatchesRegularExpression('/^(\d{4}|@{4})$/', $code,
-                    "$getter() has a malformed identifier: '$code'");
+                $this->assertMatchesRegularExpression(
+                    '/^(\d{4}|@{4})$/',
+                    $code,
+                    "$getter() has a malformed identifier: '$code'"
+                );
                 $this->assertNotSame('', trim((string)$label), "$getter()['$code'] has an empty label.");
-                $this->assertSame(trim((string)$label), (string)$label,
+                $this->assertSame(
+                    trim((string)$label),
+                    (string)$label,
                     "$getter()['$code'] label has leading or trailing whitespace, which would be "
-                    . 'padded into a NAT file.');
+                    . 'padded into a NAT file.'
+                );
             }
         }
     }
@@ -254,8 +281,11 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         $codes = avetmiss_codes::get_delivery_mode_nat_codes();
         $this->assertCount(8, $codes, 'Release 8.0 defines exactly eight internal/external/workplace combinations.');
         foreach (array_keys($codes) as $c) {
-            $this->assertMatchesRegularExpression('/^[YN]{3}$/', (string)$c,
-                "Delivery mode must be a three-character Y/N triplet in Release 8.0, got '$c'.");
+            $this->assertMatchesRegularExpression(
+                '/^[YN]{3}$/',
+                (string)$c,
+                "Delivery mode must be a three-character Y/N triplet in Release 8.0, got '$c'."
+            );
         }
         $this->assertSame('Internal only (classroom-based)', $codes['YNN']);
         $this->assertSame('Not applicable (recognition of prior learning or credit transfer)', $codes['NNN']);
@@ -269,9 +299,12 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         $this->assertSame('YYY', avetmiss_codes::to_release8_delivery_mode('YYY'));
         $this->assertSame('NNN', avetmiss_codes::to_release8_delivery_mode('nnn'));
         // '40 - Other delivery' has no Release 8.0 equivalent and must NOT be invented.
-        $this->assertSame('40', avetmiss_codes::to_release8_delivery_mode('40'),
+        $this->assertSame(
+            '40',
+            avetmiss_codes::to_release8_delivery_mode('40'),
             "Release 8.0's three flags are exhaustive. Mapping '40' would put an invented "
-            . 'claim about how training was delivered into a statutory return.');
+            . 'claim about how training was delivered into a statutory return.'
+        );
     }
 
     /**
@@ -293,8 +326,10 @@ final class avetmiss_codelist_test extends \advanced_testcase {
      */
     public function test_every_mapped_getter_resolves(): void {
         foreach (\local_rtocompliance\local\codelist_audit::get_coded_fields() as $field => $getter) {
-            $this->assertTrue(method_exists(avetmiss_codes::class, $getter),
-                "codelist_audit maps $field to a getter that does not exist: $getter");
+            $this->assertTrue(
+                method_exists(avetmiss_codes::class, $getter),
+                "codelist_audit maps $field to a getter that does not exist: $getter"
+            );
             $codes = avetmiss_codes::$getter();
             $this->assertIsArray($codes);
             $this->assertNotEmpty($codes, "$getter() returned nothing.");
@@ -302,10 +337,13 @@ final class avetmiss_codelist_test extends \advanced_testcase {
         foreach (\local_rtocompliance\form\student_profile_form::CODE_FIELDS as $field => [$getter, $notstated]) {
             $codes = avetmiss_codes::$getter();
             if ($notstated !== null) {
-                $this->assertArrayHasKey($notstated, $codes,
+                $this->assertArrayHasKey(
+                    $notstated,
+                    $codes,
                     "The form declares '$notstated' as the not-stated value for $field and puts it "
                     . "first in the menu, but $getter() does not define it - so the browser's "
-                    . 'first-option fallback would land on a real value again.');
+                    . 'first-option fallback would land on a real value again.'
+                );
             }
         }
     }

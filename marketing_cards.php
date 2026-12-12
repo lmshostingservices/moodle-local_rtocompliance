@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -52,30 +53,40 @@ try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_courses')) {
         $courserow = $DB->get_record_sql(
             'SELECT * FROM {local_rtocompliance_courses} ORDER BY id DESC',
-            null, IGNORE_MULTIPLE
+            null,
+            IGNORE_MULTIPLE
         );
     }
-} catch (Throwable $e) { $courserow = null; }
+} catch (Throwable $e) {
+    $courserow = null;
+}
 
 $feerow = null;
 try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_feeprotection')) {
         $feerow = $DB->get_record_sql(
             'SELECT * FROM {local_rtocompliance_feeprotection} ORDER BY id DESC',
-            null, IGNORE_MULTIPLE
+            null,
+            IGNORE_MULTIPLE
         );
     }
-} catch (Throwable $e) { $feerow = null; }
+} catch (Throwable $e) {
+    $feerow = null;
+}
 
 $transitions = [];
 try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_transitions')) {
         $transitions = $DB->get_records_sql(
             'SELECT * FROM {local_rtocompliance_transitions} ORDER BY id DESC',
-            null, 0, 5
+            null,
+            0,
+            5
         );
     }
-} catch (Throwable $e) { $transitions = []; }
+} catch (Throwable $e) {
+    $transitions = [];
+}
 
 // Build the auto-content payload for the JS card renderer / self-check.
 $coursedata = [
@@ -140,23 +151,26 @@ try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_policies')) {
         $policyrows = $DB->get_records_sql(
             "SELECT name, fileurl, externalurl, visibility FROM {local_rtocompliance_policies}
-              WHERE visibility IN ('public','student') ORDER BY sortorder, id", []
+              WHERE visibility IN ('public','student') ORDER BY sortorder, id",
+            []
         );
         foreach ($policyrows as $pr) {
             $link = !empty($pr->externalurl) ? $pr->externalurl : (!empty($pr->fileurl) ? $pr->fileurl : '');
             $policydocs[] = ['name' => $pr->name, 'link' => $link];
         }
     }
-} catch (Throwable $e) { $policydocs = []; }
+} catch (Throwable $e) {
+    $policydocs = [];
+}
 
 // Fallback to admin config settings when policy table has no rows
 if (empty($policydocs)) {
     $policydocs = [
         ['name' => 'Safe & Inclusive Learning Policy', 'link' => get_config('local_rtocompliance', 'policy_safe_learning_url') ?: ''],
-        ['name' => 'Equity & Diversity Policy',        'link' => get_config('local_rtocompliance', 'policy_equity_url') ?: ''],
-        ['name' => 'Cultural Safety Policy',           'link' => get_config('local_rtocompliance', 'policy_cultural_url') ?: ''],
-        ['name' => 'Anti-Discrimination Policy',       'link' => get_config('local_rtocompliance', 'policy_antidiscrimination_url') ?: ''],
-        ['name' => 'Student Code of Conduct',          'link' => get_config('local_rtocompliance', 'policy_codeofconduct_url') ?: ''],
+        ['name' => 'Equity & Diversity Policy', 'link' => get_config('local_rtocompliance', 'policy_equity_url') ?: ''],
+        ['name' => 'Cultural Safety Policy', 'link' => get_config('local_rtocompliance', 'policy_cultural_url') ?: ''],
+        ['name' => 'Anti-Discrimination Policy', 'link' => get_config('local_rtocompliance', 'policy_antidiscrimination_url') ?: ''],
+        ['name' => 'Student Code of Conduct', 'link' => get_config('local_rtocompliance', 'policy_codeofconduct_url') ?: ''],
     ];
 }
 

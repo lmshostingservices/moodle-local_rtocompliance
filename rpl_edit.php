@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -66,7 +67,8 @@ if ($action === 'save' && confirm_sesskey()) {
         $srec = $DB->get_record_sql(
             "SELECT u.firstname, u.lastname FROM {local_rtocompliance_students} s
                JOIN {user} u ON u.id = s.userid WHERE s.id = :sid",
-            ['sid' => $data->studentid]);
+            ['sid' => $data->studentid]
+        );
         if ($srec) {
             $data->studentname = trim($srec->firstname . ' ' . $srec->lastname);
         }
@@ -163,7 +165,8 @@ if ($action === 'save' && confirm_sesskey()) {
         redirect(
             new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $id, 'tab' => $tab]),
             'Please ' . implode(' and ', $rplerrors) . '.',
-            null, \core\output\notification::NOTIFY_ERROR
+            null,
+            \core\output\notification::NOTIFY_ERROR
         );
     }
 
@@ -179,8 +182,10 @@ if ($action === 'save' && confirm_sesskey()) {
         // what they had just done. The record id is now passed in by the caller — $newid on the
         // create path — so the gate sees the files in both cases.
         $postoutcome = function (int $recordid) use ($data) {
-            if (in_array($data->decision, ['approved', 'partially_approved'], true)
-                    && !empty($data->studentid) && trim((string)$data->unitcode) !== '') {
+            if (
+                in_array($data->decision, ['approved', 'partially_approved'], true)
+                    && !empty($data->studentid) && trim((string)$data->unitcode) !== ''
+            ) {
                 // RPL-P1 (v5.9.424): a NOT-EQUIVALENT superseded-unit mapping cannot justify
                 // credit on its own — the gap must be assessed. Advise (non-blocking) so the
                 // assessor confirms the current unit was actually met, not merely mapped.
@@ -202,10 +207,13 @@ if ($action === 'save' && confirm_sesskey()) {
                 // checkbox was required, with no source document or code enforced.
                 if ((string)$data->rpltype === 'credit_transfer') {
                     $hassource = !empty($data->usitranscriptverified);
-                    if (!$hassource && $recordid > 0
-                            && function_exists('local_rtocompliance_get_rpl_evidence_files')) {
+                    if (
+                        !$hassource && $recordid > 0
+                            && function_exists('local_rtocompliance_get_rpl_evidence_files')
+                    ) {
                         $hassource = count(
-                            local_rtocompliance_get_rpl_evidence_files($recordid, 'ct_sourcecert')) > 0;
+                            local_rtocompliance_get_rpl_evidence_files($recordid, 'ct_sourcecert')
+                        ) > 0;
                     }
                     $hasqualcode = trim((string)($data->sourcequalcode ?? '')) !== '';
                     if (!$hassource || !$hasqualcode) {
@@ -227,9 +235,14 @@ if ($action === 'save' && confirm_sesskey()) {
                 $decisiondate = (int)($data->decisiondate ?? 0);
 
                 $posted = local_rtocompliance_apply_rpl_outcome(
-                    (int)$data->studentid, (string)$data->unitcode,
-                    (string)$data->unitname, (string)$data->qualcode, (string)$data->qualname,
-                    (string)$data->rpltype, $decisiondate);
+                    (int)$data->studentid,
+                    (string)$data->unitcode,
+                    (string)$data->unitname,
+                    (string)$data->qualcode,
+                    (string)$data->qualname,
+                    (string)$data->rpltype,
+                    $decisiondate
+                );
 
                 // POSTED-CONFIRMATION (v6.3.30): say plainly that the competency reached the
                 // results register, and name the outcome. Silence used to be the only signal —
@@ -252,8 +265,10 @@ if ($action === 'save' && confirm_sesskey()) {
                         \core\output\notification::NOTIFY_ERROR
                     );
                 }
-            } else if (in_array($data->decision, ['approved', 'partially_approved'], true)
-                    && !empty($data->studentid) && trim((string)$data->unitcode) === '') {
+            } else if (
+                in_array($data->decision, ['approved', 'partially_approved'], true)
+                    && !empty($data->studentid) && trim((string)$data->unitcode) === ''
+            ) {
                 // BLANK-UNIT-SILENT-NOOP (v6.3.30): an approved record with no unit code used to
                 // save with a green "Approved" badge and post nothing at all, with no message.
                 \core\notification::add(
@@ -281,8 +296,10 @@ if ($action === 'save' && confirm_sesskey()) {
                 && ((int)$record->studentid !== (int)$data->studentid
                     || strtoupper(trim((string)$record->unitcode))
                        !== strtoupper(trim((string)$data->unitcode)));
-            if ($wasapproved && (!$nowapproved || $identitymoved)
-                    && !empty($record->studentid) && trim((string)$record->unitcode) !== '') {
+            if (
+                $wasapproved && (!$nowapproved || $identitymoved)
+                    && !empty($record->studentid) && trim((string)$record->unitcode) !== ''
+            ) {
                 local_rtocompliance_retract_rpl_outcome((int)$record->studentid, (string)$record->unitcode);
                 if ($identitymoved) {
                     \core\notification::add(
@@ -327,10 +344,12 @@ if ($action === 'delete' && $id && confirm_sesskey()) {
         // and the AVETMISS NAT export, while the assessor decision, evidence and rationale
         // that justified it were gone. An audit would find granted competency with no
         // supporting record. Retract first, then delete.
-        if ($record
+        if (
+            $record
                 && in_array($record->decision, ['approved', 'partially_approved'], true)
                 && !empty($record->studentid)
-                && trim((string)$record->unitcode) !== '') {
+                && trim((string)$record->unitcode) !== ''
+        ) {
             local_rtocompliance_retract_rpl_outcome((int)$record->studentid, (string)$record->unitcode);
         }
         // RPL-CT-EVIDENCE-UPLOAD (v5.9.410): clean up the record's uploaded files too.
@@ -358,7 +377,10 @@ if ($action === 'delfile' && $id && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $id, 'tab' => $tab]),
-        'Evidence file removed.', null, \core\output\notification::NOTIFY_SUCCESS);
+        'Evidence file removed.',
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
@@ -375,12 +397,15 @@ $rtocapikey = function_exists('local_aiconfig_get_apikey')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
 $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
-    'div', '', \local_rtocompliance\byok::page_attributes() + [
+    'div',
+    '',
+    \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
         'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
-]);
+    ]
+);
 
 echo local_rtocompliance_render_nav_header('RPL & Credit Transfer');
 
@@ -398,12 +423,14 @@ echo html_writer::end_div();
 $formdata = $record ?: new stdClass();
 
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method'  => 'post',
         'action'  => $PAGE->url->out_omit_querystring(),
         'enctype' => 'multipart/form-data',
         'style'   => 'max-width: 780px;',
-]);
+    ]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
@@ -414,13 +441,20 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'tab', 'valu
 // multi-file input. Files can only be attached once the record exists (they are
 // stored against the saved record id), so on a brand-new record we show a hint to
 // save first. $id / $tab / $formdata are captured from the surrounding scope.
-$renderevidenceupload = function (string $filearea, string $inputname, string $heading,
-        string $instructions, string $emptyhint) use ($id) {
+$renderevidenceupload = function (
+    string $filearea,
+    string $inputname,
+    string $heading,
+    string $instructions,
+    string $emptyhint
+) use ($id) {
     echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
     echo html_writer::tag('label', $heading, ['class' => 'form-label', 'style' => 'font-weight:600;']);
     echo html_writer::tag(
-        'p', $instructions,
-        ['class' => 'text-muted', 'style' => 'font-size:0.85rem; margin:4px 0 8px;']);
+        'p',
+        $instructions,
+        ['class' => 'text-muted', 'style' => 'font-size:0.85rem; margin:4px 0 8px;']
+    );
 
     if ($id) {
         $existing = local_rtocompliance_get_rpl_evidence_files($id, $filearea);
@@ -429,44 +463,59 @@ $renderevidenceupload = function (string $filearea, string $inputname, string $h
             foreach ($existing as $ef) {
                 $kb = $ef['size'] > 0 ? ' (' . ceil($ef['size'] / 1024) . ' KB)' : '';
                 $delurl = new moodle_url(
-                    '/local/rtocompliance/rpl_edit.php', [
+                    '/local/rtocompliance/rpl_edit.php',
+                    [
                         'id' => $id, 'action' => 'delfile', 'filearea' => $filearea,
                         'filename' => $ef['filename'], 'sesskey' => sesskey(),
-                ]);
+                    ]
+                );
                 echo html_writer::start_tag('li', ['style' => 'display:flex; align-items:center; gap:10px; padding:6px 10px; background:#f8fafc; border:1px solid #e5e7eb; border-radius:6px; margin-bottom:6px;']);
                 echo html_writer::tag('span', '📎', ['aria-hidden' => 'true']);
                 echo html_writer::link(
-                    $ef['url'], s($ef['filename']) . $kb,
-                    ['target' => '_blank', 'rel' => 'noopener', 'style' => 'flex:1; word-break:break-all;']);
+                    $ef['url'],
+                    s($ef['filename']) . $kb,
+                    ['target' => '_blank', 'rel' => 'noopener', 'style' => 'flex:1; word-break:break-all;']
+                );
                 echo html_writer::link(
-                    $delurl, 'Remove', [
+                    $delurl,
+                    'Remove',
+                    [
                         'class' => 'btn btn-sm btn-outline-danger',
                         'onclick' => 'return confirm("Remove this file? This cannot be undone.");',
-                ]);
+                    ]
+                );
                 echo html_writer::end_tag('li');
             }
             echo html_writer::end_tag('ul');
         } else {
             echo html_writer::tag(
-                'p', 'No files uploaded yet.',
-                ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']);
+                'p',
+                'No files uploaded yet.',
+                ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']
+            );
         }
         echo html_writer::empty_tag(
-            'input', [
+            'input',
+            [
                 'type' => 'file', 'name' => $inputname . '[]', 'id' => $inputname,
                 'multiple' => 'multiple', 'class' => 'form-control',
                 'accept' => '.pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.odt,.heic',
-        ]);
+            ]
+        );
         echo html_writer::tag(
             'small',
-                'You can select multiple files. Accepted: PDF, image, Word, Excel, PowerPoint, text — up to 20 MB each.',
-            ['class' => 'form-text text-muted']);
+            'You can select multiple files. Accepted: PDF, image, Word, Excel, PowerPoint, text — up to 20 MB each.',
+            ['class' => 'form-text text-muted']
+        );
     } else {
         echo html_writer::tag(
-            'div', $emptyhint, [
+            'div',
+            $emptyhint,
+            [
                 'class' => 'alert alert-info',
                 'style' => 'font-size:0.85rem; padding:10px 12px;',
-        ]);
+            ]
+        );
     }
     echo html_writer::end_div();
 };
@@ -499,7 +548,8 @@ if ($selectedsid > 0) {
            FROM {local_rtocompliance_students} s
            JOIN {user} u ON u.id = s.userid
           WHERE s.id = :sid AND u.deleted = 0",
-        ['sid' => $selectedsid]);
+        ['sid' => $selectedsid]
+    );
     if ($selrec) {
         $studentopts[$selrec->id] = trim($selrec->firstname . ' ' . $selrec->lastname)
             . ($selrec->usi ? ' (USI ' . $selrec->usi . ')' : '');
@@ -515,13 +565,18 @@ echo html_writer::tag('label', 'Student *', ['for' => 'studentid', 'class' => 'f
 // wrapper is position:relative and width-capped, so 100% now means "this field".
 echo html_writer::start_div('rtoc-student-picker');
 echo html_writer::select(
-    $studentopts, 'studentid', $formdata->studentid ?? '', false,
-    ['id' => 'studentid', 'class' => 'form-control']);
+    $studentopts,
+    'studentid',
+    $formdata->studentid ?? '',
+    false,
+    ['id' => 'studentid', 'class' => 'form-control']
+);
 echo html_writer::end_div();
 // The option value stays local_rtocompliance_students.id — the save path and the
 // results-posting path both key on the local student record, not the Moodle user id.
 $PAGE->requires->js_call_amd(
-    'core/form-autocomplete', 'enhance',
+    'core/form-autocomplete',
+    'enhance',
     [
         '#studentid',
         false,
@@ -530,21 +585,25 @@ $PAGE->requires->js_call_amd(
         false,
         true,
         get_string('rpl_student_none', 'local_rtocompliance'),
-    ]);
+    ]
+);
 echo html_writer::tag(
     'small',
-        'Linking a student lets an approved RPL / Credit Transfer decision post the outcome to Student Results automatically.',
-    ['class' => 'form-text text-muted']);
+    'Linking a student lets an approved RPL / Credit Transfer decision post the outcome to Student Results automatically.',
+    ['class' => 'form-text text-muted']
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Student Name', ['for' => 'studentname', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'studentname', 'id' => 'studentname',
         'value' => s($formdata->studentname ?? ''),
         'class' => 'form-control', 'placeholder' => 'Auto-filled from the selected student if left blank',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::end_div();
@@ -556,20 +615,24 @@ echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-templat
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Unit Code', ['for' => 'unitcode', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'unitcode', 'id' => 'unitcode',
         'value' => s($formdata->unitcode ?? ''),
         'class' => 'form-control', 'placeholder' => 'e.g. BSBWHS411',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Unit Name', ['for' => 'unitname', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'unitname', 'id' => 'unitname',
         'value' => s($formdata->unitname ?? ''),
         'class' => 'form-control', 'placeholder' => 'Unit of competency name',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -577,20 +640,24 @@ echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-templat
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Qualification Code', ['for' => 'qualcode', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'qualcode', 'id' => 'qualcode',
         'value' => s($formdata->qualcode ?? ''),
         'class' => 'form-control', 'placeholder' => 'e.g. BSB50120',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Qualification Name', ['for' => 'qualname', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'qualname', 'id' => 'qualname',
         'value' => s($formdata->qualname ?? ''),
         'class' => 'form-control', 'placeholder' => 'e.g. Diploma of Business',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -600,15 +667,18 @@ echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-templat
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Superseded unit held (optional)', ['for' => 'supersededunitcode', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'supersededunitcode', 'id' => 'supersededunitcode',
         'value' => s($formdata->supersededunitcode ?? ''),
         'class' => 'form-control', 'placeholder' => 'e.g. BSBWHS401 (prior version the student holds)',
-]);
+    ]
+);
 echo html_writer::tag(
     'div',
-        'If the student holds an older, superseded version of the unit above, enter that code here. Credit for the current unit is then justified by the mapping.',
-    ['class' => 'form-text text-muted', 'style' => 'font-size:0.82rem;']);
+    'If the student holds an older, superseded version of the unit above, enter that code here. Credit for the current unit is then justified by the mapping.',
+    ['class' => 'form-text text-muted', 'style' => 'font-size:0.82rem;']
+);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Equivalence (per TGA transition table)', ['for' => 'unitequivalence', 'class' => 'form-label']);
@@ -619,12 +689,17 @@ $equivoptions = [
     'not_applicable' => 'Not applicable',
 ];
 echo html_writer::select(
-    $equivoptions, 'unitequivalence', $formdata->unitequivalence ?? '', false,
-    ['id' => 'unitequivalence', 'class' => 'form-control']);
+    $equivoptions,
+    'unitequivalence',
+    $formdata->unitequivalence ?? '',
+    false,
+    ['id' => 'unitequivalence', 'class' => 'form-control']
+);
 echo html_writer::tag(
     'div',
-        'TGA marks superseded-unit relationships as Equivalent (E) or Not Equivalent (N). An "N" mapping cannot be credited on its own — the gap must be assessed.',
-    ['class' => 'form-text text-muted', 'style' => 'font-size:0.82rem;']);
+    'TGA marks superseded-unit relationships as Equivalent (E) or Not Equivalent (N). An "N" mapping cannot be credited on its own — the gap must be assessed.',
+    ['class' => 'form-text text-muted', 'style' => 'font-size:0.82rem;']
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -637,20 +712,24 @@ echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-templat
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Source Qualification Code', ['for' => 'sourcequalcode', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'sourcequalcode', 'id' => 'sourcequalcode',
         'value' => s($formdata->sourcequalcode ?? ''),
         'class' => 'form-control', 'placeholder' => 'Code of previously held qualification',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Source RTO Identifier', ['for' => 'sourcertoid', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'sourcertoid', 'id' => 'sourcertoid',
         'value' => s($formdata->sourcertoid ?? ''),
         'class' => 'form-control', 'placeholder' => 'RTO code of issuing provider',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -658,16 +737,23 @@ echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 $usichecked = !empty($formdata->usitranscriptverified) ? ['checked' => 'checked'] : [];
 echo html_writer::start_div('', ['style' => 'display: flex; align-items: center; gap: 8px;']);
 echo html_writer::empty_tag(
-    'input', array_merge(
-    [
+    'input',
+    array_merge(
+        [
             'type' => 'checkbox', 'name' => 'usitranscriptverified', 'id' => 'usitranscriptverified',
             'value' => '1', 'class' => 'form-check-input',
-], $usichecked));
+        ],
+        $usichecked
+    )
+);
 echo html_writer::tag(
-    'label', 'USI Transcript Verified -- Clause 12 requirement: USI transcript sighted or verified before credit granted', [
+    'label',
+    'USI Transcript Verified -- Clause 12 requirement: USI transcript sighted or verified before credit granted',
+    [
         'for' => 'usitranscriptverified', 'class' => 'form-check-label',
         'style' => 'font-weight: 500; color: #374151;',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -701,7 +787,8 @@ try {
                FROM {local_rtocompliance_trainers} t
                JOIN {user} u ON u.id = t.userid
               WHERE u.deleted = 0
-           ORDER BY u.lastname, u.firstname");
+           ORDER BY u.lastname, u.firstname"
+        );
         foreach ($trainers as $t) {
             $nm = trim($t->firstname . ' ' . $t->lastname);
             $assessoroptions[$t->userid] = $nm . ($t->taecredential ? ' (' . $t->taecredential . ')' : '');
@@ -717,27 +804,35 @@ try {
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Assessor (registered trainer)', ['for' => 'assessoruserid', 'class' => 'form-label']);
 echo html_writer::select(
-    $assessoroptions, 'assessoruserid', (int) ($formdata->assessoruserid ?? 0), false,
-    ['id' => 'assessoruserid', 'class' => 'form-control']);
+    $assessoroptions,
+    'assessoruserid',
+    (int) ($formdata->assessoruserid ?? 0),
+    false,
+    ['id' => 'assessoruserid', 'class' => 'form-control']
+);
 $selassessor = (int) ($formdata->assessoruserid ?? 0);
 if ($selassessor && isset($trainertae[$selassessor])) {
     $ti = $trainertae[$selassessor];
     if (!$ti['hastae']) {
         echo html_writer::tag(
             'div',
-                '⚠ This trainer has no TAE credential recorded. Standard 1.5 requires the assessor to hold the '
+            '⚠ This trainer has no TAE credential recorded. Standard 1.5 requires the assessor to hold the '
                 . 'relevant TAE qualification (or be supervised by someone who does).',
-            ['class' => 'form-text', 'style' => 'color:#b45309;margin-top:4px;']);
+            ['class' => 'form-text', 'style' => 'color:#b45309;margin-top:4px;']
+        );
     } else if (!$ti['current']) {
         echo html_writer::tag(
             'div',
-                '⚠ This trainer\'s TAE credential has an expiry date in the past. Confirm currency before relying on '
+            '⚠ This trainer\'s TAE credential has an expiry date in the past. Confirm currency before relying on '
                 . 'this assessment (Standard 1.5).',
-            ['class' => 'form-text', 'style' => 'color:#b45309;margin-top:4px;']);
+            ['class' => 'form-text', 'style' => 'color:#b45309;margin-top:4px;']
+        );
     } else {
         echo html_writer::tag(
-            'div', '✓ Selected assessor holds a current TAE credential.',
-            ['class' => 'form-text', 'style' => 'color:#15803d;margin-top:4px;']);
+            'div',
+            '✓ Selected assessor holds a current TAE credential.',
+            ['class' => 'form-text', 'style' => 'color:#15803d;margin-top:4px;']
+        );
     }
 }
 echo html_writer::end_div();
@@ -745,21 +840,26 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Assessor name (if not a registered trainer)', ['for' => 'assessorname', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'assessorname', 'id' => 'assessorname',
         'value' => s($formdata->assessorname ?? ''),
         'class' => 'form-control', 'placeholder' => 'Optional — use only when the assessor is not in the Trainers register',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Evidence Description', ['for' => 'evidencedescription', 'class' => 'form-label']);
 echo html_writer::tag(
-    'textarea', s($formdata->evidencedescription ?? ''), [
+    'textarea',
+    s($formdata->evidencedescription ?? ''),
+    [
         'name' => 'evidencedescription', 'id' => 'evidencedescription',
         'class' => 'form-control', 'rows' => '4',
         'placeholder' => 'Describe the evidence provided: portfolio, work samples, references, statements, prior certificates, employer declarations, etc.',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // RPL-P1 (v5.9.424): evidence-to-criteria matrix. Maps each evidence item to the unit
@@ -777,8 +877,9 @@ echo html_writer::start_div('form-group', ['style' => 'margin-top: 16px;']);
 echo html_writer::tag('label', 'Evidence-to-criteria matrix', ['class' => 'form-label']);
 echo html_writer::tag(
     'p',
-        'Map each item of evidence to the unit requirement (element / performance criterion / performance or knowledge evidence) it addresses, and record the assessor judgement. This demonstrates the evidence is valid, sufficient, current and authentic (Standard 1.2).',
-    ['class' => 'text-muted', 'style' => 'font-size: 0.85rem; margin-bottom: 8px;']);
+    'Map each item of evidence to the unit requirement (element / performance criterion / performance or knowledge evidence) it addresses, and record the assessor judgement. This demonstrates the evidence is valid, sufficient, current and authentic (Standard 1.2).',
+    ['class' => 'text-muted', 'style' => 'font-size: 0.85rem; margin-bottom: 8px;']
+);
 echo '<table class="table table-sm" id="rpl-matrix-table" style="margin-bottom:8px;">';
 echo '<thead><tr>'
     . '<th style="width:34%;">Unit requirement / criterion</th>'
@@ -787,19 +888,26 @@ echo '<thead><tr>'
     . '<th style="width:6%;"></th>'
     . '</tr></thead><tbody id="rpl-matrix-body"></tbody></table>';
 echo html_writer::tag(
-    'button', '+ Add evidence row', [
+    'button',
+    '+ Add evidence row',
+    [
         'type' => 'button', 'id' => 'rpl-matrix-add', 'class' => 'btn btn-sm btn-outline-secondary',
-]);
+    ]
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'hidden', 'name' => 'evidencematrix', 'id' => 'evidencematrix',
         'value' => s($formdata->evidencematrix ?? ''),
-]);
+    ]
+);
 echo html_writer::end_div();
 // Seed data for the JS renderer (safe JSON in a data island).
 echo html_writer::tag(
-    'script', json_encode(array_values(array_filter($matrixrows, 'is_array'))),
-    ['type' => 'application/json', 'id' => 'rpl-matrix-seed']);
+    'script',
+    json_encode(array_values(array_filter($matrixrows, 'is_array'))),
+    ['type' => 'application/json', 'id' => 'rpl-matrix-seed']
+);
 
 // RPL-CT-EVIDENCE-UPLOAD (v5.9.410): real RPL evidence file upload.
 $renderevidenceupload(
@@ -817,11 +925,14 @@ $renderevidenceupload(
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Evidence notes / external references (optional)', ['for' => 'evidencefiles', 'class' => 'form-label']);
 echo html_writer::tag(
-    'textarea', s($formdata->evidencefiles ?? ''), [
+    'textarea',
+    s($formdata->evidencefiles ?? ''),
+    [
         'name' => 'evidencefiles', 'id' => 'evidencefiles',
         'class' => 'form-control', 'rows' => '3',
         'placeholder' => 'Optional: note any evidence held outside this system (e.g. original hard-copy documents on file, external drive references).',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::end_div();
@@ -844,10 +955,12 @@ echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Decision Date', ['for' => 'decisiondate', 'class' => 'form-label']);
 $decdateval = !empty($formdata->decisiondate) ? date('Y-m-d', $formdata->decisiondate) : '';
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'date', 'name' => 'decisiondate', 'id' => 'decisiondate',
         'value' => $decdateval, 'class' => 'form-control',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -855,11 +968,14 @@ echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Decision Reason / Justification *', ['for' => 'decisionreason', 'class' => 'form-label']);
 echo html_writer::tag('p', 'ASQA requires documented rationale for all RPL/credit transfer decisions.', ['class' => 'text-muted', 'style' => 'font-size: 0.875rem; margin-bottom: 6px;']);
 echo html_writer::tag(
-    'textarea', s($formdata->decisionreason ?? ''), [
+    'textarea',
+    s($formdata->decisionreason ?? ''),
+    [
         'name' => 'decisionreason', 'id' => 'decisionreason',
         'class' => 'form-control', 'rows' => '5',
         'placeholder' => 'Provide written justification for the decision. For RPL: explain how evidence demonstrates competency. For credit transfer: describe equivalence mapping. For not approved: explain gap in evidence.',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // RPL-P2 (v5.9.421): procedural fairness — the student must be told the outcome of
@@ -868,28 +984,37 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 16px; padding-top: 12px; border-top: 1px solid #e5e7eb;']);
 echo html_writer::start_div('form-check');
 echo html_writer::empty_tag(
-    'input', array_merge(
-    [
+    'input',
+    array_merge(
+        [
             'type' => 'checkbox', 'name' => 'outcomecommunicated', 'id' => 'outcomecommunicated',
             'value' => '1', 'class' => 'form-check-input',
-], !empty($formdata->outcomecommunicated) ? ['checked' => 'checked'] : []));
+        ],
+        !empty($formdata->outcomecommunicated) ? ['checked' => 'checked'] : []
+    )
+);
 echo html_writer::tag(
-    'label', 'Outcome communicated to the student',
-    ['for' => 'outcomecommunicated', 'class' => 'form-check-label', 'style' => 'margin-left: 6px;']);
+    'label',
+    'Outcome communicated to the student',
+    ['for' => 'outcomecommunicated', 'class' => 'form-check-label', 'style' => 'margin-left: 6px;']
+);
 echo html_writer::end_div();
 echo html_writer::tag(
     'p',
-        'Tick once the student has been notified of the decision. Standard 1.6 requires the applicant be informed of the outcome of their RPL / credit-transfer application.',
-    ['class' => 'text-muted', 'style' => 'font-size: 0.85rem; margin: 6px 0;']);
+    'Tick once the student has been notified of the decision. Standard 1.6 requires the applicant be informed of the outcome of their RPL / credit-transfer application.',
+    ['class' => 'text-muted', 'style' => 'font-size: 0.85rem; margin: 6px 0;']
+);
 echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px;']);
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Date communicated', ['for' => 'outcomecommunicateddate', 'class' => 'form-label']);
 $occdateval = !empty($formdata->outcomecommunicateddate) ? date('Y-m-d', $formdata->outcomecommunicateddate) : '';
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'date', 'name' => 'outcomecommunicateddate', 'id' => 'outcomecommunicateddate',
         'value' => $occdateval, 'class' => 'form-control',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Method', ['for' => 'outcomecommunicatedmethod', 'class' => 'form-label']);
@@ -902,8 +1027,12 @@ $occmethods = [
     'phone'     => 'Phone',
 ];
 echo html_writer::select(
-    $occmethods, 'outcomecommunicatedmethod', $formdata->outcomecommunicatedmethod ?? '', false,
-    ['id' => 'outcomecommunicatedmethod', 'class' => 'form-control']);
+    $occmethods,
+    'outcomecommunicatedmethod',
+    $formdata->outcomecommunicatedmethod ?? '',
+    false,
+    ['id' => 'outcomecommunicatedmethod', 'class' => 'form-control']
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 echo html_writer::end_div();
@@ -912,9 +1041,12 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('', ['style' => 'margin-top: 24px; display: flex; gap: 12px; align-items: center;']);
 echo html_writer::tag(
-    'button', $id ? 'Update Record' : 'Save Record', [
+    'button',
+    $id ? 'Update Record' : 'Save Record',
+    [
         'type' => 'submit', 'class' => 'btn btn-primary',
-]);
+    ]
+);
 echo html_writer::link(
     new moodle_url('/local/rtocompliance/rpl.php', ['tab' => $tab]),
     'Cancel',
@@ -934,7 +1066,8 @@ echo html_writer::end_tag('form');
 echo html_writer::end_div();
 
 echo html_writer::tag(
-    'script', '
+    'script',
+    '
 document.addEventListener("DOMContentLoaded", function () {
     var typeSelect = document.getElementById("rpltype");
     var creditSection = document.getElementById("credit-transfer-section");
@@ -1028,6 +1161,7 @@ document.addEventListener("DOMContentLoaded", function () {
         serialise();
     }
 });
-');
+'
+);
 
 echo $OUTPUT->footer();

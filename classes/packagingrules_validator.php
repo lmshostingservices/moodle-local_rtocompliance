@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -95,14 +96,14 @@ class packagingrules_validator {
 
         $pkg = $data['packagingRules'];
         return [
-            'totalUnits'        => (int)($pkg['totalUnits']        ?? 0),
-            'coreRequired'      => (int)($pkg['coreRequired']       ?? 0),
-            'electiveRequired'  => (int)($pkg['electiveRequired']   ?? 0),
-            'groupRequirements' => $pkg['groupRequirements']        ?? [],
-            'pointsRequired'    => (int)($pkg['pointsRequired']     ?? 0),
+            'totalUnits'        => (int)($pkg['totalUnits'] ?? 0),
+            'coreRequired'      => (int)($pkg['coreRequired'] ?? 0),
+            'electiveRequired'  => (int)($pkg['electiveRequired'] ?? 0),
+            'groupRequirements' => $pkg['groupRequirements'] ?? [],
+            'pointsRequired'    => (int)($pkg['pointsRequired'] ?? 0),
             'pointsSystem'      => !empty($pkg['pointsSystem']),
-            'rulesText'         => $pkg['rulesText']                ?? [],
-            'tgaUnits'          => $data['units']                   ?? [],
+            'rulesText'         => $pkg['rulesText'] ?? [],
+            'tgaUnits'          => $data['units'] ?? [],
         ];
     }
 
@@ -143,7 +144,7 @@ class packagingrules_validator {
         } else {
             // Fallback: use DB product record.
             $warnings[] = 'Could not connect to TGA API — using stored packaging rule values (may be outdated).';
-            $totalrequired   = (int)($product->totalunits    ?? 0);
+            $totalrequired   = (int)($product->totalunits ?? 0);
             $corerequired    = (int)($product->coreunitcount ?? 0);
             $electiverequired = (int)($product->electivecount ?? 0);
             // Derive electiveRequired when DB also stored 0 (the v3.8.71 bug).
@@ -209,10 +210,13 @@ class packagingrules_validator {
             ];
             if (!$passed) {
                 $errors[] = get_string(
-                    'error_total_units', 'local_rtocompliance', [
+                    'error_total_units',
+                    'local_rtocompliance',
+                    [
                         'expected' => $totalrequired,
                         'actual'   => $totalcount,
-                ]);
+                    ]
+                );
             }
         }
 
@@ -227,10 +231,13 @@ class packagingrules_validator {
             ];
             if (!$passed) {
                 $errors[] = get_string(
-                    'error_core_units', 'local_rtocompliance', [
+                    'error_core_units',
+                    'local_rtocompliance',
+                    [
                         'expected' => $corerequired,
                         'actual'   => $corecount,
-                ]);
+                    ]
+                );
             }
         }
 
@@ -238,7 +245,6 @@ class packagingrules_validator {
         // Always show this check when the qualification requires electives, even
         // if electiveRequired is 0 in the DB (that's precisely the bug this fixes).
         if ($product->producttype === 'qualification' && !$pointssystem) {
-
             // If we have TGA units available, also check whether the selected electives
             // actually come from the TGA elective pool (unit-level validation).
             $tgaelecpool = [];
@@ -261,7 +267,7 @@ class packagingrules_validator {
                     $passed   = ($min === 0 || $groupcount >= $min) && ($max >= 999 || $groupcount <= $max);
                     if ($min > 0 && $min === $max && $max < 999) {
                         $expected = $min . ' ' . ($min === 1 ? 'unit' : 'units') . ' only';
-                    } elseif ($min > 0) {
+                    } else if ($min > 0) {
                         $expected = 'Min ' . $min;
                         if ($max < 999) {
                             $expected .= ', max ' . $max;
@@ -279,22 +285,27 @@ class packagingrules_validator {
                     if (!$passed) {
                         if ($groupcount < $min) {
                             $errors[] = get_string(
-                                'error_group_minimum', 'local_rtocompliance', [
+                                'error_group_minimum',
+                                'local_rtocompliance',
+                                [
                                     'group'   => $grp,
                                     'minimum' => $min,
                                     'actual'  => $groupcount,
-                            ]);
+                                ]
+                            );
                         } else {
                             $errors[] = get_string(
-                                'error_group_maximum', 'local_rtocompliance', [
+                                'error_group_maximum',
+                                'local_rtocompliance',
+                                [
                                     'group'   => $grp,
                                     'maximum' => $max,
                                     'actual'  => $groupcount,
-                            ]);
+                                ]
+                            );
                         }
                     }
                 }
-
             } else {
                 // Simple elective count check (no groups).
                 // When electiveRequired > 0 OR TGA has elective units in pool but none selected.
@@ -313,10 +324,13 @@ class packagingrules_validator {
                     ];
                     if (!$passed) {
                         $errors[] = get_string(
-                            'error_elective_units', 'local_rtocompliance', [
+                            'error_elective_units',
+                            'local_rtocompliance',
+                            [
                                 'expected' => $electiverequired > 0 ? $electiverequired : 1,
                                 'actual'   => $actualelectives,
-                        ]);
+                            ]
+                        );
                     }
                 }
 
@@ -356,10 +370,13 @@ class packagingrules_validator {
                 ];
                 if (!$passed) {
                     $errors[] = get_string(
-                        'error_imported_limit', 'local_rtocompliance', [
+                        'error_imported_limit',
+                        'local_rtocompliance',
+                        [
                             'maximum' => $maximported,
                             'actual'  => $importedcount,
-                    ]);
+                        ]
+                    );
                 }
             }
         }
@@ -371,7 +388,7 @@ class packagingrules_validator {
             if (!$tgasource) {
                 // Pull from stored electiverules JSON.
                 $electiverules = !empty($product->electiverules) ? json_decode($product->electiverules, true) : [];
-                $corepointsrequired = (int)($electiverules['corePointsRequired']     ?? 0);
+                $corepointsrequired = (int)($electiverules['corePointsRequired'] ?? 0);
                 $elecpointsrequired = (int)($electiverules['electivePointsRequired'] ?? 0);
             }
 
@@ -437,10 +454,13 @@ class packagingrules_validator {
         ];
         if ($linkedcount < $totalcountselected) {
             $warnings[] = get_string(
-                'warning_unlinked_units', 'local_rtocompliance', [
+                'warning_unlinked_units',
+                'local_rtocompliance',
+                [
                     'count' => count($unlinkedunits),
                     'units' => implode(', ', array_slice($unlinkedunits, 0, 5)) . (count($unlinkedunits) > 5 ? '…' : ''),
-            ]);
+                ]
+            );
         }
 
         // ── Duplicate unit check ─────────────────────────────────────────────

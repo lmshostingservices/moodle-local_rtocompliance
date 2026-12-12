@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // PACK-DOWNLOAD (v5.9.246) — Download Testamur + Record of Results as a ZIP.
 //
 // Given a student (userid) and qualification code (qualcode), locates the
@@ -43,12 +44,12 @@ require_login();
 $context = context_system::instance();
 
 // Accept either:
-//   ?userid=X&qualcode=Y  — admin view (requires issuecerts capability)
-//   ?id=X                 — derive userid/qualcode from a single cert id
-//      (still checked: the caller must own the cert or have capability)
-$userid  = optional_param('userid',  0,  PARAM_INT);
+// ?userid=X&qualcode=Y  — admin view (requires issuecerts capability)
+// ?id=X                 — derive userid/qualcode from a single cert id
+// (still checked: the caller must own the cert or have capability)
+$userid  = optional_param('userid', 0, PARAM_INT);
 $qualcode = trim(optional_param('qualcode', '', PARAM_TEXT));
-$certid  = optional_param('id',      0,  PARAM_INT);
+$certid  = optional_param('id', 0, PARAM_INT);
 
 if ($certid > 0 && ($userid === 0 || $qualcode === '')) {
     // Derive from a single cert id.

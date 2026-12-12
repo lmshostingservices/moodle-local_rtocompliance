@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/tablelib.php');
@@ -97,8 +98,10 @@ if (empty($qualbuilderid)) {
     // but reading it with PARAM_ALPHA strips the underscore ("reconcilecompletions"),
     // so the comparison never matched and the sync silently did nothing. PARAM_ALPHANUMEXT
     // preserves the underscore so the button actually triggers the reconcile.
-    if (optional_param('action', '', PARAM_ALPHANUMEXT) === 'reconcile_completions'
-            && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
+    if (
+        optional_param('action', '', PARAM_ALPHANUMEXT) === 'reconcile_completions'
+            && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
+    ) {
         // The scan streams all completions; give it room on large sites. It is
         // idempotent, so a re-run after a timeout is safe. Very large sites can
         // instead enable the nightly reconcile_completions scheduled task.
@@ -114,7 +117,10 @@ if (empty($qualbuilderid)) {
             . '.';
         redirect(
             new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-            $msg, null, \core\output\notification::NOTIFY_SUCCESS);
+            $msg,
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     }
 
     // UNMAPPED-COMPLETIONS REVIEW EXPORT (v5.9.374): the exact courses the sync
@@ -160,21 +166,28 @@ if (empty($qualbuilderid)) {
     $ressubs    = [];   // subid    => ['name'=>.., 'parent'=>..]
     $resparents = [];   // parentid => name
     if ($DB->get_manager()->table_exists('course_categories')) {
-        foreach ($DB->get_records_sql(
-            "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
+        foreach (
+            $DB->get_records_sql(
+                "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
                FROM {course} c
                JOIN {course_categories} cc ON cc.id = c.category
               WHERE c.id IN (SELECT DISTINCT e.courseid FROM {local_rtocompliance_enrolments} e
                               WHERE e.courseid IS NOT NULL AND e.courseid > 0)
-              ORDER BY cc.path, c.fullname") as $co) {
+              ORDER BY cc.path, c.fullname"
+            ) as $co
+        ) {
             $catid = (int)$co->catid;
             $rescourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath, 'catid' => $catid];
             $ressubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
         }
         $resparentids = [];
-        foreach ($ressubs as $sm) { if ((int)$sm['parent'] > 0) { $resparentids[(int)$sm['parent']] = true; } }
+        foreach ($ressubs as $sm) {
+            if ((int)$sm['parent'] > 0) {
+                $resparentids[(int)$sm['parent']] = true;
+            }
+        }
         if (!empty($resparentids)) {
-            list($pina, $pinp) = $DB->get_in_or_equal(array_keys($resparentids), SQL_PARAMS_NAMED, 'rpp');
+            [$pina, $pinp] = $DB->get_in_or_equal(array_keys($resparentids), SQL_PARAMS_NAMED, 'rpp');
             foreach ($DB->get_records_select('course_categories', "id $pina", $pinp, '', 'id, name') as $pc) {
                 $resparents[(int)$pc->id] = (string)$pc->name;
             }
@@ -186,11 +199,15 @@ if (empty($qualbuilderid)) {
     $cascadeactive = ($rcourse > 0 || $rsub > 0 || $rparent > 0);
     $matchcourseids = [];
     if ($rcourse > 0) {
-        if (isset($rescourses[$rcourse])) { $matchcourseids[] = $rcourse; }
+        if (isset($rescourses[$rcourse])) {
+            $matchcourseids[] = $rcourse;
+        }
     } else if ($rsub > 0) {
         foreach ($rescourses as $cid => $cm) {
-            if ($cm['catid'] === $rsub
-                    || strpos('/' . trim($cm['catpath'], '/') . '/', '/' . $rsub . '/') !== false) {
+            if (
+                $cm['catid'] === $rsub
+                    || strpos('/' . trim($cm['catpath'], '/') . '/', '/' . $rsub . '/') !== false
+            ) {
                 $matchcourseids[] = $cid;
             }
         }
@@ -203,13 +220,13 @@ if (empty($qualbuilderid)) {
     }
 
     // ---- Build the shared WHERE (filters) once; reused by count, data,
-    //      summary panels and CSV export so every number is consistent.
-    //      Parameterised by table alias + a param-name suffix so the same
-    //      filter set can be embedded a second time (with distinct aliases
-    //      and distinct placeholders) inside a status-restricting sub-select
-    //      without any placeholder being reused within one query. ----
+    // summary panels and CSV export so every number is consistent.
+    // Parameterised by table alias + a param-name suffix so the same
+    // filter set can be embedded a second time (with distinct aliases
+    // and distinct placeholders) inside a status-restricting sub-select
+    // without any placeholder being reused within one query. ----
     $buildfilters = function (string $sa, string $ua, string $ea, string $suffix)
-            use ($DB, $search, $rqual, $rcat, $rusi, $cascadeactive, $matchcourseids) {
+ use ($DB, $search, $rqual, $rcat, $rusi, $cascadeactive, $matchcourseids) {
         $w = [];
         $p = [];
         // Version 6.2.84 cascade: narrow to students who hold a result in a matching result-course.
@@ -268,7 +285,7 @@ if (empty($qualbuilderid)) {
         return [empty($w) ? '' : (' WHERE ' . implode(' AND ', $w)), $p];
     };
 
-    list($rwheresql, $rparams) = $buildfilters('s', 'u', 'e', '');
+    [$rwheresql, $rparams] = $buildfilters('s', 'u', 'e', '');
 
     $rosterfrom = "FROM {local_rtocompliance_students} s
                    LEFT JOIN {user} u ON u.id = s.userid AND u.deleted = 0
@@ -293,7 +310,7 @@ if (empty($qualbuilderid)) {
     $scopewhere = $rwheresql;
     $scopeparams = $rparams;
     if ($rhaving !== '') {
-        list($subwhere, $subparams) = $buildfilters('s2', 'u2', 'e2', 'b');
+        [$subwhere, $subparams] = $buildfilters('s2', 'u2', 'e2', 'b');
         $rhaving2 = str_replace('e.', 'e2.', $rhaving);
         $statusrestrict = " e.studentid IN (
             SELECT s2.id
@@ -331,8 +348,19 @@ if (empty($qualbuilderid)) {
         header('Content-Disposition: attachment; filename="student_roster_' . date('Y-m-d') . '.csv"');
         $out = fopen('php://output', 'w');
         fputcsv(
-            $out, ['Student Name', 'Username', 'Client ID', 'USI', 'USI Verified', 'Date of Birth', 'Sex',
-                       'State', 'Qualifications', 'Units Attempted', 'Units Competent', 'Progress %', 'Status', 'Last Activity'], ',', '"', '\\');
+            $out,
+            ['Student Name', 'Username', 'Client ID', 'USI', 'USI Verified', 'Date of Birth', 'Sex',
+            'State',
+            'Qualifications',
+            'Units Attempted',
+            'Units Competent',
+            'Progress %',
+            'Status',
+            'Last Activity'],
+            ',',
+            '"',
+            '\\'
+        );
         foreach ($csvrows as $r) {
             $name = trim(trim((string)$r->dfirst) . ' ' . trim((string)$r->dlast));
             if ($name === '') {
@@ -348,7 +376,8 @@ if (empty($qualbuilderid)) {
             $comp = (int)$r->unitscompetent;
             $pct  = $att > 0 ? round($comp / $att * 100) : 0;
             fputcsv(
-                $out, [
+                $out,
+                [
                     $name,
                     (string)$r->username,
                     (string)$r->clientid,
@@ -369,7 +398,11 @@ if (empty($qualbuilderid)) {
                     $pct . '%',
                     ($att > 0 && $att === $comp) ? 'All competent' : 'In progress',
                     $r->lastactivity ? date('d/m/Y', (int)$r->lastactivity) : '',
-            ], ',', '"', '\\');
+                ],
+                ',',
+                '"',
+                '\\'
+            );
         }
         fclose($out);
         exit;
@@ -396,8 +429,8 @@ if (empty($qualbuilderid)) {
         case 'units':
             $orderby = "ORDER BY unitsattempted DESC";
             break;
-        default
-            :         $orderby = "ORDER BY dlast ASC, dfirst ASC";
+        default:
+            $orderby = "ORDER BY dlast ASC, dfirst ASC";
             break;
     }
 
@@ -423,7 +456,7 @@ if (empty($qualbuilderid)) {
     // Pre-load each rostered student's qualification codes (one query, keyed by studentid).
     $studentprograms = [];
     if (!empty($rosterrows)) {
-        list($sidin, $sidparams) = $DB->get_in_or_equal(array_keys($rosterrows), SQL_PARAMS_NAMED, 'sp');
+        [$sidin, $sidparams] = $DB->get_in_or_equal(array_keys($rosterrows), SQL_PARAMS_NAMED, 'sp');
         $sidparams['spempty'] = '';
         $progrows = $DB->get_records_sql(
             "SELECT " . $DB->sql_concat('studentid', "'-'", 'programcode') . " AS ukey,
@@ -442,10 +475,14 @@ if (empty($qualbuilderid)) {
     // ---- Summary / pivot data (all respect the active filters) ----
     // Headline totals (status-consistent: $scopewhere folds in the status filter).
     $totalunitresults = (int)$DB->get_field_sql(
-        "SELECT COUNT(*) $rosterfrom $scopewhere", $scopeparams);
+        "SELECT COUNT(*) $rosterfrom $scopewhere",
+        $scopeparams
+    );
     $totalcompetent = (int)$DB->get_field_sql(
         "SELECT COUNT(*) $rosterfrom $scopewhere "
-        . ($scopewhere ? 'AND' : 'WHERE') . " e.outcomeidentifier IN $competentin", $scopeparams);
+        . ($scopewhere ? 'AND' : 'WHERE') . " e.outcomeidentifier IN $competentin",
+        $scopeparams
+    );
 
     // USI health across the (filtered) roster.
     $usihealth = $DB->get_record_sql(
@@ -488,7 +525,8 @@ if (empty($qualbuilderid)) {
     // Dropdown data: qualifications + categories used.
     $qualoptions = $DB->get_records_sql(
         "SELECT id, qualificationcode, qualificationname FROM {local_rtocompliance_qualbuilder}
-      ORDER BY qualificationcode ASC");
+      ORDER BY qualificationcode ASC"
+    );
     $catoptions = [];
     if ($DB->get_manager()->table_exists('course_categories')) {
         $catoptions = $DB->get_records_sql(
@@ -496,7 +534,8 @@ if (empty($qualbuilderid)) {
                FROM {local_rtocompliance_qualbuilder} qb
                JOIN {course_categories} cc ON cc.id = qb.categoryid
               WHERE qb.categoryid IS NOT NULL AND qb.categoryid > 0
-           ORDER BY cc.name ASC");
+           ORDER BY cc.name ASC"
+        );
     }
 
     // AVETMISS outcome legend (shared with drill-down semantics).
@@ -671,8 +710,11 @@ if (empty($qualbuilderid)) {
     }
     echo ' <a href="' . (new moodle_url(
         '/local/rtocompliance/qualbuilder_results.php',
-            ['export' => 'csv', 'search' => $search, 'rqual' => $rqual, 'rcat' => $rcat, 'rusi' => $rusi, 'filter' => $filter,
-         'rparent' => $rparent, 'rsub' => $rsub, 'rcourse' => $rcourse]))->out()
+        ['export' => 'csv', 'search' => $search, 'rqual' => $rqual, 'rcat' => $rcat, 'rusi' => $rusi, 'filter' => $filter,
+        'rparent' => $rparent,
+        'rsub' => $rsub,
+        'rcourse' => $rcourse]
+    ))->out()
         . '" class="btn btn-outline-secondary">Export CSV</a>';
     echo '</div>'; // End rtoc-rf-actions
     echo '</form>';
@@ -815,10 +857,14 @@ RFCASCADE;
         }
         echo '</tbody></table></div>';
         echo $OUTPUT->paging_bar(
-            $rtotal, $page, $perpage,
-                new moodle_url(
+            $rtotal,
+            $page,
+            $perpage,
+            new moodle_url(
                 '/local/rtocompliance/qualbuilder_results.php',
-                ['search' => $search, 'rqual' => $rqual, 'rcat' => $rcat, 'rusi' => $rusi, 'filter' => $filter, 'rsort' => $rsort]));
+                ['search' => $search, 'rqual' => $rqual, 'rcat' => $rcat, 'rusi' => $rusi, 'filter' => $filter, 'rsort' => $rsort]
+            )
+        );
     }
 
     echo '</div>'; // Left column
@@ -833,7 +879,9 @@ RFCASCADE;
         echo '<div class="text-muted" style="font-size:12px;">No qualifications built yet. <a href="' . (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out() . '">Open Qualification Builder</a>.</div>';
     } else {
         $maxstuds = 1;
-        foreach ($qualpivot as $qp) { $maxstuds = max($maxstuds, (int)$qp->studs); }
+        foreach ($qualpivot as $qp) {
+            $maxstuds = max($maxstuds, (int)$qp->studs);
+        }
         $shownpivot = array_slice($qualpivot, 0, 12);
         foreach ($shownpivot as $qp) {
             $w = round((int)$qp->studs / $maxstuds * 100);
@@ -859,11 +907,13 @@ RFCASCADE;
     $uhtotal = (int)($usihealth->total ?? 0);
     echo '<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:16px;">';
     echo '<div style="font-weight:700;font-size:14.5px;color:#334155;margin-bottom:8px;">USI health</div>';
-    foreach ([
+    foreach (
+        [
         ['Verified', (int)($usihealth->verified ?? 0), '#22c55e', 'verified'],
         ['Unverified', (int)($usihealth->unverified ?? 0), '#f59e0b', 'unverified'],
         ['Missing', (int)($usihealth->missing ?? 0), '#ef4444', 'missing'],
-    ] as $uh) {
+        ] as $uh
+    ) {
         $w = $uhtotal > 0 ? round($uh[1] / $uhtotal * 100) : 0;
         echo '<div style="margin-bottom:8px;">';
         echo '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">';
@@ -884,7 +934,9 @@ RFCASCADE;
         echo '<div class="text-muted" style="font-size:12px;">No results yet.</div>';
     } else {
         $maxoc = 1;
-        foreach ($outcomedist as $od) { $maxoc = max($maxoc, (int)$od->cnt); }
+        foreach ($outcomedist as $od) {
+            $maxoc = max($maxoc, (int)$od->cnt);
+        }
         foreach ($outcomedist as $od) {
             $meta = $outcomelegend[$od->oc] ?? [$od->oc, 'badge-secondary'];
             $w = round((int)$od->cnt / $maxoc * 100);
@@ -967,12 +1019,17 @@ $unitcodes = array_column($units, 'unitcode');
 // the per-student outcome grid by unit (see the grid lookup below).
 $productunitcodes = array_values(
     array_filter(
-    array_map(
-    function ($uc) {
-                return strtoupper(trim((string)$uc));
-            }, $unitcodes), function ($uc) {
+        array_map(
+            function ($uc) {
+                        return strtoupper(trim((string)$uc));
+            },
+            $unitcodes
+        ),
+        function ($uc) {
             return $uc !== '';
-        }));
+        }
+    )
+);
 
 // CROSS-CATEGORY-FIX (v5.9.373): the student LIST query below admits students
 // who completed this product via a variant delivery course (any category) using
@@ -1009,7 +1066,7 @@ $productcourseids = array_values(array_filter(array_map('intval', $productcourse
 $unitmapcounts       = [];  // Uc → ['total'=>int,'auto'=>int,'qb'=>int,'manual'=>int]
 $maptableexistsforresults = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
 if ($maptableexistsforresults && !empty($unitcodes)) {
-    list($ucinsql, $ucinparams) = $DB->get_in_or_equal($unitcodes, SQL_PARAMS_NAMED, 'uc');
+    [$ucinsql, $ucinparams] = $DB->get_in_or_equal($unitcodes, SQL_PARAMS_NAMED, 'uc');
     $ucinparams['mapqcode'] = strtoupper(trim($product->qualificationcode));
     // DUPCOL (v6.3.32): this grouped on (unitcode, source) but selected unitcode FIRST,
     // and get_records_sql() keys the returned array on the first column and silently
@@ -1045,27 +1102,27 @@ if ($maptableexistsforresults && !empty($unitcodes)) {
 // AVETMISS 2.3 Outcome Identifier - National codes.
 // Source: NCVER AVETMISS Data Element Definitions Edition 2.3 (updated November 2022).
 $outcomecodes = [
-    '20' => ['label' => 'Competent',                      'badge' => 'badge-success',   'short' => 'C'],
-    '30' => ['label' => 'Not Yet Competent',              'badge' => 'badge-danger',    'short' => 'NYC'],
-    '40' => ['label' => 'Withdrawn',                      'badge' => 'badge-warning',   'short' => 'W'],
-    '41' => ['label' => 'Incomplete - RTO Closure',       'badge' => 'badge-warning',   'short' => 'INC'],
-    '51' => ['label' => 'RPL Granted',                    'badge' => 'badge-success',   'short' => 'RPL'],
-    '52' => ['label' => 'RPL Not Granted',                'badge' => 'badge-danger',    'short' => 'RPL-NG'],
-    '60' => ['label' => 'Credit Transfer',                'badge' => 'badge-success',   'short' => 'CT'],
-    '61' => ['label' => 'Superseded Subject',             'badge' => 'badge-secondary', 'short' => 'SUP'],
-    '70' => ['label' => 'Continuing',                     'badge' => 'badge-info',      'short' => 'CONT'],
-    '81' => ['label' => 'Non-Assessed - Satisfactory',    'badge' => 'badge-success',   'short' => 'S'],
-    '82' => ['label' => 'Non-Assessed - Unsatisfactory',  'badge' => 'badge-danger',    'short' => 'U'],
-    '85' => ['label' => 'Not Yet Started',                'badge' => 'badge-secondary', 'short' => 'NYS'],
+    '20' => ['label' => 'Competent', 'badge' => 'badge-success', 'short' => 'C'],
+    '30' => ['label' => 'Not Yet Competent', 'badge' => 'badge-danger', 'short' => 'NYC'],
+    '40' => ['label' => 'Withdrawn', 'badge' => 'badge-warning', 'short' => 'W'],
+    '41' => ['label' => 'Incomplete - RTO Closure', 'badge' => 'badge-warning', 'short' => 'INC'],
+    '51' => ['label' => 'RPL Granted', 'badge' => 'badge-success', 'short' => 'RPL'],
+    '52' => ['label' => 'RPL Not Granted', 'badge' => 'badge-danger', 'short' => 'RPL-NG'],
+    '60' => ['label' => 'Credit Transfer', 'badge' => 'badge-success', 'short' => 'CT'],
+    '61' => ['label' => 'Superseded Subject', 'badge' => 'badge-secondary', 'short' => 'SUP'],
+    '70' => ['label' => 'Continuing', 'badge' => 'badge-info', 'short' => 'CONT'],
+    '81' => ['label' => 'Non-Assessed - Satisfactory', 'badge' => 'badge-success', 'short' => 'S'],
+    '82' => ['label' => 'Non-Assessed - Unsatisfactory', 'badge' => 'badge-danger', 'short' => 'U'],
+    '85' => ['label' => 'Not Yet Started', 'badge' => 'badge-secondary', 'short' => 'NYS'],
     // Version 5.9.440: an enrolment that exists but has no recorded AVETMISS outcome (blank / NULL /
     // '00') is "not yet assessed" — it must render as a clear dash, NOT a confusing "?".
-    '00' => ['label' => 'Not yet assessed',               'badge' => 'badge-light',     'short' => '—'],
+    '00' => ['label' => 'Not yet assessed', 'badge' => 'badge-light', 'short' => '—'],
 ];
 
 // Match students who either:
-//   (a) have an enrolment record with programcode set to this qualification, OR
-//   (b) are enrolled in any Moodle course that is a primary delivery course for this QB, OR
-//   (c) are enrolled in any variant delivery course for this QB (qualunit_courses).
+// (a) have an enrolment record with programcode set to this qualification, OR
+// (b) are enrolled in any Moodle course that is a primary delivery course for this QB, OR
+// (c) are enrolled in any variant delivery course for this QB (qualunit_courses).
 // RESULTS-VARIANT-STUDENT-FIX (v5.9.295): added UNION with qualunit_courses so that
 // students who completed via a variant course but whose enrolment was created before
 // programcode auto-detection are not silently excluded from the results page.
@@ -1163,12 +1220,12 @@ $students = $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 
 if ($export === 'csv') {
     $allstudents = $DB->get_records_sql($sql, $params);
-    
+
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="student_results_' . $product->qualificationcode . '_' . date('Y-m-d') . '.csv"');
-    
+
     $output = fopen('php://output', 'w');
-    
+
     $headers = ['Student Name', 'Username', 'Email', 'USI', 'USI Verified'];
     foreach ($units as $unit) {
         $headers[] = $unit->unitcode;
@@ -1176,13 +1233,13 @@ if ($export === 'csv') {
     $headers[] = 'Completion %';
     $headers[] = 'Status';
     fputcsv($output, $headers, ',', '"', '\\');
-    
+
     foreach ($allstudents as $student) {
         // FIX: Build a unitcode→enrolment map that handles the case where a student
         // has multiple enrolments for the same unitcode (e.g. one withdrawn, one active).
         // We use get_records_sql with explicit ordering so the preferred row wins:
-        //   1. active > completed > withdrawn/hold
-        //   2. most recently modified within same status
+        // 1. active > completed > withdrawn/hold
+        // 2. most recently modified within same status
         // Previously get_records() keyed by unitcode silently discarded duplicates.
         // CROSS-CATEGORY-FIX (v5.9.373 / v5.9.375): the grid shows THIS product's
         // units, so match every register row for the student whose unit code is
@@ -1194,7 +1251,7 @@ if ($export === 'csv') {
         $cparams = ['studentid' => $student->studentid];
         $unitclause = '1 = 0';
         if (!empty($productunitcodes)) {
-            list($gucin, $gucinparams) = $DB->get_in_or_equal($productunitcodes, SQL_PARAMS_NAMED, 'gu');
+            [$gucin, $gucinparams] = $DB->get_in_or_equal($productunitcodes, SQL_PARAMS_NAMED, 'gu');
             $unitclause = "UPPER(unitcode) $gucin";
             $cparams += $gucinparams;
         }
@@ -1222,16 +1279,16 @@ if ($export === 'csv') {
 
         $completedunits = 0;
         $totalunits = count($units);
-        
+
         $row = [
             fullname($student),
             (string)($student->username ?? ''),
             $student->email,
             $student->usi ?? '',
             // USI-VERIFIED-ACCURACY (v6.2.8): only STATUS_VERIFIED (1) is a real "Yes".
-            local_rtocompliance_usi_is_verified($student->usiverified) ? 'Yes' : 'No'
+            local_rtocompliance_usi_is_verified($student->usiverified) ? 'Yes' : 'No',
         ];
-        
+
         foreach ($units as $unit) {
             $enrolment = $enrolments[strtoupper(trim((string)$unit->unitcode))] ?? null;
             if ($enrolment) {
@@ -1250,14 +1307,14 @@ if ($export === 'csv') {
                 $row[] = '-';
             }
         }
-        
+
         $percentage = $totalunits > 0 ? round(($completedunits / $totalunits) * 100) : 0;
         $row[] = $percentage . '%';
         $row[] = ($completedunits >= $totalunits) ? 'Complete' : 'In Progress';
-        
+
         fputcsv($output, $row, ',', '"', '\\');
     }
-    
+
     fclose($output);
     exit;
 }
@@ -1346,7 +1403,7 @@ $completedstudents = $DB->count_records_sql(
 
 $inprogressstudents = $totalstudents - $completedstudents;
 $completionrate     = ($totalstudents > 0) ? round($completedstudents / $totalstudents * 100) : 0;
-$coreunits          = $DB->count_records('local_rtocompliance_qualunits', ['qualbuilderid' => $qualbuilderid, 'unittype' => 'core',     'selected' => 1]);
+$coreunits          = $DB->count_records('local_rtocompliance_qualunits', ['qualbuilderid' => $qualbuilderid, 'unittype' => 'core', 'selected' => 1]);
 $electiveunits      = $DB->count_records('local_rtocompliance_qualunits', ['qualbuilderid' => $qualbuilderid, 'unittype' => 'elective', 'selected' => 1]);
 $totalunitenrolments = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_enrolments} WHERE programcode = :code", ['code' => $product->qualificationcode]);
 
@@ -1474,7 +1531,7 @@ if (empty($students)) {
     $existingcertsmap = [];
     if (!empty($students)) {
         $pageuserids = array_column(array_values($students), 'userid');
-        list($certinsql, $certinparams) = $DB->get_in_or_equal($pageuserids, SQL_PARAMS_NAMED, 'cu');
+        [$certinsql, $certinparams] = $DB->get_in_or_equal($pageuserids, SQL_PARAMS_NAMED, 'cu');
         $certinparams['certqcode'] = $product->qualificationcode;
         $issuedcerts = $DB->get_records_sql(
             "SELECT id, userid, certtype, certnumber, issuedate
@@ -1514,7 +1571,7 @@ if (empty($students)) {
     echo '<tr>';
     echo '<th style="position: sticky; left: 0; background: #f1f5f9; z-index: 10; min-width: 180px;" title="Learner name and email">Student</th>';
     echo '<th style="min-width: 100px;" title="Unique Student Identifier and whether it is verified">USI</th>';
-    
+
     foreach ($units as $unit) {
         $typebadge = $unit->unittype === 'core' ? 'C' : 'E';
         $typecolor = $unit->unittype === 'core' ? '#ef4444' : '#3b82f6';
@@ -1539,9 +1596,15 @@ if (empty($students)) {
                 $headerextra = ' background:#fffbeb;';
             } else {
                 $parts = [];
-                if ($mapinfo['qb'] > 0)     $parts[] = $mapinfo['qb']     . ' QB-linked';
-                if ($mapinfo['auto'] > 0)   $parts[] = $mapinfo['auto']   . ' auto';
-                if ($mapinfo['manual'] > 0) $parts[] = $mapinfo['manual'] . ' manual';
+                if ($mapinfo['qb'] > 0) {
+                    $parts[] = $mapinfo['qb']     . ' QB-linked';
+                }
+                if ($mapinfo['auto'] > 0) {
+                    $parts[] = $mapinfo['auto']   . ' auto';
+                }
+                if ($mapinfo['manual'] > 0) {
+                    $parts[] = $mapinfo['manual'] . ' manual';
+                }
                 $breakdown = implode(', ', $parts);
                 $tiptext = $mapinfo['total'] . ' course(s) found: ' . $breakdown
                     . '. QB-linked = set in Qual Builder editor; auto = detected from category tree; manual = added on Course Map page.';
@@ -1559,13 +1622,13 @@ if (empty($students)) {
              . $discoveryhtml
              . '</th>';
     }
-    
+
     echo '<th style="text-align: center; min-width: 80px;" title="Share of this product units the learner has completed">Progress</th>';
     echo '<th style="text-align: center; min-width: 100px;" title="Issue or view certificates and open the learner profile">Actions</th>';
     echo '</tr>';
     echo '</thead>';
     echo '<tbody>';
-    
+
     foreach ($students as $student) {
         // FIX: same duplicate-key handling as the CSV export above.
         // CROSS-CATEGORY-FIX (v5.9.373 / v5.9.375): the grid shows THIS product's
@@ -1578,7 +1641,7 @@ if (empty($students)) {
         $cparams = ['studentid' => $student->studentid];
         $unitclause = '1 = 0';
         if (!empty($productunitcodes)) {
-            list($gucin, $gucinparams) = $DB->get_in_or_equal($productunitcodes, SQL_PARAMS_NAMED, 'gu');
+            [$gucin, $gucinparams] = $DB->get_in_or_equal($productunitcodes, SQL_PARAMS_NAMED, 'gu');
             $unitclause = "UPPER(unitcode) $gucin";
             $cparams += $gucinparams;
         }
@@ -1611,7 +1674,7 @@ if (empty($students)) {
         $missingunits = [];
 
         echo '<tr>';
-        
+
         echo '<td style="position: sticky; left: 0; background: white; z-index: 5;">';
         echo '<strong>' . fullname($student) . '</strong><br>';
         if (!empty($student->username)) {
@@ -1623,14 +1686,20 @@ if (empty($students)) {
         $ddstatelabels = ['01' => 'NSW', '02' => 'VIC', '03' => 'QLD', '04' => 'SA', '05' => 'WA',
                           '06' => 'TAS', '07' => 'NT', '08' => 'ACT', '09' => 'Other'];
         $ddmeta = [];
-        if (!empty($student->clientid))   { $ddmeta[] = 'ID ' . s($student->clientid); }
-        if (!empty($student->dateofbirth)) { $ddmeta[] = 'DOB ' . date('d/m/Y', (int)$student->dateofbirth); }
-        if (!empty($student->statecode))  { $ddmeta[] = $ddstatelabels[$student->statecode] ?? s($student->statecode); }
+        if (!empty($student->clientid)) {
+            $ddmeta[] = 'ID ' . s($student->clientid);
+        }
+        if (!empty($student->dateofbirth)) {
+            $ddmeta[] = 'DOB ' . date('d/m/Y', (int)$student->dateofbirth);
+        }
+        if (!empty($student->statecode)) {
+            $ddmeta[] = $ddstatelabels[$student->statecode] ?? s($student->statecode);
+        }
         if (!empty($ddmeta)) {
             echo '<br><small class="text-muted" style="font-size:11px;">' . implode(' &middot; ', $ddmeta) . '</small>';
         }
         echo '</td>';
-        
+
         $usibadge = '';
         if (!empty($student->usi)) {
             if (local_rtocompliance_usi_is_verified($student->usiverified)) {
@@ -1642,7 +1711,7 @@ if (empty($students)) {
             $usibadge = '<span class="badge badge-danger" title="No USI (national student ID number) on file. Collect it before issuing a certificate.">Missing</span>';
         }
         echo '<td>' . $usibadge . '</td>';
-        
+
         foreach ($units as $unit) {
             $enrolment = $enrolments[strtoupper(trim((string)$unit->unitcode))] ?? null;
             if ($enrolment) {
@@ -1667,7 +1736,7 @@ if (empty($students)) {
                 $missingunits[] = $unit;
             }
         }
-        
+
         $percentage = $totalunits > 0 ? round(($completedunits / $totalunits) * 100) : 0;
         $progresscolor = $percentage >= 100 ? '#22c55e' : ($percentage >= 50 ? '#f59e0b' : '#ef4444');
         $iscomplete = ($percentage >= 100 && $totalunits > 0);
@@ -1754,14 +1823,14 @@ if (empty($students)) {
             <a href="' . (new moodle_url('/local/rtocompliance/mydocs.php', ['userid' => $student->userid]))->out() . '" class="btn btn-sm btn-outline-info" title="View Documents &amp; Certificates">Docs &amp; Certs</a>
             ' . $certhtml . '
         </td>';
-        
+
         echo '</tr>';
     }
-    
+
     echo '</tbody>';
     echo '</table>';
     echo '</div>';
-    
+
     echo $OUTPUT->paging_bar($totalcount, $page, $perpage, new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qualbuilderid, 'filter' => $filter, 'search' => $search]));
 }
 

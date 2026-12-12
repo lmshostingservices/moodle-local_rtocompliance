@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -92,7 +93,10 @@ if ($canmanage && optional_param('action', '', PARAM_ALPHA) === 'save' && confir
     }
     redirect(
         new moodle_url('/local/rtocompliance/marketing_info.php'),
-        'Pre-enrolment disclosure register saved.', null, \core\output\notification::NOTIFY_SUCCESS);
+        'Pre-enrolment disclosure register saved.',
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // Compute coverage.
@@ -117,10 +121,12 @@ echo html_writer::end_div();
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'Standard 2.1 – Information about the organisation and training products');
 echo html_writer::tag(
-    'p', '
+    'p',
+    '
     <strong>Clause 2.1:</strong> The RTO must provide accurate and accessible information to prospective and current students about its training products and services,
     including any third party arrangements, entry requirements, fees, refund arrangements, and complaints processes &mdash; before the student enrols and before they pay.
-');
+'
+);
 echo html_writer::end_div();
 
 // ── Coverage hero ─────────────────────────────────────────────────────────
@@ -152,8 +158,10 @@ if ($canmanage) {
 echo html_writer::start_div('info-card', ['style' => 'margin-top:1.5rem;']);
 echo html_writer::tag('h4', 'Pre-enrolment information disclosure register');
 echo html_writer::tag(
-    'p', 'Confirm each mandatory item is disclosed to prospective students before they enrol, and record where it is provided (e.g. website, student handbook, course guide, enrolment form). This is your Standard 2.1 evidence.',
-    ['class' => 'text-muted', 'style' => 'font-size:0.875rem;margin-bottom:12px;']);
+    'p',
+    'Confirm each mandatory item is disclosed to prospective students before they enrol, and record where it is provided (e.g. website, student handbook, course guide, enrolment form). This is your Standard 2.1 evidence.',
+    ['class' => 'text-muted', 'style' => 'font-size:0.875rem;margin-bottom:12px;']
+);
 
 echo '<table class="table" style="margin-bottom:0;"><thead><tr>'
     . '<th style="width:40px;" title="Whether this information item is disclosed to prospective students before enrolment">Provided</th>'
@@ -206,8 +214,10 @@ if ($canmanage) {
 }
 echo '</div>';
 echo html_writer::tag(
-    'p', 'Keep marketing materials, the student handbook and course guides under review so the disclosed information stays accurate and current.',
-    ['class' => 'text-muted', 'style' => 'font-size:0.82rem;margin:10px 0 0;']);
+    'p',
+    'Keep marketing materials, the student handbook and course guides under review so the disclosed information stays accurate and current.',
+    ['class' => 'text-muted', 'style' => 'font-size:0.82rem;margin:10px 0 0;']
+);
 echo html_writer::end_div();
 
 if ($canmanage) {
@@ -217,8 +227,10 @@ if ($canmanage) {
     echo '</form>';
 } else {
     echo html_writer::tag(
-        'p', 'You have read-only access to this register.',
-        ['class' => 'text-muted', 'style' => 'font-size:0.82rem;margin-top:12px;']);
+        'p',
+        'You have read-only access to this register.',
+        ['class' => 'text-muted', 'style' => 'font-size:0.82rem;margin-top:12px;']
+    );
 }
 
 echo html_writer::end_div();

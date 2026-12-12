@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Admin view: review a completed suitability submission and (optionally)
 // override the system-generated outcome.
 //
@@ -59,8 +60,10 @@ $islegacy = !empty($answers);
 $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
 
 // ─── Handle trainer decision (v4.4.42 new form) ──────────────────────────────
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
-        && optional_param('trainer_action', '', PARAM_ALPHA) === 'decision') {
+if (
+    $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
+        && optional_param('trainer_action', '', PARAM_ALPHA) === 'decision'
+) {
     $decision   = optional_param('trainer_decision_val', '', PARAM_ALPHANUMEXT);
     $advicetxt  = trim(optional_param('trainer_advice_text', '', PARAM_TEXT));
     $justif     = trim(optional_param('trainer_justification', '', PARAM_TEXT));
@@ -91,10 +94,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
     $DB->update_record('local_rtocompliance_suitability', $suit);
 
     local_rtocompliance_log_action(
-        'suitability_trainer_decision', 'suitability', $suit->id, [
+        'suitability_trainer_decision',
+        'suitability',
+        $suit->id,
+        [
             'decision'  => $decision,
             'trainerid' => $USER->id,
-    ]);
+        ]
+    );
 
     // Email the student with the decision and advice.
     $rtonamen = get_config('local_rtocompliance', 'rtoname') ?: 'Your Training Provider';
@@ -141,14 +148,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     $support[] = 'Trainer override applied: ' . trim($notes);
     $suit->support_required = json_encode($support);
     $suit->advice = local_rtocompliance_format_suitability_advice(
-        $suit->status, $reasons, $support, $tas, $rtoname);
+        $suit->status,
+        $reasons,
+        $support,
+        $tas,
+        $rtoname
+    );
 
     $DB->update_record('local_rtocompliance_suitability', $suit);
     local_rtocompliance_log_action(
-        'suitability_overridden', 'suitability', $suit->id, [
+        'suitability_overridden',
+        'suitability',
+        $suit->id,
+        [
             'outcome' => $newoutcome,
             'notes'   => $notes,
-    ]);
+        ]
+    );
     redirect($PAGE->url, get_string('suitability_overridden_ok', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
@@ -185,11 +201,11 @@ echo html_writer::end_div();
 if ($suit->status !== 'pending') {
     echo html_writer::tag(
         'p',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/suitability_pdf.php', ['id' => $suit->id]),
-                'Download PDF Report',
-                ['class' => 'btn btn-outline-primary mb-3', 'target' => '_blank', 'title' => 'Open a printable PDF of this eligibility check and trainer decision', 'data-testid' => 'link-suit-pdf-' . $suit->id]
-            )
+        html_writer::link(
+            new moodle_url('/local/rtocompliance/suitability_pdf.php', ['id' => $suit->id]),
+            'Download PDF Report',
+            ['class' => 'btn btn-outline-primary mb-3', 'target' => '_blank', 'title' => 'Open a printable PDF of this eligibility check and trainer decision', 'data-testid' => 'link-suit-pdf-' . $suit->id]
+        )
     );
 }
 
@@ -316,108 +332,126 @@ if ($suit->status === 'pending') {
 if ($suit->status !== 'pending') {
     echo html_writer::tag('h5', 'Trainer Decision (PI 2(b) — Documented Trainer Judgement)', ['class' => 'mt-4 mb-2']);
 
-        if (!empty($suit->trainer_decision)) {
-            // Decision already made — show read-only panel.
-            $traineruser = $suit->trainerid ? core_user::get_user($suit->trainerid) : null;
-            $trainername = $traineruser ? fullname($traineruser) : 'Unknown trainer';
-            $declabels   = [
+    if (!empty($suit->trainer_decision)) {
+        // Decision already made — show read-only panel.
+        $traineruser = $suit->trainerid ? core_user::get_user($suit->trainerid) : null;
+        $trainername = $traineruser ? fullname($traineruser) : 'Unknown trainer';
+        $declabels   = [
+            'suitable'               => 'Suitable to Enrol',
+            'suitable_with_support'  => 'Suitable with Support',
+            'not_suitable'           => 'Not Currently Suitable',
+        ];
+        echo html_writer::start_div('alert alert-info', ['style' => 'max-width:780px']);
+        echo '<strong>Decision Recorded</strong><br>';
+        echo 'Decision: <strong>' . s($declabels[$suit->trainer_decision] ?? $suit->trainer_decision) . '</strong><br>';
+        echo 'Made by: <strong>' . s($trainername) . '</strong>';
+        if (!empty($suit->trainer_declared_at)) {
+            echo ' on ' . userdate((int)$suit->trainer_declared_at);
+        }
+        echo '<br><br>';
+        if (!empty($suit->trainer_justification)) {
+            echo '<strong>Justification:</strong><br><span style="white-space:pre-wrap">' . s($suit->trainer_justification) . '</span><br><br>';
+        }
+        if (!empty($suit->trainer_advice)) {
+            echo '<strong>Advice sent to student:</strong><br><span style="white-space:pre-wrap">' . s($suit->trainer_advice) . '</span>';
+        }
+        echo html_writer::end_div();
+    } else if ($suit->status === 'submitted') {
+        // Awaiting decision — show form.
+        echo html_writer::tag(
+            'p',
+            'The student has completed their eligibility check and is awaiting your review. Complete the form below to record your decision. The student will be emailed your advice.',
+            ['class' => 'text-muted', 'style' => 'max-width:780px']
+        );
+
+        echo html_writer::start_tag('form', ['method' => 'post', 'action' => '', 'style' => 'max-width:780px']);
+        echo html_writer::input_hidden_params(new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $id, 'sesskey' => sesskey()]));
+        echo '<input type="hidden" name="trainer_action" value="decision">';
+
+        echo html_writer::start_div('form-group');
+        echo html_writer::tag('label', 'Decision outcome', ['for' => 'trainer_decision_val', 'class' => 'font-weight-bold']);
+        echo html_writer::select(
+            [
+                ''                       => '— Select outcome —',
                 'suitable'               => 'Suitable to Enrol',
                 'suitable_with_support'  => 'Suitable with Support',
                 'not_suitable'           => 'Not Currently Suitable',
-            ];
-            echo html_writer::start_div('alert alert-info', ['style' => 'max-width:780px']);
-            echo '<strong>Decision Recorded</strong><br>';
-            echo 'Decision: <strong>' . s($declabels[$suit->trainer_decision] ?? $suit->trainer_decision) . '</strong><br>';
-            echo 'Made by: <strong>' . s($trainername) . '</strong>';
-            if (!empty($suit->trainer_declared_at)) { echo ' on ' . userdate((int)$suit->trainer_declared_at); }
-            echo '<br><br>';
-            if (!empty($suit->trainer_justification)) {
-                echo '<strong>Justification:</strong><br><span style="white-space:pre-wrap">' . s($suit->trainer_justification) . '</span><br><br>';
-            }
-            if (!empty($suit->trainer_advice)) {
-                echo '<strong>Advice sent to student:</strong><br><span style="white-space:pre-wrap">' . s($suit->trainer_advice) . '</span>';
-            }
-            echo html_writer::end_div();
-        } else if ($suit->status === 'submitted') {
-            // Awaiting decision — show form.
-            echo html_writer::tag(
-                'p',
-                    'The student has completed their eligibility check and is awaiting your review. Complete the form below to record your decision. The student will be emailed your advice.',
-                ['class' => 'text-muted', 'style' => 'max-width:780px']);
+            ],
+            'trainer_decision_val',
+            '',
+            false,
+            ['id' => 'trainer_decision_val', 'class' => 'form-control', 'required' => 'required']
+        );
+        echo html_writer::end_div();
 
-            echo html_writer::start_tag('form', ['method' => 'post', 'action' => '', 'style' => 'max-width:780px']);
-            echo html_writer::input_hidden_params(new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $id, 'sesskey' => sesskey()]));
-            echo '<input type="hidden" name="trainer_action" value="decision">';
+        echo html_writer::start_div('form-group mt-3');
+        echo html_writer::tag(
+            'label',
+            'Advice to student (required — emailed to the student)',
+            ['for' => 'trainer_advice_text', 'class' => 'font-weight-bold']
+        );
+        echo html_writer::tag(
+            'textarea',
+            '',
+            [
+                'name'        => 'trainer_advice_text',
+                'id'          => 'trainer_advice_text',
+                'class'       => 'form-control mt-1',
+                'rows'        => 5,
+                'placeholder' => 'e.g. Based on your eligibility check, you have been approved to enrol in this qualification. Your trainer will contact you to discuss enrolment arrangements and any support that has been identified...',
+                'required'    => 'required',
+            ]
+        );
+        echo html_writer::end_div();
 
-            echo html_writer::start_div('form-group');
-            echo html_writer::tag('label', 'Decision outcome', ['for' => 'trainer_decision_val', 'class' => 'font-weight-bold']);
-            echo html_writer::select(
-                [
-                    ''                       => '— Select outcome —',
-                    'suitable'               => 'Suitable to Enrol',
-                    'suitable_with_support'  => 'Suitable with Support',
-                    'not_suitable'           => 'Not Currently Suitable',
-                ],
-                'trainer_decision_val', '', false,
-                ['id' => 'trainer_decision_val', 'class' => 'form-control', 'required' => 'required']
-            );
-            echo html_writer::end_div();
+        echo html_writer::start_div('form-group mt-3');
+        echo html_writer::tag(
+            'label',
+            'Trainer justification (required — recorded for audit, not sent to student)',
+            ['for' => 'trainer_justification', 'class' => 'font-weight-bold']
+        );
+        echo html_writer::tag(
+            'textarea',
+            '',
+            [
+                'name'        => 'trainer_justification',
+                'id'          => 'trainer_justification',
+                'class'       => 'form-control mt-1',
+                'rows'        => 3,
+                'placeholder' => 'Record your professional judgement. Reference the student\'s LLN self-report, digital literacy, prior skills, and any identified support needs.',
+                'required'    => 'required',
+            ]
+        );
+        echo html_writer::end_div();
 
-            echo html_writer::start_div('form-group mt-3');
-            echo html_writer::tag(
-                'label', 'Advice to student (required — emailed to the student)',
-                ['for' => 'trainer_advice_text', 'class' => 'font-weight-bold']);
-            echo html_writer::tag(
-                'textarea', '', [
-                    'name'        => 'trainer_advice_text',
-                    'id'          => 'trainer_advice_text',
-                    'class'       => 'form-control mt-1',
-                    'rows'        => 5,
-                    'placeholder' => 'e.g. Based on your eligibility check, you have been approved to enrol in this qualification. Your trainer will contact you to discuss enrolment arrangements and any support that has been identified...',
-                    'required'    => 'required',
-            ]);
-            echo html_writer::end_div();
+        echo html_writer::start_div('form-group mt-3');
+        echo '<label style="display:flex;align-items:flex-start;gap:10px;font-size:0.92rem">'
+            . '<input type="checkbox" name="trainer_declaration_tick" value="1" required style="margin-top:3px;flex-shrink:0">'
+            . ' I have reviewed the student\'s eligibility check responses, made a professional judgement in line with Standard 2 PI 2(b) of the Standards for RTOs 2025, and I declare this decision to be accurate and complete to the best of my knowledge.'
+            . '</label>';
+        echo html_writer::end_div();
 
-            echo html_writer::start_div('form-group mt-3');
-            echo html_writer::tag(
-                'label', 'Trainer justification (required — recorded for audit, not sent to student)',
-                ['for' => 'trainer_justification', 'class' => 'font-weight-bold']);
-            echo html_writer::tag(
-                'textarea', '', [
-                    'name'        => 'trainer_justification',
-                    'id'          => 'trainer_justification',
-                    'class'       => 'form-control mt-1',
-                    'rows'        => 3,
-                    'placeholder' => 'Record your professional judgement. Reference the student\'s LLN self-report, digital literacy, prior skills, and any identified support needs.',
-                    'required'    => 'required',
-            ]);
-            echo html_writer::end_div();
-
-            echo html_writer::start_div('form-group mt-3');
-            echo '<label style="display:flex;align-items:flex-start;gap:10px;font-size:0.92rem">'
-                . '<input type="checkbox" name="trainer_declaration_tick" value="1" required style="margin-top:3px;flex-shrink:0">'
-                . ' I have reviewed the student\'s eligibility check responses, made a professional judgement in line with Standard 2 PI 2(b) of the Standards for RTOs 2025, and I declare this decision to be accurate and complete to the best of my knowledge.'
-                . '</label>';
-            echo html_writer::end_div();
-
-            echo html_writer::tag(
-                'button', 'Save Decision &amp; Notify Student', [
-                    'type'  => 'submit',
-                    'class' => 'btn btn-primary mt-3',
-            ]);
-            echo html_writer::end_tag('form');
-        }
+        echo html_writer::tag(
+            'button',
+            'Save Decision &amp; Notify Student',
+            [
+                'type'  => 'submit',
+                'class' => 'btn btn-primary mt-3',
+            ]
+        );
+        echo html_writer::end_tag('form');
+    }
 }
 
 // Back button
 echo html_writer::tag(
     'p',
-        html_writer::link(
-            new moodle_url('/local/rtocompliance/students.php'),
-            '&larr; ' . get_string('students', 'local_rtocompliance'),
-            ['class' => 'btn btn-outline-secondary mt-3']
-        ),
-        ['class' => 'mt-4']
+    html_writer::link(
+        new moodle_url('/local/rtocompliance/students.php'),
+        '&larr; ' . get_string('students', 'local_rtocompliance'),
+        ['class' => 'btn btn-outline-secondary mt-3']
+    ),
+    ['class' => 'mt-4']
 );
 
 echo $OUTPUT->footer();

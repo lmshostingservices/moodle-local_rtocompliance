@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -108,12 +109,15 @@ $rtocapikey = function_exists('local_aiconfig_get_apikey')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
 $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
-    'div', '', \local_rtocompliance\byok::page_attributes() + [
+    'div',
+    '',
+    \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
         'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
-]);
+    ]
+);
 
 echo local_rtocompliance_render_nav_header('Risk Management');
 
@@ -137,11 +141,13 @@ if (!$id) {
 }
 
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'post',
         'action' => $PAGE->url->out_omit_querystring(),
         'style'  => 'max-width: 720px;',
-]);
+    ]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
@@ -159,12 +165,14 @@ $categoryoptions = [
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Risk Title *', ['for' => 'risktitle', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'risktitle', 'id' => 'risktitle',
         'value' => s($formdata->risktitle ?? ''),
         'class' => 'form-control', 'required' => 'required',
         'placeholder' => 'e.g. Cash flow insufficient to maintain operations',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
@@ -175,11 +183,14 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Description', ['for' => 'riskdescription', 'class' => 'form-label']);
 echo html_writer::tag(
-    'textarea', s($formdata->riskdescription ?? ''), [
+    'textarea',
+    s($formdata->riskdescription ?? ''),
+    [
         'name' => 'riskdescription', 'id' => 'riskdescription',
         'class' => 'form-control', 'rows' => '3',
         'placeholder' => 'Describe the risk in detail, its causes, and potential consequences',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-section', ['style' => 'margin-top: 20px; padding: 16px; background: #f9fafb; border-radius: 8px;']);
@@ -206,21 +217,26 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 16px;']);
 echo html_writer::tag('label', 'Risk Owner', ['for' => 'riskowner', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'riskowner', 'id' => 'riskowner',
         'value' => s($formdata->riskowner ?? ''),
         'class' => 'form-control', 'placeholder' => 'Name or role responsible for managing this risk',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Mitigation Plan', ['for' => 'mitigationplan', 'class' => 'form-label']);
 echo html_writer::tag(
-    'textarea', s($formdata->mitigationplan ?? ''), [
+    'textarea',
+    s($formdata->mitigationplan ?? ''),
+    [
         'name' => 'mitigationplan', 'id' => 'mitigationplan',
         'class' => 'form-control', 'rows' => '4',
         'placeholder' => 'Describe controls, actions, and treatments in place to reduce likelihood or impact of this risk',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px;']);
@@ -229,10 +245,12 @@ echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Review Date', ['for' => 'reviewdate', 'class' => 'form-label']);
 $revdateval = !empty($formdata->reviewdate) ? date('Y-m-d', $formdata->reviewdate) : '';
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'date', 'name' => 'reviewdate', 'id' => 'reviewdate',
         'value' => $revdateval, 'class' => 'form-control',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 $statusoptions = ['open' => 'Open — Active risk', 'mitigated' => 'Mitigated — Controls in place', 'closed' => 'Closed — No longer applicable'];
@@ -246,11 +264,14 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Additional Notes', ['for' => 'notes', 'class' => 'form-label']);
 echo html_writer::tag(
-    'textarea', s($formdata->notes ?? ''), [
+    'textarea',
+    s($formdata->notes ?? ''),
+    [
         'name' => 'notes', 'id' => 'notes',
         'class' => 'form-control', 'rows' => '3',
         'placeholder' => 'Any additional context, escalation path, or external references',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('', ['style' => 'margin-top: 24px; display: flex; gap: 12px; align-items: center;']);

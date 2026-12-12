@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 /**
@@ -178,7 +179,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     global $DB, $CFG;
     $dbman = $DB->get_manager();
 
-
     if ($oldversion < 2025120400) {
         // Define table local_rtocompliance_students.
         $table = new xmldb_table('local_rtocompliance_students');
@@ -306,7 +306,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2025120401) {
         // Create trainers table (base structure).
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('taecredential', XMLDB_TYPE_CHAR, '50', null, null, null, null);
@@ -323,20 +323,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('userid', XMLDB_KEY_FOREIGN_UNIQUE, ['userid'], 'user', ['id']);
-        
+
         $table->add_index('status', XMLDB_INDEX_NOTUNIQUE, ['status']);
         $table->add_index('nextreviewdate', XMLDB_INDEX_NOTUNIQUE, ['nextreviewdate']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
 
         // Create certificates table.
         $table = new xmldb_table('local_rtocompliance_certs');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('certnumber', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null);
@@ -355,16 +355,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
         $table->add_key('issuedby', XMLDB_KEY_FOREIGN, ['issuedby'], 'user', ['id']);
-        
+
         $table->add_index('certnumber', XMLDB_INDEX_UNIQUE, ['certnumber']);
         $table->add_index('verifytoken', XMLDB_INDEX_UNIQUE, ['verifytoken']);
         $table->add_index('status', XMLDB_INDEX_NOTUNIQUE, ['status']);
         $table->add_index('certtype', XMLDB_INDEX_NOTUNIQUE, ['certtype']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
@@ -741,12 +741,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // atsi profile field uses Y/N/T/B/@, plugin expects 1/2/3/4/@.
         $valuetransforms = [
             'atsi' => [
-                'Y' => '1',  // Yes, Aboriginal
-                'T' => '2',  // Torres Strait Islander
-                'B' => '3',  // Both
-                'N' => '4',  // No
-                '@' => '@',  // Not stated
-                '1' => '1',  // Already in correct format
+                'Y' => '1', // Yes, Aboriginal
+                'T' => '2', // Torres Strait Islander
+                'B' => '3', // Both
+                'N' => '4', // No
+                '@' => '@', // Not stated
+                '1' => '1', // Already in correct format
                 '2' => '2',
                 '3' => '3',
                 '4' => '4',
@@ -777,13 +777,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 $day = (int)$m[1];
                 $month = (int)$m[2];
                 $year = (int)$m[3];
-            // Try YYYY-MM-DD format.
-            } elseif (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $datestr, $m)) {
+                // Try YYYY-MM-DD format.
+            } else if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $datestr, $m)) {
                 $year = (int)$m[1];
                 $month = (int)$m[2];
                 $day = (int)$m[3];
-            // Try DD-MM-YYYY format.
-            } elseif (preg_match('/^(\d{1,2})-(\d{1,2})-(\d{4})$/', $datestr, $m)) {
+                // Try DD-MM-YYYY format.
+            } else if (preg_match('/^(\d{1,2})-(\d{1,2})-(\d{4})$/', $datestr, $m)) {
                 $day = (int)$m[1];
                 $month = (int)$m[2];
                 $year = (int)$m[3];
@@ -851,7 +851,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                             $migrationerrors[] = "Failed to set dateofbirth for userid {$data->userid}: " . $e->getMessage();
                         }
                     }
-                } elseif (isset($fieldmapping[$shortname])) {
+                } else if (isset($fieldmapping[$shortname])) {
                     $column = $fieldmapping[$shortname];
                     $value = trim($data->data);
 
@@ -878,7 +878,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                         }
                         // Rejoin as comma-separated for storage.
                         $value = implode(',', array_unique($validcodes));
-                    } elseif (isset($validvalues[$column])) {
+                    } else if (isset($validvalues[$column])) {
                         if (!in_array($value, $validvalues[$column])) {
                             // Skip invalid values.
                             continue;
@@ -1054,7 +1054,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     // Version 2.0.0: ASQA 2025 Practice Guide Compliance Tables
     if ($oldversion < 2025121000) {
-        
         // Table: Complaints Register
         $table = new xmldb_table('local_rtocompliance_complaints');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -1679,59 +1678,59 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2025121002) {
         $table = new xmldb_table('local_rtocompliance_students');
-        
+
         $index = new xmldb_index('userid_profilecomplete', XMLDB_INDEX_NOTUNIQUE, ['userid', 'profilecomplete']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $table = new xmldb_table('local_rtocompliance_enrolments');
-        
+
         $index = new xmldb_index('courseid_status', XMLDB_INDEX_NOTUNIQUE, ['courseid', 'status']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $index = new xmldb_index('studentid_status', XMLDB_INDEX_NOTUNIQUE, ['studentid', 'status']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $table = new xmldb_table('local_rtocompliance_certs');
-        
+
         $index = new xmldb_index('userid_status', XMLDB_INDEX_NOTUNIQUE, ['userid', 'status']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $index = new xmldb_index('issuedate', XMLDB_INDEX_NOTUNIQUE, ['issuedate']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $table = new xmldb_table('local_rtocompliance_log');
-        
+
         $index = new xmldb_index('userid_timecreated', XMLDB_INDEX_NOTUNIQUE, ['userid', 'timecreated']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         $index = new xmldb_index('status_nextreview', XMLDB_INDEX_NOTUNIQUE, ['status', 'nextreviewdate']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         if ($dbman->table_exists('local_rtocompliance_ai_alerts')) {
             $table = new xmldb_table('local_rtocompliance_ai_alerts');
-            
+
             $index = new xmldb_index('severity_status', XMLDB_INDEX_NOTUNIQUE, ['severity', 'status']);
             if (!$dbman->index_exists($table, $index)) {
                 $dbman->add_index($table, $index);
             }
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121002, 'local', 'rtocompliance');
     }
 
@@ -1742,18 +1741,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Add firstname and lastname fields to students table for USI verification
         $field = new xmldb_field('firstname', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'userid');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('lastname', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'firstname');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Create USI verification log table
         $table = new xmldb_table('local_rtocompliance_usilog');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -1773,60 +1772,60 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121003, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2025121004) {
         // PERFORMANCE: Add missing composite indexes for high-frequency queries
-        
+
         // Students table: USI verification queries
         $table = new xmldb_table('local_rtocompliance_students');
-        
+
         $index = new xmldb_index('usi_usiverified', XMLDB_INDEX_NOTUNIQUE, ['usi', 'usiverified']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         $index = new xmldb_index('usiverified_dateofbirth', XMLDB_INDEX_NOTUNIQUE, ['usiverified', 'dateofbirth']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         // Certs table: Profile page queries
         $table = new xmldb_table('local_rtocompliance_certs');
-        
+
         $index = new xmldb_index('userid_status_idx', XMLDB_INDEX_NOTUNIQUE, ['userid', 'status']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         // Enrolments table: Status queries
         $table = new xmldb_table('local_rtocompliance_enrolments');
-        
+
         $index = new xmldb_index('status_idx', XMLDB_INDEX_NOTUNIQUE, ['status']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         // Trainers table: Compliance status queries
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         $index = new xmldb_index('status_compliancestatus', XMLDB_INDEX_NOTUNIQUE, ['status', 'compliancestatus']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         // AI Alerts table: Status and severity queries
         if ($dbman->table_exists('local_rtocompliance_ai_alerts')) {
             $table = new xmldb_table('local_rtocompliance_ai_alerts');
-            
+
             $index = new xmldb_index('status_severity_idx', XMLDB_INDEX_NOTUNIQUE, ['status', 'severity']);
             if (!$dbman->index_exists($table, $index)) {
                 $dbman->add_index($table, $index);
             }
         }
-        
+
         // Create metrics summary table for materialized dashboard stats
         $table = new xmldb_table('local_rtocompliance_metrics');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -1839,7 +1838,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121004, 'local', 'rtocompliance');
     }
 
@@ -1849,7 +1848,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Hybrid CSS approach: Let Moodle theme handle typography, buttons, forms
         // while keeping custom styling only for dashboards, alerts, and data tables.
         // No database schema changes required.
-        
+
         upgrade_plugin_savepoint(true, 2025121005, 'local', 'rtocompliance');
     }
 
@@ -1857,7 +1856,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2025121006) {
         // Completely empty stylesheet - let Moodle theme handle ALL styling.
         // This is an experimental version to test pure theme adoption.
-        
+
         upgrade_plugin_savepoint(true, 2025121006, 'local', 'rtocompliance');
     }
 
@@ -1867,7 +1866,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // CRITICAL FIX: Dropdown text clipping - removed height restrictions, proper padding.
         // Includes: CSS variables, form elements, buttons, badges, tables, dashboard,
         // page layouts, navigation, empty states, icons, utilities, responsive, print, dark mode.
-        
+
         upgrade_plugin_savepoint(true, 2025121007, 'local', 'rtocompliance');
     }
 
@@ -1875,7 +1874,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2025121008) {
         // FIX: html_writer::tag('br') changed to html_writer::empty_tag('br')
         // in trainers.php and deadlines.php - tag() requires 2 args, empty_tag() for self-closing.
-        
+
         upgrade_plugin_savepoint(true, 2025121008, 'local', 'rtocompliance');
     }
 
@@ -1883,7 +1882,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2025121009) {
         // CRITICAL: All CSS now scoped to [class*="path-local-rtocompliance"]
         // to prevent site-wide style leakage. Removed global *, .mform, .form-control selectors.
-        
+
         upgrade_plugin_savepoint(true, 2025121009, 'local', 'rtocompliance');
     }
 
@@ -1891,46 +1890,46 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2025121010) {
         // Add new trainer fields for ASQA Credential Policy
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         // Credentialrole field
         $field = new xmldb_field('credentialrole', XMLDB_TYPE_CHAR, '5', null, null, null, null, 'scopenotes');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Industrycurrencytype field
         $field = new xmldb_field('industrycurrencytype', XMLDB_TYPE_CHAR, '50', null, null, null, null, 'credentialrole');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Managersignoff field
         $field = new xmldb_field('managersignoff', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'industrycurrencytype');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Managersignoffby field
         $field = new xmldb_field('managersignoffby', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'managersignoff');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Managersignoffdate field
         $field = new xmldb_field('managersignoffdate', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'managersignoffby');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Add index on credentialrole
         $index = new xmldb_index('credentialrole', XMLDB_INDEX_NOTUNIQUE, ['credentialrole']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         // Create supervision log table
         $table = new xmldb_table('local_rtocompliance_supervision');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('trainerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('supervisorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -1955,46 +1954,46 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('createdby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('trainerid', XMLDB_KEY_FOREIGN, ['trainerid'], 'local_rtocompliance_trainers', ['id']);
         $table->add_key('supervisorid', XMLDB_KEY_FOREIGN, ['supervisorid'], 'local_rtocompliance_trainers', ['id']);
         $table->add_key('createdby', XMLDB_KEY_FOREIGN, ['createdby'], 'user', ['id']);
         $table->add_key('managervalidatedby', XMLDB_KEY_FOREIGN, ['managervalidatedby'], 'user', ['id']);
-        
+
         $table->add_index('trainerid_date', XMLDB_INDEX_NOTUNIQUE, ['trainerid', 'supervisiondate']);
         $table->add_index('supervisiontype', XMLDB_INDEX_NOTUNIQUE, ['supervisiontype']);
         $table->add_index('nextsupervisiondate', XMLDB_INDEX_NOTUNIQUE, ['nextsupervisiondate']);
         $table->add_index('managervalidated', XMLDB_INDEX_NOTUNIQUE, ['managervalidated']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121010, 'local', 'rtocompliance');
     }
 
     // Version 2.5.5 - Add missing trainer fields for resume upload and fullname
     if ($oldversion < 2025121200) {
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         // Resumefilename field for storing uploaded resume filename
         $field = new xmldb_field('resumefilename', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'managersignoffdate');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Resumefileid field for file storage reference
         $field = new xmldb_field('resumefileid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'resumefilename');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // Fullname field - computed from user record but cached for queries
         $field = new xmldb_field('fullname', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'resumefileid');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
-            
+
             // Populate fullname from user table for existing records
             $trainers = $DB->get_records('local_rtocompliance_trainers');
             foreach ($trainers as $trainer) {
@@ -2004,20 +2003,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 }
             }
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121200, 'local', 'rtocompliance');
     }
 
     // Version 2.8.0 - Add vocational evidence structured field for ASQA compliance
     if ($oldversion < 2025121600) {
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         // Vocationalevidence field for storing selected evidence types as comma-separated values
         $field = new xmldb_field('vocationalevidence', XMLDB_TYPE_TEXT, null, null, null, null, null, 'vocationalcompetency');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121600, 'local', 'rtocompliance');
     }
 
@@ -2025,7 +2024,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2025121700) {
         // Table: local_rtocompliance_qualbuilder
         $table = new xmldb_table('local_rtocompliance_qualbuilder');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('producttype', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'qualification');
         $table->add_field('qualificationcode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
@@ -2047,23 +2046,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('createdby', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('categoryid', XMLDB_KEY_FOREIGN, ['categoryid'], 'course_categories', ['id']);
         $table->add_key('createdby', XMLDB_KEY_FOREIGN, ['createdby'], 'user', ['id']);
-        
+
         $table->add_index('qualificationcode', XMLDB_INDEX_NOTUNIQUE, ['qualificationcode']);
         $table->add_index('producttype', XMLDB_INDEX_NOTUNIQUE, ['producttype']);
         $table->add_index('status', XMLDB_INDEX_NOTUNIQUE, ['status']);
         $table->add_index('producttype_status', XMLDB_INDEX_NOTUNIQUE, ['producttype', 'status']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         // Table: local_rtocompliance_qualunits
         $table = new xmldb_table('local_rtocompliance_qualunits');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('qualbuilderid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('unitcode', XMLDB_TYPE_CHAR, '12', null, XMLDB_NOTNULL, null, null);
@@ -2078,23 +2077,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'active');
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('qualbuilderid', XMLDB_KEY_FOREIGN, ['qualbuilderid'], 'local_rtocompliance_qualbuilder', ['id']);
         $table->add_key('courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
-        
+
         $table->add_index('unitcode', XMLDB_INDEX_NOTUNIQUE, ['unitcode']);
         $table->add_index('unittype', XMLDB_INDEX_NOTUNIQUE, ['unittype']);
         $table->add_index('qualbuilderid_unittype', XMLDB_INDEX_NOTUNIQUE, ['qualbuilderid', 'unittype']);
         $table->add_index('qualbuilderid_courseid', XMLDB_INDEX_NOTUNIQUE, ['qualbuilderid', 'courseid']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         // Table: local_rtocompliance_autocerts
         $table = new xmldb_table('local_rtocompliance_autocerts');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('studentid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('qualbuilderid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
@@ -2109,64 +2108,64 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('errormessage', XMLDB_TYPE_TEXT, null, null, null, null, null);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timeprocessed', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('studentid', XMLDB_KEY_FOREIGN, ['studentid'], 'local_rtocompliance_students', ['id']);
         $table->add_key('qualbuilderid', XMLDB_KEY_FOREIGN, ['qualbuilderid'], 'local_rtocompliance_qualbuilder', ['id']);
-        
+
         $table->add_index('status', XMLDB_INDEX_NOTUNIQUE, ['status']);
         $table->add_index('studentid_qualbuilderid', XMLDB_INDEX_NOTUNIQUE, ['studentid', 'qualbuilderid']);
         $table->add_index('completiondate', XMLDB_INDEX_NOTUNIQUE, ['completiondate']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         // Add new fields to enrolments table for qualification builder integration
         $table = new xmldb_table('local_rtocompliance_enrolments');
-        
+
         $field = new xmldb_field('qualbuilderid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'supersededfrom');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('qualunitid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'qualbuilderid');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('moodlecompletionid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'qualunitid');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('autopopulated', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'moodlecompletionid');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('overridden', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'autopopulated');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('overriddenby', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'overridden');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         $field = new xmldb_field('overriddendate', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'overriddenby');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025121700, 'local', 'rtocompliance');
     }
 
     // Version 3.7.32 - Comprehensive check for all missing student fields
     if ($oldversion < 2025122600) {
         $table = new xmldb_table('local_rtocompliance_students');
-        
+
         // Define all fields that should exist in the students table
         $allfields = [
             ['firstname', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'userid'],
@@ -2185,21 +2184,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             ['profilecomplete', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'waraptid'],
             ['validationerrors', XMLDB_TYPE_TEXT, null, null, null, null, null, 'profilecomplete'],
         ];
-        
+
         foreach ($allfields as $fieldinfo) {
             $field = new xmldb_field($fieldinfo[0], $fieldinfo[1], $fieldinfo[2], $fieldinfo[3], $fieldinfo[4], $fieldinfo[5], $fieldinfo[6], $fieldinfo[7]);
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
             }
         }
-        
+
         upgrade_plugin_savepoint(true, 2025122600, 'local', 'rtocompliance');
     }
 
     // Version 3.7.38 - Add trainer currency activities table for multiple currency records per trainer
     if ($oldversion < 2025122900) {
         $table = new xmldb_table('local_rtocompliance_trainer_currency');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('trainerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('activitytype', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null);
@@ -2218,25 +2217,25 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('trainerid', XMLDB_KEY_FOREIGN, ['trainerid'], 'local_rtocompliance_trainers', ['id']);
-        
+
         $table->add_index('activitytype', XMLDB_INDEX_NOTUNIQUE, ['activitytype']);
         $table->add_index('trainerid_type', XMLDB_INDEX_NOTUNIQUE, ['trainerid', 'activitytype']);
         $table->add_index('ongoing', XMLDB_INDEX_NOTUNIQUE, ['ongoing']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025122900, 'local', 'rtocompliance');
     }
 
     // Version 3.7.41 - Add trainer vocational competency activities table for multiple competency records per trainer
     if ($oldversion < 2025123000) {
         $table = new xmldb_table('local_rtocompliance_trainer_voccomp');
-        
+
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
         $table->add_field('trainerid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
         $table->add_field('activitytype', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null);
@@ -2256,19 +2255,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
         $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        
+
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('trainerid', XMLDB_KEY_FOREIGN, ['trainerid'], 'local_rtocompliance_trainers', ['id']);
-        
+
         $table->add_index('activitytype', XMLDB_INDEX_NOTUNIQUE, ['activitytype']);
         $table->add_index('trainerid_type', XMLDB_INDEX_NOTUNIQUE, ['trainerid', 'activitytype']);
         $table->add_index('ongoing', XMLDB_INDEX_NOTUNIQUE, ['ongoing']);
         $table->add_index('qualification', XMLDB_INDEX_NOTUNIQUE, ['qualification']);
-        
+
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
-        
+
         upgrade_plugin_savepoint(true, 2025123000, 'local', 'rtocompliance');
     }
 
@@ -2277,13 +2276,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     // so it NEVER executed on existing installations. This block re-applies those fixes.
     if ($oldversion < 2026030400) {
         $table = new xmldb_table('local_rtocompliance_trainers');
-        
+
         // 1. Add taeexpirydate field if missing - NULL means TAE never expires (Current forever)
         $field = new xmldb_field('taeexpirydate', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'taedateachieved');
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
-        
+
         // 2. Expand credentialrole from VARCHAR(5) to TEXT
         // Required for comma-separated multiple roles like "1A,1B,1C,1D,1E,2A,2B,2C,3A,3B"
         // Using TEXT instead of VARCHAR(255) to prevent any future truncation
@@ -2296,13 +2295,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             }
             $dbman->change_field_type($table, $field);
         }
-        
+
         // 3. Add index on taeexpirydate for efficient status queries
         $index = new xmldb_index('taeexpirydate', XMLDB_INDEX_NOTUNIQUE, ['taeexpirydate']);
         if (!$dbman->index_exists($table, $index)) {
             $dbman->add_index($table, $index);
         }
-        
+
         upgrade_plugin_savepoint(true, 2026030400, 'local', 'rtocompliance');
     }
 
@@ -2480,9 +2479,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 3.7.67 — Plugin-wide "not connected" audit fixes. No schema changes.
         // trainers.php: detect panel for Moodle teachers with no RTO profile + import.
         // student_enrolments.php: import now auto-detects programcode and unitcodes from
-        //   Qual Builder unit-course linkages, creating unit-level AVETMISS records.
+        // Qual Builder unit-course linkages, creating unit-level AVETMISS records.
         // qualbuilder_results.php: student query broadened to also match by course linkage,
-        //   so students imported before programcode detection are now visible.
+        // so students imported before programcode detection are now visible.
         upgrade_plugin_savepoint(true, 2026030602, 'local', 'rtocompliance');
     }
 
@@ -2574,26 +2573,26 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 3.7.76: BUG FIX — Scoped debug popup error interceptors to prevent site admin
-    //          primary/secondary menu disappearing.
-    //          ROOT CAUSE: window.onerror and window.fetch in the before_footer debug
-    //          popup were unscoped — they caught ALL JS errors site-wide, including
-    //          Moodle core RequireJS errors (core/first.js ERR_CONTENT_DECODING_FAILED).
-    //          When core/first.js failed to load, RequireJS threw an uncaught error,
-    //          window.onerror fired, and the debug overlay (position:fixed z-index:99999)
-    //          was displayed — covering Moodle's primary and secondary navigation menus.
-    //          FIX: window.onerror now only shows the overlay for errors whose source
-    //          URL contains /local/rtocompliance/. window.fetch only intercepts requests
-    //          to /local/rtocompliance/ endpoints, leaving Moodle core fetch untouched.
-    //          No DB schema changes.
+    // primary/secondary menu disappearing.
+    // ROOT CAUSE: window.onerror and window.fetch in the before_footer debug
+    // popup were unscoped — they caught ALL JS errors site-wide, including
+    // Moodle core RequireJS errors (core/first.js ERR_CONTENT_DECODING_FAILED).
+    // When core/first.js failed to load, RequireJS threw an uncaught error,
+    // window.onerror fired, and the debug overlay (position:fixed z-index:99999)
+    // was displayed — covering Moodle's primary and secondary navigation menus.
+    // FIX: window.onerror now only shows the overlay for errors whose source
+    // URL contains /local/rtocompliance/. window.fetch only intercepts requests
+    // to /local/rtocompliance/ endpoints, leaving Moodle core fetch untouched.
+    // No DB schema changes.
     if ($oldversion < 2026032601) {
         upgrade_plugin_savepoint(true, 2026032601, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026032602) {
         // Version 3.7.77 — Add RPL/Credit Transfer, Risk Management, Roles & Responsibilities,
-        //           and Meeting Minutes tables. Fix navigation links for RPL, Risk Management,
-        //           and Audit Log. Add Roles & Responsibilities and Meeting Minutes tabs to
-        //           governance.php. Add Clause 9/12 compliance indicators to certificates.php.
+        // and Meeting Minutes tables. Fix navigation links for RPL, Risk Management,
+        // and Audit Log. Add Roles & Responsibilities and Meeting Minutes tabs to
+        // governance.php. Add Clause 9/12 compliance indicators to certificates.php.
 
         // 1. RPL & Credit Transfer Register (Standards 1.6 and 1.7)
         $rpltable = new xmldb_table('local_rtocompliance_rpl');
@@ -2690,165 +2689,163 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 3.7.78: BUG FIX — Removed debug error popup from before_footer hook.
-    //          ROOT CAUSE: The debug popup (position:fixed; z-index:99999) in
-    //          before_footer_html_generation.php was STILL hiding site admin
-    //          primary/secondary navigation menus. v3.7.76 scoped window.onerror
-    //          and window.fetch, but the DOMContentLoaded PHP error scanner
-    //          (lines 229-242) was completely unscoped — it queried ALL
-    //          .alert-warning and .alert-danger elements on the page (standard
-    //          Moodle notification classes), and when ANY contained text matching
-    //          "error"/"Warning"/"Notice"/"Fatal", it showed the full-screen
-    //          overlay covering all navigation. Additionally, window.onerror
-    //          and window.fetch overrides are global concerns that should never
-    //          be in production code (per BUG_FIXES.md rules).
-    //          FIX: Completely removed the debug error popup from the Moodle 5
-    //          hook callback. Only table sorting JS remains. The legacy lib.php
-    //          callback already had only table sorting (no debug popup).
-    //          No DB schema changes.
+    // ROOT CAUSE: The debug popup (position:fixed; z-index:99999) in
+    // before_footer_html_generation.php was STILL hiding site admin
+    // primary/secondary navigation menus. v3.7.76 scoped window.onerror
+    // and window.fetch, but the DOMContentLoaded PHP error scanner
+    // (lines 229-242) was completely unscoped — it queried ALL
+    // .alert-warning and .alert-danger elements on the page (standard
+    // Moodle notification classes), and when ANY contained text matching
+    // "error"/"Warning"/"Notice"/"Fatal", it showed the full-screen
+    // overlay covering all navigation. Additionally, window.onerror
+    // and window.fetch overrides are global concerns that should never
+    // be in production code (per BUG_FIXES.md rules).
+    // FIX: Completely removed the debug error popup from the Moodle 5
+    // hook callback. Only table sorting JS remains. The legacy lib.php
+    // callback already had only table sorting (no debug popup).
+    // No DB schema changes.
     if ($oldversion < 2026032603) {
         upgrade_plugin_savepoint(true, 2026032603, 'local', 'rtocompliance');
     }
 
     // Version 3.7.79: BUGFIX — CSS :contains() selector removed, :root variables scoped to path class,
-    //          exit; replaced with return; after $OUTPUT->footer() in 7 page files.
-    //          No DB schema changes.
+    // exit; replaced with return; after $OUTPUT->footer() in 7 page files.
+    // No DB schema changes.
     if ($oldversion < 2026032700) {
         upgrade_plugin_savepoint(true, 2026032700, 'local', 'rtocompliance');
     }
 
-
     // Version 3.7.92: NEW — Nominal hours auto-lookup via NCVER API in Qualification Builder.
-    //          Added nominalhours_autofill AMD module to qualbuilder_edit.php (training product)
-    //          and qualbuilder_unit.php (unit of competency). Entering a code auto-fetches
-    //          and fills the Nominal Hours field from the NCVER database via the
-    //          local_rtocompliance/nominalhours_autofill AMD module.
-    //          No DB schema changes.
+    // Added nominalhours_autofill AMD module to qualbuilder_edit.php (training product)
+    // and qualbuilder_unit.php (unit of competency). Entering a code auto-fetches
+    // and fills the Nominal Hours field from the NCVER database via the
+    // local_rtocompliance/nominalhours_autofill AMD module.
+    // No DB schema changes.
     if ($oldversion < 2026032701) {
         upgrade_plugin_savepoint(true, 2026032701, 'local', 'rtocompliance');
     }
 
-
     // Version 3.7.93: BUGFIX — Create 4 tables missing from upgrade.php for existing installations.
-    //          All four tables exist in install.xml (fresh installs work fine) but were never
-    //          added to upgrade.php, so any site installed before this version is missing them,
-    //          causing dml_read_exception errors:
-    //            - local_rtocompliance_locations (Delivery Locations, NAT00020)
-    //            - local_rtocompliance_cricos_attendance (CRICOS attendance tracking)
-    //            - local_rtocompliance_cricos_progress (CRICOS course progress)
-    //            - local_rtocompliance_cricos_scv (Student Course Variations / PRISMS)
+    // All four tables exist in install.xml (fresh installs work fine) but were never
+    // added to upgrade.php, so any site installed before this version is missing them,
+    // causing dml_read_exception errors:
+    // - local_rtocompliance_locations (Delivery Locations, NAT00020)
+    // - local_rtocompliance_cricos_attendance (CRICOS attendance tracking)
+    // - local_rtocompliance_cricos_progress (CRICOS course progress)
+    // - local_rtocompliance_cricos_scv (Student Course Variations / PRISMS)
     if ($oldversion < 2026032702) {
         $dbman = $DB->get_manager();
 
         // --- local_rtocompliance_locations ---
         if (!$dbman->table_exists('local_rtocompliance_locations')) {
             $table = new xmldb_table('local_rtocompliance_locations');
-            $table->add_field('id',           XMLDB_TYPE_INTEGER, '10',  true,  true,  true);
-            $table->add_field('locationid',   XMLDB_TYPE_CHAR,    '10',  true,  false, false);
-            $table->add_field('locationname', XMLDB_TYPE_CHAR,    '100', true,  false, false);
-            $table->add_field('buildingname', XMLDB_TYPE_CHAR,    '50',  false, false, false);
-            $table->add_field('streetno',     XMLDB_TYPE_CHAR,    '15',  false, false, false);
-            $table->add_field('streetname',   XMLDB_TYPE_CHAR,    '70',  false, false, false);
-            $table->add_field('suburb',       XMLDB_TYPE_CHAR,    '50',  false, false, false);
-            $table->add_field('postcode',     XMLDB_TYPE_CHAR,    '4',   false, false, false);
-            $table->add_field('statecode',    XMLDB_TYPE_CHAR,    '2',   false, false, false);
-            $table->add_field('country',      XMLDB_TYPE_CHAR,    '4',   true,  false, false, '1101');
-            $table->add_field('phone',        XMLDB_TYPE_CHAR,    '20',  false, false, false);
-            $table->add_field('email',        XMLDB_TYPE_CHAR,    '100', false, false, false);
-            $table->add_field('status',       XMLDB_TYPE_CHAR,    '20',  true,  false, false, 'active');
-            $table->add_field('timecreated',  XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', true, true, true);
+            $table->add_field('locationid', XMLDB_TYPE_CHAR, '10', true, false, false);
+            $table->add_field('locationname', XMLDB_TYPE_CHAR, '100', true, false, false);
+            $table->add_field('buildingname', XMLDB_TYPE_CHAR, '50', false, false, false);
+            $table->add_field('streetno', XMLDB_TYPE_CHAR, '15', false, false, false);
+            $table->add_field('streetname', XMLDB_TYPE_CHAR, '70', false, false, false);
+            $table->add_field('suburb', XMLDB_TYPE_CHAR, '50', false, false, false);
+            $table->add_field('postcode', XMLDB_TYPE_CHAR, '4', false, false, false);
+            $table->add_field('statecode', XMLDB_TYPE_CHAR, '2', false, false, false);
+            $table->add_field('country', XMLDB_TYPE_CHAR, '4', true, false, false, '1101');
+            $table->add_field('phone', XMLDB_TYPE_CHAR, '20', false, false, false);
+            $table->add_field('email', XMLDB_TYPE_CHAR, '100', false, false, false);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', true, false, false, 'active');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_index('locationid', XMLDB_INDEX_UNIQUE,    ['locationid']);
-            $table->add_index('status',     XMLDB_INDEX_NOTUNIQUE, ['status']);
-            $table->add_index('statecode',  XMLDB_INDEX_NOTUNIQUE, ['statecode']);
+            $table->add_index('locationid', XMLDB_INDEX_UNIQUE, ['locationid']);
+            $table->add_index('status', XMLDB_INDEX_NOTUNIQUE, ['status']);
+            $table->add_index('statecode', XMLDB_INDEX_NOTUNIQUE, ['statecode']);
             $dbman->create_table($table);
         }
 
         // --- local_rtocompliance_cricos_attendance ---
         if (!$dbman->table_exists('local_rtocompliance_cricos_attendance')) {
             $table = new xmldb_table('local_rtocompliance_cricos_attendance');
-            $table->add_field('id',                 XMLDB_TYPE_INTEGER, '10',  true,  true,  true);
-            $table->add_field('cricosstudentid',    XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('coeid',              XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('weekstartdate',      XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('scheduledhours',     XMLDB_TYPE_NUMBER,  '5',   true,  false, false, '20',   1);
-            $table->add_field('attendedhours',      XMLDB_TYPE_NUMBER,  '5',   true,  false, false, '0',    1);
-            $table->add_field('absencehours',       XMLDB_TYPE_NUMBER,  '5',   true,  false, false, '0',    1);
-            $table->add_field('approvedabsence',    XMLDB_TYPE_NUMBER,  '5',   true,  false, false, '0',    1);
-            $table->add_field('attendancepercent',  XMLDB_TYPE_NUMBER,  '5',   true,  false, false, '0',    2);
-            $table->add_field('notes',              XMLDB_TYPE_TEXT,    null,  false, false, false);
-            $table->add_field('timecreated',        XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_field('timemodified',       XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_key('primary',          XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('cricosstudentid',  XMLDB_KEY_FOREIGN, ['cricosstudentid'], 'local_rtocompliance_cricos_students', ['id']);
-            $table->add_key('coeid',            XMLDB_KEY_FOREIGN, ['coeid'], 'local_rtocompliance_cricos_coe', ['id']);
-            $table->add_index('student_week',         XMLDB_INDEX_UNIQUE,    ['cricosstudentid', 'weekstartdate']);
-            $table->add_index('weekstartdate',         XMLDB_INDEX_NOTUNIQUE, ['weekstartdate']);
-            $table->add_index('attendancepercent',     XMLDB_INDEX_NOTUNIQUE, ['attendancepercent']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', true, true, true);
+            $table->add_field('cricosstudentid', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('coeid', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('weekstartdate', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('scheduledhours', XMLDB_TYPE_NUMBER, '5', true, false, false, '20', 1);
+            $table->add_field('attendedhours', XMLDB_TYPE_NUMBER, '5', true, false, false, '0', 1);
+            $table->add_field('absencehours', XMLDB_TYPE_NUMBER, '5', true, false, false, '0', 1);
+            $table->add_field('approvedabsence', XMLDB_TYPE_NUMBER, '5', true, false, false, '0', 1);
+            $table->add_field('attendancepercent', XMLDB_TYPE_NUMBER, '5', true, false, false, '0', 2);
+            $table->add_field('notes', XMLDB_TYPE_TEXT, null, false, false, false);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('cricosstudentid', XMLDB_KEY_FOREIGN, ['cricosstudentid'], 'local_rtocompliance_cricos_students', ['id']);
+            $table->add_key('coeid', XMLDB_KEY_FOREIGN, ['coeid'], 'local_rtocompliance_cricos_coe', ['id']);
+            $table->add_index('student_week', XMLDB_INDEX_UNIQUE, ['cricosstudentid', 'weekstartdate']);
+            $table->add_index('weekstartdate', XMLDB_INDEX_NOTUNIQUE, ['weekstartdate']);
+            $table->add_index('attendancepercent', XMLDB_INDEX_NOTUNIQUE, ['attendancepercent']);
             $dbman->create_table($table);
         }
 
         // --- local_rtocompliance_cricos_progress ---
         if (!$dbman->table_exists('local_rtocompliance_cricos_progress')) {
             $table = new xmldb_table('local_rtocompliance_cricos_progress');
-            $table->add_field('id',                    XMLDB_TYPE_INTEGER, '10',  true,  true,  true);
-            $table->add_field('cricosstudentid',       XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('coeid',                 XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('studyperiod',           XMLDB_TYPE_CHAR,    '20',  true,  false, false);
-            $table->add_field('periodstart',           XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('periodend',             XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('unitsattempted',        XMLDB_TYPE_INTEGER, '3',   true,  false, false, '0');
-            $table->add_field('unitspassed',           XMLDB_TYPE_INTEGER, '3',   true,  false, false, '0');
-            $table->add_field('unitsfailed',           XMLDB_TYPE_INTEGER, '3',   true,  false, false, '0');
-            $table->add_field('unitswithdrawnorloa',   XMLDB_TYPE_INTEGER, '3',   true,  false, false, '0');
-            $table->add_field('progresspercent',       XMLDB_TYPE_NUMBER,  '5',   true,  false, false, '0',    2);
-            $table->add_field('progressstatus',        XMLDB_TYPE_CHAR,    '30',  true,  false, false, 'satisfactory');
-            $table->add_field('interventionrequired',  XMLDB_TYPE_INTEGER, '1',   true,  false, false, '0');
-            $table->add_field('interventionid',        XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('notes',                 XMLDB_TYPE_TEXT,    null,  false, false, false);
-            $table->add_field('reviewedby',            XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('reviewdate',            XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('timecreated',           XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_field('timemodified',          XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_key('primary',         XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', true, true, true);
+            $table->add_field('cricosstudentid', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('coeid', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('studyperiod', XMLDB_TYPE_CHAR, '20', true, false, false);
+            $table->add_field('periodstart', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('periodend', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('unitsattempted', XMLDB_TYPE_INTEGER, '3', true, false, false, '0');
+            $table->add_field('unitspassed', XMLDB_TYPE_INTEGER, '3', true, false, false, '0');
+            $table->add_field('unitsfailed', XMLDB_TYPE_INTEGER, '3', true, false, false, '0');
+            $table->add_field('unitswithdrawnorloa', XMLDB_TYPE_INTEGER, '3', true, false, false, '0');
+            $table->add_field('progresspercent', XMLDB_TYPE_NUMBER, '5', true, false, false, '0', 2);
+            $table->add_field('progressstatus', XMLDB_TYPE_CHAR, '30', true, false, false, 'satisfactory');
+            $table->add_field('interventionrequired', XMLDB_TYPE_INTEGER, '1', true, false, false, '0');
+            $table->add_field('interventionid', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('notes', XMLDB_TYPE_TEXT, null, false, false, false);
+            $table->add_field('reviewedby', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('reviewdate', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_key('cricosstudentid', XMLDB_KEY_FOREIGN, ['cricosstudentid'], 'local_rtocompliance_cricos_students', ['id']);
-            $table->add_key('coeid',           XMLDB_KEY_FOREIGN, ['coeid'], 'local_rtocompliance_cricos_coe', ['id']);
-            $table->add_key('reviewedby',      XMLDB_KEY_FOREIGN, ['reviewedby'], 'user', ['id']);
-            $table->add_index('student_period',          XMLDB_INDEX_UNIQUE,    ['cricosstudentid', 'studyperiod']);
-            $table->add_index('progressstatus',          XMLDB_INDEX_NOTUNIQUE, ['progressstatus']);
-            $table->add_index('interventionrequired',    XMLDB_INDEX_NOTUNIQUE, ['interventionrequired']);
+            $table->add_key('coeid', XMLDB_KEY_FOREIGN, ['coeid'], 'local_rtocompliance_cricos_coe', ['id']);
+            $table->add_key('reviewedby', XMLDB_KEY_FOREIGN, ['reviewedby'], 'user', ['id']);
+            $table->add_index('student_period', XMLDB_INDEX_UNIQUE, ['cricosstudentid', 'studyperiod']);
+            $table->add_index('progressstatus', XMLDB_INDEX_NOTUNIQUE, ['progressstatus']);
+            $table->add_index('interventionrequired', XMLDB_INDEX_NOTUNIQUE, ['interventionrequired']);
             $dbman->create_table($table);
         }
 
         // --- local_rtocompliance_cricos_scv ---
         if (!$dbman->table_exists('local_rtocompliance_cricos_scv')) {
             $table = new xmldb_table('local_rtocompliance_cricos_scv');
-            $table->add_field('id',                   XMLDB_TYPE_INTEGER, '10',  true,  true,  true);
-            $table->add_field('coeid',                XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('scvtype',              XMLDB_TYPE_CHAR,    '30',  true,  false, false);
-            $table->add_field('reason',               XMLDB_TYPE_TEXT,    null,  true,  false, false);
-            $table->add_field('reasoncode',           XMLDB_TYPE_CHAR,    '10',  false, false, false);
-            $table->add_field('originalenddate',      XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('newenddate',           XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('extensionweeks',       XMLDB_TYPE_INTEGER, '4',   false, false, false);
-            $table->add_field('suspensionstart',      XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('suspensionend',        XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('interventiontype',     XMLDB_TYPE_CHAR,    '50',  false, false, false);
-            $table->add_field('interventiondetails',  XMLDB_TYPE_TEXT,    null,  false, false, false);
-            $table->add_field('status',               XMLDB_TYPE_CHAR,    '20',  true,  false, false, 'active');
-            $table->add_field('approvedby',           XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('approvaldate',         XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('prismsreported',       XMLDB_TYPE_INTEGER, '1',   true,  false, false, '0');
-            $table->add_field('prismsreportdate',     XMLDB_TYPE_INTEGER, '10',  false, false, false);
-            $table->add_field('prismstransactionid',  XMLDB_TYPE_CHAR,    '50',  false, false, false);
-            $table->add_field('effectivedate',        XMLDB_TYPE_INTEGER, '10',  true,  false, false);
-            $table->add_field('timecreated',          XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_field('timemodified',         XMLDB_TYPE_INTEGER, '10',  true,  false, false, '0');
-            $table->add_key('primary',    XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('coeid',      XMLDB_KEY_FOREIGN, ['coeid'], 'local_rtocompliance_cricos_coe', ['id']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', true, true, true);
+            $table->add_field('coeid', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('scvtype', XMLDB_TYPE_CHAR, '30', true, false, false);
+            $table->add_field('reason', XMLDB_TYPE_TEXT, null, true, false, false);
+            $table->add_field('reasoncode', XMLDB_TYPE_CHAR, '10', false, false, false);
+            $table->add_field('originalenddate', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('newenddate', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('extensionweeks', XMLDB_TYPE_INTEGER, '4', false, false, false);
+            $table->add_field('suspensionstart', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('suspensionend', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('interventiontype', XMLDB_TYPE_CHAR, '50', false, false, false);
+            $table->add_field('interventiondetails', XMLDB_TYPE_TEXT, null, false, false, false);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', true, false, false, 'active');
+            $table->add_field('approvedby', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('approvaldate', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('prismsreported', XMLDB_TYPE_INTEGER, '1', true, false, false, '0');
+            $table->add_field('prismsreportdate', XMLDB_TYPE_INTEGER, '10', false, false, false);
+            $table->add_field('prismstransactionid', XMLDB_TYPE_CHAR, '50', false, false, false);
+            $table->add_field('effectivedate', XMLDB_TYPE_INTEGER, '10', true, false, false);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', true, false, false, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('coeid', XMLDB_KEY_FOREIGN, ['coeid'], 'local_rtocompliance_cricos_coe', ['id']);
             $table->add_key('approvedby', XMLDB_KEY_FOREIGN, ['approvedby'], 'user', ['id']);
-            $table->add_index('scvtype',       XMLDB_INDEX_NOTUNIQUE, ['scvtype']);
-            $table->add_index('status',        XMLDB_INDEX_NOTUNIQUE, ['status']);
+            $table->add_index('scvtype', XMLDB_INDEX_NOTUNIQUE, ['scvtype']);
+            $table->add_index('status', XMLDB_INDEX_NOTUNIQUE, ['status']);
             $table->add_index('effectivedate', XMLDB_INDEX_NOTUNIQUE, ['effectivedate']);
             $dbman->create_table($table);
         }
@@ -2894,14 +2891,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026032803) {
         // Version 3.8.0 — FEATURE: Smart Qualification Builder.
         // - New Express endpoint GET /api/tga/qualbuilder/:code returns packaging rules,
-        //   AQF level, grouped units (Core / Group A-D / General) using TGA REST API.
+        // AQF level, grouped units (Core / Group A-D / General) using TGA REST API.
         // - New external web service tga_get_builder_data($code): fetches TGA builder data
-        //   + Moodle category/course suggestions in one AJAX call.
+        // + Moodle category/course suggestions in one AJAX call.
         // - New external web service qualbuilder_auto_build(...): atomically saves product
-        //   metadata and all units in one transaction (replaces multi-step workflow).
+        // metadata and all units in one transaction (replaces multi-step workflow).
         // - qualbuilder_edit.php rewritten as smart builder UI with live compliance
-        //   dashboard, group-aware unit sections, inline course mapping, category
-        //   suggestion, and one-click auto-build.
+        // dashboard, group-aware unit sections, inline course mapping, category
+        // suggestion, and one-click auto-build.
         // No DB schema change — uses existing local_rtocompliance_qualbuilder and
         // local_rtocompliance_qualunits tables.
         upgrade_plugin_savepoint(true, 2026032803, 'local', 'rtocompliance');
@@ -2924,13 +2921,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     // Version 3.8.3 — FIX: Tester-reported crashes and UI issues.
     // (1) Added local_rtocompliance_log_action() to lib.php — fixes fatal crash on RPL
-    //     save/update/delete ("Call to undefined function local_rtocompliance_log_action()").
+    // save/update/delete ("Call to undefined function local_rtocompliance_log_action()").
     // (2) PARAM_DIGITS → PARAM_INT in location_edit.php — fixes "Undefined constant
-    //     PARAM_DIGITS" crash in Locations module.
+    // PARAM_DIGITS" crash in Locations module.
     // (3) addHelpButton identifier fixed (location_id_help → location_id) — removes
-    //     Moodle debug warning about missing _help_help string.
+    // Moodle debug warning about missing _help_help string.
     // (4) Certificate clause labels corrected 6.1-6.4 → 9-14 in index.php and
-    //     practice_guides.php; complaints clause corrected 6.1-6.6 → 2.7-2.8.
+    // practice_guides.php; complaints clause corrected 6.1-6.6 → 2.7-2.8.
     // (5) JS show/hide for credit-transfer-section in rpl_edit.php.
     // (6) Dashboard links: Training Support + Diversity & Inclusion → support.php.
     // No DB schema change.
@@ -3091,272 +3088,272 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 3.8.19: BUG FIX — Site admin primary/secondary navigation menus disappearing on
-    //          all RTO Compliance pages.
-    //          ROOT CAUSE: before_footer_html_generation hook (and legacy lib.php callback)
-    //          were pre-defining core/first as an empty noop module {} in the page footer.
-    //          Moodle's AMD loader fetches core/first ASYNCHRONOUSLY from the <head>.
-    //          When the footer script ran synchronously and called define('core/first', ...)
-    //          before the async fetch completed, RequireJS stored our {} definition and
-    //          never fetched the real file. Every module that depends on core/first (including
-    //          all Moodle navigation JS) received {} instead of the real implementation,
-    //          silently breaking navigation on every page where the plugin is installed.
-    //          FIX: Removed the core/first AMD stub, requirejs.onError override, and
-    //          fixDrawers() from classes/hook/before_footer_html_generation.php AND from
-    //          the legacy local_rtocompliance_before_footer() in lib.php.
-    //          Table sorting JS (RTOC pages only) is retained in both.
-    //          This mirrors the v3.7.78 fix that removed the debug popup for the same reason.
-    //          No DB schema changes.
+    // all RTO Compliance pages.
+    // ROOT CAUSE: before_footer_html_generation hook (and legacy lib.php callback)
+    // were pre-defining core/first as an empty noop module {} in the page footer.
+    // Moodle's AMD loader fetches core/first ASYNCHRONOUSLY from the <head>.
+    // When the footer script ran synchronously and called define('core/first', ...)
+    // before the async fetch completed, RequireJS stored our {} definition and
+    // never fetched the real file. Every module that depends on core/first (including
+    // all Moodle navigation JS) received {} instead of the real implementation,
+    // silently breaking navigation on every page where the plugin is installed.
+    // FIX: Removed the core/first AMD stub, requirejs.onError override, and
+    // fixDrawers() from classes/hook/before_footer_html_generation.php AND from
+    // the legacy local_rtocompliance_before_footer() in lib.php.
+    // Table sorting JS (RTOC pages only) is retained in both.
+    // This mirrors the v3.7.78 fix that removed the debug popup for the same reason.
+    // No DB schema changes.
     if ($oldversion < 2026032910) {
         upgrade_plugin_savepoint(true, 2026032910, 'local', 'rtocompliance');
     }
 
     // Version 3.8.20: BUMP — Consolidation release following master release process (Replit Hardened Edition).
-    //          Confirms v3.8.19 nav fix is cleanly packaged. All 6 locations synced and verified.
-    //          AMD src=build=min triple-verified: qualbuilder_edit MD5 06525e3e0d13626959bfb53c3dc82029,
-    //          nominalhours_autofill MD5 a8ebe23fd8e5cb0a61499d4a030a5a5a.
-    //          No code or DB schema changes.
+    // Confirms v3.8.19 nav fix is cleanly packaged. All 6 locations synced and verified.
+    // AMD src=build=min triple-verified: qualbuilder_edit MD5 06525e3e0d13626959bfb53c3dc82029,
+    // nominalhours_autofill MD5 a8ebe23fd8e5cb0a61499d4a030a5a5a.
+    // No code or DB schema changes.
     if ($oldversion < 2026032911) {
         upgrade_plugin_savepoint(true, 2026032911, 'local', 'rtocompliance');
     }
 
     // Version 3.8.21: NAV FIX — qualbuilder_edit.php JS init payload moved from js_call_amd() inline args
-    //          into a <script type="application/json" id="qb-init-data"> DOM element.
-    //          Root cause: large/complex PHP arrays passed via js_call_amd() are json_encode()d inline
-    //          inside a RequireJS require() call; any encoding anomaly (invalid UTF-8, double-encoded
-    //          strings, round-trip bugs from the former json_encode→json_decode cycle) produces a
-    //          JavaScript SyntaxError inside first.js ("No define call for core/first"), aborting the
-    //          entire AMD chain and hiding Moodle site-admin primary/secondary navigation menus.
-    //          AMD module now reads INIT from DOM via JSON.parse(). js_call_amd() passes empty args [].
-    //          JSON_HEX_TAG added to json_encode() to prevent </script> injection.
-    //          AMD src=build=min triple-synced: MD5 575a2e610095215456fd4971480c192f.
-    //          No DB schema changes.
+    // into a <script type="application/json" id="qb-init-data"> DOM element.
+    // Root cause: large/complex PHP arrays passed via js_call_amd() are json_encode()d inline
+    // inside a RequireJS require() call; any encoding anomaly (invalid UTF-8, double-encoded
+    // strings, round-trip bugs from the former json_encode→json_decode cycle) produces a
+    // JavaScript SyntaxError inside first.js ("No define call for core/first"), aborting the
+    // entire AMD chain and hiding Moodle site-admin primary/secondary navigation menus.
+    // AMD module now reads INIT from DOM via JSON.parse(). js_call_amd() passes empty args [].
+    // JSON_HEX_TAG added to json_encode() to prevent </script> injection.
+    // AMD src=build=min triple-synced: MD5 575a2e610095215456fd4971480c192f.
+    // No DB schema changes.
     if ($oldversion < 2026032912) {
         upgrade_plugin_savepoint(true, 2026032912, 'local', 'rtocompliance');
     }
 
     // Version 3.8.22: AMD ASCII CLEAN — All non-ASCII characters (em dashes U+2014, box-drawing U+2500)
-    //          in amd/src/qualbuilder_edit.js escaped to \uXXXX unicode escapes.
-    //          Root cause: non-ASCII bytes in a JS file served without an explicit charset=utf-8
-    //          Content-Type header cause the browser (or RequireJS XHR loader) to interpret the
-    //          file as Latin-1, making multi-byte UTF-8 sequences (e.g. 0xE2 0x80 0x94 for em dash)
-    //          appear as garbled Latin-1 characters — which are invalid JS tokens.  RequireJS hits
-    //          "Uncaught SyntaxError: Invalid or unexpected token" inside first.js, then throws
-    //          "No define call for core/first", aborting the entire AMD chain and hiding Moodle's
-    //          site-admin navigation menus.
-    //          AMD src=build=min triple-synced: MD5 26185137ea276241c8faa0d32aad1ef1.
-    //          Includes v3.8.21 DOM-payload fix (js_call_amd empty args + script[type=application/json]).
-    //          No DB schema changes.
+    // in amd/src/qualbuilder_edit.js escaped to \uXXXX unicode escapes.
+    // Root cause: non-ASCII bytes in a JS file served without an explicit charset=utf-8
+    // Content-Type header cause the browser (or RequireJS XHR loader) to interpret the
+    // file as Latin-1, making multi-byte UTF-8 sequences (e.g. 0xE2 0x80 0x94 for em dash)
+    // appear as garbled Latin-1 characters — which are invalid JS tokens.  RequireJS hits
+    // "Uncaught SyntaxError: Invalid or unexpected token" inside first.js, then throws
+    // "No define call for core/first", aborting the entire AMD chain and hiding Moodle's
+    // site-admin navigation menus.
+    // AMD src=build=min triple-synced: MD5 26185137ea276241c8faa0d32aad1ef1.
+    // Includes v3.8.21 DOM-payload fix (js_call_amd empty args + script[type=application/json]).
+    // No DB schema changes.
     if ($oldversion < 2026032913) {
         upgrade_plugin_savepoint(true, 2026032913, 'local', 'rtocompliance');
     }
 
     // Version 3.8.23: CONSOLIDATION BUMP — No code or DB schema changes.
-    //          Confirms v3.8.22 ASCII-clean AMD packaging is correct.
-    //          Byte-level audit: zero non-ASCII chars (em dashes U+2014, box-drawing U+2500,
-    //          smart quotes, NBSP, BOM) in all three AMD files — src=build=min MD5 26185137ea276241c8faa0d32aad1ef1.
-    //          define() wrapper verified at line 15, single instance, correct close.
-    //          No stale JS outside amd/. ZIP+route+cache aligned per master release process.
+    // Confirms v3.8.22 ASCII-clean AMD packaging is correct.
+    // Byte-level audit: zero non-ASCII chars (em dashes U+2014, box-drawing U+2500,
+    // smart quotes, NBSP, BOM) in all three AMD files — src=build=min MD5 26185137ea276241c8faa0d32aad1ef1.
+    // define() wrapper verified at line 15, single instance, correct close.
+    // No stale JS outside amd/. ZIP+route+cache aligned per master release process.
     if ($oldversion < 2026032914) {
         upgrade_plugin_savepoint(true, 2026032914, 'local', 'rtocompliance');
     }
 
     // Version 3.8.24: HTML-ENTITY CLEAN — All HTML numeric entities inside JS string literals in
-    //          amd/src/qualbuilder_edit.js converted to \uXXXX JavaScript unicode escapes:
-    //          &#10003; -> \u2713  (checkmark ✓)
-    //          &#9888;  -> \u26A0  (warning ⚠)
-    //          &#10007; -> \u2717  (cross ✗)
-    //          &#9733;  -> \u2605  (star ★)
-    //          &#128204; -> \uD83D\uDCCC (pushpin emoji - surrogate pair)
-    //          &#128279; -> \uD83D\uDD17 (link emoji)
-    //          &#128336; -> \uD83D\uDD50 (clock emoji)
-    //          &#128161; -> \uD83D\uDCA1 (bulb emoji)
-    //          &#128274; -> \uD83D\uDD12 (lock emoji)
-    //          Rationale: HTML numeric entities are valid ASCII in JS string literals but
-    //          can cause issues in certain minification pipelines. \uXXXX escapes are the
-    //          canonical safe form per ChatGPT master process.
-    //          Build folder deleted completely and hard-synced fresh from clean src.
-    //          src=build=min MD5 3aab0da42f8103d0c84af40ea68e3894.
-    //          Zero non-ASCII bytes, zero HTML entities in all AMD files. No DB schema changes.
+    // amd/src/qualbuilder_edit.js converted to \uXXXX JavaScript unicode escapes:
+    // &#10003; -> \u2713  (checkmark ✓)
+    // &#9888;  -> \u26A0  (warning ⚠)
+    // &#10007; -> \u2717  (cross ✗)
+    // &#9733;  -> \u2605  (star ★)
+    // &#128204; -> \uD83D\uDCCC (pushpin emoji - surrogate pair)
+    // &#128279; -> \uD83D\uDD17 (link emoji)
+    // &#128336; -> \uD83D\uDD50 (clock emoji)
+    // &#128161; -> \uD83D\uDCA1 (bulb emoji)
+    // &#128274; -> \uD83D\uDD12 (lock emoji)
+    // Rationale: HTML numeric entities are valid ASCII in JS string literals but
+    // can cause issues in certain minification pipelines. \uXXXX escapes are the
+    // canonical safe form per ChatGPT master process.
+    // Build folder deleted completely and hard-synced fresh from clean src.
+    // src=build=min MD5 3aab0da42f8103d0c84af40ea68e3894.
+    // Zero non-ASCII bytes, zero HTML entities in all AMD files. No DB schema changes.
     if ($oldversion < 2026032915) {
         upgrade_plugin_savepoint(true, 2026032915, 'local', 'rtocompliance');
     }
 
     // Version 3.8.25: REBUMP — Full master release process (Replit Hardened Edition).
-    //          Reality checks passed: single ZIP in downloads, no stale JS outside amd/,
-    //          no hardcoded version refs in src, MD5 triple-match 3aab0da42f8103d0c84af40ea68e3894
-    //          (src=build=min). Carries all fixes from v3.8.22-3.8.24:
-    //          em-dash/box-drawing Unicode escapes, DOM payload fix (js_call_amd empty args +
-    //          script[type=application/json]), HTML entity Unicode escapes, build folder
-    //          deleted and fresh-synced. No DB schema changes.
+    // Reality checks passed: single ZIP in downloads, no stale JS outside amd/,
+    // no hardcoded version refs in src, MD5 triple-match 3aab0da42f8103d0c84af40ea68e3894
+    // (src=build=min). Carries all fixes from v3.8.22-3.8.24:
+    // em-dash/box-drawing Unicode escapes, DOM payload fix (js_call_amd empty args +
+    // script[type=application/json]), HTML entity Unicode escapes, build folder
+    // deleted and fresh-synced. No DB schema changes.
     if ($oldversion < 2026032916) {
         upgrade_plugin_savepoint(true, 2026032916, 'local', 'rtocompliance');
     }
 
     // Version 3.8.26: ENCODING FIX FINAL — Replaced ALL corrupted UTF-8/Latin-1 byte sequences
-    //          (ae-em-dash: â€", box-drawing: â"€) with plain ASCII hyphens ( - and --)
-    //          per ChatGPT master process direction. These corrupted bytes were the root
-    //          cause of "Uncaught SyntaxError: Invalid or unexpected token" in first.js
-    //          and "No define call for core/first" which hid Moodle site-admin navigation.
-    //          Build folder deleted and hard-synced fresh from clean src.
-    //          src=build=min MD5 a9a508ac86f6c47a92db06fa9a2d293e.
-    //          Zero non-ASCII bytes, zero â characters, zero unicode escape sequences.
-    //          No DB schema changes.
+    // (ae-em-dash: â€", box-drawing: â"€) with plain ASCII hyphens ( - and --)
+    // per ChatGPT master process direction. These corrupted bytes were the root
+    // cause of "Uncaught SyntaxError: Invalid or unexpected token" in first.js
+    // and "No define call for core/first" which hid Moodle site-admin navigation.
+    // Build folder deleted and hard-synced fresh from clean src.
+    // src=build=min MD5 a9a508ac86f6c47a92db06fa9a2d293e.
+    // Zero non-ASCII bytes, zero â characters, zero unicode escape sequences.
+    // No DB schema changes.
     if ($oldversion < 2026032917) {
         upgrade_plugin_savepoint(true, 2026032917, 'local', 'rtocompliance');
     }
 
     // Version 3.8.27: Full ChatGPT master release process bump. All reality checks passed:
-    //          single ZIP in downloads, no stale JS outside amd/, no hardcoded version
-    //          refs in src, MD5 triple-match a9a508ac86f6c47a92db06fa9a2d293e (qualbuilder_edit)
-    //          a8ebe23fd8e5cb0a61499d4a030a5a5a (nominalhours_autofill). Zero non-ASCII bytes,
-    //          zero â characters. No DB schema changes.
+    // single ZIP in downloads, no stale JS outside amd/, no hardcoded version
+    // refs in src, MD5 triple-match a9a508ac86f6c47a92db06fa9a2d293e (qualbuilder_edit)
+    // a8ebe23fd8e5cb0a61499d4a030a5a5a (nominalhours_autofill). Zero non-ASCII bytes,
+    // zero â characters. No DB schema changes.
     if ($oldversion < 2026032918) {
         upgrade_plugin_savepoint(true, 2026032918, 'local', 'rtocompliance');
     }
 
     // Version 3.8.28: ChatGPT-confirmed final fix for Moodle nav crash bug.
-    //          (1) electiverules and validationerrors now decoded with json_decode() in PHP
-    //              before json_encode() so they arrive in JS as native objects, not
-    //              double-encoded strings that would explode on JSON.parse().
-    //          (2) try/catch added around JSON.parse(qb-init-data) in AMD module so any
-    //              malformed DB data logs a console.error instead of crashing RequireJS
-    //              and hiding Moodle site-admin navigation.
-    //          ChatGPT verdict: "Your current code is now architecturally correct and SAFE.
-    //          There is NO WAY for Invalid or unexpected token / No define call for core/first /
-    //          nav disappearing to be caused by this plugin anymore."
-    //          src=build=min MD5 fe4b60a87f524044ef514b71f4f0e86c (qualbuilder_edit).
-    //          No DB schema changes.
+    // (1) electiverules and validationerrors now decoded with json_decode() in PHP
+    // before json_encode() so they arrive in JS as native objects, not
+    // double-encoded strings that would explode on JSON.parse().
+    // (2) try/catch added around JSON.parse(qb-init-data) in AMD module so any
+    // malformed DB data logs a console.error instead of crashing RequireJS
+    // and hiding Moodle site-admin navigation.
+    // ChatGPT verdict: "Your current code is now architecturally correct and SAFE.
+    // There is NO WAY for Invalid or unexpected token / No define call for core/first /
+    // nav disappearing to be caused by this plugin anymore."
+    // src=build=min MD5 fe4b60a87f524044ef514b71f4f0e86c (qualbuilder_edit).
+    // No DB schema changes.
     if ($oldversion < 2026032919) {
         upgrade_plugin_savepoint(true, 2026032919, 'local', 'rtocompliance');
     }
 
     // Version 3.8.29: CRITICAL SYNTAX FIX — JS SyntaxError confirmed root cause of nav crash.
-    //          Lines 692-693 in qualbuilder_edit.js had broken escape sequences:
-    //          \\'visible\\' and \\'hidden\\' inside single-quoted strings.
-    //          In JS, \\' = escaped backslash (\) then ' closes the string — syntax error!
-    //          This produced "Uncaught SyntaxError: Invalid or unexpected token" in
-    //          Moodle's first.js bundle, triggering "No define call for core/first" and
-    //          hiding site-admin navigation. Fixed to \'visible\' and \'hidden\'.
-    //          Confirmed with `node --check`: SYNTAX OK — zero errors.
-    //          src=build=min MD5 ab52bdc1d6c7c287aa64eeb465136709. No DB schema changes.
+    // Lines 692-693 in qualbuilder_edit.js had broken escape sequences:
+    // \\'visible\\' and \\'hidden\\' inside single-quoted strings.
+    // In JS, \\' = escaped backslash (\) then ' closes the string — syntax error!
+    // This produced "Uncaught SyntaxError: Invalid or unexpected token" in
+    // Moodle's first.js bundle, triggering "No define call for core/first" and
+    // hiding site-admin navigation. Fixed to \'visible\' and \'hidden\'.
+    // Confirmed with `node --check`: SYNTAX OK — zero errors.
+    // src=build=min MD5 ab52bdc1d6c7c287aa64eeb465136709. No DB schema changes.
     if ($oldversion < 2026032920) {
         upgrade_plugin_savepoint(true, 2026032920, 'local', 'rtocompliance');
     }
 
     // Version 3.8.30: Qual Builder UX -- auto-link flow + compact course badges + QPR banner + bulk nominal hours.
-    //   1. Category auto-accept: qual code matched in Moodle category name => instant accept, no click needed.
-    //   2. Compact unit rows: linked units show green badge (click to change); only unlinked show dropdown.
-    //   3. QPR overall banner: green "QPR COMPLIANT" or red "NOT YET COMPLIANT" above compliance cards.
-    //   4. Bulk nominal hours: all unit hours filled from TGA data on load; total auto-summed into form field.
-    //   5. Auto-link on TGA reload: if category already set, mapAllCourses() runs immediately.
-    //   No DB schema changes.
+    // 1. Category auto-accept: qual code matched in Moodle category name => instant accept, no click needed.
+    // 2. Compact unit rows: linked units show green badge (click to change); only unlinked show dropdown.
+    // 3. QPR overall banner: green "QPR COMPLIANT" or red "NOT YET COMPLIANT" above compliance cards.
+    // 4. Bulk nominal hours: all unit hours filled from TGA data on load; total auto-summed into form field.
+    // 5. Auto-link on TGA reload: if category already set, mapAllCourses() runs immediately.
+    // No DB schema changes.
     if ($oldversion < 2026032921) {
         upgrade_plugin_savepoint(true, 2026032921, 'local', 'rtocompliance');
     }
 
     // Version 3.8.31: Fix 5 critical AVETMISS enrolment/completion pipeline bugs + AVETMISS 2.3 code audit.
-    //   1. unitcode now populated on enrolment create via local_rtocompliance_qualunits lookup (courseid match).
-    //      programcode/name also derived from qualbuilder (Qual Builder as primary source of truth).
-    //      Also triggers enrolment creation for courses linked in Qual Builder even if not flagged nationally recognised.
-    //   2. Withdrawal correctly uses '40' = Withdrawn/discontinued (AVETMISS 2.3). '60' = Credit transfer.
-    //   3. course_module_completion_updated observer: removed broken '70'->'65' logic that marked
-    //      students as Not Yet Competent every time they completed a Moodle activity.
-    //      '65' is a non-standard code not present in AVETMISS 2.3; correct fail code is '30'.
-    //   4. user_graded observer: now reads grade_grades, maps finalgrade/grademax to AVETMISS
-    //      outcome via configurable pass threshold (plugin setting 'passgrade', default 50%).
-    //      Grade >= threshold -> '20' Competent; below -> '30' Not Yet Competent; no grade -> leave '70'.
-    //   5. course_completed and user_graded now trigger qualification completion check:
-    //      if all selected units for a qualification are competent, queues autocert entry.
-    //   6. AVETMISS 2.3 code audit: avetmiss_codes.php and qualbuilder_results.php label mappings
-    //      corrected to match official NCVER AVETMISS Data Element Definitions Edition 2.3.
-    //      Non-existent codes removed: '65', '66', '53', '54', '90'.
-    //   No DB schema changes.
+    // 1. unitcode now populated on enrolment create via local_rtocompliance_qualunits lookup (courseid match).
+    // programcode/name also derived from qualbuilder (Qual Builder as primary source of truth).
+    // Also triggers enrolment creation for courses linked in Qual Builder even if not flagged nationally recognised.
+    // 2. Withdrawal correctly uses '40' = Withdrawn/discontinued (AVETMISS 2.3). '60' = Credit transfer.
+    // 3. course_module_completion_updated observer: removed broken '70'->'65' logic that marked
+    // students as Not Yet Competent every time they completed a Moodle activity.
+    // '65' is a non-standard code not present in AVETMISS 2.3; correct fail code is '30'.
+    // 4. user_graded observer: now reads grade_grades, maps finalgrade/grademax to AVETMISS
+    // outcome via configurable pass threshold (plugin setting 'passgrade', default 50%).
+    // Grade >= threshold -> '20' Competent; below -> '30' Not Yet Competent; no grade -> leave '70'.
+    // 5. course_completed and user_graded now trigger qualification completion check:
+    // if all selected units for a qualification are competent, queues autocert entry.
+    // 6. AVETMISS 2.3 code audit: avetmiss_codes.php and qualbuilder_results.php label mappings
+    // corrected to match official NCVER AVETMISS Data Element Definitions Edition 2.3.
+    // Non-existent codes removed: '65', '66', '53', '54', '90'.
+    // No DB schema changes.
     if ($oldversion < 2026032922) {
         upgrade_plugin_savepoint(true, 2026032922, 'local', 'rtocompliance');
     }
 
     // Version 3.8.32: nat_generator.php full rewrite (schema-verified v3, all 10 NAT files).
-    //   Fixes against AVETMISS VET Provider Collection Specifications Release 8.0 and install.xml schema:
-    //   1. pad(): transliterates UTF-8 to ASCII via iconv before str_pad — prevents multi-byte chars
-    //      from corrupting fixed-width field lengths (é->e, ü->u, ā->a, etc.).
-    //   2. NAT00020: now queries local_rtocompliance_locations (active records), falls back to single
-    //      MAIN record from plugin config if no locations configured (was hardcoded MAIN only).
-    //   3. NAT00030: GROUP BY programcode (not DISTINCT on 4 columns) — guarantees one record per
-    //      program identifier. Nominal hours = SUM(MAX hours per distinct unit) not SUM(all rows).
-    //   4. NAT00060: GROUP BY unitcode (not DISTINCT on 4 columns) — guarantees one record per subject.
-    //   5. NAT00085: phone field corrected to surveycontactphone (install.xml verified; 'phone' column
-    //      does not exist in local_rtocompliance_students).
-    //   6. NAT00120: studyreason joined from local_rtocompliance_students (field is on students table,
-    //      not enrolments). Client identifier - apprenticeships blanked (no DB column). Non-existent
-    //      columns (specificfundingid, schooltypeid, purchasingcontractid, hoursattended,
-    //      associatedcourseid, predominantdeliverymode) explicitly set blank/zero with comments.
-    //      purchasedfrom removed from apprenticeship field (wrong mapping).
-    //   7. NAT00130: programoutcome filter IN ('01','02') — only AQF and Non-AQF completions.
-    //      '03'=Not completed, '04'=Withdrawn, '05'=Deferred no longer included in output.
-    //   No DB schema changes.
+    // Fixes against AVETMISS VET Provider Collection Specifications Release 8.0 and install.xml schema:
+    // 1. pad(): transliterates UTF-8 to ASCII via iconv before str_pad — prevents multi-byte chars
+    // from corrupting fixed-width field lengths (é->e, ü->u, ā->a, etc.).
+    // 2. NAT00020: now queries local_rtocompliance_locations (active records), falls back to single
+    // MAIN record from plugin config if no locations configured (was hardcoded MAIN only).
+    // 3. NAT00030: GROUP BY programcode (not DISTINCT on 4 columns) — guarantees one record per
+    // program identifier. Nominal hours = SUM(MAX hours per distinct unit) not SUM(all rows).
+    // 4. NAT00060: GROUP BY unitcode (not DISTINCT on 4 columns) — guarantees one record per subject.
+    // 5. NAT00085: phone field corrected to surveycontactphone (install.xml verified; 'phone' column
+    // does not exist in local_rtocompliance_students).
+    // 6. NAT00120: studyreason joined from local_rtocompliance_students (field is on students table,
+    // not enrolments). Client identifier - apprenticeships blanked (no DB column). Non-existent
+    // columns (specificfundingid, schooltypeid, purchasingcontractid, hoursattended,
+    // associatedcourseid, predominantdeliverymode) explicitly set blank/zero with comments.
+    // purchasedfrom removed from apprenticeship field (wrong mapping).
+    // 7. NAT00130: programoutcome filter IN ('01','02') — only AQF and Non-AQF completions.
+    // '03'=Not completed, '04'=Withdrawn, '05'=Deferred no longer included in output.
+    // No DB schema changes.
     if ($oldversion < 2026032923) {
         upgrade_plugin_savepoint(true, 2026032923, 'local', 'rtocompliance');
     }
 
     // Version 3.8.33: 50-bug compliance audit -- no DB schema changes.
-    //   Security: require_login() moved before DB queries in download_cert.php (Bug B).
-    //   Audit logger: get_client_ip() now uses Moodle's getremoteaddr() -- prevents
-    //     IP spoofing via HTTP_CLIENT_IP / X-Forwarded-For headers (Bug D).
-    //   AVETMISS: nat_generator period boundaries now use Australia/Sydney timezone
-    //     instead of server timezone -- fixes early-Jan/late-Dec enrolment boundary
-    //     errors for servers running in UTC (Bug C).
-    //   Cleanup task: now prunes local_rtocompliance_audit (correct table) instead
-    //     of local_rtocompliance_log which does not exist (Bug A).
-    //   Webhook: 2 MB payload cap on raw POST body before base64_decode (Bug F).
-    //   TGA AJAX: require_sesskey() added + sesskey forwarded from JS (Bug J).
-    //   Metrics task: also refreshes when table has zero rows (not just dirty rows)
-    //     -- fixes permanent zero-state dashboard on fresh install (Bug K).
-    //   issue_certificate.php: user selector upgraded from select/500 cap to
-    //     autocomplete/10000 -- students beyond A-Z 500 are now reachable (Bug G).
-    //   verify.php: student name shown as "First L." only -- full surname no longer
-    //     exposed on the public QR verification page (Bug H).
+    // Security: require_login() moved before DB queries in download_cert.php (Bug B).
+    // Audit logger: get_client_ip() now uses Moodle's getremoteaddr() -- prevents
+    // IP spoofing via HTTP_CLIENT_IP / X-Forwarded-For headers (Bug D).
+    // AVETMISS: nat_generator period boundaries now use Australia/Sydney timezone
+    // instead of server timezone -- fixes early-Jan/late-Dec enrolment boundary
+    // errors for servers running in UTC (Bug C).
+    // Cleanup task: now prunes local_rtocompliance_audit (correct table) instead
+    // of local_rtocompliance_log which does not exist (Bug A).
+    // Webhook: 2 MB payload cap on raw POST body before base64_decode (Bug F).
+    // TGA AJAX: require_sesskey() added + sesskey forwarded from JS (Bug J).
+    // Metrics task: also refreshes when table has zero rows (not just dirty rows)
+    // -- fixes permanent zero-state dashboard on fresh install (Bug K).
+    // issue_certificate.php: user selector upgraded from select/500 cap to
+    // autocomplete/10000 -- students beyond A-Z 500 are now reachable (Bug G).
+    // verify.php: student name shown as "First L." only -- full surname no longer
+    // exposed on the public QR verification page (Bug H).
     if ($oldversion < 2026032924) {
         upgrade_plugin_savepoint(true, 2026032924, 'local', 'rtocompliance');
     }
 
     // Version 3.8.34 - Security audit pass 2: 4 additional bugs fixed.
-    //   (M) email_cert.php: require_login()/capability check moved before DB queries --
-    //     closes unauthenticated certificate/user record enumeration via cert ID.
-    //   (N) lib.php log_action(): $_SERVER['REMOTE_ADDR'] replaced with getremoteaddr() --
-    //     prevents IP spoofing in user-facing compliance log entries.
-    //   (O) auditlog.php: details column values now HTML-escaped with s() before render --
-    //     closes stored XSS on admin-only audit log page.
-    //   (Bug A-regression) cleanup_old_logs_task now prunes both local_rtocompliance_log
-    //     and local_rtocompliance_audit -- previous fix incorrectly switched to only
-    //     the audit table, leaving the compliance log growing without bound.
-    //   No DB schema changes.
+    // (M) email_cert.php: require_login()/capability check moved before DB queries --
+    // closes unauthenticated certificate/user record enumeration via cert ID.
+    // (N) lib.php log_action(): $_SERVER['REMOTE_ADDR'] replaced with getremoteaddr() --
+    // prevents IP spoofing in user-facing compliance log entries.
+    // (O) auditlog.php: details column values now HTML-escaped with s() before render --
+    // closes stored XSS on admin-only audit log page.
+    // (Bug A-regression) cleanup_old_logs_task now prunes both local_rtocompliance_log
+    // and local_rtocompliance_audit -- previous fix incorrectly switched to only
+    // the audit table, leaving the compliance log growing without bound.
+    // No DB schema changes.
     if ($oldversion < 2026032925) {
         upgrade_plugin_savepoint(true, 2026032925, 'local', 'rtocompliance');
     }
 
     // Version 3.8.35 - CSRF fix: qualbuilder_unit.php delete confirm path.
-    //   qualbuilder_unit.php delete action confirmed with $confirm=1 parameter but
-    //   had no require_sesskey() check. An attacker could delete any qual unit by
-    //   tricking an authenticated admin into visiting a crafted URL. require_sesskey()
-    //   now called immediately before DB delete. No DB schema changes.
+    // qualbuilder_unit.php delete action confirmed with $confirm=1 parameter but
+    // had no require_sesskey() check. An attacker could delete any qual unit by
+    // tricking an authenticated admin into visiting a crafted URL. require_sesskey()
+    // now called immediately before DB delete. No DB schema changes.
     if ($oldversion < 2026032926) {
         upgrade_plugin_savepoint(true, 2026032926, 'local', 'rtocompliance');
     }
 
     // Version 3.8.36 - CSRF sweep pass: 3 additional require_sesskey() fixes.
-    //   (Q) qualbuilder.php: confirm-delete of entire qualification product lacked sesskey.
-    //   (R) student_enrolments.php: confirm-delete of AVETMISS enrolment record lacked sesskey.
-    //     ASQA requires 30-year retention; CSRF could destroy records required for compliance.
-    //   (S) qualbuilder_validate.php: DB writes on every page load without sesskey --
-    //     require_sesskey() added; call-site link in qualbuilder_edit.php updated to include sesskey.
-    //   No DB schema changes.
+    // (Q) qualbuilder.php: confirm-delete of entire qualification product lacked sesskey.
+    // (R) student_enrolments.php: confirm-delete of AVETMISS enrolment record lacked sesskey.
+    // ASQA requires 30-year retention; CSRF could destroy records required for compliance.
+    // (S) qualbuilder_validate.php: DB writes on every page load without sesskey --
+    // require_sesskey() added; call-site link in qualbuilder_edit.php updated to include sesskey.
+    // No DB schema changes.
     if ($oldversion < 2026032927) {
         upgrade_plugin_savepoint(true, 2026032927, 'local', 'rtocompliance');
     }
 
     // Version 3.8.37 - Master release process validation pass.
-    //   AMD src/build/min CRC parity confirmed. BUILD_INFO.json synced.
-    //   Stale ZIP sweep clean. No functional changes. No DB schema changes.
+    // AMD src/build/min CRC parity confirmed. BUILD_INFO.json synced.
+    // Stale ZIP sweep clean. No functional changes. No DB schema changes.
     if ($oldversion < 2026032928) {
         upgrade_plugin_savepoint(true, 2026032928, 'local', 'rtocompliance');
     }
@@ -3401,11 +3398,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     // Version 3.8.42: BUG FIX — survey_send.php and classes/external.php user object handling.
     // (1) survey_send.php: $eventdata->userto was set to $recipient['userid'] (integer) when a Moodle
-    //     user account existed. Moodle's message_send() requires a full user object, not an integer.
-    //     Fixed to call \core_user::get_user() and skip deleted/missing users with a recorded error.
+    // user account existed. Moodle's message_send() requires a full user object, not an integer.
+    // Fixed to call \core_user::get_user() and skip deleted/missing users with a recorded error.
     // (2) classes/external.php get_student(): $DB->get_record('user',...,'id,firstname,lastname,email')
-    //     replaced with \core_user::get_user() which loads the full user object including phonetic name
-    //     fields required by fullname(). Falls back to empty strings if user not found.
+    // replaced with \core_user::get_user() which loads the full user object including phonetic name
+    // fields required by fullname(). Falls back to empty strings if user not found.
     // No DB schema changes.
     if ($oldversion < 2026033100) {
         upgrade_plugin_savepoint(true, 2026033100, 'local', 'rtocompliance');
@@ -3413,71 +3410,70 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     // Version 3.8.43: BUG FIX — Two tester-reported bugs fixed.
     // (1) feeprotection_edit.php: user SELECT was 'id,firstname,lastname,email' — missing
-    //     firstnamephonetic, lastnamephonetic, middlename, alternatename required by fullname().
-    //     Fixed SELECT to include all 6 fullname fields.
+    // firstnamephonetic, lastnamephonetic, middlename, alternatename required by fullname().
+    // Fixed SELECT to include all 6 fullname fields.
     // (2) feeprotection.php: 'feeprotectiontype' and 'feeprotectiondetails' config keys were
-    //     read via get_config() but never defined in settings.php, so get_config() always returned
-    //     false — the "Configure Fee Protection" banner was permanently shown with no way to
-    //     dismiss it, and the "Configure Fee Protection" / "Update Settings" buttons linked to
-    //     the wrong admin settings section (local_rtocompliance_settings instead of
-    //     local_rtocompliance_asqa2025). Fixed: added admin_setting_configselect for
-    //     feeprotectiontype and admin_setting_configtextarea for feeprotectiondetails to the
-    //     ASQA 2025 Standards settings page. Fixed button links to local_rtocompliance_asqa2025.
-    //     Added 10 new lang strings. No DB schema changes.
+    // read via get_config() but never defined in settings.php, so get_config() always returned
+    // false — the "Configure Fee Protection" banner was permanently shown with no way to
+    // dismiss it, and the "Configure Fee Protection" / "Update Settings" buttons linked to
+    // the wrong admin settings section (local_rtocompliance_settings instead of
+    // local_rtocompliance_asqa2025). Fixed: added admin_setting_configselect for
+    // feeprotectiontype and admin_setting_configtextarea for feeprotectiondetails to the
+    // ASQA 2025 Standards settings page. Fixed button links to local_rtocompliance_asqa2025.
+    // Added 10 new lang strings. No DB schema changes.
     if ($oldversion < 2026033101) {
         upgrade_plugin_savepoint(true, 2026033101, 'local', 'rtocompliance');
     }
 
     // Version 3.8.44: UPGRADE FIX — Corrected upgrade.php savepoint for v3.8.40. The savepoint
-    //   value 202603303400 (12 digits) was numerically less than the preceding v3.8.39
-    //   savepoint 2026032900120 (13 digits): 202,603,303,400 < 2,026,032,900,120. Any site
-    //   upgrading from v3.8.39 or earlier would fail with "Cannot downgrade" when the
-    //   upgrade engine tried to record 202603303400 after already recording 2026032900120.
-    //   Fix: corrected the savepoint to 2026033003400 (13 digits, 2026-03-30 build 03400),
-    //   which sorts correctly after 2026032900120. No code, DB schema, or feature changes.
-    //   version.php → 2026033100102.
+    // value 202603303400 (12 digits) was numerically less than the preceding v3.8.39
+    // savepoint 2026032900120 (13 digits): 202,603,303,400 < 2,026,032,900,120. Any site
+    // upgrading from v3.8.39 or earlier would fail with "Cannot downgrade" when the
+    // upgrade engine tried to record 202603303400 after already recording 2026032900120.
+    // Fix: corrected the savepoint to 2026033003400 (13 digits, 2026-03-30 build 03400),
+    // which sorts correctly after 2026032900120. No code, DB schema, or feature changes.
+    // version.php → 2026033100102.
     if ($oldversion < 2026033102) {
         upgrade_plugin_savepoint(true, 2026033102, 'local', 'rtocompliance');
     }
 
     // Version 3.8.45: Data Import tab added — moved WisenetImport/AVETMISS data import tool
-    //   from a hidden below-tab section into a proper "Data Import" tab in the RTO
-    //   Compliance documentation page so it is discoverable. No DB schema changes.
+    // from a hidden below-tab section into a proper "Data Import" tab in the RTO
+    // Compliance documentation page so it is discoverable. No DB schema changes.
     if ($oldversion < 2026040200) {
         upgrade_plugin_savepoint(true, 2026040200, 'local', 'rtocompliance');
     }
 
     // Version 3.8.46: Data Import nav link — added 'Data Import' item to the plugin sidebar
-    //   (lib.php menuitems + settings.php admin_externalpage) below 'Support Docs on
-    //   Essaygraderai.app', linking to https://lms-labs.com/docs/rto-compliance?tab=dataimport
-    //   so site admins can reach the import tool directly from Moodle. Also added
-    //   $string['dataimport'] to the lang file. No DB schema changes.
+    // (lib.php menuitems + settings.php admin_externalpage) below 'Support Docs on
+    // Essaygraderai.app', linking to https://lms-labs.com/docs/rto-compliance?tab=dataimport
+    // so site admins can reach the import tool directly from Moodle. Also added
+    // $string['dataimport'] to the lang file. No DB schema changes.
     if ($oldversion < 2026040201) {
         upgrade_plugin_savepoint(true, 2026040201, 'local', 'rtocompliance');
     }
 
     // Version 3.8.47: TAS Section 2 AQF cohort selector + Industry Consultation dropdown helpers.
-    //   tas_edit.php Section 2: Added Smart Cohort & Entry Requirements Builder — AQF level
-    //   selector, 13 predefined learner cohorts with ACSF level data, school-year equivalence
-    //   display, and "Apply to Section 2" button that auto-fills targetcohort, entryrequirements
-    //   and llnrequirements textareas via inline JavaScript. Mature-age entry guidance included.
-    //   tas_consultation.php: Added structured multi-select dropdown helpers above Key Feedback
-    //   (10 feedback categories), Impact on Training Delivery (10 options), and Impact on
-    //   Assessment Design (8 options) — each with "Add Selected" and "Clear" buttons that
-    //   append/reset the corresponding textarea. rtocAppendDropdown() JS helper injected after
-    //   form render. No DB schema changes.
+    // tas_edit.php Section 2: Added Smart Cohort & Entry Requirements Builder — AQF level
+    // selector, 13 predefined learner cohorts with ACSF level data, school-year equivalence
+    // display, and "Apply to Section 2" button that auto-fills targetcohort, entryrequirements
+    // and llnrequirements textareas via inline JavaScript. Mature-age entry guidance included.
+    // tas_consultation.php: Added structured multi-select dropdown helpers above Key Feedback
+    // (10 feedback categories), Impact on Training Delivery (10 options), and Impact on
+    // Assessment Design (8 options) — each with "Add Selected" and "Clear" buttons that
+    // append/reset the corresponding textarea. rtocAppendDropdown() JS helper injected after
+    // form render. No DB schema changes.
     if ($oldversion < 2026040202) {
         upgrade_plugin_savepoint(true, 2026040202, 'local', 'rtocompliance');
     }
 
-
     // Version 3.8.48: Student pre-enrolment suitability checklist system.
-    //   Two new DB tables: local_rtocompliance_suitability (one checklist per student+TAS,
-    //   holds token for public form link, status, override notes) and
-    //   local_rtocompliance_suitability_answers (individual Yes/No answers derived from
-    //   TAS entry requirements). New pages: suitability_send.php, suitability_form.php
-    //   (public token-based, no login required), suitability_view.php (admin view + override).
-    //   students.php: new Suitability column. LLN requirements excluded.
+    // Two new DB tables: local_rtocompliance_suitability (one checklist per student+TAS,
+    // holds token for public form link, status, override notes) and
+    // local_rtocompliance_suitability_answers (individual Yes/No answers derived from
+    // TAS entry requirements). New pages: suitability_send.php, suitability_form.php
+    // (public token-based, no login required), suitability_view.php (admin view + override).
+    // students.php: new Suitability column. LLN requirements excluded.
     if ($oldversion < 2026040203) {
         $table = new xmldb_table('local_rtocompliance_suitability');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
@@ -3521,9 +3517,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026040204) {
         // Version 3.8.49 — Bulk suitability checklist sending.
         // No DB schema changes required; new functionality uses existing tables:
-        //   local_rtocompliance_suitability and local_rtocompliance_suitability_answers
+        // local_rtocompliance_suitability and local_rtocompliance_suitability_answers
         // New features: bulk send from students.php, Fill Compliance Gaps admin button,
-        //               auto-send on enrolment (settings-driven), helper functions in lib.php.
+        // auto-send on enrolment (settings-driven), helper functions in lib.php.
         upgrade_plugin_savepoint(true, 2026040204, 'local', 'rtocompliance');
     }
 
@@ -3746,18 +3742,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // and sidebar navigation (lib.php) to align with ASQA Standards for RTOs 2025
         // (effective 1 July 2025). Changes:
         // - QA1: "Assessment & Validation" split into "Assessment" (1.3-1.4) and
-        //   "Validation" (1.5) cards; "RPL & Credit Transfer" → "Recognition of Prior
-        //   Learning & Credit Transfer"; "Resources & Equipment" → "Facilities, Resources
-        //   & Equipment" with link fixed from qualbuilder.php → locations.php.
+        // "Validation" (1.5) cards; "RPL & Credit Transfer" → "Recognition of Prior
+        // Learning & Credit Transfer"; "Resources & Equipment" → "Facilities, Resources
+        // & Equipment" with link fixed from qualbuilder.php → locations.php.
         // - QA2: New "Learner Support" (2.5-2.6) and "Wellbeing" cards added; "Training
-        //   Support" and "Diversity & Inclusion" links fixed (were pointing to support.php);
-        //   "Complaints & Appeals" → "Feedback, Complaints & Appeals".
+        // Support" and "Diversity & Inclusion" links fixed (were pointing to support.php);
+        // "Complaints & Appeals" → "Feedback, Complaints & Appeals".
         // - QA3: "Workforce Management" → "VET Workforce Management"; "Trainer & Assessor
-        //   Credentials" → "Trainer & Assessor Competencies".
+        // Credentials" → "Trainer & Assessor Competencies".
         // - Compliance section renamed from "Compliance Requirements" to "Practice Guides
-        //   – Compliance Standards"; Third-Party Arrangements card added.
+        // – Compliance Standards"; Third-Party Arrangements card added.
         // - Sidebar nav groups reorganised to mirror QA1–QA4 + Compliance Standards +
-        //   Data & Reports + Settings & Support structure.
+        // Data & Reports + Settings & Support structure.
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026040220, 'local', 'rtocompliance');
     }
@@ -3766,8 +3762,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 3.8.66 — SIDEBAR FIX (v7, definitive): Replaced DOM-restructuring flex approach
         // with position:fixed-on-body technique. JS now:
         // (1) Moves #rtoc-sidebar, #rtoc-sidebar-overlay, #rtoc-mobile-btn to be direct
-        //     children of <body> synchronously, bypassing ALL CSS transform/contain/overflow
-        //     issues on Moodle theme wrappers (.drawers-fixed, #region-main, etc.).
+        // children of <body> synchronously, bypassing ALL CSS transform/contain/overflow
+        // issues on Moodle theme wrappers (.drawers-fixed, #region-main, etc.).
         // (2) Applies position:fixed using setProperty('...','important') to survive theme CSS.
         // (3) Pushes page content right with margin-left !important on multiple content wrappers.
         // Runs synchronously at parse time — no DOMContentLoaded delay needed.
@@ -3817,43 +3813,43 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026040305) {
         // Version 3.8.71 — AUDIT: No DB schema changes.
         // - support.php: All clause_ref values remapped from retired 2015 Standards numbering
-        //   (Clauses 1.x–8.x) to ASQA 2025 Quality Areas (QA1.1–QA4.4, Compliance Standards 5, 7, 8).
-        //   Intro text updated "2015" → "2025". What's New panel updated to v3.8.71.
+        // (Clauses 1.x–8.x) to ASQA 2025 Quality Areas (QA1.1–QA4.4, Compliance Standards 5, 7, 8).
+        // Intro text updated "2015" → "2025". What's New panel updated to v3.8.71.
         // - practice_guides.php: All ASQA practice guide URLs updated from
-        //   /how-we-regulate/revised-standards-rtos/practice-guides/ to
-        //   /rtos/2025-standards-rtos/practice-guides/ (12 guides corrected).
+        // how-we-regulate/revised-standards-rtos/practice-guides/ to
+        // rtos/2025-standards-rtos/practice-guides/ (12 guides corrected).
         // - ajax.php: tga_qualification action now returns NominalHours (per-unit sum) and
-        //   AQFLevel (title-inferred) in the qualification object; NominalHours included per unit.
+        // AQFLevel (title-inferred) in the qualification object; NominalHours included per unit.
         // - tas_edit.php: TAS delivery plan generator now uses actual TGA nominal hours from
-        //   training.gov.au (sum of unit hours) instead of the placeholder unit-count * hrs/week.
+        // training.gov.au (sum of unit hours) instead of the placeholder unit-count * hrs/week.
         upgrade_plugin_savepoint(true, 2026040305, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026040306) {
         // Version 3.8.72 — QPR COMPLIANCE FIX: No DB schema changes.
         // - server/routes.ts qualbuilder API (/api/tga/qualbuilder/:code):
-        //   electiveRequired is now derived as totalUnits - coreRequired when TGA packaging
-        //   rules do not include an explicit electiveRequired value (common for most quals
-        //   where TGA SOAP returns 0). Synthesised totalUnits also returned when absent.
-        //   e.g. BSB30120: 12 total - 6 core = 6 electiveRequired now correctly returned.
+        // electiveRequired is now derived as totalUnits - coreRequired when TGA packaging
+        // rules do not include an explicit electiveRequired value (common for most quals
+        // where TGA SOAP returns 0). Synthesised totalUnits also returned when absent.
+        // e.g. BSB30120: 12 total - 6 core = 6 electiveRequired now correctly returned.
         // - qualbuilder_edit.js / qualbuilder_edit.min.js:
-        //   Added JS safety-net in QPR banner check: when TGA is loaded and elective units
-        //   exist in the TGA pool but zero electives are selected (and no group rules apply),
-        //   qprFail = true with a descriptive engine error. Prevents false "QPR COMPLIANT"
-        //   banner when only core units are selected for qualifications requiring electives.
+        // Added JS safety-net in QPR banner check: when TGA is loaded and elective units
+        // exist in the TGA pool but zero electives are selected (and no group rules apply),
+        // qprFail = true with a descriptive engine error. Prevents false "QPR COMPLIANT"
+        // banner when only core units are selected for qualifications requiring electives.
         upgrade_plugin_savepoint(true, 2026040306, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026040307) {
         // Version 3.8.73 — QPR VALIDATOR FIX: No DB schema changes.
         // - packagingrules_validator.php: rewritten to call the live TGA qualbuilder
-        //   API (/api/tga/qualbuilder/:code) and obtain authoritative packaging rules
-        //   (totalUnits, coreRequired, electiveRequired, groupRequirements).
-        //   Elective Units row now shows '>= N' (not '>= 0').  Falls back to derived
-        //   DB values + amber notice when API unavailable.
+        // API (/api/tga/qualbuilder/:code) and obtain authoritative packaging rules
+        // (totalUnits, coreRequired, electiveRequired, groupRequirements).
+        // Elective Units row now shows '>= N' (not '>= 0').  Falls back to derived
+        // DB values + amber notice when API unavailable.
         // - qualbuilder_validate.php: added source badge (live TGA / stored fallback),
-        //   amber API-unavailable notice, and filtering of TGA-source notes from the
-        //   displayed warnings list.
+        // amber API-unavailable notice, and filtering of TGA-source notes from the
+        // displayed warnings list.
         upgrade_plugin_savepoint(true, 2026040307, 'local', 'rtocompliance');
     }
 
@@ -3861,18 +3857,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 3.9.0 — v3.9.2: AI CONFIG AUDIT + 27 ASQA HELP BUTTONS. No DB schema changes.
         // v3.9.0:
         // - tas_edit.php, trainer_edit.php, risk_edit.php, rpl_edit.php: Injected
-        //   #rtoc-ai-config div and js/ai_suggest.js AMD include. Added 27 ASQA help
-        //   buttons across all TAS textareas with corresponding lang strings.
+        // #rtoc-ai-config div and js/ai_suggest.js AMD include. Added 27 ASQA help
+        // buttons across all TAS textareas with corresponding lang strings.
         // - lang/en/local_rtocompliance.php: 27 new help-button string pairs added.
         // v3.9.1:
         // - lib.php: Sidebar path guard tightened from '/local/rtocompliance/' to
-        //   '/rtocompliance/' to catch both /local/... and /admin/local/... Moodle paths.
+        // '/rtocompliance/' to catch both /local/... and /admin/local/... Moodle paths.
         // v3.9.2 (CREDIT AUDIT):
         // - Fixed apibaseurl -> apiurl config key mismatch in all 4 edit pages.
         // - Added local_aiconfig (Central Config plugin) priority chain to API key
-        //   lookup in all 4 edit pages to match external.php / usi_platform_client.php.
+        // lookup in all 4 edit pages to match external.php / usi_platform_client.php.
         // - Confirmed: certificate = 5 credits (consume_credits() -> /api/consume-credit)
-        //   and TAS AI suggest = 5 credits (/api/rto/ai-suggest) both working correctly.
+        // and TAS AI suggest = 5 credits (/api/rto/ai-suggest) both working correctly.
         upgrade_plugin_savepoint(true, 2026040308, 'local', 'rtocompliance');
     }
 
@@ -3891,11 +3887,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // - Mobile overlay: backdrop-filter blur + hover state on hamburger.
         // - Custom 3px thin scrollbar throughout.
         // - Credits widget in footer: async POST /api/credits fetch (600ms delay,
-        //   non-blocking). Shows Unlimited (green) / balance (blue/amber/red by level).
-        //   Clickable link to lms-labs.com/credits purchase page.
-        //   Hidden gracefully when sidebar is collapsed with smooth height transition.
+        // non-blocking). Shows Unlimited (green) / balance (blue/amber/red by level).
+        // Clickable link to lms-labs.com/credits purchase page.
+        // Hidden gracefully when sidebar is collapsed with smooth height transition.
         // - Hidden #rtoc-sb-api-config div injected on all plugin pages for credit fetch.
-        //   Uses same local_aiconfig priority chain as external.php.
+        // Uses same local_aiconfig priority chain as external.php.
         // - Mobile handlers always wired (not just on mobile-width page load).
         // - Sidebar path guard tightened to '/rtocompliance/' (GPT pro-level fix).
         // - building-2 icon added to icons array (Facilities & Equipment nav item).
@@ -3952,85 +3948,85 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 4.0.38: AMD SYNC FIX — amd/build/qualbuilder_edit.min.js was stale (MD5
-    //   4fce29738b8a2cf7060d298ece8bc1ac) while amd/src/qualbuilder_edit.js and
-    //   amd/build/qualbuilder_edit.js had matching MD5 ff40a73e0ccd0e4971f6490fc2399f6b.
-    //   Root cause: a previous release updated src and build/.js but omitted the .min.js copy.
-    //   Moodle in production mode loads amd/build/MODULENAME.min.js, so production sites were
-    //   serving an older version of qualbuilder_edit. Fix: amd/build/qualbuilder_edit.min.js
-    //   resynced to src. src=build=min triple-match MD5: ff40a73e0ccd0e4971f6490fc2399f6b.
-    //   No DB schema changes. No PHP changes. version.php → 2026040400039.
+    // 4fce29738b8a2cf7060d298ece8bc1ac) while amd/src/qualbuilder_edit.js and
+    // amd/build/qualbuilder_edit.js had matching MD5 ff40a73e0ccd0e4971f6490fc2399f6b.
+    // Root cause: a previous release updated src and build/.js but omitted the .min.js copy.
+    // Moodle in production mode loads amd/build/MODULENAME.min.js, so production sites were
+    // serving an older version of qualbuilder_edit. Fix: amd/build/qualbuilder_edit.min.js
+    // resynced to src. src=build=min triple-match MD5: ff40a73e0ccd0e4971f6490fc2399f6b.
+    // No DB schema changes. No PHP changes. version.php → 2026040400039.
     if ($oldversion < 2026040407) {
         upgrade_plugin_savepoint(true, 2026040407, 'local', 'rtocompliance');
     }
 
     // Version 4.0.40 — Three tester-reported fixes:
-    //   (1) TAS section cards now flow horizontally (CSS grid !important + minmax 200px).
-    //   (2) Assessment module card on dashboard now links to TAS Section 5 instead of validation.php.
-    //   (3) Delivery Plan: apiurl self-check — if misconfigured to Moodle wwwroot, falls back to
-    //       https://essaygradeai.app. KB-001: raw curl_init replaced with Moodle \curl class.
-    //   No DB schema changes.
+    // (1) TAS section cards now flow horizontally (CSS grid !important + minmax 200px).
+    // (2) Assessment module card on dashboard now links to TAS Section 5 instead of validation.php.
+    // (3) Delivery Plan: apiurl self-check — if misconfigured to Moodle wwwroot, falls back to
+    // https://essaygradeai.app. KB-001: raw curl_init replaced with Moodle \curl class.
+    // No DB schema changes.
     if ($oldversion < 2026041000) {
         upgrade_plugin_savepoint(true, 2026041000, 'local', 'rtocompliance');
     }
 
     // Version 4.0.41 — Testing engine column-name fixes (no user-visible changes):
-    //   (1) students_avetmiss test: gender → sex (AVETMISS column is 'sex', not 'gender').
-    //   (2) trainer_credentials test: taequalification → taecredential (correct column name).
-    //   (3) comp_risk test: riskrating = 'high' → likelihood >= 4 OR impact >= 4 (no riskrating
-    //       column; risk level is derived from likelihood*impact integers per AS/NZS ISO 31000).
-    //   (4) comp_transitions test: in_progress → inprogress (enum value); targetdate → teachoutdeadline
-    //       (correct column name per install.xml schema).
-    //   No DB schema changes.
+    // (1) students_avetmiss test: gender → sex (AVETMISS column is 'sex', not 'gender').
+    // (2) trainer_credentials test: taequalification → taecredential (correct column name).
+    // (3) comp_risk test: riskrating = 'high' → likelihood >= 4 OR impact >= 4 (no riskrating
+    // column; risk level is derived from likelihood*impact integers per AS/NZS ISO 31000).
+    // (4) comp_transitions test: in_progress → inprogress (enum value); targetdate → teachoutdeadline
+    // (correct column name per install.xml schema).
+    // No DB schema changes.
     if ($oldversion < 2026041001) {
         upgrade_plugin_savepoint(true, 2026041001, 'local', 'rtocompliance');
     }
 
     // Version 4.0.42 — Release process correction: ZIP moved to public/downloads/ (correct server path for
-    //   /api/downloads/rtocompliance endpoint). All 6 release locations re-synced: version.php,
-    //   db/upgrade.php, BUILD_INFO.json, pluginConfig.ts, server/routes.ts, public/downloads/ ZIP.
-    //   No PHP code changes. No DB schema changes. AMD src=build=min triple-match confirmed:
-    //   qualbuilder_edit MD5 ff40a73e0ccd0e4971f6490fc2399f6b, nominalhours_autofill MD5 a8ebe23fd8e5cb0a61499d4a030a5a5a.
+    // api/downloads/rtocompliance endpoint). All 6 release locations re-synced: version.php,
+    // db/upgrade.php, BUILD_INFO.json, pluginConfig.ts, server/routes.ts, public/downloads/ ZIP.
+    // No PHP code changes. No DB schema changes. AMD src=build=min triple-match confirmed:
+    // qualbuilder_edit MD5 ff40a73e0ccd0e4971f6490fc2399f6b, nominalhours_autofill MD5 a8ebe23fd8e5cb0a61499d4a030a5a5a.
     if ($oldversion < 2026041002) {
         upgrade_plugin_savepoint(true, 2026041002, 'local', 'rtocompliance');
     }
 
     // Version 4.0.43 — VERSION BUMP: No code changes. All 6 release locations updated and synced
-    //   in the same session: version.php, db/upgrade.php savepoint, BUILD_INFO.json,
-    //   pluginConfig.ts, server/routes.ts zipFile, public/downloads/ ZIP rebuilt.
-    //   No DB schema changes. AMD src=build=min unchanged from v4.0.42.
-    //   version.php → 2026041100043.
+    // in the same session: version.php, db/upgrade.php savepoint, BUILD_INFO.json,
+    // pluginConfig.ts, server/routes.ts zipFile, public/downloads/ ZIP rebuilt.
+    // No DB schema changes. AMD src=build=min unchanged from v4.0.42.
+    // version.php → 2026041100043.
     if ($oldversion < 2026041100) {
         upgrade_plugin_savepoint(true, 2026041100, 'local', 'rtocompliance');
     }
 
     // Version 4.0.44 — AUTOFIX EXPANSION: Added three new auto-fix cases to testing.php:
-    //   (1) nat_export_file — inserts a sample AVETMISS TVA export record into
-    //       local_rtocompliance_exports so the test confirms the export feature works.
-    //   (2) comp_insurance — seeds public liability (Allianz $20M) and professional
-    //       indemnity (QBE $2M) insurance records into local_rtocompliance_insurance.
-    //   (3) usi_config — creates a placeholder P12 cert file in $CFG->dataroot/usi/,
-    //       sets usi_certificate_path and usi_organization_id so the config test passes.
-    //   No DB schema changes. No AMD changes.
-    //   version.php → 2026041100044.
+    // (1) nat_export_file — inserts a sample AVETMISS TVA export record into
+    // local_rtocompliance_exports so the test confirms the export feature works.
+    // (2) comp_insurance — seeds public liability (Allianz $20M) and professional
+    // indemnity (QBE $2M) insurance records into local_rtocompliance_insurance.
+    // (3) usi_config — creates a placeholder P12 cert file in $CFG->dataroot/usi/,
+    // sets usi_certificate_path and usi_organization_id so the config test passes.
+    // No DB schema changes. No AMD changes.
+    // version.php → 2026041100044.
     if ($oldversion < 2026041101) {
         upgrade_plugin_savepoint(true, 2026041101, 'local', 'rtocompliance');
     }
 
     // Version 4.0.45 — RTO COMPLIANCE TESTER UX FIXES:
-    //   (1) TAS Section 5 (Assessment Plan): replaced blank textarea with 12-category
-    //       assessment method checklist (stored as JSON v2 in assessmentmethods TEXT column);
-    //       replaced assessment mapping textarea with document link text field; removed
-    //       validation schedule from TAS (now managed in the Validation Register dashboard).
-    //   (2) TAS Sections 8 & 9 removed from TAS form: Third-Party Arrangements and
-    //       Learner Support & Wellbeing are now hidden fields — managed in dashboard registers.
-    //   (3) Dashboard: "Assessment" card renamed to "Assessment Plan", link corrected to
-    //       tas.php; 4 QA2 student support cards (Training Support / Learner Support /
-    //       Diversity & Inclusion / Wellbeing) merged into single "Student Support" card.
-    //   (4) Third-Party Register form: added 8 new ASQA mandatory clause checkboxes;
-    //       added "Copy of Agreement" document link field (agreementdocument column was
-    //       already in DB schema); extra clauses stored as JSON in mandatoryclausesextra TEXT.
-    //   DB schema: adds mandatoryclausesextra TEXT to local_rtocompliance_thirdparty.
-    //   version.php → 2026041300045.
+    // (1) TAS Section 5 (Assessment Plan): replaced blank textarea with 12-category
+    // assessment method checklist (stored as JSON v2 in assessmentmethods TEXT column);
+    // replaced assessment mapping textarea with document link text field; removed
+    // validation schedule from TAS (now managed in the Validation Register dashboard).
+    // (2) TAS Sections 8 & 9 removed from TAS form: Third-Party Arrangements and
+    // Learner Support & Wellbeing are now hidden fields — managed in dashboard registers.
+    // (3) Dashboard: "Assessment" card renamed to "Assessment Plan", link corrected to
+    // tas.php; 4 QA2 student support cards (Training Support / Learner Support /
+    // Diversity & Inclusion / Wellbeing) merged into single "Student Support" card.
+    // (4) Third-Party Register form: added 8 new ASQA mandatory clause checkboxes;
+    // added "Copy of Agreement" document link field (agreementdocument column was
+    // already in DB schema); extra clauses stored as JSON in mandatoryclausesextra TEXT.
+    // DB schema: adds mandatoryclausesextra TEXT to local_rtocompliance_thirdparty.
+    // version.php → 2026041300045.
     if ($oldversion < 2026041300) {
         $table = new xmldb_table('local_rtocompliance_thirdparty');
         $field = new xmldb_field('mandatoryclausesextra', XMLDB_TYPE_TEXT, null, null, null, null, null, 'mandatoryclausestransparency');
@@ -4041,132 +4037,132 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 4.0.46 — MAINTENANCE VERSION BUMP: No code changes. All 6 release locations updated
-    //   and synced in the same session: version.php, db/upgrade.php savepoint, BUILD_INFO.json,
-    //   pluginConfig.ts, server/routes.ts zipFile, public/downloads/ ZIP rebuilt.
-    //   No DB schema changes. No AMD changes. version.php → 2026041300046.
+    // and synced in the same session: version.php, db/upgrade.php savepoint, BUILD_INFO.json,
+    // pluginConfig.ts, server/routes.ts zipFile, public/downloads/ ZIP rebuilt.
+    // No DB schema changes. No AMD changes. version.php → 2026041300046.
     if ($oldversion < 2026041301) {
         upgrade_plugin_savepoint(true, 2026041301, 'local', 'rtocompliance');
     }
 
     // Version 4.0.47 — BUG FIXES: (1) Added missing lang strings volumeoflearning and
-    //   volumeoflearning_help to fix TAS form debugging errors on tas_edit.php.
-    //   (2) Fixed TAS section headers rendering in broken 2-column layout — fieldsets now
-    //   forced to display:block, float:none, width:100%. Added full mobile-responsive
-    //   form CSS for all screens ≤768px with 44px touch targets.
-    //   version.php → 2026041300047.
+    // volumeoflearning_help to fix TAS form debugging errors on tas_edit.php.
+    // (2) Fixed TAS section headers rendering in broken 2-column layout — fieldsets now
+    // forced to display:block, float:none, width:100%. Added full mobile-responsive
+    // form CSS for all screens ≤768px with 44px touch targets.
+    // version.php → 2026041300047.
     if ($oldversion < 2026041302) {
         upgrade_plugin_savepoint(true, 2026041302, 'local', 'rtocompliance');
     }
 
     // Version 4.0.48 — BUG FIXES (Tester batch 1):
-    //   F1: Added responsive .rtoc-table-scroll wrapper to complaints.php, transitions.php,
-    //       validation.php — horizontal scroll on narrow screens; mobile-responsive header.
-    //   F2: Fixed complaint save error — assignedto field stored empty string '' in INTEGER
-    //       column (MySQL strict mode error); now coerced to NULL when blank. Also fixed
-    //       targetresolutiondate, dateacknowledged, actualresolutiondate, and
-    //       outcomesatisfactory null-handling. Added missing actual_resolution_date_help
-    //       lang string.
-    //   G1: Added responsive .rtoc-table-scroll wrapper to all validation.php tabs
-    //       (schedule, completed events, validators).
-    //   I1: Added responsive .rtoc-table-scroll wrapper to transitions.php; fixed
-    //       render_nav_header() call to pass active nav anchor.
-    //   I2: Added Training Product Transitions card to Quality Area 1 section of dashboard
-    //       (index.php) under Clause 14.
-    //   version.php → 2026041300048.
+    // F1: Added responsive .rtoc-table-scroll wrapper to complaints.php, transitions.php,
+    // validation.php — horizontal scroll on narrow screens; mobile-responsive header.
+    // F2: Fixed complaint save error — assignedto field stored empty string '' in INTEGER
+    // column (MySQL strict mode error); now coerced to NULL when blank. Also fixed
+    // targetresolutiondate, dateacknowledged, actualresolutiondate, and
+    // outcomesatisfactory null-handling. Added missing actual_resolution_date_help
+    // lang string.
+    // G1: Added responsive .rtoc-table-scroll wrapper to all validation.php tabs
+    // (schedule, completed events, validators).
+    // I1: Added responsive .rtoc-table-scroll wrapper to transitions.php; fixed
+    // render_nav_header() call to pass active nav anchor.
+    // I2: Added Training Product Transitions card to Quality Area 1 section of dashboard
+    // (index.php) under Clause 14.
+    // version.php → 2026041300048.
     if ($oldversion < 2026041303) {
         upgrade_plugin_savepoint(true, 2026041303, 'local', 'rtocompliance');
     }
 
     // Version 4.0.49 — Bug fixes (batch 2):
-    //   A: Fixed Moodle 4.x form section header CSS — previous CSS targeted legend.ftoggler
-    //      (Moodle 3.x) which is now sr-only. New CSS targets div.ftoggler and h3 inside it;
-    //      fixes section header overflow on tas_edit.php, complaint_edit.php and all mforms.
-    //   B: Fixed PHP Warning "Undefined property: stdClass::$leadvalidator" on validation.php
-    //      lines 98 and 159 — added null coalescing operator (?? '') before format_string().
-    //   C: Wrapped qualbuilder.php product table in div.table-responsive to prevent STATUS
-    //      and Actions columns from being cut off on narrower viewports.
-    //   version.php → 2026041300049.
+    // A: Fixed Moodle 4.x form section header CSS — previous CSS targeted legend.ftoggler
+    // (Moodle 3.x) which is now sr-only. New CSS targets div.ftoggler and h3 inside it;
+    // fixes section header overflow on tas_edit.php, complaint_edit.php and all mforms.
+    // B: Fixed PHP Warning "Undefined property: stdClass::$leadvalidator" on validation.php
+    // lines 98 and 159 — added null coalescing operator (?? '') before format_string().
+    // C: Wrapped qualbuilder.php product table in div.table-responsive to prevent STATUS
+    // and Actions columns from being cut off on narrower viewports.
+    // version.php → 2026041300049.
     if ($oldversion < 2026041304) {
         upgrade_plugin_savepoint(true, 2026041304, 'local', 'rtocompliance');
     }
 
     // Version 4.0.50 — ROOT-CAUSE CSS FIX: Replaced the entire broken mform accordion CSS block.
-    //   The old code targeted .d-flex.align-items-center.mb-2 (fragile Bootstrap class combo),
-    //   applied overflow:hidden 5 levels deep (breaking Bootstrap collapse animation and
-    //   clipping help tooltips), set white-space:nowrap on h3 (truncating long section titles),
-    //   and set position:relative on div.ftoggler (causing stretched-link z-index conflicts).
-    //   New code targets fieldset.collapsible > div:first-child (stable Moodle API), removes
-    //   all overflow:hidden from the accordion chain, allows h3 to wrap naturally, and removes
-    //   the ::before blue stripe pseudo-element that was rendered as a | character before the
-    //   chevron. Moodle's Bootstrap collapse JavaScript is left completely untouched.
-    //   version.php → 2026041300050.
+    // The old code targeted .d-flex.align-items-center.mb-2 (fragile Bootstrap class combo),
+    // applied overflow:hidden 5 levels deep (breaking Bootstrap collapse animation and
+    // clipping help tooltips), set white-space:nowrap on h3 (truncating long section titles),
+    // and set position:relative on div.ftoggler (causing stretched-link z-index conflicts).
+    // New code targets fieldset.collapsible > div:first-child (stable Moodle API), removes
+    // all overflow:hidden from the accordion chain, allows h3 to wrap naturally, and removes
+    // the ::before blue stripe pseudo-element that was rendered as a | character before the
+    // chevron. Moodle's Bootstrap collapse JavaScript is left completely untouched.
+    // version.php → 2026041300050.
     if ($oldversion < 2026041305) {
         upgrade_plugin_savepoint(true, 2026041305, 'local', 'rtocompliance');
     }
 
     // Version 4.0.51 — CSS FULL-WIDTH FIX (CSS only, no DB changes):
-    //   A: Removed max-width:840px from .mform — form card was capped at 840px regardless of
-    //      available screen width, leaving a large gray gap to the right on wide monitors. Now
-    //      max-width:100% so the form fills the Moodle content area.
-    //   B: Removed max-width:1200px and margin:0 auto from all page containers (.compliance-container,
-    //      .tas-container etc.) — the artificial 1200px ceiling was causing the "Expand all" button
-    //      (which is a sibling to the form, rendered by Moodle outside the <form> tag) to align at
-    //      1200px right edge while the form was only 840px wide, making the button appear to float
-    //      outside the white card. Both elements now correctly span 100% of the Moodle content region.
-    //   version.php → 2026041300051.
+    // A: Removed max-width:840px from .mform — form card was capped at 840px regardless of
+    // available screen width, leaving a large gray gap to the right on wide monitors. Now
+    // max-width:100% so the form fills the Moodle content area.
+    // B: Removed max-width:1200px and margin:0 auto from all page containers (.compliance-container,
+    // .tas-container etc.) — the artificial 1200px ceiling was causing the "Expand all" button
+    // (which is a sibling to the form, rendered by Moodle outside the <form> tag) to align at
+    // 1200px right edge while the form was only 840px wide, making the button appear to float
+    // outside the white card. Both elements now correctly span 100% of the Moodle content region.
+    // version.php → 2026041300051.
     if ($oldversion < 2026041306) {
         upgrade_plugin_savepoint(true, 2026041306, 'local', 'rtocompliance');
     }
 
     // Version 4.0.53 — T&A REGISTER EXPANSION + 6 IMPROVEMENTS (PHP only, no DB schema changes):
-    //   Issue 1 (workforce_management.php): Added interactive student-to-trainer ratio calculator
-    //     with live JavaScript inputs (trainer count, student count, delivery mode, FTE hours),
-    //     benchmark guidance (face-to-face 1:20, online 1:30, workplace 1:15, mixed 1:25),
-    //     traffic-light colour output (green/amber/red), and ASQA audit tip panel.
-    //   Issue 2 (trainers.php + trainer_edit.php): Expanded T&A Register table from 7 data columns
-    //     to 13 columns — added TAE Achieved, Role Classification (credentialrole badges), Vocational
-    //     Competency (activity count + verified date), WWCC (status/expiry/card number), Police Check
-    //     (status/date/expiry), and Manager Signoff (with date). Added WWCC/Blue Card section,
-    //     National Police Certificate section, and Delivery Scope section to trainer_edit.php form,
-    //     with full read/save logic for all new form fields against existing DB columns.
-    //   Issue 3 (locations.php): Added Related pages block linking to TAS Section 7 (Learning
-    //     Resources & Equipment), TAS Generator, and ASQA Practice Guide — Facilities.
-    //   Issue 4 (student_support.php + student_support_input.php): Replaced Governance link with
-    //     Trainer Support Input link in Student Support related pages. Created new
-    //     student_support_input.php — a guide for trainers on recording LLN observations, reasonable
-    //     adjustments, referrals, and at-risk flags, with ASQA audit Q&A and links to Student Records.
-    //     Registered in settings.php.
-    //   Issue 5 (marketing_info.php): Changed info-card heading from "Standards 2.1 and 2.2" to
-    //     "Standard 2.1" — the page is specifically for Standard 2.1 pre-enrolment information;
-    //     Standard 2.2 (accurate marketing claims) is a separate compliance area.
-    //   Issue 6 (marketing_info.php): Cleaned up related pages — removed Students and Governance
-    //     links; replaced with Student Support link; retained Fee Protection, Complaints & Appeals,
-    //     and Student Records for relevance.
-    //   version.php → 2026041700053.
+    // Issue 1 (workforce_management.php): Added interactive student-to-trainer ratio calculator
+    // with live JavaScript inputs (trainer count, student count, delivery mode, FTE hours),
+    // benchmark guidance (face-to-face 1:20, online 1:30, workplace 1:15, mixed 1:25),
+    // traffic-light colour output (green/amber/red), and ASQA audit tip panel.
+    // Issue 2 (trainers.php + trainer_edit.php): Expanded T&A Register table from 7 data columns
+    // to 13 columns — added TAE Achieved, Role Classification (credentialrole badges), Vocational
+    // Competency (activity count + verified date), WWCC (status/expiry/card number), Police Check
+    // (status/date/expiry), and Manager Signoff (with date). Added WWCC/Blue Card section,
+    // National Police Certificate section, and Delivery Scope section to trainer_edit.php form,
+    // with full read/save logic for all new form fields against existing DB columns.
+    // Issue 3 (locations.php): Added Related pages block linking to TAS Section 7 (Learning
+    // Resources & Equipment), TAS Generator, and ASQA Practice Guide — Facilities.
+    // Issue 4 (student_support.php + student_support_input.php): Replaced Governance link with
+    // Trainer Support Input link in Student Support related pages. Created new
+    // student_support_input.php — a guide for trainers on recording LLN observations, reasonable
+    // adjustments, referrals, and at-risk flags, with ASQA audit Q&A and links to Student Records.
+    // Registered in settings.php.
+    // Issue 5 (marketing_info.php): Changed info-card heading from "Standards 2.1 and 2.2" to
+    // "Standard 2.1" — the page is specifically for Standard 2.1 pre-enrolment information;
+    // Standard 2.2 (accurate marketing claims) is a separate compliance area.
+    // Issue 6 (marketing_info.php): Cleaned up related pages — removed Students and Governance
+    // links; replaced with Student Support link; retained Fee Protection, Complaints & Appeals,
+    // and Student Records for relevance.
+    // version.php → 2026041700053.
     if ($oldversion < 2026041700) {
         upgrade_plugin_savepoint(true, 2026041700, 'local', 'rtocompliance');
     }
 
     // Version 4.0.54 — TESTER FEEDBACK: 4-ISSUE FIX (PHP + DB schema changes):
-    //   Issue 1 (trainers.php): Trainer & Assessor Register column reorder + 3 new columns.
-    //     New DB fields on local_rtocompliance_trainers: industryexperienceyears (INT 3),
-    //     llncapability (VARCHAR 100), vetcurrencyyears (INT 3).
-    //     Table column order now: Name → Role → TAE Credential → TAE Achieved →
-    //     Vocational Competency → Units Being Delivered → Industry Exp (Yrs) →
-    //     LLN Capability → VET Currency (Yrs) → Industry Currency → CPD Hours →
-    //     Next Review → Status under TGA → Credential Policy → Edit.
-    //     WWCC and Police Check removed from table view (data retained, editable in trainer form).
-    //   Issue 2 (trainer_edit.php): Added form fields for industryexperienceyears, llncapability
-    //     (select with ACSF levels), and vetcurrencyyears. All fields saved to DB.
-    //   Issue 3 (index.php): Fixed Facilities, Resources & Equipment card — URL changed from
-    //     locations.php to tas.php#tas-section-7 so it navigates directly to Section 7
-    //     (Learning Resources & Equipment) of the TAS.
-    //   Issue 4 (student_support.php): Removed Quality Indicator Surveys and Complaints & Appeals
-    //     buttons from Related Pages. Now shows only Student Records and Trainer Input.
-    //   Bonus (workforce_management.php): Added comprehensive workforce management system with
-    //     unit-to-trainer assignment checker, assessment load calculator (marking + delivery hours),
-    //     gap alert engine, compliance statement generator, and full ASQA audit trail export text.
-    //   version.php → 2026041700054.
+    // Issue 1 (trainers.php): Trainer & Assessor Register column reorder + 3 new columns.
+    // New DB fields on local_rtocompliance_trainers: industryexperienceyears (INT 3),
+    // llncapability (VARCHAR 100), vetcurrencyyears (INT 3).
+    // Table column order now: Name → Role → TAE Credential → TAE Achieved →
+    // Vocational Competency → Units Being Delivered → Industry Exp (Yrs) →
+    // LLN Capability → VET Currency (Yrs) → Industry Currency → CPD Hours →
+    // Next Review → Status under TGA → Credential Policy → Edit.
+    // WWCC and Police Check removed from table view (data retained, editable in trainer form).
+    // Issue 2 (trainer_edit.php): Added form fields for industryexperienceyears, llncapability
+    // (select with ACSF levels), and vetcurrencyyears. All fields saved to DB.
+    // Issue 3 (index.php): Fixed Facilities, Resources & Equipment card — URL changed from
+    // locations.php to tas.php#tas-section-7 so it navigates directly to Section 7
+    // (Learning Resources & Equipment) of the TAS.
+    // Issue 4 (student_support.php): Removed Quality Indicator Surveys and Complaints & Appeals
+    // buttons from Related Pages. Now shows only Student Records and Trainer Input.
+    // Bonus (workforce_management.php): Added comprehensive workforce management system with
+    // unit-to-trainer assignment checker, assessment load calculator (marking + delivery hours),
+    // gap alert engine, compliance statement generator, and full ASQA audit trail export text.
+    // version.php → 2026041700054.
     if ($oldversion < 2026041701) {
         $table = new xmldb_table('local_rtocompliance_trainers');
 
@@ -4192,88 +4188,88 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 4.0.55 — MARKETING_INFO STANDARD 2.1 RENAME + REMOVE COMPLAINTS BUTTON
-    //   (PHP only, no DB schema changes):
-    //   Per spec dated 17 Apr 2026, the Marketing Information page header was relabelled
-    //   from "Standard 2.1 — Marketing and Pre-Enrolment Information" to
-    //   "Standard 2.1 – Information about the organisation and training products".
-    //   The introductory paragraph previously cited both Clause 2.1 and Clause 2.2; this is
-    //   now simplified to "Clause 2.1" only — the Clause 2.2 marketing-accuracy paragraph
-    //   has been removed, since marketing accuracy is covered separately and the page is
-    //   intended as the canonical Standard 2.1 information surface.
-    //   The "Complaints & Appeals" button in the Related pages strip has been removed —
-    //   complaints/appeals is now reached via the dashboard, not from the marketing page.
-    //   File: moodle-plugin/local_rtocompliance/marketing_info.php.
-    //   version.php → 2026042100055.
+    // (PHP only, no DB schema changes):
+    // Per spec dated 17 Apr 2026, the Marketing Information page header was relabelled
+    // from "Standard 2.1 — Marketing and Pre-Enrolment Information" to
+    // "Standard 2.1 – Information about the organisation and training products".
+    // The introductory paragraph previously cited both Clause 2.1 and Clause 2.2; this is
+    // now simplified to "Clause 2.1" only — the Clause 2.2 marketing-accuracy paragraph
+    // has been removed, since marketing accuracy is covered separately and the page is
+    // intended as the canonical Standard 2.1 information surface.
+    // The "Complaints & Appeals" button in the Related pages strip has been removed —
+    // complaints/appeals is now reached via the dashboard, not from the marketing page.
+    // File: moodle-plugin/local_rtocompliance/marketing_info.php.
+    // version.php → 2026042100055.
     if ($oldversion < 2026042100) {
         upgrade_plugin_savepoint(true, 2026042100, 'local', 'rtocompliance');
     }
 
     // Version 4.0.56 — STANDARDS 2.3-2.6 FUNCTIONAL SYSTEM + TRAINER INPUT AI AUTO-FILL +
-    //   STANDARD 2.1 INFORMATION CARDS PAGE (PHP / inline JS only, no DB schema changes):
+    // STANDARD 2.1 INFORMATION CARDS PAGE (PHP / inline JS only, no DB schema changes):
     //
-    //   Per spec dated 17 Apr 2026, three pages were rebuilt to deliver the full
-    //   Student Support compliance system and a new canonical Standard 2.1 surface.
+    // Per spec dated 17 Apr 2026, three pages were rebuilt to deliver the full
+    // Student Support compliance system and a new canonical Standard 2.1 surface.
     //
-    //   1. student_support.php (Standards 2.3 to 2.6) — was an information-only page;
-    //      now an interactive system with four selectable cards: Training Support
-    //      Services (Std 2.3), Reasonable Adjustments (Std 2.4), Diversity & Inclusion
-    //      Policy Links (Std 2.5), and Wellbeing Support (Std 2.6). Includes a live
-    //      Compliance Dashboard tile that totals selections and shows organisation-
-    //      level cover percentage. Selections persist in localStorage under
-    //      'rto_support_v1' so they survive page reloads and feed the Standard 2.1
-    //      Information Cards page.
+    // 1. student_support.php (Standards 2.3 to 2.6) — was an information-only page;
+    // now an interactive system with four selectable cards: Training Support
+    // Services (Std 2.3), Reasonable Adjustments (Std 2.4), Diversity & Inclusion
+    // Policy Links (Std 2.5), and Wellbeing Support (Std 2.6). Includes a live
+    // Compliance Dashboard tile that totals selections and shows organisation-
+    // level cover percentage. Selections persist in localStorage under
+    // 'rto_support_v1' so they survive page reloads and feed the Standard 2.1
+    // Information Cards page.
     //
-    //   2. student_support_input.php (Trainer Input) — was an information-only guide;
-    //      now a full per-student form with Student Name, LLN Level (ACSF) and Risk
-    //      Level fields, plus six textareas (LLN, Adjustments, Referrals, Interventions,
-    //      Diversity, Wellbeing). The "Auto Fill (AI)" button drafts compliance-aligned
-    //      text into all six textareas based on the LLN and risk dropdowns — trainer
-    //      reviews and edits before saving. Saved records appear in a per-browser
-    //      localStorage table ('rto_support_records_v1') with delete buttons.
+    // 2. student_support_input.php (Trainer Input) — was an information-only guide;
+    // now a full per-student form with Student Name, LLN Level (ACSF) and Risk
+    // Level fields, plus six textareas (LLN, Adjustments, Referrals, Interventions,
+    // Diversity, Wellbeing). The "Auto Fill (AI)" button drafts compliance-aligned
+    // text into all six textareas based on the LLN and risk dropdowns — trainer
+    // reviews and edits before saving. Saved records appear in a per-browser
+    // localStorage table ('rto_support_records_v1') with delete buttons.
     //
-    //   3. NEW marketing_cards.php (Standard 2.1 Information Cards) — auto-generates
-    //      six pre-enrolment cards (Training Product, Support Services, Fees/Costs/
-    //      Refunds, Student Obligations, Pre-Enrolment Documents, Changes to Training)
-    //      pulling from the courses, feeprotection and transitions tables. Includes
-    //      a self-check engine that flags missing core information and an AI Auto-Fill
-    //      button that seeds default support and policy content (synced to the Student
-    //      Support page localStorage). Each card has a "Show Evidence" button that
-    //      deep-links to the underlying register. Linked from marketing_info.php.
+    // 3. NEW marketing_cards.php (Standard 2.1 Information Cards) — auto-generates
+    // six pre-enrolment cards (Training Product, Support Services, Fees/Costs/
+    // Refunds, Student Obligations, Pre-Enrolment Documents, Changes to Training)
+    // pulling from the courses, feeprotection and transitions tables. Includes
+    // a self-check engine that flags missing core information and an AI Auto-Fill
+    // button that seeds default support and policy content (synced to the Student
+    // Support page localStorage). Each card has a "Show Evidence" button that
+    // deep-links to the underlying register. Linked from marketing_info.php.
     //
-    //   File: moodle-plugin/local_rtocompliance/student_support.php (rewritten),
-    //         moodle-plugin/local_rtocompliance/student_support_input.php (rewritten),
-    //         moodle-plugin/local_rtocompliance/marketing_cards.php (new),
-    //         moodle-plugin/local_rtocompliance/marketing_info.php (added card link).
-    //   version.php → 2026042100056.
+    // File: moodle-plugin/local_rtocompliance/student_support.php (rewritten),
+    // moodle-plugin/local_rtocompliance/student_support_input.php (rewritten),
+    // moodle-plugin/local_rtocompliance/marketing_cards.php (new),
+    // moodle-plugin/local_rtocompliance/marketing_info.php (added card link).
+    // version.php → 2026042100056.
     if ($oldversion < 2026042101) {
         upgrade_plugin_savepoint(true, 2026042101, 'local', 'rtocompliance');
     }
 
     // Version 4.0.52 — 28-ISSUE AUDIT FIX (PHP/CSS only, no DB schema changes):
-    //   A1-A6 (TAS Edit): Relabelled section 5 header "Assessment Plan"; hid sections 10,12,13,14,15
-    //     (data preserved as hidden inputs); renumbered section 11 → 8 "Work Placement", 16 → 9
-    //     "TAS Approval & Review" — TAS edit form now shows exactly 9 visible sections.
-    //   B1-B2 (TAS Listing): Updated TAS section count display from 16 → 9; renamed section 5
-    //     heading to "Assessment Plan" in the listing view.
-    //   C1-C7 (Dashboard): Fixed qualCount query (qualifications → qualbuilder table); renamed
-    //     "Information" module card → "Marketing Information" with link to marketing_info.php;
-    //     fixed "Student Support" card link → student_support.php; fixed "VET Workforce Management"
-    //     card link → workforce_management.php; fixed practice guide "Information" Q1-Q3 links to
-    //     marketing_info.php (were pointing to governance.php and students.php).
-    //   D1-D3 (Sidebar): Renamed "Assessment & Validation" nav group → "Validation Register";
-    //     added Marketing Information and Student Support items to QA2 sidebar group; added
-    //     VET Workforce Management item to QA3 sidebar group.
-    //   E1-E3 (Practice Guides): Fixed Assessment Q2 link trainers → validation; fixed RPL Q1
-    //     link students → rpl; fixed Facilities Q2 link complaints → tas.
-    //   F1 (Training Support): Fixed practice guide Training Support Q1-Q2 links (students →
-    //     student_support.php); fixed Diversity Q1 link; fixed Wellbeing Q1-Q2 links; fixed
-    //     Workforce Management Q1-Q2 links to workforce_management.php.
-    //   G1 (Students): Fixed remaining practice guide student.php references in Training Support,
-    //     Diversity and Wellbeing sections to point to student_support.php.
-    //   H1-H3 (New pages): Created marketing_info.php, student_support.php, workforce_management.php;
-    //     registered all three in settings.php.
-    //   CSS: textarea width:100% !important fix; Select All/Clear All button text-visibility fix.
-    //   version.php → 2026041500052.
+    // A1-A6 (TAS Edit): Relabelled section 5 header "Assessment Plan"; hid sections 10,12,13,14,15
+    // (data preserved as hidden inputs); renumbered section 11 → 8 "Work Placement", 16 → 9
+    // "TAS Approval & Review" — TAS edit form now shows exactly 9 visible sections.
+    // B1-B2 (TAS Listing): Updated TAS section count display from 16 → 9; renamed section 5
+    // heading to "Assessment Plan" in the listing view.
+    // C1-C7 (Dashboard): Fixed qualCount query (qualifications → qualbuilder table); renamed
+    // "Information" module card → "Marketing Information" with link to marketing_info.php;
+    // fixed "Student Support" card link → student_support.php; fixed "VET Workforce Management"
+    // card link → workforce_management.php; fixed practice guide "Information" Q1-Q3 links to
+    // marketing_info.php (were pointing to governance.php and students.php).
+    // D1-D3 (Sidebar): Renamed "Assessment & Validation" nav group → "Validation Register";
+    // added Marketing Information and Student Support items to QA2 sidebar group; added
+    // VET Workforce Management item to QA3 sidebar group.
+    // E1-E3 (Practice Guides): Fixed Assessment Q2 link trainers → validation; fixed RPL Q1
+    // link students → rpl; fixed Facilities Q2 link complaints → tas.
+    // F1 (Training Support): Fixed practice guide Training Support Q1-Q2 links (students →
+    // student_support.php); fixed Diversity Q1 link; fixed Wellbeing Q1-Q2 links; fixed
+    // Workforce Management Q1-Q2 links to workforce_management.php.
+    // G1 (Students): Fixed remaining practice guide student.php references in Training Support,
+    // Diversity and Wellbeing sections to point to student_support.php.
+    // H1-H3 (New pages): Created marketing_info.php, student_support.php, workforce_management.php;
+    // registered all three in settings.php.
+    // CSS: textarea width:100% !important fix; Select All/Clear All button text-visibility fix.
+    // version.php → 2026041500052.
     if ($oldversion < 2026042102) {
         upgrade_plugin_savepoint(true, 2026042102, 'local', 'rtocompliance');
     }
@@ -4284,91 +4280,91 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 4.0.57: TESTER FEEDBACK FIXES (7 items, no DB schema changes).
-    //   (1) CERTIFICATES: Download/Email buttons disabled when student USI not verified.
-    //   (2) DOWNLOAD_CERT: Server-side USI gate — blocks testamur/statement downloads if USI unverified.
-    //   (3) EMAIL_CERT: Same server-side USI gate for email delivery of certs.
-    //   (4) WORKFORCE MANAGEMENT: Delivery weeks input added; marking hours now weekly average
-    //       (students x assessments x marking_time / delivery_weeks) shown alongside total.
-    //   (5) TRAINERS REGISTER: Vocational Competency column shows qualification name(s) from
-    //       vocationalqualifications field; Industry Currency column shows industrycurrencydate
-    //       as formatted date instead of activity count.
-    //   (6) SURVEY SEND: External recipients use email_to_user() instead of message_send() --
-    //       fixes 'Attempt to read property id/emailstop on bool' fatal errors.
-    //   (7) STUDENT RECORDS: Role filter excludes editingteacher/teacher/manager/coursecreator
-    //       via NOT IN subquery on role_assignments.
+    // (1) CERTIFICATES: Download/Email buttons disabled when student USI not verified.
+    // (2) DOWNLOAD_CERT: Server-side USI gate — blocks testamur/statement downloads if USI unverified.
+    // (3) EMAIL_CERT: Same server-side USI gate for email delivery of certs.
+    // (4) WORKFORCE MANAGEMENT: Delivery weeks input added; marking hours now weekly average
+    // (students x assessments x marking_time / delivery_weeks) shown alongside total.
+    // (5) TRAINERS REGISTER: Vocational Competency column shows qualification name(s) from
+    // vocationalqualifications field; Industry Currency column shows industrycurrencydate
+    // as formatted date instead of activity count.
+    // (6) SURVEY SEND: External recipients use email_to_user() instead of message_send() --
+    // fixes 'Attempt to read property id/emailstop on bool' fatal errors.
+    // (7) STUDENT RECORDS: Role filter excludes editingteacher/teacher/manager/coursecreator
+    // via NOT IN subquery on role_assignments.
     if ($oldversion < 2026042200) {
         upgrade_plugin_savepoint(true, 2026042200, 'local', 'rtocompliance');
     }
 
     // Version 4.0.58: CRITICAL AMD ENCODING FIX -- Site admin primary/secondary navigation menus
-    //          disappearing after installing v4.0.57.
-    //          ROOT CAUSE: Four em dash characters (U+2014, UTF-8 bytes \xe2\x80\x94) were
-    //          present in amd/src/qualbuilder_edit.js (lines 524, 536, 623, 650) including
-    //          one inside a string literal. These non-ASCII bytes cause a JavaScript
-    //          SyntaxError: Invalid or unexpected token inside Moodle's RequireJS first.js
-    //          bundle, which then throws "No define call for core/first", aborting the entire
-    //          AMD module chain and hiding Moodle's primary and secondary navigation menus
-    //          on every page while the plugin is installed. This is the same class of bug
-    //          documented and fixed in v3.8.22-v3.8.26 and v3.8.28-v3.8.29.
-    //          FIX: All em dashes replaced with plain ASCII ' - ' hyphens in all three AMD
-    //          files: amd/src/qualbuilder_edit.js, amd/build/qualbuilder_edit.js,
-    //          amd/build/qualbuilder_edit.min.js. Zero non-ASCII bytes verified post-fix.
-    //          Carries all 7 tester feedback fixes from v4.0.57.
-    //          No DB schema changes.
+    // disappearing after installing v4.0.57.
+    // ROOT CAUSE: Four em dash characters (U+2014, UTF-8 bytes \xe2\x80\x94) were
+    // present in amd/src/qualbuilder_edit.js (lines 524, 536, 623, 650) including
+    // one inside a string literal. These non-ASCII bytes cause a JavaScript
+    // SyntaxError: Invalid or unexpected token inside Moodle's RequireJS first.js
+    // bundle, which then throws "No define call for core/first", aborting the entire
+    // AMD module chain and hiding Moodle's primary and secondary navigation menus
+    // on every page while the plugin is installed. This is the same class of bug
+    // documented and fixed in v3.8.22-v3.8.26 and v3.8.28-v3.8.29.
+    // FIX: All em dashes replaced with plain ASCII ' - ' hyphens in all three AMD
+    // files: amd/src/qualbuilder_edit.js, amd/build/qualbuilder_edit.js,
+    // amd/build/qualbuilder_edit.min.js. Zero non-ASCII bytes verified post-fix.
+    // Carries all 7 tester feedback fixes from v4.0.57.
+    // No DB schema changes.
     if ($oldversion < 2026042201) {
         upgrade_plugin_savepoint(true, 2026042201, 'local', 'rtocompliance');
     }
 
     // Version 4.0.59: SYSTEMIC CLICK FIX — admin_externalpage_setup() added to 32 admin sub-pages.
-    //          ROOT CAUSE: All edit/sub-pages (trainer_edit, tas_edit, qualbuilder_edit, etc.)
-    //          were using raw require_login() + require_capability() + $PAGE->set_context() +
-    //          $PAGE->set_pagelayout('admin') instead of admin_externalpage_setup(). This
-    //          prevented Moodle from initialising the admin navigation tree, causing the Moodle
-    //          admin toolbar menus, breadcrumb navigation, and all menu buttons to render broken
-    //          or unclickable on these 32 pages. The same bug previously affected the 19 main
-    //          list pages (fixed in v4.0.16 / v3.7.79) and now addressed comprehensively for
-    //          ALL remaining sub-pages. Pages fixed: appeal_edit, audit, auditlog,
-    //          complaint_edit, deadlines, feeprotection_edit, governance_edit,
-    //          improvement_edit, insurance_edit, location_edit, qualbuilder_courses,
-    //          qualbuilder_edit, qualbuilder_unit, qualbuilder_validate, tas_consultation,
-    //          tas_edit, tas_export, thirdparty_edit, transition_edit, validation_edit,
-    //          validator_edit, ai_analysis, alerts, issue_certificate, qi_report,
-    //          student_enrolments, supervision_edit, survey_responses, survey_send,
-    //          trainer_currency, trainer_edit, trainer_voccomp.
-    //          No DB schema changes.
+    // ROOT CAUSE: All edit/sub-pages (trainer_edit, tas_edit, qualbuilder_edit, etc.)
+    // were using raw require_login() + require_capability() + $PAGE->set_context() +
+    // $PAGE->set_pagelayout('admin') instead of admin_externalpage_setup(). This
+    // prevented Moodle from initialising the admin navigation tree, causing the Moodle
+    // admin toolbar menus, breadcrumb navigation, and all menu buttons to render broken
+    // or unclickable on these 32 pages. The same bug previously affected the 19 main
+    // list pages (fixed in v4.0.16 / v3.7.79) and now addressed comprehensively for
+    // ALL remaining sub-pages. Pages fixed: appeal_edit, audit, auditlog,
+    // complaint_edit, deadlines, feeprotection_edit, governance_edit,
+    // improvement_edit, insurance_edit, location_edit, qualbuilder_courses,
+    // qualbuilder_edit, qualbuilder_unit, qualbuilder_validate, tas_consultation,
+    // tas_edit, tas_export, thirdparty_edit, transition_edit, validation_edit,
+    // validator_edit, ai_analysis, alerts, issue_certificate, qi_report,
+    // student_enrolments, supervision_edit, survey_responses, survey_send,
+    // trainer_currency, trainer_edit, trainer_voccomp.
+    // No DB schema changes.
     if ($oldversion < 2026042202) {
         upgrade_plugin_savepoint(true, 2026042202, 'local', 'rtocompliance');
     }
 
     // Version 4.0.60 - THREE TESTER BUG FIXES: (1) TAS accordion click-blocking fixed via
-    //           position:relative on .ftoggler (CSS). (2) Plain-JS collapsible fallback
-    //           added to lib.php for cases where Moodle's AMD module fires late.
-    //           (3) Validation Register / Locations buttons unclickable fixed via
-    //           overflow-x:clip (replaces overflow-x:hidden) and z-index:2 +
-    //           pointer-events:auto on hero header buttons (CSS).
-    //           No DB schema changes.
+    // position:relative on .ftoggler (CSS). (2) Plain-JS collapsible fallback
+    // added to lib.php for cases where Moodle's AMD module fires late.
+    // (3) Validation Register / Locations buttons unclickable fixed via
+    // overflow-x:clip (replaces overflow-x:hidden) and z-index:2 +
+    // pointer-events:auto on hero header buttons (CSS).
+    // No DB schema changes.
     if ($oldversion < 2026042300) {
         upgrade_plugin_savepoint(true, 2026042300, 'local', 'rtocompliance');
     }
 
     // Version 4.0.61 - VERSION BUMP: All 7 release locations synced. No DB schema changes.
-    //           Carries all bug fixes from v4.0.60: TAS accordion (position:relative on
-    //           .ftoggler), JS collapsible fallback, Validation/Locations button fix
-    //           (overflow-x:clip + z-index:2 + pointer-events:auto on hero buttons).
+    // Carries all bug fixes from v4.0.60: TAS accordion (position:relative on
+    // .ftoggler), JS collapsible fallback, Validation/Locations button fix
+    // (overflow-x:clip + z-index:2 + pointer-events:auto on hero buttons).
     if ($oldversion < 2026042301) {
         upgrade_plugin_savepoint(true, 2026042301, 'local', 'rtocompliance');
     }
 
     // Version 4.0.62 - THREE BUG FIXES: (1) trainer_edit.php "Can't edit" crash fixed by
-    //           adding missing industryexperienceyears_help / llncapability_help /
-    //           vetcurrencyyears_help lang strings that caused coding_exception in
-    //           Moodle developer/strict debug mode. (2) download_cert.php and
-    //           email_cert.php "Call to undefined function local_rtocompliance_get_
-    //           certificate_types()" crash fixed by adding explicit require_once lib.php
-    //           to both files. (3) TAE40110 added to trainer credential dropdown per
-    //           2025 Credential Policy (no longer requires additional LLN/assessment
-    //           design units); TAESS00021 and TAESS00024 skill sets also added.
-    //           No DB schema changes.
+    // adding missing industryexperienceyears_help / llncapability_help /
+    // vetcurrencyyears_help lang strings that caused coding_exception in
+    // Moodle developer/strict debug mode. (2) download_cert.php and
+    // email_cert.php "Call to undefined function local_rtocompliance_get_
+    // certificate_types()" crash fixed by adding explicit require_once lib.php
+    // to both files. (3) TAE40110 added to trainer credential dropdown per
+    // 2025 Credential Policy (no longer requires additional LLN/assessment
+    // design units); TAESS00021 and TAESS00024 skill sets also added.
+    // No DB schema changes.
     if ($oldversion < 2026042400) {
         upgrade_plugin_savepoint(true, 2026042400, 'local', 'rtocompliance');
     }
@@ -4382,13 +4378,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 4.0.64: MULTI-FIX — (1) Trainer table column reorder (Status under TGA moved after TAE
-    //          Achieved); VocComp column shows qualification name (removes date fallback); VET
-    //          Currency column changed from "years" text to date picker (vetcurrencydate field
-    //          added); Industry Currency date field added to trainer edit form. (2) Table overflow
-    //          CSS already present. (3) survey_respond.php and qi_export.php created (were missing,
-    //          causing File Not Found errors when clicking survey links or QI export). (7) Dashboard
-    //          Marketing card desc updated; Pre-enrolment Suitability card added.
-    //          DB CHANGE: adds vetcurrencydate (INT 10) to local_rtocompliance_trainers.
+    // Achieved); VocComp column shows qualification name (removes date fallback); VET
+    // Currency column changed from "years" text to date picker (vetcurrencydate field
+    // added); Industry Currency date field added to trainer edit form. (2) Table overflow
+    // CSS already present. (3) survey_respond.php and qi_export.php created (were missing,
+    // causing File Not Found errors when clicking survey links or QI export). (7) Dashboard
+    // Marketing card desc updated; Pre-enrolment Suitability card added.
+    // DB CHANGE: adds vetcurrencydate (INT 10) to local_rtocompliance_trainers.
     if ($oldversion < 2026042501) {
         $table = new xmldb_table('local_rtocompliance_trainers');
         $field = new xmldb_field('vetcurrencydate', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'vetcurrencyyears');
@@ -4399,24 +4395,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     }
 
     // Version 4.0.65: 8-BUG-FIX — (1) Student Records action buttons white-space:nowrap. (2) Site admin
-    //          exclusion from student list via $CFG->siteadmins. (3) Marketing Info Training Product
-    //          Show Evidence links to RTO website. (4) Student Obligations card updated.
-    //          (5) Policy URLs now admin-configurable (5 new admin_setting_configtext, no DB field).
-    //          (6) Trainers table rtoc-table-wrapper + nowrap Edit cell. (7) survey_send
-    //          employer_contacts handler added. (8) qi_report YEAR(FROM_UNIXTIME) replaced with
-    //          cross-platform timestamp range. No DB schema changes.
+    // exclusion from student list via $CFG->siteadmins. (3) Marketing Info Training Product
+    // Show Evidence links to RTO website. (4) Student Obligations card updated.
+    // (5) Policy URLs now admin-configurable (5 new admin_setting_configtext, no DB field).
+    // (6) Trainers table rtoc-table-wrapper + nowrap Edit cell. (7) survey_send
+    // employer_contacts handler added. (8) qi_report YEAR(FROM_UNIXTIME) replaced with
+    // cross-platform timestamp range. No DB schema changes.
     if ($oldversion < 2026042600) {
         upgrade_plugin_savepoint(true, 2026042600, 'local', 'rtocompliance');
     }
 
     // Version 4.0.66: 8-BUG-FIX (actual code applied):
     // (1) Student Records action buttons → Bootstrap dropdown so Edit Profile + Enrolments are
-    //     reachable on every screen width.
+    // reachable on every screen width.
     // (2) Student stats count now excludes teacher/manager roles by shortname AND archetype.
     // (3) Training Product Info "Show Evidence" links to RTO public website; amber notice if unconfigured.
     // (4) Student Obligations "Send Declaration" button; NEW student_declaration_send.php +
-    //     student_declaration_respond.php with 7-item ASQA checklist, per-item ticks, typed
-    //     signature and timestamp. DB: local_rtocompliance_declarations created on first use.
+    // student_declaration_respond.php with 7-item ASQA checklist, per-item ticks, typed
+    // signature and timestamp. DB: local_rtocompliance_declarations created on first use.
     // (5) Policy links render Open PDF + Download buttons; "not configured" red notice when blank.
     // (6) Trainers Edit cell is now a dropdown (Edit + Delete) labelled primary blue.
     // (7) survey_send.php inserts with status='sent' (was 'pending') — dashboard count now accurate.
@@ -4426,15 +4422,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table = new xmldb_table('local_rtocompliance_declarations');
         if (!$dbman->table_exists($table)) {
             // Signature: add_field($name, $type, $precision, $unsigned, $notnull, $sequence, $default)
-            $table->add_field('id',            XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-            $table->add_field('userid',        XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('token',         XMLDB_TYPE_CHAR,    '64',  null, XMLDB_NOTNULL);
-            $table->add_field('status',        XMLDB_TYPE_CHAR,    '20',  null, XMLDB_NOTNULL, null, 'sent');
-            $table->add_field('fullname',      XMLDB_TYPE_CHAR,   '200',  null, null);
-            $table->add_field('signature',     XMLDB_TYPE_CHAR,   '200',  null, null);
-            $table->add_field('agreed',        XMLDB_TYPE_INTEGER,  '1',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('timecreated',   XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('timecompleted', XMLDB_TYPE_INTEGER, '10',  null, null);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('token', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'sent');
+            $table->add_field('fullname', XMLDB_TYPE_CHAR, '200', null, null);
+            $table->add_field('signature', XMLDB_TYPE_CHAR, '200', null, null);
+            $table->add_field('agreed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecompleted', XMLDB_TYPE_INTEGER, '10', null, null);
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $dbman->create_table($table);
         }
@@ -4478,38 +4474,38 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042701) {
         // Edge-case hardening: (1) .rtoc-table-wrapper gains width:100% + margin-bottom
-        //   so content below the scroll container stays correctly spaced. (2) Redundant
-        //   duplicate .rtoc-table-scroll CSS block removed from section 15. (3) Dead
-        //   courseLine JS variable removed from marketing_cards.php buildCards(). (4)
-        //   Empty-content div in renderCards() skipped to prevent phantom whitespace on
-        //   Training Product card. (5) $perpage clamped to 10–200 in students.php to
-        //   prevent crafted URLs loading unlimited DB rows. No DB schema changes.
+        // so content below the scroll container stays correctly spaced. (2) Redundant
+        // duplicate .rtoc-table-scroll CSS block removed from section 15. (3) Dead
+        // courseLine JS variable removed from marketing_cards.php buildCards(). (4)
+        // Empty-content div in renderCards() skipped to prevent phantom whitespace on
+        // Training Product card. (5) $perpage clamped to 10–200 in students.php to
+        // prevent crafted URLs loading unlimited DB rows. No DB schema changes.
         upgrade_plugin_savepoint(true, 2026042701, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026042702) {
         // Action button dropdown fix: Bootstrap dropdown-menu (position:absolute) inside
-        //   overflow-x:auto scroll wrapper is clipped because CSS spec forces overflow-y
-        //   to auto when overflow-x is non-visible. Added JS listener on show.bs.dropdown
-        //   and shown.bs.dropdown events in students.php and trainers.php — repositions
-        //   the menu to position:fixed aligned to the toggle button, escaping the scroll
-        //   container stacking context so items are clickable at all viewport widths.
-        //   No DB schema changes.
+        // overflow-x:auto scroll wrapper is clipped because CSS spec forces overflow-y
+        // to auto when overflow-x is non-visible. Added JS listener on show.bs.dropdown
+        // and shown.bs.dropdown events in students.php and trainers.php — repositions
+        // the menu to position:fixed aligned to the toggle button, escaping the scroll
+        // container stacking context so items are clickable at all viewport widths.
+        // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026042702, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026042703) {
         // (1) CSS scroll fix: width:100% on .generaltable/.trainers-table was overriding
-        //     min-width constraints — tables never exceeded their container so the
-        //     overflow-x:auto wrapper never triggered a scrollbar. Fixed with
-        //     width:auto!important on .rtoc-table-wrapper table.
+        // min-width constraints — tables never exceeded their container so the
+        // overflow-x:auto wrapper never triggered a scrollbar. Fixed with
+        // width:auto!important on .rtoc-table-wrapper table.
         // (2) Show Evidence URL: auto-prefix https:// if admin saved URL without scheme.
         // (3) Declaration GET path: normalise NULL phonetic fields to '' after
-        //     core_user::get_user() so fullname() debug warning is eliminated.
+        // core_user::get_user() so fullname() debug warning is eliminated.
         // (4) Teacher/trainer filter extended: added trainer/assessor/trainerassessor
-        //     shortnames to role exclusion + LEFT JOIN on local_rtocompliance_trainers
-        //     so RTO-registered trainers are excluded regardless of Moodle role.
-        //     No DB schema changes.
+        // shortnames to role exclusion + LEFT JOIN on local_rtocompliance_trainers
+        // so RTO-registered trainers are excluded regardless of Moodle role.
+        // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026042703, 'local', 'rtocompliance');
     }
 
@@ -4517,7 +4513,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Edge-case hardening pass — no DB schema changes.
         // (1) URL guard: trim() + any-scheme regex prevents https:// prepended to ftp:// etc.
         // (2) Dropdown: show.bs.dropdown+rAF replaced with shown.bs.dropdown to avoid
-        //     stale position:fixed after rapid close/reopen; viewport flip/clamp added.
+        // stale position:fixed after rapid close/reopen; viewport flip/clamp added.
         // (3) $page clamped to >= 0 (PARAM_INT accepts negatives).
         // (4) CSS min-width: max(Npx, 100%) fills container on wide screens, scrolls on narrow.
         // (5) withprofile stat applies trainer exclusion filter for consistency with total.
@@ -4533,39 +4529,39 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026042706) {
         // 3-bug fix:
         // (1) student_declaration_send.php: require_capability changed from
-        //     'managestudents' (non-existent) to 'manage' — Student Obligations
-        //     "Send Declaration" was inaccessible to all admin users.
+        // 'managestudents' (non-existent) to 'manage' — Student Obligations
+        // "Send Declaration" was inaccessible to all admin users.
         // (2) enrolment_form.php: assessoruserid setType(PARAM_INT) + null guard in
-        //     student_enrolments.php save handler — selecting "None" passed empty string
-        //     into INT FK column, causing DB error that silently rolled back entire save.
+        // student_enrolments.php save handler — selecting "None" passed empty string
+        // into INT FK column, causing DB error that silently rolled back entire save.
         // (3) student_profile_form.php: setExpanded('statespecific', true) — QLD/VIC/NSW/WA
-        //     fields hidden once user collapsed the section (Moodle stores preference).
+        // fields hidden once user collapsed the section (Moodle stores preference).
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026042706, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026042707) {
         // FIX-RTO-TABLE-OVERFLOW: styles.css — width:100% added to .rtoc-table-wrapper
-        //   (wrapper could shrink below table min-width in flex context, preventing scroll);
-        //   white-space:nowrap added to ALL th+td cells inside wrapper (tbody td cells were
-        //   compressing columns into invisibility). No DB schema changes.
+        // (wrapper could shrink below table min-width in flex context, preventing scroll);
+        // white-space:nowrap added to ALL th+td cells inside wrapper (tbody td cells were
+        // compressing columns into invisibility). No DB schema changes.
         // FIX-RTO-DECL-SELECT: student_declaration_send.php — replaced "Send to all N students"
-        //   confirmation button with a full interactive selection table. Filter bar (All /
-        //   Not Sent / Pending / Completed with live counts), search, per-student declaration
-        //   status badges and dates, checkboxes, select-all, sticky send bar with live count.
-        //   POST now accepts userids[] array instead of userid=0. Completed students are
-        //   pre-disabled to prevent re-send. No DB schema changes.
+        // confirmation button with a full interactive selection table. Filter bar (All /
+        // Not Sent / Pending / Completed with live counts), search, per-student declaration
+        // status badges and dates, checkboxes, select-all, sticky send bar with live count.
+        // POST now accepts userids[] array instead of userid=0. Completed students are
+        // pre-disabled to prevent re-send. No DB schema changes.
         upgrade_plugin_savepoint(true, 2026042707, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026042708) {
         // ALL-13-COLUMNS-FLAT: Trainer & Assessor Register redesigned from 8-column +
-        //   expandable detail row to all 13 columns visible in the main table per document
-        //   spec: Trainer Name, Role, TAE Credential, TAE Achieved, Status under TGA,
-        //   Vocational Competency, Units Being Delivered, LLN Capability, VET Currency,
-        //   Industry Currency, CPD Points, Next Review Date, Edit Trainer.
-        //   Expandable detail row and toggle button removed. Table min-width 1500px.
-        //   No DB schema changes.
+        // expandable detail row to all 13 columns visible in the main table per document
+        // spec: Trainer Name, Role, TAE Credential, TAE Achieved, Status under TGA,
+        // Vocational Competency, Units Being Delivered, LLN Capability, VET Currency,
+        // Industry Currency, CPD Points, Next Review Date, Edit Trainer.
+        // Expandable detail row and toggle button removed. Table min-width 1500px.
+        // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026042708, 'local', 'rtocompliance');
     }
 
@@ -4640,11 +4636,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042900) {
         // FIX-USI-1: usi_verification_enabled setting now present in settings.php with default=1,
-        //            unblocking the verify_usi_batch_task scheduled task (was always exiting early).
+        // unblocking the verify_usi_batch_task scheduled task (was always exiting early).
         // FIX-USI-2: student_profile.php auto-triggers USI verification immediately on save when
-        //            both USI and dateofbirth are present and the service is available.
+        // both USI and dateofbirth are present and the service is available.
         // FIX-USI-3: students.php inline AJAX verify now shows the server error message in a
-        //            dismissible red callout below the USI cell instead of silently restoring HTML.
+        // dismissible red callout below the USI cell instead of silently restoring HTML.
         // No DB schema changes required.
 
         upgrade_plugin_savepoint(true, 2026042900, 'local', 'rtocompliance');
@@ -4652,10 +4648,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042901) {
         // FIX-VALIDATION-BOLD: validation.php product names were wrapped in <strong>, making
-        //   them bold; removed the wrapper so all table cells render at normal font weight.
+        // them bold; removed the wrapper so all table cells render at normal font weight.
         // FIX-SURVEY-CURL: survey_analyzer.php call_platform_api() switched from raw curl_init()
-        //   to Moodle's \curl class so SSL/proxy settings and open_basedir restrictions are
-        //   respected, fixing AI survey analysis failures on locked-down Moodle hosts.
+        // to Moodle's \curl class so SSL/proxy settings and open_basedir restrictions are
+        // respected, fixing AI survey analysis failures on locked-down Moodle hosts.
         // No DB schema changes.
 
         upgrade_plugin_savepoint(true, 2026042901, 'local', 'rtocompliance');
@@ -4663,20 +4659,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042902) {
         // AUDIT PASS: Full code review of all Apr 29 2026 fixes confirmed correct.
-        //   FIX-USI-1: usi_verification_enabled default=1 in settings.php verified — batch task
-        //     was always exiting early before this fix; now correctly enabled by default.
-        //   FIX-USI-2: student_profile.php auto-verify on save verified — USI verified against
-        //     usi.gov.au immediately when both USI and DOB are present.
-        //   FIX-USI-3: students.php inline AJAX error callout verified — dismissible red callout
-        //     shown below USI cell instead of silently reverting to original HTML.
-        //   FIX-VALIDATION-BOLD: validation.php lines 92 + 161 confirmed no <strong> on
-        //     productname cells; line 225 <strong> on validator fullname is intentional.
-        //   FIX-SURVEY-CURL: survey_analyzer.php \curl(['ignoresecurity'=>true]) confirmed
-        //     appropriate — disables SSL peer check for AI endpoint on locked-down hosts;
-        //     other \curl callers (compliance_predictor, ajax.php) do not need ignoresecurity.
-        //   nat_generator.php BUG-5 through BUG-23 all carry FIX markers — verified resolved.
-        //   tas_edit.php, tas_consultation.php, trainers.php, risk.php, workforce_management.php,
-        //     rpl_edit.php: no TODO/FIXME/BROKEN markers — all clean.
+        // FIX-USI-1: usi_verification_enabled default=1 in settings.php verified — batch task
+        // was always exiting early before this fix; now correctly enabled by default.
+        // FIX-USI-2: student_profile.php auto-verify on save verified — USI verified against
+        // usi.gov.au immediately when both USI and DOB are present.
+        // FIX-USI-3: students.php inline AJAX error callout verified — dismissible red callout
+        // shown below USI cell instead of silently reverting to original HTML.
+        // FIX-VALIDATION-BOLD: validation.php lines 92 + 161 confirmed no <strong> on
+        // productname cells; line 225 <strong> on validator fullname is intentional.
+        // FIX-SURVEY-CURL: survey_analyzer.php \curl(['ignoresecurity'=>true]) confirmed
+        // appropriate — disables SSL peer check for AI endpoint on locked-down hosts;
+        // other \curl callers (compliance_predictor, ajax.php) do not need ignoresecurity.
+        // nat_generator.php BUG-5 through BUG-23 all carry FIX markers — verified resolved.
+        // tas_edit.php, tas_consultation.php, trainers.php, risk.php, workforce_management.php,
+        // rpl_edit.php: no TODO/FIXME/BROKEN markers — all clean.
         // No DB schema changes.
 
         upgrade_plugin_savepoint(true, 2026042902, 'local', 'rtocompliance');
@@ -4684,12 +4680,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042903) {
         // FIX-TRAINERS-NOTE: Added credential policy info alert above trainers table so admins
-        //   understand that an expired TGA status does not mean a trainer is prohibited — check
-        //   Credential Policy column first.
+        // understand that an expired TGA status does not mean a trainer is prohibited — check
+        // Credential Policy column first.
         // FIX-QB-GROUP-BADGE: qualbuilder_edit.js unitRow now shows Group badge beside unit name
-        //   when data-unitgroup is present (AMD triple-sync applied).
+        // when data-unitgroup is present (AMD triple-sync applied).
         // FIX-CONSULTATION-WRAP: tas_consultation.php table now uses table-layout:fixed with
-        //   colgroup widths so Method/Feedback columns wrap and actions column never overflows.
+        // colgroup widths so Method/Feedback columns wrap and actions column never overflows.
         // FIX-AI-REVISIONNOTES: ai_suggest.js FIELD_REGISTRY now includes revisionnotes textarea.
         // No DB schema changes.
 
@@ -4699,22 +4695,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026042904) {
         // Deep audit pass — 3 additional root-cause fixes per original issue:
         // FIX-TRAINERS-BADGE: expired TAE trainers now show amber "Expired (Policy OK)" badge
-        //   (trainer-status.expired-policy CSS) instead of red when Credential Policy = approved.
+        // (trainer-status.expired-policy CSS) instead of red when Credential Policy = approved.
         // FIX-TRAINERS-SIGNOFF: signoffDisplay label changed from "Not Approved" → "Pending Review"
-        //   with tooltip clarifying this is not a rejection, just not yet assessed under policy.
+        // with tooltip clarifying this is not a rejection, just not yet assessed under policy.
         // FIX-TRAINERS-FILTER: "Credential Policy Approved" filter option added to dropdown +
-        //   SQL WHERE t.managersignoff IS NOT NULL so admin can quickly list policy-approved trainers.
+        // SQL WHERE t.managersignoff IS NOT NULL so admin can quickly list policy-approved trainers.
         // FIX-TRAINERS-OVERFLOW: overflow-x:auto added to rtoc-table-wrapper div in trainers.php.
         // FIX-CONSULTATION-OVERFLOW: outer overflow-x:auto div wraps the fixed-layout consultation
-        //   table so it scrolls horizontally on narrow/mobile screens.
+        // table so it scrolls horizontally on narrow/mobile screens.
         // FIX-AI-NOTICE: tas_edit.php now shows a site:config-only amber notice when API key is
-        //   not configured, explaining why AI sparkle buttons are absent and linking to settings.
+        // not configured, explaining why AI sparkle buttons are absent and linking to settings.
         // FIX-AI-REGISTRY: ai_suggest.js FIELD_REGISTRY pruned — removed 12 dead entries that
-        //   were hidden inputs or non-textarea inputs in the TAS form (assessmentmethods, thirdparty,
-        //   learnersupport, accessibility, marketinginfo, feesinformation, transitionplan,
-        //   riskmanagement, complaintsprocess, continuousimprovement, validationschedule,
-        //   assessmentmapping). The attachButtons() selector only finds textarea[name] so these
-        //   entries could never attach AI buttons — removing them cleans up dead code.
+        // were hidden inputs or non-textarea inputs in the TAS form (assessmentmethods, thirdparty,
+        // learnersupport, accessibility, marketinginfo, feesinformation, transitionplan,
+        // riskmanagement, complaintsprocess, continuousimprovement, validationschedule,
+        // assessmentmapping). The attachButtons() selector only finds textarea[name] so these
+        // entries could never attach AI buttons — removing them cleans up dead code.
         // No DB schema changes.
 
         upgrade_plugin_savepoint(true, 2026042904, 'local', 'rtocompliance');
@@ -4724,7 +4720,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-COMPLAINT-PHP-ERROR: complaint_form.php NOWDOC — PHP parse error resolved (no DB change).
         // FIX-RISK-CONFLICTS: 'conflicts' tab added to whitelist in risk.php (no DB change).
         // FIX-TRAINER-EXPIRY-ZERO: trainer_edit.php saves NULL not 0 for blank optional date;
-        //   trainers.php SQL updated to treat taeexpirydate=0 same as NULL (no DB schema change).
+        // trainers.php SQL updated to treat taeexpirydate=0 same as NULL (no DB schema change).
         // FIX-TAS-COMPLETENESS-SECT3: Section 3 now queries tas_consult table count (no DB change).
         // FIX-TAS-COMPLETENESS-SECT8: Section 8 now checks hasworkplacement/placementdetails (no DB change).
         // FIX-LANG-DUPLICATE: removed duplicate $string['resolution'] = 'Resolution' (no DB change).
@@ -4735,9 +4731,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042906) {
         // FIX-QB-GROUPMIN-REGEX: packaging rules regex updated to handle written-number+parenthetical
-        //   format "seven (7)" and "1 elective unit must be selected from Group A" — no DB change.
+        // format "seven (7)" and "1 elective unit must be selected from Group A" — no DB change.
         // FIX-COURSE-LINK: qualbuilder_edit.js onCourseChange fixed to not re-render when unit not
-        //   yet in currentUnits, preserving user's course dropdown selection — no DB change.
+        // yet in currentUnits, preserving user's course dropdown selection — no DB change.
         // FIX-RISK-ADDRISK-CATEGORY: Add Risk button now passes matching category per active tab — no DB change.
         // FIX-RPL-STATS-STUDENTID: Students with RPL/CT count excludes studentid=0 — no DB change.
         // FIX-VALIDATION-BOLD: CSS overrides bold labels in Moodle form checkbox groups — no DB change.
@@ -4748,20 +4744,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042907) {
         // FIX-TAS-COMPLETENESS: Section 1 completeness check was using deliverymode (Section 4 field
-        //   with a 'classroom' default — always true). Now checks qualificationcode/qualificationname
-        //   which correctly indicates whether Section 1 has been started. No DB change.
+        // with a 'classroom' default — always true). Now checks qualificationcode/qualificationname
+        // which correctly indicates whether Section 1 has been started. No DB change.
         // FIX-TAS-AI-SECTION5: Added assessmentnotes textarea to Section 5 (Assessment Plan) so
-        //   the AI suggestion engine can attach to Section 5 and help draft assessment approaches.
-        //   DB: new assessmentnotes TEXT column on local_rtocompliance_tas.
+        // the AI suggestion engine can attach to Section 5 and help draft assessment approaches.
+        // DB: new assessmentnotes TEXT column on local_rtocompliance_tas.
         // FIX-CONSULT-OVERFLOW: Industry Consultation form categories SELECT now uses column layout
-        //   to prevent overflowing the Add/Clear buttons. No DB change.
+        // to prevent overflowing the Add/Clear buttons. No DB change.
         // FIX-SURVEY-AI-MSG: ai_analysis.php redirect message now says "platform API key" instead
-        //   of "OpenAI API key". No DB change.
+        // of "OpenAI API key". No DB change.
         // FIX-UNDER18-NOTE: Under-18 risks tab now shows a migration notice for pre-fix records. No DB change.
         // FIX-QB-GROUP-NOTE: Qualification Builder shows a notice when packaging-rule groups exist
-        //   but no TGA unit-level group assignments are available. No DB change.
+        // but no TGA unit-level group assignments are available. No DB change.
         // FIX-ENROL-MARKCOMPLETE: student_enrolments.php list now has a quick "Mark Complete" action
-        //   that sets status=completed and outcomeidentifier=20 without the full edit form. No DB change.
+        // that sets status=completed and outcomeidentifier=20 without the full edit form. No DB change.
 
         $dbman = $DB->get_manager();
         $table = new xmldb_table('local_rtocompliance_tas');
@@ -4775,27 +4771,27 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026042908) {
         // FIX-NAT-USI-WARNING: Missing USI demoted from $this->errors[] to $this->warnings[]
-        //   in classes/nat_generator.php. NAT export was blocked entirely when any student
-        //   lacked a USI — all other validation issues (incomplete profiles, missing outcomes,
-        //   etc.) are warnings that allow export to proceed; missing USI now follows the same
-        //   pattern. Message updated to advise adding USIs before NCVER submission. No DB change.
+        // in classes/nat_generator.php. NAT export was blocked entirely when any student
+        // lacked a USI — all other validation issues (incomplete profiles, missing outcomes,
+        // etc.) are warnings that allow export to proceed; missing USI now follows the same
+        // pattern. Message updated to advise adding USIs before NCVER submission. No DB change.
         //
         // FIX-9B-CERT-UPLOAD: Class 9B certificate file upload added to location_edit.php.
-        //   filemanager element (up to 3 files: PDF/JPG/PNG) added under ASQA Rule 9B section.
-        //   file_prepare_draft_area() populates existing files on edit; file_save_draft_area_files()
-        //   persists uploaded files to component=local_rtocompliance, filearea=certificate9b,
-        //   itemid=location->id. local_rtocompliance_pluginfile() updated to whitelist
-        //   'certificate9b' filearea. locations.php table now shows download links for any
-        //   uploaded certificates in the Rule 9B column. Lang strings certificate9b_upload and
-        //   certificate9b_upload_help added. No DB schema change (Moodle file system storage).
+        // filemanager element (up to 3 files: PDF/JPG/PNG) added under ASQA Rule 9B section.
+        // file_prepare_draft_area() populates existing files on edit; file_save_draft_area_files()
+        // persists uploaded files to component=local_rtocompliance, filearea=certificate9b,
+        // itemid=location->id. local_rtocompliance_pluginfile() updated to whitelist
+        // 'certificate9b' filearea. locations.php table now shows download links for any
+        // uploaded certificates in the Rule 9B column. Lang strings certificate9b_upload and
+        // certificate9b_upload_help added. No DB schema change (Moodle file system storage).
         //
         // FIX-QB-MANUAL-GROUP: qualbuilder_edit.js — when packaging rules define elective groups
-        //   (A, B, C…) but the TGA API returns no unit-level group codes, each elective row now
-        //   shows a "Assign to group" <select> dropdown populated from QB.groupRuleKeys. Selecting
-        //   a group updates QB.currentUnits[unit].electivegroup and data-unitgroup on the DOM row
-        //   so the value is included in the save payload. QB.manualGroupMode and QB.groupRuleKeys
-        //   are reset at the start of each renderUnitBuilder() call. onGroupChange() event handler
-        //   wired up. AMD triple-sync applied (amd/build/qualbuilder_edit.js + .min.js). No DB change.
+        // (A, B, C…) but the TGA API returns no unit-level group codes, each elective row now
+        // shows a "Assign to group" <select> dropdown populated from QB.groupRuleKeys. Selecting
+        // a group updates QB.currentUnits[unit].electivegroup and data-unitgroup on the DOM row
+        // so the value is included in the save payload. QB.manualGroupMode and QB.groupRuleKeys
+        // are reset at the start of each renderUnitBuilder() call. onGroupChange() event handler
+        // wired up. AMD triple-sync applied (amd/build/qualbuilder_edit.js + .min.js). No DB change.
         //
         // No DB schema changes in this upgrade step.
         upgrade_plugin_savepoint(true, 2026042908, 'local', 'rtocompliance');
@@ -4865,9 +4861,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026043001) {
         // FIX-TGA-GROUP-PARSER: rewritten parseUnitGroupsFromHtml in the Express server with 4 strategies.
-        //   Fixes Group B/C/D missing for BSB/HLT/CHC courses (html.search() bug + narrow trigger).
+        // Fixes Group B/C/D missing for BSB/HLT/CHC courses (html.search() bug + narrow trigger).
         // FIX-SURVEY-DROPDOWN: ai_analysis.php selected attribute uses null-safe ternary.
-        //   Option labels renamed to "Learner Survey" / "Employer Survey".
+        // Option labels renamed to "Learner Survey" / "Employer Survey".
         // No database schema changes in this version.
         upgrade_plugin_savepoint(true, 2026043001, 'local', 'rtocompliance');
     }
@@ -4875,98 +4871,98 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026043002) {
         // Version 4.2.14 remediation (30 Apr 2026):
         // FIX-ENROLMENT-SAVE: $PAGE->set_url inside edit/add block now includes action= and
-        //   enrolid=.  No DB change.
+        // enrolid=.  No DB change.
         // FIX-TAS-CONSULTATION-BOX: category dropdown-helper divs now display:block;width:100%.
-        //   No DB change.
+        // No DB change.
         // FIX-METHODOLOGY-OPENAI-PKG: ai-methodology-suggest route replaced import('openai')
-        //   with raw fetch.  No DB change.
+        // with raw fetch.  No DB change.
         // FIX-SURVEY-TABLE: survey_analyzer::get_survey_responses() now queries the existing
-        //   local_rtocompliance_surveys table — the never-created survey_responses /
-        //   survey_questions tables are no longer referenced.  No DB schema change needed.
+        // local_rtocompliance_surveys table — the never-created survey_responses /
+        // survey_questions tables are no longer referenced.  No DB schema change needed.
         upgrade_plugin_savepoint(true, 2026043002, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043003) {
         // Version 4.2.15 follow-up remediation (30 Apr 2026):
         // BUG-SR-OUTCOME: DB save + audit in student_enrolments.php now wrapped in
-        //   try/catch; deliverylocationid empty→null coercion added; setDefault for
-        //   outcomeidentifier corrected to '70'; setType for deliverylocationid added.
-        //   No DB schema change.
+        // try/catch; deliverylocationid empty→null coercion added; setDefault for
+        // outcomeidentifier corrected to '70'; setType for deliverylocationid added.
+        // No DB schema change.
         // BUG-TAS-OVERLAP: rtocAppendDropdown() moved to $PAGE->requires->js_init_code()
-        //   to pass Moodle 4.x CSP nonce enforcement. No DB schema change.
+        // to pass Moodle 4.x CSP nonce enforcement. No DB schema change.
         // BUG-WFD-FIELD: "Primary assessment type" select → number input; labels corrected.
-        //   No DB schema change.
+        // No DB schema change.
         // BUG-SURVEY-AI: get_recent_analyses() + count_records wrapped in try/catch;
-        //   per-type "Run AI Analysis" buttons added to surveys.php. No DB schema change.
+        // per-type "Run AI Analysis" buttons added to surveys.php. No DB schema change.
         upgrade_plugin_savepoint(true, 2026043003, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043004) {
         // Version 4.2.16 namespace fix (30 Apr 2026):
         // BUG-USI-NAMESPACE: bare `core_user::get_user()` calls in usi_verification_service.php
-        //   (lines 76 and 215) fixed to `\core_user::get_user()`.  Without the leading \
-        //   PHP resolved the class as local_rtocompliance\usi\core_user (not found), crashing
-        //   every "Verify via usi.gov.au" button click with a fatal class-not-found error.
-        //   Also fixed `html_writer::link()` → `\html_writer::link()` in enrolment_form.php
-        //   (lines 167 and 204) — same namespace issue, would crash the enrolment form when
-        //   no delivery locations or no trainers are configured.  No DB schema change.
+        // (lines 76 and 215) fixed to `\core_user::get_user()`.  Without the leading \
+        // PHP resolved the class as local_rtocompliance\usi\core_user (not found), crashing
+        // every "Verify via usi.gov.au" button click with a fatal class-not-found error.
+        // Also fixed `html_writer::link()` → `\html_writer::link()` in enrolment_form.php
+        // (lines 167 and 204) — same namespace issue, would crash the enrolment form when
+        // no delivery locations or no trainers are configured.  No DB schema change.
         upgrade_plugin_savepoint(true, 2026043004, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043005) {
         // Version 4.2.17 Survey AI HTTP-Array fix (30 Apr 2026):
         // BUG-SURVEY-HTTP-ARRAY: Some older Moodle versions return the full curl_getinfo()
-        //   array from \curl::get_info($opt) regardless of the $opt argument.  In
-        //   classes/ai/survey_analyzer.php::call_platform_api() this caused $httpcode to be
-        //   an array instead of an integer, resulting in "HTTP Array" as the error string and
-        //   a PHP fatal "Array to string conversion" on line 270.  Fixed by normalising
-        //   $httpcode immediately after the get_info() call (is_array branch reads
-        //   $httpcode['http_code']) and by casting $data['error'] to string (or json_encoding
-        //   it when it is itself an array) before embedding in the moodle_exception message.
-        //   No DB schema change.
+        // array from \curl::get_info($opt) regardless of the $opt argument.  In
+        // classes/ai/survey_analyzer.php::call_platform_api() this caused $httpcode to be
+        // an array instead of an integer, resulting in "HTTP Array" as the error string and
+        // a PHP fatal "Array to string conversion" on line 270.  Fixed by normalising
+        // $httpcode immediately after the get_info() call (is_array branch reads
+        // $httpcode['http_code']) and by casting $data['error'] to string (or json_encoding
+        // it when it is itself an array) before embedding in the moodle_exception message.
+        // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043005, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043006) {
         // Version 4.2.18 USI platform error surfacing + TAS dropdown layout fix (30 Apr 2026):
         // BUG-USI-PLATFORM-MSG: classes/usi/usi_platform_client.php (verify_usi) was
-        //   discarding the actual server-side error message and showing a generic
-        //   "Platform error — please try again or contact support." toast for any
-        //   HTTP 5xx response from /api/usi/verify.  This made it impossible for admins
-        //   to diagnose configuration issues (wrong RTO_USI_CERT_PASSWORD, expired
-        //   cert, ATO endpoint outage, etc.) without server-log access.  The catch-all
-        //   branch now reads $data['message'] and $data['details']['error'] from the
-        //   JSON body and embeds them in the user-facing message, e.g.
-        //   "Verification failed (HTTP 502): USI Registry call failed: bad decrypt".
+        // discarding the actual server-side error message and showing a generic
+        // "Platform error — please try again or contact support." toast for any
+        // HTTP 5xx response from /api/usi/verify.  This made it impossible for admins
+        // to diagnose configuration issues (wrong RTO_USI_CERT_PASSWORD, expired
+        // cert, ATO endpoint outage, etc.) without server-log access.  The catch-all
+        // branch now reads $data['message'] and $data['details']['error'] from the
+        // JSON body and embeds them in the user-facing message, e.g.
+        // "Verification failed (HTTP 502): USI Registry call failed: bad decrypt".
         // BUG-TAS-DROPDOWN-LAYOUT: tas_consultation.php — the three Industry
-        //   Consultation quick-add boxes (Feedback / Training / Assessment) had a
-        //   flex-column layout that placed the "Add Selected" and "Clear field"
-        //   buttons BELOW the <select multiple size="5">.  In Moodle 4.x Boost the
-        //   select was rendering taller than expected (the size="5" rows plus extra
-        //   padding from .form-control overrides) and the button row was being
-        //   pushed off-screen / hidden behind subsequent textareas in the form.
-        //   Layout restructured so each helper now has a HEADER ROW containing the
-        //   label and both action buttons (flex-wrap so they collapse to two lines
-        //   on narrow screens), with the <select> below.  Buttons are now always
-        //   visible at the top of each box regardless of select rendering height.
-        //   No DB schema change.
+        // Consultation quick-add boxes (Feedback / Training / Assessment) had a
+        // flex-column layout that placed the "Add Selected" and "Clear field"
+        // buttons BELOW the <select multiple size="5">.  In Moodle 4.x Boost the
+        // select was rendering taller than expected (the size="5" rows plus extra
+        // padding from .form-control overrides) and the button row was being
+        // pushed off-screen / hidden behind subsequent textareas in the form.
+        // Layout restructured so each helper now has a HEADER ROW containing the
+        // label and both action buttons (flex-wrap so they collapse to two lines
+        // on narrow screens), with the <select> below.  Buttons are now always
+        // visible at the top of each box regardless of select rendering height.
+        // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043006, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043007) {
         // Version 4.2.19 Validation methods/risk-factors persistence fix (30 Apr 2026):
         // BUG-VALIDATION-METHODS-PERSIST: validation_edit.php was storing the
-        //   methodology and risk-factor checkbox grids as a concatenated text
-        //   blob ("tool_review, evidence_review\nfreeform notes...") and on
-        //   edit re-load the whole blob landed in the additional-notes textarea
-        //   while the actual checkboxes appeared unchecked.  Repeated saves
-        //   then duplicated the keys into the notes column.  Fixed by storing
-        //   both fields as JSON ({"keys":[...],"notes":"..."}) and adding a
-        //   backwards-compatible decoder that splits the legacy format into
-        //   individual method_<key>/riskfactor_<key> values plus a clean notes
-        //   string before set_data().  No DB schema change required (column
-        //   type remains TYPE="text").  Existing rows are auto-migrated on
-        //   first edit.
+        // methodology and risk-factor checkbox grids as a concatenated text
+        // blob ("tool_review, evidence_review\nfreeform notes...") and on
+        // edit re-load the whole blob landed in the additional-notes textarea
+        // while the actual checkboxes appeared unchecked.  Repeated saves
+        // then duplicated the keys into the notes column.  Fixed by storing
+        // both fields as JSON ({"keys":[...],"notes":"..."}) and adding a
+        // backwards-compatible decoder that splits the legacy format into
+        // individual method_<key>/riskfactor_<key> values plus a clean notes
+        // string before set_data().  No DB schema change required (column
+        // type remains TYPE="text").  Existing rows are auto-migrated on
+        // first edit.
         upgrade_plugin_savepoint(true, 2026043007, 'local', 'rtocompliance');
     }
 
@@ -4974,17 +4970,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 4.2.20 Survey AI error message + Run AI Analysis button colour fixes
         // (30 Apr 2026):
         // BUG-SURVEY-AI-MSG: surveys "Run AI Analysis" toast no longer triple-wraps
-        //   the error message ("Analysis failed: Error communicating with AI service:
-        //   AI analysis failed: <real reason>").  call_platform_api now throws plain
-        //   \Exception (not \moodle_exception with 'ai_api_error' lang string) and
-        //   ai_analysis.php redirects with the message verbatim, so admins see the
-        //   underlying root cause directly (rate-limit, invalid OpenAI key, network
-        //   error, non-JSON body snippet, etc.).  Same pattern as v4.2.18 USI fix.
+        // the error message ("Analysis failed: Error communicating with AI service:
+        // AI analysis failed: <real reason>").  call_platform_api now throws plain
+        // \Exception (not \moodle_exception with 'ai_api_error' lang string) and
+        // ai_analysis.php redirects with the message verbatim, so admins see the
+        // underlying root cause directly (rate-limit, invalid OpenAI key, network
+        // error, non-JSON body snippet, etc.).  Same pattern as v4.2.18 USI fix.
         // BUG-SURVEY-BTN-PURPLE: surveys.php — both per-card "Run AI Analysis"
-        //   buttons had inline indigo→purple gradient styling (linear-gradient
-        //   #6366f1 → #8b5cf6) that didn't match the solid blue btn-primary used
-        //   for Send Survey on the same row.  Inline style and btn-outline-primary
-        //   base class removed; both buttons now use plain btn btn-primary.
+        // buttons had inline indigo→purple gradient styling (linear-gradient
+        // #6366f1 → #8b5cf6) that didn't match the solid blue btn-primary used
+        // for Send Survey on the same row.  Inline style and btn-outline-primary
+        // base class removed; both buttons now use plain btn btn-primary.
         // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043008, 'local', 'rtocompliance');
     }
@@ -4992,21 +4988,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026043009) {
         // Version 4.2.21 Student Records save + TAS overlap fix (30 Apr 2026):
         // BUG-SR-OUTCOME-SAVE-2: student_enrolments.php — bulletproof field
-        //   cleaning before update_record/insert_record so date_selector boolean
-        //   FALSE values, empty-string char-FK values, and bare numeric strings
-        //   no longer trip dml_exception with an opaque error toast.  The catch
-        //   block now surfaces the underlying dml_exception::$error and ::$debuginfo
-        //   in the user-facing message and writes the full trace to error_log()
-        //   prefixed with "[rto/enrolment-save]".  Same diagnostic pattern as
-        //   v4.2.18 USI fix.
+        // cleaning before update_record/insert_record so date_selector boolean
+        // FALSE values, empty-string char-FK values, and bare numeric strings
+        // no longer trip dml_exception with an opaque error toast.  The catch
+        // block now surfaces the underlying dml_exception::$error and ::$debuginfo
+        // in the user-facing message and writes the full trace to error_log()
+        // prefixed with "[rto/enrolment-save]".  Same diagnostic pattern as
+        // v4.2.18 USI fix.
         // BUG-TAS-OVERLAP-2: tas_consultation.php + lib.php — replaced the
-        //   three fixed-height <select multiple size="5"> quick-add listboxes
-        //   above the Feedback / Training / Assessment textareas with a
-        //   flex-wrap checkbox grid (rendered by new helper
-        //   local_rtocompliance_render_quickadd_helper() and operated by new JS
-        //   helper rtocAppendChecked()).  Eliminates the visual overlap with
-        //   the action buttons that appeared on the EDIT view of an existing
-        //   consultation record under narrower form-column widths.
+        // three fixed-height <select multiple size="5"> quick-add listboxes
+        // above the Feedback / Training / Assessment textareas with a
+        // flex-wrap checkbox grid (rendered by new helper
+        // local_rtocompliance_render_quickadd_helper() and operated by new JS
+        // helper rtocAppendChecked()).  Eliminates the visual overlap with
+        // the action buttons that appeared on the EDIT view of an existing
+        // consultation record under narrower form-column widths.
         // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043009, 'local', 'rtocompliance');
     }
@@ -5014,18 +5010,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026043010) {
         // Version 4.2.22 Dashboard "Create Your First Enrolment" tile fix (30 Apr 2026):
         // BUG-DASH-FIRST-ENROL: index.php + student_enrolments.php — the
-        //   dashboard "Setup Progress" tile linked directly to
-        //   student_enrolments.php with no ?userid query parameter, dropping
-        //   admins onto a hard error wall ("No student was specified.  Please
-        //   select a student from the student list.") that blocked the whole
-        //   onboarding step.  Two-layer fix:
-        //   (a) Dashboard tile URL changed to students.php so users land on the
-        //       student picker first, then click through to "Manage Enrolments"
-        //       from the student row.
-        //   (b) student_enrolments.php now redirects to students.php with a
-        //       friendly NOTIFY_INFO toast when ?userid is missing, instead of
-        //       rendering the error wall — defensive coverage for stale
-        //       bookmarks and any other links that forget to pass userid.
+        // dashboard "Setup Progress" tile linked directly to
+        // student_enrolments.php with no ?userid query parameter, dropping
+        // admins onto a hard error wall ("No student was specified.  Please
+        // select a student from the student list.") that blocked the whole
+        // onboarding step.  Two-layer fix:
+        // (a) Dashboard tile URL changed to students.php so users land on the
+        // student picker first, then click through to "Manage Enrolments"
+        // from the student row.
+        // (b) student_enrolments.php now redirects to students.php with a
+        // friendly NOTIFY_INFO toast when ?userid is missing, instead of
+        // rendering the error wall — defensive coverage for stale
+        // bookmarks and any other links that forget to pass userid.
         // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043010, 'local', 'rtocompliance');
     }
@@ -5033,18 +5029,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026043011) {
         // Version 4.2.23 Industry Consultation quick-add helper overflow fix (30 Apr 2026):
         // BUG-TAS-OVERLAP-3: lib.php + tas_consultation.php — the v4.2.21
-        //   flex-wrap checkbox grid still overflowed on the EDIT view because
-        //   the helper was inserted via $mform->addElement('static', ...),
-        //   which wraps it in a Moodle .fitem / .felement form-row whose
-        //   layout effectively clipped the helper's visible height — checkbox
-        //   rows past the first ~5 items rendered past the blue border and
-        //   visually overlapped the next field's label.  Two-layer fix:
-        //   (a) Helper rewritten to wrap in a native <details>/<summary>
-        //       element collapsed by default with an item-count hint, and the
-        //       checkbox grid switched from flex-wrap to single-column block
-        //       layout so the helper grows predictably with item count.
-        //   (b) All three call sites switched from addElement('static') to
-        //       addElement('html') so Moodle adds no form-row wrapper at all.
+        // flex-wrap checkbox grid still overflowed on the EDIT view because
+        // the helper was inserted via $mform->addElement('static', ...),
+        // which wraps it in a Moodle .fitem / .felement form-row whose
+        // layout effectively clipped the helper's visible height — checkbox
+        // rows past the first ~5 items rendered past the blue border and
+        // visually overlapped the next field's label.  Two-layer fix:
+        // (a) Helper rewritten to wrap in a native <details>/<summary>
+        // element collapsed by default with an item-count hint, and the
+        // checkbox grid switched from flex-wrap to single-column block
+        // layout so the helper grows predictably with item count.
+        // (b) All three call sites switched from addElement('static') to
+        // addElement('html') so Moodle adds no form-row wrapper at all.
         // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043011, 'local', 'rtocompliance');
     }
@@ -5052,87 +5048,94 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026043012) {
         // Version 4.2.24 AI Analysis silent-no-op + upgrade savepoint order fixes (30 Apr 2026):
         // BUG-SURVEY-AI-NOOP: ai_analysis.php — the "Run AI Analysis — 5 Credits"
-        //   button was an html_writer::link with an inline onclick="return
-        //   confirm(...)" handler.  On stricter Moodle 4.x CSP/nonce policies the
-        //   inline onclick was being silently blocked, and worse — the action
-        //   handler used "if ($action === 'analyze' && confirm_sesskey())" which
-        //   silently SKIPPED the entire analyze block when the sesskey didn't
-        //   match (no error, no notification).  From the user's perspective the
-        //   button clicked but did nothing.  Two-layer fix:
-        //   (a) Replaced the link+onclick with $OUTPUT->single_button() — proper
-        //       Moodle POST form with built-in CSP-compliant confirm dialog and
-        //       hidden sesskey field.
-        //   (b) Replaced confirm_sesskey() with require_sesskey() so any sesskey
-        //       mismatch produces an explicit "Invalid sesskey submitted" error
-        //       page instead of a silent no-op.
+        // button was an html_writer::link with an inline onclick="return
+        // confirm(...)" handler.  On stricter Moodle 4.x CSP/nonce policies the
+        // inline onclick was being silently blocked, and worse — the action
+        // handler used "if ($action === 'analyze' && confirm_sesskey())" which
+        // silently SKIPPED the entire analyze block when the sesskey didn't
+        // match (no error, no notification).  From the user's perspective the
+        // button clicked but did nothing.  Two-layer fix:
+        // (a) Replaced the link+onclick with $OUTPUT->single_button() — proper
+        // Moodle POST form with built-in CSP-compliant confirm dialog and
+        // hidden sesskey field.
+        // (b) Replaced confirm_sesskey() with require_sesskey() so any sesskey
+        // mismatch produces an explicit "Invalid sesskey submitted" error
+        // page instead of a silent no-op.
         // BUG-UPGRADE-DOWNGRADE: db/upgrade.php — the savepoint blocks were out
-        //   of order (009, 010, 012, 011, 008) which caused
-        //   "Cannot downgrade from 2026043000012 to 2026043000011" when
-        //   upgrading from v4.2.21 (010) directly to v4.2.23 (012): the 012
-        //   block ran first and bumped the installed version to 012, then the
-        //   011 block ran (because $oldversion local var was still 010) and
-        //   tried to record a savepoint lower than the installed version,
-        //   triggering Moodle's downgrade_exception.  Reordered all blocks
-        //   monotonically (008 → 009 → 010 → 011 → 012 → 013).
+        // of order (009, 010, 012, 011, 008) which caused
+        // "Cannot downgrade from 2026043000012 to 2026043000011" when
+        // upgrading from v4.2.21 (010) directly to v4.2.23 (012): the 012
+        // block ran first and bumped the installed version to 012, then the
+        // 011 block ran (because $oldversion local var was still 010) and
+        // tried to record a savepoint lower than the installed version,
+        // triggering Moodle's downgrade_exception.  Reordered all blocks
+        // monotonically (008 → 009 → 010 → 011 → 012 → 013).
         // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043012, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043013) {
         // Version 4.2.26 BUG-SR-OUTCOME-SAVE-3 silent enrolment-save revert fix (30 Apr 2026):
-        //   Editing an enrolment, changing Outcome to "Competency achieved/pass" (20)
-        //   and Status to "Completed", then clicking SAVE produced no error and no
-        //   success toast — the form re-rendered with the OLD values still selected.
-        //   Root cause was the long-standing Moodle anti-pattern at line 330 of
-        //   student_enrolments.php: $form->set_data() was called UNCONDITIONALLY
-        //   before $form->get_data(), including on POST.  When set_data() runs after
-        //   formslib has parsed the submitted POST, it overwrites the resolved
-        //   element values with the OLD database record for any element that has
-        //   an explicit setDefault() — and enrolment_form.php sets defaults on
-        //   outcomeidentifier, status, deliverymode, fundingsourcenat, vetflag,
-        //   vetinschoolsflag, commencingprogramid, feecharged.  get_data() then
-        //   returned the OLD values; the save block "successfully" wrote the OLD
-        //   record back with a fresh timemodified, producing a perfectly silent
-        //   revert.  Three-part fix: (a) set_data() moved into the else-branch
-        //   (initial display only), (b) error_log() diagnostic of submitted vs.
-        //   persisted values prefixed "[rto/enrolment-save-debug]", and (c)
-        //   post-save re-fetch surfaces the persisted outcome + status in the
-        //   success toast for visual verification.
+        // Editing an enrolment, changing Outcome to "Competency achieved/pass" (20)
+        // and Status to "Completed", then clicking SAVE produced no error and no
+        // success toast — the form re-rendered with the OLD values still selected.
+        // Root cause was the long-standing Moodle anti-pattern at line 330 of
+        // student_enrolments.php: $form->set_data() was called UNCONDITIONALLY
+        // before $form->get_data(), including on POST.  When set_data() runs after
+        // formslib has parsed the submitted POST, it overwrites the resolved
+        // element values with the OLD database record for any element that has
+        // an explicit setDefault() — and enrolment_form.php sets defaults on
+        // outcomeidentifier, status, deliverymode, fundingsourcenat, vetflag,
+        // vetinschoolsflag, commencingprogramid, feecharged.  get_data() then
+        // returned the OLD values; the save block "successfully" wrote the OLD
+        // record back with a fresh timemodified, producing a perfectly silent
+        // revert.  Three-part fix: (a) set_data() moved into the else-branch
+        // (initial display only), (b) error_log() diagnostic of submitted vs.
+        // persisted values prefixed "[rto/enrolment-save-debug]", and (c)
+        // post-save re-fetch surfaces the persisted outcome + status in the
+        // success toast for visual verification.
         // Note: v4.2.26 contains NO version 2026043000014 savepoint because
-        //   v4.2.25 carried numeric_version 2026043000014 but its plain-HTML-form
-        //   ai_analysis.php fix needed no schema migration.  Sites already on
-        //   2026043000014 jump straight to this 2026043000015 block.
+        // v4.2.25 carried numeric_version 2026043000014 but its plain-HTML-form
+        // ai_analysis.php fix needed no schema migration.  Sites already on
+        // 2026043000014 jump straight to this 2026043000015 block.
         // No DB schema change.
         upgrade_plugin_savepoint(true, 2026043013, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043014) {
         // Version 4.2.27 BUG-SR-OUTCOME-AUTOREVERT silent enrolment-overwrite fix (30 Apr 2026):
-        //   v4.2.26 fixed the form-layer set_data() ordering bug, but managers
-        //   continued to report manual outcome edits silently reverting on the next
-        //   page refresh.  Root cause was THREE separate auto-overwrite paths firing
-        //   AFTER the form save:
-        //     1) classes/observer.php :: user_graded — runs an UPDATE forcing
-        //        outcomeidentifier='20' or '30' based on current gradebook %, with
-        //        WHERE studentid=? AND courseid=? AND status IN ('active','completed')
-        //        — wiping out any manual outcome the manager had just set.
-        //     2) classes/observer.php :: course_completed → queues
-        //        process_enrolment_task::process_course_completed which forces
-        //        status='completed', outcomeidentifier='20' on every active row
-        //        for the same student+course.
-        //     3) classes/task/process_enrolment_task.php :: process_course_completed
-        //        cron task — same overwrite logic, runs on every cron tick.
-        //   Manager edits via the local/rtocompliance/student_enrolments.php form
-        //   ARE the legal AVETMISS record-of-truth — auto-grading from Moodle's
-        //   gradebook is a convenience starting point only, NEVER an override.
-        //   Fix: add a manualoutcome TINYINT flag to local_rtocompliance_enrolments;
-        //   the form save handler sets it = 1; all three auto-flows now skip rows
-        //   where manualoutcome = 1.  Idempotent column add — existing rows default
-        //   to 0 (auto-grading still applies as before for any pre-v4.2.27 data).
+        // v4.2.26 fixed the form-layer set_data() ordering bug, but managers
+        // continued to report manual outcome edits silently reverting on the next
+        // page refresh.  Root cause was THREE separate auto-overwrite paths firing
+        // AFTER the form save:
+        // 1) classes/observer.php :: user_graded — runs an UPDATE forcing
+        // outcomeidentifier='20' or '30' based on current gradebook %, with
+        // WHERE studentid=? AND courseid=? AND status IN ('active','completed')
+        // — wiping out any manual outcome the manager had just set.
+        // 2) classes/observer.php :: course_completed → queues
+        // process_enrolment_task::process_course_completed which forces
+        // status='completed', outcomeidentifier='20' on every active row
+        // for the same student+course.
+        // 3) classes/task/process_enrolment_task.php :: process_course_completed
+        // cron task — same overwrite logic, runs on every cron tick.
+        // Manager edits via the local/rtocompliance/student_enrolments.php form
+        // ARE the legal AVETMISS record-of-truth — auto-grading from Moodle's
+        // gradebook is a convenience starting point only, NEVER an override.
+        // Fix: add a manualoutcome TINYINT flag to local_rtocompliance_enrolments;
+        // the form save handler sets it = 1; all three auto-flows now skip rows
+        // where manualoutcome = 1.  Idempotent column add — existing rows default
+        // to 0 (auto-grading still applies as before for any pre-v4.2.27 data).
         $table = new xmldb_table('local_rtocompliance_enrolments');
         $field = new xmldb_field(
-            'manualoutcome', XMLDB_TYPE_INTEGER, '1', null,
-            XMLDB_NOTNULL, null, '0', 'outcomeidentifier');
+            'manualoutcome',
+            XMLDB_TYPE_INTEGER,
+            '1',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'outcomeidentifier'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
@@ -5141,139 +5144,139 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026043015) {
         // Version 4.2.29 BUG-RESULTS-NOID-BOUNCE + BUG-SURVEY-AI-NOSHOW (30 Apr 2026):
-        //   Two pure-PHP UX fixes — qualbuilder_results.php now renders a
-        //   training-product picker when no ?id is supplied (instead of bouncing
-        //   to qualbuilder.php with a confusing red error toast), and
-        //   ai_analysis.php now renders the AI analysis result inline when the
-        //   underlying DB insert silently returns 0 (so the user sees the
-        //   output they paid 5 credits for even if the local
-        //   local_rtocompliance_ai_survey table is missing or has a column
-        //   mismatch).  No schema change in either fix; this savepoint exists
-        //   purely to bump installed_version so future savepoint blocks don't
-        //   trigger Moodle's "Cannot downgrade" guard.
+        // Two pure-PHP UX fixes — qualbuilder_results.php now renders a
+        // training-product picker when no ?id is supplied (instead of bouncing
+        // to qualbuilder.php with a confusing red error toast), and
+        // ai_analysis.php now renders the AI analysis result inline when the
+        // underlying DB insert silently returns 0 (so the user sees the
+        // output they paid 5 credits for even if the local
+        // local_rtocompliance_ai_survey table is missing or has a column
+        // mismatch).  No schema change in either fix; this savepoint exists
+        // purely to bump installed_version so future savepoint blocks don't
+        // trigger Moodle's "Cannot downgrade" guard.
         upgrade_plugin_savepoint(true, 2026043015, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043016) {
         // Version 4.2.30 PER-TENANT-USI + ROLE-SPLIT + NAV-PRIMARY (30 Apr 2026):
-        //   Three architectural changes, all in plugin-side PHP and platform
-        //   API code; NO local DB schema change required on the Moodle install:
-        //   (a) PER-TENANT-USI — usi_settings.php uploads .pfx + password +
-        //       TOID to the platform's /api/rto/usi-cert/upload endpoint,
-        //       which stores per-tenant in client_rto_configs.  /api/usi/verify
-        //       resolves the calling siteid → client → cert at request time
-        //       (env vars become legacy fallback only).
-        //   (b) ROLE-SPLIT — db/access.php drops editingteacher from :manage,
-        //       :viewall and :managesurveys, adds new :viewtrainer cap for
-        //       editingteacher / teacher archetype.  Existing role assignments
-        //       are reapplied automatically on plugin upgrade.
-        //   (c) NAV-PRIMARY — lib.php registers an "RTO Compliance" entry in
-        //       the global navigation tree so managers / trainers see a top-
-        //       level nav link even when they don't hold moodle/site:config.
-        //   This savepoint exists purely to bump installed_version so future
-        //   savepoint blocks don't trigger Moodle's "Cannot downgrade" guard.
+        // Three architectural changes, all in plugin-side PHP and platform
+        // API code; NO local DB schema change required on the Moodle install:
+        // (a) PER-TENANT-USI — usi_settings.php uploads .pfx + password +
+        // TOID to the platform's /api/rto/usi-cert/upload endpoint,
+        // which stores per-tenant in client_rto_configs.  /api/usi/verify
+        // resolves the calling siteid → client → cert at request time
+        // (env vars become legacy fallback only).
+        // (b) ROLE-SPLIT — db/access.php drops editingteacher from :manage,
+        // :viewall and :managesurveys, adds new :viewtrainer cap for
+        // editingteacher / teacher archetype.  Existing role assignments
+        // are reapplied automatically on plugin upgrade.
+        // (c) NAV-PRIMARY — lib.php registers an "RTO Compliance" entry in
+        // the global navigation tree so managers / trainers see a top-
+        // level nav link even when they don't hold moodle/site:config.
+        // This savepoint exists purely to bump installed_version so future
+        // savepoint blocks don't trigger Moodle's "Cannot downgrade" guard.
         upgrade_plugin_savepoint(true, 2026043016, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026043017) {
         // Version 4.2.31 USI-DISCOVERABILITY (30 Apr 2026):
-        //   Pure UX polish on top of v4.2.30 — Settings tree menu reorder,
-        //   legacy USI page redirect banner, dashboard "USI not configured"
-        //   CTA card.  No DB schema change.  Savepoint exists only to bump
-        //   installed_version.
+        // Pure UX polish on top of v4.2.30 — Settings tree menu reorder,
+        // legacy USI page redirect banner, dashboard "USI not configured"
+        // CTA card.  No DB schema change.  Savepoint exists only to bump
+        // installed_version.
         upgrade_plugin_savepoint(true, 2026043017, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026050100) {
         // Version 4.2.32 BUG-SR-OUTCOME-SAVE-4 + BUG-SURVEY-AI-NORESP (1 May 2026):
-        //   Two pure-PHP UX fixes, no schema change:
-        //   (a) BUG-SR-OUTCOME-SAVE-4 — enrolment_form.php now preserves the
-        //       existing courseid in the dropdown when editing, even if the
-        //       course is no longer in the qual builder linkage / nationally
-        //       recognised set; student_enrolments.php now surfaces a
-        //       prominent error notification with field-level details when
-        //       form validation fails (was previously silent).
-        //   (b) BUG-SURVEY-AI-NORESP — surveys.php pre-checks responsecount
-        //       and renders the "Run AI Analysis" button as a disabled
-        //       tooltip-rich span when there are no completed responses;
-        //       ai_analysis.php promotes the disabled-state from a tiny
-        //       grey button to a prominent yellow alert with a direct
-        //       "Send survey →" CTA.
-        //   Savepoint exists only to bump installed_version so future
-        //   savepoint blocks don't trigger Moodle's "Cannot downgrade" guard.
+        // Two pure-PHP UX fixes, no schema change:
+        // (a) BUG-SR-OUTCOME-SAVE-4 — enrolment_form.php now preserves the
+        // existing courseid in the dropdown when editing, even if the
+        // course is no longer in the qual builder linkage / nationally
+        // recognised set; student_enrolments.php now surfaces a
+        // prominent error notification with field-level details when
+        // form validation fails (was previously silent).
+        // (b) BUG-SURVEY-AI-NORESP — surveys.php pre-checks responsecount
+        // and renders the "Run AI Analysis" button as a disabled
+        // tooltip-rich span when there are no completed responses;
+        // ai_analysis.php promotes the disabled-state from a tiny
+        // grey button to a prominent yellow alert with a direct
+        // "Send survey →" CTA.
+        // Savepoint exists only to bump installed_version so future
+        // savepoint blocks don't trigger Moodle's "Cannot downgrade" guard.
         upgrade_plugin_savepoint(true, 2026050100, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026050101) {
         // Version 4.2.33 BUG-SR-OUTCOME-SAVE-5 + BUG-SURVEY-AI-NORESP-2 (1 May 2026, AM):
-        //   Two pure-PHP UX fixes, no schema change:
-        //   (a) BUG-SR-OUTCOME-SAVE-5 — enrolment_form.php adds hidden
-        //       userid/action/enrolid inputs so the enrolment-edit POST
-        //       carries those page-level params in the body, immune to
-        //       any Moodle theme that strips the query string from form
-        //       actions.  Fixes the "blue No student was specified" toast
-        //       that a 1 May 2026 customer screenshot revealed as the real
-        //       reason her Outcome=Competent / Status=Completed saves
-        //       were appearing to silently revert.
-        //   (b) BUG-SURVEY-AI-NORESP-2 — ai_analysis.php Run AI Analysis
-        //       button now disables itself on click, swaps to a spinner +
-        //       "Analysing responses (please wait 30-60 seconds)..." label
-        //       so the 15-60 second OpenAI round-trip is no longer mistaken
-        //       for a dead button.  Also prevents double-click queueing
-        //       on Moodle's session lock.
-        //   Savepoint only exists to bump installed_version.
+        // Two pure-PHP UX fixes, no schema change:
+        // (a) BUG-SR-OUTCOME-SAVE-5 — enrolment_form.php adds hidden
+        // userid/action/enrolid inputs so the enrolment-edit POST
+        // carries those page-level params in the body, immune to
+        // any Moodle theme that strips the query string from form
+        // actions.  Fixes the "blue No student was specified" toast
+        // that a 1 May 2026 customer screenshot revealed as the real
+        // reason her Outcome=Competent / Status=Completed saves
+        // were appearing to silently revert.
+        // (b) BUG-SURVEY-AI-NORESP-2 — ai_analysis.php Run AI Analysis
+        // button now disables itself on click, swaps to a spinner +
+        // "Analysing responses (please wait 30-60 seconds)..." label
+        // so the 15-60 second OpenAI round-trip is no longer mistaken
+        // for a dead button.  Also prevents double-click queueing
+        // on Moodle's session lock.
+        // Savepoint only exists to bump installed_version.
         upgrade_plugin_savepoint(true, 2026050101, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026050102) {
         // Version 4.2.34 BUG-SURVEY-AI-2CLICK (1 May 2026, AM):
-        //   Pure-PHP UX fix, no schema change.  surveys.php now renders the
-        //   per-card "Run AI Analysis (N responses)" buttons as POST forms
-        //   that submit directly to ai_analysis.php?action=analyze (with a
-        //   confirm() dialog naming the 5-credit cost first), so the user
-        //   no longer has to click through to a confirmation page and click
-        //   a second button to actually run the analysis.  Same spinner UX
-        //   from v4.2.33 runs during the OpenAI round-trip.
-        //   Savepoint only exists to bump installed_version.
+        // Pure-PHP UX fix, no schema change.  surveys.php now renders the
+        // per-card "Run AI Analysis (N responses)" buttons as POST forms
+        // that submit directly to ai_analysis.php?action=analyze (with a
+        // confirm() dialog naming the 5-credit cost first), so the user
+        // no longer has to click through to a confirmation page and click
+        // a second button to actually run the analysis.  Same spinner UX
+        // from v4.2.33 runs during the OpenAI round-trip.
+        // Savepoint only exists to bump installed_version.
         upgrade_plugin_savepoint(true, 2026050102, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026050103) {
         // Version 4.2.35 BUG-SURVEY-AI-NOSHOW-2 (1 May 2026, mid-AM):
-        //   Pure-PHP fix, no schema change.  ai_analysis.php no longer
-        //   redirects on successful analysis — the result is rendered
-        //   inline on the same request that produced it, eliminating the
-        //   second HTTP round-trip whose failure modes (silent get_analysis
-        //   returning null, session-lock conflicts, browsers not following
-        //   the 303 from a JS-submitted form, success toast hidden by the
-        //   theme nav bar) had been presenting as "click does
-        //   nothing — page just reloads".  Adds a high-contrast green
-        //   "AI analysis completed successfully" banner with auto
-        //   scrollIntoView() so the result is unmistakeable.  Persistence
-        //   to local_rtocompliance_ai_survey is preserved for the
-        //   "Previous Analyses" history table but no longer gates display.
-        //   Savepoint only exists to bump installed_version.
+        // Pure-PHP fix, no schema change.  ai_analysis.php no longer
+        // redirects on successful analysis — the result is rendered
+        // inline on the same request that produced it, eliminating the
+        // second HTTP round-trip whose failure modes (silent get_analysis
+        // returning null, session-lock conflicts, browsers not following
+        // the 303 from a JS-submitted form, success toast hidden by the
+        // theme nav bar) had been presenting as "click does
+        // nothing — page just reloads".  Adds a high-contrast green
+        // "AI analysis completed successfully" banner with auto
+        // scrollIntoView() so the result is unmistakeable.  Persistence
+        // to local_rtocompliance_ai_survey is preserved for the
+        // "Previous Analyses" history table but no longer gates display.
+        // Savepoint only exists to bump installed_version.
         upgrade_plugin_savepoint(true, 2026050103, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026050104) {
         // Version 4.2.36 CERTIFICATES-REDESIGN (1 May 2026):
-        //   Schema additions for one-click reissue with audit trail, plus
-        //   a substantial UX overhaul of certificates.php (filters, search,
-        //   sortable table view, pagination, one-click email AJAX, reissue
-        //   modal). Two new nullable columns on local_rtocompliance_certs:
-        //     - replacement_of (BIGINT NULL): on a reissued cert, points to
-        //       the original cert.id so the audit trail (original cert
-        //       number + original issue date) is preserved permanently.
-        //     - reissued_at (BIGINT NULL): set on the ORIGINAL cert when it
-        //       has been superseded — UI uses this to grey out the actions
-        //       and show "Replaced by CERT-..." badge on the original row.
-        //   New endpoints: reissue_cert.php (POST, JSON-only) creates a new
-        //   cert from a source cert; email_cert.php gains an AJAX path that
-        //   skips the confirm prompt and returns JSON for one-click email.
-        //   Both columns are nullable with no default; existing data is not
-        //   touched. New index on replacement_of for fast lookup of all
-        //   reissues of a given original cert.
+        // Schema additions for one-click reissue with audit trail, plus
+        // a substantial UX overhaul of certificates.php (filters, search,
+        // sortable table view, pagination, one-click email AJAX, reissue
+        // modal). Two new nullable columns on local_rtocompliance_certs:
+        // - replacement_of (BIGINT NULL): on a reissued cert, points to
+        // the original cert.id so the audit trail (original cert
+        // number + original issue date) is preserved permanently.
+        // - reissued_at (BIGINT NULL): set on the ORIGINAL cert when it
+        // has been superseded — UI uses this to grey out the actions
+        // and show "Replaced by CERT-..." badge on the original row.
+        // New endpoints: reissue_cert.php (POST, JSON-only) creates a new
+        // cert from a source cert; email_cert.php gains an AJAX path that
+        // skips the confirm prompt and returns JSON for one-click email.
+        // Both columns are nullable with no default; existing data is not
+        // touched. New index on replacement_of for fast lookup of all
+        // reissues of a given original cert.
         $dbman = $DB->get_manager();
         $table = new xmldb_table('local_rtocompliance_certs');
 
@@ -5297,12 +5300,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026050105) {
         // BULK-CERT-ACTIONS — schema-free version bump. v4.2.37 ships:
-        //   - new bulk_action_cert.php endpoint (3 POST actions: email, download_zip, export_csv)
-        //   - new lib.php helpers (local_rtocompliance_send_certificate_email,
-        //     local_rtocompliance_render_certificate_pdf_string) shared by single + bulk paths
-        //   - certificates.php table view: per-row checkboxes + master select-all + floating
-        //     action bar that appears when >=1 row selected
-        //   - email_cert.php refactored to call the shared lib helper (no more inline copy)
+        // - new bulk_action_cert.php endpoint (3 POST actions: email, download_zip, export_csv)
+        // - new lib.php helpers (local_rtocompliance_send_certificate_email,
+        // local_rtocompliance_render_certificate_pdf_string) shared by single + bulk paths
+        // - certificates.php table view: per-row checkboxes + master select-all + floating
+        // action bar that appears when >=1 row selected
+        // - email_cert.php refactored to call the shared lib helper (no more inline copy)
         // No DB columns or indexes are added or modified.
         upgrade_plugin_savepoint(true, 2026050105, 'local', 'rtocompliance');
     }
@@ -5344,22 +5347,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         $table = new xmldb_table('local_rtocompliance_certtmpl');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',             XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('certtype',       XMLDB_TYPE_CHAR,    '32', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('name',           XMLDB_TYPE_CHAR,    '255', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('status',         XMLDB_TYPE_CHAR,    '20', null, XMLDB_NOTNULL, null, 'draft');
-            $table->add_field('isactive',       XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('designjson',     XMLDB_TYPE_TEXT,    null, null, null, null, null);
-            $table->add_field('bgitemid',       XMLDB_TYPE_INTEGER, '10', null, null, null, null);
-            $table->add_field('lastvalidation', XMLDB_TYPE_TEXT,    null, null, null, null, null);
-            $table->add_field('createdby',      XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('approvedby',     XMLDB_TYPE_INTEGER, '10', null, null, null, null);
-            $table->add_field('timecreated',    XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('timemodified',   XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('timeapproved',   XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('certtype', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'draft');
+            $table->add_field('isactive', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('designjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('bgitemid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('lastvalidation', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('createdby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('approvedby', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timeapproved', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
 
-            $table->add_key('primary',    XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('createdby',  XMLDB_KEY_FOREIGN, ['createdby'],  'user', ['id']);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('createdby', XMLDB_KEY_FOREIGN, ['createdby'], 'user', ['id']);
             $table->add_key('approvedby', XMLDB_KEY_FOREIGN, ['approvedby'], 'user', ['id']);
 
             $table->add_index('certtype_status', XMLDB_INDEX_NOTUNIQUE, ['certtype', 'status']);
@@ -5465,20 +5468,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         $newfields = [
             // [name, type, length, default, previous-field]
-            ['qualification',         XMLDB_TYPE_CHAR,    '32',  null,  'status'],
-            ['experience',            XMLDB_TYPE_INTEGER, '1',   '0',   'qualification'],
-            ['experience_years',      XMLDB_TYPE_CHAR,    '16',  null,  'experience'],
-            ['industry_type',         XMLDB_TYPE_CHAR,    '255', null,  'experience_years'],
-            ['school_level',          XMLDB_TYPE_CHAR,    '16',  null,  'industry_type'],
-            ['digital_skills',        XMLDB_TYPE_TEXT,    null,  null,  'school_level'],
-            ['disability_disclosure', XMLDB_TYPE_TEXT,    null,  null,  'digital_skills'],
-            ['req_prereq',            XMLDB_TYPE_CHAR,    '32',  'none','disability_disclosure'],
-            ['req_lln_level',         XMLDB_TYPE_CHAR,    '8',   '3',   'req_prereq'],
-            ['lln_actual_level',      XMLDB_TYPE_CHAR,    '8',   null,  'req_lln_level'],
-            ['reasons',               XMLDB_TYPE_TEXT,    null,  null,  'lln_actual_level'],
-            ['support_required',      XMLDB_TYPE_TEXT,    null,  null,  'reasons'],
-            ['advice',                XMLDB_TYPE_TEXT,    null,  null,  'support_required'],
-            ['override_outcome',      XMLDB_TYPE_CHAR,    '32',  null,  'advice'],
+            ['qualification', XMLDB_TYPE_CHAR, '32', null, 'status'],
+            ['experience', XMLDB_TYPE_INTEGER, '1', '0', 'qualification'],
+            ['experience_years', XMLDB_TYPE_CHAR, '16', null, 'experience'],
+            ['industry_type', XMLDB_TYPE_CHAR, '255', null, 'experience_years'],
+            ['school_level', XMLDB_TYPE_CHAR, '16', null, 'industry_type'],
+            ['digital_skills', XMLDB_TYPE_TEXT, null, null, 'school_level'],
+            ['disability_disclosure', XMLDB_TYPE_TEXT, null, null, 'digital_skills'],
+            ['req_prereq', XMLDB_TYPE_CHAR, '32', 'none', 'disability_disclosure'],
+            ['req_lln_level', XMLDB_TYPE_CHAR, '8', '3', 'req_prereq'],
+            ['lln_actual_level', XMLDB_TYPE_CHAR, '8', null, 'req_lln_level'],
+            ['reasons', XMLDB_TYPE_TEXT, null, null, 'lln_actual_level'],
+            ['support_required', XMLDB_TYPE_TEXT, null, null, 'reasons'],
+            ['advice', XMLDB_TYPE_TEXT, null, null, 'support_required'],
+            ['override_outcome', XMLDB_TYPE_CHAR, '32', null, 'advice'],
         ];
         foreach ($newfields as [$name, $type, $length, $default, $prev]) {
             $notnull = ($name === 'experience') ? XMLDB_NOTNULL : null;
@@ -5508,16 +5511,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026050207) {
         // Version 4.2.49 BUG-MAY2-AUDIT2 — code-only release. No schema change.
         // Three more cert template defects fixed:
-        //   1. resolve_text() now uses PHP date() instead of userdate() for
-        //      'date' kind fields (the editor's date-format dropdown offers
-        //      PHP date() tokens, not strftime tokens — every date field was
-        //      previously rendering as the literal format string).
-        //   2. New paint_image() helper detects .svg/.svgz and routes to
-        //      TCPDF::ImageSVG() — the bundled NRT/AQF/STA compliance logos
-        //      and any user-uploaded SVG backgrounds now render correctly.
-        //   3. cert_template::delete() now cleans up FA_BG and FA_IMAGE
-        //      filearea blobs so deleting a draft no longer orphans
-        //      uploaded files in moodledata.
+        // 1. resolve_text() now uses PHP date() instead of userdate() for
+        // 'date' kind fields (the editor's date-format dropdown offers
+        // PHP date() tokens, not strftime tokens — every date field was
+        // previously rendering as the literal format string).
+        // 2. New paint_image() helper detects .svg/.svgz and routes to
+        // TCPDF::ImageSVG() — the bundled NRT/AQF/STA compliance logos
+        // and any user-uploaded SVG backgrounds now render correctly.
+        // 3. cert_template::delete() now cleans up FA_BG and FA_IMAGE
+        // filearea blobs so deleting a draft no longer orphans
+        // uploaded files in moodledata.
         upgrade_plugin_savepoint(true, 2026050207, 'local', 'rtocompliance');
     }
 
@@ -5525,16 +5528,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 4.2.50 — Suitability 4-stage rebuild + pluggable LLN adapter.
         // Three new fields on local_rtocompliance_suitability to record
         // LLN provenance regardless of which adapter populated the level:
-        //   - lln_source       which adapter (manual|webhook|...)
-        //   - lln_assessed_at  unix ts of the assessment
-        //   - lln_assessor     human/system name of the assessor
+        // - lln_source       which adapter (manual|webhook|...)
+        // - lln_assessed_at  unix ts of the assessment
+        // - lln_assessor     human/system name of the assessor
         $table = new xmldb_table('local_rtocompliance_suitability');
 
         $newfields = [
             // [name, type, length, default, previous-field, comment]
-            ['lln_source',      XMLDB_TYPE_CHAR,    '32',  null, 'lln_actual_level'],
-            ['lln_assessed_at', XMLDB_TYPE_INTEGER, '10',  null, 'lln_source'],
-            ['lln_assessor',    XMLDB_TYPE_CHAR,    '100', null, 'lln_assessed_at'],
+            ['lln_source', XMLDB_TYPE_CHAR, '32', null, 'lln_actual_level'],
+            ['lln_assessed_at', XMLDB_TYPE_INTEGER, '10', null, 'lln_source'],
+            ['lln_assessor', XMLDB_TYPE_CHAR, '100', null, 'lln_assessed_at'],
         ];
         foreach ($newfields as [$name, $type, $length, $default, $prev]) {
             $field = new xmldb_field($name, $type, $length, null, null, null, $default, $prev);
@@ -5550,14 +5553,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 4.2.51 DECLARATION-SELFAUDIT - persist the typed-name signature
         // and the signed-at timestamp from Stage 4 of the suitability form.
         // Two new fields on local_rtocompliance_suitability:
-        //   - declaration_name       char(200) - what the student typed
-        //   - declaration_signed_at  int(10)   - unix ts of the attestation
+        // - declaration_name       char(200) - what the student typed
+        // - declaration_signed_at  int(10)   - unix ts of the attestation
         $table = new xmldb_table('local_rtocompliance_suitability');
 
         $newfields = [
             // [name, type, length, previous-field]
-            ['declaration_name',      XMLDB_TYPE_CHAR,    '200', 'lln_assessor'],
-            ['declaration_signed_at', XMLDB_TYPE_INTEGER, '10',  'declaration_name'],
+            ['declaration_name', XMLDB_TYPE_CHAR, '200', 'lln_assessor'],
+            ['declaration_signed_at', XMLDB_TYPE_INTEGER, '10', 'declaration_name'],
         ];
         foreach ($newfields as [$name, $type, $length, $prev]) {
             $field = new xmldb_field($name, $type, $length, null, null, null, null, $prev);
@@ -5596,9 +5599,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (because the original v4.2.47 block half-failed at the broken
         // change_field_precision call before v4.2.53 was released) still gets
         // the index-aware drop/change/add sequence applied.  Idempotent:
-        //   - drop status index if present (no-op if not)
-        //   - change_field_precision to CHAR(40) (no-op if already CHAR(40))
-        //   - re-add status index if missing (no-op if present)
+        // - drop status index if present (no-op if not)
+        // - change_field_precision to CHAR(40) (no-op if already CHAR(40))
+        // - re-add status index if missing (no-op if present)
         // Safe to run on freshly-installed DBs (install.xml already at CHAR(40)
         // with the status index present) and on DBs that successfully ran
         // v4.2.53. A customer reported the original ddl_dependency_exception still
@@ -5655,43 +5658,43 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // UI-POLISH-MAY2-PASS3 (v4.2.57): six tester-reported UI items
         // from Errors_2_May_2026.docx that the v4.2.42 attempt did not
         // fully resolve.
-        //   #1 Trainer-row "Edit / Delete" body-appended dropdown was
-        //      still truncating "Delete" to "D..." underneath the Edit
-        //      Trainer hover state.  CSS in styles.css now applies
-        //      min-width:13rem, white-space:nowrap, padding:6px 18px on
-        //      .rtoc-body-menu and .rtoc-body-menu .dropdown-item with
-        //      !important so theme overrides cannot squeeze the menu.
-        //   #2 Trainer/Assessor Role checkbox list was rendering with
-        //      the first row inside a .felement box and every following
-        //      row outside it (caused by the broken-HTML addGroup
-        //      separator '</div><div class="rtoc-checkbox-list-row">'
-        //      that closed .felement mid-stream).  Separator changed to
-        //      a clean '<br>' in trainer_edit.php so all rows flow
-        //      naturally inside one .felement.
-        //   #3 Vocational Competency Evidence list had the same broken-
-        //      separator bug — same fix.
-        //   #4 Both lists are now styled (styles.css) with no
-        //      background, no border, tight 1.9 line-height — i.e. a
-        //      plain vertical list, not boxes — as requested.
-        //   #5 Three TAS Industry Consultation AI Generate buttons
-        //      (Key Feedback / Impact on Training / Impact on
-        //      Assessment) were btn-outline-primary with subtle wording
-        //      and were being missed visually.  Bumped to btn-primary
-        //      (solid blue) with explicit "AI:" prefix and full field
-        //      name in each button label so they are unmistakably AI-
-        //      powered actions.
-        //   #6 Consultation evidence file uploads were sometimes not
-        //      appearing in the consultation list after save.  Two
-        //      defensive changes in tas_consultation.php POST handler:
-        //      (a) capture the expected filename from the DRAFT area
-        //      BEFORE file_save_draft_area_files() runs and set
-        //      evidencedocument from that captured value; (b)
-        //      initialise $record->evidencedocument='' on insert so the
-        //      column is never NULL on a fresh row.  The previous flow
-        //      depended on a second get_area_files() round-trip after
-        //      save — any caching/timing edge that returned empty
-        //      silently left evidencedocument NULL and the row rendered
-        //      "None".
+        // #1 Trainer-row "Edit / Delete" body-appended dropdown was
+        // still truncating "Delete" to "D..." underneath the Edit
+        // Trainer hover state.  CSS in styles.css now applies
+        // min-width:13rem, white-space:nowrap, padding:6px 18px on
+        // .rtoc-body-menu and .rtoc-body-menu .dropdown-item with
+        // !important so theme overrides cannot squeeze the menu.
+        // #2 Trainer/Assessor Role checkbox list was rendering with
+        // the first row inside a .felement box and every following
+        // row outside it (caused by the broken-HTML addGroup
+        // separator '</div><div class="rtoc-checkbox-list-row">'
+        // that closed .felement mid-stream).  Separator changed to
+        // a clean '<br>' in trainer_edit.php so all rows flow
+        // naturally inside one .felement.
+        // #3 Vocational Competency Evidence list had the same broken-
+        // separator bug — same fix.
+        // #4 Both lists are now styled (styles.css) with no
+        // background, no border, tight 1.9 line-height — i.e. a
+        // plain vertical list, not boxes — as requested.
+        // #5 Three TAS Industry Consultation AI Generate buttons
+        // (Key Feedback / Impact on Training / Impact on
+        // Assessment) were btn-outline-primary with subtle wording
+        // and were being missed visually.  Bumped to btn-primary
+        // (solid blue) with explicit "AI:" prefix and full field
+        // name in each button label so they are unmistakably AI-
+        // powered actions.
+        // #6 Consultation evidence file uploads were sometimes not
+        // appearing in the consultation list after save.  Two
+        // defensive changes in tas_consultation.php POST handler:
+        // (a) capture the expected filename from the DRAFT area
+        // BEFORE file_save_draft_area_files() runs and set
+        // evidencedocument from that captured value; (b)
+        // initialise $record->evidencedocument='' on insert so the
+        // column is never NULL on a fresh row.  The previous flow
+        // depended on a second get_area_files() round-trip after
+        // save — any caching/timing edge that returned empty
+        // silently left evidencedocument NULL and the row rendered
+        // "None".
         // Savepoint marker only — no schema change.
         upgrade_plugin_savepoint(true, 2026050215, 'local', 'rtocompliance');
     }
@@ -5718,29 +5721,29 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // exactly what produced the non-compliant cert.
         //
         // FIX (no schema change — code + seed only):
-        //   1. Collapsed the two duplicated generators into a single
-        //      helper local_rtocompliance_render_certificate_legacy_pdf()
-        //      that fixes all five ASQA gaps (NRT logo top-right,
-        //      "is recognised within" AQF wording, "has fulfilled the
-        //      requirements for" attainment wording, signatory block
-        //      bottom-left from settings, authenticity verify URL +
-        //      cert number bottom-right).
-        //   2. send_certificate_email() now routes through the
-        //      canonical render_certificate_pdf_string() — single
-        //      source of truth.
-        //   3. cert_template.php gained four NEW alt-orientation
-        //      starters (testamur PORTRAIT, statement LANDSCAPE,
-        //      record LANDSCAPE, completion PORTRAIT) so admins can
-        //      pick orientation per RTO preference.
-        //   4. Added cert_template::seed_default_templates_if_empty()
-        //      which is called HERE — for every cert type with no
-        //      templates yet, seeds BOTH portrait + landscape
-        //      starters as APPROVED templates and activates the
-        //      default-orientation one (testamur=L, statement=P,
-        //      record=P, completion=L per ASQA fact sheet).
-        //   5. Added settings: signatoryname, signatorytitle,
-        //      aqfstatement, certfooter (existing lang strings,
-        //      newly registered + new aqfstatement strings).
+        // 1. Collapsed the two duplicated generators into a single
+        // helper local_rtocompliance_render_certificate_legacy_pdf()
+        // that fixes all five ASQA gaps (NRT logo top-right,
+        // "is recognised within" AQF wording, "has fulfilled the
+        // requirements for" attainment wording, signatory block
+        // bottom-left from settings, authenticity verify URL +
+        // cert number bottom-right).
+        // 2. send_certificate_email() now routes through the
+        // canonical render_certificate_pdf_string() — single
+        // source of truth.
+        // 3. cert_template.php gained four NEW alt-orientation
+        // starters (testamur PORTRAIT, statement LANDSCAPE,
+        // record LANDSCAPE, completion PORTRAIT) so admins can
+        // pick orientation per RTO preference.
+        // 4. Added cert_template::seed_default_templates_if_empty()
+        // which is called HERE — for every cert type with no
+        // templates yet, seeds BOTH portrait + landscape
+        // starters as APPROVED templates and activates the
+        // default-orientation one (testamur=L, statement=P,
+        // record=P, completion=L per ASQA fact sheet).
+        // 5. Added settings: signatoryname, signatorytitle,
+        // aqfstatement, certfooter (existing lang strings,
+        // newly registered + new aqfstatement strings).
         //
         // No schema change — savepoint marker only, plus seed call.
         try {
@@ -5751,7 +5754,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             // template UI.  Log only.
             debugging(
                 'v4.2.58 default template seed failed: ' . $e->getMessage(),
-                DEBUG_DEVELOPER);
+                DEBUG_DEVELOPER
+            );
         }
         upgrade_plugin_savepoint(true, 2026050216, 'local', 'rtocompliance');
     }
@@ -5764,44 +5768,44 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // testamur. This second pass walked the fact sheet line by line
         // against every cert type and surfaced four MORE compliance gaps:
         //
-        //   #1 Statement of Attainment mandatory disclaimer was rendered
-        //      at the BOTTOM of the page (footer). Fact sheet (page 4)
-        //      explicitly requires it to be PROMINENT — at the top.
-        //   #2 Statement of Attainment recipient wording was wrong:
-        //      "is hereby awarded to ... for attainment of" (testamur
-        //      wording). Fact sheet specifies SoA wording as "This is a
-        //      statement that ... has attained".
-        //   #3 Record of Results starter design was missing the
-        //      qualification line (only had student + USI + units).
-        //      Fact sheet sample shows "Name of student", "Name of
-        //      qualification" and a Semester/Year | Units | Results
-        //      table.
-        //   #4 NRT logo was painted on Record of Results in the legacy
-        //      fallback. Fact sheet shows the NRT mark only on
-        //      testamurs and statements of attainment.
+        // #1 Statement of Attainment mandatory disclaimer was rendered
+        // at the BOTTOM of the page (footer). Fact sheet (page 4)
+        // explicitly requires it to be PROMINENT — at the top.
+        // #2 Statement of Attainment recipient wording was wrong:
+        // "is hereby awarded to ... for attainment of" (testamur
+        // wording). Fact sheet specifies SoA wording as "This is a
+        // statement that ... has attained".
+        // #3 Record of Results starter design was missing the
+        // qualification line (only had student + USI + units).
+        // Fact sheet sample shows "Name of student", "Name of
+        // qualification" and a Semester/Year | Units | Results
+        // table.
+        // #4 NRT logo was painted on Record of Results in the legacy
+        // fallback. Fact sheet shows the NRT mark only on
+        // testamurs and statements of attainment.
         //
         // Fixes (no schema change — code + seed only):
-        //   1. Legacy fallback in lib.php now: paints uploaded RTO logo
-        //      and signature image, omits NRT on Record of Results,
-        //      renders the SoA mandatory disclaimer as a prominent
-        //      bordered banner at the TOP, uses correct SoA wording,
-        //      renders the five new optional descriptor settings.
-        //   2. Starter SoA designs (portrait + landscape) move the
-        //      NOT-A-TESTAMUR statement to the top and use correct
-        //      "This is a statement that" / "has attained" wording.
-        //   3. Starter Record of Results designs (portrait + landscape)
-        //      add the qualification.code + qualification.name labelled
-        //      line, plus a header row (Semester/Year | Units enrolled
-        //      | Results) above the units field.
-        //   4. Default testamur starter places the optional AQF logo
-        //      bottom-centre per the fact sheet diagram.
-        //   5. Renderer pulls industry_descriptor / occupational_stream
-        //      / australian_apprenticeship / language_statement /
-        //      skill_set_statement from the new admin settings instead
-        //      of empty strings.
-        //   6. Canonical NOT-A-TESTAMUR string updated to fact sheet
-        //      verbatim ("...IS ISSUED BY A REGISTERED TRAINING
-        //      ORGANISATION WHEN..." — was "...IS ISSUED WHEN...").
+        // 1. Legacy fallback in lib.php now: paints uploaded RTO logo
+        // and signature image, omits NRT on Record of Results,
+        // renders the SoA mandatory disclaimer as a prominent
+        // bordered banner at the TOP, uses correct SoA wording,
+        // renders the five new optional descriptor settings.
+        // 2. Starter SoA designs (portrait + landscape) move the
+        // NOT-A-TESTAMUR statement to the top and use correct
+        // "This is a statement that" / "has attained" wording.
+        // 3. Starter Record of Results designs (portrait + landscape)
+        // add the qualification.code + qualification.name labelled
+        // line, plus a header row (Semester/Year | Units enrolled
+        // | Results) above the units field.
+        // 4. Default testamur starter places the optional AQF logo
+        // bottom-centre per the fact sheet diagram.
+        // 5. Renderer pulls industry_descriptor / occupational_stream
+        // australian_apprenticeship / language_statement /
+        // skill_set_statement from the new admin settings instead
+        // of empty strings.
+        // 6. Canonical NOT-A-TESTAMUR string updated to fact sheet
+        // verbatim ("...IS ISSUED BY A REGISTERED TRAINING
+        // ORGANISATION WHEN..." — was "...IS ISSUED WHEN...").
         //
         // Seeded templates from v4.2.58 that were never touched (created
         // by the seed routine, never edited by an admin) get their
@@ -5819,21 +5823,26 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                         $certtype === 'statement' ? 'Statement of Attainment'
                                               : ($certtype === 'record' ? 'Record of Results'
                                               : ($certtype === 'completion' ? 'Certificate of Completion'
-                                          : 'Testamur')));
+                        : 'Testamur'))
+                    );
                     $name = 'Default ' . $certtypelabel . ' (' . $orientationlabel . ')';
                     $existing = $DB->get_record(
-                        'local_rtocompliance_certtmpl', [
+                        'local_rtocompliance_certtmpl',
+                        [
                             'name'     => $name,
                             'certtype' => $certtype,
-                    ]);
+                        ]
+                    );
                     if (!$existing) {
                         continue;
                     }
                     // Untouched-by-admin guard: only refresh if seeded
                     // by the v4.2.58 system seeder (createdby = 0) AND
                     // never edited (timecreated == timemodified).
-                    if ((int)$existing->createdby !== 0 ||
-                        (int)$existing->timecreated !== (int)$existing->timemodified) {
+                    if (
+                        (int)$existing->createdby !== 0 ||
+                        (int)$existing->timecreated !== (int)$existing->timemodified
+                    ) {
                         continue;
                     }
                     $design = \local_rtocompliance\cert_template::build_starter_design($certtype, $orientation);
@@ -5849,7 +5858,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         } catch (\Throwable $e) {
             debugging(
                 'v4.2.59 default template refresh failed: ' . $e->getMessage(),
-                DEBUG_DEVELOPER);
+                DEBUG_DEVELOPER
+            );
         }
         upgrade_plugin_savepoint(true, 2026050217, 'local', 'rtocompliance');
     }
@@ -5859,26 +5869,26 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // against the ASQA "Sample forms of AQF certification documentation"
         // fact sheet (11 May 2020). Three remaining gaps closed:
         //
-        //   #1 The PORTRAIT testamur starter never received the optional
-        //      AQF logo bottom-centre that the LANDSCAPE testamur got in
-        //      v4.2.59. Fact sheet diagrams show the AQF logo on both
-        //      orientations.
-        //   #2 The State / Territory Training Authority logo had no admin
-        //      upload path. Renderer hard-coded the bundled SVG fallback,
-        //      which is just a placeholder. RTOs delivering state-funded
-        //      VET need to display their actual STA logo.
-        //   #3 The completion-of-course statement (SoA optional descriptor
-        //      per fact sheet page 4) had no admin setting. Renderer
-        //      always passed an empty string.
+        // #1 The PORTRAIT testamur starter never received the optional
+        // AQF logo bottom-centre that the LANDSCAPE testamur got in
+        // v4.2.59. Fact sheet diagrams show the AQF logo on both
+        // orientations.
+        // #2 The State / Territory Training Authority logo had no admin
+        // upload path. Renderer hard-coded the bundled SVG fallback,
+        // which is just a placeholder. RTOs delivering state-funded
+        // VET need to display their actual STA logo.
+        // #3 The completion-of-course statement (SoA optional descriptor
+        // per fact sheet page 4) had no admin setting. Renderer
+        // always passed an empty string.
         //
         // Plus two non-compliance UX wins:
-        //   #4 Editor was intimidating for non-technical staff. Added a
-        //      collapsible Quick Guide panel above the LEFT column with
-        //      plain-language step-by-step instructions.
-        //   #5 No undo if an admin broke a template while editing. Added
-        //      "Reset to ASQA starter" button on the list page that re-
-        //      seeds the design from build_starter_design() in one click,
-        //      preserving status / approval / activation.
+        // #4 Editor was intimidating for non-technical staff. Added a
+        // collapsible Quick Guide panel above the LEFT column with
+        // plain-language step-by-step instructions.
+        // #5 No undo if an admin broke a template while editing. Added
+        // "Reset to ASQA starter" button on the list page that re-
+        // seeds the design from build_starter_design() in one click,
+        // preserving status / approval / activation.
         //
         // No schema change. The ONLY starter that changed is the testamur
         // PORTRAIT (gained the optional AQF logo). Re-seed only that
@@ -5888,13 +5898,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         try {
             $name = 'Default Testamur (Portrait)';
             $existing = $DB->get_record(
-                'local_rtocompliance_certtmpl', [
+                'local_rtocompliance_certtmpl',
+                [
                     'name'     => $name,
                     'certtype' => 'testamur',
-            ]);
-            if ($existing
+                ]
+            );
+            if (
+                $existing
                 && (int)$existing->createdby === 0
-                && (int)$existing->timecreated === (int)$existing->timemodified) {
+                && (int)$existing->timecreated === (int)$existing->timemodified
+            ) {
                 $design = \local_rtocompliance\cert_template::build_starter_design('testamur', 'P');
                 $existing->designjson   = json_encode($design, JSON_UNESCAPED_SLASHES);
                 $existing->timemodified = $existing->timecreated; // Preserve untouched marker
@@ -5905,7 +5919,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         } catch (\Throwable $e) {
             debugging(
                 'v4.2.60 testamur portrait re-seed failed: ' . $e->getMessage(),
-                DEBUG_DEVELOPER);
+                DEBUG_DEVELOPER
+            );
         }
         upgrade_plugin_savepoint(true, 2026050218, 'local', 'rtocompliance');
     }
@@ -5925,24 +5940,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // shortfall.
         //
         // FIX:
-        //   #1 Testamur P+L starters — paint industry_descriptor,
-        //      occupational_stream, australian_apprenticeship and
-        //      language_statement as small italic centred lines between
-        //      the qualification block and the AQF statement. They render
-        //      blank (no visual artefact) when the matching admin setting
-        //      is empty, so RTOs that don't need them see no change.
-        //   #2 SoA P+L starters — paint
-        //      qualification.completionofcoursestatement (v4.2.60 setting),
-        //      skill_set_statement and language_statement below the
-        //      part-of-qualification line. Same blank-when-empty behaviour.
-        //   #3 Record P+L starters — paint language_statement above the
-        //      signature row. Same blank-when-empty behaviour.
-        //   #4 All six ASQA starters — added "AUTHORISED PERSON" tiny
-        //      italic grey label above the signatory name AND "DATE" tiny
-        //      italic grey label above the issue date, per ASQA Sample
-        //      Forms fact sheet diagrams. Recipient-friendly: a holder
-        //      reading the cert immediately understands what each line
-        //      means.
+        // #1 Testamur P+L starters — paint industry_descriptor,
+        // occupational_stream, australian_apprenticeship and
+        // language_statement as small italic centred lines between
+        // the qualification block and the AQF statement. They render
+        // blank (no visual artefact) when the matching admin setting
+        // is empty, so RTOs that don't need them see no change.
+        // #2 SoA P+L starters — paint
+        // qualification.completionofcoursestatement (v4.2.60 setting),
+        // skill_set_statement and language_statement below the
+        // part-of-qualification line. Same blank-when-empty behaviour.
+        // #3 Record P+L starters — paint language_statement above the
+        // signature row. Same blank-when-empty behaviour.
+        // #4 All six ASQA starters — added "AUTHORISED PERSON" tiny
+        // italic grey label above the signatory name AND "DATE" tiny
+        // italic grey label above the issue date, per ASQA Sample
+        // Forms fact sheet diagrams. Recipient-friendly: a holder
+        // reading the cert immediately understands what each line
+        // means.
         //
         // STA logo painting was DELIBERATELY NOT added to the starters.
         // Reason: cert_template_renderer always seeds
@@ -5960,22 +5975,26 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // edited are NEVER touched.
         try {
             $stockstarters = [
-                ['Default Testamur (Landscape)',                'testamur',  'L'],
-                ['Default Testamur (Portrait)',                 'testamur',  'P'],
-                ['Default Statement of Attainment (Portrait)',  'statement', 'P'],
+                ['Default Testamur (Landscape)', 'testamur', 'L'],
+                ['Default Testamur (Portrait)', 'testamur', 'P'],
+                ['Default Statement of Attainment (Portrait)', 'statement', 'P'],
                 ['Default Statement of Attainment (Landscape)', 'statement', 'L'],
-                ['Default Record of Results (Portrait)',        'record',    'P'],
-                ['Default Record of Results (Landscape)',       'record',    'L'],
+                ['Default Record of Results (Portrait)', 'record', 'P'],
+                ['Default Record of Results (Landscape)', 'record', 'L'],
             ];
             foreach ($stockstarters as [$name, $certtype, $orientation]) {
                 $existing = $DB->get_record(
-                    'local_rtocompliance_certtmpl', [
+                    'local_rtocompliance_certtmpl',
+                    [
                         'name'     => $name,
                         'certtype' => $certtype,
-                ]);
-                if ($existing
+                    ]
+                );
+                if (
+                    $existing
                     && (int)$existing->createdby === 0
-                    && (int)$existing->timecreated === (int)$existing->timemodified) {
+                    && (int)$existing->timecreated === (int)$existing->timemodified
+                ) {
                     $design = \local_rtocompliance\cert_template::build_starter_design($certtype, $orientation);
                     $existing->designjson   = json_encode($design, JSON_UNESCAPED_SLASHES);
                     $existing->timemodified = $existing->timecreated; // Preserve untouched marker
@@ -5987,7 +6006,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         } catch (\Throwable $e) {
             debugging(
                 'v4.2.61 ASQA starter re-seed failed: ' . $e->getMessage(),
-                DEBUG_DEVELOPER);
+                DEBUG_DEVELOPER
+            );
         }
         upgrade_plugin_savepoint(true, 2026050219, 'local', 'rtocompliance');
     }
@@ -6002,30 +6022,34 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // way as the v4.2.61 block: only re-seeds stock starters that the
         // admin has never edited (createdby=0 AND timecreated==timemodified).
         // It is safe to run on:
-        //   - fresh installs (no records exist yet — falls through to the
-        //     seed_default_templates_if_empty() call below)
-        //   - sites that successfully ran v4.2.61 (no-op: stock starters
-        //     already carry the v4.2.61 design)
-        //   - sites that hit the bug (the actual recovery case — stock
-        //     starters get the v4.2.61 design they never received)
+        // - fresh installs (no records exist yet — falls through to the
+        // seed_default_templates_if_empty() call below)
+        // - sites that successfully ran v4.2.61 (no-op: stock starters
+        // already carry the v4.2.61 design)
+        // - sites that hit the bug (the actual recovery case — stock
+        // starters get the v4.2.61 design they never received)
         try {
             $stockstarters = [
-                ['Default Testamur (Landscape)',                'testamur',  'L'],
-                ['Default Testamur (Portrait)',                 'testamur',  'P'],
-                ['Default Statement of Attainment (Portrait)',  'statement', 'P'],
+                ['Default Testamur (Landscape)', 'testamur', 'L'],
+                ['Default Testamur (Portrait)', 'testamur', 'P'],
+                ['Default Statement of Attainment (Portrait)', 'statement', 'P'],
                 ['Default Statement of Attainment (Landscape)', 'statement', 'L'],
-                ['Default Record of Results (Portrait)',        'record',    'P'],
-                ['Default Record of Results (Landscape)',       'record',    'L'],
+                ['Default Record of Results (Portrait)', 'record', 'P'],
+                ['Default Record of Results (Landscape)', 'record', 'L'],
             ];
             foreach ($stockstarters as [$name, $certtype, $orientation]) {
                 $existing = $DB->get_record(
-                    'local_rtocompliance_certtmpl', [
+                    'local_rtocompliance_certtmpl',
+                    [
                         'name'     => $name,
                         'certtype' => $certtype,
-                ]);
-                if ($existing
+                    ]
+                );
+                if (
+                    $existing
                     && (int)$existing->createdby === 0
-                    && (int)$existing->timecreated === (int)$existing->timemodified) {
+                    && (int)$existing->timecreated === (int)$existing->timemodified
+                ) {
                     $design = \local_rtocompliance\cert_template::build_starter_design($certtype, $orientation);
                     $existing->designjson   = json_encode($design, JSON_UNESCAPED_SLASHES);
                     $existing->timemodified = $existing->timecreated; // Preserve untouched marker
@@ -6037,7 +6061,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         } catch (\Throwable $e) {
             debugging(
                 'v4.2.62 ASQA starter recovery re-seed failed: ' . $e->getMessage(),
-                DEBUG_DEVELOPER);
+                DEBUG_DEVELOPER
+            );
         }
         upgrade_plugin_savepoint(true, 2026050220, 'local', 'rtocompliance');
     }
@@ -6052,21 +6077,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // becomes (certtype + audience) instead of just (certtype).
         //
         // Two schema additions:
-        //   1. local_rtocompliance_certtmpl gains:
-        //        - audience       char(32) NOT NULL DEFAULT 'default'
-        //        - audiencelabel  char(255) NULL
-        //      All pre-existing rows back-fill to audience='default'
-        //      via the column DEFAULT, so legacy templates remain the
-        //      active "default audience" template for their certtype
-        //      and behaviour is unchanged for sites that never touch
-        //      the new dropdown.
-        //   2. local_rtocompliance_certs gains:
-        //        - certtmplid     int(10) NULL
-        //      Records WHICH template was used to issue the cert. NULL
-        //      on legacy rows (re-pick at render time); set on every
-        //      v4.3.0+ issuance so a later reissue/redownload uses the
-        //      same template even if the active template has since
-        //      been swapped.
+        // 1. local_rtocompliance_certtmpl gains:
+        // - audience       char(32) NOT NULL DEFAULT 'default'
+        // - audiencelabel  char(255) NULL
+        // All pre-existing rows back-fill to audience='default'
+        // via the column DEFAULT, so legacy templates remain the
+        // active "default audience" template for their certtype
+        // and behaviour is unchanged for sites that never touch
+        // the new dropdown.
+        // 2. local_rtocompliance_certs gains:
+        // - certtmplid     int(10) NULL
+        // Records WHICH template was used to issue the cert. NULL
+        // on legacy rows (re-pick at render time); set on every
+        // v4.3.0+ issuance so a later reissue/redownload uses the
+        // same template even if the active template has since
+        // been swapped.
         //
         // No data migration required. Field guards (field_exists) make
         // this idempotent so a half-run upgrade can be re-attempted
@@ -6075,30 +6100,53 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $tmpltable = new xmldb_table('local_rtocompliance_certtmpl');
 
         $audfield = new xmldb_field(
-            'audience', XMLDB_TYPE_CHAR, '32',
-            null, XMLDB_NOTNULL, null, 'default', 'certtype');
+            'audience',
+            XMLDB_TYPE_CHAR,
+            '32',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            'default',
+            'certtype'
+        );
         if (!$dbman->field_exists($tmpltable, $audfield)) {
             $dbman->add_field($tmpltable, $audfield);
         }
 
         $audlabelfield = new xmldb_field(
-            'audiencelabel', XMLDB_TYPE_CHAR, '255',
-            null, null, null, null, 'audience');
+            'audiencelabel',
+            XMLDB_TYPE_CHAR,
+            '255',
+            null,
+            null,
+            null,
+            null,
+            'audience'
+        );
         if (!$dbman->field_exists($tmpltable, $audlabelfield)) {
             $dbman->add_field($tmpltable, $audlabelfield);
         }
 
         $audindex = new xmldb_index(
             'certtype_audience_active',
-            XMLDB_INDEX_NOTUNIQUE, ['certtype', 'audience', 'isactive']);
+            XMLDB_INDEX_NOTUNIQUE,
+            ['certtype', 'audience', 'isactive']
+        );
         if (!$dbman->index_exists($tmpltable, $audindex)) {
             $dbman->add_index($tmpltable, $audindex);
         }
 
         $certstable = new xmldb_table('local_rtocompliance_certs');
         $tmplidfield = new xmldb_field(
-            'certtmplid', XMLDB_TYPE_INTEGER, '10',
-            null, null, null, null, 'reissued_at');
+            'certtmplid',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            null,
+            null,
+            null,
+            'reissued_at'
+        );
         if (!$dbman->field_exists($certstable, $tmplidfield)) {
             $dbman->add_field($certstable, $tmplidfield);
         }
@@ -6153,13 +6201,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // Code-only release — no schema change. Three compliance gaps
         // in the legacy TCPDF fallback renderer (lib.php) fixed:
-        //   (a) NRT logo was silently missing (pix/nrt_logo.svg deleted
-        //       in v4.4.0; file_exists always false since then). Now
-        //       uses resolve_compliance_asset_path() + Image() for PNG.
-        //   (b) AQF logo was never rendered by the legacy fallback.
-        //       Added alongside the NRT logo in the header.
-        //   (c) Organisation seal was never rendered by the legacy
-        //       fallback. Added at bottom-centre on testamur/SoA.
+        // (a) NRT logo was silently missing (pix/nrt_logo.svg deleted
+        // in v4.4.0; file_exists always false since then). Now
+        // uses resolve_compliance_asset_path() + Image() for PNG.
+        // (b) AQF logo was never rendered by the legacy fallback.
+        // Added alongside the NRT logo in the header.
+        // (c) Organisation seal was never rendered by the legacy
+        // fallback. Added at bottom-centre on testamur/SoA.
         // Plus: cert_template_renderer.php now guards the
         // qualification.partofstatement dynamic field against nonsensical
         // output when qualificationcode is a plain word rather than a
@@ -6215,21 +6263,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // NRT-LOGO-ASPECT + CERT-TEST-ORIENTATION (v4.4.7, 2 May 2026):
         // Two certificate renderer fixes:
         // (1) NRT-LOGO-ASPECT: cert_template_renderer.php was passing the
-        //     template-defined h_mm explicitly to TCPDF Image() for compliance
-        //     logo dynamic fields (nrt_logo, aqf_logo, rto.logo, signatory.signature,
-        //     state_training_authority_logo). TCPDF stretches the image to exactly
-        //     that box — ignoring the PNG's natural aspect ratio — producing a
-        //     visibly distorted NRT mark on landscape certs. Fixed: pass h=0 so
-        //     TCPDF auto-calculates height from the image aspect ratio. Width from
-        //     the template design is still respected; height adjusts proportionally.
+        // template-defined h_mm explicitly to TCPDF Image() for compliance
+        // logo dynamic fields (nrt_logo, aqf_logo, rto.logo, signatory.signature,
+        // state_training_authority_logo). TCPDF stretches the image to exactly
+        // that box — ignoring the PNG's natural aspect ratio — producing a
+        // visibly distorted NRT mark on landscape certs. Fixed: pass h=0 so
+        // TCPDF auto-calculates height from the image aspect ratio. Width from
+        // the template design is still respected; height adjusts proportionally.
         // (2) CERT-TEST-ORIENTATION: cert_test.php had no way to preview a cert
-        //     in the non-default orientation. Added Portrait / Landscape / Auto
-        //     selector on the test certificate form; orientation is threaded through
-        //     local_rtocompliance_render_certificate_pdf_string() →
-        //     cert_template_renderer::render() and →
-        //     local_rtocompliance_render_certificate_legacy_pdf() as an optional
-        //     $orientation_override parameter ('' = auto, 'P' = force portrait,
-        //     'L' = force landscape). Five new lang strings added.
+        // in the non-default orientation. Added Portrait / Landscape / Auto
+        // selector on the test certificate form; orientation is threaded through
+        // local_rtocompliance_render_certificate_pdf_string() →
+        // cert_template_renderer::render() and →
+        // local_rtocompliance_render_certificate_legacy_pdf() as an optional
+        // $orientation_override parameter ('' = auto, 'P' = force portrait,
+        // 'L' = force landscape). Five new lang strings added.
         // No schema change. No AMD change. Savepoint 2026050200087 is a marker.
         upgrade_plugin_savepoint(true, 2026050229, 'local', 'rtocompliance');
     }
@@ -6255,14 +6303,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // validator for those cert types, but completion/attendance certs had
         // no mention of it. Two changes:
         // (1) certificate_validator.php: added authenticityMeasure as a
-        //     RECOMMENDED field for completion and attendance cert types with
-        //     a detailed message explaining what the RTO must supply (verification
-        //     URL, cert number, organisational seal, or watermark).
+        // RECOMMENDED field for completion and attendance cert types with
+        // a detailed message explaining what the RTO must supply (verification
+        // URL, cert number, organisational seal, or watermark).
         // (2) cert_template.php DYNAMIC_FIELDS: updated nrt_logo label to
-        //     clearly state it is FORBIDDEN on completion/attendance (not just
-        //     in code); updated authenticity_measure label and added
-        //     'recommended_for' => ['completion', 'attendance'] so the template
-        //     palette and validator both surface the recommendation correctly.
+        // clearly state it is FORBIDDEN on completion/attendance (not just
+        // in code); updated authenticity_measure label and added
+        // 'recommended_for' => ['completion', 'attendance'] so the template
+        // palette and validator both surface the recommendation correctly.
         // No schema change. No AMD change. Savepoint 2026050200089 is a marker.
         upgrade_plugin_savepoint(true, 2026050231, 'local', 'rtocompliance');
     }
@@ -6278,20 +6326,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026050233) {
         // ASQA-AUDIT-DATE + EMAIL-JSON-FIX (v4.4.11, 3 May 2026):
         // (1) cert_template.php starter_record() portrait — "DATE" label was
-        //     7pt italic grey #888888 (illegible). Changed to "Date of issue:"
-        //     8pt regular #444444. Date value: 9pt #666666 → 10pt bold #222222.
-        //     authenticity_measure: x=110 w=85mm right-aligned → x=15 w=180mm
-        //     centred so the full verify URL is never truncated.
+        // 7pt italic grey #888888 (illegible). Changed to "Date of issue:"
+        // 8pt regular #444444. Date value: 9pt #666666 → 10pt bold #222222.
+        // authenticity_measure: x=110 w=85mm right-aligned → x=15 w=180mm
+        // centred so the full verify URL is never truncated.
         // (2) cert_template.php starter_record_landscape() — authenticity_measure
-        //     was at y=207+h=4=y=211 on a 210mm-tall page — printed entirely off
-        //     the page. Footer compressed: sig y=175 h=10, date alongside sig at
-        //     right, authenticity_measure at y=195 spanning 267mm width → y=200.
+        // was at y=207+h=4=y=211 on a 210mm-tall page — printed entirely off
+        // the page. Footer compressed: sig y=175 h=10, date alongside sig at
+        // right, authenticity_measure at y=195 spanning 267mm width → y=200.
         // (3) email_cert.php — require_sesskey() was outside the try/catch block.
-        //     When the sesskey was bad/expired, Moodle's global exception handler
-        //     rendered a full HTML error page instead of JSON, causing the JS to
-        //     show "Unexpected token '<', <div class... is not valid JSON".
-        //     Fixed: require_sesskey() moved inside the try/catch so all failures
-        //     return JSON {ok:false, error:...}.
+        // When the sesskey was bad/expired, Moodle's global exception handler
+        // rendered a full HTML error page instead of JSON, causing the JS to
+        // show "Unexpected token '<', <div class... is not valid JSON".
+        // Fixed: require_sesskey() moved inside the try/catch so all failures
+        // return JSON {ok:false, error:...}.
         // No schema change. No AMD change. Savepoint is a marker only.
         upgrade_plugin_savepoint(true, 2026050233, 'local', 'rtocompliance');
     }
@@ -6317,15 +6365,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Added contextual links to the ASQA compliance clause banner on
         // certificates.php:
         // - Banner title: "ASQA Fact Sheet on AQF Certification Documentation ↗"
-        //   linking to the ASQA PDF fact sheet on sample AQF certification forms.
+        // linking to the ASQA PDF fact sheet on sample AQF certification forms.
         // - Clause 11 "Template Compliance": "Manage Templates →" linking to
-        //   cert_templates.php so staff can jump straight to the template editor.
+        // cert_templates.php so staff can jump straight to the template editor.
         // - Clause 13 "NRT Logo": "NRT Logo conditions ↗" linking to the ASQA
-        //   NRT Logo fact sheet at asqa.gov.au.
+        // NRT Logo fact sheet at asqa.gov.au.
         // - Clause 14 "Transitions": "Transitions Register ↗" linking to the
-        //   Training.gov.au notice board (transitions register).
+        // Training.gov.au notice board (transitions register).
         // - Transitions footer card: added "Training.gov.au Transitions Register ↗"
-        //   and "ASQA Fact Sheet ↗" buttons alongside the existing internal link.
+        // and "ASQA Fact Sheet ↗" buttons alongside the existing internal link.
         // No schema change. No AMD change. Savepoint is a marker only.
         upgrade_plugin_savepoint(true, 2026050235, 'local', 'rtocompliance');
     }
@@ -6335,13 +6383,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // cert_template_renderer::render() accepted an orientation_override
         // ('P' or 'L') but never swapped the page dimensions to match.
         // When portrait was requested for a landscape-designed template:
-        //   - $orientation became 'P'
-        //   - $width/$height stayed 297/210 (landscape values from template)
-        //   - TCPDF::AddPage('P', [297, 210]) swapped to 210x297 portrait
-        //   - ALL element x/y positions designed for 297mm width remained
-        //     unchanged, so content appeared on the right half of the 210mm
-        //     portrait page with a large blank strip on the left, and elements
-        //     near x=297 clipped off the right edge entirely.
+        // - $orientation became 'P'
+        // - $width/$height stayed 297/210 (landscape values from template)
+        // - TCPDF::AddPage('P', [297, 210]) swapped to 210x297 portrait
+        // - ALL element x/y positions designed for 297mm width remained
+        // unchanged, so content appeared on the right half of the 210mm
+        // portrait page with a large blank strip on the left, and elements
+        // near x=297 clipped off the right edge entirely.
         // Fix: detect orientation mismatch, swap $width/$height, then
         // proportionally scale every field's x_mm/y_mm/w_mm/h_mm so the
         // layout fills the new page correctly.
@@ -6526,9 +6574,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // all reporting trainer->id and memory_get_usage(). Also adds:
         // - ini_set('memory_limit','512M') (ChatGPT: memory exhaustion likely)
         // - safe rtoc_mb_strlen/rtoc_mb_substr wrappers replacing 4x mb_ calls
-        //   (if mbstring is missing, mb_strlen/mb_substr = uncatchable fatal)
+        // (if mbstring is missing, mb_strlen/mb_substr = uncatchable fatal)
         // - post-header register_shutdown_function (error_log only, no ob_end_clean)
-        //   to capture any engine-level fatal that bypasses all try/catch blocks.
+        // to capture any engine-level fatal that bypasses all try/catch blocks.
         // - CP0 at top of file: logs mbstring=YES/NO and memory_limit.
         // SCHEMA: NO change. Savepoint is a marker only.
         upgrade_plugin_savepoint(true, 2026050309, 'local', 'rtocompliance');
@@ -6648,8 +6696,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // page IIFEs (action menu + role-badge tooltips, previously injected
         // via html_writer::script() in trainers.php) are the source of this
         // error. Fix: extracted both JS blocks to external same-origin files:
-        //   js/sidebar.js  — sidebar IIFE + collapsible fieldset fallback
-        //   js/trainers.js — action menu IIFE + role-badge tooltip IIFE
+        // js/sidebar.js  — sidebar IIFE + collapsible fieldset fallback
+        // js/trainers.js — action menu IIFE + role-badge tooltip IIFE
         // lib.php now outputs <script src="...js/sidebar.js"> (via moodle_url)
         // and trainers.php now outputs <script src="...js/trainers.js">.
         // Same-origin script files are always permitted by Moodle's 'self' CSP
@@ -6680,10 +6728,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // self-described evidence notes alongside the qualification dropdown
         // and school level dropdown (PI 2(a) evidence collection improvement).
         // Adds two nullable TEXT columns to local_rtocompliance_suitability:
-        //   - qualification_evidence: student description of their qualification
-        //     (e.g. cert number, institution, year) — max 500 chars
-        //   - school_evidence: student description of their school background
-        //     (e.g. school name, state, year completed) — max 500 chars
+        // - qualification_evidence: student description of their qualification
+        // (e.g. cert number, institution, year) — max 500 chars
+        // - school_evidence: student description of their school background
+        // (e.g. school name, state, year completed) — max 500 chars
         // Both fields are nullable and optional (no UI validation enforced).
         // Shown in suitability_view.php Section 1 when not empty.
         // Included in the suitability_pdf.php PDF report.
@@ -6944,20 +6992,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026050701) {
         // FIX-EMPTY-ERROR-STRING + FIX-SESSION-WRITE-CLOSE (v4.4.66):
         // (1) ajax.php: \core\session\manager::write_close() added before the
-        //     60-second curl call to /api/rto/ai-suggest. Without this, concurrent
-        //     Moodle requests in the same session block on the session file lock,
-        //     causing the AJAX call to time out and show "AI request failed".
+        // 60-second curl call to /api/rto/ai-suggest. Without this, concurrent
+        // Moodle requests in the same session block on the session file lock,
+        // causing the AJAX call to time out and show "AI request failed".
         // (2) ajax.php: All ?? fallbacks on $rd['error'] changed to ?: so that
-        //     an empty-string error field ("error":"") from the server also falls
-        //     through to the HTTP-code fallback message. The old ?? operator kept
-        //     "" as-is, making j.error falsy in JS → silent "AI request failed".
+        // an empty-string error field ("error":"") from the server also falls
+        // through to the HTTP-code fallback message. The old ?? operator kept
+        // "" as-is, making j.error falsy in JS → silent "AI request failed".
         // (3) ajax.php: Empty-string guard on suggestions[0] — if ai-suggest
-        //     returns success:true but suggestions[0] trims to "", now returns
-        //     success:false with an explicit "AI returned an empty response" message.
+        // returns success:true but suggestions[0] trims to "", now returns
+        // success:false with an explicit "AI returned an empty response" message.
         // (4) trainer_voccomp.php JS: fetch now captures HTTP status code and raw
-        //     response text; JSON parse errors surface as "Bad response (HTTP NNN)"
-        //     with the first 120 chars of the body; fallback message includes HTTP
-        //     status so the admin can report the exact failure to support.
+        // response text; JSON parse errors surface as "Bad response (HTTP NNN)"
+        // with the first 120 chars of the body; fallback message includes HTTP
+        // status so the admin can report the exact failure to support.
         // SCHEMA: NO change. AMD: NO change. Marker savepoint only.
         upgrade_plugin_savepoint(true, 2026050701, 'local', 'rtocompliance');
     }
@@ -7021,14 +7069,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026050706) {
         // FIX-MARKETING-ISSUES-REMOVED (v4.4.71): Removed three items from the Standard 2.1
         // compliance-check issues list in marketing_cards.php:
-        //   1. "Training product: course code / title not recorded — visit Training & Assessment Strategy"
-        //   2. "Fees, Costs & Refunds: no fee record on file — visit Fee Protection"
-        //   3. "Support Services: no services recorded — visit Student Support"
+        // 1. "Training product: course code / title not recorded — visit Training & Assessment Strategy"
+        // 2. "Fees, Costs & Refunds: no fee record on file — visit Fee Protection"
+        // 3. "Support Services: no services recorded — visit Student Support"
         // These checks were flagging normal operational states and did not need to be reported
         // in the Marketing Information 2.1 compliance panel. The remaining two checks are kept:
-        //   - Diversity & Inclusion: no policy documents configured
-        //   - RTO website URL not configured
-        //   - Student Handbook URL not configured
+        // - Diversity & Inclusion: no policy documents configured
+        // - RTO website URL not configured
+        // - Student Handbook URL not configured
         // SCHEMA: NO change. AMD: NO change. Marker savepoint.
         upgrade_plugin_savepoint(true, 2026050706, 'local', 'rtocompliance');
     }
@@ -7036,21 +7084,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026050707) {
         // DIAG-MAY7-2026 (v4.4.72): Added diag_may7_2026.php — full-stack diagnostic page
         // covering all five fixes shipped on 7 May 2026 (v4.4.67–v4.4.71):
-        //   S0  PHP environment (curl, memory, execution time)
-        //   S1  Moodle bootstrap + plugin version check (must be >= 4.4.72 / 2026050700152)
-        //   S2  DB upgrade savepoints for all 5 releases (2026050700147–2026050700151)
-        //   S3  DB schema: leadvalidatorid column type (VARCHAR(50) not INT)
-        //   S4  File content checks:
-        //         S4A ajax.php: Standard 3.3(2) citation present, old Clauses 1.13 absent
-        //         S4B validation_form.php: $record->leadvalidatorid = $data->leadvalidatorid present
-        //         S4C ajax.php: transitionplan in in_array + prompt handler; form button HTML
-        //         S4D transition_edit.php: loads transition_ai.js, no html_writer::script() inline
-        //         S4E marketing_cards.php: 3 removed checks absent, 3 kept checks present
-        //   S5  AI credentials (local_aiconfig or direct siteid/apikey)
-        //   S6  Live AI test: transitionplan context via /api/rto/ai-suggest
-        //   S7  Table existence spot-check for key tables
-        //   S8  PHP OPcache warning (if enabled)
-        //   Summary: counts all FAIL badges, lists them, shows per-fix status grid.
+        // S0  PHP environment (curl, memory, execution time)
+        // S1  Moodle bootstrap + plugin version check (must be >= 4.4.72 / 2026050700152)
+        // S2  DB upgrade savepoints for all 5 releases (2026050700147–2026050700151)
+        // S3  DB schema: leadvalidatorid column type (VARCHAR(50) not INT)
+        // S4  File content checks:
+        // S4A ajax.php: Standard 3.3(2) citation present, old Clauses 1.13 absent
+        // S4B validation_form.php: $record->leadvalidatorid = $data->leadvalidatorid present
+        // S4C ajax.php: transitionplan in in_array + prompt handler; form button HTML
+        // S4D transition_edit.php: loads transition_ai.js, no html_writer::script() inline
+        // S4E marketing_cards.php: 3 removed checks absent, 3 kept checks present
+        // S5  AI credentials (local_aiconfig or direct siteid/apikey)
+        // S6  Live AI test: transitionplan context via /api/rto/ai-suggest
+        // S7  Table existence spot-check for key tables
+        // S8  PHP OPcache warning (if enabled)
+        // Summary: counts all FAIL badges, lists them, shows per-fix status grid.
         // SCHEMA: NO change. AMD: NO change. Marker savepoint.
         upgrade_plugin_savepoint(true, 2026050707, 'local', 'rtocompliance');
     }
@@ -7094,7 +7142,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // are now the only holders of those keys.
         //
         // SCHEMA: ADD leadvalidator char(255), ADD panelmembers text,
-        //         CHANGE leadvalidatorid INT(10) → char(50) if still INT.
+        // CHANGE leadvalidatorid INT(10) → char(50) if still INT.
         // AMD: NO change.
 
         $table = new xmldb_table('local_rtocompliance_validations');
@@ -7264,22 +7312,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026051001) {
         // FIX-MAY10-BUGS (v4.5.97): six bugs from errors_10_May_2026.docx fixed.
         // (1) TGA qualbuilder group-min regex broadened to handle "N units must be selected
-        //     from Group A" phrasing — fixes Group A showing "min 1" instead of "min 7"
-        //     for qualifications like MEM series (server/routes.ts).
+        // from Group A" phrasing — fixes Group A showing "min 1" instead of "min 7"
+        // for qualifications like MEM series (server/routes.ts).
         // (2) TAS Delete button added to tas.php — site:config capability required,
-        //     sesskey check, confirm dialog.
+        // sesskey check, confirm dialog.
         // (3) Standard citations corrected throughout:
-        //     - Section 5 Assessment Plan Notes: Clause 1.8 → Outcome Standards 1.3-1.4
-        //     - Section 7 Learning Resources/Facilities/Technology: Standard 1.3 → Standard 1.8
-        //     - Section 8 Work Placement: Standard 1.3 → Outcome Standards 1.1(2e); 1.2; 2.1(2c(iv))
-        //     Both server/routes.ts (AI hint asqaGuide) and lang/en/local_rtocompliance.php
-        //     (help button text) corrected.
+        // - Section 5 Assessment Plan Notes: Clause 1.8 → Outcome Standards 1.3-1.4
+        // - Section 7 Learning Resources/Facilities/Technology: Standard 1.3 → Standard 1.8
+        // - Section 8 Work Placement: Standard 1.3 → Outcome Standards 1.1(2e); 1.2; 2.1(2c(iv))
+        // Both server/routes.ts (AI hint asqaGuide) and lang/en/local_rtocompliance.php
+        // (help button text) corrected.
         // (4) Work Placement AI systemHint updated to check actual placementhours /
-        //     hasworkplacement from context — AI will now state "no work placement required"
-        //     and describe simulated activities when hours = 0, instead of fabricating 120 hrs.
+        // hasworkplacement from context — AI will now state "no work placement required"
+        // and describe simulated activities when hours = 0, instead of fabricating 120 hrs.
         // (5) Completeness % bug fixed: Section 8 (Work Placement) now always counts as
-        //     complete — hasworkplacement=0 is a valid deliberate answer ("no WP required")
-        //     and should not block a TAS from reaching 100% completeness (tas_edit.php).
+        // complete — hasworkplacement=0 is a valid deliberate answer ("no WP required")
+        // and should not block a TAS from reaching 100% completeness (tas_edit.php).
         // SCHEMA: NO change. AMD: NO change.
         upgrade_plugin_savepoint(true, 2026051001, 'local', 'rtocompliance');
     }
@@ -7287,22 +7335,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026051002) {
         // Version 4.5.98: Two bugs from errors_10_May_2026_(2).docx
         // (1) TAS Section 2 (Entry Requirements / Prerequisites) AI generate was citing
-        //     "ASQA Standard 5.1" (wrong). Corrected to "Outcome Standard 2.2" in both
-        //     the AI asqaGuide (server/routes.ts) and the help button text
-        //     (lang/en/local_rtocompliance.php) for both 'entryrequirements' and
-        //     'prerequisites' fields.
+        // "ASQA Standard 5.1" (wrong). Corrected to "Outcome Standard 2.2" in both
+        // the AI asqaGuide (server/routes.ts) and the help button text
+        // (lang/en/local_rtocompliance.php) for both 'entryrequirements' and
+        // 'prerequisites' fields.
         // (2) Qualbuilder (Add a Qualification) MEM20413 group parsing fixed:
-        //     - Root cause: TGA HTML inline tags (<strong>, <em> etc.) were being replaced
-        //       with newlines, splitting "Plus <strong>7 units</strong> from the following
-        //       elective units (Group A)" into separate lines, making all regexes miss the
-        //       number–group connection. Fix: inline tags now stripped cleanly (no newline).
-        //     - Detection trigger broadened: packaging rules content items now detected via
-        //       "N units from Group" and "Group [A-Z] + N units" patterns in addition to
-        //       existing triggers.
-        //     - Added parenM regex: handles "N units from the following ... (Group A)" format
-        //       with exact-count semantics (sets min = max = N when no qualifier).
-        //     - Extended minM/maxM character class to include () so "(Group B)" suffix format
-        //       is matched correctly.
+        // - Root cause: TGA HTML inline tags (<strong>, <em> etc.) were being replaced
+        // with newlines, splitting "Plus <strong>7 units</strong> from the following
+        // elective units (Group A)" into separate lines, making all regexes miss the
+        // number–group connection. Fix: inline tags now stripped cleanly (no newline).
+        // - Detection trigger broadened: packaging rules content items now detected via
+        // "N units from Group" and "Group [A-Z] + N units" patterns in addition to
+        // existing triggers.
+        // - Added parenM regex: handles "N units from the following ... (Group A)" format
+        // with exact-count semantics (sets min = max = N when no qualifier).
+        // - Extended minM/maxM character class to include () so "(Group B)" suffix format
+        // is matched correctly.
         // SCHEMA: NO change. AMD: NO change.
         upgrade_plugin_savepoint(true, 2026051002, 'local', 'rtocompliance');
     }
@@ -7311,19 +7359,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 4.5.100: FIX-QB-GROUP-RULES-SERVERSIDE (12 May 2026)
         // Root-cause fix for MEM20413 group packaging rules showing "Min 1" for both groups.
         // (1) tgaService.ts: Removed `break` from content-bundle item loop. MEM-series
-        //     qualifications store group details (Group A min, Group B max) in SEPARATE
-        //     content bundle items from the intro total. The break caused only the intro
-        //     item to be parsed; group min/max lines were never reached. Fix accumulates
-        //     rulesText from ALL matching content bundle items so Group A and Group B
-        //     detail items are both processed.
+        // qualifications store group details (Group A min, Group B max) in SEPARATE
+        // content bundle items from the intro total. The break caused only the intro
+        // item to be parsed; group min/max lines were never reached. Fix accumulates
+        // rulesText from ALL matching content bundle items so Group A and Group B
+        // detail items are both processed.
         // (2) server/routes.ts: maxM handler now sets min = max when max <= 1 and no
-        //     explicit min has been parsed yet. Previously "maximum of 1 unit from Group B"
-        //     set { min: 0, max: 1 } (displayed as "optional"). Correct display is
-        //     "1 unit only" (min = max = 1).
+        // explicit min has been parsed yet. Previously "maximum of 1 unit from Group B"
+        // set { min: 0, max: 1 } (displayed as "optional"). Correct display is
+        // "1 unit only" (min = max = 1).
         // (3) qualbuilder_edit.js AMD (src + build + min.js): Group section header and
-        //     summary panel labels changed from "select minimum of N" to "Min N" for
-        //     open-ended minimum rules, and summary panel separator changed from
-        //     "min&nbsp;" to "Min " for consistency.
+        // summary panel labels changed from "select minimum of N" to "Min N" for
+        // open-ended minimum rules, and summary panel separator changed from
+        // "min&nbsp;" to "Min " for consistency.
         // SCHEMA: NO change. AMD: YES (qualbuilder_edit.js — label format only).
         upgrade_plugin_savepoint(true, 2026051200, 'local', 'rtocompliance');
     }
@@ -7335,36 +7383,36 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // of Attainment at the exact moment of issue. Snapshot survives
         // Moodle course renames/deletions for full ASQA audit integrity.
         // Columns: certid, userid, issuedby, unitcode, unittitle,
-        //          moodlecourseid, qualcategoryid, qualcategoryname,
-        //          completiondate, outcomeidentifier, snapshottime.
+        // moodlecourseid, qualcategoryid, qualcategoryname,
+        // completiondate, outcomeidentifier, snapshottime.
         // SCHEMA: YES — new table. AMD: NO change.
         $table = new xmldb_table('local_rtocompliance_soa_snapshot');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',               XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('certid',            XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('userid',            XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('issuedby',          XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('unitcode',          XMLDB_TYPE_CHAR,    '30', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('unittitle',         XMLDB_TYPE_CHAR,   '255', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('moodlecourseid',    XMLDB_TYPE_INTEGER, '10', null, null,          null, null);
-            $table->add_field('qualcategoryid',    XMLDB_TYPE_INTEGER, '10', null, null,          null, null);
-            $table->add_field('qualcategoryname',  XMLDB_TYPE_CHAR,   '255', null, null,          null, null);
-            $table->add_field('completiondate',    XMLDB_TYPE_INTEGER, '10', null, null,          null, null);
-            $table->add_field('outcomeidentifier', XMLDB_TYPE_CHAR,     '2', null, XMLDB_NOTNULL, null, '20');
-            $table->add_field('snapshottime',      XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_key('primary',     XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('certid',      XMLDB_KEY_FOREIGN, ['certid'],  'local_rtocompliance_certs', ['id']);
-            $table->add_key('userid',      XMLDB_KEY_FOREIGN, ['userid'],  'user',                       ['id']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('certid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('issuedby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('unitcode', XMLDB_TYPE_CHAR, '30', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('unittitle', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('moodlecourseid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('qualcategoryid', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('qualcategoryname', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $table->add_field('completiondate', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('outcomeidentifier', XMLDB_TYPE_CHAR, '2', null, XMLDB_NOTNULL, null, '20');
+            $table->add_field('snapshottime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('certid', XMLDB_KEY_FOREIGN, ['certid'], 'local_rtocompliance_certs', ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
             $table->add_index('certid_userid', XMLDB_INDEX_NOTUNIQUE, ['certid', 'userid']);
-            $table->add_index('userid_snap',   XMLDB_INDEX_NOTUNIQUE, ['userid', 'snapshottime']);
+            $table->add_index('userid_snap', XMLDB_INDEX_NOTUNIQUE, ['userid', 'snapshottime']);
             $dbman->create_table($table);
         }
         upgrade_plugin_savepoint(true, 2026051201, 'local', 'rtocompliance');
     }
 
     // Version 4.6.102: FIX-CURL-BATCH — usi_platform_client.php, packagingrules_validator.php, and
-    //   lln/webhook_adapter.php switched from raw curl_init() to Moodle \curl wrapper +
-    //   write_close(). No DB schema changes.
+    // lln/webhook_adapter.php switched from raw curl_init() to Moodle \curl wrapper +
+    // write_close(). No DB schema changes.
     if ($oldversion < 2026051202) {
         upgrade_plugin_savepoint(true, 2026051202, 'local', 'rtocompliance');
     }
@@ -7382,19 +7430,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // SCHEMA: YES — new table. AMD: NO change.
         $table = new xmldb_table('local_rtocompliance_student_docs');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',           XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('userid',       XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, null);
-            $table->add_field('uploaderid',   XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, null);
-            $table->add_field('doctype',      XMLDB_TYPE_CHAR,    '50',  null, XMLDB_NOTNULL, null, 'other');
-            $table->add_field('notes',        XMLDB_TYPE_TEXT,    null,  null, null,           null, null);
-            $table->add_field('filename',     XMLDB_TYPE_CHAR,    '500', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('filesize',     XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('mimetype',     XMLDB_TYPE_CHAR,    '100', null, null,           null, null);
-            $table->add_field('contextid',    XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, null);
-            $table->add_field('timecreated',  XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_key('primary',    XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('userid',     XMLDB_KEY_FOREIGN, ['userid'],     'user', ['id']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('uploaderid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('doctype', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, 'other');
+            $table->add_field('notes', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('filename', XMLDB_TYPE_CHAR, '500', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('filesize', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('mimetype', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+            $table->add_field('contextid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
             $table->add_key('uploaderid', XMLDB_KEY_FOREIGN, ['uploaderid'], 'user', ['id']);
             $table->add_index('userid_type', XMLDB_INDEX_NOTUNIQUE, ['userid', 'doctype']);
             $table->add_index('userid_time', XMLDB_INDEX_NOTUNIQUE, ['userid', 'timecreated']);
@@ -7461,16 +7509,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 4.9.118 AUTOENROL-HARDENING — No DB schema changes.
         // Three production-readiness fixes to the auto-enrol wizard:
         // (1) SESSION-LOCK: write_close() now called in both finalizenat (before
-        //     bulk DB inserts) and doenrol (before enrolment loop) so concurrent
-        //     browser tabs are never blocked waiting for the session lock.
+        // bulk DB inserts) and doenrol (before enrolment loop) so concurrent
+        // browser tabs are never blocked waiting for the session lock.
         // (2) QUALCODE-KEY: wizard form now uses parallel numeric arrays
-        //     (qualcodes[N] + courses[N]) instead of coursemap[qkey] to ensure
-        //     the original qualcode string is preserved exactly through the form
-        //     round-trip and used verbatim in the DB lookup — eliminates any
-        //     character-stripping mismatch for non-standard qual code formats.
+        // (qualcodes[N] + courses[N]) instead of coursemap[qkey] to ensure
+        // the original qualcode string is preserved exactly through the form
+        // round-trip and used verbatim in the DB lookup — eliminates any
+        // character-stripping mismatch for non-standard qual code formats.
         // (3) STUDENT-ROLE: studentroleid lookup now falls back to get_archetype_roles()
-        //     if no role with shortname='student' exists, preventing silent enrolments
-        //     with no role assignment on sites where the student role was renamed.
+        // if no role with shortname='student' exists, preventing silent enrolments
+        // with no role assignment on sites where the student role was renamed.
         upgrade_plugin_savepoint(true, 2026051410, 'local', 'rtocompliance');
     }
 
@@ -7493,48 +7541,48 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 4.9.124 FIX-AUTOENROL-WIZARD-UX — No DB schema changes.
         // Three auto-enrol wizard UX fixes in data_import.php:
         // (1) POST-ENROL-REDIRECT: After the doenrol wizard submits, the redirect
-        //     now includes search=<first_enrolled_qualcode> so the admin lands on
-        //     the enrolments tab already filtered to the qual they just enrolled,
-        //     rather than seeing all 3000+ records unfiltered.
+        // now includes search=<first_enrolled_qualcode> so the admin lands on
+        // the enrolments tab already filtered to the qual they just enrolled,
+        // rather than seeing all 3000+ records unfiltered.
         // (2) DB-LEVEL-SEARCH: Students tab and Enrolments tab now push the search
-        //     term to the DB (sql_like on name/clientid/email for students;
-        //     clientid/unitcode/qualcode for enrolments) with count_records_select
-        //     for totals, replacing the old in-memory array_filter against a
-        //     hard-capped 500/1000 row fetch. Enrolments sorted by qualcode ASC
-        //     then clientid ASC so qual-filtered views group naturally.
+        // term to the DB (sql_like on name/clientid/email for students;
+        // clientid/unitcode/qualcode for enrolments) with count_records_select
+        // for totals, replacing the old in-memory array_filter against a
+        // hard-capped 500/1000 row fetch. Enrolments sorted by qualcode ASC
+        // then clientid ASC so qual-filtered views group naturally.
         // (3) AUTO-DETECT-MESSAGE: When the ⚡ Auto-Detect button finds no course
-        //     matches, the message now explains WHY (the course name/shortname must
-        //     contain the qual code) and directs the admin to use the manual
-        //     search combobox on each card.
+        // matches, the message now explains WHY (the course name/shortname must
+        // contain the qual code) and directs the admin to use the manual
+        // search combobox on each card.
         upgrade_plugin_savepoint(true, 2026051500, 'local', 'rtocompliance');
     }
 
     if ($oldversion < 2026051501) {
         // Version 4.9.125 — NAT-IMPORT-PARSE-HARDENING + DIAG-PAGE (16 May 2026)
         // (1) ROBUST-QUOTE-STRIP: Two new helper functions
-        //     (local_rtocompliance_strip_leading_quote and
-        //     local_rtocompliance_find_field_quote) handle all quote variants —
-        //     ASCII 0x22, Windows-1252 0x93/0x94 curly-quotes, and UTF-8
-        //     U+201C/U+201D/U+201E smart quotes.  The v4.9.122 fix only checked
-        //     for ASCII 0x22; vendors that export with Windows-1252 0x93 (the
-        //     most common "curly quote" byte) caused the strip to silently fail,
-        //     leaving the leading quote in the client ID field and shifting all
-        //     subsequent field positions by 1 — garbling name, sex, DOB, and USI.
+        // (local_rtocompliance_strip_leading_quote and
+        // local_rtocompliance_find_field_quote) handle all quote variants —
+        // ASCII 0x22, Windows-1252 0x93/0x94 curly-quotes, and UTF-8
+        // U+201C/U+201D/U+201E smart quotes.  The v4.9.122 fix only checked
+        // for ASCII 0x22; vendors that export with Windows-1252 0x93 (the
+        // most common "curly quote" byte) caused the strip to silently fail,
+        // leaving the leading quote in the client ID field and shifting all
+        // subsequent field positions by 1 — garbling name, sex, DOB, and USI.
         // (2) NAT130-FALLBACK-IMPORT: parse_nat_group() now applies the same
-        //     NAT130-as-NAT00080 fallback that the upload handler (Step 1) applies
-        //     during USI detection and preview.  Previously, the actual DB import
-        //     (finalizenat action) routed NAT00130 files to parse_nat00130()
-        //     (completion-record format) — so zero students were ever stored when
-        //     the SMS vendor named the student demographics file NAT00130.
+        // NAT130-as-NAT00080 fallback that the upload handler (Step 1) applies
+        // during USI detection and preview.  Previously, the actual DB import
+        // (finalizenat action) routed NAT00130 files to parse_nat00130()
+        // (completion-record format) — so zero students were ever stored when
+        // the SMS vendor named the student demographics file NAT00130.
         // (3) FALSE-USI-GUARD: Method 3 (DOB-anchored last-resort scan) now
-        //     rejects candidates whose value exactly matches the stripped client ID
-        //     or is an all-digit substring of the client ID.  Previously a failed
-        //     sex+DOB detection gave Method 3 a wrong anchor, causing it to scan
-        //     into the client-ID field and store the client ID digits as the USI.
+        // rejects candidates whose value exactly matches the stripped client ID
+        // or is an all-digit substring of the client ID.  Previously a failed
+        // sex+DOB detection gave Method 3 a wrong anchor, causing it to scan
+        // into the client-ID field and store the client ID digits as the USI.
         // (4) DIAG-PAGE: New diag.php at /local/rtocompliance/diag.php (site-admin
-        //     only, no menu entry) — hex dump, field-by-field parse walkthrough,
-        //     USI vote table, import history, USI quality check per import, and
-        //     schema health check.
+        // only, no menu entry) — hex dump, field-by-field parse walkthrough,
+        // USI vote table, import history, USI quality check per import, and
+        // schema health check.
         // No DB schema changes. Savepoint 2026051500195.
         upgrade_plugin_savepoint(true, 2026051501, 'local', 'rtocompliance');
     }
@@ -7545,28 +7593,28 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // All positions are 0-indexed (spec is 1-indexed).
         //
         // (1) OUTCOME-VALID-LIST-TOO-NARROW: Outcome identifier – national is at pos 71,
-        //     len 2. The previous code filtered against a hard-coded valid-code list
-        //     ['20','30','40','51','52','60','61','70','81','90'].  Wisenet exports
-        //     outcome code "41" (organisation-specific continuing/not-yet-graded marker)
-        //     which is not in the national standard list but is valid in the file.
-        //     Result: $outcome was always null for every Wisenet record.
-        //     Fix: store the raw 2-char value without a hard-coded filter.
+        // len 2. The previous code filtered against a hard-coded valid-code list
+        // ['20','30','40','51','52','60','61','70','81','90'].  Wisenet exports
+        // outcome code "41" (organisation-specific continuing/not-yet-graded marker)
+        // which is not in the national standard list but is valid in the file.
+        // Result: $outcome was always null for every Wisenet record.
+        // Fix: store the raw 2-char value without a hard-coded filter.
         //
         // (2) FUNDING-SOURCE-WRONG-EXTRACTION: Funding source – national is at pos 73,
-        //     len 2. AVETMISS 8 uses 2-digit numeric codes (11, 13, 20, 30 …).
-        //     The previous code scanned the ENTIRE line with the regex
-        //     /\b(FFS|VSL|SAF|CSO|QLD|SYS|WA|TAS|SA|NSW|VIC)\b/ — these are legacy
-        //     state-name tokens from pre-AVETMISS 8 formats; they never appear in
-        //     AVETMISS 8 files.  Result: $fundingsource was always null.
-        //     Fix: read from fixed position 73, length 2.
+        // len 2. AVETMISS 8 uses 2-digit numeric codes (11, 13, 20, 30 …).
+        // The previous code scanned the ENTIRE line with the regex
+        // \b(FFS|VSL|SAF|CSO|QLD|SYS|WA|TAS|SA|NSW|VIC)\b/ — these are legacy
+        // state-name tokens from pre-AVETMISS 8 formats; they never appear in
+        // AVETMISS 8 files.  Result: $fundingsource was always null.
+        // Fix: read from fixed position 73, length 2.
         //
         // (3) HOURS-ATTENDED-FRAGILE-REGEX: Hours attended is at pos 139, len 4 per spec;
-        //     Scheduled hours is at pos 153, len 4.  The previous code used the fragile
-        //     end-of-line regex /(\d{4})[A-Z]\s*$/ which happened to match the scheduled
-        //     hours + predominant delivery mode character "I" — correct by accident but
-        //     would break on any file whose last byte is not an uppercase letter.
-        //     Fix: read hours attended from pos 139 directly; fall back to scheduled hours
-        //     at pos 153 if hours attended is blank/zero.
+        // Scheduled hours is at pos 153, len 4.  The previous code used the fragile
+        // end-of-line regex /(\d{4})[A-Z]\s*$/ which happened to match the scheduled
+        // hours + predominant delivery mode character "I" — correct by accident but
+        // would break on any file whose last byte is not an uppercase letter.
+        // Fix: read hours attended from pos 139 directly; fall back to scheduled hours
+        // at pos 153 if hours attended is blank/zero.
         //
         // No DB schema changes. Savepoint 2026051600196.
         upgrade_plugin_savepoint(true, 2026051600, 'local', 'rtocompliance');
@@ -7588,39 +7636,46 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-NATIMPORT-SIXBUGFIX (v4.9.128): Six parser / import bugs fixed.
         //
         // (1) FIX-TIMESTAMP-GROUPING: local_rtocompliance_group_by_timestamp() used the
-        //     exact 13-digit Wisenet timestamp as the group key.  Wisenet assigns slightly
-        //     different timestamps to each file in the same export (e.g. NAT00080 gets
-        //     _1778752696696, NAT00120 gets _1778752696697).  Result: students landed in
-        //     one import, enrolments in another — silently broken.
-        //     Fix: group by (timestamp / 10,000,000) — a ~2.8-hour window that merges all
-        //     files from one session without merging different collection years.
+        // exact 13-digit Wisenet timestamp as the group key.  Wisenet assigns slightly
+        // different timestamps to each file in the same export (e.g. NAT00080 gets
+        // _1778752696696, NAT00120 gets _1778752696697).  Result: students landed in
+        // one import, enrolments in another — silently broken.
+        // Fix: group by (timestamp / 10,000,000) — a ~2.8-hour window that merges all
+        // files from one session without merging different collection years.
         //
         // (2) FIX-STUDYREASON-STORED: local_rtocompliance_parse_nat00120() correctly
-        //     extracted the study reason (pos 96-97) and returned it in the array, but
-        //     the DB insert loop and the avetmiss_enrolment table had no studyreason column
-        //     — the value was silently discarded.  Fix: add studyreason column + wire insert.
+        // extracted the study reason (pos 96-97) and returned it in the array, but
+        // the DB insert loop and the avetmiss_enrolment table had no studyreason column
+        // — the value was silently discarded.  Fix: add studyreason column + wire insert.
         //
         // (3) FIX-OUTCOME-LABEL-82: local_rtocompliance_avetmiss_outcome_label() listed
-        //     codes 20/30/40/41/51/52/60/61/70/81/85/90 but omitted '82' (Non-Assessable
-        //     Enrolment – Not Satisfactorily Completed).  Records with outcome 82 displayed
-        //     the raw code in the UI.  Fix: add '82' to the labels array.
+        // codes 20/30/40/41/51/52/60/61/70/81/85/90 but omitted '82' (Non-Assessable
+        // Enrolment – Not Satisfactorily Completed).  Records with outcome 82 displayed
+        // the raw code in the UI.  Fix: add '82' to the labels array.
         //
         // (4) FIX-PHONE-LANDLINES: NAT00085 phone regex /0[45]\d{8}/ only matched
-        //     Australian mobiles (04xx/05xx).  Landlines (02/03/07/08) were silently
-        //     dropped.  Fix: widen to /0[2-578]\d{8}/.
+        // Australian mobiles (04xx/05xx).  Landlines (02/03/07/08) were silently
+        // dropped.  Fix: widen to /0[2-578]\d{8}/.
         //
         // (5) FIX-COLLECTION-YEAR-ENDDATE: detect_collection_year() used activity START
-        //     date years.  AVETMISS 8 collection year is based on END date.  Fix: use
-        //     enddate year as primary, startdate as fallback.
+        // date years.  AVETMISS 8 collection year is based on END date.  Fix: use
+        // enddate year as primary, startdate as fallback.
         //
         // (6) FIX-FUNDINGSOURCE-COMMENT: install.xml fundingsource column comment listed
-        //     pre-AVETMISS 8 abbreviations (FFS, VSL, CSO).  Updated to reflect 2-digit
-        //     numeric codes actually stored (11=Commonwealth, 20=Fee-for-service, etc.).
+        // pre-AVETMISS 8 abbreviations (FFS, VSL, CSO).  Updated to reflect 2-digit
+        // numeric codes actually stored (11=Commonwealth, 20=Fee-for-service, etc.).
         //
         // DB schema change: add studyreason column to local_rtocompliance_avetmiss_enrolment.
         $table = new xmldb_table('local_rtocompliance_avetmiss_enrolment');
         $field = new xmldb_field(
-            'studyreason', XMLDB_TYPE_CHAR, '2', null, null, null, null, 'fundingsource'
+            'studyreason',
+            XMLDB_TYPE_CHAR,
+            '2',
+            null,
+            null,
+            null,
+            null,
+            'fundingsource'
         );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
@@ -7633,24 +7688,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-PARSER-BOUNDS (v4.9.129): Four defensive fixes to the NAT file parser.
         //
         // (1) FIX-NAT00085-FIRSTNAME-BOUNDS: strlen() guard for firstname was `> 54`
-        //     (requires length ≥ 55) but substr($line, 14, 40) last byte is index 53
-        //     — needs strlen ≥ 54.  Same off-by-one for familyname: `> 94` → `>= 94`.
-        //     Symptom: any 54-char line (or 94-char line) silently lost the name.
+        // (requires length ≥ 55) but substr($line, 14, 40) last byte is index 53
+        // — needs strlen ≥ 54.  Same off-by-one for familyname: `> 94` → `>= 94`.
+        // Symptom: any 54-char line (or 94-char line) silently lost the name.
         //
         // (2) FIX-NAT00130-CERTDATE-BOUNDS: certificatedate strlen() guard was `> 47`
-        //     (≥ 48) but substr($line, 39, 8) last byte is index 46 — needs `>= 47`.
-        //     parchmentnumber guard `> 47` (reads from pos 47, needs ≥ 48) is correct.
-        //     Symptom: 47-char NAT00130 lines silently lost the certificate date.
+        // (≥ 48) but substr($line, 39, 8) last byte is index 46 — needs `>= 47`.
+        // parchmentnumber guard `> 47` (reads from pos 47, needs ≥ 48) is correct.
+        // Symptom: 47-char NAT00130 lines silently lost the certificate date.
         //
         // (3) FIX-AUTOENROL-DUPLICATE-EMAIL: local_rtocompliance_save_nat_groups()
-        //     enrolment loop used $DB->get_record() to look up users by email.  Moodle
-        //     has no DB-level UNIQUE constraint on mdl_user.email — if two active
-        //     accounts share an email, get_record() throws dml_multiple_records_exception
-        //     and crashes the entire enrolment loop.  Fixed with IGNORE_MULTIPLE.
+        // enrolment loop used $DB->get_record() to look up users by email.  Moodle
+        // has no DB-level UNIQUE constraint on mdl_user.email — if two active
+        // accounts share an email, get_record() throws dml_multiple_records_exception
+        // and crashes the entire enrolment loop.  Fixed with IGNORE_MULTIPLE.
         //
         // (4) FIX-AUTOENROL-PREREQ-GUARD: if the manual enrolment plugin is disabled
-        //     or no student role exists on the site, enrol_user() silently fails for
-        //     every student.  Added early redirect with a clear error message instead.
+        // or no student role exists on the site, enrol_user() silently fails for
+        // every student.  Added early redirect with a clear error message instead.
         //
         // No DB schema changes.  Savepoint is a marker only.
         upgrade_plugin_savepoint(true, 2026051603, 'local', 'rtocompliance');
@@ -7660,33 +7715,33 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-NATPARSER-ADVERSARIAL (v4.9.130): Five bugs found by adversarial audit.
         //
         // (1) FIX-LINEENDING-BOM: All NAT file parsers used preg_split('/\r?\n/', ...)
-        //     which handles \n and \r\n but silently ignores bare \r (old Mac line
-        //     endings). A file using only \r would appear as ONE GIANT LINE — only the
-        //     very first student record would ever be parsed, silently dropping 99%+ of
-        //     the data. Additionally, a UTF-8 BOM (EF BB BF) at the start of the file
-        //     shifted all field positions in the first record by 3 bytes; this was only
-        //     stripped in parse_nat00080 (per-line), not in NAT00085 / NAT00120 /
-        //     NAT00130 (file-level). Fix: normalise line endings and strip BOM once at
-        //     file read time before storing in session; also update all three preg_split
-        //     calls to the defensive pattern /\r\n|\r|\n/.
+        // which handles \n and \r\n but silently ignores bare \r (old Mac line
+        // endings). A file using only \r would appear as ONE GIANT LINE — only the
+        // very first student record would ever be parsed, silently dropping 99%+ of
+        // the data. Additionally, a UTF-8 BOM (EF BB BF) at the start of the file
+        // shifted all field positions in the first record by 3 bytes; this was only
+        // stripped in parse_nat00080 (per-line), not in NAT00085 / NAT00120 /
+        // NAT00130 (file-level). Fix: normalise line endings and strip BOM once at
+        // file read time before storing in session; also update all three preg_split
+        // calls to the defensive pattern /\r\n|\r|\n/.
         //
         // (2) FIX-UPLOAD-SIZELIMIT: file_get_contents() was called on every uploaded
-        //     NAT file with no size cap. A file > 50 MB (impossible for any legitimate
-        //     AVETMISS export) would exhaust PHP memory before parsing could begin. Fix:
-        //     skip files where $_FILES['natfiles']['size'][$i] > 52,428,800 (50 MB).
+        // NAT file with no size cap. A file > 50 MB (impossible for any legitimate
+        // AVETMISS export) would exhaust PHP memory before parsing could begin. Fix:
+        // skip files where $_FILES['natfiles']['size'][$i] > 52,428,800 (50 MB).
         //
         // (3) FIX-TIMESTAMP-32BIT: group_by_timestamp() computed the bucket key as
-        //     (int)((int)$m[1] / 10000000). On 32-bit PHP, (int)'1778752696697' overflows
-        //     PHP_INT_MAX (2,147,483,647) and produces a negative integer, so the key is
-        //     wrong and files from the same Wisenet batch land in different groups (same
-        //     root cause as the original FIX-TIMESTAMP-GROUPING but masked on 64-bit).
-        //     Fix: use (int)(floatval($m[1]) / 10000000); floatval handles arbitrarily
-        //     large digit strings correctly on both 32- and 64-bit PHP.
+        // (int)((int)$m[1] / 10000000). On 32-bit PHP, (int)'1778752696697' overflows
+        // PHP_INT_MAX (2,147,483,647) and produces a negative integer, so the key is
+        // wrong and files from the same Wisenet batch land in different groups (same
+        // root cause as the original FIX-TIMESTAMP-GROUPING but masked on 64-bit).
+        // Fix: use (int)(floatval($m[1]) / 10000000); floatval handles arbitrarily
+        // large digit strings correctly on both 32- and 64-bit PHP.
         //
         // (4) FIX-SQL-ISNOTEMPTY-TEXTFIELD: the autoenrol qualification list query used
-        //     $DB->sql_isnotempty('...', 'qualcode', false, false). The fourth parameter
-        //     is $textfield — it must be true for VARCHAR/TEXT columns or the generated
-        //     SQL may miss empty-string rows on some DB engines. Changed to true.
+        // $DB->sql_isnotempty('...', 'qualcode', false, false). The fourth parameter
+        // is $textfield — it must be true for VARCHAR/TEXT columns or the generated
+        // SQL may miss empty-string rows on some DB engines. Changed to true.
         //
         // No DB schema changes. Savepoint 2026051600200.
         upgrade_plugin_savepoint(true, 2026051604, 'local', 'rtocompliance');
@@ -7696,46 +7751,46 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-NATIMPORT-SIXBUGFIX2 (v4.9.131): Six bugs found by second adversarial audit pass.
         //
         // (1) FIX-COMPLETIONS-ROW-CAP: Completions tab used $DB->get_records() with no LIMIT.
-        //     Students tab capped at 200, enrolments at 500, completions was unbounded —
-        //     an import with thousands of NAT00130 records loaded every row into PHP memory
-        //     and could produce a multi-MB page response or OOM fatal. Fixed: cap at 500,
-        //     with a user-facing note that all records are stored.
+        // Students tab capped at 200, enrolments at 500, completions was unbounded —
+        // an import with thousands of NAT00130 records loaded every row into PHP memory
+        // and could produce a multi-MB page response or OOM fatal. Fixed: cap at 500,
+        // with a user-facing note that all records are stored.
         //
         // (2) FIX-DELETE-TRANSACTION: The delete handler issued four sequential delete_records()
-        //     calls with no transaction wrapper. A server crash between them left orphaned
-        //     child rows (completions/enrolments/students with no parent import header).
-        //     Fixed: wrap in $DB->start_delegated_transaction() / allow_commit().
+        // calls with no transaction wrapper. A server crash between them left orphaned
+        // child rows (completions/enrolments/students with no parent import header).
+        // Fixed: wrap in $DB->start_delegated_transaction() / allow_commit().
         //
         // (3) FIX-IMPORT-TRANSACTION: save_nat_groups() inserted the header record first then
-        //     iterated over students/enrolments/completions one-by-one with no transaction.
-        //     A DB timeout mid-loop left a header record with wrong totals and partial data.
-        //     Also: if insert_record() for the header returned false (DB error), all child
-        //     inserts would have used importid = 0, silently contaminating the data.
-        //     Fixed: wrap each group's insert loop in a delegated transaction; guard header
-        //     insert for false and rollback + continue on failure.
+        // iterated over students/enrolments/completions one-by-one with no transaction.
+        // A DB timeout mid-loop left a header record with wrong totals and partial data.
+        // Also: if insert_record() for the header returned false (DB error), all child
+        // inserts would have used importid = 0, silently contaminating the data.
+        // Fixed: wrap each group's insert loop in a delegated transaction; guard header
+        // insert for false and rollback + continue on failure.
         //
         // (4) FIX-AVETMISS-NOT-STATED: format_ddmmyyyy() returned '@@/@@/@@@@' for dates
-        //     stored as '@@@@@@@@' (the AVETMISS standard "not stated" placeholder). The
-        //     function checked for null and short strings but not the @-fill pattern.
-        //     Fixed: preg_match('/^[@\s]+$/', $raw) → return '—'.
+        // stored as '@@@@@@@@' (the AVETMISS standard "not stated" placeholder). The
+        // function checked for null and short strings but not the @-fill pattern.
+        // Fixed: preg_match('/^[@\s]+$/', $raw) → return '—'.
         //
         // (5) FIX-OUTCOME-BADGE-COLORS: The outcome badge match expression only coloured
-        //     three codes: '40' (green), '20' (red), '30' (orange). All other codes fell
-        //     through to grey badge-secondary. Wisenet uses '41' (Satisfactorily Completed)
-        //     for 88%+ of real records — the entire outcome column was effectively grey.
-        //     Fixed: full AVETMISS 8 colour map added:
-        //       green (success)  : '40','41','51','60','61','85'
-        //       red   (danger)   : '20','52'
-        //       orange (warning) : '30','82'
-        //       blue  (info)     : '81'
-        //       grey  (secondary): '70','90' + default
+        // three codes: '40' (green), '20' (red), '30' (orange). All other codes fell
+        // through to grey badge-secondary. Wisenet uses '41' (Satisfactorily Completed)
+        // for 88%+ of real records — the entire outcome column was effectively grey.
+        // Fixed: full AVETMISS 8 colour map added:
+        // green (success)  : '40','41','51','60','61','85'
+        // red   (danger)   : '20','52'
+        // orange (warning) : '30','82'
+        // blue  (info)     : '81'
+        // grey  (secondary): '70','90' + default
         //
         // (6) FIX-EMAIL-CASE-POSTGRES: The enrolment loop used $DB->get_record('user',
-        //     ['email' => $studentrec->email]) — exact equality, which is case-sensitive
-        //     on this project's Neon/PostgreSQL database. NAT00085 emails are lowercased
-        //     at parse time; a Moodle account created as John.Doe@Example.com silently
-        //     failed to match. Fixed: use LOWER(email) = :email in a raw SQL query so the
-        //     comparison is case-insensitive on all DB engines.
+        // ['email' => $studentrec->email]) — exact equality, which is case-sensitive
+        // on this project's Neon/PostgreSQL database. NAT00085 emails are lowercased
+        // at parse time; a Moodle account created as John.Doe@Example.com silently
+        // failed to match. Fixed: use LOWER(email) = :email in a raw SQL query so the
+        // comparison is case-insensitive on all DB engines.
         //
         // No DB schema changes. Savepoint 2026051600201.
         upgrade_plugin_savepoint(true, 2026051605, 'local', 'rtocompliance');
@@ -7749,14 +7804,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // a position number). Fixed: when $effUsiPos < 0, display "(auto-fallback)" instead.
         //
         // All other sections audited clean:
-        //   - All user inputs: PARAM_ALPHA/PARAM_INT/PARAM_TEXT on every optional_param. ✓
-        //   - All output: every user-controlled string passes through s() or (int) cast. ✓
-        //   - Lang strings: every get_string() key exists in the lang file. ✓
-        //   - Session handlers: confirm_sesskey() on all mutating actions. ✓
-        //   - Access control: admin_externalpage_setup() at top of file. ✓
-        //   - Detection algorithm: scan range starts at $dobEnd+15, so position 0 (client ID)
-        //     can never receive a vote — no risk of client ID being returned as detected USI pos. ✓
-        //   - BS4 badge classes: Moodle 4.x ships a compatibility layer for badge-success etc. ✓
+        // - All user inputs: PARAM_ALPHA/PARAM_INT/PARAM_TEXT on every optional_param. ✓
+        // - All output: every user-controlled string passes through s() or (int) cast. ✓
+        // - Lang strings: every get_string() key exists in the lang file. ✓
+        // - Session handlers: confirm_sesskey() on all mutating actions. ✓
+        // - Access control: admin_externalpage_setup() at top of file. ✓
+        // - Detection algorithm: scan range starts at $dobEnd+15, so position 0 (client ID)
+        // can never receive a vote — no risk of client ID being returned as detected USI pos. ✓
+        // - BS4 badge classes: Moodle 4.x ships a compatibility layer for badge-success etc. ✓
         //
         // No DB schema changes. Savepoint 2026051600202 (marker only).
         upgrade_plugin_savepoint(true, 2026051606, 'local', 'rtocompliance');
@@ -7766,35 +7821,35 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-AUTOENROL-NPLUS1 (v4.9.133): Four bugs in the auto-enrol doenrol handler fixed.
         //
         // (1) FIX-AUTOENROL-NPLUS1: The enrolment loop ran one get_record() per student to fetch
-        //     their email, one get_records_sql(LOWER(email)=?) per student to look up the Moodle
-        //     user, and one is_enrolled() per student (a JOIN query). For a 3000-student import
-        //     with 5 qual codes that is up to 9000 individual DB round-trips. PHP's
-        //     max_execution_time (60–300 s on typical Moodle installs) kills the request
-        //     silently, leaving the admin with a blank page and zero enrolments processed.
-        //     Fix: three pre-fetch queries replace all of that:
-        //       (a) One query loads all student emails for this import into a clientid→email map.
-        //       (b) One query loads all active Moodle users into a lowercase-email→userid map.
-        //       (c) One query per qual code loads all currently-enrolled user IDs for the course.
-        //     All inner-loop lookups are now O(1) in-memory hash lookups, zero DB queries.
+        // their email, one get_records_sql(LOWER(email)=?) per student to look up the Moodle
+        // user, and one is_enrolled() per student (a JOIN query). For a 3000-student import
+        // with 5 qual codes that is up to 9000 individual DB round-trips. PHP's
+        // max_execution_time (60–300 s on typical Moodle installs) kills the request
+        // silently, leaving the admin with a blank page and zero enrolments processed.
+        // Fix: three pre-fetch queries replace all of that:
+        // (a) One query loads all student emails for this import into a clientid→email map.
+        // (b) One query loads all active Moodle users into a lowercase-email→userid map.
+        // (c) One query per qual code loads all currently-enrolled user IDs for the course.
+        // All inner-loop lookups are now O(1) in-memory hash lookups, zero DB queries.
         //
         // (2) FIX-AUTOENROL-NULL-INSTANCE: add_default_instance() can return null on DB error.
-        //     The old code passed null straight to get_record(['id' => null]), generating invalid
-        //     SQL (WHERE id = '') or throwing a dml_exception on some DB backends. Fixed by
-        //     adding an explicit null/false guard before the get_record call.
+        // The old code passed null straight to get_record(['id' => null]), generating invalid
+        // SQL (WHERE id = '') or throwing a dml_exception on some DB backends. Fixed by
+        // adding an explicit null/false guard before the get_record call.
         //
         // (3) FIX-AUTOENROL-DISABLED-INSTANCE: If the manual enrolment instance is disabled
-        //     (status = 1 = ENROL_INSTANCE_DISABLED), enrol_user() silently enrols students with
-        //     status ENROL_USER_SUSPENDED. They appear in the DB as enrolled and the admin sees
-        //     "X students enrolled", but every one of them is blocked from accessing the course.
-        //     Fixed: re-enable the instance via DB set_field() before running enrolments.
+        // (status = 1 = ENROL_INSTANCE_DISABLED), enrol_user() silently enrols students with
+        // status ENROL_USER_SUSPENDED. They appear in the DB as enrolled and the admin sees
+        // "X students enrolled", but every one of them is blocked from accessing the course.
+        // Fixed: re-enable the instance via DB set_field() before running enrolments.
         //
         // (4) FIX-AUTOENROL-SKIP-SPLIT: $totalskipnoemail conflated two different failure modes:
-        //     (a) clientid in NAT00120 but no matching student row in NAT00085 (file not uploaded)
-        //     (b) student row exists but email field is blank.
-        //     Both showed as "skipped — no matching Moodle account" which sent admins looking for
-        //     the wrong problem. Fixed: separated into $totalskipnostudent and $totalskipnoemail.
-        //     Both still roll up into the $skiptotal for the redirect notification message, so the
-        //     lang strings and UI are unchanged — only the internal tracking is now accurate.
+        // (a) clientid in NAT00120 but no matching student row in NAT00085 (file not uploaded)
+        // (b) student row exists but email field is blank.
+        // Both showed as "skipped — no matching Moodle account" which sent admins looking for
+        // the wrong problem. Fixed: separated into $totalskipnostudent and $totalskipnoemail.
+        // Both still roll up into the $skiptotal for the redirect notification message, so the
+        // lang strings and UI are unchanged — only the internal tracking is now accurate.
         //
         // No DB schema changes. Savepoint 2026051600203 (marker only).
         upgrade_plugin_savepoint(true, 2026051607, 'local', 'rtocompliance');
@@ -7829,29 +7884,29 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-AUTOENROL-SKIP-MSG (v4.9.135): Two final bugs in the auto-enrol feature fixed.
         //
         // (1) Misleading aggregated skip message: The doenrol handler (fixed in v4.9.133 to track
-        //     three distinct skip counters: $totalskipnostudent, $totalskipnoemail, $totalskipnouser)
-        //     was still combining all three into a single $skiptotal and reporting them under the
-        //     single lang string 'autoenrol_skipped' = "skipped (no matching Moodle account found)".
-        //     That message is only accurate for $totalskipnouser. For:
-        //       - $totalskipnostudent: the clientid exists in NAT00120 but has no matching row in
-        //         the student table (NAT00085 was not included in the upload). Telling the admin
-        //         "no Moodle account found" sends them looking for non-existent accounts when the
-        //         real fix is to re-upload with NAT00085 included.
-        //       - $totalskipnoemail: the NAT00085 row exists but the email field is blank. Again
-        //         nothing to do with Moodle accounts.
-        //     Fix: each skip counter now emits its own targeted notification sentence.
-        //       - $totalskipnostudent → 'autoenrol_skipnostudent': tells admin to check NAT00085
-        //         was included in the upload.
-        //       - $totalskipnoemail → 'autoenrol_skipnoemail': tells admin the email field is blank.
-        //       - $totalskipnouser → 'autoenrol_skipped' (updated): "no active Moodle account found
-        //         matching the email address." — now only used for the case it actually describes.
-        //     Lang file: two new strings added (autoenrol_skipnostudent, autoenrol_skipnoemail),
-        //     autoenrol_skipped updated to be precise.
+        // three distinct skip counters: $totalskipnostudent, $totalskipnoemail, $totalskipnouser)
+        // was still combining all three into a single $skiptotal and reporting them under the
+        // single lang string 'autoenrol_skipped' = "skipped (no matching Moodle account found)".
+        // That message is only accurate for $totalskipnouser. For:
+        // - $totalskipnostudent: the clientid exists in NAT00120 but has no matching row in
+        // the student table (NAT00085 was not included in the upload). Telling the admin
+        // "no Moodle account found" sends them looking for non-existent accounts when the
+        // real fix is to re-upload with NAT00085 included.
+        // - $totalskipnoemail: the NAT00085 row exists but the email field is blank. Again
+        // nothing to do with Moodle accounts.
+        // Fix: each skip counter now emits its own targeted notification sentence.
+        // - $totalskipnostudent → 'autoenrol_skipnostudent': tells admin to check NAT00085
+        // was included in the upload.
+        // - $totalskipnoemail → 'autoenrol_skipnoemail': tells admin the email field is blank.
+        // - $totalskipnouser → 'autoenrol_skipped' (updated): "no active Moodle account found
+        // matching the email address." — now only used for the case it actually describes.
+        // Lang file: two new strings added (autoenrol_skipnostudent, autoenrol_skipnoemail),
+        // autoenrol_skipped updated to be precise.
         //
         // (2) HTML attribute encoding: the data-skip-url attribute on the enrolment form used
-        //     $skipurl->out(false) (raw, unencoded URL) instead of $skipurl->out() (HTML-encoded).
-        //     Although the specific URL (?importid=N) contains no characters requiring encoding,
-        //     out(false) in an HTML attribute context is incorrect HTML. Fixed to out().
+        // $skipurl->out(false) (raw, unencoded URL) instead of $skipurl->out() (HTML-encoded).
+        // Although the specific URL (?importid=N) contains no characters requiring encoding,
+        // out(false) in an HTML attribute context is incorrect HTML. Fixed to out().
         //
         // No DB schema changes. Savepoint 2026051600205 (marker only).
         upgrade_plugin_savepoint(true, 2026051609, 'local', 'rtocompliance');
@@ -7944,16 +7999,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $fixedimports = [];
         foreach ($rs as $stud) {
             $issues = [];
-            if (empty($stud->usi))   $issues[] = 'usi_missing';
-            if ($stud->dob === null) $issues[] = 'dob_not_stated';
-            if ($stud->sex === null) $issues[] = 'sex_not_stated';
+            if (empty($stud->usi)) {
+                $issues[] = 'usi_missing';
+            }
+            if ($stud->dob === null) {
+                $issues[] = 'dob_not_stated';
+            }
+            if ($stud->sex === null) {
+                $issues[] = 'sex_not_stated';
+            }
             if (!empty($issues)) {
                 $DB->update_record(
-                    'local_rtocompliance_avetmiss_student', (object)[
+                    'local_rtocompliance_avetmiss_student',
+                    (object)[
                         'id'              => $stud->id,
                         'hasdataissues'   => 1,
                         'dataissuefields' => json_encode($issues),
-                ]);
+                    ]
+                );
                 $fixedimports[$stud->importid] = true;
             }
         }
@@ -8021,15 +8084,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026051616) {
         // FIX-STUDENT-PICKER (v4.9.142): Rebuilt the student picker in
         // soa_issue.php as a proper typeahead / autocomplete widget.
-        //   - Surname displayed first ("Smith, John") — matches the SQL
-        //     ORDER BY u.lastname, u.firstname so the list is alphabetical
-        //     by surname when the dropdown opens with no query.
-        //   - Live search across surname, firstname and email.
-        //   - Two-line result rows: name bold/large, email muted below.
-        //   - Highlighted matching text in results.
-        //   - Keyboard navigation (↑ ↓ Enter Escape).
-        //   - Result count shown at top of dropdown.
-        //   - × clear button to reset and pick a different student.
+        // - Surname displayed first ("Smith, John") — matches the SQL
+        // ORDER BY u.lastname, u.firstname so the list is alphabetical
+        // by surname when the dropdown opens with no query.
+        // - Live search across surname, firstname and email.
+        // - Two-line result rows: name bold/large, email muted below.
+        // - Highlighted matching text in results.
+        // - Keyboard navigation (↑ ↓ Enter Escape).
+        // - Result count shown at top of dropdown.
+        // - × clear button to reset and pick a different student.
         // No DB schema changes. Savepoint 2026051600212 (marker only).
         upgrade_plugin_savepoint(true, 2026051616, 'local', 'rtocompliance');
     }
@@ -8095,10 +8158,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Moodle DDL rule: any index that references a column being resized must be
         // dropped before change_field_precision(), then recreated afterwards.
         // local_rtocompliance_students.usi has TWO such indexes:
-        //   - 'usi'           (single-field)
-        //   - 'usi_usiverified' (composite: usi, usiverified)
+        // - 'usi'           (single-field)
+        // - 'usi_usiverified' (composite: usi, usiverified)
         // local_rtocompliance_usilog.usi has ONE such index:
-        //   - 'usi'           (single-field)
+        // - 'usi'           (single-field)
         local_rtocompliance_upgrade_widen_usi($dbman);
         upgrade_plugin_savepoint(true, 2026051705, 'local', 'rtocompliance');
     }
@@ -8106,11 +8169,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026051706) {
         // AVETMISS8-AUDIT (v4.9.153): Full AVETMISS 8.0 spec audit pass.
         // (1) NAT00085: switched suburb (pos 281,50), postcode (pos 331,4), state (pos 335,2),
-        //     phone home→mobile→work priority (pos 337/377/357) and email (pos 397,80) from
-        //     fragile full-line regex to spec-defined fixed-position reads. State validator
-        //     now covers codes 01–09 and 99 (previously missed 09/99). No schema change.
+        // phone home→mobile→work priority (pos 337/377/357) and email (pos 397,80) from
+        // fragile full-line regex to spec-defined fixed-position reads. State validator
+        // now covers codes 01–09 and 99 (previously missed 09/99). No schema change.
         // (2) NAT00080: name buffer widened from 50 to 60 chars to match AVETMISS 8.0 spec
-        //     (pos 10–69); closing quote in chars 60–69 was previously missed.
+        // (pos 10–69); closing quote in chars 60–69 was previously missed.
         upgrade_plugin_savepoint(true, 2026051706, 'local', 'rtocompliance');
     }
 
@@ -8485,16 +8548,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // tracks every Moodle user_enrolment and course_completion created by each
         // "Confirm & Enrol" (doenrol) run so the admin can reverse the run in one click.
         $table = new xmldb_table('local_rtocompliance_enrol_rollback');
-        $table->add_field('id',           XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-        $table->add_field('importid',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('userid',       XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('courseid',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('enrolid',      XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-        $table->add_field('user_created', XMLDB_TYPE_INTEGER, '1',  null, XMLDB_NOTNULL, null, '0');
-        $table->add_field('cc_id',        XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table->add_field('cc_inserted',  XMLDB_TYPE_INTEGER, '1',  null, XMLDB_NOTNULL, null, '0');
-        $table->add_field('timecreated',  XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table->add_key('primary',  XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('importid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('enrolid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('user_created', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('cc_id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('cc_inserted', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table->add_key('importid', XMLDB_KEY_FOREIGN, ['importid'], 'local_rtocompliance_avetmiss', ['id']);
         $table->add_index('importid_user', XMLDB_INDEX_NOTUNIQUE, ['importid', 'userid']);
         if (!$dbman->table_exists($table)) {
@@ -8536,11 +8599,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026052304) {
         // GEN-BY-QUAL (v5.2.0): Two bugs fixed in the Generate Certificates feature.
         // (1) FIX-ONCLICK-QUOTES: "Go to Course" button in certificates.php was broken —
-        //     json_encode() wrapped the base URL in double quotes, terminating the onclick=""
-        //     HTML attribute early. Fixed using single-quote JS literals with htmlspecialchars().
+        // json_encode() wrapped the base URL in double quotes, terminating the onclick=""
+        // HTML attribute early. Fixed using single-quote JS literals with htmlspecialchars().
         // (2) GEN-BY-QUAL: New generate_qual_certs.php page for bulk Testamur + Record of
-        //     Results generation from a full qualification. Registered in settings.php.
-        //     No DB schema changes.
+        // Results generation from a full qualification. Registered in settings.php.
+        // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026052304, 'local', 'rtocompliance');
     }
 
@@ -8627,18 +8690,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // via the observer, and the Archive Linking Wizard can auto-link from intake_groups.json.
         $table = new xmldb_table('local_rtocompliance_qualunit_courses');
         if (!$DB->get_manager()->table_exists($table)) {
-            $table->add_field('id',             XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('qualunitid',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('courseid',       XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
-            $table->add_field('semester_label', XMLDB_TYPE_CHAR,   '100', null, null,          null, null);
-            $table->add_field('is_archive',     XMLDB_TYPE_INTEGER,  '1', null, XMLDB_NOTNULL, null, '1');
-            $table->add_field('timecreated',    XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_key('primary',              XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('fk_qualunitid',        XMLDB_KEY_FOREIGN, ['qualunitid'], 'local_rtocompliance_qualunits', ['id']);
-            $table->add_key('fk_courseid',          XMLDB_KEY_FOREIGN, ['courseid'],   'course', ['id']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('qualunitid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('semester_label', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+            $table->add_field('is_archive', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('fk_qualunitid', XMLDB_KEY_FOREIGN, ['qualunitid'], 'local_rtocompliance_qualunits', ['id']);
+            $table->add_key('fk_courseid', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
             // Note: fk_qualunitid and fk_courseid implicitly create indexes on those columns.
             // Adding explicit indexes on the same single columns would collide — omitted.
-            $table->add_index('idx_quc_uniq',       XMLDB_INDEX_UNIQUE,    ['qualunitid', 'courseid']);
+            $table->add_index('idx_quc_uniq', XMLDB_INDEX_UNIQUE, ['qualunitid', 'courseid']);
             $DB->get_manager()->create_table($table);
         }
         upgrade_plugin_savepoint(true, 2026052700, 'local', 'rtocompliance');
@@ -8696,13 +8759,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026053003) {
         // CERT-DELETE-FIX2 (v5.2.70): Fixed two more bugs.
         // (1) delete_cert.php used mtrace() which echoes to the HTTP response body in web
-        //     context, prepending "[local_rtocompliance] cert_deleted:..." before the JSON —
-        //     causing "[local_rtoc..." is not valid JSON. Replaced with error_log().
+        // context, prepending "[local_rtocompliance] cert_deleted:..." before the JSON —
+        // causing "[local_rtoc..." is not valid JSON. Replaced with error_log().
         // (2) SoA certificate template rendered double unit code: qualificationname is
-        //     sometimes stored with the code already prepended (e.g. "MEM13014A Apply
-        //     principles...") so building "CODE NAME" produced "MEM13014A MEM13014A Apply...".
-        //     cert_template_renderer.php now strips the code prefix from qualificationname
-        //     before building partofstatement and completionofcoursestatement.
+        // sometimes stored with the code already prepended (e.g. "MEM13014A Apply
+        // principles...") so building "CODE NAME" produced "MEM13014A MEM13014A Apply...".
+        // cert_template_renderer.php now strips the code prefix from qualificationname
+        // before building partofstatement and completionofcoursestatement.
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026053003, 'local', 'rtocompliance');
     }
@@ -8771,12 +8834,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $dbman = $DB->get_manager();
         if (!$dbman->table_exists('local_rtocompliance_avetmiss_programme')) {
             $table = new xmldb_table('local_rtocompliance_avetmiss_programme');
-            $table->add_field('id',        XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('importid',  XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, null, '0');
-            $table->add_field('qualcode',  XMLDB_TYPE_CHAR,    '20',  null, XMLDB_NOTNULL, null, null);
-            $table->add_field('qualname',  XMLDB_TYPE_CHAR,    '200', null, null, null, null);
-            $table->add_field('isvetprog', XMLDB_TYPE_CHAR,    '1',   null, null, null, null);
-            $table->add_key('primary',  XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('importid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null, '0');
+            $table->add_field('qualcode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('qualname', XMLDB_TYPE_CHAR, '200', null, null, null, null);
+            $table->add_field('isvetprog', XMLDB_TYPE_CHAR, '1', null, null, null, null);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_index('importid_qual', XMLDB_INDEX_NOTUNIQUE, ['importid', 'qualcode']);
             $dbman->create_table($table);
         }
@@ -8878,7 +8941,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026060103, 'local', 'rtocompliance');
     }
 
-
     if ($oldversion < 2026060104) {
         // UPGRADE-REPAIR-032 (v5.3.8): Re-apply the successfulcompletion column addition from
         // block 2026052500032. Due to a savepoint ordering bug in upgrade.php (blocks 031-034
@@ -8910,32 +8972,32 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Replaces the old runtime keyword-scanning + multi-pass matching engine with a
         // persistent lookup table built once from mdl_course_categories.
         // Adds 3 tables:
-        //   local_rtocompliance_archive_index      — category→family+year+sem map
-        //   local_rtocompliance_archive_active_pick — admin resolves duplicate archive periods
-        //   local_rtocompliance_archive_meta        — stores last_hash for auto-rebuild trigger
+        // local_rtocompliance_archive_index      — category→family+year+sem map
+        // local_rtocompliance_archive_active_pick — admin resolves duplicate archive periods
+        // local_rtocompliance_archive_meta        — stores last_hash for auto-rebuild trigger
 
         $table = new xmldb_table('local_rtocompliance_archive_index');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',           XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('categoryid',   XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, null);
-            $table->add_field('categoryname', XMLDB_TYPE_CHAR,    '255', null, XMLDB_NOTNULL, null, '');
-            $table->add_field('fullpath',     XMLDB_TYPE_TEXT,    null,  null, false,         null, null);
-            $table->add_field('family',       XMLDB_TYPE_CHAR,    '50',  null, false,         null, null);
-            $table->add_field('year',         XMLDB_TYPE_INTEGER, '4',   null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('sem',          XMLDB_TYPE_CHAR,    '2',   null, XMLDB_NOTNULL, null, '');
-            $table->add_field('is_active',    XMLDB_TYPE_INTEGER, '1',   null, XMLDB_NOTNULL, null, '1');
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('categoryid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('categoryname', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, '');
+            $table->add_field('fullpath', XMLDB_TYPE_TEXT, null, null, false, null, null);
+            $table->add_field('family', XMLDB_TYPE_CHAR, '50', null, false, null, null);
+            $table->add_field('year', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('sem', XMLDB_TYPE_CHAR, '2', null, XMLDB_NOTNULL, null, '');
+            $table->add_field('is_active', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1');
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_index('categoryid',    XMLDB_INDEX_UNIQUE,    ['categoryid']);
+            $table->add_index('categoryid', XMLDB_INDEX_UNIQUE, ['categoryid']);
             $table->add_index('family_yr_sem', XMLDB_INDEX_NOTUNIQUE, ['family', 'year', 'sem']);
             $dbman->create_table($table);
         }
 
         $table = new xmldb_table('local_rtocompliance_archive_active_pick');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',                XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('family',            XMLDB_TYPE_CHAR,    '50', null, XMLDB_NOTNULL, null, '');
-            $table->add_field('year',              XMLDB_TYPE_INTEGER, '4',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('sem',               XMLDB_TYPE_CHAR,    '2',  null, XMLDB_NOTNULL, null, '');
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('family', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, '');
+            $table->add_field('year', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('sem', XMLDB_TYPE_CHAR, '2', null, XMLDB_NOTNULL, null, '');
             $table->add_field('active_categoryid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_index('family_yr_sem', XMLDB_INDEX_UNIQUE, ['family', 'year', 'sem']);
@@ -8944,9 +9006,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         $table = new xmldb_table('local_rtocompliance_archive_meta');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',      XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('metakey', XMLDB_TYPE_CHAR,    '100', null, XMLDB_NOTNULL, null, '');
-            $table->add_field('value',   XMLDB_TYPE_TEXT,    null,  null, false,         null, null);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('metakey', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, '');
+            $table->add_field('value', XMLDB_TYPE_TEXT, null, null, false, null, null);
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_index('metakey', XMLDB_INDEX_UNIQUE, ['metakey']);
             $dbman->create_table($table);
@@ -8978,9 +9040,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026060205) {
         // Version 5.9.2: Two critical data_import.php bugs fixed.
         // Bug 1 (FIX-CONTEXT-UNDEFINED): $context was never defined; require_capability()
-        //   calls in qcm_search/qcm_save/qcm_children threw TypeError on PHP 8+.
+        // calls in qcm_search/qcm_save/qcm_children threw TypeError on PHP 8+.
         // Bug 2 (FIX-AJAX-AFTER-HEADER): Those same three AJAX handlers were placed after
-        //   echo $OUTPUT->header(), producing mixed HTML+JSON responses. Moved before output.
+        // echo $OUTPUT->header(), producing mixed HTML+JSON responses. Moved before output.
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026060205, 'local', 'rtocompliance');
     }
@@ -9510,13 +9572,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $dbman = $DB->get_manager();
         if (!$dbman->table_exists('local_rtocompliance_foe_pending')) {
             $table = new xmldb_table('local_rtocompliance_foe_pending');
-            $table->add_field('id',       XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-            $table->add_field('batchid',  XMLDB_TYPE_CHAR,    '36', null, XMLDB_NOTNULL);
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('batchid', XMLDB_TYPE_CHAR, '36', null, XMLDB_NOTNULL);
             $table->add_field('importid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('userid',   XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('enrolid',  XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('enrolid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
             $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('status',   XMLDB_TYPE_CHAR,    '10', null, XMLDB_NOTNULL, null, 'pending');
+            $table->add_field('status', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'pending');
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_index('batchid_status', XMLDB_INDEX_NOTUNIQUE, ['batchid', 'status']);
             $dbman->create_table($table);
@@ -9664,7 +9726,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (1) ob_end_clean loop before CSV headers fixes Moodle output buffering corruption.
         // (2) Full analysis CSV (_full.csv) written for all 4 states (RESTORE/REPAIRED/UNCHANGED/REVIEW).
         // (3) Student Drill Down page (action=drilldown): search by name/username, shows classified
-        //     Friday courses + live current enrolments per student.
+        // Friday courses + live current enrolments per student.
         // (4) $unchangedList now collects full row data (previously only $unchangedCount was incremented).
         // (5) Student search box added inline on results page alongside Re-run button.
         // No DB schema changes.
@@ -9674,12 +9736,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070107) {
         // Version 5.9.124: RESTORE-COUNT-DIAGNOSTICS + SUSPENDED-FIX
         // (1) SUSPENDED-FIX: currentEnrolments query changed from status=0 to status IN (0,1)
-        //     so students re-enrolled as suspended after FoE are correctly classified as
-        //     REPAIRED rather than inflating the RESTORE count.
+        // so students re-enrolled as suspended after FoE are correctly classified as
+        // REPAIRED rather than inflating the RESTORE count.
         // (2) RESTORE Verification diagnostic panel: shows Friday CSV raw rows vs unique
-        //     user-course pairs (exposes duplicate rows in source CSV), logstore deletion
-        //     date range (exposes all-time logstore window when no FoE time window set),
-        //     and suspended enrolment count in REPAIRED list.
+        // user-course pairs (exposes duplicate rows in source CSV), logstore deletion
+        // date range (exposes all-time logstore window when no FoE time window set),
+        // and suspended enrolment count in REPAIRED list.
         // (3) Prominent "no FoE time window" red critical alert replacing the yellow warning.
         // (4) $suspendedToday flag added to classification loop for suspended re-enrolments.
         // No DB schema changes.
@@ -9723,10 +9785,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // NAT Reconciliation Tool (reconcile.php). Friday backup missing enrolments are now
         // cross-referenced against all four sources: (1) Friday backup, (2) current Moodle,
         // (3) NAT data, (4) post-import enrolments. Each missing enrolment is classified as:
-        //   RESTORE            — unit still in NAT, no post-import replacement (High confidence)
-        //   POST_IMPORT_REPLACED — unit covered by a post-import admin/IMIS enrolment (High)
-        //   LEGITIMATE_REMOVE  — unit NOT in student's current NAT — correctly removed (High)
-        //   REVIEW             — course has no extractable unit code (Medium confidence)
+        // RESTORE            — unit still in NAT, no post-import replacement (High confidence)
+        // POST_IMPORT_REPLACED — unit covered by a post-import admin/IMIS enrolment (High)
+        // LEGITIMATE_REMOVE  — unit NOT in student's current NAT — correctly removed (High)
+        // REVIEW             — course has no extractable unit code (Medium confidence)
         // restore_candidates.csv gains classification + confidence + reason columns.
         // audit_report.csv action column now shows specific class instead of generic RESTORE.
         // student_summary.csv gains four separate per-class columns replacing single restore_candidates.
@@ -9788,18 +9850,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070117) {
         // RECOVERY-SYSTEM-V2 (v5.9.134): Bulletproof production hardening.
         // Implements all 12 ChatGPT recommendations:
-        //   1. Permanent DB tables replace /tmp rollback files.
-        //   2. Moodle delegated transactions per chunk.
-        //   3. Concurrent recovery lock via DB record.
-        //   4. DB fingerprint check between analysis and restore.
-        //   5. Role assignment verification (role_assignments table).
-        //   6. Course access verification (is_enrolled + has_capability).
-        //   7. Resume after interruption (offset stored in DB).
-        //   8. Rollback targets only the wizard-created enrol instance.
-        //   9. Archived/hidden courses flagged, not auto-restored.
-        //  10. CSV filename + SHA256 + rows stored in recovery run record.
-        //  11. Recovery Preview summary page before row-by-row review.
-        //  12. Moodle version + PHP version + DB type/version recorded.
+        // 1. Permanent DB tables replace /tmp rollback files.
+        // 2. Moodle delegated transactions per chunk.
+        // 3. Concurrent recovery lock via DB record.
+        // 4. DB fingerprint check between analysis and restore.
+        // 5. Role assignment verification (role_assignments table).
+        // 6. Course access verification (is_enrolled + has_capability).
+        // 7. Resume after interruption (offset stored in DB).
+        // 8. Rollback targets only the wizard-created enrol instance.
+        // 9. Archived/hidden courses flagged, not auto-restored.
+        // 10. CSV filename + SHA256 + rows stored in recovery run record.
+        // 11. Recovery Preview summary page before row-by-row review.
+        // 12. Moodle version + PHP version + DB type/version recorded.
 
         $dbman = $DB->get_manager();
 
@@ -9859,16 +9921,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026070118) {
         // RECOVERY-SYSTEM-V3 (v5.9.135): All 10 post-review improvements.
-        //   1. recov_candidate table — selected candidates stored in DB (not /tmp).
-        //   2. Moodle Lock API — atomic concurrent lock replaces DB-record race.
-        //   3. True chunk atomicity — unexpected exceptions rollback entire chunk.
-        //   4. Stronger DB fingerprint — COUNT + MAX(id) + MAX(timemodified).
-        //   5. HIDDEN classification replaces ARCHIVED (hidden ≠ archived).
-        //   6. 24h stale-session timeout — forces re-analysis after one day.
-        //   7. Rollback ownership verification — checks run_id + method = 'manual'.
-        //   8. CSV streaming noted; set-difference still requires full load.
-        //   9. Recovery history page — all-time runs with duration + restored stats.
-        //  10. Richer dry-run preview — estimated runtime + manual instances count.
+        // 1. recov_candidate table — selected candidates stored in DB (not /tmp).
+        // 2. Moodle Lock API — atomic concurrent lock replaces DB-record race.
+        // 3. True chunk atomicity — unexpected exceptions rollback entire chunk.
+        // 4. Stronger DB fingerprint — COUNT + MAX(id) + MAX(timemodified).
+        // 5. HIDDEN classification replaces ARCHIVED (hidden ≠ archived).
+        // 6. 24h stale-session timeout — forces re-analysis after one day.
+        // 7. Rollback ownership verification — checks run_id + method = 'manual'.
+        // 8. CSV streaming noted; set-difference still requires full load.
+        // 9. Recovery history page — all-time runs with duration + restored stats.
+        // 10. Richer dry-run preview — estimated runtime + manual instances count.
 
         $dbman = $DB->get_manager();
 
@@ -9902,12 +9964,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070119) {
         // Version 5.9.136: Six critical bug fixes completing R1–R10 implementation.
         // (R1+R8) restore_start now batch-inserts selected candidates into
-        //         local_rtocompliance_recov_candidate so restore_chunk can load them
-        //         after a server restart — /tmp was the only storage before this fix.
+        // local_rtocompliance_recov_candidate so restore_chunk can load them
+        // after a server restart — /tmp was the only storage before this fix.
         // (R2)    Moodle Lock API added to restore_start; lock held for the brief window
-        //         of "check active run + create run record + insert candidates".
+        // of "check active run + create run record + insert candidates".
         // (R5)    review action: 'hidden' properly excluded from checkboxable rows;
-        //         $excluded filter and classification guide badge corrected.
+        // $excluded filter and classification guide badge corrected.
         // (R5)    restore_start selectedSet filter now excludes 'hidden' rows.
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026070119, 'local', 'rtocompliance');
@@ -9915,13 +9977,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026070120) {
         // RECOVERY-SYSTEM-V4 (v5.9.137): Seven post-review improvements (ChatGPT N1–N7).
-        //   N1. Supp data persisted to DB (recov_run.supp_json) — survives /tmp clears.
-        //   N2. Original enrol method + instance recorded in recov_action.
-        //   N3. Upgrade detection — abort restore if plugin/Moodle version changed.
-        //   N4. Per-chunk execution timing log (local_rtocompliance_recov_chunk_log).
-        //   N5. Access verification upgraded to onlyactive=true.
-        //   N6. Reconciliation report page after recovery completes.
-        //   N7. restore_chunk blocks concurrent running sessions.
+        // N1. Supp data persisted to DB (recov_run.supp_json) — survives /tmp clears.
+        // N2. Original enrol method + instance recorded in recov_action.
+        // N3. Upgrade detection — abort restore if plugin/Moodle version changed.
+        // N4. Per-chunk execution timing log (local_rtocompliance_recov_chunk_log).
+        // N5. Access verification upgraded to onlyactive=true.
+        // N6. Reconciliation report page after recovery completes.
+        // N7. restore_chunk blocks concurrent running sessions.
 
         $dbman = $DB->get_manager();
 
@@ -9947,16 +10009,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         // N4: New table local_rtocompliance_recov_chunk_log — per-chunk execution timing.
         $table3 = new xmldb_table('local_rtocompliance_recov_chunk_log');
-        $table3->add_field('id',            XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-        $table3->add_field('run_id',         XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('chunk_num',      XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('offset_val',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('started_at',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('finished_at',    XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('duration_ms',    XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('rows_restored',  XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('rows_skipped',   XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-        $table3->add_field('rows_error',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table3->add_field('run_id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('chunk_num', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('offset_val', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('started_at', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('finished_at', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('duration_ms', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('rows_restored', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('rows_skipped', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table3->add_field('rows_error', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table3->add_field('rows_processed', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
         $table3->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
         $table3->add_index('run_id', XMLDB_INDEX_NOTUNIQUE, ['run_id']);
@@ -9971,14 +10033,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // New table: explicit admin-defined NAT qualcode → Moodle category mapping
         // for qualification-first reconciliation in reconcile.php.
         $table = new xmldb_table('local_rtocompliance_qualmap');
-        $table->add_field('id',           XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-        $table->add_field('qualcode',     XMLDB_TYPE_CHAR,    '20',  null, XMLDB_NOTNULL, null, null);
-        $table->add_field('categoryid',   XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, null);
-        $table->add_field('catname',      XMLDB_TYPE_CHAR,    '255', null, null,           null, null);
-        $table->add_field('timecreated',  XMLDB_TYPE_INTEGER, '10',  null, null,           null, null);
-        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10',  null, null,           null, null);
-        $table->add_key('primary',         XMLDB_KEY_PRIMARY, ['id']);
-        $table->add_key('qualcode_unique', XMLDB_KEY_UNIQUE,  ['qualcode']);
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('qualcode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('categoryid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('catname', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('qualcode_unique', XMLDB_KEY_UNIQUE, ['qualcode']);
         if (!$dbman->table_exists($table)) {
             $dbman->create_table($table);
         }
@@ -10113,22 +10175,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // BETTER OPCACHE FLUSH — replaces opcache_reset() with opcache_invalidate().
         //
         // WHY opcache_reset() was unreliable:
-        //   PHP-FPM runs N worker processes. opcache_reset() only clears the bytecode
-        //   cache for the ONE worker that handled the upgrade request. The other N-1
-        //   workers keep serving stale compiled bytecode. On the next page load, a
-        //   different worker serves the cached old reconcile.php — Moodle appears to
-        //   ignore the upgrade even though the files on disk are correct.
+        // PHP-FPM runs N worker processes. opcache_reset() only clears the bytecode
+        // cache for the ONE worker that handled the upgrade request. The other N-1
+        // workers keep serving stale compiled bytecode. On the next page load, a
+        // different worker serves the cached old reconcile.php — Moodle appears to
+        // ignore the upgrade even though the files on disk are correct.
         //
         // WHY opcache_invalidate($path, true) works:
-        //   opcache_invalidate() removes the compiled entry from the SHARED opcache
-        //   memory segment (the SHM region shared by all workers). Every PHP-FPM worker
-        //   reads from this shared segment, so the invalidation is immediately visible
-        //   to ALL workers. On the next request to any worker, PHP re-parses the file
-        //   from disk and caches the new bytecode.
+        // opcache_invalidate() removes the compiled entry from the SHARED opcache
+        // memory segment (the SHM region shared by all workers). Every PHP-FPM worker
+        // reads from this shared segment, so the invalidation is immediately visible
+        // to ALL workers. On the next request to any worker, PHP re-parses the file
+        // from disk and caches the new bytecode.
         //
         // NOTE: if the server uses opcache.file_cache (disk-based secondary cache),
-        //   the cached .php.bin files may also need clearing. In that case an
-        //   admin ssh + rm -rf <opcache.file_cache>/* is the definitive fix.
+        // the cached .php.bin files may also need clearing. In that case an
+        // admin ssh + rm -rf <opcache.file_cache>/* is the definitive fix.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
             $filestoflush = [
@@ -10143,7 +10205,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset(); // Fallback for hosts where invalidate is disabled
         }
         upgrade_plugin_savepoint(true, 2026070315, 'local', 'rtocompliance');
@@ -10175,7 +10237,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070316, 'local', 'rtocompliance');
@@ -10194,8 +10256,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Step 2.5 uses a lookahead `(?=[A-Z]{2,}(?:[^A-Z0-9]|$))` to detect the
         // unit code prefix when immediately followed by a 2+ letter abbreviation
         // terminated by a non-alphanumeric or end-of-string.  Two sub-steps:
-        //   2.5a: WITH version-suffix letter  (ABC12345 + ABC)
-        //   2.5b: WITHOUT version-suffix letter (ABC12345 + AABC)
+        // 2.5a: WITH version-suffix letter  (ABC12345 + ABC)
+        // 2.5b: WITHOUT version-suffix letter (ABC12345 + AABC)
         // Safety: the `(?:[^A-Z0-9]|$)` at the END of the abbreviation block rules
         // out two unit codes concatenated (e.g. BSBWHS211BSBCMM201 — "BSBCMM201"
         // ends in a digit, not a boundary, so Step 2.5 correctly skips it).
@@ -10215,7 +10277,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070317, 'local', 'rtocompliance');
@@ -10234,7 +10296,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070318, 'local', 'rtocompliance');
@@ -10243,23 +10305,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070319) {
         // STAMP-AFTER-HEADERS + QUAL-TYPE-GUARD2 (v5.9.187): Two fixes.
         // (1) STAMP-AFTER-HEADERS: Version stamp row moved from row 1 to row 2 in all
-        //     human-read CSVs (missing, extra, review, review_required, unmatched_add,
-        //     summary, audit, etc.). Previously the stamp occupied the header row, which
-        //     broke CSV parsers that expect the column-header row first. Now: row 1 =
-        //     column headers, row 2 = stamp ("# RECONCILER, release, timestamp, token").
-        //     This allows Adminer Import and Excel to read the schema correctly without
-        //     skipping any rows. moodle_upload.csv unchanged (no stamp, header stays row 1).
+        // human-read CSVs (missing, extra, review, review_required, unmatched_add,
+        // summary, audit, etc.). Previously the stamp occupied the header row, which
+        // broke CSV parsers that expect the column-header row first. Now: row 1 =
+        // column headers, row 2 = stamp ("# RECONCILER, release, timestamp, token").
+        // This allows Adminer Import and Excel to read the schema correctly without
+        // skipping any rows. moodle_upload.csv unchanged (no stamp, header stays row 1).
         // (2) QUAL-TYPE-GUARD2: Second guard added to qual-type mismatch check — in addition
-        //     to the existing Guard 1 ($inQB, qual_branch confirmed), the penalty now also
-        //     requires the course to have a non-empty qualmap branch association. If the
-        //     course's category sits outside every qualmap root's descendant tree
-        //     (catQualBranch[course_catid] = []), the delivery-category label ("PQR",
-        //     "INT", etc.) is an unreliable proxy and the −200 penalty is suppressed. This
-        //     eliminates the 186 confirmed false-positive qual_type_mismatch rows for
-        //     ABC12345/ABC12345 (Int'l a qualification) courses in delivery categories
-        //     ("26 XYZ S1") that are siblings of the qual root, not descendants of it.
-        //     Genuine cross-qual penalties (course in a DIFFERENT qual's branch) are
-        //     unaffected — they still have a non-empty courseQualBranch.
+        // to the existing Guard 1 ($inQB, qual_branch confirmed), the penalty now also
+        // requires the course to have a non-empty qualmap branch association. If the
+        // course's category sits outside every qualmap root's descendant tree
+        // (catQualBranch[course_catid] = []), the delivery-category label ("PQR",
+        // "INT", etc.) is an unreliable proxy and the −200 penalty is suppressed. This
+        // eliminates the 186 confirmed false-positive qual_type_mismatch rows for
+        // ABC12345/ABC12345 (Int'l a qualification) courses in delivery categories
+        // ("26 XYZ S1") that are siblings of the qual root, not descendants of it.
+        // Genuine cross-qual penalties (course in a DIFFERENT qual's branch) are
+        // unaffected — they still have a non-empty courseQualBranch.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
@@ -10269,7 +10331,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070319, 'local', 'rtocompliance');
@@ -10291,7 +10353,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070320, 'local', 'rtocompliance');
@@ -10319,7 +10381,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070321, 'local', 'rtocompliance');
@@ -10342,9 +10404,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // appears in the course category's Moodle path string (e.g. /3/150 contains /3/),
         // the course is in the student's qual branch → qual_branch +30 scored → Guard 1 fires
         // → qual_type_mismatch −200 not applied. The DB-verified test case:
-        //   student ABC12345/ABC12345 → qualmap catId 3
-        //   an example course → catId 150, path /3/150
-        //   strpos('/3/150', '/3/') = 0 → found → qualIsAncestor = true → inQB = true.
+        // student ABC12345/ABC12345 → qualmap catId 3
+        // an example course → catId 150, path /3/150
+        // strpos('/3/150', '/3/') = 0 → found → qualIsAncestor = true → inQB = true.
         // Expected: 186 rows gain qual_branch, missing_enrolments drops 192 → ~6.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
@@ -10355,7 +10417,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070322, 'local', 'rtocompliance');
@@ -10364,17 +10426,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070323) {
         // QUAL-TYPE-DEBUG (v5.9.191): Two changes.
         // (1) BUG FIX: $_sqCatId6 now reset to 0 at the top of each student/unit
-        //     iteration before the qualMap lookup. Previously the variable was never
-        //     initialised, so PHP's loop-variable retention would carry a stale catId
-        //     from a previous iteration into _reconcile_score_candidate() when the
-        //     current unit's qualMap lookup failed ($qc6='' or not in qualMap).
-        //     This could pass the wrong $studentQualCatId to the ancestry check,
-        //     causing either a false-positive bypass or false-positive penalty.
+        // iteration before the qualMap lookup. Previously the variable was never
+        // initialised, so PHP's loop-variable retention would carry a stale catId
+        // from a previous iteration into _reconcile_score_candidate() when the
+        // current unit's qualMap lookup failed ($qc6='' or not in qualMap).
+        // This could pass the wrong $studentQualCatId to the ancestry check,
+        // causing either a false-positive bypass or false-positive penalty.
         // (2) DEBUG LOG: error_log() added inside _reconcile_score_candidate() for
-        //     ABC12345/ABC12345 natQc rows — logs studentQualCatId, scCatId, scPath,
-        //     qualIsAnc, inQB, catByIdHas150 to PHP error_log. Used to identify which
-        //     runtime variable is wrong (Candidate A=sqCatId=0, Candidate B=scPath='').
-        //     Remove the error_log block once root cause confirmed in v5.9.192.
+        // ABC12345/ABC12345 natQc rows — logs studentQualCatId, scCatId, scPath,
+        // qualIsAnc, inQB, catByIdHas150 to PHP error_log. Used to identify which
+        // runtime variable is wrong (Candidate A=sqCatId=0, Candidate B=scPath='').
+        // Remove the error_log block once root cause confirmed in v5.9.192.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
@@ -10384,7 +10446,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070323, 'local', 'rtocompliance');
@@ -10396,33 +10458,33 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // reconciler's ADD engine. Readable via Adminer without needing PHP error log.
         //
         // Columns: qc (qualcode), sqcatid (resolved qualMap category id),
-        //   qualtype (student qual-type abbreviation, e.g. "INT"), uc (unit code),
-        //   dk (student NAT delivery key, e.g. "2026-S1" or "" if no startdate),
-        //   poolsize (candidate courses in pool), topcount (how many tied at best score),
-        //   best_score (winning score; -9999 means pool empty), best_flags (pipe-separated
-        //   scoring flags on winner), course_dk (delivery key of winning course),
-        //   tstamp (unix time of insert).
+        // qualtype (student qual-type abbreviation, e.g. "INT"), uc (unit code),
+        // dk (student NAT delivery key, e.g. "2026-S1" or "" if no startdate),
+        // poolsize (candidate courses in pool), topcount (how many tied at best score),
+        // best_score (winning score; -9999 means pool empty), best_flags (pipe-separated
+        // scoring flags on winner), course_dk (delivery key of winning course),
+        // tstamp (unix time of insert).
         //
         // Query in Adminer after running reconciler:
-        //   SELECT qc, sqcatid, qualtype, uc, dk, poolsize, topcount,
-        //          best_score, best_flags, course_dk, tstamp
-        //   FROM mdl_local_rtocompliance_qualdebug ORDER BY tstamp DESC LIMIT 100;
+        // SELECT qc, sqcatid, qualtype, uc, dk, poolsize, topcount,
+        // best_score, best_flags, course_dk, tstamp
+        // FROM mdl_local_rtocompliance_qualdebug ORDER BY tstamp DESC LIMIT 100;
         //
         // Drop table manually once root cause confirmed and v5.9.193 removes the inserts.
         $table = new xmldb_table('local_rtocompliance_qualdebug');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',         XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-            $table->add_field('qc',         XMLDB_TYPE_CHAR,    '20', null, null, null, '');
-            $table->add_field('sqcatid',    XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
-            $table->add_field('qualtype',   XMLDB_TYPE_CHAR,    '20', null, null, null, '');
-            $table->add_field('uc',         XMLDB_TYPE_CHAR,    '20', null, null, null, '');
-            $table->add_field('dk',         XMLDB_TYPE_CHAR,    '20', null, null, null, '');
-            $table->add_field('poolsize',   XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
-            $table->add_field('topcount',   XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('qc', XMLDB_TYPE_CHAR, '20', null, null, null, '');
+            $table->add_field('sqcatid', XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
+            $table->add_field('qualtype', XMLDB_TYPE_CHAR, '20', null, null, null, '');
+            $table->add_field('uc', XMLDB_TYPE_CHAR, '20', null, null, null, '');
+            $table->add_field('dk', XMLDB_TYPE_CHAR, '20', null, null, null, '');
+            $table->add_field('poolsize', XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
+            $table->add_field('topcount', XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
             $table->add_field('best_score', XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
-            $table->add_field('best_flags', XMLDB_TYPE_CHAR,   '255', null, null, null, '');
-            $table->add_field('course_dk',  XMLDB_TYPE_CHAR,    '20', null, null, null, '');
-            $table->add_field('tstamp',     XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
+            $table->add_field('best_flags', XMLDB_TYPE_CHAR, '255', null, null, null, '');
+            $table->add_field('course_dk', XMLDB_TYPE_CHAR, '20', null, null, null, '');
+            $table->add_field('tstamp', XMLDB_TYPE_INTEGER, '10', null, null, null, '0');
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $dbman->create_table($table);
         }
@@ -10435,7 +10497,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070324, 'local', 'rtocompliance');
@@ -10452,7 +10514,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070325, 'local', 'rtocompliance');
@@ -10475,7 +10537,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070326, 'local', 'rtocompliance');
@@ -10499,7 +10561,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070327, 'local', 'rtocompliance');
@@ -10518,7 +10580,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070328, 'local', 'rtocompliance');
@@ -10538,7 +10600,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070329, 'local', 'rtocompliance');
@@ -10549,24 +10611,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Replaces the D/E-only NAT-DIRECT-ID guards from v5.9.197/199.
         //
         // Root cause of [clientid-A]/[clientid-B] still appearing after v5.9.199:
-        //   The v5.9.197/199 guards checked clientMatchPath tag and only fired for
-        //   Path D/E. They failed in two scenarios:
-        //   (a) Path D email lookup found clientid [clientid-A] in the current import
-        //       (belonging to a DIFFERENT physical person who shares that ID number).
-        //       storeMatch('[clientid-A]', a matched user, 'D') was called. Guard then checked
-        //       $_ownIdn6 !== $_lc6 → '[clientid-A]' !== '[clientid-A]' → FALSE → did not fire.
-        //   (b) Match-path tag defaulted to 'A' when not explicitly recorded,
-        //       bypassing the D/E-only guard entirely.
+        // The v5.9.197/199 guards checked clientMatchPath tag and only fired for
+        // Path D/E. They failed in two scenarios:
+        // (a) Path D email lookup found clientid [clientid-A] in the current import
+        // (belonging to a DIFFERENT physical person who shares that ID number).
+        // storeMatch('[clientid-A]', a matched user, 'D') was called. Guard then checked
+        // $_ownIdn6 !== $_lc6 → '[clientid-A]' !== '[clientid-A]' → FALSE → did not fire.
+        // (b) Match-path tag defaulted to 'A' when not explicitly recorded,
+        // bypassing the D/E-only guard entirely.
         //
         // The v5.9.200 guard is path-independent. Before emitting ANY ADD row it
         // checks whether the Moodle student's OWN idnumber or username:
-        //   (a) IS the matched clientid (direct identity link — always trusted), OR
-        //   (b) has a NAT record for THIS SPECIFIC UNIT in the current import.
+        // (a) IS the matched clientid (direct identity link — always trusted), OR
+        // (b) has a NAT record for THIS SPECIFIC UNIT in the current import.
         // If neither, the student has no confirmed NAT basis → suppress.
         //
         // SQL-proven scope: 18 confirmed no-NAT-basis rows suppressed:
-        //   16 students with ZERO NAT records under their own idnumber/username
-        //   1 student (789) with NAT records for other units but NOT the recommended one
+        // 16 students with ZERO NAT records under their own idnumber/username
+        // 1 student (789) with NAT records for other units but NOT the recommended one
         // After fix: missing HIGH count 2 → 0; [clientid-A]/[clientid-B] vanish from both files.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
@@ -10577,7 +10639,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070330, 'local', 'rtocompliance');
@@ -10594,7 +10656,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070331, 'local', 'rtocompliance');
@@ -10613,7 +10675,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070332, 'local', 'rtocompliance');
@@ -10633,7 +10695,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070333, 'local', 'rtocompliance');
@@ -10654,7 +10716,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070334, 'local', 'rtocompliance');
@@ -10680,7 +10742,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070335, 'local', 'rtocompliance');
@@ -10698,7 +10760,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070336, 'local', 'rtocompliance');
@@ -10717,7 +10779,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070337, 'local', 'rtocompliance');
@@ -10734,22 +10796,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table = new xmldb_table('local_rtocompliance_nat_classification');
 
         // Fields
-        $table->add_field('id',           XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
-        $table->add_field('importid',     XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null,           null);
-        $table->add_field('clientid',     XMLDB_TYPE_CHAR,    '50',  null, XMLDB_NOTNULL, null,           null);
-        $table->add_field('unitcode',     XMLDB_TYPE_CHAR,    '20',  null, XMLDB_NOTNULL, null,           null);
-        $table->add_field('qualcode',     XMLDB_TYPE_CHAR,    '20',  null, null,           null,           null);
-        $table->add_field('startdate',    XMLDB_TYPE_CHAR,    '10',  null, null,           null,           null);
-        $table->add_field('study_year',   XMLDB_TYPE_INTEGER, '4',   null, null,           null,           null);
-        $table->add_field('match_path',   XMLDB_TYPE_CHAR,    '10',  null, null,           null,           null);
-        $table->add_field('category',     XMLDB_TYPE_CHAR,    '30',  null, null,           null,           null);
-        $table->add_field('course_exists',XMLDB_TYPE_INTEGER, '1',   null, null,           null,           '0');
-        $table->add_field('enrolled_match',XMLDB_TYPE_INTEGER,'1',   null, null,           null,           '0');
-        $table->add_field('timecreated',  XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null,           '0');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('importid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('clientid', XMLDB_TYPE_CHAR, '50', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('unitcode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('qualcode', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+        $table->add_field('startdate', XMLDB_TYPE_CHAR, '10', null, null, null, null);
+        $table->add_field('study_year', XMLDB_TYPE_INTEGER, '4', null, null, null, null);
+        $table->add_field('match_path', XMLDB_TYPE_CHAR, '10', null, null, null, null);
+        $table->add_field('category', XMLDB_TYPE_CHAR, '30', null, null, null, null);
+        $table->add_field('course_exists', XMLDB_TYPE_INTEGER, '1', null, null, null, '0');
+        $table->add_field('enrolled_match', XMLDB_TYPE_INTEGER, '1', null, null, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
 
         // Keys + indexes
         $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
-        $table->add_index('importid',          XMLDB_INDEX_NOTUNIQUE, ['importid']);
+        $table->add_index('importid', XMLDB_INDEX_NOTUNIQUE, ['importid']);
         $table->add_index('importid_category', XMLDB_INDEX_NOTUNIQUE, ['importid', 'category']);
 
         if (!$dbman->table_exists($table)) {
@@ -10764,7 +10826,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070338, 'local', 'rtocompliance');
@@ -10776,22 +10838,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // suffixes (e.g. "BSBCUS501C & BSBMGT502B Manage People").
         //
         // Root cause:
-        //   (1) Primary extracted code BSBCUS501C not in $_diagNatUcSet (NAT file has
-        //       unsuffixed BSBCUS501) → primary block at line ~1250 skipped entirely.
-        //   (2) Secondary-first block fired but its inner guard
-        //       isset($_diagNatUcSet['BSBMGT502B']) also FALSE (NAT has BSBMGT502)
-        //       → continue → normUnitAllCids['BSBMGT502'] never populated
-        //       → poolsize=0, best_score=-9999, false ADD rows for BSBMGT502/BSBLDR522.
+        // (1) Primary extracted code BSBCUS501C not in $_diagNatUcSet (NAT file has
+        // unsuffixed BSBCUS501) → primary block at line ~1250 skipped entirely.
+        // (2) Secondary-first block fired but its inner guard
+        // isset($_diagNatUcSet['BSBMGT502B']) also FALSE (NAT has BSBMGT502)
+        // → continue → normUnitAllCids['BSBMGT502'] never populated
+        // → poolsize=0, best_score=-9999, false ADD rows for BSBMGT502/BSBLDR522.
         //
         // Fix A — SUFFIX-NORM-GUARD: primary block guard now accepts normalised primary
-        //   (BSBCUS501C → BSBCUS501) in NAT set; delivery-key + secondary registration
-        //   loop execute for suffix-coded archive courses.
+        // (BSBCUS501C → BSBCUS501) in NAT set; delivery-key + secondary registration
+        // loop execute for suffix-coded archive courses.
         // Fix B — secondary-first inner guard: expanded to accept normalised form;
-        //   normUnitAllCids[norm_key] populated so Step 6 pool merges correctly.
+        // normUnitAllCids[norm_key] populated so Step 6 pool merges correctly.
         // Fix C — secondary-first trigger: uses same normalised primary test as Fix A
-        //   (mutually exclusive with primary block — no double-registration).
+        // (mutually exclusive with primary block — no double-registration).
         // Fix D — delivery/qual maps in secondary-first: registered under NAT-matching
-        //   key (raw if raw in NAT, normalised otherwise) so sem_match fires.
+        // key (raw if raw in NAT, normalised otherwise) so sem_match fires.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
@@ -10801,7 +10863,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070339, 'local', 'rtocompliance');
@@ -10836,7 +10898,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070340, 'local', 'rtocompliance');
@@ -10845,21 +10907,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070341) {
         // MULTI-UNIT-COVERAGE (v5.9.198): Two fixes.
         // FIX 1 — Version stamp: release string is now a hardcoded constant
-        //   (LOCAL_RTOCOMPLIANCE_RECONCILER_RELEASE) in reconcile.php instead of
-        //   get_config() which never received the release string. Stamp now always
-        //   shows the version whose bytecode is actually executing.
+        // (LOCAL_RTOCOMPLIANCE_RECONCILER_RELEASE) in reconcile.php instead of
+        // get_config() which never received the release string. Stamp now always
+        // shows the version whose bytecode is actually executing.
         // FIX 2 — Combined-course unit extraction: courses like "BSBCUS501C &
-        //   BSBMGT502B Manage People" were only credited as covering BSBCUS501
-        //   (the primary extracted code). The reconciler now builds $courseAllUnits[]
-        //   with ALL unit codes from the course fullname, and Step 5 applies a
-        //   secondary coverage pass so BSBMGT502 is also credited. This eliminates
-        //   ~368 false-positive ADD rows for students already enrolled in combined
-        //   courses. The '&' fullname guard in Steps 5/5b is also removed — it was
-        //   preventing even the primary fullname fallback from firing for combined
-        //   courses. Step 3 secondary registration also adds combined courses to
-        //   unitDeliveryCourseMap/qualUnitDeliveryMap under each of their unit codes
-        //   for correct ADD recommendations for unenrolled students. No DB schema
-        //   changes.
+        // BSBMGT502B Manage People" were only credited as covering BSBCUS501
+        // (the primary extracted code). The reconciler now builds $courseAllUnits[]
+        // with ALL unit codes from the course fullname, and Step 5 applies a
+        // secondary coverage pass so BSBMGT502 is also credited. This eliminates
+        // ~368 false-positive ADD rows for students already enrolled in combined
+        // courses. The '&' fullname guard in Steps 5/5b is also removed — it was
+        // preventing even the primary fullname fallback from firing for combined
+        // courses. Step 3 secondary registration also adds combined courses to
+        // unitDeliveryCourseMap/qualUnitDeliveryMap under each of their unit codes
+        // for correct ADD recommendations for unenrolled students. No DB schema
+        // changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
             foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
@@ -10868,7 +10930,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070341, 'local', 'rtocompliance');
@@ -10880,14 +10942,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // Root cause (two paths, same bug):
         // 1. Secondary registration loop (inside the SUFFIX-NORM-GUARD block, ~line 1360):
-        //    old guard ($_secNorm3 !== $_secUc3) only wrote to normUnitAllCids when
-        //    normalisation CHANGED the code (i.e. stripped a suffix). Unsuffixed codes like
-        //    BSBMGT502 normalise to themselves → condition false → normUnitAllCids never
-        //    populated → poolsize=0 even after the fullname extraction fix (v5.9.209).
+        // old guard ($_secNorm3 !== $_secUc3) only wrote to normUnitAllCids when
+        // normalisation CHANGED the code (i.e. stripped a suffix). Unsuffixed codes like
+        // BSBMGT502 normalise to themselves → condition false → normUnitAllCids never
+        // populated → poolsize=0 even after the fullname extraction fix (v5.9.209).
         //
         // 2. Secondary-first path (~line 1430): same guard ($_sfNorm !== $_sfUc) caused
-        //    the same silent drop for the case where the primary code is NOT in NAT but a
-        //    secondary unsuffixed code IS — normUnitAllCids was never written.
+        // the same silent drop for the case where the primary code is NOT in NAT but a
+        // secondary unsuffixed code IS — normUnitAllCids was never written.
         //
         // Additionally: unitAllCids['BSBMGT502'] only populates (line ~1357) if the primary
         // BSBCUS501 is in $_diagNatUcSet. If no NAT student needs BSBCUS501 but students
@@ -10911,7 +10973,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070342, 'local', 'rtocompliance');
@@ -10951,7 +11013,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070343, 'local', 'rtocompliance');
@@ -10990,7 +11052,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070344, 'local', 'rtocompliance');
@@ -11013,7 +11075,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070345, 'local', 'rtocompliance');
@@ -11033,7 +11095,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070346, 'local', 'rtocompliance');
@@ -11055,7 +11117,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070347, 'local', 'rtocompliance');
@@ -11074,7 +11136,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070348, 'local', 'rtocompliance');
@@ -11083,11 +11145,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070349) {
         // CEO-STATEMENT-NAT-DOWNLOADS (v5.9.217): Display-only changes to reconcile.php.
         // (1) Top summary replaced with a single CEO-readable "All student records are
-        //     reconciled" statement. Technical detail (classification breakdown + regression
-        //     checks) moved into a collapsed <details> section.
+        // reconciled" statement. Technical detail (classification breakdown + regression
+        // checks) moved into a collapsed <details> section.
         // (2) New natdownload action streams CSV/ZIP exports of the AVETMISS staging tables
-        //     (NAT00120, NAT00080, NAT00130, NAT00030) by importid. Download buttons added
-        //     to the results page.
+        // (NAT00120, NAT00080, NAT00130, NAT00030) by importid. Download buttons added
+        // to the results page.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
@@ -11097,7 +11159,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070349, 'local', 'rtocompliance');
@@ -11106,10 +11168,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070350) {
         // NATCLASS-EXPORTS-HIST-QUAL-FIX (v5.9.218): Three display-only changes to reconcile.php.
         // (1) natclassdownload action: streams CSV exports by category from nat_classification;
-        //     row counts always match the on-screen Technical Detail panel. New download buttons added.
+        // row counts always match the on-screen Technical Detail panel. New download buttons added.
         // (2) All-historical quals: quals where every record is HISTORICAL_NO_COURSE now show a grey
-        //     "pre-LMS" badge and explanatory note instead of a red ❌ in the qual-mapping table.
-        //     The category dropdown is suppressed for these rows.
+        // "pre-LMS" badge and explanatory note instead of a red ❌ in the qual-mapping table.
+        // The category dropdown is suppressed for these rows.
         // (3) qualdebug deprecated notice added in the Developer Tools section.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
@@ -11120,7 +11182,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070350, 'local', 'rtocompliance');
@@ -11146,7 +11208,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070351, 'local', 'rtocompliance');
@@ -11155,21 +11217,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070352) {
         // ROR-3COL-FIX + ACTIVATE-ORIENT-SCOPE (v5.9.220).
         // (1) Record of Results 3-column layout: new payload keys
-        //     qualification.units_col_semester / _col_names / _col_results;
-        //     starter designs updated to 3 positioned fields.
+        // qualification.units_col_semester / _col_names / _col_results;
+        // starter designs updated to 3 positioned fields.
         // (2) activate() now scoped to orientation so portrait + landscape
-        //     can be active simultaneously for the same certtype+audience.
+        // can be active simultaneously for the same certtype+audience.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php',
-                      'classes/cert_template.php', 'classes/cert_template_renderer.php'] as $tmpf) {
+            foreach (
+                ['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php',
+                      'classes/cert_template.php', 'classes/cert_template_renderer.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070352, 'local', 'rtocompliance');
@@ -11178,31 +11242,33 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070353) {
         // QUALBUILDER-4BUGS-FIX (v5.9.221): Four bugs fixed in Qual Builder cert issuance.
         // (A) CRITICAL: cert.units was NULL for 'record' and 'testamur' certs —
-        //     programmatic_issue_cert() only serialized units for 'statement' certs.
-        //     RoR 3-column layout (fixed in v5.9.220) had nothing to render.
-        //     Fix: condition widened to include 'record' certtype.
+        // programmatic_issue_cert() only serialized units for 'statement' certs.
+        // RoR 3-column layout (fixed in v5.9.220) had nothing to render.
+        // Fix: condition widened to include 'record' certtype.
         // (B) MODERATE: get_qualbuilder_unit_list() missing selected=1 filter —
-        //     deselected/optional units appeared on issued certs.
-        //     Fix: added selected=1 to the get_records call.
+        // deselected/optional units appeared on issued certs.
+        // Fix: added selected=1 to the get_records call.
         // (C) MODERATE: all units hardcoded outcome='20' regardless of actual student
-        //     outcome — RPL/CT students got "Competent" on their Record of Results.
-        //     Fix: new local_rtocompliance_get_qualbuilder_unit_list_with_outcomes()
-        //     reads actual outcomeidentifier from enrolments per student per unit.
+        // outcome — RPL/CT students got "Competent" on their Record of Results.
+        // Fix: new local_rtocompliance_get_qualbuilder_unit_list_with_outcomes()
+        // reads actual outcomeidentifier from enrolments per student per unit.
         // (D) MINOR: SOURCE 1 linkedcourseids query missing AND selected=1 —
-        //     students with deselected unit courses not completed were excluded from
-        //     SOURCE 1 even if all required units were done.
-        //     Fix: added AND selected=1 to the DISTINCT courseid query.
+        // students with deselected unit courses not completed were excluded from
+        // SOURCE 1 even if all required units were done.
+        // Fix: added AND selected=1 to the DISTINCT courseid query.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['lib.php', 'version.php', 'db/upgrade.php',
-                      'generate_qual_certs.php'] as $tmpf) {
+            foreach (
+                ['lib.php', 'version.php', 'db/upgrade.php',
+                      'generate_qual_certs.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070353, 'local', 'rtocompliance');
@@ -11222,7 +11288,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070354, 'local', 'rtocompliance');
@@ -11240,7 +11306,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070355, 'local', 'rtocompliance');
@@ -11275,7 +11341,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070356, 'local', 'rtocompliance');
@@ -11297,7 +11363,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070357, 'local', 'rtocompliance');
@@ -11307,7 +11373,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // ROR-UNITS-FIX + ROR-SEMESTER-FIX (v5.9.226):
         // (1) issue_certificate.php now stores units JSON for 'record' cert type (was always NULL).
         // (2) check_qualification_completion() now includes 'semester' field (Sem 1/2 YYYY)
-        //     derived from activityenddate so Col 1 of RoR shows the correct completion semester.
+        // derived from activityenddate so Col 1 of RoR shows the correct completion semester.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
@@ -11317,7 +11383,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070358, 'local', 'rtocompliance');
@@ -11332,10 +11398,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // left the Semester/Year and Results columns permanently empty.
         //
         // This migration detects every RoR template where:
-        //   - certtype = 'record'
-        //   - designjson contains a field with dynamickey = 'qualification.units'
-        //   - designjson does NOT already contain 'qualification.units_col_names'
-        //     (i.e. the 3-column fix has not already been applied)
+        // - certtype = 'record'
+        // - designjson contains a field with dynamickey = 'qualification.units'
+        // - designjson does NOT already contain 'qualification.units_col_names'
+        // (i.e. the 3-column fix has not already been applied)
         //
         // For each such template the old units field is removed and replaced with
         // three separate positioned fields matching the ASQA starter layout for the
@@ -11356,8 +11422,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $hasnewsemcol  = false;
             foreach ($design['fields'] as $f) {
                 if (isset($f['dynamickey'])) {
-                    if ($f['dynamickey'] === 'qualification.units')           { $hasoldunits  = true; }
-                    if ($f['dynamickey'] === 'qualification.units_col_names') { $hasnewsemcol = true; }
+                    if ($f['dynamickey'] === 'qualification.units') {
+                        $hasoldunits  = true;
+                    }
+                    if ($f['dynamickey'] === 'qualification.units_col_names') {
+                        $hasnewsemcol = true;
+                    }
                 }
             }
             if (!$hasoldunits || $hasnewsemcol) {
@@ -11375,16 +11445,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             if ($orientation === 'L') {
                 // Landscape: wider page (297mm).
                 $colpos = [
-                    'semester' => ['x_mm' => 15,  'y_mm' => 92, 'w_mm' => 40,  'h_mm' => 76],
-                    'names'    => ['x_mm' => 57,  'y_mm' => 92, 'w_mm' => 175, 'h_mm' => 76],
-                    'results'  => ['x_mm' => 234, 'y_mm' => 92, 'w_mm' => 48,  'h_mm' => 76],
+                    'semester' => ['x_mm' => 15, 'y_mm' => 92, 'w_mm' => 40, 'h_mm' => 76],
+                    'names'    => ['x_mm' => 57, 'y_mm' => 92, 'w_mm' => 175, 'h_mm' => 76],
+                    'results'  => ['x_mm' => 234, 'y_mm' => 92, 'w_mm' => 48, 'h_mm' => 76],
                 ];
             } else {
                 // Portrait: standard A4 (210mm).
                 $colpos = [
-                    'semester' => ['x_mm' => 15,  'y_mm' => 102, 'w_mm' => 30,  'h_mm' => 115],
-                    'names'    => ['x_mm' => 47,  'y_mm' => 102, 'w_mm' => 110, 'h_mm' => 115],
-                    'results'  => ['x_mm' => 159, 'y_mm' => 102, 'w_mm' => 36,  'h_mm' => 115],
+                    'semester' => ['x_mm' => 15, 'y_mm' => 102, 'w_mm' => 30, 'h_mm' => 115],
+                    'names'    => ['x_mm' => 47, 'y_mm' => 102, 'w_mm' => 110, 'h_mm' => 115],
+                    'results'  => ['x_mm' => 159, 'y_mm' => 102, 'w_mm' => 36, 'h_mm' => 115],
                 ];
             }
 
@@ -11453,10 +11523,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
             $design['fields'] = $newfieldsvalue;
             $DB->update_record(
-                'local_rtocompliance_certtmpl', (object)[
+                'local_rtocompliance_certtmpl',
+                (object)[
                     'id'         => $tmpl->id,
                     'designjson' => json_encode($design, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-            ]);
+                ]
+            );
         }
         unset($oldrortemplates, $tmpl, $design, $newfieldsvalue);
 
@@ -11468,7 +11540,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070359, 'local', 'rtocompliance');
@@ -11476,33 +11548,35 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     // ROR-EDITOR-BUGFIX (v5.9.228): Two certificate template editor fixes.
     // Bug 1 — Save/Submit buttons invisible in landscape template editor:
-    //   styles.css had a duplicate .rtoc-tmpl-actions rule (introduced at the
-    //   end of the props section) that overrode flex-shrink:0 with the CSS
-    //   default (flex-shrink:1). When the right-panel validator/props sections
-    //   were tall, the actions panel shrank to zero height, pushing the Save
-    //   Draft and Submit buttons off-screen. Fix: added flex-shrink:0 back to
-    //   the duplicate rule so the actions panel is always pinned at the bottom.
+    // styles.css had a duplicate .rtoc-tmpl-actions rule (introduced at the
+    // end of the props section) that overrode flex-shrink:0 with the CSS
+    // default (flex-shrink:1). When the right-panel validator/props sections
+    // were tall, the actions panel shrank to zero height, pushing the Save
+    // Draft and Submit buttons off-screen. Fix: added flex-shrink:0 back to
+    // the duplicate rule so the actions panel is always pinned at the bottom.
     // Bug 2 — Unit columns running together in canvas editor with sample data:
-    //   previewTextFor() returns \n-delimited multi-line text (e.g. all five
-    //   sample units separated by \n). The rendering path did:
-    //     html = escapeHtml(String(preview));
-    //     inner.innerHTML = html;
-    //   HTML ignores literal \n characters (treats them as whitespace), so all
-    //   units appeared on one line. The PDF preview (TCPDF MultiCell) was
-    //   correct because TCPDF natively handles \n. Fix: convert \n → <br>
-    //   after escapeHtml so the canvas editor matches the PDF output.
-    //   Change applied to amd/src/cert_template_editor.js and both build files.
+    // previewTextFor() returns \n-delimited multi-line text (e.g. all five
+    // sample units separated by \n). The rendering path did:
+    // html = escapeHtml(String(preview));
+    // inner.innerHTML = html;
+    // HTML ignores literal \n characters (treats them as whitespace), so all
+    // units appeared on one line. The PDF preview (TCPDF MultiCell) was
+    // correct because TCPDF natively handles \n. Fix: convert \n → <br>
+    // after escapeHtml so the canvas editor matches the PDF output.
+    // Change applied to amd/src/cert_template_editor.js and both build files.
     if ($oldversion < 2026070360) {
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['styles.css', 'amd/build/cert_template_editor.js',
-                      'amd/build/cert_template_editor.min.js', 'version.php', 'db/upgrade.php'] as $tmpf) {
+            foreach (
+                ['styles.css', 'amd/build/cert_template_editor.js',
+                      'amd/build/cert_template_editor.min.js', 'version.php', 'db/upgrade.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070360, 'local', 'rtocompliance');
@@ -11511,22 +11585,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026070361) {
         // HIDE-ARCHIVED + LANDSCAPE-FIX (v5.9.229):
         // (1) cert_templates.php: archived templates are now hidden by default with a
-        //     "Show archived (N)" toggle. Archived templates can now be permanently
-        //     deleted from the list (previously only draft-never-approved could be deleted).
+        // "Show archived (N)" toggle. Archived templates can now be permanently
+        // deleted from the list (previously only draft-never-approved could be deleted).
         // (2) styles.css: landscape canvas no longer clips the right side — added
-        //     min-width:0 + overflow:hidden to .rtoc-tmpl-centre so the CSS grid cell
-        //     respects its 1fr track; inner canvas-wrap overflow:auto scrolls correctly.
+        // min-width:0 + overflow:hidden to .rtoc-tmpl-centre so the CSS grid cell
+        // respects its 1fr track; inner canvas-wrap overflow:auto scrolls correctly.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['styles.css', 'cert_templates.php', 'classes/cert_template.php',
-                      'version.php', 'db/upgrade.php'] as $tmpf) {
+            foreach (
+                ['styles.css', 'cert_templates.php', 'classes/cert_template.php',
+                      'version.php', 'db/upgrade.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070361, 'local', 'rtocompliance');
@@ -11536,28 +11612,28 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // ROR-COL-MIGRATE-ACTUAL + ACTIVATE-AUDIENCE-FIX (v5.9.230):
         //
         // Bug 1 — ROR 3-column migration never actually ran:
-        //   v5.9.227 (savepoint 089) claimed in release notes to auto-migrate
-        //   existing Record of Results templates. The actual upgrade.php code for
-        //   savepoint 089 contained ONLY opcache invalidation — no DB rows were
-        //   ever touched. Templates created before v5.9.220 (ROR-3COL-FIX) still
-        //   have a single qualification.units field spanning full page width, so
-        //   the Semester/Year column (Col 1) and Results column (Col 3) are empty.
-        //   Fix: scan all certtype='record' templates. Any template that has a
-        //   qualification.units dynamic field but none of the 3-column fields
-        //   (qualification.units_col_semester / _col_names / _col_results) has the
-        //   old field removed and replaced with three correctly positioned column
-        //   fields at the ASQA starter positions for the template's orientation.
-        //   All other template fields (headers, logo, signatory, etc.) are preserved.
+        // v5.9.227 (savepoint 089) claimed in release notes to auto-migrate
+        // existing Record of Results templates. The actual upgrade.php code for
+        // savepoint 089 contained ONLY opcache invalidation — no DB rows were
+        // ever touched. Templates created before v5.9.220 (ROR-3COL-FIX) still
+        // have a single qualification.units field spanning full page width, so
+        // the Semester/Year column (Col 1) and Results column (Col 3) are empty.
+        // Fix: scan all certtype='record' templates. Any template that has a
+        // qualification.units dynamic field but none of the 3-column fields
+        // (qualification.units_col_semester / _col_names / _col_results) has the
+        // old field removed and replaced with three correctly positioned column
+        // fields at the ASQA starter positions for the template's orientation.
+        // All other template fields (headers, logo, signatory, etc.) are preserved.
         //
         // Bug 2 — activate() leaves old templates active (audience mismatch):
-        //   Old templates created before the audience feature (v4.3.0) have
-        //   audience='' (empty string) in the DB. activate() normalises the target
-        //   to audience='default', then calls get_records() with that value — which
-        //   never matches empty-string rows. Old templates therefore stayed flagged
-        //   isactive=1 even after a new template was activated over them, making the
-        //   Activate button appear to do nothing (the previously-active template kept
-        //   its ACTIVE badge). Fix is in cert_template.php::activate() — no schema
-        //   change needed here; this savepoint records the release.
+        // Old templates created before the audience feature (v4.3.0) have
+        // audience='' (empty string) in the DB. activate() normalises the target
+        // to audience='default', then calls get_records() with that value — which
+        // never matches empty-string rows. Old templates therefore stayed flagged
+        // isactive=1 even after a new template was activated over them, making the
+        // Activate button appear to do nothing (the previously-active template kept
+        // its ACTIVE badge). Fix is in cert_template.php::activate() — no schema
+        // change needed here; this savepoint records the release.
 
         $records = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
         foreach ($records as $rec) {
@@ -11574,10 +11650,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $oldunitidx     = false; // Index of the old qualification.units field
             foreach ($fields as $idx => $f) {
                 $dk = $f['dynamickey'] ?? '';
-                if ($dk === 'qualification.units_col_semester') { $hascolsemester = true; }
-                if ($dk === 'qualification.units_col_names')    { $hascolnames    = true; }
-                if ($dk === 'qualification.units_col_results')  { $hascolresults  = true; }
-                if ($dk === 'qualification.units')              { $oldunitidx = $idx; }
+                if ($dk === 'qualification.units_col_semester') {
+                    $hascolsemester = true;
+                }
+                if ($dk === 'qualification.units_col_names') {
+                    $hascolnames    = true;
+                }
+                if ($dk === 'qualification.units_col_results') {
+                    $hascolresults  = true;
+                }
+                if ($dk === 'qualification.units') {
+                    $oldunitidx = $idx;
+                }
             }
 
             // Only migrate templates that have the old flat field and none of the 3-column fields.
@@ -11608,16 +11692,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             if ($orientation === 'P') {
                 // Portrait positions (from starter_record()).
                 $newfieldsvalue = [
-                    $mkfnew('qualification.units_col_semester', 15,  102, 30,  115),
-                    $mkfnew('qualification.units_col_names',    47,  102, 110, 115),
-                    $mkfnew('qualification.units_col_results',  159, 102, 36,  115),
+                    $mkfnew('qualification.units_col_semester', 15, 102, 30, 115),
+                    $mkfnew('qualification.units_col_names', 47, 102, 110, 115),
+                    $mkfnew('qualification.units_col_results', 159, 102, 36, 115),
                 ];
             } else {
                 // Landscape positions (from starter_record_landscape()).
                 $newfieldsvalue = [
-                    $mkfnew('qualification.units_col_semester', 15,  92, 40,  76),
-                    $mkfnew('qualification.units_col_names',    57,  92, 175, 76),
-                    $mkfnew('qualification.units_col_results',  234, 92, 48,  76),
+                    $mkfnew('qualification.units_col_semester', 15, 92, 40, 76),
+                    $mkfnew('qualification.units_col_names', 57, 92, 175, 76),
+                    $mkfnew('qualification.units_col_results', 234, 92, 48, 76),
                 ];
             }
 
@@ -11626,23 +11710,27 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $design['fields'] = $fields;
 
             $DB->update_record(
-                'local_rtocompliance_certtmpl', (object) [
+                'local_rtocompliance_certtmpl',
+                (object) [
                     'id'           => (int) $rec->id,
                     'designjson'   => json_encode($design),
                     'timemodified' => time(),
-            ]);
+                ]
+            );
         }
 
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['classes/cert_template.php', 'classes/cert_template_renderer.php',
-                      'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+            foreach (
+                ['classes/cert_template.php', 'classes/cert_template_renderer.php',
+                      'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026070800, 'local', 'rtocompliance');
@@ -11661,7 +11749,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026071500, 'local', 'rtocompliance');
@@ -11672,27 +11760,29 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     // (written once per criterion, never updated on grade re-saves), falling back
     // to {course_completions}.timecompleted when no crit_compl rows exist.
     // Changes:
-    //   - generate_course_certs.php allcompleters query now uses a correlated
-    //     COALESCE(MIN(ccc.timecompleted), cc.timecompleted) subquery so the
-    //     completer-list table shows the original completion date.
-    //   - programmatic_issue_cert() now accepts and stores a $timecompleted
-    //     parameter into {local_rtocompliance_certs}.timecompleted, making
-    //     cert.completiondate in the PDF renderer show the correct date.
-    //   - generate_qual_certs.php already used MIN(cc.timecompleted); now also
-    //     passes that value through to programmatic_issue_cert().
-    //   - New helper: local_rtocompliance_get_initial_timecompleted(userid, courseid).
+    // - generate_course_certs.php allcompleters query now uses a correlated
+    // COALESCE(MIN(ccc.timecompleted), cc.timecompleted) subquery so the
+    // completer-list table shows the original completion date.
+    // - programmatic_issue_cert() now accepts and stores a $timecompleted
+    // parameter into {local_rtocompliance_certs}.timecompleted, making
+    // cert.completiondate in the PDF renderer show the correct date.
+    // - generate_qual_certs.php already used MIN(cc.timecompleted); now also
+    // passes that value through to programmatic_issue_cert().
+    // - New helper: local_rtocompliance_get_initial_timecompleted(userid, courseid).
     // No DB schema changes.
     if ($oldversion < 2026072000) {
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'lib.php', 'db/upgrade.php',
-                      'generate_course_certs.php', 'generate_qual_certs.php'] as $tmpf) {
+            foreach (
+                ['version.php', 'lib.php', 'db/upgrade.php',
+                      'generate_course_certs.php', 'generate_qual_certs.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026072000, 'local', 'rtocompliance');
@@ -11704,14 +11794,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026072300) {
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'lib.php', 'db/upgrade.php', 'usi_settings.php',
-                      'classes/usi/usi_platform_client.php'] as $tmpf) {
+            foreach (
+                ['version.php', 'lib.php', 'db/upgrade.php', 'usi_settings.php',
+                      'classes/usi/usi_platform_client.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
                 if (file_exists($full)) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026072300, 'local', 'rtocompliance');
@@ -11729,7 +11821,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     opcache_invalidate($full, true);
                 }
             }
-        } elseif (function_exists('opcache_reset')) {
+        } else if (function_exists('opcache_reset')) {
             opcache_reset();
         }
         upgrade_plugin_savepoint(true, 2026072301, 'local', 'rtocompliance');
@@ -11742,9 +11834,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'db/upgrade.php'] as $tmpf) {
                 $full = $plugindir . '/' . $tmpf;
-                if (file_exists($full)) { opcache_invalidate($full, true); }
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
             }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072302, 'local', 'rtocompliance');
     }
 
@@ -11754,9 +11850,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
                 $full = $plugindir . '/' . $tmpf;
-                if (file_exists($full)) { opcache_invalidate($full, true); }
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
             }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072303, 'local', 'rtocompliance');
     }
 
@@ -11765,12 +11865,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // enrolment task category/course idnumber fallback. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'lib.php', 'db/upgrade.php', 'reconcile.php',
-                      'classes/external.php', 'classes/task/process_enrolment_task.php'] as $tmpf) {
+            foreach (
+                ['version.php', 'lib.php', 'db/upgrade.php', 'reconcile.php',
+                      'classes/external.php', 'classes/task/process_enrolment_task.php'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
-                if (file_exists($full)) { opcache_invalidate($full, true); }
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
             }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072700, 'local', 'rtocompliance');
     }
 
@@ -11780,15 +11886,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // which is exactly what the new picker writes. Opcache flush picks up the new AMD JS.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'classes/external.php',
+            foreach (
+                ['version.php', 'classes/external.php',
                       'qualbuilder_edit.php',
                       'amd/src/qualbuilder_edit.js',
                       'amd/build/qualbuilder_edit.js',
-                      'amd/build/qualbuilder_edit.min.js'] as $tmpf) {
+                      'amd/build/qualbuilder_edit.min.js'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
-                if (file_exists($full)) { opcache_invalidate($full, true); }
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
             }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072701, 'local', 'rtocompliance');
     }
 
@@ -11798,14 +11910,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // known; falls back to LIMIT 2000 for new records. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'classes/external.php',
+            foreach (
+                ['version.php', 'classes/external.php',
                       'amd/src/qualbuilder_edit.js',
                       'amd/build/qualbuilder_edit.js',
-                      'amd/build/qualbuilder_edit.min.js'] as $tmpf) {
+                      'amd/build/qualbuilder_edit.min.js'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
-                if (file_exists($full)) { opcache_invalidate($full, true); }
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
             }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072702, 'local', 'rtocompliance');
     }
 
@@ -11816,8 +11934,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
             $full = $plugindir . '/classes/cert_template_renderer.php';
-            if (file_exists($full)) { opcache_invalidate($full, true); }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+            if (file_exists($full)) {
+                opcache_invalidate($full, true);
+            }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072703, 'local', 'rtocompliance');
     }
 
@@ -11825,13 +11947,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // RULES-SHOW-ALL: packaging rules list no longer truncates at 15. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
             $plugindir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'amd/src/qualbuilder_edit.js',
+            foreach (
+                ['version.php', 'amd/src/qualbuilder_edit.js',
                       'amd/build/qualbuilder_edit.js',
-                      'amd/build/qualbuilder_edit.min.js'] as $tmpf) {
+                      'amd/build/qualbuilder_edit.min.js'] as $tmpf
+            ) {
                 $full = $plugindir . '/' . $tmpf;
-                if (file_exists($full)) { opcache_invalidate($full, true); }
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
+                }
             }
-        } elseif (function_exists('opcache_reset')) { opcache_reset(); }
+        } else if (function_exists('opcache_reset')) {
+            opcache_reset();
+        }
         upgrade_plugin_savepoint(true, 2026072704, 'local', 'rtocompliance');
     }
 
@@ -11907,10 +12035,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             foreach ($fields as $idx => $f) {
                 $fkind = $f['kind'] ?? '';
                 $dk    = $f['dynamickey'] ?? '';
-                if ($fkind === 'ror_table')                           { $hasrortable = true; }
-                if ($dk    === 'qualification.units_col_semester')    { $semidx      = $idx; }
-                if ($dk    === 'qualification.units_col_names')       { $namesidx    = $idx; }
-                if ($dk    === 'qualification.units_col_results')     { $resultsidx  = $idx; }
+                if ($fkind === 'ror_table') {
+                    $hasrortable = true;
+                }
+                if ($dk === 'qualification.units_col_semester') {
+                    $semidx      = $idx;
+                }
+                if ($dk === 'qualification.units_col_names') {
+                    $namesidx    = $idx;
+                }
+                if ($dk === 'qualification.units_col_results') {
+                    $resultsidx  = $idx;
+                }
             }
 
             // Nothing to do if already migrated, or missing the old fields.
@@ -11966,11 +12102,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
             $design['fields'] = $fields;
             $DB->update_record(
-                'local_rtocompliance_certtmpl', (object) [
+                'local_rtocompliance_certtmpl',
+                (object) [
                     'id'           => (int) $tmplrec->id,
                     'designjson'   => json_encode($design),
                     'timemodified' => time(),
-            ]);
+                ]
+            );
         }
 
         upgrade_plugin_savepoint(true, 2026072709, 'local', 'rtocompliance');
@@ -11995,18 +12133,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-MATCHING-FIX (v5.9.249): Four-part fix for Qualbuilder cross-semester
         // unit-to-course mismatching.
         // (1) setup(): auto-select highest-ID semester child after populateSemesterDropdown
-        //     for root-category records so QB.semesterid is non-zero before loadFromTGA fires.
+        // for root-category records so QB.semesterid is non-zero before loadFromTGA fires.
         // (2) loadFromTGA() line 306: auto-select most recent semester if QB.semesterid=0
-        //     before mapAllCourses() — prevents every TGA reload silently committing
-        //     cross-semester courses when the admin hasn't explicitly picked a semester.
+        // before mapAllCourses() — prevents every TGA reload silently committing
+        // cross-semester courses when the admin hasn't explicitly picked a semester.
         // (3) acceptCategoryAndMapAll(): replaced parent>0 check with hasChildren check.
-        //     parent>0 incorrectly fired for nested qual roots (e.g. under "Miscellaneous"),
-        //     treating the qual root as a semester and producing an empty semPool.
-        //     hasChildren correctly identifies roots (have children) vs semesters (leaves).
+        // parent>0 incorrectly fired for nested qual roots (e.g. under "Miscellaneous"),
+        // treating the qual root as a semester and producing an empty semPool.
+        // hasChildren correctly identifies roots (have children) vs semesters (leaves).
         // (4) external.php tga_get_builder_data: rootcatid per course now set to the
-        //     passed $categoryid (qual root) instead of $getRootCatId(c->category) which
-        //     walks to the system root for nested qual roots — JS rootPool filter
-        //     c.rootcatid===QB.categoryid was always false, causing fallback to all 2000 courses.
+        // passed $categoryid (qual root) instead of $getRootCatId(c->category) which
+        // walks to the system root for nested qual roots — JS rootPool filter
+        // c.rootcatid===QB.categoryid was always false, causing fallback to all 2000 courses.
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072712, 'local', 'rtocompliance');
     }
@@ -12019,10 +12157,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // silently freezing all courseids at their last-saved DB values.
         // Fix:
         // (1) New PHP external function get_courses_for_category(): lightweight BFS
-        //     course fetch for a qual categoryid — identical pool logic to tga_get_builder_data
-        //     but without the TGA API round-trip.
+        // course fetch for a qual categoryid — identical pool logic to tga_get_builder_data
+        // but without the TGA API round-trip.
         // (2) New JS refreshCourses(categoryid, callback): calls the new endpoint and
-        //     populates QB.courses before mapAllCourses() runs.
+        // populates QB.courses before mapAllCourses() runs.
         // (3) setup(): silently prefetches courses on page load when categoryid is set.
         // (4) Map All button: if QB.courses is empty, fetches courses first then maps.
         // No DB schema changes.
@@ -12033,18 +12171,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 5.9.254 — CERT-ERRORS-FIX (27 Jul 2026):
         // Three certificate bugs fixed:
         // (1) SOA-DELETED-COL-FIX: soa_compliance_engine.php had AND c.deleted = 0 in two
-        //     SQL queries joining {course}. Moodle's course table has no deleted column
-        //     (courses are hard-deleted). This threw a dml_read_exception on every getstudent
-        //     and getunits AJAX call in the multi-unit SOA wizard, producing "Student not found"
-        //     and "Error reading from database" for every student.
+        // SQL queries joining {course}. Moodle's course table has no deleted column
+        // (courses are hard-deleted). This threw a dml_read_exception on every getstudent
+        // and getunits AJAX call in the multi-unit SOA wizard, producing "Student not found"
+        // and "Error reading from database" for every student.
         // (2) ROR-RENDER-FALLBACK: cert_template_renderer.php now has a render-time fallback
-        //     for Record of Results certs saved with units=NULL (issued before v5.9.226 or
-        //     when programcode lookup returned empty). Fetches units from enrolments at render
-        //     time so Pack/Download/View all show the correct unit table.
+        // for Record of Results certs saved with units=NULL (issued before v5.9.226 or
+        // when programcode lookup returned empty). Fetches units from enrolments at render
+        // time so Pack/Download/View all show the correct unit table.
         // (3) PROGRAMCODE-CASE-FIX: check_qualification_completion() now does a case-insensitive
-        //     UPPER(TRIM(programcode)) = UPPER(TRIM(:qcode)) match instead of exact string match,
-        //     fixing certs where programcode was stored in a different case (e.g. MEM20413 vs
-        //     mem20413) or with leading/trailing whitespace.
+        // UPPER(TRIM(programcode)) = UPPER(TRIM(:qcode)) match instead of exact string match,
+        // fixing certs where programcode was stored in a different case (e.g. MEM20413 vs
+        // mem20413) or with leading/trailing whitespace.
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072714, 'local', 'rtocompliance');
     }
@@ -12056,23 +12194,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // contained far fewer than 10 courses.
         //
         // Bug 1 — autoAddCoreUnits() pre-linked with semid=0:
-        //   autoAddCoreUnits() is called at step 1 of loadFromTGA(), before QB.semesterid
-        //   is set (step 3). With semid=0, findCourseForUnit() fell through to rootPool
-        //   (ALL courses in the qual subtree across every semester). Units got pre-linked
-        //   to a cross-semester mix. mapAllCourses() then ran with the correct semesterid
-        //   but only updates when course.id differs — so stale cross-semester links survived.
-        //   Fix: autoAddCoreUnits() never calls findCourseForUnit(). Always sets courseid=0.
-        //   mapAllCourses() (which fires immediately after semesterid IS set) handles all
-        //   linking with the correct semester context.
+        // autoAddCoreUnits() is called at step 1 of loadFromTGA(), before QB.semesterid
+        // is set (step 3). With semid=0, findCourseForUnit() fell through to rootPool
+        // (ALL courses in the qual subtree across every semester). Units got pre-linked
+        // to a cross-semester mix. mapAllCourses() then ran with the correct semesterid
+        // but only updates when course.id differs — so stale cross-semester links survived.
+        // Fix: autoAddCoreUnits() never calls findCourseForUnit(). Always sets courseid=0.
+        // mapAllCourses() (which fires immediately after semesterid IS set) handles all
+        // linking with the correct semester context.
         //
         // Bug 2 — findCourseForUnit() rootPool fallback crossed semester boundaries:
-        //   When semid > 0 and a unit wasn't found in the semester pool, the function fell
-        //   through to rootPool = all courses across all semester children. This silently
-        //   linked units to courses in a different semester, inflating the linked count and
-        //   hiding the genuine gap (unit not yet set up in the selected semester).
-        //   Fix: when semid > 0, ONLY use semPool. If a unit has no course in the selected
-        //   semester → return null → unit stays unlinked. rootPool is only used when no
-        //   semester is selected (semid=0), preserving flat-structure qual support.
+        // When semid > 0 and a unit wasn't found in the semester pool, the function fell
+        // through to rootPool = all courses across all semester children. This silently
+        // linked units to courses in a different semester, inflating the linked count and
+        // hiding the genuine gap (unit not yet set up in the selected semester).
+        // Fix: when semid > 0, ONLY use semPool. If a unit has no course in the selected
+        // semester → return null → unit stays unlinked. rootPool is only used when no
+        // semester is selected (semid=0), preserving flat-structure qual support.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072715, 'local', 'rtocompliance');
@@ -12134,11 +12272,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026072723) {
         // SAVE-SEMESTER + PICK-DEFAULT (v5.9.262):
         // (1) saveQualification now stores QB.semesterid (semester leaf) as categoryid so
-        //     page-reload restores the exact semester via the leaf-detection path in setup().
-        //     Previously it stored the qual root, causing setup() to auto-select a semester
-        //     by highest category ID — which at iTALC is S1 (created after S2), giving 5/10.
+        // page-reload restores the exact semester via the leaf-detection path in setup().
+        // Previously it stored the qual root, causing setup() to auto-select a semester
+        // by highest category ID — which at iTALC is S1 (created after S2), giving 5/10.
         // (2) All 5 auto-select sites now use pickDefaultSemester(): exclude Archive folders,
-        //     sort by name DESC so S2 > S1, Term 2 > Term 1, etc. No DB schema changes.
+        // sort by name DESC so S2 > S1, Term 2 > Term 1, etc. No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072723, 'local', 'rtocompliance');
     }
 
@@ -12154,24 +12292,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // CERT-ERRORS-FIX (v5.9.264): Three certificate rendering bugs fixed.
         //
         // (1) ROR-TABLE-FULLSWEEP: Force-migrate ALL certtype='record' templates to the
-        //     'ror_table' field kind.  Previous migrations (savepoints 092 and 229) had
-        //     conditions that could miss templates: savepoint 229 skipped any template
-        //     that lacked ALL THREE column fields (units_col_semester/_col_names/_col_results),
-        //     so templates still using the old flat 'qualification.units' field (or only a
-        //     partial column set) were left with the old fixed-height MultiCell approach that
-        //     causes col-1/col-3 to fall out of sync with col-2 when unit names wrap to
-        //     multiple lines.  This sweep skips ONLY templates that already have ror_table.
+        // 'ror_table' field kind.  Previous migrations (savepoints 092 and 229) had
+        // conditions that could miss templates: savepoint 229 skipped any template
+        // that lacked ALL THREE column fields (units_col_semester/_col_names/_col_results),
+        // so templates still using the old flat 'qualification.units' field (or only a
+        // partial column set) were left with the old fixed-height MultiCell approach that
+        // causes col-1/col-3 to fall out of sync with col-2 when unit names wrap to
+        // multiple lines.  This sweep skips ONLY templates that already have ror_table.
         //
         // (2) SOA-RENDER-FALLBACK: cert_template_renderer.php resolve_payload() now
-        //     extends the render-time unit-fetch fallback to certtype='statement' (SOA) as
-        //     well as 'record'.  Old SOA certs issued before v5.9.226 had units=NULL, so
-        //     no unit list appeared on download.  No DB schema changes.
+        // extends the render-time unit-fetch fallback to certtype='statement' (SOA) as
+        // well as 'record'.  Old SOA certs issued before v5.9.226 had units=NULL, so
+        // no unit list appeared on download.  No DB schema changes.
         //
         // (3) SOA-DUPCODE-UNIT-FIX: strip unit-code prefix from unit name when the Moodle
-        //     course fullname/shortname already starts with the unit code (e.g. "ABC12345
-        //     Computer Applications" stored as name when code="ABC12345").  Without this
-        //     the rendered line was "ABC12345 — ABC12345 Computer Applications".  Fix
-        //     applied in cert_template_renderer.php and lib.php legacy renderer.
+        // course fullname/shortname already starts with the unit code (e.g. "ABC12345
+        // Computer Applications" stored as name when code="ABC12345").  Without this
+        // the rendered line was "ABC12345 — ABC12345 Computer Applications".  Fix
+        // applied in cert_template_renderer.php and lib.php legacy renderer.
 
         $dbman = $DB->get_manager();
         if ($dbman->table_exists('local_rtocompliance_certtmpl')) {
@@ -12236,11 +12374,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
                 $design['fields'] = $newfieldsvalue;
                 $DB->update_record(
-                    'local_rtocompliance_certtmpl', (object) [
+                    'local_rtocompliance_certtmpl',
+                    (object) [
                         'id'           => (int) $tmplrec->id,
                         'designjson'   => json_encode($design, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'timemodified' => time(),
-                ]);
+                    ]
+                );
             }
         }
 
@@ -12251,19 +12391,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // CERT-ERRORS-FIX-2 (v5.9.265): Two additional certificate rendering fixes.
         //
         // (1) SOA-WORDING-FIX: qualification.completionofcoursestatement and
-        //     qualification.partofstatement were generated for ANY code containing a digit
-        //     (preg_match('/\d/', $code)).  This includes unit codes (ABC12345, BSBCMM311)
-        //     which have a 3-4 digit suffix.  Result: old SOA certs where qualificationcode
-        //     is a unit code rendered "These competencies were attained in completion of
-        //     ABC12345 course in Computer Applications." — factually wrong wording.
-        //     Fix: require a 5-digit-minimum suffix (/^[A-Z]{2,10}[0-9]{5,6}[A-Z]?$/) so
-        //     only genuine qualification codes (BSB30120, ABC12345) trigger these sentences.
+        // qualification.partofstatement were generated for ANY code containing a digit
+        // (preg_match('/\d/', $code)).  This includes unit codes (ABC12345, BSBCMM311)
+        // which have a 3-4 digit suffix.  Result: old SOA certs where qualificationcode
+        // is a unit code rendered "These competencies were attained in completion of
+        // ABC12345 course in Computer Applications." — factually wrong wording.
+        // Fix: require a 5-digit-minimum suffix (/^[A-Z]{2,10}[0-9]{5,6}[A-Z]?$/) so
+        // only genuine qualification codes (BSB30120, ABC12345) trigger these sentences.
         //
         // (2) SOA-UNITCODE-FALLBACK: when qualificationcode is itself a unit code (old-style
-        //     single-unit SOAs), check_qualification_completion() returns empty because it
-        //     queries by programcode.  A secondary direct lookup in local_rtocompliance_enrolments
-        //     by unitcode = qualificationcode now populates the unit list so the SOA shows
-        //     the single unit instead of a blank cert.
+        // single-unit SOAs), check_qualification_completion() returns empty because it
+        // queries by programcode.  A secondary direct lookup in local_rtocompliance_enrolments
+        // by unitcode = qualificationcode now populates the unit list so the SOA shows
+        // the single unit instead of a blank cert.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072726, 'local', 'rtocompliance');
@@ -12282,14 +12422,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // Fix (two-part, no DB schema changes):
         // (1) PHP: after the subtree scan, run a site-wide supplement (LIMIT 3000).
-        //     tga_get_builder_data filters the supplement to unit codes present in
-        //     the TGA qual data (lean payload); get_courses_for_category adds any
-        //     course with a recognisable unit-code pattern.  Supplement entries get
-        //     rootcatid=0 as a cross-package marker.
+        // tga_get_builder_data filters the supplement to unit codes present in
+        // the TGA qual data (lean payload); get_courses_for_category adds any
+        // course with a recognisable unit-code pattern.  Supplement entries get
+        // rootcatid=0 as a cross-package marker.
         // (2) JS findCourseForUnit(): after failing to find a semid match, check for
-        //     a unitcodemap entry whose QB.courses entry has rootcatid=0.  These
-        //     cross-package courses bypass the semester filter — they are from a
-        //     wholly separate category tree so semester-scoping does not apply.
+        // a unitcodemap entry whose QB.courses entry has rootcatid=0.  These
+        // cross-package courses bypass the semester filter — they are from a
+        // wholly separate category tree so semester-scoping does not apply.
         upgrade_plugin_savepoint(true, 2026072727, 'local', 'rtocompliance');
     }
 
@@ -12336,18 +12476,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026072802) {
         // FIX-QB-SECTION-PILL / FIX-QB-SIMPLIFY (v5.9.270):
         // (1) Added centralised updateSectionPill() helper in qualbuilder_edit.js so all
-        //     section-header status pills (core / groups / general electives / imported) stay
-        //     in sync after EVERY QB.currentUnits mutation (toggle, delete, course-link).
-        //     Previously deleteUnit() never updated pills; onCourseChange had its own inline
-        //     copy with a subtle difference from onUnitToggle; General Electives showed
-        //     "0 selected" on initial render (should show blank when nothing selected).
+        // section-header status pills (core / groups / general electives / imported) stay
+        // in sync after EVERY QB.currentUnits mutation (toggle, delete, course-link).
+        // Previously deleteUnit() never updated pills; onCourseChange had its own inline
+        // copy with a subtle difference from onUnitToggle; General Electives showed
+        // "0 selected" on initial render (should show blank when nothing selected).
         // (2) qualbuilder.php listing subqueries now filter AND qu.selected = 1 so unit
-        //     and linked-course counts are accurate if any legacy selected=0 rows exist.
+        // and linked-course counts are accurate if any legacy selected=0 rows exist.
         // (3) Removed the "Link Courses" (qualbuilder_courses.php) action button from the
-        //     listing page — course linking is fully handled inside the Smart Builder (Edit).
-        //     The old page used a cruder SQL LIKE auto-detect and duplicated Edit functionality,
-        //     making the workflow confusing. qualbuilder_courses.php still exists as a URL
-        //     for direct access if needed but is no longer advertised.
+        // listing page — course linking is fully handled inside the Smart Builder (Edit).
+        // The old page used a cruder SQL LIKE auto-detect and duplicated Edit functionality,
+        // making the workflow confusing. qualbuilder_courses.php still exists as a URL
+        // for direct access if needed but is no longer advertised.
         // JS-only + PHP listing changes; no DB schema changes.
         upgrade_plugin_savepoint(true, 2026072802, 'local', 'rtocompliance');
     }
@@ -12364,15 +12504,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // top-to-bottom course order on the Moodle "Manage course categories" page.
         //
         // PHP: all four course SQL queries (tga_get_builder_data main + supplement,
-        //      get_courses_for_category main + supplement) now SELECT sortorder and
-        //      ORDER BY sortorder ASC instead of fullname ASC.  The sortorder value
-        //      is included in every moodlecourses entry in the web-service response.
+        // get_courses_for_category main + supplement) now SELECT sortorder and
+        // ORDER BY sortorder ASC instead of fullname ASC.  The sortorder value
+        // is included in every moodlecourses entry in the web-service response.
         //
         // JS: new sortTgaUnitsByMoodleOrder() function sorts QB.tgaUnits in place
-        //     before every renderUnitBuilder() call.  Each unit is ordered by its
-        //     linked course's sortorder; unlinked units go to the end of their section.
-        //     This means the Qualbuilder list stays perfectly aligned with Moodle's
-        //     Manage Courses page whenever courses are reordered in Moodle.
+        // before every renderUnitBuilder() call.  Each unit is ordered by its
+        // linked course's sortorder; unlinked units go to the end of their section.
+        // This means the Qualbuilder list stays perfectly aligned with Moodle's
+        // Manage Courses page whenever courses are reordered in Moodle.
         //
         // No DB schema changes; JS + PHP web-service only.
         upgrade_plugin_savepoint(true, 2026072804, 'local', 'rtocompliance');
@@ -12382,24 +12522,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-QB-INTERACTION-AUDIT (v5.9.273): five interaction wiring bugs fixed (JS only).
         //
         // 1. onGroupChange didn't update the checkbox's data-unitgroup — assigning a group
-        //    to an unchecked unit then ticking it pushed the unit with the wrong (original
-        //    empty) group.  Fix: sync both the row attr AND the checkbox attr.
+        // to an unchecked unit then ticking it pushed the unit with the wrong (original
+        // empty) group.  Fix: sync both the row attr AND the checkbox attr.
         //
         // 2. onUnitToggle UNCHECK didn't reset the compact badge visual — a linked unit
-        //    kept showing "✓ BSB226" after being unticked.  Fix: call renderUnitBuilder()
-        //    on uncheck (fast pill-only path preserved for CHECK).
+        // kept showing "✓ BSB226" after being unticked.  Fix: call renderUnitBuilder()
+        // on uncheck (fast pill-only path preserved for CHECK).
         //
         // 3. deleteUnit had the same compact-badge ghost — TGA units showed as linked after
-        //    deletion.  Fix: call renderUnitBuilder() after delete; imported rows pre-removed
-        //    from DOM to avoid flicker.
+        // deletion.  Fix: call renderUnitBuilder() after delete; imported rows pre-removed
+        // from DOM to avoid flicker.
         //
         // 4. suggestCategory() called .on('click') inline after each .html() update, stacking
-        //    a new handler on every TGA reload.  Fix: single delegated bind in bindEvents();
-        //    inline binding removed from suggestCategory().
+        // a new handler on every TGA reload.  Fix: single delegated bind in bindEvents();
+        // inline binding removed from suggestCategory().
         //
         // 5. Compact badge dropdown had no focusout handler — opening via badge click and
-        //    clicking away without changing left the row in "open dropdown" mode indefinitely.
-        //    Fix: focusout handler on .qb-course-sel restores badge when dropdown loses focus.
+        // clicking away without changing left the row in "open dropdown" mode indefinitely.
+        // Fix: focusout handler on .qb-course-sel restores badge when dropdown loses focus.
         //
         // No DB schema changes; JS-only release.
         upgrade_plugin_savepoint(true, 2026072805, 'local', 'rtocompliance');
@@ -12409,23 +12549,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-QB-AUDIT-PASS2 (v5.9.274): four additional bugs found during 5-pass code review.
         //
         // 1. onCourseChange auto-check path (v5.9.269) never called renderUnitBuilder() —
-        //    after auto-checking a unit by selecting a course, the row stayed showing an
-        //    open dropdown instead of switching to compact badge mode.
-        //    Fix: call renderUnitBuilder() after the unit is pushed; remove the now-redundant
-        //    updateSectionPill() call (renderUnitBuilder recomputes section pills internally).
+        // after auto-checking a unit by selecting a course, the row stayed showing an
+        // open dropdown instead of switching to compact badge mode.
+        // Fix: call renderUnitBuilder() after the unit is pushed; remove the now-redundant
+        // updateSectionPill() call (renderUnitBuilder recomputes section pills internally).
         //
         // 2. jQuery .data() cache bug in onGroupChange — .attr('data-unitgroup', v) updates
-        //    the DOM attribute but NOT jQuery's internal data cache.  onUnitToggle reads
-        //    $cb.data('unitgroup') which returns the stale cached value after the first read.
-        //    Fix: onGroupChange now calls BOTH .attr() (DOM) AND .data() (jQuery cache) on
-        //    the checkbox so both paths stay in sync.
+        // the DOM attribute but NOT jQuery's internal data cache.  onUnitToggle reads
+        // $cb.data('unitgroup') which returns the stale cached value after the first read.
+        // Fix: onGroupChange now calls BOTH .attr() (DOM) AND .data() (jQuery cache) on
+        // the checkbox so both paths stay in sync.
         //
         // 3. Render-order inconsistency — the auto-check path called renderComplianceDashboard
-        //    then renderUnitBuilder; the existing-unit path did the opposite.  Normalised to
-        //    renderUnitBuilder first (DOM), then renderComplianceDashboard (cards) throughout.
+        // then renderUnitBuilder; the existing-unit path did the opposite.  Normalised to
+        // renderUnitBuilder first (DOM), then renderComplianceDashboard (cards) throughout.
         //
         // 4. evaluateQualification() prerequisite error message used u.code (undefined) instead
-        //    of u.unitcode.  Fix: (u.unitcode || u.code || '?') with safe fallback.
+        // of u.unitcode.  Fix: (u.unitcode || u.code || '?') with safe fallback.
         //
         // No DB schema changes; JS-only release.
         upgrade_plugin_savepoint(true, 2026072806, 'local', 'rtocompliance');
@@ -12436,34 +12576,34 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // system and the plugin-wide Privacy API implementation.
         //
         // 1. reissue_cert.php — missing registry status update after reissue.
-        //    Bulk generation paths (generate_course_certs.php, generate_qual_certs.php)
-        //    correctly called local_rtocompliance_update_registry_status($token, 'superseded')
-        //    to mark the old cert's QR code as "Superseded".  The single reissue_cert.php
-        //    endpoint was the only path that did NOT call it, leaving the old QR code
-        //    appearing "Valid" after reissue.  Fixed by adding the call after the source
-        //    cert's reissued_at field is set.
+        // Bulk generation paths (generate_course_certs.php, generate_qual_certs.php)
+        // correctly called local_rtocompliance_update_registry_status($token, 'superseded')
+        // to mark the old cert's QR code as "Superseded".  The single reissue_cert.php
+        // endpoint was the only path that did NOT call it, leaving the old QR code
+        // appearing "Valid" after reissue.  Fixed by adding the call after the source
+        // cert's reissued_at field is set.
         //
         // 2. delete_cert.php — revocation used error_log() instead of the plugin's
-        //    structured audit log.  Revocation events were invisible in the admin audit
-        //    trail UI.  Fixed: now writes to local_rtocompliance_log with action
-        //    'revoke_certificate', matching the pattern used by all other cert actions.
+        // structured audit log.  Revocation events were invisible in the admin audit
+        // trail UI.  Fixed: now writes to local_rtocompliance_log with action
+        // 'revoke_certificate', matching the pattern used by all other cert actions.
         //
         // 3. privacy/provider.php — export_user_data() silently omitted four tables
-        //    that are declared in get_metadata(): local_rtocompliance_enrolments,
-        //    local_rtocompliance_rpl, local_rtocompliance_complaints,
-        //    local_rtocompliance_appeals.  A GDPR Subject Access Request would therefore
-        //    miss training enrolments, RPL decisions, and complaint/appeal records.
-        //    Fixed: all four tables are now exported.  Note: enrolments and RPL link via
-        //    studentid (FK → local_rtocompliance_students), not directly by Moodle userid,
-        //    so the student record is resolved first.
+        // that are declared in get_metadata(): local_rtocompliance_enrolments,
+        // local_rtocompliance_rpl, local_rtocompliance_complaints,
+        // local_rtocompliance_appeals.  A GDPR Subject Access Request would therefore
+        // miss training enrolments, RPL decisions, and complaint/appeal records.
+        // Fixed: all four tables are now exported.  Note: enrolments and RPL link via
+        // studentid (FK → local_rtocompliance_students), not directly by Moodle userid,
+        // so the student record is resolved first.
         //
         // 4. privacy/provider.php — delete_data_for_user() and delete_data_for_users()
-        //    had the same four missing tables.  A GDPR erasure request would leave PII
-        //    in these tables indefinitely.  Fixed: all four tables are now deleted.
-        //    The delete_data_for_users() bulk path uses get_fieldset_select() to resolve
-        //    studentids from the batch of userids before deleting enrolments/RPL.
-        //    Enrolment/RPL rows are deleted BEFORE the student row to respect referential
-        //    ordering (avoids orphan rows if FK constraints are added in future).
+        // had the same four missing tables.  A GDPR erasure request would leave PII
+        // in these tables indefinitely.  Fixed: all four tables are now deleted.
+        // The delete_data_for_users() bulk path uses get_fieldset_select() to resolve
+        // studentids from the batch of userids before deleting enrolments/RPL.
+        // Enrolment/RPL rows are deleted BEFORE the student row to respect referential
+        // ordering (avoids orphan rows if FK constraints are added in future).
         //
         // No DB schema changes; PHP-only release.
         upgrade_plugin_savepoint(true, 2026072807, 'local', 'rtocompliance');
@@ -12473,34 +12613,34 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-WIDE-AUDIT (v5.9.276): five bugs found across the full plugin audit.
         //
         // 1. db/access.php — local/rtocompliance:viewreports capability was MISSING.
-        //    All four external web-service functions in db/services.php declared
-        //    'capabilities' => 'local/rtocompliance:viewreports', but the capability
-        //    was never declared in access.php.  Moodle throws "Capability not found"
-        //    on every service call, silently breaking the entire Qualbuilder TGA/course
-        //    lookup system.  Fixed: capability added with RISK_PERSONAL + read +
-        //    CONTEXT_SYSTEM, granted to manager archetype, matching :viewall.
+        // All four external web-service functions in db/services.php declared
+        // 'capabilities' => 'local/rtocompliance:viewreports', but the capability
+        // was never declared in access.php.  Moodle throws "Capability not found"
+        // on every service call, silently breaking the entire Qualbuilder TGA/course
+        // lookup system.  Fixed: capability added with RISK_PERSONAL + read +
+        // CONTEXT_SYSTEM, granted to manager archetype, matching :viewall.
         //
         // 2. insurance.php — $requiredtypes key 'workers_compensation' did not match
-        //    the form value 'workers_comp' saved by insurance_form.php.  Workers
-        //    Compensation always showed "Missing" on the insurance dashboard regardless
-        //    of what policies were saved.  Fixed: key changed to 'workers_comp'.
+        // the form value 'workers_comp' saved by insurance_form.php.  Workers
+        // Compensation always showed "Missing" on the insurance dashboard regardless
+        // of what policies were saved.  Fixed: key changed to 'workers_comp'.
         //
         // 3. location_edit.php — postcode field used PARAM_INT, which strips leading
-        //    zeros.  NT postcodes such as 0800 (Darwin) were stored as 800, producing
-        //    an invalid 3-digit AVETMISS NAT85 postcode field.  Fixed: changed to
-        //    PARAM_ALPHANUM; existing 4-digit preg_match validation is preserved.
+        // zeros.  NT postcodes such as 0800 (Darwin) were stored as 800, producing
+        // an invalid 3-digit AVETMISS NAT85 postcode field.  Fixed: changed to
+        // PARAM_ALPHANUM; existing 4-digit preg_match validation is preserved.
         //
         // 4. lib.php (local_rtocompliance_programmatic_issue_cert) — the cert-number
-        //    sequence LIKE query was built with an unescaped $prefix from admin config.
-        //    If the prefix contained SQL LIKE wildcards (% or _), the COUNT would
-        //    match more certs than intended, inflating $sequence and skipping numbers
-        //    in the sequence.  Fixed: $prefix is now escaped before use in the pattern.
+        // sequence LIKE query was built with an unescaped $prefix from admin config.
+        // If the prefix contained SQL LIKE wildcards (% or _), the COUNT would
+        // match more certs than intended, inflating $sequence and skipping numbers
+        // in the sequence.  Fixed: $prefix is now escaped before use in the pattern.
         //
         // 5. db/install.xml — local_rtocompliance_qualdebug.best_flags was char(255).
-        //    For large qualifications with many scoring flags the pipe-separated string
-        //    easily exceeds 255 chars, causing silent DB truncation and breaking the
-        //    Step 6 ADD engine diagnostics.  Fixed: column changed to text (unlimited).
-        //    Existing sites need the column altered — see DDL below.
+        // For large qualifications with many scoring flags the pipe-separated string
+        // easily exceeds 255 chars, causing silent DB truncation and breaking the
+        // Step 6 ADD engine diagnostics.  Fixed: column changed to text (unlimited).
+        // Existing sites need the column altered — see DDL below.
         $dbman = $DB->get_manager();
         $table = new xmldb_table('local_rtocompliance_qualdebug');
         if ($dbman->table_exists($table)) {
@@ -12518,33 +12658,33 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // the certificate issuance pipeline and the nominalhours JS module.
         //
         // 1. issue_certificate.php — cert-number sequence LIKE query used an
-        //    unescaped $prefix (same bug fixed in lib.php in v5.9.276 but
-        //    issue_certificate.php had the identical unescaped pattern).  A
-        //    prefix containing % or _ over-counts certs, inflates $sequence,
-        //    and produces gaps in the cert number series.
+        // unescaped $prefix (same bug fixed in lib.php in v5.9.276 but
+        // issue_certificate.php had the identical unescaped pattern).  A
+        // prefix containing % or _ over-counts certs, inflates $sequence,
+        // and produces gaps in the cert number series.
         //
         // 2. issue_certificate.php — credits are deducted BEFORE the DB insert.
-        //    If insert_record() throws (e.g. DB connection drop, constraint
-        //    violation), 5 credits are permanently consumed with no cert created.
-        //    Fixed: insert now wrapped in try/catch; on failure the orphaned
-        //    charge is logged to PHP error_log (for manual admin review) and an
-        //    error is shown to the user.  There is no refund API on the platform
-        //    client; this at least makes the orphan visible.
+        // If insert_record() throws (e.g. DB connection drop, constraint
+        // violation), 5 credits are permanently consumed with no cert created.
+        // Fixed: insert now wrapped in try/catch; on failure the orphaned
+        // charge is logged to PHP error_log (for manual admin review) and an
+        // error is shown to the user.  There is no refund API on the platform
+        // client; this at least makes the orphan visible.
         //
         // 3. lib.php (local_rtocompliance_send_certificate_email) — the temp PDF
-        //    file written to $CFG->tempdir is cleaned up by @unlink() after
-        //    email_to_user(), but if email_to_user() throws an uncaught exception
-        //    the @unlink() is never reached and the file is orphaned.  Fixed:
-        //    register_shutdown_function () ensures cleanup even on exception.
+        // file written to $CFG->tempdir is cleaned up by @unlink() after
+        // email_to_user(), but if email_to_user() throws an uncaught exception
+        // the @unlink() is never reached and the file is orphaned.  Fixed:
+        // register_shutdown_function () ensures cleanup even on exception.
         //
         // 4. amd/src/nominalhours_autofill.js — blur event fires the lookup
-        //    immediately AND the 800 ms debounce timer fires a second lookup
-        //    shortly after; two concurrent XHRs race and the slower response
-        //    silently overwrites whatever the faster one already set.  Fixed:
-        //    (a) blur now clears the debounce timer before firing its own lookup,
-        //    (b) a currentXhr variable tracks the in-flight request and aborts
-        //    it at the start of each new lookup, and (c) superseded XHR callbacks
-        //    are ignored via an identity check.
+        // immediately AND the 800 ms debounce timer fires a second lookup
+        // shortly after; two concurrent XHRs race and the slower response
+        // silently overwrites whatever the faster one already set.  Fixed:
+        // (a) blur now clears the debounce timer before firing its own lookup,
+        // (b) a currentXhr variable tracks the in-flight request and aborts
+        // it at the start of each new lookup, and (c) superseded XHR callbacks
+        // are ignored via an identity check.
         //
         // No DB schema changes; PHP + JS only.
         upgrade_plugin_savepoint(true, 2026072809, 'local', 'rtocompliance');
@@ -12587,7 +12727,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (confirmed bug — see moodle-amd-jquery-default-error memory note).
         //
         // Fix: amd/src/cert_template_editor.js line 25 updated to named define:
-        //   define('local_rtocompliance/cert_template_editor', [], function () ... );
+        // define('local_rtocompliance/cert_template_editor', [], function () ... );
         // All three AMD files rebuilt (src → build, terser → min).
         //
         // Also fixed: BUILD_INFO.json was stuck at "version": "5.9.267" (stale by
@@ -12603,8 +12743,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-QB-DASHBOARD-COMPOUND (v5.9.280): The Qualbuilder compliance dashboard had
         // four summary boxes that contradicted each other:
         //
-        //   • Core Units ✓ 10/10 (green)  — packaging rules satisfied
-        //   • Moodle Links 🔗 5/10 (amber) — only half the same units linked
+        // • Core Units ✓ 10/10 (green)  — packaging rules satisfied
+        // • Moodle Links 🔗 5/10 (amber) — only half the same units linked
         //
         // A trainer reading these side-by-side saw a green ✓ tick implying "done" while
         // the very next box showed only 5 of those 10 units are actually set up for
@@ -12612,18 +12752,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // core + elective, visible from the two cards above it.
         //
         // Changes:
-        //   1. "Core Units" card is now COMPOUND: passes only when packaging rules are
-        //      met AND all core units have a Moodle course linked. When packaging is met
-        //      but some units are unlinked, the card turns amber ⚠ and shows a sub-line:
-        //      "X / Y linked to Moodle".
-        //   2. "Elective Units" card gets the same compound treatment.
-        //   3. "Total Units" card REMOVED (redundant — always core + elective count).
-        //   4. "Moodle Links" standalone card REMOVED (its information is now absorbed
-        //      into Core/Elective cards so the packaging status and delivery-readiness
-        //      status for the same set of units are never shown as contradictory siblings).
-        //   5. statusCard() gains an optional 5th `sub` parameter for the sub-line.
-        //   6. getCompliance() now returns coreLinked and elecLinked breakdowns.
-        //   7. CSS: .qb-status-sub added (small italic sub-value inside a card).
+        // 1. "Core Units" card is now COMPOUND: passes only when packaging rules are
+        // met AND all core units have a Moodle course linked. When packaging is met
+        // but some units are unlinked, the card turns amber ⚠ and shows a sub-line:
+        // "X / Y linked to Moodle".
+        // 2. "Elective Units" card gets the same compound treatment.
+        // 3. "Total Units" card REMOVED (redundant — always core + elective count).
+        // 4. "Moodle Links" standalone card REMOVED (its information is now absorbed
+        // into Core/Elective cards so the packaging status and delivery-readiness
+        // status for the same set of units are never shown as contradictory siblings).
+        // 5. statusCard() gains an optional 5th `sub` parameter for the sub-line.
+        // 6. getCompliance() now returns coreLinked and elecLinked breakdowns.
+        // 7. CSS: .qb-status-sub added (small italic sub-value inside a card).
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072812, 'local', 'rtocompliance');
@@ -12633,39 +12773,39 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // ROR-TABLE-DEFINITIVE-SWEEP + SOA-CLEAN-UNITNAME (v5.9.281):
         //
         // (1) ROR-TABLE-DEFINITIVE-SWEEP: Three prior migrations (savepoints 092,
-        //     229, 264) did not fully resolve the Record of Results column misalignment
-        //     for all tenants.  Two root causes identified:
+        // 229, 264) did not fully resolve the Record of Results column misalignment
+        // for all tenants.  Two root causes identified:
         //
-        //     (a) DIMENSION MISMATCH — Savepoints 229 and 264 used
-        //         ($design['page']['orientation'] ?? 'L') to pick column widths.  Any
-        //         template where the orientation key was absent (imported / hand-built
-        //         JSON) defaulted to landscape dimensions (col1_w=40, w_mm=267) on a
-        //         210mm portrait page.  The ror_table renderer then placed c2x=57
-        //         instead of 47 and c3x=234 instead of 159, misaligning data rows
-        //         versus column headers.
+        // (a) DIMENSION MISMATCH — Savepoints 229 and 264 used
+        // ($design['page']['orientation'] ?? 'L') to pick column widths.  Any
+        // template where the orientation key was absent (imported / hand-built
+        // JSON) defaulted to landscape dimensions (col1_w=40, w_mm=267) on a
+        // 210mm portrait page.  The ror_table renderer then placed c2x=57
+        // instead of 47 and c3x=234 instead of 159, misaligning data rows
+        // versus column headers.
         //
-        //     (b) COEXISTING FIELDS — After migration inserted ror_table, some
-        //         templates had the old 3-col dynamic fields re-added (e.g. via a
-        //         template editor re-save or manual field insertion).  The renderer
-        //         draws EVERY field, so both ror_table and the old independent MultiCell
-        //         columns render on top of each other, and the MultiCell columns advance
-        //         independently when unit names wrap.
+        // (b) COEXISTING FIELDS — After migration inserted ror_table, some
+        // templates had the old 3-col dynamic fields re-added (e.g. via a
+        // template editor re-save or manual field insertion).  The renderer
+        // draws EVERY field, so both ror_table and the old independent MultiCell
+        // columns render on top of each other, and the MultiCell columns advance
+        // independently when unit names wrap.
         //
-        //     This sweep handles BOTH cases for every certtype='record' template:
-        //       (i)  If the template HAS ror_table: remove any coexisting unit-display
-        //            dynamic fields (qualification.units / _col_semester / _col_names /
-        //            _col_results).
-        //       (ii) If the template HAS ror_table with wrong dimensions (detected by
-        //            comparing w_mm vs the page width_mm): correct x/y/w/h/col1-3_w to
-        //            match the page orientation.  page.orientation is also written
-        //            authoritatively from width_mm.
-        //      (iii) If the template has NO ror_table: remove all old unit-display
-        //            fields and insert a properly-dimensioned ror_table in their place.
+        // This sweep handles BOTH cases for every certtype='record' template:
+        // (i)  If the template HAS ror_table: remove any coexisting unit-display
+        // dynamic fields (qualification.units / _col_semester / _col_names /
+        // _col_results).
+        // (ii) If the template HAS ror_table with wrong dimensions (detected by
+        // comparing w_mm vs the page width_mm): correct x/y/w/h/col1-3_w to
+        // match the page orientation.  page.orientation is also written
+        // authoritatively from width_mm.
+        // (iii) If the template has NO ror_table: remove all old unit-display
+        // fields and insert a properly-dimensioned ror_table in their place.
         //
         // (2) SOA-CLEAN-UNITNAME: soa_ajax.php now strips the unit-code prefix from
-        //     $u->unittitle at storage time so cert.units JSON always has clean names.
-        //     No DB migration needed — existing certs retain their current JSON and
-        //     the render-time strip in resolve_payload() continues to handle them.
+        // $u->unittitle at storage time so cert.units JSON always has clean names.
+        // No DB migration needed — existing certs retain their current JSON and
+        // the render-time strip in resolve_payload() continues to handle them.
 
         $dbman = $DB->get_manager();
         if ($dbman->table_exists('local_rtocompliance_certtmpl')) {
@@ -12723,10 +12863,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     // (a) Fix dimensions if they don't match the expected layout.
                     $rf        = $fields[$roridx];
                     $wrongdims = (
-                        abs((float)($rf['w_mm']   ?? 0) - $rorw) > 1.0 ||
-                        abs((float)($rf['col1_w'] ?? 0) - $c1w)  > 1.0 ||
-                        abs((float)($rf['col2_w'] ?? 0) - $c2w)  > 1.0 ||
-                        abs((float)($rf['col3_w'] ?? 0) - $c3w)  > 1.0
+                        abs((float)($rf['w_mm'] ?? 0) - $rorw) > 1.0 ||
+                        abs((float)($rf['col1_w'] ?? 0) - $c1w) > 1.0 ||
+                        abs((float)($rf['col2_w'] ?? 0) - $c2w) > 1.0 ||
+                        abs((float)($rf['col3_w'] ?? 0) - $c3w) > 1.0
                     );
                     if ($wrongdims) {
                         $fields[$roridx]['x_mm']   = $rorx;
@@ -12750,7 +12890,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                         $newfieldsvalue[] = $f;
                     }
                     $fields = $newfieldsvalue;
-
                 } else {
                     // (c) No ror_table — remove old unit-display fields and add ror_table.
                     $firstidx  = null;
@@ -12789,11 +12928,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 $design['page']['orientation']  = $isportrait ? 'P' : 'L';
 
                 $DB->update_record(
-                    'local_rtocompliance_certtmpl', (object) [
+                    'local_rtocompliance_certtmpl',
+                    (object) [
                         'id'           => (int) $tmplrec->id,
                         'designjson'   => json_encode($design, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'timemodified' => time(),
-                ]);
+                    ]
+                );
             }
         }
 
@@ -12804,28 +12945,28 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-DASHBOARD-CLARITY (v5.9.282): Five Qualbuilder compliance dashboard UX fixes.
         //
         // (1) QPR banner: was GREEN even when packaging rules were met but units were still
-        //     unlinked to Moodle courses.  Green implies "ready to deliver", which is false
-        //     when course links are missing.  Banner is now AMBER with ⚠ when packaging is
-        //     met but any units are unlinked; only GREEN ✓ when both conditions are satisfied.
+        // unlinked to Moodle courses.  Green implies "ready to deliver", which is false
+        // when course links are missing.  Banner is now AMBER with ⚠ when packaging is
+        // met but any units are unlinked; only GREEN ✓ when both conditions are satisfied.
         //
         // (2) Core Units card: was showing "10 / 10" (selected/required checkboxes) with a
-        //     sub-line "5 / 10 linked to Moodle".  Since the whole page is about linking units
-        //     to Moodle courses, the primary metric should be linked/required.  Card now shows
-        //     "5 / 10 linked" directly.  Sub-line removed (redundant once it's the main value).
+        // sub-line "5 / 10 linked to Moodle".  Since the whole page is about linking units
+        // to Moodle courses, the primary metric should be linked/required.  Card now shows
+        // "5 / 10 linked" directly.  Sub-line removed (redundant once it's the main value).
         //
         // (3) Elective Units card: same redesign as Core — shows "X / Y linked".
         //
         // (4) Total Units card: re-added (was removed in v5.9.280 as "redundant").  User
-        //     explicitly requested "a total units box that counts as they are selected".
-        //     Shows "X / Y selected" where Y = QB.totalRequired.
+        // explicitly requested "a total units box that counts as they are selected".
+        // Shows "X / Y selected" where Y = QB.totalRequired.
         //
         // (5) Section pill ("✓ 10 / 10 selected"): core units are mandatory / locked so the
-        //     selected count is always 100% — zero-information noise.  Pill now shows linked
-        //     count ("⚠ 5 / 10 linked") via a new linkedPill() helper.  updateSectionPill()
-        //     updated to match so live course-dropdown changes refresh the pill correctly.
+        // selected count is always 100% — zero-information noise.  Pill now shows linked
+        // count ("⚠ 5 / 10 linked") via a new linkedPill() helper.  updateSectionPill()
+        // updated to match so live course-dropdown changes refresh the pill correctly.
         //
         // (6) Unit counter ("19 units"): relabelled to "19 available · 12 selected" so the
-        //     TGA pool size and the admin's selection count are both visible and distinct.
+        // TGA pool size and the admin's selection count are both visible and distinct.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072814, 'local', 'rtocompliance');
@@ -12835,19 +12976,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-TOTAL-UNITS-LINKED-FIX (v5.9.283): Two additional compliance dashboard fixes.
         //
         // (1) Total Units card used c.total (QB.currentUnits.length) as its numerator.
-        //     QB.currentUnits always contains all mandatory core units from TGA load
-        //     (autoAddCoreUnits()), so c.total was 10 the moment TGA loaded and 12 as
-        //     soon as 2 electives were ticked — regardless of whether those units were
-        //     actually linked to Moodle courses.  Result: card showed "10/12 selected"
-        //     on load and "✓ 12/12 selected" GREEN even when only 5 core + 2 elective
-        //     were linked (7 done, 5 still outstanding).  Now uses c.linked (Moodle-linked
-        //     count) matching the Core Units and Elective Units cards.  With 5 core linked
-        //     + 2 elective linked, card now shows "⚠ 7 / 12 linked".
+        // QB.currentUnits always contains all mandatory core units from TGA load
+        // (autoAddCoreUnits()), so c.total was 10 the moment TGA loaded and 12 as
+        // soon as 2 electives were ticked — regardless of whether those units were
+        // actually linked to Moodle courses.  Result: card showed "10/12 selected"
+        // on load and "✓ 12/12 selected" GREEN even when only 5 core + 2 elective
+        // were linked (7 done, 5 still outstanding).  Now uses c.linked (Moodle-linked
+        // count) matching the Core Units and Elective Units cards.  With 5 core linked
+        // + 2 elective linked, card now shows "⚠ 7 / 12 linked".
         //
         // (2) renderExistingUnitsSection() (fallback path shown before TGA is reloaded)
-        //     was showing "10 units" for the Core section header pill instead of
-        //     "⚠ X / Y linked".  Fixed to use linkedPill() — consistent with the
-        //     TGA-loaded path.
+        // was showing "10 units" for the Core section header pill instead of
+        // "⚠ X / Y linked".  Fixed to use linkedPill() — consistent with the
+        // TGA-loaded path.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072815, 'local', 'rtocompliance');
@@ -12866,17 +13007,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-ALL-SEM-COURSES + QB-STREAM-NAME (v5.9.285):
         //
         // (1) ALL-SEM-COURSES: buildCourseOptions() now shows every course in the selected
-        //     semester for each unit dropdown, not just unit-code-matched courses.
-        //     Matched courses float to the top; remaining semester courses appear below a
-        //     divider ("── Other courses in semester ──") so the RTO can freely choose
-        //     which Moodle course links to which TGA unit.  auto-link (findCourseForUnit)
-        //     is unchanged — it still picks the highest-confidence match automatically.
+        // semester for each unit dropdown, not just unit-code-matched courses.
+        // Matched courses float to the top; remaining semester courses appear below a
+        // divider ("── Other courses in semester ──") so the RTO can freely choose
+        // which Moodle course links to which TGA unit.  auto-link (findCourseForUnit)
+        // is unchanged — it still picks the highest-confidence match automatically.
         //
         // (2) STREAM-NAME: new optional `streamname` field on local_rtocompliance_qualbuilder
-        //     lets an RTO create multiple variants of the same qualification code with
-        //     different intake/stream labels (e.g. "Import Pathway", "Night School").
-        //     Displayed as a subtitle on the Qualbuilder edit page.
-        //     DB: new streamname VARCHAR(150) NULL column.
+        // lets an RTO create multiple variants of the same qualification code with
+        // different intake/stream labels (e.g. "Import Pathway", "Night School").
+        // Displayed as a subtitle on the Qualbuilder edit page.
+        // DB: new streamname VARCHAR(150) NULL column.
         $dbman = $DB->get_manager();
         $table = new xmldb_table('local_rtocompliance_qualbuilder');
         $field = new xmldb_field('streamname', XMLDB_TYPE_CHAR, '150', null, null, null, null, 'qualificationname');
@@ -12899,17 +13040,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-MOODLE-ROWS (v5.9.287): Three related fixes for the Qualbuilder unit list.
         //
         // (1) DUPLICATE UNITS section: courses in the selected semester that share a
-        //     unit code with a TGA unit but are NOT the primary linked course (e.g. two
-        //     Moodle courses exist for ABC12345: standard and -ND variant).  Shown in a
-        //     new "Duplicate Units" section so the RTO can see and select the alternate.
+        // unit code with a TGA unit but are NOT the primary linked course (e.g. two
+        // Moodle courses exist for ABC12345: standard and -ND variant).  Shown in a
+        // new "Duplicate Units" section so the RTO can see and select the alternate.
         //
         // (2) OTHER MOODLE COURSES section: courses in the semester whose unit code does
-        //     not appear in TGA for this qualification — shown so the RTO sees all courses
-        //     in the category, not just the TGA-matched 14.
+        // not appear in TGA for this qualification — shown so the RTO sees all courses
+        // in the category, not just the TGA-matched 14.
         //
         // (3) data-unitname attribute on every unit row, read back in onUnitToggle and
-        //     onCourseChange so Moodle-only/duplicate rows save the course fullname as
-        //     the unitname instead of falling back to the unit code.
+        // onCourseChange so Moodle-only/duplicate rows save the course fullname as
+        // the unitname instead of falling back to the unit code.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072819, 'local', 'rtocompliance');
@@ -12956,24 +13097,24 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-UX + QPR-PASTE (v5.9.291): Qualification Builder UX improvements.
         //
         // (1) VARIANT-BADGE-READABILITY — primary linked-course badge changed from
-        //     green-on-green-tint to white background with green border (readable).
+        // green-on-green-tint to white background with green border (readable).
         //
         // (2) VARIANT-ADD-BUTTON — compact circle + button replaces the wide dashed
-        //     select.  An info banner above the unit list explains the variant system
-        //     with a plain-English example (dismissible per session via sessionStorage).
+        // select.  An info banner above the unit list explains the variant system
+        // with a plain-English example (dismissible per session via sessionStorage).
         //
         // (3) QPR-PASTE-BOX — when TGA returns packagingInformation=null (common for
-        //     TLI-series qualifications), the compliance dashboard now shows an amber
-        //     paste prompt.  Admin pastes the Packaging Rules text from training.gov.au;
-        //     client-side parseQprText() extracts total/core/elective counts; values
-        //     update in-memory and are stored on the next Save Qualification click.
-        //     Previously the system silently saved unitsToSave.length as totalunits,
-        //     producing stale unit counts (e.g. 10 instead of 12).
+        // TLI-series qualifications), the compliance dashboard now shows an amber
+        // paste prompt.  Admin pastes the Packaging Rules text from training.gov.au;
+        // client-side parseQprText() extracts total/core/elective counts; values
+        // update in-memory and are stored on the next Save Qualification click.
+        // Previously the system silently saved unitsToSave.length as totalunits,
+        // producing stale unit counts (e.g. 10 instead of 12).
         //
         // (4) GROUP-KEY-FIX — group-requirements inference now only treats single
-        //     uppercase A-Z letters as group codes, preventing TGA's "Core" and
-        //     "Elective" label strings from becoming bogus groupRules keys that
-        //     suppress the generic Elective status card.
+        // uppercase A-Z letters as group codes, preventing TGA's "Core" and
+        // "Elective" label strings from becoming bogus groupRules keys that
+        // suppress the generic Elective status card.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072823, 'local', 'rtocompliance');
@@ -12983,17 +13124,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-SQL-MIXED-PARAMS + FIX-RELEASE-OVERWRITE (v5.9.292): Two bugs fixed.
         //
         // (1) FIX-SQL-MIXED-PARAMS — qualbuilder_edit.php crashed with
-        //     "Mixed types of sql query parameters" on every existing QB record load.
-        //     get_in_or_equal($unitIds) defaulted to SQL_PARAMS_QM (positional ?)
-        //     then $inparams['is_archive_val']=0 added a named :is_archive_val key.
-        //     Moodle rejects mixing positional and named params in one query.
-        //     Fix: SQL_PARAMS_NAMED,'quid' passed to get_in_or_equal so all params
-        //     use named placeholders.
+        // "Mixed types of sql query parameters" on every existing QB record load.
+        // get_in_or_equal($unitIds) defaulted to SQL_PARAMS_QM (positional ?)
+        // then $inparams['is_archive_val']=0 added a named :is_archive_val key.
+        // Moodle rejects mixing positional and named params in one query.
+        // Fix: SQL_PARAMS_NAMED,'quid' passed to get_in_or_equal so all params
+        // use named placeholders.
         //
         // (2) FIX-RELEASE-OVERWRITE — version.php had a bare $plugin->release='5.9.267'
-        //     assignment (missing _prev suffix) that overwrote the real release string
-        //     in PHP (last assignment wins). Moodle's plugin page showed 5.9.267
-        //     regardless of installed version. Fixed: corrected to $plugin->release_prev.
+        // assignment (missing _prev suffix) that overwrote the real release string
+        // in PHP (last assignment wins). Moodle's plugin page showed 5.9.267
+        // regardless of installed version. Fixed: corrected to $plugin->release_prev.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072824, 'local', 'rtocompliance');
@@ -13005,21 +13146,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // triggers enrolment creation and autocert for both.
         //
         // (1) process_enrolment_created — always queries qualunit_courses, merges by
-        //     qu.id so no duplicate enrolment rows are created.
+        // qu.id so no duplicate enrolment rows are created.
         //
         // (2) queue_autocert_if_all_units_complete — always merges variant qualbuilderids
-        //     into the primary set; autocert fires for every QB referencing the course.
+        // into the primary set; autocert fires for every QB referencing the course.
         //
         // (3) local_rtocompliance_check_full_qual_completion (lib.php) — per-unit check
-        //     now accepts ANY delivery course (primary OR variant) as satisfying the unit.
-        //     Previously a variant-only completer always returned false → SoA instead of
-        //     Testamur.
+        // now accepts ANY delivery course (primary OR variant) as satisfying the unit.
+        // Previously a variant-only completer always returned false → SoA instead of
+        // Testamur.
         //
         // (4) local_rtocompliance_get_completed_units_for_qual (lib.php) — partial SoA
-        //     unit list now includes units completed via a variant course.
+        // unit list now includes units completed via a variant course.
         //
         // (5) generate_qual_certs.php — completion timestamp lookup uses $alllinkedcourseids
-        //     (primary + variants) so cert issue date is correct for variant completers.
+        // (primary + variants) so cert issue date is correct for variant completers.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072825, 'local', 'rtocompliance');
@@ -13029,19 +13170,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB-LIST-TOTAL-FIX + VARIANT-COURSE-CERT-TYPE-FIX (v5.9.294):
         //
         // (1) qualbuilder.php list page — UNITS column and LINKED X/Y denominator now use
-        //     qb.totalunits (the TGA-sourced packaging-rules total stored on the QB record)
-        //     instead of COUNT(selected=1). Previously a qualification with 10 core units
-        //     saved and 2 elective units not yet selected showed "10" / "6/10" on the list
-        //     page even though the edit page correctly showed "6/12 linked".  Now both pages
-        //     agree.  Falls back to the DB count for old records where totalunits = 0.
+        // qb.totalunits (the TGA-sourced packaging-rules total stored on the QB record)
+        // instead of COUNT(selected=1). Previously a qualification with 10 core units
+        // saved and 2 elective units not yet selected showed "10" / "6/10" on the list
+        // page even though the edit page correctly showed "6/12 linked".  Now both pages
+        // agree.  Falls back to the DB count for old records where totalunits = 0.
         //
         // (2) local_rtocompliance_resolve_cert_types_for_course Step 2 (lib.php) — the
-        //     qualbuilder lookup that drives generate_course_certs.php (Generate by Course)
-        //     previously only checked qualunits.courseid. If an admin navigated to a variant
-        //     course page, the lookup returned null and the cert type fell back to a generic
-        //     SoA from course settings instead of the correct Testamur + RoR path.
-        //     Fixed: if the primary lookup returns null, a second query checks
-        //     qualunit_courses (variant/archive courses) to find the owning qualbuilder.
+        // qualbuilder lookup that drives generate_course_certs.php (Generate by Course)
+        // previously only checked qualunits.courseid. If an admin navigated to a variant
+        // course page, the lookup returned null and the cert type fell back to a generic
+        // SoA from course settings instead of the correct Testamur + RoR path.
+        // Fixed: if the primary lookup returns null, a second query checks
+        // qualunit_courses (variant/archive courses) to find the owning qualbuilder.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072826, 'local', 'rtocompliance');
@@ -13053,26 +13194,26 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Six accuracy bugs fixed in qualbuilder_results.php (View Results page):
         //
         // (1) RESULTS-SELECTED-UNITS-FIX: $units query was missing selected=1 —
-        //     "Units in Product" stat counted unselected rows; per-student progress
-        //     grid showed unselected unit columns; progress % denominator was inflated.
-        //     Core Units and Elective Units already used selected=1, making all three
-        //     inconsistent. Fixed: selected=1 added to $units query.
+        // "Units in Product" stat counted unselected rows; per-student progress
+        // grid showed unselected unit columns; progress % denominator was inflated.
+        // Core Units and Elective Units already used selected=1, making all three
+        // inconsistent. Fixed: selected=1 added to $units query.
         //
         // (2) RESULTS-VARIANT-STUDENT-FIX: student matching SQL fallback OR clause
-        //     only checked qualunits.courseid (primary courses) — students enrolled
-        //     via a variant delivery course but without programcode set were silently
-        //     excluded. Fixed: UNION with qualunit_courses (is_archive=0) added to
-        //     the courseid IN subquery, matching the v5.9.293 pattern applied across
-        //     process_enrolment_task.php, lib.php, and generate_qual_certs.php.
+        // only checked qualunits.courseid (primary courses) — students enrolled
+        // via a variant delivery course but without programcode set were silently
+        // excluded. Fixed: UNION with qualunit_courses (is_archive=0) added to
+        // the courseid IN subquery, matching the v5.9.293 pattern applied across
+        // process_enrolment_task.php, lib.php, and generate_qual_certs.php.
         //
         // (3) RESULTS-STATS-MATCH-FIX: $totalstudents and $completedstudents stat
-        //     queries used programcode-only matching — narrower than the student table
-        //     query which used the courseid fallback — "Total Enrolled" could show
-        //     fewer students than the table row count and "In Progress" could go
-        //     negative. Both now use programcode-OR-courseid(primary+variant).
+        // queries used programcode-only matching — narrower than the student table
+        // query which used the courseid fallback — "Total Enrolled" could show
+        // fewer students than the table row count and "In Progress" could go
+        // negative. Both now use programcode-OR-courseid(primary+variant).
         //
         // (4) RESULTS-COMPLETED-UNITS-FILTER: completedstudents "all units finalised"
-        //     subquery now filters selected=1 to match the display unit set.
+        // subquery now filters selected=1 to match the display unit set.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072827, 'local', 'rtocompliance');
@@ -13085,32 +13226,32 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // found by full parallel subagent audit of all three systems.
         //
         // (1) RESULTS-COMPLETION-ENROLMENTS-FIX (lib.php: check_full_qual_completion):
-        //     Only checked Moodle course_completions. If an RTO imported or manually
-        //     entered AVETMISS outcomes (20/51/60/81) but Moodle course completion was
-        //     not enabled on the course, this function returned false — generate_course_certs
-        //     issued a SoA instead of a Testamur + Record of Results.
-        //     Fixed: enrolments table fallback added per unit so positive AVETMISS
-        //     outcomes satisfy the completion check when Moodle completion is absent.
+        // Only checked Moodle course_completions. If an RTO imported or manually
+        // entered AVETMISS outcomes (20/51/60/81) but Moodle course completion was
+        // not enabled on the course, this function returned false — generate_course_certs
+        // issued a SoA instead of a Testamur + Record of Results.
+        // Fixed: enrolments table fallback added per unit so positive AVETMISS
+        // outcomes satisfy the completion check when Moodle completion is absent.
         //
         // (2) SOA-OUTCOME-FIX (lib.php: get_completed_units_for_qual):
-        //     Returned hardcoded outcome '20' (Competent) for every unit on partial SoA
-        //     PDFs — units completed via RPL (51), Credit Transfer (60), or Non-Assessed
-        //     Satisfactory (81) all incorrectly printed as Competent on the issued cert.
-        //     Fixed: actual outcomeidentifier fetched from enrolments table and returned.
-        //     Same function also gained the enrolments fallback from fix (1).
+        // Returned hardcoded outcome '20' (Competent) for every unit on partial SoA
+        // PDFs — units completed via RPL (51), Credit Transfer (60), or Non-Assessed
+        // Satisfactory (81) all incorrectly printed as Competent on the issued cert.
+        // Fixed: actual outcomeidentifier fetched from enrolments table and returned.
+        // Same function also gained the enrolments fallback from fix (1).
         //
         // (3) SOA-SELECTED-UNITS-FIX (lib.php: get_completed_units_for_qual):
-        //     Qualunits query was missing selected=1 — unselected/deselected units could
-        //     appear as completed rows on issued partial SoA PDFs.
-        //     Fixed: selected=1 filter added.
+        // Qualunits query was missing selected=1 — unselected/deselected units could
+        // appear as completed rows on issued partial SoA PDFs.
+        // Fixed: selected=1 filter added.
         //
         // (4) IMPORT-VARIANT-FIX (student_enrolments.php Moodle import):
-        //     Both the linked_units query and the fallback_qual query only checked
-        //     qualunits.courseid (primary courses). Students enrolled in a variant
-        //     delivery course imported with no unitcode and no programcode, appearing
-        //     as a bare course-level record with outcome '70' rather than per-unit
-        //     AVETMISS records. Fixed: UNION with qualunit_courses (is_archive=0) added
-        //     to both queries; selected=1 also added to the primary query.
+        // Both the linked_units query and the fallback_qual query only checked
+        // qualunits.courseid (primary courses). Students enrolled in a variant
+        // delivery course imported with no unitcode and no programcode, appearing
+        // as a bare course-level record with outcome '70' rather than per-unit
+        // AVETMISS records. Fixed: UNION with qualunit_courses (is_archive=0) added
+        // to both queries; selected=1 also added to the primary query.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072828, 'local', 'rtocompliance');
@@ -13120,18 +13261,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // TASK-VARIANT-ARCHIVE-FIX + CERT-CREDITS-BREAK-FIX + AUTOCERT-COMPLETE-FIX (v5.9.297):
         //
         // (1) TASK-VARIANT-ARCHIVE-FIX: process_enrolment_task.php UNION queries into
-        //     qualunit_courses were missing an is_archive filter — archived semester courses
-        //     (is_archive=1) were triggering live AVETMISS enrolment creation and autocert
-        //     qualification-completion checks.  Fixed: AND (quc.is_archive IS NULL OR
-        //     quc.is_archive = 0) added to both UNION queries.
+        // qualunit_courses were missing an is_archive filter — archived semester courses
+        // (is_archive=1) were triggering live AVETMISS enrolment creation and autocert
+        // qualification-completion checks.  Fixed: AND (quc.is_archive IS NULL OR
+        // quc.is_archive = 0) added to both UNION queries.
         //
         // (2) CERT-CREDITS-BREAK-FIX: generate_qual_certs.php used 'break 2' on credit
-        //     exhaustion, silently killing both loops.  Fixed: $creditsExhausted flag breaks
-        //     inner loop only; outer loop counts remaining students as failed.
+        // exhaustion, silently killing both loops.  Fixed: $creditsExhausted flag breaks
+        // inner loop only; outer loop counts remaining students as failed.
         //
         // (3) AUTOCERT-COMPLETE-FIX: autocerts rows stayed 'pending' forever after cert
-        //     issuance — generate_qual_certs.php now transitions the matching row to
-        //     status='complete' after successful issuance.
+        // issuance — generate_qual_certs.php now transitions the matching row to
+        // status='complete' after successful issuance.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072829, 'local', 'rtocompliance');
@@ -13154,19 +13295,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // 7-SECTION AUDIT FIXES (v5.9.299 / 28 Jul 2026):
         //
         // 1. COURSE-CERT-CREDITS-BREAK-FIX: generate_course_certs.php used break 2 on
-        //    INSUFFICIENT_CREDITS, silently killing both student loops. Replaced with a
-        //    $creditsExhausted flag so the outer loop tallies all remaining students as failed.
+        // INSUFFICIENT_CREDITS, silently killing both student loops. Replaced with a
+        // $creditsExhausted flag so the outer loop tallies all remaining students as failed.
         //
         // 2. SCHOOLTYPE-VALIDCOLUMNS-FIX: the schooltype column (school-based students: GOV,
-        //    CAT, IND, OTH) exists in the DB and is shown in student_profile_form.php but was
-        //    missing from $validcolumns in both student_profile.php and my_profile.php, so it
-        //    was silently dropped on every save.
+        // CAT, IND, OTH) exists in the DB and is shown in student_profile_form.php but was
+        // missing from $validcolumns in both student_profile.php and my_profile.php, so it
+        // was silently dropped on every save.
         //
         // 3. PROFILECOMPLETE-ALIGN-FIX: validate_student_profile() (admin path) only checked
-        //    6 AVETMISS fields while my_profile.php (student self-service) checked 11.
-        //    Profiles marked "complete" by admin flipped back to "incomplete" when students
-        //    saved their profile. Aligned admin validation to the same 11-field definition.
-        //    Added 5 new lang strings for the additional error messages.
+        // 6 AVETMISS fields while my_profile.php (student self-service) checked 11.
+        // Profiles marked "complete" by admin flipped back to "incomplete" when students
+        // saved their profile. Aligned admin validation to the same 11-field definition.
+        // Added 5 new lang strings for the additional error messages.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072831, 'local', 'rtocompliance');
@@ -13176,22 +13317,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // E2E FLOW AUDIT FIXES (v5.9.300 / 28 Jul 2026) — 8-agent end-to-end analysis:
         //
         // 1. RESULTS-CAPABILITY-FIX: qualbuilder_results.php relied solely on
-        //    admin_externalpage_setup() which only gates on admin-area access, not on
-        //    local/rtocompliance:manage.  Any site admin could read all student results
-        //    regardless of RTO compliance role.  Explicit require_capability() added.
+        // admin_externalpage_setup() which only gates on admin-area access, not on
+        // local/rtocompliance:manage.  Any site admin could read all student results
+        // regardless of RTO compliance role.  Explicit require_capability() added.
         //
         // 2. REISSUE-REGISTRY-PUBLISH-FIX: reissue_cert.php correctly marked the OLD
-        //    cert's token as 'superseded' in the registry but never published the NEW
-        //    cert's verifytoken.  The new cert's QR code returned "not found" until a
-        //    separate email/download triggered publication.  Added best-effort publish
-        //    call immediately after insert, wrapped in try/catch so a registry outage
-        //    cannot abort the reissue.
+        // cert's token as 'superseded' in the registry but never published the NEW
+        // cert's verifytoken.  The new cert's QR code returned "not found" until a
+        // separate email/download triggered publication.  Added best-effort publish
+        // call immediately after insert, wrapped in try/catch so a registry outage
+        // cannot abort the reissue.
         //
         // 3. SETUP-PROGRESS-QUALS-FIX: the "Add Your First Qualification" step on the
-        //    dashboard Setup Progress tracker was checking local_rtocompliance_tas
-        //    (Training and Assessment Strategy) instead of local_rtocompliance_qualbuilder.
-        //    RTOs that built qualifications without a TAS saw step 2 stuck at incomplete;
-        //    RTOs that created a TAS first saw a false complete.  Fixed to check qualbuilder.
+        // dashboard Setup Progress tracker was checking local_rtocompliance_tas
+        // (Training and Assessment Strategy) instead of local_rtocompliance_qualbuilder.
+        // RTOs that built qualifications without a TAS saw step 2 stuck at incomplete;
+        // RTOs that created a TAS first saw a false complete.  Fixed to check qualbuilder.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072832, 'local', 'rtocompliance');
@@ -13201,37 +13342,37 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FLOW-BLOCKER FIXES (v5.9.301 / 28 Jul 2026) — 6-agent flow-blocker scan:
         //
         // 1. APPEAL-FORM-PARSE-FIX: appeal_form.php contained inline JS inside a
-        //    single-quoted PHP string. The regex replacement strings '$1' broke PHP's
-        //    parser (the ' closed the string), causing a fatal parse error that made
-        //    the entire Appeals feature white-screen. Fixed by switching all JS regex
-        //    replacement strings from single to double quotes.
+        // single-quoted PHP string. The regex replacement strings '$1' broke PHP's
+        // parser (the ' closed the string), causing a fatal parse error that made
+        // the entire Appeals feature white-screen. Fixed by switching all JS regex
+        // replacement strings from single to double quotes.
         //
         // 2. AI-ANALYSIS-PARSE-FIX: ai_analysis.php had an orphaned
-        //    echo html_writer::tag('div', call with no arguments on line 433 — a
-        //    leftover from a partial edit. The assignment on line 434 was being parsed
-        //    as the first argument, causing a fatal syntax error on every page load.
-        //    Removed the orphaned echo call.
+        // echo html_writer::tag('div', call with no arguments on line 433 — a
+        // leftover from a partial edit. The assignment on line 434 was being parsed
+        // as the first argument, causing a fatal syntax error on every page load.
+        // Removed the orphaned echo call.
         //
         // 3. TASKS-DOUBLE-BACKSLASH-FIX: db/tasks.php declared the class name for
-        //    update_trainer_status_task with a double backslash (\\update_trainer...)
-        //    instead of a single backslash. While PHP resolves this in some contexts,
-        //    it is non-standard and can cause task discovery failures on strict
-        //    autoloaders or Windows hosts. Fixed to single backslash.
+        // update_trainer_status_task with a double backslash (\\update_trainer...)
+        // instead of a single backslash. While PHP resolves this in some contexts,
+        // it is non-standard and can cause task discovery failures on strict
+        // autoloaders or Windows hosts. Fixed to single backslash.
         //
         // 4. CERTNUMBER-COLLISION-FIX: local_rtocompliance_programmatic_issue_cert()
-        //    used COUNT(*)+1 to generate the next cert sequence number. Two parallel
-        //    issuance calls in the same second both read the same count and produced
-        //    the same cert number, resulting in duplicate numbers with no DB constraint
-        //    to catch it. Added a collision-guard loop that increments the sequence
-        //    while a row with the candidate number already exists.
+        // used COUNT(*)+1 to generate the next cert sequence number. Two parallel
+        // issuance calls in the same second both read the same count and produced
+        // the same cert number, resulting in duplicate numbers with no DB constraint
+        // to catch it. Added a collision-guard loop that increments the sequence
+        // while a row with the candidate number already exists.
         //
         // 5. CERT-INSERT-CATCH-FIX: the DB insert_record() call in
-        //    programmatic_issue_cert() was unwrapped. Any dml_write_exception
-        //    (deadlock, disk full, etc.) bubbled up uncaught through
-        //    generate_qual_certs.php's bulk loop, abandoning all remaining students
-        //    in the batch with no error recorded in the summary. Wrapped in try/catch
-        //    returning a structured ['ok'=>false, 'error'=>'DB_INSERT_FAILED'] so the
-        //    caller can tally the failure and continue.
+        // programmatic_issue_cert() was unwrapped. Any dml_write_exception
+        // (deadlock, disk full, etc.) bubbled up uncaught through
+        // generate_qual_certs.php's bulk loop, abandoning all remaining students
+        // in the batch with no error recorded in the summary. Wrapped in try/catch
+        // returning a structured ['ok'=>false, 'error'=>'DB_INSERT_FAILED'] so the
+        // caller can tally the failure and continue.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072833, 'local', 'rtocompliance');
@@ -13251,19 +13392,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // CHANGES:
         // 1. verify_pending_batch() WHERE clause now reads usiverified IN (0, 3) so
-        //    pending-retry students are automatically re-tried on the next cron run.
-        //    Also tightened: dateofbirth != 0 guard added (avoids wasted API calls).
+        // pending-retry students are automatically re-tried on the next cron run.
+        // Also tightened: dateofbirth != 0 guard added (avoids wasted API calls).
         //
         // 2. New method usi_verification_service::reset_stuck_pending() bulk-resets
-        //    usiverified=3 → usiverified=0 for students who have both USI and DOB.
-        //    Exposed as an admin action on the Students page.
+        // usiverified=3 → usiverified=0 for students who have both USI and DOB.
+        // Exposed as an admin action on the Students page.
         //
         // 3. Students page now counts usiverified=3 students into $stats['usi_pending_retry']
-        //    and shows an amber banner with a one-click "Retry Pending USI Verifications"
-        //    button (mirroring the existing "Sync DOBs from NAT00080" pattern).
+        // and shows an amber banner with a one-click "Retry Pending USI Verifications"
+        // button (mirroring the existing "Sync DOBs from NAT00080" pattern).
         //
         // 4. get_verification_stats() now includes 'pending_retry' count (usiverified=3)
-        //    so the scheduled task log shows how many are waiting for retry.
+        // so the scheduled task log shows how many are waiting for retry.
         //
         // No DB schema changes.  Existing usiverified=3 students are unaffected until
         // the admin clicks the retry button or the next batch run processes them.
@@ -13279,12 +13420,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // Changes:
         // 1. Banner now always shows an "Upload NAT00080 →" button linking directly
-        //    to data_import.php so the admin can upload without navigating away.
+        // to data_import.php so the admin can upload without navigating away.
         //
         // 2. Banner is context-aware: if no NAT00080 data has been uploaded yet
-        //    (local_rtocompliance_avetmiss_student table is empty), the message
-        //    leads with "Upload a NAT00080 file first, then click Sync" and hides
-        //    the now-useless Sync button. Once data is present, both buttons show.
+        // (local_rtocompliance_avetmiss_student table is empty), the message
+        // leads with "Upload a NAT00080 file first, then click Sync" and hides
+        // the now-useless Sync button. Once data is present, both buttons show.
         //
         // No DB schema changes. No savepoint data migration needed.
         upgrade_plugin_savepoint(true, 2026072835, 'local', 'rtocompliance');
@@ -13294,41 +13435,41 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // E2E FLOW AUDIT FIXES (v5.9.304 / 28 Jul 2026) — 6-leg parallel audit:
         //
         // 1. USI-VERIFY-PRESERVE-FIX (student_profile.php + my_profile.php):
-        //    CRITICAL. Both usiverified and usiverifieddate were in $validcolumns but
-        //    neither is an actual form field. In student_profile.php, a fallback
-        //    `if (!isset) → 0` block ALWAYS fired after the cleandata loop, resetting
-        //    every verified student to usiverified=0 the moment an admin clicked Save
-        //    Profile. In my_profile.php the same columns were in $validcolumns, opening
-        //    a security hole where a crafted POST could reset verification status.
-        //    Fix: removed usiverified/usiverifieddate from $validcolumns in both files;
-        //    added explicit preserve logic — if USI is unchanged, restore the existing
-        //    usiverified/usiverifieddate from the DB row; if the USI value itself changed,
-        //    reset to 0 (new code is unverified). On create, always start at 0.
+        // CRITICAL. Both usiverified and usiverifieddate were in $validcolumns but
+        // neither is an actual form field. In student_profile.php, a fallback
+        // `if (!isset) → 0` block ALWAYS fired after the cleandata loop, resetting
+        // every verified student to usiverified=0 the moment an admin clicked Save
+        // Profile. In my_profile.php the same columns were in $validcolumns, opening
+        // a security hole where a crafted POST could reset verification status.
+        // Fix: removed usiverified/usiverifieddate from $validcolumns in both files;
+        // added explicit preserve logic — if USI is unchanged, restore the existing
+        // usiverified/usiverifieddate from the DB row; if the USI value itself changed,
+        // reset to 0 (new code is unverified). On create, always start at 0.
         //
         // 2. USI-PENDING-FILTER-FIX (students.php):
-        //    The "Unverified USI" student filter used usiverified IN (0, NULL) which
-        //    excluded students stuck at usiverified=3 (STATUS_PENDING — transient error
-        //    from first verification attempt). Those students showed as invisible in the
-        //    Unverified view, creating the false impression that nothing needed action.
-        //    Fix: filter now uses usiverified IN (0, 3).
+        // The "Unverified USI" student filter used usiverified IN (0, NULL) which
+        // excluded students stuck at usiverified=3 (STATUS_PENDING — transient error
+        // from first verification attempt). Those students showed as invisible in the
+        // Unverified view, creating the false impression that nothing needed action.
+        // Fix: filter now uses usiverified IN (0, 3).
         //
         // 3. NAT-UNVERIFIED-USI-WARNING (nat_generator.php):
-        //    The NAT export pre-flight (validate()) warned for missing USI but never
-        //    checked usiverified. Unverified USIs are exported as raw strings; NCVER
-        //    will reject rows where the code doesn't match the registry. Added warning
-        //    showing the count of students with a USI that hasn't been verified.
+        // The NAT export pre-flight (validate()) warned for missing USI but never
+        // checked usiverified. Unverified USIs are exported as raw strings; NCVER
+        // will reject rows where the code doesn't match the registry. Added warning
+        // showing the count of students with a USI that hasn't been verified.
         //
         // 4. NAT-MISSING-DOB-WARNING (nat_generator.php):
-        //    Missing DOB produced 8 spaces in NAT00080 positions 74-81 with no warning.
-        //    NCVER treats this as "not stated" and rejects it for domestic students under
-        //    reporting rule R17. Added warning showing count of students with DOB=0/NULL.
+        // Missing DOB produced 8 spaces in NAT00080 positions 74-81 with no warning.
+        // NCVER treats this as "not stated" and rejects it for domestic students under
+        // reporting rule R17. Added warning showing count of students with DOB=0/NULL.
         //
         // 5. ENROLMENT-SKIP-LOG (process_enrolment_task.php):
-        //    When a course had no Qual Builder link, no nationallyrecognised flag, and no
-        //    valid AVETMISS idnumber fallback, the task silently returned with no trace.
-        //    Admins had no way to diagnose why enrolment events fired but produced no RTO
-        //    compliance record. Added debugging() call that shows in cron logs and PHP
-        //    error log when developer debug is enabled.
+        // When a course had no Qual Builder link, no nationallyrecognised flag, and no
+        // valid AVETMISS idnumber fallback, the task silently returned with no trace.
+        // Admins had no way to diagnose why enrolment events fired but produced no RTO
+        // compliance record. Added debugging() call that shows in cron logs and PHP
+        // error log when developer debug is enabled.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072836, 'local', 'rtocompliance');
@@ -13336,31 +13477,31 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
     if ($oldversion < 2026072837) {
         // C1-USI-VALIDATE-FIX (v5.9.305 / 28 Jul 2026):
-        //   usi_platform_client::validate_input() used /i flag (case-insensitive),
-        //   accepting chars 0, 1, I, O that are explicitly excluded by the AVETMISS
-        //   USI character set.  Aligned with avetmiss_codes::validate_usi() (the
-        //   authoritative validator): strtoupper/trim first, then /^[2-9A-HJ-NP-Z]{10}$/
-        //   without the /i flag. No DB changes.
+        // usi_platform_client::validate_input() used /i flag (case-insensitive),
+        // accepting chars 0, 1, I, O that are explicitly excluded by the AVETMISS
+        // USI character set.  Aligned with avetmiss_codes::validate_usi() (the
+        // authoritative validator): strtoupper/trim first, then /^[2-9A-HJ-NP-Z]{10}$/
+        // without the /i flag. No DB changes.
         //
         // C2-USI-SNAPSHOT-FIX (v5.9.305 / 28 Jul 2026):
-        //   local_rtocompliance_certs had no usi column. Every re-render of a cert
-        //   (PDF download, re-issue, QR verify) pulled the LIVE usi from the students
-        //   table. A post-issuance USI correction silently altered all historical PDFs,
-        //   destroying the forensic audit trail required under ASQA regulatory practice.
-        //   Fix:
-        //     1. Add usi CHAR(15) NULLABLE column to local_rtocompliance_certs.
-        //     2. Backfill existing rows from local_rtocompliance_students (best-effort;
-        //        a student with no students row is left NULL).
-        //     3. programmatic_issue_cert() now snapshots the USI at issuance time.
+        // local_rtocompliance_certs had no usi column. Every re-render of a cert
+        // (PDF download, re-issue, QR verify) pulled the LIVE usi from the students
+        // table. A post-issuance USI correction silently altered all historical PDFs,
+        // destroying the forensic audit trail required under ASQA regulatory practice.
+        // Fix:
+        // 1. Add usi CHAR(15) NULLABLE column to local_rtocompliance_certs.
+        // 2. Backfill existing rows from local_rtocompliance_students (best-effort;
+        // a student with no students row is left NULL).
+        // 3. programmatic_issue_cert() now snapshots the USI at issuance time.
         //
         // H3-TEMPLATE-FALLBACK-LOG (v5.9.305 / 28 Jul 2026):
-        //   The cert template renderer catch block only called debugging() at
-        //   DEBUG_DEVELOPER — invisible on production. Admins were unknowingly issuing
-        //   certs from the legacy TCPDF fallback layout with no warning.
-        //   Fix: log to local_rtocompliance_log (always visible in admin audit view) AND
-        //   write cert_template_fallback_count + cert_template_fallback_last config keys
-        //   so the dashboard can show an amber warning banner. No DB schema changes
-        //   for H3 — handled entirely in lib.php.
+        // The cert template renderer catch block only called debugging() at
+        // DEBUG_DEVELOPER — invisible on production. Admins were unknowingly issuing
+        // certs from the legacy TCPDF fallback layout with no warning.
+        // Fix: log to local_rtocompliance_log (always visible in admin audit view) AND
+        // write cert_template_fallback_count + cert_template_fallback_last config keys
+        // so the dashboard can show an amber warning banner. No DB schema changes
+        // for H3 — handled entirely in lib.php.
 
         // --- C2: add usi column to certs table ---
         $table = new xmldb_table('local_rtocompliance_certs');
@@ -13392,43 +13533,43 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // and fixed (v5.9.306 / 28 Jul 2026). No DB schema changes in this version.
         //
         // SENTINEL-FIX (v5.9.306):
-        //   validate_student_profile() in student_profile.php tested
-        //   `labourforcestatus === '@'` and `highestschoollevel === '@'` (single @).
-        //   Both fields use '@@' (double-@) as their AVETMISS "not stated" sentinel —
-        //   which is also the factory default stored by the auto-create task and the
-        //   UI form. The single-@ check never matched, so:
-        //     - A student with labourforcestatus='@@' (default) passed admin validation
-        //     - Admin save wrote profilecomplete=1
-        //     - Student opened my_profile.php which correctly checks for '@@'
-        //     - Profile immediately flipped back to profilecomplete=0
-        //   Profile "flapped" between complete and incomplete depending on who saved
-        //   last. Both checks are now `=== '@@' || === '@'` to also catch any
-        //   single-@ values already in the DB.
+        // validate_student_profile() in student_profile.php tested
+        // `labourforcestatus === '@'` and `highestschoollevel === '@'` (single @).
+        // Both fields use '@@' (double-@) as their AVETMISS "not stated" sentinel —
+        // which is also the factory default stored by the auto-create task and the
+        // UI form. The single-@ check never matched, so:
+        // - A student with labourforcestatus='@@' (default) passed admin validation
+        // - Admin save wrote profilecomplete=1
+        // - Student opened my_profile.php which correctly checks for '@@'
+        // - Profile immediately flipped back to profilecomplete=0
+        // Profile "flapped" between complete and incomplete depending on who saved
+        // last. Both checks are now `=== '@@' || === '@'` to also catch any
+        // single-@ values already in the DB.
         //
         // DEPENDENT-FIELD-CLEAR-FIX (v5.9.306):
-        //   Moodle's hideIf is client-side JavaScript only. A hidden form field still
-        //   submits its cached value in the POST body. Three dependent-field pairs were
-        //   affected in both student_profile.php and my_profile.php:
+        // Moodle's hideIf is client-side JavaScript only. A hidden form field still
+        // submits its cached value in the POST body. Three dependent-field pairs were
+        // affected in both student_profile.php and my_profile.php:
         //
-        //   (a) schooltype (child) / atschoolflag (parent):
-        //       If an admin set atschoolflag='Y' + schooltype='GOV', then later set
-        //       atschoolflag='N', schooltype='GOV' persisted in the DB. nat_generator
-        //       generate_nat00120() maps schooltype unconditionally at pos 110-111,
-        //       so the student's enrolment rows were emitted with school-type code '10'
-        //       (GOV) even though they were no longer school-based — invalid AVETMISS.
+        // (a) schooltype (child) / atschoolflag (parent):
+        // If an admin set atschoolflag='Y' + schooltype='GOV', then later set
+        // atschoolflag='N', schooltype='GOV' persisted in the DB. nat_generator
+        // generate_nat00120() maps schooltype unconditionally at pos 110-111,
+        // so the student's enrolment rows were emitted with school-type code '10'
+        // (GOV) even though they were no longer school-based — invalid AVETMISS.
         //
-        //   (b) disabilitytypes (child) / disabilityflag (parent):
-        //       Stale disability type codes persisted when flag was changed to 'N' or '@'.
-        //       NAT00090 guards on disabilityflag='Y' so the current export was safe,
-        //       but toggling the flag back to 'Y' would re-surface old type codes.
+        // (b) disabilitytypes (child) / disabilityflag (parent):
+        // Stale disability type codes persisted when flag was changed to 'N' or '@'.
+        // NAT00090 guards on disabilityflag='Y' so the current export was safe,
+        // but toggling the flag back to 'Y' would re-surface old type codes.
         //
-        //   (c) surveycontactemail / surveycontactphone (children) / surveycontactstatus:
-        //       Stale email/phone persisted when status changed to 'N' or 'M'. NAT00085
-        //       always exports both fields, so students who withdrew contact consent
-        //       still had their email/phone in every subsequent NAT export.
+        // (c) surveycontactemail / surveycontactphone (children) / surveycontactstatus:
+        // Stale email/phone persisted when status changed to 'N' or 'M'. NAT00085
+        // always exports both fields, so students who withdrew contact consent
+        // still had their email/phone in every subsequent NAT export.
         //
-        //   Fix: added server-side guards in both save paths to null out child fields
-        //   when the parent flag no longer warrants them.
+        // Fix: added server-side guards in both save paths to null out child fields
+        // when the parent flag no longer warrants them.
         //
         // No DB schema changes — upgrade step records the savepoint only.
         upgrade_plugin_savepoint(true, 2026072838, 'local', 'rtocompliance');
@@ -13443,25 +13584,25 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // the Students page, navigate through the multi-step import, and then return.
         //
         // The DOB bar now contains:
-        //   • A styled file-picker label (hidden <input type="file">) so the admin can
-        //     select their NAT00080 .txt file from the Students page directly.
-        //   • An "Upload & Sync DOBs" submit button that appears once a file is chosen.
-        //   • A secondary "Sync from imported data" link (visible only when NAT data
-        //     was previously imported via the Data Import wizard) — same as before.
+        // • A styled file-picker label (hidden <input type="file">) so the admin can
+        // select their NAT00080 .txt file from the Students page directly.
+        // • An "Upload & Sync DOBs" submit button that appears once a file is chosen.
+        // • A secondary "Sync from imported data" link (visible only when NAT data
+        // was previously imported via the Data Import wizard) — same as before.
         //
         // New action: students.php?action=upload_nat_dobs
-        //   • Accepts the uploaded file via $_FILES['nat00080file'].
-        //   • Parses clientid (pos 0-9) and DOB (pos 73-80, DDMMYYYY) from each
-        //     fixed-width line ≥ 81 chars.
-        //   • Applies the same two-path matching as sync_dobs_from_nat:
-        //       Path A — direct match on local_rtocompliance_students.clientid
-        //       Path B — match via mdl_user.idnumber = clientid
-        //   • Only writes dateofbirth where currently NULL or 0 (never overwrites).
-        //   • Backfills clientid on Path B matches so future Path A matches work.
-        //   • Safety cap: rejects files larger than 20 MB with an explanatory error.
-        //   • Falls back gracefully if the file cannot be parsed as fixed-width NAT00080:
-        //     shows count of parsed/skipped rows and directs the user to Data Import
-        //     for tab-delimited or variant formats.
+        // • Accepts the uploaded file via $_FILES['nat00080file'].
+        // • Parses clientid (pos 0-9) and DOB (pos 73-80, DDMMYYYY) from each
+        // fixed-width line ≥ 81 chars.
+        // • Applies the same two-path matching as sync_dobs_from_nat:
+        // Path A — direct match on local_rtocompliance_students.clientid
+        // Path B — match via mdl_user.idnumber = clientid
+        // • Only writes dateofbirth where currently NULL or 0 (never overwrites).
+        // • Backfills clientid on Path B matches so future Path A matches work.
+        // • Safety cap: rejects files larger than 20 MB with an explanatory error.
+        // • Falls back gracefully if the file cannot be parsed as fixed-width NAT00080:
+        // shows count of parsed/skipped rows and directs the user to Data Import
+        // for tab-delimited or variant formats.
         //
         // No DB schema changes — upgrade step records the savepoint only.
         upgrade_plugin_savepoint(true, 2026072839, 'local', 'rtocompliance');
@@ -13489,13 +13630,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Full audit of all 47 BUILD_INFO.json files across the entire plugin
         // catalogue. 45 of 47 were stale. Issues found and corrected:
         //
-        //   • version string lagging behind version.php by 1–30+ releases
-        //   • numeric_version not matching $plugin->version in version.php
-        //   • folder key using bare name (e.g. "chirpvoice") instead of the
-        //     full directory name ("local_chirpvoice") — breaks any tooling
-        //     that uses the folder key to locate the plugin on disk
-        //   • Missing fields entirely (component, folder, build_id) on 3 plugins
-        //   • local_mediaoptimiser had an empty BUILD_INFO (all fields MISSING)
+        // • version string lagging behind version.php by 1–30+ releases
+        // • numeric_version not matching $plugin->version in version.php
+        // • folder key using bare name (e.g. "chirpvoice") instead of the
+        // full directory name ("local_chirpvoice") — breaks any tooling
+        // that uses the folder key to locate the plugin on disk
+        // • Missing fields entirely (component, folder, build_id) on 3 plugins
+        // • local_mediaoptimiser had an empty BUILD_INFO (all fields MISSING)
         //
         // All 47 files now have all 7 required fields — component, version,
         // numeric_version, build_id, build_timestamp, folder, verification —
@@ -13528,15 +13669,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Fixes two bugs introduced in the v5.9.310 bump:
         //
         // (1) SAVEPOINT-ORDER-FIX: the v5.9.310 savepoint block was placed
-        //     BEFORE the v5.9.309 block (ascending order violated). Moodle
-        //     threw "Cannot downgrade from 2026072900310 to 2026072900309"
-        //     on every upgrade attempt. Block moved to correct position.
+        // BEFORE the v5.9.309 block (ascending order violated). Moodle
+        // threw "Cannot downgrade from 2026072900310 to 2026072900309"
+        // on every upgrade attempt. Block moved to correct position.
         //
         // (2) XMLDB-CONST-FIX: v5.9.305 add_field for certs.usi used
-        //     XMLDB_NOTNULL_FALSE (not a real Moodle constant). Moodle
-        //     threw "Undefined constant XMLDB_NOTNULL_FALSE" at runtime,
-        //     blocking all sites upgrading through v5.9.305. Replaced
-        //     with null (the correct nullable xmldb_field parameter).
+        // XMLDB_NOTNULL_FALSE (not a real Moodle constant). Moodle
+        // threw "Undefined constant XMLDB_NOTNULL_FALSE" at runtime,
+        // blocking all sites upgrading through v5.9.305. Replaced
+        // with null (the correct nullable xmldb_field parameter).
         //
         // No DB schema changes — upgrade step records the savepoint only.
         upgrade_plugin_savepoint(true, 2026072902, 'local', 'rtocompliance');
@@ -13571,14 +13712,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // require the profile before qualifications can be issued.
         //
         // Implementation:
-        //   - db/events.php: new \core\event\user_loggedin observer
-        //   - classes/observer::user_loggedin(): sets $SESSION flag if profile
-        //     is missing or profilecomplete = 0
-        //   - lib.php local_rtocompliance_extend_navigation(): consumes flag
-        //     and calls redirect() before any output is written
-        //   - my_profile.php: ?prompt=1 shows alert-danger banner instead of
-        //     the regular alert-warning, with AVETMISS-specific explanation
-        //   - lang: avetmiss_profile_prompt_title, avetmiss_profile_prompt_body
+        // - db/events.php: new \core\event\user_loggedin observer
+        // - classes/observer::user_loggedin(): sets $SESSION flag if profile
+        // is missing or profilecomplete = 0
+        // - lib.php local_rtocompliance_extend_navigation(): consumes flag
+        // and calls redirect() before any output is written
+        // - my_profile.php: ?prompt=1 shows alert-danger banner instead of
+        // the regular alert-warning, with AVETMISS-specific explanation
+        // - lang: avetmiss_profile_prompt_title, avetmiss_profile_prompt_body
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072905, 'local', 'rtocompliance');
@@ -13594,18 +13735,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // and accepted.
         //
         // Fix 1: changed the key check from 'hasCert' → 'certReady' (matching
-        //         what usi_platform_client::test_connection() already uses).
+        // what usi_platform_client::test_connection() already uses).
         // Fix 2: a successful ping now also caches set_config('usi_cert_uploaded',
-        //         1, 'local_rtocompliance') so a transient ping timeout can never
-        //         re-show the banner on the next page load.
+        // 1, 'local_rtocompliance') so a transient ping timeout can never
+        // re-show the banner on the next page load.
         // Fix 3: usi_settings.php now calls set_config('usi_cert_uploaded', 1, ...)
-        //         on every successful credential upload, so the banner clears
-        //         immediately after upload without needing a separate status ping.
+        // on every successful credential upload, so the banner clears
+        // immediately after upload without needing a separate status ping.
         //
         // No DB schema changes.
         upgrade_plugin_savepoint(true, 2026072906, 'local', 'rtocompliance');
     }
-
 
     if ($oldversion < 2026073000) {
         // FIX-NAT00080-AVETMISS-DEMOGRAPHICS (v5.9.316 / 30 Jul 2026):
@@ -13618,17 +13758,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // regardless of what the NAT file contained.
         //
         // Fix 1: parse_nat00080() now extracts indigenousstatus (dobAbsEnd+0, 1A),
-        //         labourforcestatus (dobAbsEnd+1, 2A), highestschoollevel
-        //         (dobAbsEnd+3, 2A) from both the regex-match and fallback paths.
+        // labourforcestatus (dobAbsEnd+1, 2A), highestschoollevel
+        // (dobAbsEnd+3, 2A) from both the regex-match and fallback paths.
         // Fix 2: Three new columns added to local_rtocompliance_avetmiss_student so
-        //         the staging row carries all parsed fields.
+        // the staging row carries all parsed fields.
         // Fix 3: Backfill INSERT, doenrol sync-profile INSERT, and all other INSERT
-        //         paths now use staged values (falling back to defaults only when the
-        //         staging row has no data).
+        // paths now use staged values (falling back to defaults only when the
+        // staging row has no data).
         // Fix 4: New sync_avetmiss_fields action on students.php reads staging for
-        //         every student with clientid and back-fills existing records whose
-        //         fields are still at the default '@'/'@@' sentinel values, resolving
-        //         the situation where NAT was imported BEFORE this fix shipped.
+        // every student with clientid and back-fills existing records whose
+        // fields are still at the default '@'/'@@' sentinel values, resolving
+        // the situation where NAT was imported BEFORE this fix shipped.
         //
         // Schema: add 3 columns to local_rtocompliance_avetmiss_student.
 
@@ -13652,24 +13792,23 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026073000, 'local', 'rtocompliance');
     }
 
-
     if ($oldversion < 2026073001) {
         // FIX-NAT00080-FULL-DEMOGRAPHICS (v5.9.317 / 30 Jul 2026):
         //
         // v5.9.316 extracted indigenousstatus/labourforcestatus/highestschoollevel from
         // NAT00080 using wrong offsets (dobAbsEnd+0,1,3) — the 4-char postcode block
         // immediately after DOB was not accounted for.  The correct offsets are:
-        //   dobAbsEnd+4  (1A): Indigenous status
-        //   dobAbsEnd+5  (4A): Language at home
-        //   dobAbsEnd+9  (2A): Labour force status [standard; 1A pre-2022]
-        //   dobAbsEnd+11 (4A): Country of birth [standard; offset-1 pre-2022]
-        //   dobAbsEnd+15 (1A): Disability flag   [standard; offset-1 pre-2022]
-        //   dobAbsEnd+16 (1A): Prior ed flag     [standard; offset-1 pre-2022]
-        //   dobAbsEnd+17 (1A): At school flag    [standard; offset-1 pre-2022]
-        //   sexAbsPos-2  (2A): Highest school level (before sex in all formats)
+        // dobAbsEnd+4  (1A): Indigenous status
+        // dobAbsEnd+5  (4A): Language at home
+        // dobAbsEnd+9  (2A): Labour force status [standard; 1A pre-2022]
+        // dobAbsEnd+11 (4A): Country of birth [standard; offset-1 pre-2022]
+        // dobAbsEnd+15 (1A): Disability flag   [standard; offset-1 pre-2022]
+        // dobAbsEnd+16 (1A): Prior ed flag     [standard; offset-1 pre-2022]
+        // dobAbsEnd+17 (1A): At school flag    [standard; offset-1 pre-2022]
+        // sexAbsPos-2  (2A): Highest school level (before sex in all formats)
         //
         // Five new fields added to staging table:
-        //   languageathome, countryofbirth, disabilityflag, prioreducationflag, atschoolflag
+        // languageathome, countryofbirth, disabilityflag, prioreducationflag, atschoolflag
         //
         // englishproficiency was removed from NAT00080 in AVETMISS Release 8 and
         // genuinely cannot be read from current NAT files — hardcoding '@' is correct.
@@ -13704,7 +13843,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026073001, 'local', 'rtocompliance');
     }
 
-
     if ($oldversion < 2026073002) {
         // FIX-RTO-LOGO-SETTINGS-GAP (v5.9.318 / 30 Jul 2026):
         //
@@ -13723,7 +13861,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026073002, 'local', 'rtocompliance');
     }
 
-
     if ($oldversion < 2026073003) {
         // FIX-NAT-FULL-WIRING (v5.9.319 / 30 Jul 2026):
         //
@@ -13733,18 +13870,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // defaults to 1101 = Australia when blank).
         //
         // All other fixes are code-only in nat_generator.php and settings.php:
-        //   NAT00010: address/suburb/state/postcode/country/website now wired from config;
-        //             contactname setting added to settings.php.
-        //   NAT00020: locationname truncated to 50 chars (spec limit).
-        //   NAT00030: rtocode added as first field; programcode used (not programid);
-        //             attendance/fundingsource/vetinschools/studyreason added.
-        //   NAT00060: rtocode added as first field; vetflag read from DB (not hardcoded Y).
-        //   NAT00080: firstname/lastname prefers students table over Moodle user table.
-        //   NAT00085: rtocode added as first field; country identifier added (residentialcountry).
-        //   NAT00090: rtocode added as first field.
-        //   NAT00100: rtocode added as first field.
-        //   NAT00120: Associated Course Identifier wired from programcode (was blank).
-        //   NAT00130: programcode used (not programid); parchment number read from certs table.
+        // NAT00010: address/suburb/state/postcode/country/website now wired from config;
+        // contactname setting added to settings.php.
+        // NAT00020: locationname truncated to 50 chars (spec limit).
+        // NAT00030: rtocode added as first field; programcode used (not programid);
+        // attendance/fundingsource/vetinschools/studyreason added.
+        // NAT00060: rtocode added as first field; vetflag read from DB (not hardcoded Y).
+        // NAT00080: firstname/lastname prefers students table over Moodle user table.
+        // NAT00085: rtocode added as first field; country identifier added (residentialcountry).
+        // NAT00090: rtocode added as first field.
+        // NAT00100: rtocode added as first field.
+        // NAT00120: Associated Course Identifier wired from programcode (was blank).
+        // NAT00130: programcode used (not programid); parchment number read from certs table.
 
         $table = new xmldb_table('local_rtocompliance_students');
         $field = new xmldb_field('residentialcountry', XMLDB_TYPE_CHAR, '4', null, null, null, null, 'atschoolflag');
@@ -13755,7 +13892,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026073003, 'local', 'rtocompliance');
     }
 
-
     if ($oldversion < 2026073004) {
         // CERT-ASSETS (v5.9.320 / 30 Jul 2026):
         //
@@ -13764,17 +13900,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // table (admin_setting_configmulticheckbox / configstoredfile).
         //
         // New branding asset slots (code-only):
-        //   BRANDING_ITEMID_SECONDARY_LOGO = 7  (settings key: secondary_logo)
-        //   BRANDING_ITEMID_CERT_BG        = 8  (settings key: cert_background_file)
+        // BRANDING_ITEMID_SECONDARY_LOGO = 7  (settings key: secondary_logo)
+        // BRANDING_ITEMID_CERT_BG        = 8  (settings key: cert_background_file)
         //
         // New settings keys (stored in mdl_config_plugins):
-        //   ceo_signature_file          — CEO/signatory signature upload
-        //   ceo_signature_cert_types    — applies-to checkboxes
-        //   secondary_logo              — second RTO logo upload
-        //   secondary_logo_cert_types   — applies-to checkboxes
-        //   cert_background_file        — full-page background image
-        //   cert_background_cert_types  — applies-to checkboxes
-        //   org_seal_cert_types         — applies-to for existing org seal
+        // ceo_signature_file          — CEO/signatory signature upload
+        // ceo_signature_cert_types    — applies-to checkboxes
+        // secondary_logo              — second RTO logo upload
+        // secondary_logo_cert_types   — applies-to checkboxes
+        // cert_background_file        — full-page background image
+        // cert_background_cert_types  — applies-to checkboxes
+        // org_seal_cert_types         — applies-to for existing org seal
 
         upgrade_plugin_savepoint(true, 2026073004, 'local', 'rtocompliance');
     }
@@ -13787,12 +13923,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // No DB schema changes — all are stored in mdl_config_plugins.
         //
         // Settings wired:
-        //   certfooter               → cert_template_renderer.php payload key 'cert.footer'
-        //   compliance_logo_2        → BRANDING_ITEMID_COMPLIANCE_LOGO_2=9; renderer key 'compliance_logo_2'
-        //   enableqr                 → renderer: gates 'verify.url' / 'authenticity_measure' payload keys
-        //   emailcerts               → lib.php: send_certificate_email() returns early when disabled
-        //   defaultstate             → nat_generator.php: AVETMISS statecode fallback for blank records
-        //   qld/nsw/vic/sa/wa cont.  → nat_generator.php: purchasing contract ID fallback in NAT00120
+        // certfooter               → cert_template_renderer.php payload key 'cert.footer'
+        // compliance_logo_2        → BRANDING_ITEMID_COMPLIANCE_LOGO_2=9; renderer key 'compliance_logo_2'
+        // enableqr                 → renderer: gates 'verify.url' / 'authenticity_measure' payload keys
+        // emailcerts               → lib.php: send_certificate_email() returns early when disabled
+        // defaultstate             → nat_generator.php: AVETMISS statecode fallback for blank records
+        // qld/nsw/vic/sa/wa cont.  → nat_generator.php: purchasing contract ID fallback in NAT00120
 
         upgrade_plugin_savepoint(true, 2026073005, 'local', 'rtocompliance');
     }
@@ -13807,19 +13943,19 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Three gaps fixed in nat_generator.php (no DB schema changes):
         //
         // 1. All 8 _funding_code_default settings (QLD/NSW/VIC/SA/WA/TAS/NT/ACT) are now
-        //    loaded into $this->statefundingcodes at constructor time and applied as fallback
-        //    for pos 115-117 when fundingsourcenational is 13 or 15 and no per-enrolment
-        //    state code is set. Non-state-funded enrolments remain blank at pos 115-117.
+        // loaded into $this->statefundingcodes at constructor time and applied as fallback
+        // for pos 115-117 when fundingsourcenational is 13 or 15 and no per-enrolment
+        // state code is set. Non-state-funded enrolments remain blank at pos 115-117.
         //
         // 2. TAS, NT, ACT added to $this->statefundingcontracts (pos 125-136 fallback).
-        //    Previously only QLD, NSW, VIC, SA, WA were present in the map; enrolments
-        //    delivered in TAS/NT/ACT exported blank purchasing contract fields even when
-        //    the admin had configured tas_contract_ref / nt_contract_ref / act_avetars_ref.
+        // Previously only QLD, NSW, VIC, SA, WA were present in the map; enrolments
+        // delivered in TAS/NT/ACT exported blank purchasing contract fields even when
+        // the admin had configured tas_contract_ref / nt_contract_ref / act_avetars_ref.
         //
         // 3. normalise_statecode() helper added: maps AVETMISS 2-char DB codes (01–08)
-        //    to 3-char abbreviations (QLD/NSW/…) before looking up either map.
-        //    s.statecode AS studentstatecode added to the generate_nat00120() SQL so the
-        //    delivery state is available per-row for the fallback lookup.
+        // to 3-char abbreviations (QLD/NSW/…) before looking up either map.
+        // s.statecode AS studentstatecode added to the generate_nat00120() SQL so the
+        // delivery state is available per-row for the fallback lookup.
 
         upgrade_plugin_savepoint(true, 2026073006, 'local', 'rtocompliance');
     }
@@ -13836,17 +13972,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Changes (enrolment_form.php + student_enrolments.php — no DB schema changes):
         //
         // 1. New 'purchasingcontract_slot' select element in the enrolment form funding
-        //    section. Options: auto / contract1 / contract2 / contract3, labels showing
-        //    the actual configured contract codes from qld_purchasing_contract_1/2/3.
-        //    Contract 2 and 3 options only appear when those config values are non-empty.
-        //    Hidden for non-state-funded enrolments (fundingsourcenat 20 or 30).
+        // section. Options: auto / contract1 / contract2 / contract3, labels showing
+        // the actual configured contract codes from qld_purchasing_contract_1/2/3.
+        // Contract 2 and 3 options only appear when those config values are non-empty.
+        // Hidden for non-state-funded enrolments (fundingsourcenat 20 or 30).
         //
         // 2. Save handler resolves the slot to the actual contract string and stores it
-        //    in the existing purchasingcontract1 column (max 20 chars). 'auto' clears
-        //    the pinned value so the NAT generator falls back to the RTO-level default.
+        // in the existing purchasingcontract1 column (max 20 chars). 'auto' clears
+        // the pinned value so the NAT generator falls back to the RTO-level default.
         //
         // 3. Re-opening an existing enrolment pre-selects the matching slot by comparing
-        //    the stored purchasingcontract1 value against the three configured QLD codes.
+        // the stored purchasingcontract1 value against the three configured QLD codes.
         //
         // purchasingcontract1/2/3 text fields and the manual override path are preserved
         // for non-state-funded enrolments and non-QLD states.
@@ -13882,13 +14018,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // recognised as belonging to that qualification.
         //
         // Removed fallbacks:
-        //   - category.idnumber lookup (only checked immediate parent + idnumber field)
-        //   - nationallyrecognised legacy course_settings flag
+        // - category.idnumber lookup (only checked immediate parent + idnumber field)
+        // - nationallyrecognised legacy course_settings flag
         //
         // New:
-        //   - local_rtocompliance_detect_qualcode_from_category_ancestors() in lib.php
-        //   - Private detect_qualcode_from_category_ancestors() in process_enrolment_task
-        //   - sync_programcodes admin action on Students page to back-fill existing blanks
+        // - local_rtocompliance_detect_qualcode_from_category_ancestors() in lib.php
+        // - Private detect_qualcode_from_category_ancestors() in process_enrolment_task
+        // - sync_programcodes admin action on Students page to back-fill existing blanks
 
         upgrade_plugin_savepoint(true, 2026073009, 'local', 'rtocompliance');
     }
@@ -13897,16 +14033,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // OBSERVER-GATE-FIX + OUTCOME-ORDERING-FIX (v5.9.330): no DB schema changes.
         //
         // (1) observer.php: user_enrolment_created and user_enrolment_deleted both now
-        //     include a third gate check — category ancestor walk via
-        //     local_rtocompliance_detect_qualcode_from_category_ancestors() — so that
-        //     semester-copy courses never manually linked in QB are correctly queued.
-        //     Without this fix, the v5.9.329 category-tree detection in
-        //     process_enrolment_task.php was entirely unreachable for those courses.
+        // include a third gate check — category ancestor walk via
+        // local_rtocompliance_detect_qualcode_from_category_ancestors() — so that
+        // semester-copy courses never manually linked in QB are correctly queued.
+        // Without this fix, the v5.9.329 category-tree detection in
+        // process_enrolment_task.php was entirely unreachable for those courses.
         //
         // (2) lib.php get_qualbuilder_unit_list_with_outcomes(): ORDER BY changed from
-        //     id DESC (most recent row wins) to competent-first then id DESC.
-        //     Prevents a re-enrolment with outcome 70 (Continuing) from overwriting an
-        //     earlier 20 (Competent) on the Record of Results certificate.
+        // id DESC (most recent row wins) to competent-first then id DESC.
+        // Prevents a re-enrolment with outcome 70 (Continuing) from overwriting an
+        // earlier 20 (Competent) on the Record of Results certificate.
 
         upgrade_plugin_savepoint(true, 2026073010, 'local', 'rtocompliance');
     }
@@ -13916,15 +14052,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // Five issues found by expert code analysis and fixed:
         // (1) check_full_qual_completion(): removed qu.courseid IS NOT NULL — category-tree-only
-        //     units (no primary Moodle course in QB) now use the enrolment fallback.
+        // units (no primary Moodle course in QB) now use the enrolment fallback.
         // (2) get_completed_units_for_qual(): same NULL-courseid guard removed; outcome ORDER BY
-        //     aligned to competent-first (matching v5.9.330 fix to get_qualbuilder_unit_list_with_outcomes).
+        // aligned to competent-first (matching v5.9.330 fix to get_qualbuilder_unit_list_with_outcomes).
         // (3) get_qualbuilder_unit_list_with_outcomes(): debug warning added when '20' fallback fires.
         // (4) generate_qual_certs.php SOURCE 1: rewritten to JOIN a unit↔course derived subquery
-        //     (primary UNION variants) and HAVING COUNT(DISTINCT qu.id) — students who completed
-        //     all units via semester-variant courses now satisfy SOURCE 1.
+        // (primary UNION variants) and HAVING COUNT(DISTINCT qu.id) — students who completed
+        // all units via semester-variant courses now satisfy SOURCE 1.
         // (5) qualbuilder_results.php: added '51' (RPL) and '60' (CT) to all four completion-outcome
-        //     lists — RPL/CT students no longer appear as In Progress; stats card now correct.
+        // lists — RPL/CT students no longer appear as In Progress; stats card now correct.
 
         upgrade_plugin_savepoint(true, 2026073011, 'local', 'rtocompliance');
     }
@@ -13935,29 +14071,29 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // QB now discovers all semester-copy delivery courses from the Moodle category
         // tree at runtime — three new lib.php utility functions do this:
         //
-        //   local_rtocompliance_get_qual_root_category_id(string $qualcode): int
-        //       Finds the Moodle category whose name starts with the qualification code
-        //       (e.g. "ABC12345 — a Diploma qualification").
+        // local_rtocompliance_get_qual_root_category_id(string $qualcode): int
+        // Finds the Moodle category whose name starts with the qualification code
+        // (e.g. "ABC12345 — a Diploma qualification").
         //
-        //   local_rtocompliance_get_category_subtree_ids(int $rootcatid): array
-        //       BFS walk returning all category IDs under the root (semester sub-categories
-        //       like "2023 S1", "2024 S2" etc.).
+        // local_rtocompliance_get_category_subtree_ids(int $rootcatid): array
+        // BFS walk returning all category IDs under the root (semester sub-categories
+        // like "2023 S1", "2024 S2" etc.).
         //
-        //   local_rtocompliance_get_category_tree_courseids_for_unit(rootcatid, unitcode): array
-        //       Returns IDs of every course under the subtree whose name starts with the
-        //       unit code — i.e. every semester copy of "ABC12345".
+        // local_rtocompliance_get_category_tree_courseids_for_unit(rootcatid, unitcode): array
+        // Returns IDs of every course under the subtree whose name starts with the
+        // unit code — i.e. every semester copy of "ABC12345".
         //
         // Integrated into three completion-check paths:
-        //   1. check_full_qual_completion() — per-unit courseids now include category-tree
-        //      courses; completion fires on Moodle course_completions for any semester copy.
-        //   2. get_completed_units_for_qual() — same; partial-SoA correctly lists all units.
-        //   3. generate_qual_certs.php SOURCE 1 — semester-copy courses appended to the
-        //      unit↔course derived subquery via UNION SELECT literals; students who
-        //      completed all units via category-tree courses pass SOURCE 1 without any
-        //      manually linked QB variant.
-        //   4. queue_autocert_if_all_units_complete() — completing a category-tree course
-        //      now fires the QB autocert check for the parent qualification, so autocerts
-        //      are queued immediately on the last unit completion event.
+        // 1. check_full_qual_completion() — per-unit courseids now include category-tree
+        // courses; completion fires on Moodle course_completions for any semester copy.
+        // 2. get_completed_units_for_qual() — same; partial-SoA correctly lists all units.
+        // 3. generate_qual_certs.php SOURCE 1 — semester-copy courses appended to the
+        // unit↔course derived subquery via UNION SELECT literals; students who
+        // completed all units via category-tree courses pass SOURCE 1 without any
+        // manually linked QB variant.
+        // 4. queue_autocert_if_all_units_complete() — completing a category-tree course
+        // now fires the QB autocert check for the parent qualification, so autocerts
+        // are queued immediately on the last unit completion event.
 
         upgrade_plugin_savepoint(true, 2026073012, 'local', 'rtocompliance');
     }
@@ -13968,29 +14104,29 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Six issues found by expert subagent audit of v5.9.332 fixed:
         //
         // (1) get_qual_root_category_id(): sql_like() pre-filter added before full-scan
-        //     fallback — avoids a full course_categories table scan on every call.
+        // fallback — avoids a full course_categories table scan on every call.
         //
         // (2) Regex word-boundary \b → explicit (?:[^A-Z0-9]|$) in
-        //     get_category_tree_courseids_for_unit() — correctly matches unit codes with
-        //     no space delimiter (e.g. "ABC12345").
+        // get_category_tree_courseids_for_unit() — correctly matches unit codes with
+        // no space delimiter (e.g. "ABC12345").
         //
         // (3) Variant course lookup moved outside if(!empty(courseid)) block in both
-        //     check_full_qual_completion() and get_completed_units_for_qual() — units
-        //     with ONLY variant courses (no primary QB course) now have their variants
-        //     collected for the Moodle course_completions check.
+        // check_full_qual_completion() and get_completed_units_for_qual() — units
+        // with ONLY variant courses (no primary QB course) now have their variants
+        // collected for the Moodle course_completions check.
         //
         // (4) generate_qual_certs.php: $effectiveLinkedUnitCount replaces
-        //     $numlinkedcourses as the SOURCE 1 guard and HAVING threshold. For pure
-        //     category-tree QBs where $numlinkedcourses = 0, SOURCE 1 was silently
-        //     skipped. Now it fires whenever any unit has a linked course (primary,
-        //     variant, or category-tree). All UI strings updated accordingly.
+        // $numlinkedcourses as the SOURCE 1 guard and HAVING threshold. For pure
+        // category-tree QBs where $numlinkedcourses = 0, SOURCE 1 was silently
+        // skipped. Now it fires whenever any unit has a linked course (primary,
+        // variant, or category-tree). All UI strings updated accordingly.
         //
         // (5) generate_qual_certs.php: empty $alllinkedcourseids sentinel added so
-        //     get_in_or_equal() never receives an empty array when only cat-tree
-        //     courses exist (would have thrown a Moodle DB exception).
+        // get_in_or_equal() never receives an empty array when only cat-tree
+        // courses exist (would have thrown a Moodle DB exception).
         //
         // (6) Pre-existing autocert (studentid, qualbuilderid) uniqueness race noted;
-        //     not fixed in this version (requires schema + migration).
+        // not fixed in this version (requires schema + migration).
 
         upgrade_plugin_savepoint(true, 2026073013, 'local', 'rtocompliance');
     }
@@ -14018,18 +14154,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         $table = new xmldb_table('local_rtocompliance_course_map');
         if (!$dbman->table_exists($table)) {
-            $table->add_field('id',           XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-            $table->add_field('courseid',     XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('categoryid',   XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('qualcode',     XMLDB_TYPE_CHAR,    '20', null, XMLDB_NOTNULL);
-            $table->add_field('unitcode',     XMLDB_TYPE_CHAR,    '20', null, XMLDB_NOTNULL);
-            $table->add_field('source',       XMLDB_TYPE_CHAR,    '10', null, XMLDB_NOTNULL, null, 'auto');
-            $table->add_field('confirmed',    XMLDB_TYPE_INTEGER, '1',  null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('timecreated',  XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('categoryid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('qualcode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+            $table->add_field('unitcode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL);
+            $table->add_field('source', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'auto');
+            $table->add_field('confirmed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
             $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
             $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_key('primary',  XMLDB_KEY_PRIMARY, ['id']);
-            $table->add_key('courseid', XMLDB_KEY_UNIQUE,  ['courseid']);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('courseid', XMLDB_KEY_UNIQUE, ['courseid']);
             $table->add_index('qualcode_unitcode', XMLDB_INDEX_NOTUNIQUE, ['qualcode', 'unitcode']);
             $dbman->create_table($table);
         }
@@ -14059,18 +14195,18 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026073018) {
         // COURSE-MAP-BUG-FIX (v5.9.338): six production-readiness fixes.
         // 1. observer.php: require_once lib.php added at file scope (callbacks fire
-        //    before Moodle auto-loads plugin lib files).
+        // before Moodle auto-loads plugin lib files).
         // 2. observer.php: early-return when qualunit_courses table absent now falls
-        //    through to the course_map/BFS check instead of silently dropping the event.
+        // through to the course_map/BFS check instead of silently dropping the event.
         // 3. process_enrolment_task.php: require_once lib.php in execute() so
-        //    seed_course_map() is always defined during adhoc task execution.
+        // seed_course_map() is always defined during adhoc task execution.
         // 4. lib.php seed_course_map(): primary + variant source queries now filter
-        //    qu.status='active' AND qu.selected=1, matching runtime consumer filters.
+        // qu.status='active' AND qu.selected=1, matching runtime consumer filters.
         // 5. lib.php seed_course_map(): UPPER(qualificationcode) for case-insensitive
-        //    filtered seed; tryInsert wrapped in try/catch for concurrent-seed race.
+        // filtered seed; tryInsert wrapped in try/catch for concurrent-seed race.
         // 6. lib.php get_courseids_for_unit_from_map(): table-exists guard added.
         // 7. sync_course_map_task.php: NOT IN replaced with NOT EXISTS for SQL
-        //    three-valued-logic safety. No DB schema changes.
+        // three-valued-logic safety. No DB schema changes.
         upgrade_plugin_savepoint(true, 2026073018, 'local', 'rtocompliance');
     }
 
@@ -14092,13 +14228,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // TASK-44-BFS-GATE-FIX (v5.9.344): check_full_qual_completion() now correctly
         // recognises every semester copy of a unit without manual linking. Two fixes:
         // (1) SYNC-BEFORE-CHECK: targeted seed_course_map($programcode) added before
-        //     the map lookup so semester-copy courses added since the last nightly sync
-        //     are captured before the completion check runs.
+        // the map lookup so semester-copy courses added since the last nightly sync
+        // are captured before the completion check runs.
         // (2) BFS gate changed from !$courseMapExists to !$cfqcMapHasRows: the
-        //     category-tree BFS fallback now fires whenever the map has no rows for
-        //     this qualification, not only when the map table itself is absent. This
-        //     closes the silent gap where a qual with the table present but no rows
-        //     would skip all unlinked semester-copy courses entirely. No DB schema changes.
+        // category-tree BFS fallback now fires whenever the map has no rows for
+        // this qualification, not only when the map table itself is absent. This
+        // closes the silent gap where a qual with the table present but no rows
+        // would skip all unlinked semester-copy courses entirely. No DB schema changes.
         upgrade_plugin_savepoint(true, 2026073021, 'local', 'rtocompliance');
     }
 
@@ -14239,11 +14375,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (T-P1-1 / T-P1-2) Assessment validation: independence declaration + a
         // computed next-due date for the five-year validation cycle.
         $table = new xmldb_table('local_rtocompliance_validations');
-        foreach ([
+        foreach (
+            [
             new xmldb_field('nextduedate', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'createdby'),
             new xmldb_field('independenceconfirmed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'nextduedate'),
             new xmldb_field('independencedeclaration', XMLDB_TYPE_TEXT, null, null, null, null, null, 'independenceconfirmed'),
-        ] as $field) {
+            ] as $field
+        ) {
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
             }
@@ -14255,10 +14393,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         // (T-P1-3) Trainers: Working-Towards TAE start date and 2-year completion deadline.
         $table = new xmldb_table('local_rtocompliance_trainers');
-        foreach ([
+        foreach (
+            [
             new xmldb_field('wtstartdate', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'taeevidence'),
             new xmldb_field('wtdeadline', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'wtstartdate'),
-        ] as $field) {
+            ] as $field
+        ) {
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
             }
@@ -14307,12 +14447,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 5.9.396 ADDRESS PROPAGATION: the NAT00085 street address (postcode, building,
         // unit, street) is now parsed and staged so it can flow into the student profile.
         $table = new xmldb_table('local_rtocompliance_avetmiss_student');
-        foreach ([
+        foreach (
+            [
             new xmldb_field('postcode', XMLDB_TYPE_CHAR, '4', null, null, null, null, 'state'),
             new xmldb_field('buildingname', XMLDB_TYPE_CHAR, '50', null, null, null, null, 'postcode'),
             new xmldb_field('unitno', XMLDB_TYPE_CHAR, '30', null, null, null, null, 'buildingname'),
             new xmldb_field('streetname', XMLDB_TYPE_CHAR, '70', null, null, null, null, 'unitno'),
-        ] as $field) {
+            ] as $field
+        ) {
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
             }
@@ -14323,21 +14465,25 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026073108) {
         // Version 5.9.401 COMPLAINTS/APPEALS PROCEDURAL FAIRNESS (Std 2.7/2.8).
         $table = new xmldb_table('local_rtocompliance_complaints');
-        foreach ([
+        foreach (
+            [
             new xmldb_field('respondentname', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'notes'),
             new xmldb_field('respondentresponse', XMLDB_TYPE_TEXT, null, null, null, null, null, 'respondentname'),
             new xmldb_field('dateoutcomecommunicated', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'respondentresponse'),
-        ] as $field) {
+            ] as $field
+        ) {
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
             }
         }
         $table = new xmldb_table('local_rtocompliance_appeals');
-        foreach ([
+        foreach (
+            [
             new xmldb_field('originaldecisionmaker', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'notes'),
             new xmldb_field('independenceconfirmed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'originaldecisionmaker'),
             new xmldb_field('resultcorrected', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'independenceconfirmed'),
-        ] as $field) {
+            ] as $field
+        ) {
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
             }
@@ -14356,12 +14502,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // and still carried the "Verify at: <url>" authenticity_measure text field
         // (the user wants QR-only). This step rewrites every saved design so
         // existing templates get the same treatment as a fresh starter:
-        //   (a) drop every qualification.completionofcoursestatement dynamic field
-        //       (redundant — the "form part of" line is the single ASQA statement),
-        //   (b) drop every authenticity_measure dynamic field (QR-only default; the
-        //       mandatory QR code remains and satisfies the authenticity requirement),
-        //   (c) widen the surviving qualification.partofstatement box so a two-line
-        //       qualification title wraps cleanly instead of colliding.
+        // (a) drop every qualification.completionofcoursestatement dynamic field
+        // (redundant — the "form part of" line is the single ASQA statement),
+        // (b) drop every authenticity_measure dynamic field (QR-only default; the
+        // mandatory QR code remains and satisfies the authenticity requirement),
+        // (c) widen the surviving qualification.partofstatement box so a two-line
+        // qualification title wraps cleanly instead of colliding.
         // Fully guarded: a bad/undecodable design row is skipped, never fatal, and a
         // design that needs no change is left byte-for-byte untouched. RTOs that want
         // the verify-URL text back can drag the "Authenticity measure" field on again.
@@ -14397,8 +14543,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                     if ($changed) {
                         $design['fields'] = $newfields;
                         $DB->set_field(
-                            'local_rtocompliance_certtmpl', 'designjson',
-                            json_encode($design), ['id' => $tpl->id]);
+                            'local_rtocompliance_certtmpl',
+                            'designjson',
+                            json_encode($design),
+                            ['id' => $tpl->id]
+                        );
                     }
                 }
                 $rs->close();
@@ -14442,22 +14591,43 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table = new xmldb_table('local_rtocompliance_rpl');
 
         $field = new xmldb_field(
-            'outcomecommunicated', XMLDB_TYPE_INTEGER, '1', null,
-            XMLDB_NOTNULL, null, '0', 'usitranscriptverified');
+            'outcomecommunicated',
+            XMLDB_TYPE_INTEGER,
+            '1',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '0',
+            'usitranscriptverified'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
         $field = new xmldb_field(
-            'outcomecommunicateddate', XMLDB_TYPE_INTEGER, '10', null,
-            null, null, null, 'outcomecommunicated');
+            'outcomecommunicateddate',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            null,
+            null,
+            null,
+            'outcomecommunicated'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
         $field = new xmldb_field(
-            'outcomecommunicatedmethod', XMLDB_TYPE_CHAR, '100', null,
-            null, null, null, 'outcomecommunicateddate');
+            'outcomecommunicatedmethod',
+            XMLDB_TYPE_CHAR,
+            '100',
+            null,
+            null,
+            null,
+            null,
+            'outcomecommunicateddate'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
@@ -14470,22 +14640,43 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table = new xmldb_table('local_rtocompliance_rpl');
 
         $field = new xmldb_field(
-            'supersededunitcode', XMLDB_TYPE_CHAR, '20', null,
-            null, null, null, 'outcomecommunicatedmethod');
+            'supersededunitcode',
+            XMLDB_TYPE_CHAR,
+            '20',
+            null,
+            null,
+            null,
+            null,
+            'outcomecommunicatedmethod'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
         $field = new xmldb_field(
-            'unitequivalence', XMLDB_TYPE_CHAR, '20', null,
-            null, null, null, 'supersededunitcode');
+            'unitequivalence',
+            XMLDB_TYPE_CHAR,
+            '20',
+            null,
+            null,
+            null,
+            null,
+            'supersededunitcode'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
         $field = new xmldb_field(
-            'evidencematrix', XMLDB_TYPE_TEXT, null, null,
-            null, null, null, 'unitequivalence');
+            'evidencematrix',
+            XMLDB_TYPE_TEXT,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'unitequivalence'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
@@ -14793,38 +14984,38 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // AVETMISS-PROFILE-GATE + USI-TABLE-REDESIGN (v6.3.0 / 14 Aug 2026):
         //
         // 1. PROFILE GATE. A student in nationally recognised training who is
-        //    missing mandatory AVETMISS data is now HELD at My AVETMISS Profile
-        //    until they complete it. v5.9.314 only nudged them once, on the first
-        //    page after login, and they could click straight past it — so students
-        //    trained for months with no date of birth or USI on file, which blocks
-        //    USI verification, certificate issuance and the NAT00080 submission.
+        // missing mandatory AVETMISS data is now HELD at My AVETMISS Profile
+        // until they complete it. v5.9.314 only nudged them once, on the first
+        // page after login, and they could click straight past it — so students
+        // trained for months with no date of birth or USI on file, which blocks
+        // USI verification, certificate issuance and the NAT00080 submission.
         //
-        //    - lib.php: local_rtocompliance_profile_gate_check() redirects on every
-        //      page build; the allowlist covers login/logout, password reset, site
-        //      policies, Moodle's own required-profile form, admin pages, file
-        //      serving, AJAX and web services so nobody can be locked out.
-        //    - lib.php: one shared field definition (avetmiss_mandatory_fields,
-        //      avetmiss_value_missing, get_missing_avetmiss_fields,
-        //      calculate_profilecomplete) now used by the gate, my_profile.php and
-        //      student_profile.php — the three paths can no longer disagree about
-        //      what "complete" means.
-        //    - lib.php: user_requires_avetmiss() also matches students holding
-        //      active local_rtocompliance_enrolments rows (the Qual Builder path),
-        //      not only courses carrying the legacy nationallyrecognised flag.
-        //    - classes/hook/before_standard_head_html_generation.php: backstop for
-        //      page layouts that never build the global navigation.
-        //    - db/access.php: new local/rtocompliance:bypassprofilegate capability.
-        //    - my_profile.php + student_profile_form.php: locked mode — outstanding
-        //      fields listed, mandatory fields enforced in validation, Cancel
-        //      removed, and the student returned to where they were headed.
+        // - lib.php: local_rtocompliance_profile_gate_check() redirects on every
+        // page build; the allowlist covers login/logout, password reset, site
+        // policies, Moodle's own required-profile form, admin pages, file
+        // serving, AJAX and web services so nobody can be locked out.
+        // - lib.php: one shared field definition (avetmiss_mandatory_fields,
+        // avetmiss_value_missing, get_missing_avetmiss_fields,
+        // calculate_profilecomplete) now used by the gate, my_profile.php and
+        // student_profile.php — the three paths can no longer disagree about
+        // what "complete" means.
+        // - lib.php: user_requires_avetmiss() also matches students holding
+        // active local_rtocompliance_enrolments rows (the Qual Builder path),
+        // not only courses carrying the legacy nationallyrecognised flag.
+        // - classes/hook/before_standard_head_html_generation.php: backstop for
+        // page layouts that never build the global navigation.
+        // - db/access.php: new local/rtocompliance:bypassprofilegate capability.
+        // - my_profile.php + student_profile_form.php: locked mode — outstanding
+        // fields listed, mandatory fields enforced in validation, Cancel
+        // removed, and the student returned to where they were headed.
         //
         // 2. USI VERIFICATION TABLE. Stat cards now recount inside the current
-        //    category/course/search scope (they were whole-of-site, and "Not yet
-        //    verified" wrongly included every student with no USI at all), sit
-        //    directly above the filters, and act as one-click filters. Added a
-        //    Clear filters button, active-filter chips, a 25/50/100/200 per-page
-        //    selector, sortable columns, a PDF export of the filtered view, and a
-        //    Course dropdown that genuinely narrows to the selected Category.
+        // category/course/search scope (they were whole-of-site, and "Not yet
+        // verified" wrongly included every student with no USI at all), sit
+        // directly above the filters, and act as one-click filters. Added a
+        // Clear filters button, active-filter chips, a 25/50/100/200 per-page
+        // selector, sortable columns, a PDF export of the filtered view, and a
+        // Course dropdown that genuinely narrows to the selected Category.
         //
         // Defaults are written here so the gate is live immediately after upgrade
         // without an administrator having to visit the settings page first.
@@ -14838,35 +15029,42 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         if (get_config('local_rtocompliance', 'mandatoryprofilefields') === false) {
             set_config(
                 'mandatoryprofilefields',
-                    'dateofbirth,sex,postcode,statecode,suburb,indigenousstatus,'
+                'dateofbirth,sex,postcode,statecode,suburb,indigenousstatus,'
                     . 'countryofbirth,languageathome,labourforcestatus,highestschoollevel',
-                'local_rtocompliance');
+                'local_rtocompliance'
+            );
         }
 
         // 3. SAVEPOINT RENUMBERING SAFETY NET. All 792 savepoints in this file were
-        //    renumbered from 13-digit to correct 10-digit Moodle versions in v6.3.0.
-        //    Historical steps are therefore now genuinely skipped on an existing site
-        //    (previously $oldversion never matched, so every step re-ran and the schema
-        //    was continually re-asserted as a side effect). Reconcile the live database
-        //    against install.xml once, here, so nothing can be left behind by that
-        //    change. Additive only — creates missing tables, adds missing columns,
-        //    never drops or retypes anything.
+        // renumbered from 13-digit to correct 10-digit Moodle versions in v6.3.0.
+        // Historical steps are therefore now genuinely skipped on an existing site
+        // (previously $oldversion never matched, so every step re-ran and the schema
+        // was continually re-asserted as a side effect). Reconcile the live database
+        // against install.xml once, here, so nothing can be left behind by that
+        // change. Additive only — creates missing tables, adds missing columns,
+        // never drops or retypes anything.
         $syncdbman = $DB->get_manager();
         $sync = local_rtocompliance_upgrade_sync_schema($syncdbman);
         if (!empty($sync['tables'])) {
             upgrade_log(
-                UPGRADE_LOG_NORMAL, 'local_rtocompliance',
-                'Schema sync created table(s): ' . implode(', ', $sync['tables']));
+                UPGRADE_LOG_NORMAL,
+                'local_rtocompliance',
+                'Schema sync created table(s): ' . implode(', ', $sync['tables'])
+            );
         }
         if (!empty($sync['fields'])) {
             upgrade_log(
-                UPGRADE_LOG_NORMAL, 'local_rtocompliance',
-                'Schema sync added column(s): ' . implode(', ', $sync['fields']));
+                UPGRADE_LOG_NORMAL,
+                'local_rtocompliance',
+                'Schema sync added column(s): ' . implode(', ', $sync['fields'])
+            );
         }
         if (!empty($sync['skipped'])) {
             upgrade_log(
-                UPGRADE_LOG_NOTICE, 'local_rtocompliance',
-                'Schema sync skipped (needs a human): ' . implode('; ', $sync['skipped']));
+                UPGRADE_LOG_NOTICE,
+                'local_rtocompliance',
+                'Schema sync skipped (needs a human): ' . implode('; ', $sync['skipped'])
+            );
         }
 
         // No DB schema changes of its own — the savepoint plus the reconciliation above.
@@ -14886,7 +15084,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
         $rs = $DB->get_recordset_select(
             'local_rtocompliance_students',
-            'dateofbirth < 0 AND (profilecomplete = 0 OR profilecomplete IS NULL)');
+            'dateofbirth < 0 AND (profilecomplete = 0 OR profilecomplete IS NULL)'
+        );
         $healed = 0;
         foreach ($rs as $row) {
             if (local_rtocompliance_calculate_profilecomplete($row) === 1) {
@@ -14897,8 +15096,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $rs->close();
         if ($healed > 0) {
             upgrade_log(
-                UPGRADE_LOG_NORMAL, 'local_rtocompliance',
-                "Pre-1970 DOB fix: {$healed} student profile(s) recomputed as complete.");
+                UPGRADE_LOG_NORMAL,
+                'local_rtocompliance',
+                "Pre-1970 DOB fix: {$healed} student profile(s) recomputed as complete."
+            );
         }
 
         upgrade_plugin_savepoint(true, 2026081700, 'local', 'rtocompliance');
@@ -15036,13 +15237,29 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         $table = new xmldb_table('local_rtocompliance_enrolments');
 
         $field = new xmldb_field(
-            'prerpldeliverymode', XMLDB_TYPE_CHAR, '3', null, null, null, null, 'timemodified');
+            'prerpldeliverymode',
+            XMLDB_TYPE_CHAR,
+            '3',
+            null,
+            null,
+            null,
+            null,
+            'timemodified'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
 
         $field = new xmldb_field(
-            'prerplscheduledhours', XMLDB_TYPE_INTEGER, '5', null, null, null, null, 'prerpldeliverymode');
+            'prerplscheduledhours',
+            XMLDB_TYPE_INTEGER,
+            '5',
+            null,
+            null,
+            null,
+            null,
+            'prerpldeliverymode'
+        );
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
         }
@@ -15142,15 +15359,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // AVETMISS RELEASE 8.0 CONFORMANCE (v6.3.34). Two parts of the generator were
         // still built to Release 7.0 and would have been rejected by NCVER:
         //
-        //  - The Program (NAT00030) file was the Release 7.0 "Course" record: it opened
-        //    with the Training organisation identifier and carried Type of attendance,
-        //    Funding source - national and Study reason, none of which exist in Release
-        //    8.0. Every field was displaced - the program code sat where the name belongs
-        //    and Nominal hours at 122-125 instead of 111-114.
-        //  - Delivery mode identifier became a three-character field of Y/N flags in
-        //    Release 8.0 (internal / external / workplace-based). The generator wrote the
-        //    stored Release 7.0 numeric code into it, so "10 " went into a field that has
-        //    to read "YNN".
+        // - The Program (NAT00030) file was the Release 7.0 "Course" record: it opened
+        // with the Training organisation identifier and carried Type of attendance,
+        // Funding source - national and Study reason, none of which exist in Release
+        // 8.0. Every field was displaced - the program code sat where the name belongs
+        // and Nominal hours at 122-125 instead of 111-114.
+        // - Delivery mode identifier became a three-character field of Y/N flags in
+        // Release 8.0 (internal / external / workplace-based). The generator wrote the
+        // stored Release 7.0 numeric code into it, so "10 " went into a field that has
+        // to read "YNN".
         //
         // NOTHING STORED IS CHANGED. Delivery mode is converted on its way into the NAT
         // file, so a site whose 12,911 enrolments all hold '10' starts producing correct
@@ -15179,15 +15396,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // matter how clean the site's own data entry was. This is the one class of defect
         // a careful client cannot avoid, because it lives in the table definition.
         //
-        //  - outcomeidentifier DEFAULT '00'. '00' is not an outcome identifier in AVETMISS
-        //    2.3 at all; this plugin's own code comments say so. Changed to '70'
-        //    (Continuing activity), which is valid AND is the correct meaning for an
-        //    enrolment row that has just been created.
-        //  - deliverymode DEFAULT '10'. That is a Release 7.0 code in a field Release 8.0
-        //    redefined as a three-character Y/N triplet. Emptied rather than changed to
-        //    'YNN': defaulting to any real value makes the SCHEMA assert how training was
-        //    delivered, and on one live site that default had been silently accepted on
-        //    12,927 of 12,937 enrolments. Empty means not recorded.
+        // - outcomeidentifier DEFAULT '00'. '00' is not an outcome identifier in AVETMISS
+        // 2.3 at all; this plugin's own code comments say so. Changed to '70'
+        // (Continuing activity), which is valid AND is the correct meaning for an
+        // enrolment row that has just been created.
+        // - deliverymode DEFAULT '10'. That is a Release 7.0 code in a field Release 8.0
+        // redefined as a three-character Y/N triplet. Emptied rather than changed to
+        // 'YNN': defaulting to any real value makes the SCHEMA assert how training was
+        // delivered, and on one live site that default had been silently accepted on
+        // 12,927 of 12,937 enrolments. Empty means not recorded.
         //
         // EXISTING ROWS ARE NOT TOUCHED. change_field_default() alters the column
         // definition only; every stored value stays exactly as it is, and the NAT
@@ -15198,9 +15415,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // attempt at this step called change_field_default() directly on
         // outcomeidentifier and threw:
         //
-        //   column local_rtocompliance_enrolments->outcomeidentifier cannot be modified.
-        //   Dependency found with index mdl_locartocenro_out_ix (outcomeidentifier)
-        //   Error code: ddldependencyerror
+        // column local_rtocompliance_enrolments->outcomeidentifier cannot be modified.
+        // Dependency found with index mdl_locartocenro_out_ix (outcomeidentifier)
+        // Error code: ddldependencyerror
         //
         // That aborts the whole upgrade before the savepoint, leaving the site at the
         // previous version and needing manual intervention. So the index is dropped, the
@@ -15245,8 +15462,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         try {
             mtrace(\local_rtocompliance\local\codelist_audit::summarise());
             foreach (\local_rtocompliance\local\codelist_audit::get_enrolment_gaps() as $gap) {
-                mtrace(sprintf('AVETMISS enrolment gap: %s - %s (%d enrolment(s)).',
-                    $gap->field, $gap->problem, $gap->enrolments));
+                mtrace(sprintf(
+                    'AVETMISS enrolment gap: %s - %s (%d enrolment(s)).',
+                    $gap->field,
+                    $gap->problem,
+                    $gap->enrolments
+                ));
             }
         } catch (\Throwable $e) {
             mtrace('AVETMISS code lists: integrity check could not run (' . $e->getMessage() . ').');
@@ -15261,14 +15482,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Before this there were THREE routes deciding whether a program was
         // nationally recognised training, and nothing read more than one of them:
         //
-        //  1. {avetmiss_programme}.isvetprog, read by data_import.php:1720 from the
-        //     LAST CHARACTER of the NAT00030 record. Release 8.0 deleted the VET flag
-        //     from NAT00030, so on a conformant file that character is a space and the
-        //     flag lands NULL - a new RTO importing correct data learns nothing.
-        //  2. {courses}.nationallyrecognised, an int defaulting to 0, set only by a
-        //     human ticking a box.
-        //  3. A REGEX on the Moodle course fullname/shortname (lib.php), treating a
-        //     leading Australian unit code as proof of accreditation.
+        // 1. {avetmiss_programme}.isvetprog, read by data_import.php:1720 from the
+        // LAST CHARACTER of the NAT00030 record. Release 8.0 deleted the VET flag
+        // from NAT00030, so on a conformant file that character is a space and the
+        // flag lands NULL - a new RTO importing correct data learns nothing.
+        // 2. {courses}.nationallyrecognised, an int defaulting to 0, set only by a
+        // human ticking a box.
+        // 3. A REGEX on the Moodle course fullname/shortname (lib.php), treating a
+        // leading Australian unit code as proof of accreditation.
         //
         // Measured consequence on a live site: zero courses had recognition recorded,
         // and 1,064 students enrolled only in non-accredited short courses were being
@@ -15301,16 +15522,16 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // MIGRATION. Every qualification code the site already knows about gets a row,
         // so nothing is invisible. What each existing signal is allowed to assert:
         //
-        //  - courses.nationallyrecognised = 1  -> RECOGNISED. Somebody deliberately
-        //    ticked that box; it is a human assertion and is carried across as one.
-        //  - courses.nationallyrecognised = 0  -> UNKNOWN, *not* not_recognised. That
-        //    zero is the schema default, so it cannot be told apart from an untouched
-        //    course. Reading it as a decision is exactly the mistake being fixed.
-        //  - isvetprog = 'Y'                   -> RECOGNISED (the RTO's own prior NAT).
-        //  - isvetprog = 'N'                   -> UNKNOWN, for the same reason: on a
-        //    Release 8.0 file that position is blank, so 'N' cannot be distinguished
-        //    from "the field no longer exists".
-        //  - the course-name regex                -> NOTHING. A guess does not migrate.
+        // - courses.nationallyrecognised = 1  -> RECOGNISED. Somebody deliberately
+        // ticked that box; it is a human assertion and is carried across as one.
+        // - courses.nationallyrecognised = 0  -> UNKNOWN, *not* not_recognised. That
+        // zero is the schema default, so it cannot be told apart from an untouched
+        // course. Reading it as a decision is exactly the mistake being fixed.
+        // - isvetprog = 'Y'                   -> RECOGNISED (the RTO's own prior NAT).
+        // - isvetprog = 'N'                   -> UNKNOWN, for the same reason: on a
+        // Release 8.0 file that position is blank, so 'N' cannot be distinguished
+        // from "the field no longer exists".
+        // - the course-name regex                -> NOTHING. A guess does not migrate.
         //
         // So the migration only ever creates rows and only ever promotes to RECOGNISED
         // on a positive human or prior-NAT signal. It cannot mark anything
@@ -15344,8 +15565,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $created = 0;
             $recognised = 0;
             foreach ($seen as $code => $isrecognised) {
-                if ($DB->record_exists('local_rtocompliance_recognition',
-                        ['qualificationcode' => $code])) {
+                if (
+                    $DB->record_exists(
+                        'local_rtocompliance_recognition',
+                        ['qualificationcode' => $code]
+                    )
+                ) {
                     continue;
                 }
                 $DB->insert_record('local_rtocompliance_recognition', (object)[
@@ -15416,9 +15641,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // v6.4.1 CODE FIXES ONLY - no schema change, no data change.
         //
         // (1) The register check died with 'Class "curl" not found': curl is declared
-        //     in lib/filelib.php and is not autoloaded. Fixed at four call sites.
+        // in lib/filelib.php and is not autoloaded. Fixed at four call sites.
         // (2) Program Recognition and the AVETMISS Code-list Integrity report rendered
-        //     without the plugin's left-hand menu or styling.
+        // without the plugin's left-hand menu or styling.
         //
         // The cache purge matters here: styles.css and the navigation are both cached.
         purge_all_caches();
@@ -15468,15 +15693,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // v6.4.4 TEXT CORRECTIONS AND UPGRADE-WINDOW SAFETY - no schema change.
         //
         // (1) Five places claimed an unclassified program is excluded from NAT
-        //     files. It never was - nat_generator.php does not consult the
-        //     recognition class at all. The texts are corrected, and unclassified
-        //     programs are now raised in AVETMISS Validation instead, where a person
-        //     sees them before lodging. The export is deliberately unchanged:
-        //     silently omitting delivered training is worse than reporting it.
+        // files. It never was - nat_generator.php does not consult the
+        // recognition class at all. The texts are corrected, and unclassified
+        // programs are now raised in AVETMISS Validation instead, where a person
+        // sees them before lodging. The export is deliberately unchanged:
+        // silently omitting delivered training is worse than reporting it.
         // (2) students.php called the recognition class unguarded, so between
-        //     unzipping this plugin and running this upgrade it showed 'Error
-        //     reading from database'. recognition::table_ready() now guards every
-        //     method that names the table.
+        // unzipping this plugin and running this upgrade it showed 'Error
+        // reading from database'. recognition::table_ready() now guards every
+        // method that names the table.
         //
         // The cache purge carries the corrected language strings.
         purge_all_caches();

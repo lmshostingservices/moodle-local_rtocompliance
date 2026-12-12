@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -49,23 +50,29 @@ if ($id) {
     $product    = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $id], '*', MUST_EXIST);
     $qualunits  = $DB->get_records(
         'local_rtocompliance_qualunits',
-        ['qualbuilderid' => $id, 'selected' => 1], 'unittype ASC, sequenceorder ASC');
+        ['qualbuilderid' => $id, 'selected' => 1],
+        'unittype ASC, sequenceorder ASC'
+    );
 
     // Build variants map: qualunitid → [courseid, ...] from qualunit_courses.
     // IMPORTANT: filter to is_archive = 0 only.  Archive-semester courses
     // (is_archive = 1) must NOT appear as variant chips — they are a separate
     // feature (the archive-linking wizard) and exposing them here would:
-    //   (a) clutter the UI with every prior semester's course, and
-    //   (b) corrupt is_archive back to 0 when the admin next saves the QB.
+    // (a) clutter the UI with every prior semester's course, and
+    // (b) corrupt is_archive back to 0 when the admin next saves the QB.
     $variantsmap = [];
     $dbman = $DB->get_manager();
     if ($dbman->table_exists('local_rtocompliance_qualunit_courses') && !empty($qualunits)) {
         $unitids = array_keys($qualunits);
-        list($insql, $inparams) = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'quid');
+        [$insql, $inparams] = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'quid');
         $inparams['is_archive_val'] = 0;
         $qucrows = $DB->get_records_select(
             'local_rtocompliance_qualunit_courses',
-            "qualunitid $insql AND is_archive = :is_archive_val", $inparams, '', 'qualunitid, courseid');
+            "qualunitid $insql AND is_archive = :is_archive_val",
+            $inparams,
+            '',
+            'qualunitid, courseid'
+        );
         foreach ($qucrows as $qr) {
             $variantsmap[(int)$qr->qualunitid][] = (int)$qr->courseid;
         }
@@ -73,20 +80,25 @@ if ($id) {
 
     $units = array_values(
         array_map(
-        'array_values', array_map(
-        function ($u) use ($variantsmap) {
-                    return [
-                        'id'            => (int)$u->id,
-                        'unitcode'      => $u->unitcode,
-                        'unitname'      => $u->unitname,
-                        'unittype'      => $u->unittype,
-                        'electivegroup' => (string)($u->electivegroup ?? ''),
-                        'nominalhours'  => (int)($u->nominalhours ?? 0),
-                        'courseid'      => (int)($u->courseid ?? 0),
-                        'creditpoints'  => (int)($u->creditpoints ?? 0),
-                        'variants'      => $variantsmap[(int)$u->id] ?? [],   // [8] extra course IDs
-                    ];
-                }, $qualunits)));
+            'array_values',
+            array_map(
+                function ($u) use ($variantsmap) {
+                            return [
+                                'id'            => (int)$u->id,
+                                'unitcode'      => $u->unitcode,
+                                'unitname'      => $u->unitname,
+                                'unittype'      => $u->unittype,
+                                'electivegroup' => (string)($u->electivegroup ?? ''),
+                                'nominalhours'  => (int)($u->nominalhours ?? 0),
+                                'courseid'      => (int)($u->courseid ?? 0),
+                                'creditpoints'  => (int)($u->creditpoints ?? 0),
+                                'variants'      => $variantsmap[(int)$u->id] ?? [], // [8] extra course IDs
+                            ];
+                },
+                $qualunits
+            )
+        )
+    );
     $PAGE->set_title(get_string('edit_product', 'local_rtocompliance'));
     $PAGE->set_heading(get_string('edit_product', 'local_rtocompliance') . ': ' . $product->qualificationcode);
     $PAGE->navbar->add(get_string('edit_product', 'local_rtocompliance'));
@@ -104,7 +116,9 @@ $catrs  = $DB->get_recordset_sql(
     "SELECT id, name, parent, idnumber FROM {course_categories} ORDER BY sortorder ASC"
 );
 $catrows = [];
-foreach ($catrs as $cr) { $catrows[(int)$cr->id] = $cr; }
+foreach ($catrs as $cr) {
+    $catrows[(int)$cr->id] = $cr;
+}
 $catrs->close();
 
 // JS-friendly tree array (passed via qb-init-data JSON payload)
@@ -200,7 +214,9 @@ $jspayload = json_encode(
         // Full category tree for the two-level picker (qual root → semester child).
         // Available immediately on page load — no TGA call required.
         'categoryTree'     => $cattree,
-], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE);
+    ],
+    JSON_HEX_TAG | JSON_UNESCAPED_UNICODE
+);
 
 $PAGE->add_body_class('path-local-rtocompliance');
 
@@ -275,7 +291,7 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
                 <label for="qb-aqf-select">AQF Level</label>
                 <select id="qb-aqf-select" class="form-control form-control-sm" style="min-width:140px">
                     <option value="0">— Auto —</option>
-                    <?php for ($i = 1; $i <= 10; $i++): ?>
+                    <?php for ($i = 1; $i <= 10; $i++) : ?>
                     <option value="<?= $i ?>">AQF Level <?= $i ?></option>
                     <?php endfor; ?>
                 </select>
@@ -365,7 +381,7 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
                 <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn" data-type="elective">Electives only</button>
             </div>
             <span id="qb-unit-count" style="margin-left:auto"></span>
-<?php if ($id): ?>
+<?php if ($id) : ?>
             <!-- MANUAL-UNIT-ENTRY (v6.3.30): qualbuilder_unit.php has existed for the whole life of
                  the Qualification Builder but nothing has ever linked to it, so the only way to
                  reach the Add/Edit Unit form was to type its URL — and typing it without
@@ -400,7 +416,7 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
             <a href="<?= $CFG->wwwroot ?>/local/rtocompliance/qualbuilder.php" class="btn btn-outline-secondary">
                 Cancel
             </a>
-            <?php if ($id): ?>
+            <?php if ($id) : ?>
             <a href="<?= $CFG->wwwroot ?>/local/rtocompliance/qualbuilder_validate.php?id=<?= $id ?>&sesskey=<?= sesskey() ?>" class="btn btn-outline-primary ms-auto">
                 Full Validation Report
             </a>
@@ -417,19 +433,19 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
 // secondary navigation menus to disappear on the Qualification Builder edit page.
 //
 // HOW THE BUG WORKED:
-//   Passing a large or complex PHP array via js_call_amd() causes Moodle to json_encode() it
-//   inline inside a RequireJS require() call.  If the resulting JSON is malformed (e.g. from
-//   invalid UTF-8 in DB text, stray backslashes, or encoding round-trip bugs from the now-
-//   removed json_encode→json_decode→re-encode cycle), the embedded literal is a JavaScript
-//   syntax error.  RequireJS encounters the error while loading core/first, throws
-//   "No define call for core/first", and the entire AMD chain — including all navigation JS —
-//   is aborted.
+// Passing a large or complex PHP array via js_call_amd() causes Moodle to json_encode() it
+// inline inside a RequireJS require() call.  If the resulting JSON is malformed (e.g. from
+// invalid UTF-8 in DB text, stray backslashes, or encoding round-trip bugs from the now-
+// removed json_encode→json_decode→re-encode cycle), the embedded literal is a JavaScript
+// syntax error.  RequireJS encounters the error while loading core/first, throws
+// "No define call for core/first", and the entire AMD chain — including all navigation JS —
+// is aborted.
 //
 // FIX:
-//   Embed the payload as a <script type="application/json"> DOM element instead.  The browser
-//   never executes application/json content as JavaScript, so no RequireJS error can occur.
-//   The AMD module reads and JSON.parse()s the element at runtime.  js_call_amd() is called
-//   with an empty args array so it only boots the module with no inline data.
+// Embed the payload as a <script type="application/json"> DOM element instead.  The browser
+// never executes application/json content as JavaScript, so no RequireJS error can occur.
+// The AMD module reads and JSON.parse()s the element at runtime.  js_call_amd() is called
+// with an empty args array so it only boots the module with no inline data.
 echo '<script type="application/json" id="qb-init-data">' . $jspayload . '</script>';
 
 $PAGE->requires->js_call_amd('local_rtocompliance/qualbuilder_edit', 'init', []);

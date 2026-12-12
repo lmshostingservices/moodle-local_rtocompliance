@@ -43,6 +43,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\privacy;
 
 defined('MOODLE_INTERNAL') || die();
@@ -55,12 +56,7 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_rtocompliance\local\saved_views;
 
-class provider implements
-    \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\plugin\provider,
-    \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\user_preference_provider {
-
+class provider implements \core_privacy\local\metadata\provider, \core_privacy\local\request\core_userlist_provider, \core_privacy\local\request\plugin\provider, \core_privacy\local\request\user_preference_provider {
     /**
      * Tables where the person IS the record. Deleted on erasure.
      *
@@ -255,10 +251,10 @@ class provider implements
         if (!$userids || !$DB->get_manager()->table_exists('local_rtocompliance_cricos_students')) {
             return [];
         }
-        list($usql, $params) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'cu');
+        [$usql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'cu');
         $where = "userid $usql";
         if ($studentids) {
-            list($ssql, $sparams) = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'cs');
+            [$ssql, $sparams] = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'cs');
             $where .= " OR studentid $ssql";
             $params += $sparams;
         }
@@ -279,7 +275,7 @@ class provider implements
         }
         $coeids = [];
         if ($DB->get_manager()->table_exists('local_rtocompliance_cricos_coe')) {
-            list($insql, $params) = $DB->get_in_or_equal($cricosids, SQL_PARAMS_NAMED, 'cc');
+            [$insql, $params] = $DB->get_in_or_equal($cricosids, SQL_PARAMS_NAMED, 'cc');
             $coeids = $DB->get_fieldset_select('local_rtocompliance_cricos_coe', 'id', "cricosstudentid $insql", $params);
         }
         foreach (self::cricos_child_tables() as $table => $link) {
@@ -290,7 +286,7 @@ class provider implements
             if (!$ids) {
                 continue;
             }
-            list($insql, $params) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'cr');
+            [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'cr');
             $result[$table] = $DB->get_records_select($table, $link['column'] . ' ' . $insql, $params);
         }
         return $result;
@@ -641,7 +637,8 @@ class provider implements
             isset(self::secondary_student_links()[$table])
                 ? [self::secondary_student_links()[$table]] : [],
             isset(self::cricos_child_tables()[$table])
-                ? [self::cricos_child_tables()[$table]['column']] : []));
+            ? [self::cricos_child_tables()[$table]['column']] : []
+        ));
         $map = [];
         foreach ($columns as $column) {
             $map[$column] = 'privacy:metadata:' . $short . ':' . $column;
@@ -690,7 +687,8 @@ class provider implements
                 $userlist->add_from_sql(
                     $column,
                     "SELECT DISTINCT $column FROM {" . $table . "} WHERE $column IS NOT NULL AND $column > 0",
-                    []);
+                    []
+                );
             }
         }
         foreach (self::authorship_tables() as $table => $columns) {
@@ -701,16 +699,18 @@ class provider implements
                 $userlist->add_from_sql(
                     $column,
                     "SELECT DISTINCT $column FROM {" . $table . "} WHERE $column IS NOT NULL AND $column > 0",
-                    []);
+                    []
+                );
             }
         }
         // SAVED-VIEWS (v6.3.32): a staff member whose only plugin data is a
         // saved table view still has data here and must appear in the list.
-        list($savedlike, $savedparams) = self::saved_view_preference_like();
+        [$savedlike, $savedparams] = self::saved_view_preference_like();
         $userlist->add_from_sql(
             'userid',
             "SELECT DISTINCT userid FROM {user_preferences} WHERE $savedlike",
-            $savedparams);
+            $savedparams
+        );
     }
 
     /**
@@ -749,7 +749,7 @@ class provider implements
             if (!$parentids) {
                 continue;
             }
-            list($insql, $params) = $DB->get_in_or_equal($parentids, SQL_PARAMS_NAMED, 'p');
+            [$insql, $params] = $DB->get_in_or_equal($parentids, SQL_PARAMS_NAMED, 'p');
             $rows = $DB->get_records_select($table, $link['column'] . ' ' . $insql, $params);
             self::export_rows($context, $root, $table, $rows);
         }
@@ -786,22 +786,33 @@ class provider implements
      * @param array $rows
      * @param string|null $subfolder
      */
-    protected static function export_rows(\context $context, string $root, string $table,
-            array $rows, ?string $subfolder = null) {
+    protected static function export_rows(
+        \context $context,
+        string $root,
+        string $table,
+        array $rows,
+        ?string $subfolder = null
+    ) {
         if (!$rows) {
             return;
         }
         $short = str_replace('local_rtocompliance_', '', $table);
         $path = $subfolder === null ? [$root, $short] : [$root, $subfolder, $short];
         writer::with_context($context)->export_data(
-            $path, (object) [$short => array_values($rows)]);
+            $path,
+            (object) [$short => array_values($rows)]
+        );
 
         // Anything the person uploaded against these rows travels with the export.
         $areas = array_keys(array_filter(self::personal_file_areas(), fn($t) => $t === $table));
         foreach ($areas as $area) {
             foreach (array_keys($rows) as $itemid) {
                 writer::with_context($context)->export_area_files(
-                    array_merge($path, [$area]), 'local_rtocompliance', $area, (int) $itemid);
+                    array_merge($path, [$area]),
+                    'local_rtocompliance',
+                    $area,
+                    (int) $itemid
+                );
             }
         }
     }
@@ -855,7 +866,7 @@ class provider implements
         }
         // SAVED-VIEWS (v6.3.32): these live in {user_preferences} at system
         // level, so purging the system context purges everyone\'s.
-        list($savedlike, $savedparams) = self::saved_view_preference_like();
+        [$savedlike, $savedparams] = self::saved_view_preference_like();
         $DB->delete_records_select('user_preferences', $savedlike, $savedparams);
     }
 
@@ -913,23 +924,29 @@ class provider implements
         if (!$userids) {
             return;
         }
-        list($usql, $uparams) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'u');
+        [$usql, $uparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'u');
 
         // 1. Parent ids, gathered before anything is deleted.
         $parents = [];
-        foreach (['local_rtocompliance_students', 'local_rtocompliance_trainers',
-                  'local_rtocompliance_suitability'] as $parenttable) {
+        foreach (
+            ['local_rtocompliance_students', 'local_rtocompliance_trainers',
+                  'local_rtocompliance_suitability'] as $parenttable
+        ) {
             if (!$DB->get_manager()->table_exists($parenttable)) {
                 $parents[$parenttable] = [];
                 continue;
             }
             $parents[$parenttable] = $DB->get_fieldset_select(
-                $parenttable, 'id', "userid $usql", $uparams);
+                $parenttable,
+                'id',
+                "userid $usql",
+                $uparams
+            );
         }
 
         // 2. Uploaded personal files, found while the rows that own them still exist.
-        //    Files attached to a child table are keyed by that child row's own id, so
-        //    the ids have to be gathered before step 3 deletes the rows.
+        // Files attached to a child table are keyed by that child row's own id, so
+        // the ids have to be gathered before step 3 deletes the rows.
         foreach (array_unique(array_values(self::personal_file_areas())) as $owningtable) {
             if (!$DB->get_manager()->table_exists($owningtable)) {
                 continue;
@@ -942,9 +959,13 @@ class provider implements
                 if (!$ids) {
                     continue;
                 }
-                list($insql, $inparams) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'a');
+                [$insql, $inparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'a');
                 $itemids = $DB->get_fieldset_select(
-                    $owningtable, 'id', $link['column'] . ' ' . $insql, $inparams);
+                    $owningtable,
+                    'id',
+                    $link['column'] . ' ' . $insql,
+                    $inparams
+                );
             } else {
                 continue;
             }
@@ -960,12 +981,12 @@ class provider implements
             if (!$ids) {
                 continue;
             }
-            list($insql, $params) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'f');
+            [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'f');
             $DB->delete_records_select($table, $link['column'] . ' ' . $insql, $params);
         }
 
         // 4. CRICOS records (CoE, attendance, progress, events, variations), found
-        //    through the CRICOS student record before that record is deleted.
+        // through the CRICOS student record before that record is deleted.
         $studentids = $parents['local_rtocompliance_students'] ?? [];
         $cricosids = self::cricos_student_ids($userids, $studentids);
         foreach (self::cricos_child_rows($cricosids) as $table => $rows) {
@@ -976,7 +997,7 @@ class provider implements
 
         // 5. Rows reachable only through the student id, before the student row goes.
         if ($studentids) {
-            list($ssql, $sparams) = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'sl');
+            [$ssql, $sparams] = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED, 'sl');
             foreach (self::secondary_student_links() as $table => $column) {
                 if ($DB->get_manager()->table_exists($table)) {
                     $DB->delete_records_select($table, "$column $ssql", $sparams);
@@ -1016,7 +1037,9 @@ class provider implements
             return;
         }
         $areas = array_keys(array_filter(
-            self::personal_file_areas(), fn($t) => $t === $owningtable));
+            self::personal_file_areas(),
+            fn($t) => $t === $owningtable
+        ));
         if (!$areas) {
             return;
         }
@@ -1036,8 +1059,16 @@ class provider implements
         $fs = get_file_storage();
         $sysctxid = \context_system::instance()->id;
         foreach (array_keys(self::personal_file_areas()) as $area) {
-            foreach ($fs->get_area_files($sysctxid, 'local_rtocompliance', $area,
-                    false, 'id', false) as $file) {
+            foreach (
+                $fs->get_area_files(
+                    $sysctxid,
+                    'local_rtocompliance',
+                    $area,
+                    false,
+                    'id',
+                    false
+                ) as $file
+            ) {
                 $file->delete();
             }
         }

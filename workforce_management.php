@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -49,11 +50,13 @@ echo html_writer::end_div();
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'Standard 3.1 — VET Workforce Management');
 echo html_writer::tag(
-    'p', '
+    'p',
+    '
     <strong>Standard 3.1:</strong> The RTO must ensure it has sufficient trainers and assessors to deliver quality training and assessment to its students.
     This requires workforce planning, capability assessment, and maintaining appropriate staffing ratios aligned to student load and scope of registration.<br><br>
     The RTO must be able to demonstrate it has the right number of suitably qualified and experienced trainers and assessors to deliver every training product on its scope of registration.
-');
+'
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('info-card', ['style' => 'margin-top:1.5rem;']);

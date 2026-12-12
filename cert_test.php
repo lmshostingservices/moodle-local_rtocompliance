@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // CERT-OF-COMPLETION + TEST-CERT (v4.2.42) — test certificate generator.
 //
 // Lets an admin pick any of the four certificate types and generate a
@@ -111,7 +112,8 @@ if ($generate && isset($validtypes[$certtype])) {
                 ['code' => 'BSBCMM311', 'name' => 'Apply critical thinking skills in a team environment', 'outcome' => '20', 'semester' => 'Sem 1 ' . date('Y')],
                 ['code' => 'BSBCRT311', 'name' => 'Apply critical thinking skills', 'outcome' => '20', 'semester' => 'Sem 1 ' . date('Y')],
                 ['code' => 'BSBPEF301', 'name' => 'Organise personal work priorities', 'outcome' => '20', 'semester' => 'Sem 2 ' . date('Y')],
-        ]),
+            ]
+        ),
         'issuedate'         => $issuets,
         'timeissued'        => $issuets,
         'timecompleted'     => $issuets - (3 * DAYSECS),
@@ -131,29 +133,36 @@ if ($generate && isset($validtypes[$certtype])) {
         $certtypename = $certtypes[$certtype] ?? $certtype;
 
         $subject = get_string(
-            'cert_test_email_subject', 'local_rtocompliance', [
+            'cert_test_email_subject',
+            'local_rtocompliance',
+            [
                 'certtype' => $certtypename,
                 'rtoname'  => $rtoname,
-        ]);
+            ]
+        );
         $messagehtml = get_string(
-            'cert_test_email_body', 'local_rtocompliance', [
+            'cert_test_email_body',
+            'local_rtocompliance',
+            [
                 'fullname'   => fullname($sampleuser),
                 'certtype'   => $certtypename,
                 'certnumber' => $samplecert->certnumber,
                 'rtoname'    => $rtoname,
-        ]);
+            ]
+        );
         $messagetext = html_to_text($messagehtml);
 
         // Write PDF bytes to a temp file for email_to_user().
         $tempfilename = 'test-cert-email-' . $samplecert->certnumber . '.pdf';
         $temppath     = make_request_directory() . '/' . $tempfilename;
         file_put_contents($temppath, $pdfdata);
-        register_shutdown_function (
+        register_shutdown_function(
             function () use ($temppath) {
                 if (file_exists($temppath)) {
                     @unlink($temppath);
                 }
-            });
+            }
+        );
 
         // Send to the real admin user (not the synthetic $sampleuser) so the
         // email lands in the logged-in admin's inbox.
@@ -181,14 +190,16 @@ if ($generate && isset($validtypes[$certtype])) {
     // -----------------------------------------------------------------------
     if ($sendemail) {
         $pdfurl = new moodle_url(
-            '/local/rtocompliance/cert_test.php', [
+            '/local/rtocompliance/cert_test.php',
+            [
                 'generate'    => 1,
                 'certtype'    => $certtype,
                 'studentname' => $studentname,
                 'orientation' => $orientation,
                 'sendemail'   => 0,
                 'sesskey'     => sesskey(),
-        ]);
+            ]
+        );
         $pdfurlesc = $pdfurl->out(false);
 
         if (!empty($sent)) {
@@ -274,13 +285,15 @@ foreach ($validtypes as $key => $label) {
 $actionurl = new moodle_url('/local/rtocompliance/cert_test.php');
 
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'post',
         'action' => $actionurl->out(false),
         'target' => '_blank',
         'class'  => 'mt-3',
-]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey',  'value' => sesskey()]);
+    ]
+);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'generate', 'value' => 1]);
 // NRT-ORIENT-OVERRIDE (v4.4.7): carry the chosen orientation into the POST so the
 // generate branch can force portrait or landscape regardless of cert-type default.
@@ -293,20 +306,22 @@ echo html_writer::label(
     ['class' => 'd-block fw-bold']
 );
 echo html_writer::start_tag(
-    'select', [
+    'select',
+    [
         'name'  => 'orientation',
         'id'    => 'cert_test_orientation',
         'class' => 'form-select',
         'style' => 'max-width: 480px;',
-]);
-echo html_writer::tag('option', get_string('cert_test_orientation_auto', 'local_rtocompliance'),      ['value' => '']);
+    ]
+);
+echo html_writer::tag('option', get_string('cert_test_orientation_auto', 'local_rtocompliance'), ['value' => '']);
 echo html_writer::tag('option', get_string('cert_test_orientation_portrait', 'local_rtocompliance'), ['value' => 'P']);
-echo html_writer::tag('option', get_string('cert_test_orientation_landscape', 'local_rtocompliance'),['value' => 'L']);
+echo html_writer::tag('option', get_string('cert_test_orientation_landscape', 'local_rtocompliance'), ['value' => 'L']);
 echo html_writer::end_tag('select');
 echo html_writer::tag(
     'p',
-        get_string('cert_test_orientation_hint', 'local_rtocompliance'),
-        ['class' => 'form-text text-muted mt-1']
+    get_string('cert_test_orientation_hint', 'local_rtocompliance'),
+    ['class' => 'form-text text-muted mt-1']
 );
 echo html_writer::end_div();
 
@@ -318,13 +333,15 @@ echo html_writer::label(
     ['class' => 'd-block fw-bold']
 );
 echo html_writer::start_tag(
-    'select', [
+    'select',
+    [
         'name'  => 'certtype',
         'id'    => 'cert_test_certtype',
         'class' => 'form-select',
         'style' => 'max-width: 480px;',
         'required' => 'required',
-]);
+    ]
+);
 foreach ($validtypes as $key => $label) {
     echo html_writer::tag('option', s($label . ' — ' . $statussummary[$key]), ['value' => $key]);
 }
@@ -339,7 +356,8 @@ echo html_writer::label(
     ['class' => 'd-block fw-bold']
 );
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'        => 'text',
         'name'        => 'studentname',
         'id'          => 'cert_test_studentname',
@@ -347,20 +365,23 @@ echo html_writer::empty_tag(
         'style'       => 'max-width: 480px;',
         'placeholder' => get_string('cert_test_studentname_placeholder', 'local_rtocompliance'),
         'maxlength'   => 100,
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // "Send to my email" checkbox — shows the admin's real email address.
 echo html_writer::start_div('form-group mb-3');
 echo html_writer::start_div('form-check');
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'  => 'checkbox',
         'name'  => 'sendemail',
         'id'    => 'cert_test_sendemail',
         'class' => 'form-check-input',
         'value' => 1,
-]);
+    ]
+);
 echo html_writer::label(
     get_string('cert_test_sendemail_label', 'local_rtocompliance', s($USER->email)),
     'cert_test_sendemail',
@@ -370,15 +391,15 @@ echo html_writer::label(
 echo html_writer::end_div();
 echo html_writer::tag(
     'p',
-        get_string('cert_test_sendemail_hint', 'local_rtocompliance'),
-        ['class' => 'form-text text-muted mt-1']
+    get_string('cert_test_sendemail_hint', 'local_rtocompliance'),
+    ['class' => 'form-text text-muted mt-1']
 );
 echo html_writer::end_div();
 
 echo html_writer::tag(
     'button',
-        get_string('cert_test_generate', 'local_rtocompliance'),
-        ['type' => 'submit', 'class' => 'btn btn-primary']
+    get_string('cert_test_generate', 'local_rtocompliance'),
+    ['type' => 'submit', 'class' => 'btn btn-primary']
 );
 
 echo html_writer::end_tag('form');

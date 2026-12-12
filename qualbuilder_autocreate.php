@@ -52,7 +52,8 @@ $PAGE->set_heading('Auto-Create Qualifications');
 $PAGE->add_body_class('path-local-rtocompliance');
 $PAGE->navbar->add(
     get_string('qualbuilder', 'local_rtocompliance'),
-    new moodle_url('/local/rtocompliance/qualbuilder.php'));
+    new moodle_url('/local/rtocompliance/qualbuilder.php')
+);
 $PAGE->navbar->add('Auto-Create Qualifications');
 
 // ── CREATE (POST) ─────────────────────────────────────────────────────────────
@@ -66,9 +67,12 @@ if ($action === 'create' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_ses
     $created = count($summary['created']);
     $units   = array_sum(
         array_map(
-        function ($c) {
-                return (int)$c['unitcount'];
-            }, $summary['created']));
+            function ($c) {
+                    return (int)$c['unitcount'];
+            },
+            $summary['created']
+        )
+    );
     $skipped = count($summary['skipped']);
     $errors  = count($summary['errors']);
 
@@ -78,8 +82,10 @@ if ($action === 'create' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_ses
 
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder.php'),
-            $msg, null,
-        $errors ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS);
+        $msg,
+        null,
+        $errors ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── PREVIEW (GET) ─────────────────────────────────────────────────────────────
@@ -90,20 +96,27 @@ $scan = ($source === 'coursemap')
 
 $newquals = array_values(
     array_filter(
-    $scan, function ($q) {
+        $scan,
+        function ($q) {
             return empty($q['exists']);
-        }));
+        }
+    )
+);
 $existing = array_values(
     array_filter(
-    $scan, function ($q) {
+        $scan,
+        function ($q) {
             return !empty($q['exists']);
-        }));
+        }
+    )
+);
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header('Auto-Create Qualifications', null, null, 'qualbuilder');
 echo local_rtocompliance_page_banner(
     'Auto-Create Qualifications',
-    'Build Qualification Builder products from your existing course data.');
+    'Build Qualification Builder products from your existing course data.'
+);
 
 echo html_writer::start_div('', ['style' => 'max-width:1100px;']);
 
@@ -112,11 +125,15 @@ $caturl = new moodle_url('/local/rtocompliance/qualbuilder_autocreate.php', ['so
 $mapurl = new moodle_url('/local/rtocompliance/qualbuilder_autocreate.php', ['source' => 'coursemap']);
 echo '<div class="filter-tabs" style="margin-bottom:14px;">';
 echo html_writer::link(
-    $caturl, 'From Category Tree',
-    ['class' => 'btn btn-sm ' . ($source === 'categories' ? 'btn-primary' : 'btn-secondary')]);
+    $caturl,
+    'From Category Tree',
+    ['class' => 'btn btn-sm ' . ($source === 'categories' ? 'btn-primary' : 'btn-secondary')]
+);
 echo ' ' . html_writer::link(
-    $mapurl, 'From Course Map',
-    ['class' => 'btn btn-sm ' . ($source === 'coursemap' ? 'btn-primary' : 'btn-secondary')]);
+    $mapurl,
+    'From Course Map',
+    ['class' => 'btn btn-sm ' . ($source === 'coursemap' ? 'btn-primary' : 'btn-secondary')]
+);
 echo '</div>';
 
 // Intro / safety note (source-aware).
@@ -158,7 +175,9 @@ echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#d97706;background
     . '<div style="margin-top:10px;">'
     . html_writer::link(
         new moodle_url('/local/rtocompliance/qualbuilder_semester.php'),
-        'Open Semester Intake Builder →', ['class' => 'btn btn-sm btn-warning'])
+        'Open Semester Intake Builder →',
+        ['class' => 'btn btn-sm btn-warning']
+    )
     . '</div>'
     . '</div>';
 
@@ -220,8 +239,10 @@ if (!empty($newquals)) {
 
     echo '<button type="submit" class="btn btn-primary" style="margin-top:6px;">Create selected qualifications</button> ';
     echo html_writer::link(
-        new moodle_url('/local/rtocompliance/qualbuilder.php'), 'Cancel',
-        ['class' => 'btn btn-outline-secondary', 'style' => 'margin-top:6px;']);
+        new moodle_url('/local/rtocompliance/qualbuilder.php'),
+        'Cancel',
+        ['class' => 'btn btn-outline-secondary', 'style' => 'margin-top:6px;']
+    );
     echo '</form>';
 
     // Select-all toggle (no external JS).

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -98,10 +99,13 @@ class governance_form extends \moodleform {
         $mform->addHelpButton('suitability', 'suitability_header', 'local_rtocompliance');
 
         $mform->addElement(
-            'static', 'suitabilityhelp', '', 
-                '<div class="alert alert-info" style="margin-bottom: 12px;">
+            'static',
+            'suitabilityhelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">
             <strong>ASQA Requirement:</strong> RTOs must assess the suitability of all high managerial agents before they take up their role. 
-            This includes examining character, experience, qualifications, and any convictions/prohibitions that may affect their fitness.</div>');
+            This includes examining character, experience, qualifications, and any convictions/prohibitions that may affect their fitness.</div>'
+        );
 
         $mform->addElement('advcheckbox', 'suitabilityassessed', get_string('suitability_assessed', 'local_rtocompliance'));
         $mform->setDefault('suitabilityassessed', 0);

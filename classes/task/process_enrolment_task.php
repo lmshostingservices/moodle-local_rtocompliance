@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\task;
 
 defined('MOODLE_INTERNAL') || die();
@@ -70,13 +71,15 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 continue;
             }
 
-            $existingaction  = $existingdata['action']   ?? null;
-            $existinguserid  = $existingdata['userid']   ?? null;
+            $existingaction  = $existingdata['action'] ?? null;
+            $existinguserid  = $existingdata['userid'] ?? null;
             $existingcourseid = $existingdata['courseid'] ?? null;
 
-            if ($existingaction === $data['action'] &&
-                (int)$existinguserid  === (int)$data['userid'] &&
-                (int)$existingcourseid === (int)$data['courseid']) {
+            if (
+                $existingaction === $data['action'] &&
+                (int)$existinguserid === (int)$data['userid'] &&
+                (int)$existingcourseid === (int)$data['courseid']
+            ) {
                 return false;
             }
         }
@@ -223,14 +226,14 @@ class process_enrolment_task extends \core\task\adhoc_task {
         //
         // When a course has no Qual Builder link, resolve the qual/unit codes.
         // Priority: (1) course_map table — single indexed lookup, admin-verified;
-        //           (2) BFS category ancestor walk — slower, fires only on map miss.
+        // (2) BFS category ancestor walk — slower, fires only on map miss.
         //
         // The RTO organises Moodle like this:
-        //   "ABC12345 — a Diploma qualification"   ← top-level category
-        //       └── "2023 S1"
-        //             └── "ABC12345 CL1 2023 S1"       ← course
-        //       └── "2024 S2"
-        //             └── "ABC12345 CL1 2024 S2"
+        // "ABC12345 — a Diploma qualification"   ← top-level category
+        // └── "2023 S1"
+        // └── "ABC12345 CL1 2023 S1"       ← course
+        // └── "2024 S2"
+        // └── "ABC12345 CL1 2024 S2"
         $catdetectedprogramcode = '';
         $catdetectedunitcode    = '';
         if (empty($qualunits)) {
@@ -310,8 +313,10 @@ class process_enrolment_task extends \core\task\adhoc_task {
             try {
                 $student->id = $DB->insert_record('local_rtocompliance_students', $student);
             } catch (\dml_exception $e) {
-                if (strpos($e->getMessage(), 'duplicate') !== false ||
-                    strpos($e->getMessage(), 'Duplicate') !== false) {
+                if (
+                    strpos($e->getMessage(), 'duplicate') !== false ||
+                    strpos($e->getMessage(), 'Duplicate') !== false
+                ) {
                     $student = $DB->get_record('local_rtocompliance_students', ['userid' => $userid]);
                     if (!$student) {
                         return;
@@ -365,8 +370,13 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 // RPL-CT-DUPLICATE (v6.3.30): see holds_granted_credit() — a credit granted
                 // before the student was enrolled lives on a courseid = 0 row the check above
                 // cannot see, and inserting here would report the unit to NCVER twice.
-                if ($this->holds_granted_credit(
-                        (int)$student->id, (string)$unitcode, (string)$programcode)) {
+                if (
+                    $this->holds_granted_credit(
+                        (int)$student->id,
+                        (string)$unitcode,
+                        (string)$programcode
+                    )
+                ) {
                     continue;
                 }
 
@@ -375,7 +385,7 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 $deliverymode = '10';
                 if ($coursesettings && !empty($coursesettings->deliverymode)) {
                     $deliverymode = $coursesettings->deliverymode;
-                } elseif (!empty($qualunit->deliverymode)) {
+                } else if (!empty($qualunit->deliverymode)) {
                     $deliverymode = $qualunit->deliverymode;
                 }
 
@@ -401,8 +411,10 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 try {
                     $DB->insert_record('local_rtocompliance_enrolments', $enrolment);
                 } catch (\dml_exception $e) {
-                    if (strpos($e->getMessage(), 'duplicate') === false &&
-                        strpos($e->getMessage(), 'Duplicate') === false) {
+                    if (
+                        strpos($e->getMessage(), 'duplicate') === false &&
+                        strpos($e->getMessage(), 'Duplicate') === false
+                    ) {
                         throw $e;
                     }
                 }
@@ -411,11 +423,11 @@ class process_enrolment_task extends \core\task\adhoc_task {
             // No Qual Builder linkage. Two sub-cases:
             //
             // (a) nationallyrecognised via legacy course_settings — create a single
-            //     course-level record with no unitcode (historical behaviour preserved).
+            // course-level record with no unitcode (historical behaviour preserved).
             //
             // (b) category/course idnumber fallback — both codes were validated as real
-            //     AVETMISS codes above; create a unit-level record so AVETMISS exports
-            //     contain the correct programcode and unitcode without needing Qual Builder.
+            // AVETMISS codes above; create a unit-level record so AVETMISS exports
+            // contain the correct programcode and unitcode without needing Qual Builder.
             //
             // BUG-REENROL-WITHDRAWN FIX (v4.9.167): exclude withdrawn rows so
             // re-enrolment after unenrolment creates a fresh active record.
@@ -445,8 +457,13 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 return;
             }
             // RPL-CT-DUPLICATE (v6.3.30): same guard as the primary path above.
-            if ($this->holds_granted_credit(
-                    (int)$student->id, (string)$unitcode, (string)$programcode)) {
+            if (
+                $this->holds_granted_credit(
+                    (int)$student->id,
+                    (string)$unitcode,
+                    (string)$programcode
+                )
+            ) {
                 return;
             }
 
@@ -472,8 +489,10 @@ class process_enrolment_task extends \core\task\adhoc_task {
             try {
                 $DB->insert_record('local_rtocompliance_enrolments', $enrolment);
             } catch (\dml_exception $e) {
-                if (strpos($e->getMessage(), 'duplicate') === false &&
-                    strpos($e->getMessage(), 'Duplicate') === false) {
+                if (
+                    strpos($e->getMessage(), 'duplicate') === false &&
+                    strpos($e->getMessage(), 'Duplicate') === false
+                ) {
                     throw $e;
                 }
             }
@@ -585,13 +604,14 @@ class process_enrolment_task extends \core\task\adhoc_task {
         }
         return $DB->record_exists_select(
             'local_rtocompliance_enrolments',
-                'studentid = :sid AND courseid = 0 AND UPPER(TRIM(unitcode)) = :uc
+            'studentid = :sid AND courseid = 0 AND UPPER(TRIM(unitcode)) = :uc
                  AND manualoutcome = 1 AND outcomeidentifier IN (:o51, :o60)
                  AND UPPER(TRIM(programcode)) = :pc',
             [
                 'sid' => $studentid, 'uc' => $unitcode,
                 'o51' => '51', 'o60' => '60', 'pc' => $programcode,
-            ]);
+            ]
+        );
     }
 
     /**
@@ -641,11 +661,13 @@ class process_enrolment_task extends \core\task\adhoc_task {
         // enrolments for the same student+course are silently left as 'active' forever,
         // creating ghost AVETMISS records. Use get_records() and withdraw every active row.
         $enrolments = $DB->get_records(
-            'local_rtocompliance_enrolments', [
+            'local_rtocompliance_enrolments',
+            [
                 'studentid' => $student->id,
                 'courseid'  => $courseid,
                 'status'    => 'active',
-        ]);
+            ]
+        );
 
         $now = time();
         foreach ($enrolments as $enrolment) {
@@ -705,11 +727,13 @@ class process_enrolment_task extends \core\task\adhoc_task {
         // for the same course would never be marked competent, producing ghost 'active' rows
         // in NAT00120 that never resolve. Use get_records() and complete every active row.
         $enrolments = $DB->get_records(
-            'local_rtocompliance_enrolments', [
+            'local_rtocompliance_enrolments',
+            [
                 'studentid' => $student->id,
                 'courseid'  => $courseid,
                 'status'    => 'active',
-        ]);
+            ]
+        );
 
         $now = time();
         foreach ($enrolments as $enrolment) {
@@ -764,9 +788,11 @@ class process_enrolment_task extends \core\task\adhoc_task {
         global $DB;
 
         $dbman = $DB->get_manager();
-        if (!$dbman->table_exists('local_rtocompliance_qualunits') ||
+        if (
+            !$dbman->table_exists('local_rtocompliance_qualunits') ||
             !$dbman->table_exists('local_rtocompliance_qualbuilder') ||
-            !$dbman->table_exists('local_rtocompliance_autocerts')) {
+            !$dbman->table_exists('local_rtocompliance_autocerts')
+        ) {
             return;
         }
 
@@ -803,7 +829,8 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 $qualbuilderids = array_values(
                     array_unique(
                         array_merge($qualbuilderids, $variantqbids)
-                ));
+                    )
+                );
             }
         }
 
@@ -842,7 +869,8 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 $qualbuilderids = array_values(
                     array_unique(
                         array_merge($qualbuilderids, array_map('intval', $catqbids))
-                ));
+                    )
+                );
             }
         }
 
@@ -854,7 +882,7 @@ class process_enrolment_task extends \core\task\adhoc_task {
         // 20 = Competent, 51 = RPL granted, 60 = Credit transfer, 81 = Non-assessable satisfactory.
         // Note: 30 = Fail, 40 = Withdrawn -- these must NOT count toward qualification completion.
         $competentcodes = ['20', '51', '60', '81'];
-        list($insql, $inparams) = $DB->get_in_or_equal($competentcodes);
+        [$insql, $inparams] = $DB->get_in_or_equal($competentcodes);
 
         foreach ($qualbuilderids as $qualbuilderid) {
             $qualbuilder = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualbuilderid]);
@@ -864,11 +892,13 @@ class process_enrolment_task extends \core\task\adhoc_task {
 
             // Get all selected units for this qualification.
             $qualunits = $DB->get_records(
-                'local_rtocompliance_qualunits', [
+                'local_rtocompliance_qualunits',
+                [
                     'qualbuilderid' => $qualbuilderid,
                     'selected'      => 1,
                     'status'        => 'active',
-            ]);
+                ]
+            );
 
             if (!$qualunits) {
                 continue;
@@ -898,10 +928,12 @@ class process_enrolment_task extends \core\task\adhoc_task {
 
             // All units competent - add to auto-cert queue if not already pending or done.
             $existing = $DB->get_record(
-                'local_rtocompliance_autocerts', [
+                'local_rtocompliance_autocerts',
+                [
                     'studentid'     => $studentid,
                     'qualbuilderid' => $qualbuilderid,
-            ]);
+                ]
+            );
 
             if ($existing && in_array($existing->status, ['pending', 'processing', 'complete'])) {
                 continue;
@@ -942,8 +974,10 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 try {
                     $DB->insert_record('local_rtocompliance_autocerts', $autocert);
                 } catch (\dml_exception $e) {
-                    if (strpos($e->getMessage(), 'duplicate') === false &&
-                        strpos($e->getMessage(), 'Duplicate') === false) {
+                    if (
+                        strpos($e->getMessage(), 'duplicate') === false &&
+                        strpos($e->getMessage(), 'Duplicate') === false
+                    ) {
                         throw $e;
                     }
                     // Duplicate key — another concurrent insert won the race.
@@ -967,8 +1001,11 @@ class process_enrolment_task extends \core\task\adhoc_task {
             );
             if ($latestrec) {
                 $DB->set_field(
-                    'local_rtocompliance_enrolments', 'programoutcome',
-                    '01', ['id' => $latestrec->id]);
+                    'local_rtocompliance_enrolments',
+                    'programoutcome',
+                    '01',
+                    ['id' => $latestrec->id]
+                );
                 // BUG-15 FIX: date('Y') uses the server timezone (typically UTC) and returns
                 // the CURRENT year — not the year the student actually completed.
                 // A cron job running on Jan 2 2026 for a student who completed Dec 31 2025
@@ -976,7 +1013,9 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 // Fix: derive year from the enrolment's activityenddate in Australia/Sydney TZ.
                 $fullrec = $DB->get_record(
                     'local_rtocompliance_enrolments',
-                    ['id' => $latestrec->id], 'activityenddate');
+                    ['id' => $latestrec->id],
+                    'activityenddate'
+                );
                 $compyear = date('Y'); // Fallback: current year if no activityenddate
                 if (!empty($fullrec->activityenddate)) {
                     $tz = new \DateTimeZone('Australia/Sydney');
@@ -985,8 +1024,11 @@ class process_enrolment_task extends \core\task\adhoc_task {
                     $compyear = $dt->format('Y');
                 }
                 $DB->set_field(
-                    'local_rtocompliance_enrolments', 'programcompletedyear',
-                    $compyear, ['id' => $latestrec->id]);
+                    'local_rtocompliance_enrolments',
+                    'programcompletedyear',
+                    $compyear,
+                    ['id' => $latestrec->id]
+                );
             }
         }
     }

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 $string['pluginname'] = 'RTO Compliance';
@@ -1967,7 +1968,7 @@ $string['deadline_declaration_help'] = 'ASQA Annual Declaration of Compliance de
 // AUDIT LOG
 $string['auditlog_help'] = 'The audit log records all changes to compliance data including who made the change, when, and what was changed. This provides an audit trail for ASQA assessors and supports your quality assurance processes. Logs are retained for 7 years.';
 
-// ALERTS SECTION  
+// ALERTS SECTION
 $string['alerts_help'] = 'Predictive compliance alerts use AI to identify potential compliance issues before they become problems. Alerts are generated based on patterns in your data, approaching deadlines, and common audit findings. Address alerts proactively to maintain compliance.';
 
 // SUPERVISION LOG SECTION
@@ -2023,7 +2024,7 @@ $string['methodology_samples_help'] = 'Select the validation methodologies used:
 $string['complaint_subcategory'] = 'Complaint Subcategory';
 $string['complaint_subcategory_help'] = 'Select a subcategory to classify this complaint more specifically. Subcategories help identify systemic issues and inform improvement priorities.';
 
-// GOVERNANCE ENHANCEMENTS  
+// GOVERNANCE ENHANCEMENTS
 $string['declaration_upload'] = 'Signed Declaration Upload';
 $string['declaration_upload_help'] = 'Upload the signed Fit and Proper Person Declaration. Each governing person must complete this declaration. ASQA may request these during audits.';
 $string['suitability_criteria'] = 'Suitability Criteria';
@@ -2183,7 +2184,7 @@ $string['governance_status_help'] = 'ACTIVE: currently serving in this governanc
 $string['governance_notes'] = 'Notes';
 $string['governance_notes_help'] = 'Record any relevant information: assessment notes, concerns identified and how addressed, ASQA notification references, declaration renewal reminders, or audit observations. Maintain confidentiality of sensitive information.';
 
-// INSURANCE FORM TOOLTIPS  
+// INSURANCE FORM TOOLTIPS
 $string['insurance_header'] = 'Insurance Policy Registration';
 $string['insurance_header_help'] = 'RTOs must maintain appropriate insurance coverage including public liability and professional indemnity. Insurance certificates provide evidence of coverage for ASQA audits and protect the RTO from financial risk.';
 $string['insurancetype'] = 'Insurance Type';

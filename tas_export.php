@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
@@ -317,21 +318,21 @@ ob_start();
     <div class="toc">
         <h2>Table of Contents</h2>
         <ul class="toc-list">
-            <?php foreach ($sectiondefinitions as $num => $def): ?>
+            <?php foreach ($sectiondefinitions as $num => $def) : ?>
                 <li><span class="num"><?php echo $num;
                 ?>.</span> <?php echo $def['title']; ?></li>
             <?php endforeach; ?>
         </ul>
     </div>
 
-    <?php foreach ($sectiondefinitions as $num => $def): ?>
+    <?php foreach ($sectiondefinitions as $num => $def) : ?>
         <div class="section" id="section-<?php echo $num; ?>">
             <div class="section-header">
                 <span class="section-number">Section <?php echo $num; ?></span>
                 <h3 class="section-title"><?php echo $def['title']; ?></h3>
             </div>
             <div class="section-content">
-                <?php 
+                <?php
                 $sectioncontent = local_rtocompliance_get_section_content($tas, $num);
                 echo local_rtocompliance_format_section_content($sectioncontent);
                 ?>

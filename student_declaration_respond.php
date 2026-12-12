@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Public-facing form where a student completes their declaration (student_declaration_respond.php).
 // Accessed via a unique token link emailed by student_declaration_send.php.
 // Intentionally does NOT call require_login() — the token itself authenticates the request,
@@ -71,8 +72,10 @@ $declarationfootnote = 'I understand that failure to meet these obligations may 
 $student = null;
 if (!empty($declaration->userid)) {
     $student = $DB->get_record(
-        'user', ['id' => $declaration->userid],
-        'id,firstname,lastname,email,firstnamephonetic,lastnamephonetic,middlename,alternatename');
+        'user',
+        ['id' => $declaration->userid],
+        'id,firstname,lastname,email,firstnamephonetic,lastnamephonetic,middlename,alternatename'
+    );
 }
 
 $already = $declaration->status === 'completed' && $declaration->agreed;
@@ -82,7 +85,7 @@ $errors = [];
 $success = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$already) {
-    $fullname  = trim(optional_param('fullname',  '', PARAM_TEXT));
+    $fullname  = trim(optional_param('fullname', '', PARAM_TEXT));
     $signature = trim(optional_param('signature', '', PARAM_TEXT));
     $agreed    = optional_param('agreed', 0, PARAM_INT);
     // All items must be checked
@@ -116,8 +119,10 @@ echo $OUTPUT->header();
 
 echo html_writer::start_div('compliance-container', ['style' => 'max-width:680px;margin:2rem auto;']);
 echo html_writer::tag(
-    'h2', 'Student Declaration — Pre-Enrolment Obligations',
-    ['style' => 'margin-bottom:1rem;']);
+    'h2',
+    'Student Declaration — Pre-Enrolment Obligations',
+    ['style' => 'margin-bottom:1rem;']
+);
 
 if ($success || $already) {
     echo html_writer::start_div('alert alert-success');
@@ -133,13 +138,13 @@ if ($success || $already) {
 if ($student) {
     echo html_writer::tag(
         'p',
-            'Dear <strong>' . htmlspecialchars(fullname($student)) . '</strong>,',
-            ['style' => 'font-size:1.05rem;']
+        'Dear <strong>' . htmlspecialchars(fullname($student)) . '</strong>,',
+        ['style' => 'font-size:1.05rem;']
     );
 }
 echo html_writer::tag(
     'p',
-        'Please read each item below, tick each one individually to confirm you have read and understood it, '
+    'Please read each item below, tick each one individually to confirm you have read and understood it, '
         . 'then enter your full name and typed signature at the bottom.'
 );
 
@@ -164,14 +169,16 @@ echo html_writer::start_tag('ul', ['style' => 'list-style:none;padding:0;margin:
 foreach ($declarationitems as $i => $item) {
     echo html_writer::start_tag('li', ['style' => 'display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;']);
     echo html_writer::empty_tag(
-        'input', [
+        'input',
+        [
             'type'     => 'checkbox',
             'name'     => 'items[]',
             'value'    => $i,
             'required' => 'required',
             'style'    => 'margin-top:3px;flex-shrink:0;width:18px;height:18px;',
             'class'    => 'decl-item-cb',
-    ]);
+        ]
+    );
     echo html_writer::tag('span', htmlspecialchars($item));
     echo html_writer::end_tag('li');
 }
@@ -179,8 +186,8 @@ echo html_writer::end_tag('ul');
 
 echo html_writer::tag(
     'p',
-        '<em>' . htmlspecialchars($declarationfootnote) . '</em>',
-        ['style' => 'margin-top:1rem;color:#374151;font-size:0.9rem;']
+    '<em>' . htmlspecialchars($declarationfootnote) . '</em>',
+    ['style' => 'margin-top:1rem;color:#374151;font-size:0.9rem;']
 );
 echo html_writer::end_div();
 
@@ -191,7 +198,8 @@ echo html_writer::tag('h4', 'Acknowledgement');
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Full Name *', ['for' => 'fullname', 'style' => 'font-weight:600;']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'        => 'text',
         'id'          => 'fullname',
         'name'        => 'fullname',
@@ -199,14 +207,16 @@ echo html_writer::empty_tag(
         'required'    => 'required',
         'placeholder' => 'Enter your legal full name',
         'value'       => s(optional_param('fullname', '', PARAM_TEXT)),
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top:0.75rem;']);
 echo html_writer::tag('label', 'Typed Signature *', ['for' => 'signature', 'style' => 'font-weight:600;']);
 echo html_writer::tag('small', ' (type your full name again as your electronic signature)', ['class' => 'text-muted']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'        => 'text',
         'id'          => 'signature',
         'name'        => 'signature',
@@ -215,36 +225,41 @@ echo html_writer::empty_tag(
         'placeholder' => 'Type your full name as your signature',
         'style'       => 'font-family:cursive;font-size:1.15rem;',
         'value'       => s(optional_param('signature', '', PARAM_TEXT)),
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-check', ['style' => 'margin-top:1rem;']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'     => 'checkbox',
         'id'       => 'agreed',
         'name'     => 'agreed',
         'value'    => '1',
         'required' => 'required',
         'class'    => 'form-check-input',
-]);
+    ]
+);
 echo html_writer::tag(
     'label',
-        'I confirm that I have read, understood, and agree to all of the above obligations, '
+    'I confirm that I have read, understood, and agree to all of the above obligations, '
         . 'and that the information I have provided is accurate.',
-        ['for' => 'agreed', 'class' => 'form-check-label', 'style' => 'font-weight:600;']
+    ['for' => 'agreed', 'class' => 'form-check-label', 'style' => 'font-weight:600;']
 );
 echo html_writer::end_div();
 
 echo html_writer::tag(
     'p',
-        '<em>Timestamp will be recorded as: ' . userdate(time(), '%d %B %Y %H:%M') . ' (server time)</em>',
-        ['style' => 'margin-top:0.75rem;font-size:0.85rem;color:#6b7280;']
+    '<em>Timestamp will be recorded as: ' . userdate(time(), '%d %B %Y %H:%M') . ' (server time)</em>',
+    ['style' => 'margin-top:0.75rem;font-size:0.85rem;color:#6b7280;']
 );
 
 echo html_writer::tag(
-    'button', 'Submit Declaration',
-    ['type' => 'submit', 'class' => 'btn btn-primary', 'style' => 'margin-top:1rem;', 'id' => 'submit-btn']);
+    'button',
+    'Submit Declaration',
+    ['type' => 'submit', 'class' => 'btn btn-primary', 'style' => 'margin-top:1rem;', 'id' => 'submit-btn']
+);
 
 echo html_writer::end_div();
 

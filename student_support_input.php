@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -47,7 +48,7 @@ $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms
 // =====================================================================
 $notetypes = [
     'lln'                  => 'LLN observation & support (Standard 2.3)',
-    'reasonable_adjustment'=> 'Reasonable adjustment (Standard 2.4)',
+    'reasonable_adjustment' => 'Reasonable adjustment (Standard 2.4)',
     'diversity'            => 'Diversity & inclusion (Standard 2.5)',
     'wellbeing'            => 'Wellbeing (Standard 2.6)',
     'referral'             => 'Support service referral',
@@ -66,7 +67,8 @@ $studentid = optional_param('studentid', 0, PARAM_INT);
 
 $returnurl = new moodle_url(
     '/local/rtocompliance/student_support_input.php',
-    $studentid ? ['studentid' => $studentid] : []);
+    $studentid ? ['studentid' => $studentid] : []
+);
 
 // =====================================================================
 // POST handlers (server-side persistence) — sesskey guarded.
@@ -81,7 +83,7 @@ if ($action === 'save' && confirm_sesskey()) {
     $category     = trim(optional_param('category', '', PARAM_TEXT));
     $detail       = trim(optional_param('detail', '', PARAM_TEXT));
     $actiontaken  = trim(optional_param('actiontaken', '', PARAM_TEXT));
-    $outcomestatus= optional_param('outcomestatus', '', PARAM_ALPHA);
+    $outcomestatus = optional_param('outcomestatus', '', PARAM_ALPHA);
     $confidential = optional_param('confidential', 0, PARAM_INT) ? 1 : 0;
 
     if (!isset($notetypes[$notetype])) {
@@ -94,8 +96,10 @@ if ($action === 'save' && confirm_sesskey()) {
     if ($detail === '') {
         redirect(
             new moodle_url('/local/rtocompliance/student_support_input.php', ['studentid' => $sid]),
-                'A detail note is required — nothing was saved.', null,
-            \core\output\notification::NOTIFY_ERROR);
+            'A detail note is required — nothing was saved.',
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
     }
 
     $record = new stdClass();
@@ -105,7 +109,7 @@ if ($action === 'save' && confirm_sesskey()) {
     $record->category     = $category !== '' ? $category : null;
     $record->detail       = $detail;
     $record->actiontaken  = $actiontaken !== '' ? $actiontaken : null;
-    $record->outcomestatus= $outcomestatus !== '' ? $outcomestatus : null;
+    $record->outcomestatus = $outcomestatus !== '' ? $outcomestatus : null;
     $record->confidential = $confidential;
     $record->recordedby   = $USER->id;
     $record->timecreated  = time();
@@ -114,8 +118,10 @@ if ($action === 'save' && confirm_sesskey()) {
 
     redirect(
         new moodle_url('/local/rtocompliance/student_support_input.php', ['studentid' => $sid]),
-            'Support record saved securely.', null,
-        \core\output\notification::NOTIFY_SUCCESS);
+        'Support record saved securely.',
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 if ($action === 'delete' && confirm_sesskey()) {
@@ -127,8 +133,10 @@ if ($action === 'delete' && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/student_support_input.php', ['studentid' => $sid]),
-            'Support record deleted.', null,
-        \core\output\notification::NOTIFY_SUCCESS);
+        'Support record deleted.',
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // =====================================================================
@@ -183,7 +191,8 @@ echo html_writer::end_div();
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'Per-student support record');
 echo html_writer::tag(
-    'p', '
+    'p',
+    '
     Use this form to capture an individual student\'s support, adjustments, referrals, interventions,
     diversity considerations and wellbeing notes. Records are stored securely on the server against the
     selected student and retained as the per-student evidence trail for Standards 2.3 (Training Support),
@@ -191,7 +200,8 @@ echo html_writer::tag(
     nothing is kept only in your browser.
     Use the <strong>Auto Fill (AI)</strong> button to draft compliance-aligned text from the LLN level
     and risk dropdowns — review and edit before saving.
-');
+'
+);
 echo html_writer::end_div();
 
 // =====================================================================
@@ -204,14 +214,20 @@ echo '<label for="studentid" style="font-weight:600;">Student</label>';
 echo '<input type="search" id="student-search" placeholder="Search name, username or email…" aria-label="Search students"'
     . ' style="min-width:260px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
 echo html_writer::select(
-    $studentoptions, 'studentid', $studentid, ['' => 'Choose a student…'],
-    ['id' => 'studentid', 'onchange' => 'this.form.submit();', 'style' => 'min-width:280px;']);
+    $studentoptions,
+    'studentid',
+    $studentid,
+    ['' => 'Choose a student…'],
+    ['id' => 'studentid', 'onchange' => 'this.form.submit();', 'style' => 'min-width:280px;']
+);
 echo '<noscript><button type="submit" class="btn btn-primary btn-sm">Go</button></noscript>';
 echo '</form>';
 if (!$selectedstudent) {
     echo html_writer::tag(
-        'p', 'Choose a student above to view and add their support records.',
-        ['style' => 'margin-top:0.75rem;color:#6b7280;']);
+        'p',
+        'Choose a student above to view and add their support records.',
+        ['style' => 'margin-top:0.75rem;color:#6b7280;']
+    );
 }
 echo html_writer::end_div();
 
@@ -312,17 +328,22 @@ if ($selectedstudent) {
     echo html_writer::tag('h4', 'Saved Support Records for ' . s($selectedname));
     echo html_writer::tag(
         'p',
-            'These records are stored securely on the server and retained as the per-student evidence trail for Standards 2.3–2.6. They are visible to authorised staff and auditors.',
-        ['style' => 'font-size:0.88rem;color:#6b7280;']);
+        'These records are stored securely on the server and retained as the per-student evidence trail for Standards 2.3–2.6. They are visible to authorised staff and auditors.',
+        ['style' => 'font-size:0.88rem;color:#6b7280;']
+    );
 
     $notes = $DB->get_records(
         'local_rtocompliance_supportnotes',
-        ['studentid' => $studentid], 'timecreated DESC');
+        ['studentid' => $studentid],
+        'timecreated DESC'
+    );
 
     if (!$notes) {
         echo html_writer::tag(
-            'p', 'No records saved yet for this student.',
-            ['style' => 'color:#6b7280;font-style:italic;']);
+            'p',
+            'No records saved yet for this student.',
+            ['style' => 'color:#6b7280;font-style:italic;']
+        );
     } else {
         $usercache = [];
         echo '<table style="width:100%;border-collapse:collapse;font-size:0.92rem;margin-top:0.5rem;">';
@@ -339,7 +360,10 @@ if ($selectedstudent) {
             if (!array_key_exists($note->recordedby, $usercache)) {
                 $usercache[$note->recordedby] = $DB->get_record(
                     'user',
-                    ['id' => $note->recordedby], '*', IGNORE_MISSING);
+                    ['id' => $note->recordedby],
+                    '*',
+                    IGNORE_MISSING
+                );
             }
             $rbname = $usercache[$note->recordedby]
                 ? fullname($usercache[$note->recordedby]) : 'Unknown user';

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -33,8 +34,10 @@ require_login();
 // (localStorage), so they were device-specific and invisible to an auditor on
 // another machine — an ASQA Std 2.1/2.3 evidence gap. They now persist server-side
 // in plugin config so the selections are shared, durable and auditable.
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()
-        && optional_param('action', '', PARAM_ALPHANUMEXT) === 'save_support_state') {
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()
+        && optional_param('action', '', PARAM_ALPHANUMEXT) === 'save_support_state'
+) {
     require_capability('local/rtocompliance:manage', context_system::instance());
     $state = optional_param('state', '', PARAM_ALPHANUMEXT);
     // Validate it is well-formed JSON before storing; cap size defensively.
@@ -71,13 +74,15 @@ echo html_writer::end_div();
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'Standards 2.3 to 2.6 — Training Support, Reasonable Adjustments, Diversity & Wellbeing');
 echo html_writer::tag(
-    'p', '
+    'p',
+    '
     This page is the organisation-level Student Support system. Selections made here form part of the
     RTO\'s standing evidence — the underlying lists are visible to prospective and current students and
     are the source of the support, adjustments, policy and wellbeing options offered to learners.
     Per-student support records are entered through the <strong>Trainer Input</strong> page and saved
     against individual student profiles.
-');
+'
+);
 echo html_writer::end_div();
 
 // Compliance dashboard at top.

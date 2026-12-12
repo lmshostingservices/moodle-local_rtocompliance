@@ -44,16 +44,16 @@ class saved_view_pages {
      * filter or a display/sort control audited in that page's PHP/HTML/JS.
      *
      * v6.3.32: the rule for adding a page is stated here so it is applied consistently.
- * A page qualifies only if it is a read-only list or report: no request parameter that
- * mutates, exports, downloads or carries a token, and no sesskey handling of its own.
- * That is why ai_usage_report.php, support.php and surveys.php were
- * added (they were simply missed), while ai_analysis.php, marketing_info.php,
- * tas_consultation.php, natexport.php, qi_export.php,
- * mydocs.php and student_support.php stay out - the first three act on a request, the
- * next two are export endpoints, and the last two authorise a target user inside the
- * page, so one registry capability would state an access rule the page does not have.
- *
- * @var array<string, string[]>
+     * A page qualifies only if it is a read-only list or report: no request parameter that
+     * mutates, exports, downloads or carries a token, and no sesskey handling of its own.
+     * That is why ai_usage_report.php, support.php and surveys.php were
+     * added (they were simply missed), while ai_analysis.php, marketing_info.php,
+     * tas_consultation.php, natexport.php, qi_export.php,
+     * mydocs.php and student_support.php stay out - the first three act on a request, the
+     * next two are export endpoints, and the last two authorise a target user inside the
+     * page, so one registry capability would state an access rule the page does not have.
+     *
+     * @var array<string, string[]>
      */
     private const FIELDS = [
         'ai_usage_report.php' => [

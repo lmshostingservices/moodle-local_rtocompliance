@@ -56,7 +56,7 @@ $PAGE->set_heading($healthtitle);
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ---------------------------------------------------------------------------
-//  Defensive metric helpers — READ ONLY. Any failure yields 0, never an error.
+// Defensive metric helpers — READ ONLY. Any failure yields 0, never an error.
 // ---------------------------------------------------------------------------
 
 $dbman = $DB->get_manager();
@@ -91,157 +91,196 @@ $currentyear = (int) date('Y');
 
 // Validations overdue (nextduedate in the past) and due-soon (within 90 days).
 $valoverdue = $chccount(
-    ['local_rtocompliance_validations'], function () use ($DB, $now) {
+    ['local_rtocompliance_validations'],
+    function () use ($DB, $now) {
         return $DB->count_records_select(
-        'local_rtocompliance_validations',
-            'nextduedate IS NOT NULL AND nextduedate > 0 AND nextduedate < ?', [$now]);
-    });
+            'local_rtocompliance_validations',
+            'nextduedate IS NOT NULL AND nextduedate > 0 AND nextduedate < ?',
+            [$now]
+        );
+    }
+);
 $valduesoon = $chccount(
-    ['local_rtocompliance_validations'], function () use ($DB, $now, $d90) {
+    ['local_rtocompliance_validations'],
+    function () use ($DB, $now, $d90) {
         return $DB->count_records_select(
-        'local_rtocompliance_validations',
-            'nextduedate IS NOT NULL AND nextduedate >= ? AND nextduedate < ?', [$now, $now + $d90]);
-    });
+            'local_rtocompliance_validations',
+            'nextduedate IS NOT NULL AND nextduedate >= ? AND nextduedate < ?',
+            [$now, $now + $d90]
+        );
+    }
+);
 
 // Active training products on scope with NO completed validation ever (advisory).
 $qualsnovalidation = $chccount(
     ['local_rtocompliance_qualbuilder', 'local_rtocompliance_validations'],
-        function () use ($DB) {
-            $sql = "SELECT COUNT(q.id)
+    function () use ($DB) {
+        $sql = "SELECT COUNT(q.id)
                   FROM {local_rtocompliance_qualbuilder} q
                  WHERE q.status = 'active'
                    AND NOT EXISTS (
                        SELECT 1 FROM {local_rtocompliance_validations} v
                         WHERE v.productcode = q.qualificationcode
                           AND v.status = 'completed')";
-            return $DB->count_records_sql($sql);
-        });
+        return $DB->count_records_sql($sql);
+    }
+);
 
 // == QA2 — Student Support ===========================================
 
 // Incomplete AVETMISS student profiles.
 $studentsincomplete = $chccount(
-    ['local_rtocompliance_students'], function () use ($DB) {
+    ['local_rtocompliance_students'],
+    function () use ($DB) {
         return $DB->count_records('local_rtocompliance_students', ['profilecomplete' => 0]);
-    });
+    }
+);
 
 // Open complaints (not resolved/closed/withdrawn) and those past their target resolution date.
 $complaintsopen = $chccount(
-    ['local_rtocompliance_complaints'], function () use ($DB) {
-        list($insql, $params) = $DB->get_in_or_equal(['resolved', 'closed', 'withdrawn'], SQL_PARAMS_QM, 'param', false);
+    ['local_rtocompliance_complaints'],
+    function () use ($DB) {
+        [$insql, $params] = $DB->get_in_or_equal(['resolved', 'closed', 'withdrawn'], SQL_PARAMS_QM, 'param', false);
         return $DB->count_records_select('local_rtocompliance_complaints', "status $insql", $params);
-    });
+    }
+);
 $complaintsoverdue = $chccount(
-    ['local_rtocompliance_complaints'], function () use ($DB, $now) {
-        list($insql, $params) = $DB->get_in_or_equal(['resolved', 'closed', 'withdrawn'], SQL_PARAMS_QM, 'param', false);
+    ['local_rtocompliance_complaints'],
+    function () use ($DB, $now) {
+        [$insql, $params] = $DB->get_in_or_equal(['resolved', 'closed', 'withdrawn'], SQL_PARAMS_QM, 'param', false);
         $params[] = $now;
         return $DB->count_records_select(
-        'local_rtocompliance_complaints',
-            "status $insql AND targetresolutiondate IS NOT NULL AND targetresolutiondate > 0 AND targetresolutiondate < ?", $params);
-    });
+            'local_rtocompliance_complaints',
+            "status $insql AND targetresolutiondate IS NOT NULL AND targetresolutiondate > 0 AND targetresolutiondate < ?",
+            $params
+        );
+    }
+);
 
 // Open appeals (not decided/closed).
 $appealsopen = $chccount(
-    ['local_rtocompliance_appeals'], function () use ($DB) {
-        list($insql, $params) = $DB->get_in_or_equal(['decided', 'closed'], SQL_PARAMS_QM, 'param', false);
+    ['local_rtocompliance_appeals'],
+    function () use ($DB) {
+        [$insql, $params] = $DB->get_in_or_equal(['decided', 'closed'], SQL_PARAMS_QM, 'param', false);
         return $DB->count_records_select('local_rtocompliance_appeals', "status $insql", $params);
-    });
+    }
+);
 
 // == QA3 — Workforce =================================================
 
 // Working-towards trainers past their 2-year TAE deadline (Std 3.2).
 $trainerswtoverdue = $chccount(
-    ['local_rtocompliance_trainers'], function () use ($DB, $now) {
+    ['local_rtocompliance_trainers'],
+    function () use ($DB, $now) {
         return $DB->count_records_select(
-        'local_rtocompliance_trainers',
-                'taecredential = ? AND wtdeadline IS NOT NULL AND wtdeadline > 0 AND wtdeadline < ?',
-            ['Working Towards', $now]);
-    });
+            'local_rtocompliance_trainers',
+            'taecredential = ? AND wtdeadline IS NOT NULL AND wtdeadline > 0 AND wtdeadline < ?',
+            ['Working Towards', $now]
+        );
+    }
+);
 
 // Trainers with stale (or missing) industry currency — older than ~12 months.
 $trainersstalecurrency = $chccount(
-    ['local_rtocompliance_trainers'], function () use ($DB, $now, $d365) {
+    ['local_rtocompliance_trainers'],
+    function () use ($DB, $now, $d365) {
         return $DB->count_records_select(
-        'local_rtocompliance_trainers',
-                "status <> 'inactive' AND (industrycurrencydate IS NULL OR industrycurrencydate = 0 OR industrycurrencydate < ?)",
-            [$now - $d365]);
-    });
+            'local_rtocompliance_trainers',
+            "status <> 'inactive' AND (industrycurrencydate IS NULL OR industrycurrencydate = 0 OR industrycurrencydate < ?)",
+            [$now - $d365]
+        );
+    }
+);
 
 // == QA4 — Governance & Quality ======================================
 
 // Quality Indicator survey response rate for the current year.
 $surveytotal = $chccount(
-    ['local_rtocompliance_surveys'], function () use ($DB, $currentyear) {
+    ['local_rtocompliance_surveys'],
+    function () use ($DB, $currentyear) {
         return $DB->count_records('local_rtocompliance_surveys', ['year' => $currentyear]);
-    });
+    }
+);
 $surveycompleted = $chccount(
-    ['local_rtocompliance_surveys'], function () use ($DB, $currentyear) {
+    ['local_rtocompliance_surveys'],
+    function () use ($DB, $currentyear) {
         return $DB->count_records('local_rtocompliance_surveys', ['year' => $currentyear, 'status' => 'completed']);
-    });
+    }
+);
 $surveyrate = $surveytotal > 0 ? (int) round($surveycompleted / $surveytotal * 100) : 0;
 
 // Open risks, and open risks that are high-severity (likelihood x impact >= 15).
 $risksopen = $chccount(
-    ['local_rtocompliance_risks'], function () use ($DB) {
+    ['local_rtocompliance_risks'],
+    function () use ($DB) {
         return $DB->count_records('local_rtocompliance_risks', ['status' => 'open']);
-    });
+    }
+);
 $riskshigh = $chccount(
-    ['local_rtocompliance_risks'], function () use ($DB) {
+    ['local_rtocompliance_risks'],
+    function () use ($DB) {
         return $DB->count_records_select(
-        'local_rtocompliance_risks',
-            "status = 'open' AND (likelihood * impact) >= 15");
-    });
+            'local_rtocompliance_risks',
+            "status = 'open' AND (likelihood * impact) >= 15"
+        );
+    }
+);
 
 // == Certification & Data ============================================
 
 // Students with recorded results (an enrolment) but an UNVERIFIED USI — blocked from cert issuance.
 $usiblocked = $chccount(
     ['local_rtocompliance_students', 'local_rtocompliance_enrolments'],
-        function () use ($DB) {
-            $sql = "SELECT COUNT(DISTINCT s.id)
+    function () use ($DB) {
+        $sql = "SELECT COUNT(DISTINCT s.id)
                   FROM {local_rtocompliance_students} s
                   JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
                  WHERE s.usi IS NOT NULL AND s.usi <> '' AND s.usiverified = 0";
-            return $DB->count_records_sql($sql);
-        });
+        return $DB->count_records_sql($sql);
+    }
+);
 
 // Certificates issued (informational, always green).
 $certsissued = $chccount(
-    ['local_rtocompliance_certs'], function () use ($DB) {
+    ['local_rtocompliance_certs'],
+    function () use ($DB) {
         return $DB->count_records('local_rtocompliance_certs', ['status' => 'issued']);
-    });
+    }
+);
 
 // Students with recorded results but no issued certificate (informational).
 $studentsnocert = $chccount(
     ['local_rtocompliance_students', 'local_rtocompliance_enrolments', 'local_rtocompliance_certs'],
-        function () use ($DB) {
-            $sql = "SELECT COUNT(DISTINCT s.id)
+    function () use ($DB) {
+        $sql = "SELECT COUNT(DISTINCT s.id)
                   FROM {local_rtocompliance_students} s
                   JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
                  WHERE NOT EXISTS (
                        SELECT 1 FROM {local_rtocompliance_certs} c
                         WHERE c.userid = s.userid AND c.status = 'issued')";
-            return $DB->count_records_sql($sql);
-        });
+        return $DB->count_records_sql($sql);
+    }
+);
 
 // PRE-ENROLMENT READINESS (v5.9.423): students with recorded results (training under
 // way) for whom no completed suitability review exists — i.e. the Standard 2 pre-enrolment
 // suitability assessment was not evidenced before training began.
 $preenrolgap = $chccount(
     ['local_rtocompliance_students', 'local_rtocompliance_enrolments', 'local_rtocompliance_suitability'],
-        function () use ($DB) {
-            $sql = "SELECT COUNT(DISTINCT s.id)
+    function () use ($DB) {
+        $sql = "SELECT COUNT(DISTINCT s.id)
                   FROM {local_rtocompliance_students} s
                   JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
                  WHERE NOT EXISTS (
                        SELECT 1 FROM {local_rtocompliance_suitability} su
                         WHERE su.userid = s.userid
                           AND su.timecompleted IS NOT NULL AND su.timecompleted > 0)";
-            return $DB->count_records_sql($sql);
-        });
+        return $DB->count_records_sql($sql);
+    }
+);
 
 // ---------------------------------------------------------------------------
-//  Assemble metric rows. status: good | warn | alert | info. key: counts toward score.
+// Assemble metric rows. status: good | warn | alert | info. key: counts toward score.
 // ---------------------------------------------------------------------------
 
 $url = function ($file) {
@@ -444,7 +483,7 @@ $areas[] = [
 ];
 
 // ---------------------------------------------------------------------------
-//  Audit-readiness score — of the KEY checks, how many are currently clear (green).
+// Audit-readiness score — of the KEY checks, how many are currently clear (green).
 // ---------------------------------------------------------------------------
 
 $keytotal = 0;

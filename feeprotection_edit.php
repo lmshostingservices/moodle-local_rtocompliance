@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -138,15 +139,18 @@ class feeprotection_form extends moodleform {
         $mform->addElement('header', 'protectionheader', 'Fee Protection ($1,500 Threshold)');
 
         $mform->addElement(
-            'static', 'thresholdwarning', '', 
-                '<div class="alert alert-warning" style="margin-bottom: 16px;">
+            'static',
+            'thresholdwarning',
+            '',
+            '<div class="alert alert-warning" style="margin-bottom: 16px;">
             <strong>ASQA Requirement:</strong> RTOs cannot accept more than $1,500 from a student before training commences unless fee protection arrangements are in place.<br><br>
             <strong>Fee Protection Options:</strong>
             <ul style="margin-bottom: 0;">
                 <li><strong>Protected Account:</strong> Fees held in a dedicated account until training delivered</li>
                 <li><strong>Bank Guarantee:</strong> Refund secured by a bank guarantee</li>
                 <li><strong>Tuition Assurance Scheme (TAS):</strong> Industry fund protects student fees</li>
-            </ul></div>');
+            </ul></div>'
+        );
 
         $mform->addElement('advcheckbox', 'isprotected', 'Fee Protected', 'This payment is protected under fee protection arrangements');
 
@@ -174,16 +178,18 @@ class feeprotection_form extends moodleform {
 }
 
 $form = new feeprotection_form(
-    null, [
+    null,
+    [
         'fee' => $fee,
         'useroptions' => $useroptions,
         'courseoptions' => $courseoptions,
-]);
+    ]
+);
 
 if ($fee) {
     $formdata = clone $fee;
     $form->set_data($formdata);
-} elseif ($userid) {
+} else if ($userid) {
     $form->set_data(['userid' => $userid]);
 }
 
@@ -275,27 +281,27 @@ if (!$id) {
     echo html_writer::tag('h4', '$1,500 Fee Protection Threshold');
     echo html_writer::tag('p', 'Payments exceeding $1,500 before training commences require fee protection measures. Fees will be automatically flagged if they exceed this threshold without protection selected.', ['style' => 'margin: 0;']);
     echo html_writer::end_div();
-} elseif ($fee && $fee->userid) {
+} else if ($fee && $fee->userid) {
     $existingfees = $DB->get_records_sql(
         "SELECT SUM(amount) as total FROM {local_rtocompliance_fees} WHERE userid = ? AND id != ?",
         [$fee->userid, $fee->id]
     );
     $totalexisting = $existingfees ? reset($existingfees)->total : 0;
-    
+
     if ($totalexisting > 0) {
         echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 24px;']);
         echo html_writer::tag('h4', 'Student Fee Summary');
         echo html_writer::tag(
-            'p', 
-                'This student has $' . number_format($totalexisting, 2) . ' in other recorded fees. ' .
+            'p',
+            'This student has $' . number_format($totalexisting, 2) . ' in other recorded fees. ' .
                 'Total fees including this record: $' . number_format($totalexisting + $fee->amount, 2) . '.',
-                ['style' => 'margin: 0;']
+            ['style' => 'margin: 0;']
         );
         if ($totalexisting + $fee->amount > 1500 && !$fee->isprotected) {
             echo html_writer::tag(
-                'p', 
-                    '<strong style="color: #dc2626;">Warning:</strong> Total exceeds $1,500 threshold - fee protection required.',
-                    ['style' => 'margin-top: 8px; margin-bottom: 0;']
+                'p',
+                '<strong style="color: #dc2626;">Warning:</strong> Total exceeds $1,500 threshold - fee protection required.',
+                ['style' => 'margin-top: 8px; margin-bottom: 0;']
             );
         }
         echo html_writer::end_div();

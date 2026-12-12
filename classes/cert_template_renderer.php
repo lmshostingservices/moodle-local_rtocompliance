@@ -122,7 +122,7 @@ class cert_template_renderer {
             ? $orientationoverride
             : $templateorientation;
         $format = $page['format'] ?? 'A4';
-        $width  = (float) ($page['width_mm']  ?? 297);
+        $width  = (float) ($page['width_mm'] ?? 297);
         $height = (float) ($page['height_mm'] ?? 210);
 
         // ORIENTATION-OVERRIDE-DIMENSION-FIX (v4.4.14): when the requested
@@ -143,7 +143,7 @@ class cert_template_renderer {
             $origh  = $height;
             $width  = $origh;              // New page width  = old page height
             $height = $origw;              // New page height = old page width
-            $scalex = $width  / $origw;    // E.g. 210/297 ≈ 0.707  (L→P)
+            $scalex = $width / $origw;    // E.g. 210/297 ≈ 0.707  (L→P)
             $scaley = $height / $origh;    // E.g. 297/210 ≈ 1.414  (L→P)
             $scaledfields = [];
             foreach (($design['fields'] ?? []) as $field) {
@@ -175,12 +175,12 @@ class cert_template_renderer {
         // Background image — two sources resolved in priority order:
         // 1. Template-specific background (bg_image_path set in the template design_json).
         // 2. v5.9.320 CERT-ASSETS system-wide background from RTO Settings (cert.background__path),
-        //    applied as a fallback ONLY when the template has no own background set.  This lets
-        //    admins upload a single watermark/texture that appears on e.g. testamur only.
+        // applied as a fallback ONLY when the template has no own background set.  This lets
+        // admins upload a single watermark/texture that appears on e.g. testamur only.
         $bgtopaint = '';
         if (!empty($page['bg_image_path']) && file_exists($page['bg_image_path'])) {
             $bgtopaint = $page['bg_image_path'];
-        } elseif (!empty($payload['cert.background__path']) && file_exists($payload['cert.background__path'])) {
+        } else if (!empty($payload['cert.background__path']) && file_exists($payload['cert.background__path'])) {
             $bgtopaint = $payload['cert.background__path'];
         }
 
@@ -222,7 +222,6 @@ class cert_template_renderer {
         // except 'student.detailstable', which is deliberately NOT blocked because
         // it carries the required student name and qualification - its USI column
         // was removed instead (see render_student_details_table).
-        
 
         // Render each field in document order.
         foreach (($design['fields'] ?? []) as $field) {
@@ -279,14 +278,20 @@ class cert_template_renderer {
         $usiok   = false;
 
         $bits = [];
-        if ($name !== '')                  { $bits[] = $name; }
+        if ($name !== '') {
+            $bits[] = $name;
+        }
         if ($usiok && $usi !== '') {
             // USI-EXEMPTION (v6.3.19): the payload carries a sentence for an exempt
             // student; the strip wants a label, not a sentence.
             $bits[] = (stripos($usi, 'exempt') === 0) ? 'USI exempt' : ('USI ' . $usi);
         }
-        if ($qual !== '')                  { $bits[] = $qual; }
-        if ($certno !== '')                { $bits[] = $certno; }
+        if ($qual !== '') {
+            $bits[] = $qual;
+        }
+        if ($certno !== '') {
+            $bits[] = $certno;
+        }
         $strip = implode("   \u{2022}   ", $bits);
 
         $margin = 15.0;
@@ -311,8 +316,23 @@ class cert_template_renderer {
             $pdf->SetFont('helvetica', '', 7.5);
             $pdf->SetTextColor(100, 116, 139);
             $pdf->MultiCell(
-                $wid, 4.0, 'Page ' . $p . ' of ' . $total, 0, 'C', false, 1,
-                $margin, $pageh - 9.5, true, 0, false, true, 4.0, 'M', false);
+                $wid,
+                4.0,
+                'Page ' . $p . ' of ' . $total,
+                0,
+                'C',
+                false,
+                1,
+                $margin,
+                $pageh - 9.5,
+                true,
+                0,
+                false,
+                true,
+                4.0,
+                'M',
+                false
+            );
         }
 
         $pdf->SetTextColor(0, 0, 0);
@@ -497,12 +517,14 @@ class cert_template_renderer {
         }
 
         $font     = $field['font'] ?? 'helvetica';
-        $fontstyle= $field['fontstyle'] ?? '';
+        $fontstyle = $field['fontstyle'] ?? '';
         // NO-MIN-FONT (v6.2.52): the forced 12pt minimum was removed — the author's chosen font
         // size is honoured exactly on every certificate. (The MultiCell maxh cap $h still
         // contains anything that would overflow the field box.)
         $fontsize = (float) ($field['fontsize'] ?? 12);
-        if ($fontsize <= 0) { $fontsize = 12.0; }
+        if ($fontsize <= 0) {
+            $fontsize = 12.0;
+        }
         $align    = $field['align'] ?? 'L';
         [$r, $g, $b] = self::hex_to_rgb($field['color'] ?? '#000000');
 
@@ -764,7 +786,9 @@ class cert_template_renderer {
         $font   = self::sanitise_font($field['font'] ?? 'helvetica');
         // NO-MIN-FONT (v6.2.52): honour the author's chosen size — no forced 12pt floor.
         $basefs = (float)($field['fontsize'] ?? 11);
-        if ($basefs <= 0) { $basefs = 11.0; }
+        if ($basefs <= 0) {
+            $basefs = 11.0;
+        }
 
         // Colours.
         [$hr, $hg, $hb] = self::hex_to_rgb($payload['cert.header_colour'] ?? '#0f6cbf');
@@ -790,11 +814,11 @@ class cert_template_renderer {
         // SoA date column header simply reads "DATE" (v6.2.52, per request).
         // CERT-TABLE-HEADINGS (v6.3.20): all three headings are overridable — per template
         // field first, then the site-wide Certificate Settings wording, then these defaults.
-        $c1head   = self::table_heading($field, $payload, 'code',  'UNIT CODE');
+        $c1head   = self::table_heading($field, $payload, 'code', 'UNIT CODE');
         $c2head   = self::table_heading($field, $payload, 'title', 'UNIT TITLE');
         $c3head   = ($col3mode === 'result')
             ? self::table_heading($field, $payload, 'result', 'RESULTS')
-            : self::table_heading($field, $payload, 'date',   'DATE');
+            : self::table_heading($field, $payload, 'date', 'DATE');
 
         // AUTO-FIT (v6.2.52): shrink the body font (from the author's size down to a low floor)
         // so the fixed columns — unit code and the date/result column — always fit on ONE line;
@@ -836,8 +860,26 @@ class cert_template_renderer {
         self::$lasttablemaxtitlelines = 0;
 
         // Closure to paint the header bar at the current Y.
-        $drawheader = function () use (&$cury, $pdf, $font, $headfs, $headh,
-            $hr, $hg, $hb, $border, $c1w, $c2w, $c3w, $c1x, $c2x, $c3x, $c1head, $c2head, $c3head): void {
+        $drawheader = function () use (
+            &$cury,
+            $pdf,
+            $font,
+            $headfs,
+            $headh,
+            $hr,
+            $hg,
+            $hb,
+            $border,
+            $c1w,
+            $c2w,
+            $c3w,
+            $c1x,
+            $c2x,
+            $c3x,
+            $c1head,
+            $c2head,
+            $c3head
+): void {
             $pdf->SetFont($font, 'B', $headfs);
             $pdf->SetFillColor($hr, $hg, $hb);
             $pdf->SetTextColor(255, 255, 255);
@@ -853,9 +895,9 @@ class cert_template_renderer {
 
         $rowidx = 0;
         foreach ($rows as $row) {
-            $code  = isset($row['code'])  ? (string)$row['code']  : '';
+            $code  = isset($row['code']) ? (string)$row['code'] : '';
             $title = isset($row['title']) ? (string)$row['title'] : '';
-            $date  = isset($row['date'])  ? (string)$row['date']  : '';
+            $date  = isset($row['date']) ? (string)$row['date'] : '';
             // ROR-RESULTS-COLUMN (v6.2.9): third-column value follows col3mode.
             $col3val = ($col3mode === 'result')
                 ? (isset($row['result']) ? (string)$row['result'] : '')
@@ -890,7 +932,7 @@ class cert_template_renderer {
             $pdf->SetLineWidth(0.15);
             $pdf->SetFont($font, '', $bodyfs);
             // Code + date/result are guaranteed to fit on one line (auto-fit); the title wraps.
-            $pdf->MultiCell($c1w, $rowh, $code,  1, 'L', $fill, 0, $c1x, $cury, true, 0, false, true, $rowh, 'M', false);
+            $pdf->MultiCell($c1w, $rowh, $code, 1, 'L', $fill, 0, $c1x, $cury, true, 0, false, true, $rowh, 'M', false);
             $pdf->MultiCell($c2w, $rowh, $title, 1, 'L', $fill, 0, $c2x, $cury, true, 0, false, true, $rowh, 'M', false);
             $pdf->MultiCell($c3w, $rowh, $col3val, 1, 'C', $fill, 0, $c3x, $cury, true, 0, false, true, $rowh, 'M', false);
 
@@ -1006,10 +1048,10 @@ class cert_template_renderer {
         // CERT-TABLE-HEADINGS (v6.3.20): every heading is overridable — per template field
         // first, then the site-wide Certificate Settings wording, then these ASQA defaults.
         $colhead = [
-            self::table_heading($field, $payload, 'enroldate',      'ENROLMENT DATE'),
-            self::table_heading($field, $payload, 'code',           'UNIT CODE'),
-            self::table_heading($field, $payload, 'title',          'UNIT TITLE'),
-            self::table_heading($field, $payload, 'result',         'RESULT'),
+            self::table_heading($field, $payload, 'enroldate', 'ENROLMENT DATE'),
+            self::table_heading($field, $payload, 'code', 'UNIT CODE'),
+            self::table_heading($field, $payload, 'title', 'UNIT TITLE'),
+            self::table_heading($field, $payload, 'result', 'RESULT'),
             self::table_heading($field, $payload, 'completiondate', 'COMPLETION DATE'),
         ];
         $colalign = ['C', 'L', 'L', 'C', 'C'];
@@ -1017,7 +1059,9 @@ class cert_template_renderer {
         $font   = self::sanitise_font($field['font'] ?? 'helvetica');
         // NO-MIN-FONT (v6.2.52): honour the author's chosen size — no forced 12pt floor.
         $basefs = (float)($field['fontsize'] ?? 11);
-        if ($basefs <= 0) { $basefs = 11.0; }
+        if ($basefs <= 0) {
+            $basefs = 11.0;
+        }
 
         [$hr, $hg, $hb] = self::hex_to_rgb($payload['cert.header_colour'] ?? '#0f6cbf');
         $zebra  = [246, 248, 251];
@@ -1034,9 +1078,9 @@ class cert_template_renderer {
         $fitcells = [];
         foreach ($rows as $r) {
             $fitcells[] = ['text' => (string)($r['enroldate'] ?? ''), 'w' => $colw[0], 'bold' => false];
-            $fitcells[] = ['text' => (string)($r['code'] ?? ''),      'w' => $colw[1], 'bold' => false];
-            $fitcells[] = ['text' => (string)($r['result'] ?? ''),    'w' => $colw[3], 'bold' => true];
-            $fitcells[] = ['text' => (string)($r['date'] ?? ''),      'w' => $colw[4], 'bold' => false];
+            $fitcells[] = ['text' => (string)($r['code'] ?? ''), 'w' => $colw[1], 'bold' => false];
+            $fitcells[] = ['text' => (string)($r['result'] ?? ''), 'w' => $colw[3], 'bold' => true];
+            $fitcells[] = ['text' => (string)($r['date'] ?? ''), 'w' => $colw[4], 'bold' => false];
         }
         $bodyfs = self::fit_font_to_columns($pdf, $font, $basefs, $fitcells, $padx);
 
@@ -1058,8 +1102,21 @@ class cert_template_renderer {
         self::$lasttablerowsperpage = [0];
         self::$lasttablemaxtitlelines = 0;
 
-        $drawheader = function () use (&$cury, $pdf, $font, $headfs, $headh,
-            $hr, $hg, $hb, $border, $colw, $colx, $colhead, $colalign): void {
+        $drawheader = function () use (
+            &$cury,
+            $pdf,
+            $font,
+            $headfs,
+            $headh,
+            $hr,
+            $hg,
+            $hb,
+            $border,
+            $colw,
+            $colx,
+            $colhead,
+            $colalign
+): void {
             $pdf->SetFont($font, 'B', $headfs);
             $pdf->SetFillColor($hr, $hg, $hb);
             $pdf->SetTextColor(255, 255, 255);
@@ -1067,8 +1124,23 @@ class cert_template_renderer {
             $pdf->SetLineWidth(0.2);
             for ($i = 0; $i < 5; $i++) {
                 $pdf->MultiCell(
-                    $colw[$i], $headh, $colhead[$i], 1, $colalign[$i], true, 0,
-                    $colx[$i], $cury, true, 0, false, true, $headh, 'M', false);
+                    $colw[$i],
+                    $headh,
+                    $colhead[$i],
+                    1,
+                    $colalign[$i],
+                    true,
+                    0,
+                    $colx[$i],
+                    $cury,
+                    true,
+                    0,
+                    false,
+                    true,
+                    $headh,
+                    'M',
+                    false
+                );
             }
             $cury += $headh;
         };
@@ -1079,10 +1151,10 @@ class cert_template_renderer {
         foreach ($rows as $row) {
             $vals = [
                 isset($row['enroldate']) ? (string)$row['enroldate'] : '',
-                isset($row['code'])      ? (string)$row['code']      : '',
-                isset($row['title'])     ? (string)$row['title']     : '',
-                isset($row['result'])    ? (string)$row['result']    : '',
-                isset($row['date'])      ? (string)$row['date']      : '',
+                isset($row['code']) ? (string)$row['code'] : '',
+                isset($row['title']) ? (string)$row['title'] : '',
+                isset($row['result']) ? (string)$row['result'] : '',
+                isset($row['date']) ? (string)$row['date'] : '',
             ];
 
             $pdf->SetFont($font, '', $bodyfs);
@@ -1116,8 +1188,23 @@ class cert_template_renderer {
                 // (by the fit above) to fit on one line; only the title may wrap.
                 $pdf->SetFont($font, ($i === 3 ? 'B' : ''), $bodyfs);
                 $pdf->MultiCell(
-                    $colw[$i], $rowh, $vals[$i], 1, $colalign[$i], $fill, 0,
-                    $colx[$i], $cury, true, 0, false, true, $rowh, 'M', false);
+                    $colw[$i],
+                    $rowh,
+                    $vals[$i],
+                    1,
+                    $colalign[$i],
+                    $fill,
+                    0,
+                    $colx[$i],
+                    $cury,
+                    true,
+                    0,
+                    false,
+                    true,
+                    $rowh,
+                    'M',
+                    false
+                );
             }
 
             $cury += $rowh;
@@ -1221,7 +1308,7 @@ class cert_template_renderer {
         // CERT-TABLE-HEADINGS (v6.3.20): overridable per template field, then site-wide.
         $head = [
             self::table_heading($field, $payload, 'student', 'STUDENT NAME'),
-            self::table_heading($field, $payload, 'qual',    'QUALIFICATION'),
+            self::table_heading($field, $payload, 'qual', 'QUALIFICATION'),
         ];
         $vals = [$name, $qual];
         $ncols = count($vals);
@@ -1229,7 +1316,9 @@ class cert_template_renderer {
         $font   = self::sanitise_font($field['font'] ?? 'helvetica');
         // NO-MIN-FONT (v6.2.52): honour the author's chosen size — no forced 12pt floor.
         $basefs = (float)($field['fontsize'] ?? 12);
-        if ($basefs <= 0) { $basefs = 12.0; }
+        if ($basefs <= 0) {
+            $basefs = 12.0;
+        }
 
         [$hr, $hg, $hb] = self::hex_to_rgb($payload['cert.header_colour'] ?? '#0f6cbf');
         $border = [203, 213, 225];
@@ -1262,8 +1351,23 @@ class cert_template_renderer {
         $pdf->SetLineWidth(0.2);
         for ($i = 0; $i < $ncols; $i++) {
             $pdf->MultiCell(
-                $colw[$i], $headh, $head[$i], 1, 'C', true, 0,
-                $colx[$i], $y, true, 0, false, true, $headh, 'M', false);
+                $colw[$i],
+                $headh,
+                $head[$i],
+                1,
+                'C',
+                true,
+                0,
+                $colx[$i],
+                $y,
+                true,
+                0,
+                false,
+                true,
+                $headh,
+                'M',
+                false
+            );
         }
 
         // Data row — height governed by the tallest wrapped cell (qualification).
@@ -1283,8 +1387,23 @@ class cert_template_renderer {
         for ($i = 0; $i < $ncols; $i++) {
             $pdf->SetFont($font, ($i === 0 ? 'B' : ''), $bodyfs);
             $pdf->MultiCell(
-                $colw[$i], $rowh, $vals[$i], 1, 'C', false, 0,
-                $colx[$i], $datay, true, 0, false, true, $rowh, 'M', false);
+                $colw[$i],
+                $rowh,
+                $vals[$i],
+                1,
+                'C',
+                false,
+                0,
+                $colx[$i],
+                $datay,
+                true,
+                0,
+                false,
+                true,
+                $rowh,
+                'M',
+                false
+            );
         }
 
         $pdf->setCellPaddings(0, 0, 0, 0);
@@ -1370,7 +1489,7 @@ class cert_template_renderer {
             // Completion. Fall back to the SAME default the settings form defines so an unsaved
             // setting behaves exactly like the intended default instead of the opposite.
             $formdefaults = [
-                'cert_background_cert_types' => ['testamur'],              // Default set in settings.php
+                'cert_background_cert_types' => ['testamur'], // Default set in settings.php
                 'org_seal_cert_types'        => ['testamur', 'statement'], // Default set in settings.php
             ];
             if (array_key_exists($configkey, $formdefaults)) {
@@ -1485,10 +1604,10 @@ class cert_template_renderer {
     private static function outcome_labels(): array {
         return [
             // The twelve current codes (DED 2.3 p107).
-            '20' => 'Competent',                   '30' => 'Not Yet Competent',
+            '20' => 'Competent', '30' => 'Not Yet Competent',
             '40' => 'Withdrawn',
             '41' => 'Incomplete - RTO Closure',
-            '51' => 'RPL Granted',                 '52' => 'RPL Not Granted',
+            '51' => 'RPL Granted', '52' => 'RPL Not Granted',
             '60' => 'Credit Transfer',
             '61' => 'Superseded Subject',
             '70' => 'Continuing Enrolment',
@@ -1510,22 +1629,22 @@ class cert_template_renderer {
      */
     private static function outcome_short_codes(): array {
         return [
-            '20' => 'C',      '30' => 'NYC',    '40' => 'W',
-            '41' => 'INC',    // (proposed) Incomplete - RTO closure
+            '20' => 'C', '30' => 'NYC', '40' => 'W',
+            '41' => 'INC', // (proposed) Incomplete - RTO closure
             '51' => 'RPL',
             '52' => 'RPL-NG', // (proposed) RPL not granted - MUST differ from 51
             '60' => 'CT',
-            '61' => 'SS',     // (proposed) Superseded subject - was wrongly 'CT'
+            '61' => 'SS', // (proposed) Superseded subject - was wrongly 'CT'
             '70' => 'CE',
-            '81' => 'NA-S',   // (proposed) non-assessable satisfactory
-            '82' => 'NA-U',   // (proposed) non-assessable unsatisfactory - MUST differ from 81
-            '85' => 'NYS',    // (proposed) Not yet started
+            '81' => 'NA-S', // (proposed) non-assessable satisfactory
+            '82' => 'NA-U', // (proposed) non-assessable unsatisfactory - MUST differ from 81
+            '85' => 'NYS', // (proposed) Not yet started
             // Superseded codes, so a historical record still prints something.
-            '90' => 'RNA',    // (proposed) result not available - pre-2018 code
-            '53' => 'RCC',    // (proposed) pre-2012 code
+            '90' => 'RNA', // (proposed) result not available - pre-2018 code
+            '53' => 'RCC', // (proposed) pre-2012 code
             '54' => 'RCC-NG', // (proposed) pre-2012 code
-            '10' => 'W',      // pre-2002 withdrawn, same meaning as 40
-            '00' => 'NR',     // (proposed) never a real code - outcome not recorded
+            '10' => 'W', // pre-2002 withdrawn, same meaning as 40
+            '00' => 'NR', // (proposed) never a real code - outcome not recorded
         ];
     }
 
@@ -1621,15 +1740,18 @@ class cert_template_renderer {
         $signatorytitle = $snapcfg('signatorytitle', '');
         $aqfstatement   = $snapcfg(
             'aqfstatement',
-            'This qualification is recognised within the Australian Qualifications Framework.');
+            'This qualification is recognised within the Australian Qualifications Framework.'
+        );
 
         // QR codes point to the AI Grader central registry so the certificate
         // remains verifiable even if this Moodle server changes domain or goes offline.
         // Falls back to the local Moodle verify.php if no platform URL is configured.
         // v5.9.365 SELF-HOSTED-VERIFY: verify on THIS Moodle site's own public verify.php
         // (the standard Moodle certificate-plugin model), not a third-party vendor domain.
-        $verifyurl = (new \moodle_url('/local/rtocompliance/verify.php',
-            ['token' => $cert->verifytoken ?? '']))->out(false);
+        $verifyurl = (new \moodle_url(
+            '/local/rtocompliance/verify.php',
+            ['token' => $cert->verifytoken ?? '']
+        ))->out(false);
 
         // USI: prefer the value SNAPSHOTTED on the cert at issue time (v5.9.305
         // stores cert.usi) so re-rendering a historical certificate always shows
@@ -1683,7 +1805,7 @@ class cert_template_renderer {
 
         $rtologopath = \local_rtocompliance\cert_template::resolve_compliance_asset_path(
             cert_template::BRANDING_ITEMID_LOGO,
-            'logo',   // admin_setting_configstoredfile filearea from RTO Settings page
+            'logo', // admin_setting_configstoredfile filearea from RTO Settings page
             ''
         );
 
@@ -1696,16 +1818,20 @@ class cert_template_renderer {
         // Per-cert-type visibility: ceo_signature_cert_types (empty = all types).
         $sigpath = self::asset_applies_to_certtype('ceo_signature_cert_types', $certtype)
             ? \local_rtocompliance\cert_template::resolve_compliance_asset_path(
-                cert_template::BRANDING_ITEMID_SIGNATURE, 'ceo_signature_file', ''
-              )
+                cert_template::BRANDING_ITEMID_SIGNATURE,
+                'ceo_signature_file',
+                ''
+            )
             : '';
 
         // Version 5.9.320 CERT-ASSETS — secondary logo slot (e.g. brand logo + trading-name logo,
         // or consortium branding). Per-cert-type visibility: secondary_logo_cert_types.
         $seclogopath = self::asset_applies_to_certtype('secondary_logo_cert_types', $certtype)
             ? \local_rtocompliance\cert_template::resolve_compliance_asset_path(
-                cert_template::BRANDING_ITEMID_SECONDARY_LOGO, 'secondary_logo', ''
-              )
+                cert_template::BRANDING_ITEMID_SECONDARY_LOGO,
+                'secondary_logo',
+                ''
+            )
             : '';
 
         // Version 5.9.320 CERT-ASSETS — system-wide cert background image. Applied as the
@@ -1713,8 +1839,10 @@ class cert_template_renderer {
         // bg set. Per-cert-type visibility: cert_background_cert_types.
         $certbgpath = self::asset_applies_to_certtype('cert_background_cert_types', $certtype)
             ? \local_rtocompliance\cert_template::resolve_compliance_asset_path(
-                cert_template::BRANDING_ITEMID_CERT_BG, 'cert_background_file', ''
-              )
+                cert_template::BRANDING_ITEMID_CERT_BG,
+                'cert_background_file',
+                ''
+            )
             : '';
 
         // Version 4.4.0 NRT-LOGO-COMPLIANCE — admin-uploaded artwork is preferred
@@ -1745,15 +1873,18 @@ class cert_template_renderer {
         $orgsealpath = self::asset_applies_to_certtype('org_seal_cert_types', $certtype)
             ? \local_rtocompliance\cert_template::resolve_compliance_asset_path(
                 \local_rtocompliance\cert_template::BRANDING_ITEMID_ORG_SEAL,
-                'organisation_seal_file', ''
-              )
+                'organisation_seal_file',
+                ''
+            )
             : '';
 
         // Version 5.9.321 ORPHAN-FIX: compliance_logo_2 was defined in settings.php but never
         // assigned a branding itemid or wired into the renderer.  Now resolved as
         // BRANDING_ITEMID_COMPLIANCE_LOGO_2 = 9.  Dynamic key: 'compliance_logo_2'.
         $complogo2path = \local_rtocompliance\cert_template::resolve_compliance_asset_path(
-            cert_template::BRANDING_ITEMID_COMPLIANCE_LOGO_2, 'compliance_logo_2', ''
+            cert_template::BRANDING_ITEMID_COMPLIANCE_LOGO_2,
+            'compliance_logo_2',
+            ''
         );
 
         // FIX-SOA-DUPCODE (v5.2.70): qualificationname is sometimes stored with the
@@ -1787,10 +1918,10 @@ class cert_template_renderer {
 
         // Version 4.6.103 FIX-CERT-UNITS-ISSUEDATE — two column-name bugs in resolve_payload():
         // (1) $cert->unitsofcompetency does not exist — the DB column is $cert->units
-        //     (JSON-encoded array of {code,name,outcome}).  Read and format it.
+        // (JSON-encoded array of {code,name,outcome}).  Read and format it.
         // (2) $cert->timeissued does not exist — the DB column is $cert->issuedate.
-        //     The fallback to time() meant every template-rendered cert showed
-        //     today's date instead of the actual issue date.
+        // The fallback to time() meant every template-rendered cert showed
+        // today's date instead of the actual issue date.
         // ROR-3COL-FIX (v5.9.220): also build the 3-column payload keys for
         // Record of Results (qualification.units_col_semester / _col_names / _col_results)
         // so the starter template can render Semester/Year | Units | Results correctly.
@@ -1813,18 +1944,18 @@ class cert_template_renderer {
         // page 107, CLASSIFICATION SCHEME - Outcome identifier - national. Twelve
         // codes: 20 30 40 41 51 52 60 61 70 81 82 85.
         //
-        //  - '41' and '85' WERE ABSENT, so the bare number printed on the document
-        //    with no label. Both have been valid codes since 1 January 2018.
-        //  - '61' was labelled 'Credit Transfer Not Granted'. There is no such
-        //    AVETMISS outcome. 61 is SUPERSEDED SUBJECT. The v5.9.334 note above
-        //    says 61 was added "for completeness" - it was added with an invented
-        //    meaning, and 61 and 90 had their meanings swapped between them.
-        //  - '90' is retained but labelled as the superseded code it is. It was
-        //    deleted from the standard on 1 January 2018 and NEVER meant
-        //    'Superseded' - that is 61. A dead code must still render on a
-        //    historical record, so it is labelled, not removed.
-        //  - '00', '10', '53' and '54' are likewise labelled-as-legacy rather than
-        //    dropped, for the same reason: these documents reprint old records.
+        // - '41' and '85' WERE ABSENT, so the bare number printed on the document
+        // with no label. Both have been valid codes since 1 January 2018.
+        // - '61' was labelled 'Credit Transfer Not Granted'. There is no such
+        // AVETMISS outcome. 61 is SUPERSEDED SUBJECT. The v5.9.334 note above
+        // says 61 was added "for completeness" - it was added with an invented
+        // meaning, and 61 and 90 had their meanings swapped between them.
+        // - '90' is retained but labelled as the superseded code it is. It was
+        // deleted from the standard on 1 January 2018 and NEVER meant
+        // 'Superseded' - that is 61. A dead code must still render on a
+        // historical record, so it is labelled, not removed.
+        // - '00', '10', '53' and '54' are likewise labelled-as-legacy rather than
+        // dropped, for the same reason: these documents reprint old records.
         $outcomelabels = self::outcome_labels();
 
         // RESULT-CODE-MAP (v6.2.51): the Record of Results RESULT column prints the
@@ -1834,13 +1965,13 @@ class cert_template_renderer {
         // RESULT-CODE-FIX (v6.3.36): TWO SHORT CODES WERE SHARED WITH THEIR OWN
         // OPPOSITE, which is worse than a wrong label because the short code is
         // what an auditor reads off the RESULT column:
-        //   '52' printed 'RPL', identical to '51'. A REFUSED recognition of prior
-        //        learning was indistinguishable from a GRANTED one.
-        //   '82' printed 'NA', identical to '81'. A non-assessable activity the
-        //        client did NOT satisfactorily complete was indistinguishable from
-        //        one they did.
-        //   '61' printed 'CT', identical to '60', because of the label error above.
-        //   '41' and '85' had no entry, so the bare number printed.
+        // '52' printed 'RPL', identical to '51'. A REFUSED recognition of prior
+        // learning was indistinguishable from a GRANTED one.
+        // '82' printed 'NA', identical to '81'. A non-assessable activity the
+        // client did NOT satisfactorily complete was indistinguishable from
+        // one they did.
+        // '61' printed 'CT', identical to '60', because of the label error above.
+        // '41' and '85' had no entry, so the bare number printed.
         //
         // THE ABBREVIATIONS BELOW MARKED (proposed) ARE NOT FROM ANY STANDARD.
         // The ASQA sample Record of Results establishes C / NYC / CT / RPL and no
@@ -1892,20 +2023,29 @@ class cert_template_renderer {
         // date, keyed by unit code, so the Record of Results can populate its new
         // "Enrolment Date" column even when the stored units JSON predates date capture.
         $unitstartmap = [];
-        if (!empty($cert->userid)
+        if (
+            !empty($cert->userid)
                 && !empty($cert->certtype)
-                && in_array($cert->certtype, ['record', 'statement'], true)) {
+                && in_array($cert->certtype, ['record', 'statement'], true)
+        ) {
             $tmpdbman = $DB->get_manager();
-            if ($tmpdbman->table_exists('local_rtocompliance_students') &&
-                $tmpdbman->table_exists('local_rtocompliance_enrolments')) {
+            if (
+                $tmpdbman->table_exists('local_rtocompliance_students') &&
+                $tmpdbman->table_exists('local_rtocompliance_enrolments')
+            ) {
                 $stud2 = $DB->get_record(
                     'local_rtocompliance_students',
-                    ['userid' => (int)$cert->userid], 'id', IGNORE_MISSING);
+                    ['userid' => (int)$cert->userid],
+                    'id',
+                    IGNORE_MISSING
+                );
                 if ($stud2) {
                     $dateenrols = $DB->get_records(
                         'local_rtocompliance_enrolments',
-                            ['studentid' => (int)$stud2->id], '',
-                        'id, unitcode, activityenddate, activitystartdate');
+                        ['studentid' => (int)$stud2->id],
+                        '',
+                        'id, unitcode, activityenddate, activitystartdate'
+                    );
                     foreach ($dateenrols as $de) {
                         $uc = strtoupper(trim((string)($de->unitcode ?? '')));
                         if ($uc === '') {
@@ -1933,8 +2073,8 @@ class cert_template_renderer {
                 $col3 = [];
                 $tablerows = [];
                 foreach ($unitsarr as $u) {
-                    $code    = isset($u['code'])    ? trim((string)$u['code'])    : '';
-                    $name    = isset($u['name'])    ? trim((string)$u['name'])    : '';
+                    $code    = isset($u['code']) ? trim((string)$u['code']) : '';
+                    $name    = isset($u['name']) ? trim((string)$u['name']) : '';
                     $outcome = isset($u['outcome']) ? trim((string)$u['outcome']) : '';
 
                     // SOA-DUPCODE-UNIT-FIX (v5.9.264): strip the unit code prefix from the
@@ -1952,9 +2092,9 @@ class cert_template_renderer {
                     // (no hyphen/dash between them).
                     if ($code !== '' && $name !== '') {
                         $lines[] = $code . ' ' . $name;
-                    } elseif ($code !== '') {
+                    } else if ($code !== '') {
                         $lines[] = $code;
-                    } elseif ($name !== '') {
+                    } else if ($name !== '') {
                         $lines[] = $name;
                     }
 
@@ -1963,7 +2103,7 @@ class cert_template_renderer {
                     // falls back to cert-level semester derived from the issue date.
                     if (!empty($u['semester'])) {
                         $col1[] = trim((string)$u['semester']);
-                    } elseif (!empty($u['year'])) {
+                    } else if (!empty($u['year'])) {
                         $col1[] = trim((string)$u['year']);
                     } else {
                         $col1[] = $certsemester;
@@ -1971,7 +2111,7 @@ class cert_template_renderer {
 
                     if ($code !== '' && $name !== '') {
                         $col2[] = $code . ' ' . $name;
-                    } elseif ($code !== '') {
+                    } else if ($code !== '') {
                         $col2[] = $code;
                     } else {
                         $col2[] = $name;
@@ -2035,8 +2175,10 @@ class cert_template_renderer {
                 $unitsrorrowsjson = json_encode($rorrows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                 $unitstablerowsjson = json_encode($tablerows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
-        } elseif (!empty($cert->certtype) && in_array($cert->certtype, ['record', 'statement'], true)
-                  && !empty($cert->qualificationcode) && !empty($cert->userid)) {
+        } else if (
+            !empty($cert->certtype) && in_array($cert->certtype, ['record', 'statement'], true)
+                  && !empty($cert->qualificationcode) && !empty($cert->userid)
+        ) {
             // ROR-RENDER-FALLBACK (v5.9.254 + v5.9.264): certs saved before v5.9.226 have
             // units=NULL because the auto-population fix only applied to new issuances.
             // Also covers the case where check_qualification_completion() returned empty at
@@ -2046,14 +2188,20 @@ class cert_template_renderer {
             // Fetch units at render time from local_rtocompliance_enrolments so every
             // download/pack/view of an existing cert shows the correct unit table.
             $dbman = $DB->get_manager();
-            if ($dbman->table_exists('local_rtocompliance_students') &&
-                $dbman->table_exists('local_rtocompliance_enrolments')) {
+            if (
+                $dbman->table_exists('local_rtocompliance_students') &&
+                $dbman->table_exists('local_rtocompliance_enrolments')
+            ) {
                 $stud = $DB->get_record(
                     'local_rtocompliance_students',
-                    ['userid' => (int)$cert->userid], 'id', IGNORE_MISSING);
+                    ['userid' => (int)$cert->userid],
+                    'id',
+                    IGNORE_MISSING
+                );
                 if ($stud) {
                     $comp = \local_rtocompliance\certificate_validator::check_qualification_completion(
-                        $stud->id, $cert->qualificationcode
+                        $stud->id,
+                        $cert->qualificationcode
                     );
                     // SOA-UNITCODE-FALLBACK (v5.9.265): if qualificationcode is a single unit
                     // code (old-style single-unit SOA), check_qualification_completion() returns
@@ -2071,8 +2219,8 @@ class cert_template_renderer {
                             $comp = ['units' => []];
                             foreach ($unitenrols as $ue) {
                                 $comp['units'][] = [
-                                    'code'    => trim((string)($ue->unitcode    ?? '')),
-                                    'name'    => trim((string)($ue->unitname    ?? '')),
+                                    'code'    => trim((string)($ue->unitcode ?? '')),
+                                    'name'    => trim((string)($ue->unitname ?? '')),
                                     'outcome' => trim((string)($ue->outcomeidentifier ?? '20')),
                                 ];
                             }
@@ -2087,10 +2235,10 @@ class cert_template_renderer {
                         $rorrows = [];
                         $tablerows = [];
                         foreach ($comp['units'] as $tmpu) {
-                            $tmpcode    = isset($tmpu['code'])     ? trim((string)$tmpu['code'])    : '';
-                            $tmpname    = isset($tmpu['name'])     ? trim((string)$tmpu['name'])    : '';
-                            $tmpoutcome = isset($tmpu['outcome'])  ? trim((string)$tmpu['outcome']) : '20';
-                            $sem     = isset($tmpu['semester']) ? trim((string)$tmpu['semester']): $certsemester;
+                            $tmpcode    = isset($tmpu['code']) ? trim((string)$tmpu['code']) : '';
+                            $tmpname    = isset($tmpu['name']) ? trim((string)$tmpu['name']) : '';
+                            $tmpoutcome = isset($tmpu['outcome']) ? trim((string)$tmpu['outcome']) : '20';
+                            $sem     = isset($tmpu['semester']) ? trim((string)$tmpu['semester']) : $certsemester;
                             // Version 6.3.11: normalise_unit_date() — see helper; stored values
                             // may be timestamps or formatted strings.
                             $uts2 = !empty($tmpu['date']) ? self::normalise_unit_date($tmpu['date']) : 0;
@@ -2111,19 +2259,19 @@ class cert_template_renderer {
                             }
                             if ($tmpcode !== '' && $tmpname !== '') {
                                 $lines[] = $tmpcode . ' ' . $tmpname;
-                            } elseif ($tmpcode !== '') {
-                            $lines[] = $tmpcode;
-                        } else {
-                            $lines[] = $tmpname;
-                        }
+                            } else if ($tmpcode !== '') {
+                                $lines[] = $tmpcode;
+                            } else {
+                                $lines[] = $tmpname;
+                            }
                             $col1[] = $sem;
                             if ($tmpcode !== '' && $tmpname !== '') {
                                 $col2[] = $tmpcode . ' ' . $tmpname;
-                            } elseif ($tmpcode !== '') {
-                            $col2[] = $tmpcode;
-                        } else {
-                            $col2[] = $tmpname;
-                        }
+                            } else if ($tmpcode !== '') {
+                                $col2[] = $tmpcode;
+                            } else {
+                                $col2[] = $tmpname;
+                            }
                             $col3[]    = $outcomelabels[$tmpoutcome] ?? ($tmpoutcome !== '' ? $tmpoutcome : '');
                             $rorrows[] = ['semester' => $sem, 'name' => end($col2), 'result' => end($col3)];
                             $tablerows[] = [
@@ -2272,11 +2420,11 @@ class cert_template_renderer {
             // universal default is meaningful). The language statement and the Australian
             // Apprenticeship line carry ASQA suggested wording as a default when unset, so a
             // field the author deliberately placed is never blank on the issued document.
-            'industry_descriptor'                       => get_config('local_rtocompliance', 'industrydescriptor')      ?: '',
-            'occupational_stream'                       => get_config('local_rtocompliance', 'occupationalstream')      ?: '',
+            'industry_descriptor'                       => get_config('local_rtocompliance', 'industrydescriptor') ?: '',
+            'occupational_stream'                       => get_config('local_rtocompliance', 'occupationalstream') ?: '',
             'australian_apprenticeship'                 => get_config('local_rtocompliance', 'apprenticeshipstatement') ?: 'Completed through an Australian Apprenticeship.',
-            'language_statement'                        => get_config('local_rtocompliance', 'languagestatement')       ?: 'These units/modules have been delivered and assessed in English.',
-            'skill_set_statement'                       => get_config('local_rtocompliance', 'skillsetstatement')       ?: '',
+            'language_statement'                        => get_config('local_rtocompliance', 'languagestatement') ?: 'These units/modules have been delivered and assessed in English.',
+            'skill_set_statement'                       => get_config('local_rtocompliance', 'skillsetstatement') ?: '',
             'verify.url'                                => $verifyurl,
         ];
     }
@@ -2353,11 +2501,11 @@ class cert_template_renderer {
             // wording on the canvas so the field is never invisible when dragged on (the
             // "blank when I add it" report). At issue time these resolve from RTO settings
             // (language statement defaults to English so it is never blank on a testamur/RoR).
-            'industry_descriptor'                  => get_config('local_rtocompliance', 'industrydescriptor')      ?: 'Business Services',
-            'occupational_stream'                  => get_config('local_rtocompliance', 'occupationalstream')      ?: 'Administration',
+            'industry_descriptor'                  => get_config('local_rtocompliance', 'industrydescriptor') ?: 'Business Services',
+            'occupational_stream'                  => get_config('local_rtocompliance', 'occupationalstream') ?: 'Administration',
             'australian_apprenticeship'            => get_config('local_rtocompliance', 'apprenticeshipstatement') ?: 'Completed through an Australian Apprenticeship.',
-            'language_statement'                   => get_config('local_rtocompliance', 'languagestatement')       ?: 'These units/modules have been delivered and assessed in English.',
-            'skill_set_statement'                  => get_config('local_rtocompliance', 'skillsetstatement')       ?: 'These units form part of the [skill set name] skill set.',
+            'language_statement'                   => get_config('local_rtocompliance', 'languagestatement') ?: 'These units/modules have been delivered and assessed in English.',
+            'skill_set_statement'                  => get_config('local_rtocompliance', 'skillsetstatement') ?: 'These units form part of the [skill set name] skill set.',
             'qualification.partofstatement'        => 'These competencies form part of BSB30120 Certificate III in Business.',
             // EDITOR-SAMPLE-FIX (v6.2.27): give the completion-of-course statement a real
             // sample so dragging it onto the canvas shows representative text instead of an
@@ -2370,7 +2518,8 @@ class cert_template_renderer {
         // emphasising course title rather than qualification code/units.
         if ($certtype === 'completion') {
             return array_merge(
-                $shared, [
+                $shared,
+                [
                     'student.fullname'           => 'Jane Citizen',
                     'student.usi'                => '',
                     'student.dob'                => '',
@@ -2382,15 +2531,16 @@ class cert_template_renderer {
                     'cert.issuedate'             => userdate($issuets, '%d %B %Y'),
                     'cert.issuedate_ts'          => $issuets,
                     'cert.completiondate'        => userdate($issuets - (3 * DAYSECS), '%d %B %Y'),
-                    'rto.name'                   => get_config('local_rtocompliance', 'rtoname')        ?: 'National Compliance Training',
+                    'rto.name'                   => get_config('local_rtocompliance', 'rtoname') ?: 'National Compliance Training',
                     // TOID-PREFIX (v6.2.51): preview mirrors the issued cert ("TOID <code>").
                     'rto.code'                   => self::format_rto_code((string) (get_config('local_rtocompliance', 'rtocode') ?: '')),
-                    'signatory.name'             => get_config('local_rtocompliance', 'signatoryname')  ?: 'Dr A. Authorised',
+                    'signatory.name'             => get_config('local_rtocompliance', 'signatoryname') ?: 'Dr A. Authorised',
                     'signatory.title'            => get_config('local_rtocompliance', 'signatorytitle') ?: 'Course Coordinator',
                     'aqf_statement'              => '',
                     'not_a_testamur_statement'   => '',
                     'verify.url'                 => (new \moodle_url('/local/rtocompliance/verify.php', ['token' => 'PREVIEWTOKEN']))->out(false),
-            ]);
+                ]
+            );
         }
 
         // Record of Results sample includes USI; testamur/SOA samples
@@ -2400,7 +2550,8 @@ class cert_template_renderer {
         $usisample = ($certtype === 'record') ? 'AB12CD34EF' : '';
 
         return array_merge(
-            $shared, [
+            $shared,
+            [
                 'student.fullname'           => 'Jane Citizen',
                 'student.usi'                => $usisample,
                 'student.dob'                => '01/01/1990',
@@ -2413,40 +2564,45 @@ class cert_template_renderer {
                 'qualification.units_col_results'  => "Competent\nCompetent\nCompetent\nCompetent\nCompetent",
                 // ROR-TABLE-FIX (v5.9.246): structured row array for ror_table field kind.
                 'qualification.units_ror_rows_json' => json_encode(
-                [
+                    [
                         ['semester' => 'Sem 1 2024', 'name' => 'BSBCMM311 Apply critical thinking skills in a team environment', 'result' => 'Competent'],
-                        ['semester' => 'Sem 1 2024', 'name' => 'BSBCRT311 Apply critical thinking skills',                     'result' => 'Competent'],
-                        ['semester' => 'Sem 2 2024', 'name' => 'BSBPEF301 Organise personal work priorities',                  'result' => 'Competent'],
-                        ['semester' => 'Sem 2 2024', 'name' => 'BSBSUS211 Participate in sustainable work practices',          'result' => 'Competent'],
-                        ['semester' => 'Sem 1 2025', 'name' => 'BSBTWK301 Use inclusive work practices',                       'result' => 'Competent'],
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        ['semester' => 'Sem 1 2024', 'name' => 'BSBCRT311 Apply critical thinking skills', 'result' => 'Competent'],
+                        ['semester' => 'Sem 2 2024', 'name' => 'BSBPEF301 Organise personal work priorities', 'result' => 'Competent'],
+                        ['semester' => 'Sem 2 2024', 'name' => 'BSBSUS211 Participate in sustainable work practices', 'result' => 'Competent'],
+                        ['semester' => 'Sem 1 2025', 'name' => 'BSBTWK301 Use inclusive work practices', 'result' => 'Competent'],
+                    ],
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                ),
                 // STYLE-A-TABLE (v5.9.447): [{code,title,date}] preview rows for the
                 // shaded units table on the SoA / Record of Results.
                 // STYLE-A / ROR-5COL: rows carry enrolment date + result code + completion date
                 // so both the 3-column SoA table and the 5-column Record of Results table preview
                 // with realistic data (results vary to show C / RPL / CT / NYC).
                 'qualification.units_table_rows_json' => json_encode(
-                [
-                        ['code' => 'BSBCMM311', 'title' => 'Apply critical thinking skills in a team environment', 'enroldate' => '12 Feb 2024', 'result' => 'C',   'date' => '15 Mar 2024'],
-                        ['code' => 'BSBCRT311', 'title' => 'Apply critical thinking skills',                        'enroldate' => '12 Feb 2024', 'result' => 'C',   'date' => '02 May 2024'],
-                        ['code' => 'BSBPEF301', 'title' => 'Organise personal work priorities',                     'enroldate' => '12 Feb 2024', 'result' => 'RPL', 'date' => '18 Mar 2024'],
-                        ['code' => 'BSBTEC301', 'title' => 'Design and produce business documents',                 'enroldate' => '05 Jan 2024', 'result' => 'CT',  'date' => '05 Jan 2024'],
-                        ['code' => 'BSBSUS211', 'title' => 'Participate in sustainable work practices',             'enroldate' => '12 Feb 2024', 'result' => 'NYC', 'date' => ''],
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                    [
+                        ['code' => 'BSBCMM311', 'title' => 'Apply critical thinking skills in a team environment', 'enroldate' => '12 Feb 2024', 'result' => 'C', 'date' => '15 Mar 2024'],
+                        ['code' => 'BSBCRT311', 'title' => 'Apply critical thinking skills', 'enroldate' => '12 Feb 2024', 'result' => 'C', 'date' => '02 May 2024'],
+                        ['code' => 'BSBPEF301', 'title' => 'Organise personal work priorities', 'enroldate' => '12 Feb 2024', 'result' => 'RPL', 'date' => '18 Mar 2024'],
+                        ['code' => 'BSBTEC301', 'title' => 'Design and produce business documents', 'enroldate' => '05 Jan 2024', 'result' => 'CT', 'date' => '05 Jan 2024'],
+                        ['code' => 'BSBSUS211', 'title' => 'Participate in sustainable work practices', 'enroldate' => '12 Feb 2024', 'result' => 'NYC', 'date' => ''],
+                    ],
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                ),
                 'cert.coursetitle'           => 'Certificate III in Business',
                 'cert.number'                => 'CERT-2026-PREVIEW',
                 'cert.issuedate'             => userdate($issuets, '%d %B %Y'),
                 'cert.issuedate_ts'          => $issuets,
                 'cert.completiondate'        => userdate($issuets - (15 * DAYSECS), '%d %B %Y'),
-                'rto.name'                   => get_config('local_rtocompliance', 'rtoname')        ?: 'National Compliance Training',
+                'rto.name'                   => get_config('local_rtocompliance', 'rtoname') ?: 'National Compliance Training',
                 // TOID-PREFIX (v6.2.51): preview mirrors the issued cert ("TOID <code>").
                 'rto.code'                   => self::format_rto_code((string) (get_config('local_rtocompliance', 'rtocode') ?: '30772')),
-                'signatory.name'             => get_config('local_rtocompliance', 'signatoryname')  ?: 'Dr A. Authorised',
+                'signatory.name'             => get_config('local_rtocompliance', 'signatoryname') ?: 'Dr A. Authorised',
                 'signatory.title'            => get_config('local_rtocompliance', 'signatorytitle') ?: 'Chief Executive Officer',
-                'aqf_statement'              => get_config('local_rtocompliance', 'aqfstatement')   ?: 'This qualification is recognised within the Australian Qualifications Framework.',
+                'aqf_statement'              => get_config('local_rtocompliance', 'aqfstatement') ?: 'This qualification is recognised within the Australian Qualifications Framework.',
                 'not_a_testamur_statement'   => get_config('local_rtocompliance', 'not_a_testamur_statement') ?: 'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.',
                 'verify.url'                 => (new \moodle_url('/local/rtocompliance/verify.php', ['token' => 'PREVIEWTOKEN']))->out(false),
-        ]);
+            ]
+        );
     }
 
     /**

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -76,7 +77,7 @@ if ($delete && $id && confirm_sesskey()) {
     $activity = $DB->get_record('local_rtocompliance_trainer_currency', ['id' => $id, 'trainerid' => $trainerid]);
     if ($activity) {
         $DB->delete_records('local_rtocompliance_trainer_currency', ['id' => $id]);
-        
+
         $log = new stdClass();
         $log->action = 'delete';
         $log->component = 'trainer_currency';
@@ -117,7 +118,7 @@ class trainer_currency_form extends moodleform {
 
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
-        
+
         $mform->addElement('hidden', 'trainerid', $trainerid);
         $mform->setType('trainerid', PARAM_INT);
 
@@ -125,44 +126,52 @@ class trainer_currency_form extends moodleform {
 
         $mform->addElement('select', 'activitytype', 'Activity Type', $activitytypes);
         $mform->addRule('activitytype', 'Required', 'required', null, 'client');
-        
+
         $mform->addElement('text', 'title', 'Activity Title/Role', ['size' => 50]);
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', 'Required', 'required', null, 'client');
         $mform->addHelpButton('title', 'currency_title', 'local_rtocompliance');
-        
+
         $mform->addElement('text', 'organisation', 'Organisation/Employer', ['size' => 50]);
         $mform->setType('organisation', PARAM_TEXT);
 
         $mform->addElement('header', 'datesheader', 'Activity Dates');
 
         $mform->addElement('date_selector', 'startdate', 'Start Date', ['optional' => true]);
-        
+
         $mform->addElement('advcheckbox', 'ongoing', 'Still Ongoing?', 'This activity is currently ongoing');
-        
+
         $mform->addElement('date_selector', 'enddate', 'End Date', ['optional' => true]);
         $mform->hideIf('enddate', 'ongoing', 'checked');
-        
+
         $mform->addElement('text', 'hoursperweek', 'Hours per Week (approx)', ['size' => 5]);
         $mform->setType('hoursperweek', PARAM_INT);
 
         $mform->addElement('header', 'detailsheader', 'Activity Details');
-        
+
         $mform->addElement(
-            'textarea', 'description', 'Description of Activities', 
-            ['rows' => 4, 'cols' => 60, 'placeholder' => 'Describe the industry activities undertaken and how they maintain your current skills...']);
+            'textarea',
+            'description',
+            'Description of Activities',
+            ['rows' => 4, 'cols' => 60, 'placeholder' => 'Describe the industry activities undertaken and how they maintain your current skills...']
+        );
         $mform->setType('description', PARAM_TEXT);
 
         $mform->addElement('header', 'evidenceheader', 'Evidence');
-        
+
         $mform->addElement('select', 'evidencetype', 'Evidence Type', $evidencetypes);
-        
+
         $mform->addElement(
-            'filepicker', 'evidencefile', 'Upload Evidence', null, [
+            'filepicker',
+            'evidencefile',
+            'Upload Evidence',
+            null,
+            [
                 'maxbytes' => 10485760,
                 'accepted_types' => ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'],
-        ]);
-        
+            ]
+        );
+
         $mform->addElement('textarea', 'notes', 'Additional Notes', ['rows' => 2, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
@@ -171,19 +180,19 @@ class trainer_currency_form extends moodleform {
 
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        
+
         if (empty($data['activitytype'])) {
             $errors['activitytype'] = 'Please select an activity type';
         }
-        
+
         if (empty($data['title'])) {
             $errors['title'] = 'Please enter an activity title';
         }
-        
+
         if (!empty($data['startdate']) && !empty($data['enddate']) && $data['enddate'] < $data['startdate']) {
             $errors['enddate'] = 'End date cannot be before start date';
         }
-        
+
         return $errors;
     }
 }
@@ -194,12 +203,14 @@ if ($id) {
 }
 
 $form = new trainer_currency_form(
-    null, [
+    null,
+    [
         'activity' => $activity,
         'activitytypes' => $activitytypes,
         'evidencetypes' => $evidencetypes,
         'trainerid' => $trainerid,
-]);
+    ]
+);
 
 if ($activity) {
     $formdata = (object)[
@@ -221,7 +232,7 @@ if ($activity) {
 
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid]));
-} elseif ($data = $form->get_data()) {
+} else if ($data = $form->get_data()) {
     $record = new stdClass();
     $record->trainerid = $trainerid;
     $record->activitytype = $data->activitytype;
@@ -235,7 +246,7 @@ if ($form->is_cancelled()) {
     $record->evidencetype = $data->evidencetype ?? '';
     $record->notes = $data->notes ?? '';
     $record->timemodified = time();
-    
+
     $evidenceitemid = file_get_submitted_draft_itemid('evidencefile');
     if ($evidenceitemid) {
         $fs = get_file_storage();
@@ -266,8 +277,13 @@ if ($form->is_cancelled()) {
     // id, and store that record id as the durable evidencefileid.
     if (!empty($evidenceitemid)) {
         file_save_draft_area_files(
-            $evidenceitemid, context_system::instance()->id,
-            'local_rtocompliance', 'trainer_evidence', $record->id, ['maxfiles' => 1]);
+            $evidenceitemid,
+            context_system::instance()->id,
+            'local_rtocompliance',
+            'trainer_evidence',
+            $record->id,
+            ['maxfiles' => 1]
+        );
         $DB->set_field('local_rtocompliance_trainer_currency', 'evidencefileid', $record->id, ['id' => $record->id]);
     }
 
@@ -311,12 +327,12 @@ echo html_writer::tag('p', 'Trainer: ' . html_writer::tag('strong', fullname($tr
 
 if ($action === 'add' || $id) {
     echo html_writer::tag('h3', $id ? 'Edit Currency Activity' : 'Add Currency Activity');
-    
+
     echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
     echo '<strong>ASQA Standards 2025 - Industry Currency</strong><br>';
     echo 'Trainers must demonstrate current industry skills and knowledge. Record all activities that show you stay connected to your industry, including ongoing employment, consulting work, professional memberships, conferences, and industry projects.';
     echo html_writer::end_div();
-    
+
     $form->display();
 } else {
     echo html_writer::start_div('', ['style' => 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;']);
@@ -327,7 +343,7 @@ if ($action === 'add' || $id) {
         ['class' => 'btn btn-primary', 'title' => 'Record a new industry currency activity for this trainer']
     );
     echo html_writer::end_div();
-    
+
     echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
     echo '<strong>Why record multiple activities?</strong><br>';
     echo 'ASQA expects trainers to maintain industry currency through various means. Recording multiple activities provides stronger evidence of your ongoing connection to industry. Include employment, consulting, professional memberships, conferences, and any other activities that demonstrate current industry skills.';
@@ -352,7 +368,7 @@ if ($action === 'add' || $id) {
             }
             if ($act->ongoing) {
                 $period .= ' - Ongoing';
-            } elseif ($act->enddate) {
+            } else if ($act->enddate) {
                 $period .= ' - ' . userdate($act->enddate, '%b %Y');
             }
 
@@ -390,14 +406,18 @@ if ($action === 'add' || $id) {
         }
 
         echo '</ul>';
-        
+
         $ongoingcount = 0;
         $evidencecount = 0;
         foreach ($activities as $act) {
-            if ($act->ongoing) $ongoingcount++;
-            if (!empty($act->evidencefilename)) $evidencecount++;
+            if ($act->ongoing) {
+                $ongoingcount++;
+            }
+            if (!empty($act->evidencefilename)) {
+                $evidencecount++;
+            }
         }
-        
+
         echo html_writer::start_div('alert alert-' . ($ongoingcount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
         echo '<strong>Currency Summary:</strong> ';
         echo count($activities) . ' activities recorded, ';
@@ -407,7 +427,6 @@ if ($action === 'add' || $id) {
             echo '<br><em>Consider adding at least one ongoing activity to demonstrate current industry connection.</em>';
         }
         echo html_writer::end_div();
-        
     } else {
         echo html_writer::div(
             html_writer::tag('p', 'No industry currency activities have been recorded for this trainer.') .
@@ -415,7 +434,7 @@ if ($action === 'add' || $id) {
             'alert alert-warning'
         );
     }
-    
+
     echo html_writer::start_div('', ['style' => 'margin-top: 20px;']);
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]),

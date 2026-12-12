@@ -21,23 +21,24 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.9.108 STUDENT-DOC-REPOSITORY — Central student document & certificate portal.
 //
 // One page per student that combines:
-//   (1) All issued certificates (from local_rtocompliance_certs) with download/verify links.
-//   (2) Teacher-uploaded documents (from local_rtocompliance_student_docs) — RPL decisions,
-//       USI letters, suitability evidence, credit transfer records, enrolment agreements,
-//       third-party workplace records, AVETMISS exports, and other evidence.
-//   (3) Upload form (admins/trainers with issuecerts or viewall capability).
-//   (4) Delete uploaded documents (admins/trainers only, with confirmation).
+// (1) All issued certificates (from local_rtocompliance_certs) with download/verify links.
+// (2) Teacher-uploaded documents (from local_rtocompliance_student_docs) — RPL decisions,
+// USI letters, suitability evidence, credit transfer records, enrolment agreements,
+// third-party workplace records, AVETMISS exports, and other evidence.
+// (3) Upload form (admins/trainers with issuecerts or viewall capability).
+// (4) Delete uploaded documents (admins/trainers only, with confirmation).
 //
 // Access:
-//   - Students: their own page only (local/rtocompliance:viewown on user context).
-//   - Admins/trainers: any student's page (?userid=X) via local/rtocompliance:viewall.
-//   - Upload/delete: local/rtocompliance:issuecerts OR local/rtocompliance:viewall.
+// - Students: their own page only (local/rtocompliance:viewown on user context).
+// - Admins/trainers: any student's page (?userid=X) via local/rtocompliance:viewall.
+// - Upload/delete: local/rtocompliance:issuecerts OR local/rtocompliance:viewall.
 //
 // File storage: Moodle file API, component='local_rtocompliance', filearea='student_doc',
-//               contextid=system context, itemid=local_rtocompliance_student_docs.id.
+// contextid=system context, itemid=local_rtocompliance_student_docs.id.
 
 require_once(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
@@ -45,8 +46,8 @@ require_once(__DIR__ . '/lib.php');
 require_login();
 
 $userid  = optional_param('userid', $USER->id, PARAM_INT);
-$action  = optional_param('action', '',         PARAM_ALPHA);
-$docid   = optional_param('docid',  0,          PARAM_INT);
+$action  = optional_param('action', '', PARAM_ALPHA);
+$docid   = optional_param('docid', 0, PARAM_INT);
 
 $syscontext  = context_system::instance();
 $usercontext = context_user::instance($userid);
@@ -59,12 +60,12 @@ require_capability('local/rtocompliance:viewown', $usercontext);
 $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 
 $canupload = has_capability('local/rtocompliance:issuecerts', $syscontext) ||
-             has_capability('local/rtocompliance:viewall',    $syscontext);
+             has_capability('local/rtocompliance:viewall', $syscontext);
 
 // ── POST: Upload document ─────────────────────────────────────────────────
 if ($action === 'upload' && $canupload && confirm_sesskey()) {
     $doctype = required_param('doctype', PARAM_ALPHANUMEXT);
-    $notes   = optional_param('notes',   '', PARAM_TEXT);
+    $notes   = optional_param('notes', '', PARAM_TEXT);
 
     if (empty($_FILES['docfile']['tmp_name']) || $_FILES['docfile']['error'] !== UPLOAD_ERR_OK) {
         redirect(
@@ -113,8 +114,13 @@ if ($action === 'upload' && $canupload && confirm_sesskey()) {
         'filename'  => $originalname,
     ];
     $existing = $fs->get_file(
-        $fileinfo['contextid'], $fileinfo['component'], $fileinfo['filearea'],
-                               $fileinfo['itemid'], $fileinfo['filepath'], $fileinfo['filename']);
+        $fileinfo['contextid'],
+        $fileinfo['component'],
+        $fileinfo['filearea'],
+        $fileinfo['itemid'],
+        $fileinfo['filepath'],
+        $fileinfo['filename']
+    );
     if ($existing) {
         $existing->delete();
     }
@@ -244,7 +250,8 @@ if (empty($certs)) {
             [
                 !empty($cert->qualificationcode) ? htmlspecialchars($cert->qualificationcode) : '',
                 !empty($cert->qualificationname) ? htmlspecialchars($cert->qualificationname) : '',
-        ]);
+            ]
+        );
         $qualstr = $qualparts ? implode(' — ', $qualparts) : '—';
         $downloadurl = new moodle_url('/local/rtocompliance/download_cert.php', ['certid' => $cert->id]);
         $verifyurl   = new moodle_url('/local/rtocompliance/verify.php', ['token' => $cert->verifytoken]);
@@ -290,19 +297,23 @@ if (empty($docs)) {
         $dtlabel  = $doctypelabels[$doc->doctype] ?? htmlspecialchars($doc->doctype);
         $filesizestr = $doc->filesize > 0 ? ' <small class="text-muted">(' . round($doc->filesize / 1024, 1) . ' KB)</small>' : '';
         $dlurl = new moodle_url(
-            '/local/rtocompliance/student_docs_download.php', [
+            '/local/rtocompliance/student_docs_download.php',
+            [
                 'docid'   => $doc->id,
                 'sesskey' => sesskey(),
-        ]);
+            ]
+        );
         $deletehtml = '';
         if ($canupload) {
             $delurl = new moodle_url(
-                '/local/rtocompliance/mydocs.php', [
+                '/local/rtocompliance/mydocs.php',
+                [
                     'userid'  => $userid,
                     'action'  => 'delete',
                     'docid'   => $doc->id,
                     'sesskey' => sesskey(),
-            ]);
+                ]
+            );
             $deletehtml = ' <a href="' . $delurl->out(false) . '" class="btn btn-sm btn-outline-danger"'
                         . ' title="Delete this document permanently" onclick="return confirm(\'Delete this document?\')">Delete</a>';
         }

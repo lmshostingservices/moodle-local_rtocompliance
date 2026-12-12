@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -56,7 +57,9 @@ $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
     get_string('delivery_locations', 'local_rtocompliance'),
-    null, null, 'locations'
+    null,
+    null,
+    'locations'
 );
 
 echo html_writer::start_div('compliance-container');
@@ -129,13 +132,19 @@ if ($locations) {
             $certlinksarr = [];
             foreach ($certfiles as $certfile) {
                 $certurl = moodle_url::make_pluginfile_url(
-                    $syscontext->id, 'local_rtocompliance',
-                    'certificate9b', $loc->id, '/', $certfile->get_filename(), true);
+                    $syscontext->id,
+                    'local_rtocompliance',
+                    'certificate9b',
+                    $loc->id,
+                    '/',
+                    $certfile->get_filename(),
+                    true
+                );
                 $certlinksarr[] = html_writer::link(
                     $certurl,
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
                         . htmlspecialchars($certfile->get_filename(), ENT_QUOTES, 'UTF-8'),
-                        ['target' => '_blank', 'rel' => 'noopener', 'class' => 'rtoc-cert-link',
+                    ['target' => '_blank', 'rel' => 'noopener', 'class' => 'rtoc-cert-link',
                          'style' => 'font-size:11px;white-space:nowrap;display:block;']
                 );
             }

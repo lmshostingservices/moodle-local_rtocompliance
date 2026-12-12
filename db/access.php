@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 // ROLE-SPLIT (v4.2.30, 30 Apr 2026): the previous capability map granted
@@ -33,14 +34,14 @@ defined('MOODLE_INTERNAL') || die();
 // trainers who must NOT see the financial registers or other trainers'
 // personal data.  v4.2.30 splits the model into three role tiers:
 //
-//   1. siteadmin / manager  — full :manage + :viewall (governance, financials,
-//                              all students, NAT export, AI analytics)
-//   2. editingteacher       — :viewtrainer ONLY (own classes, own students'
-//                              competency, own surveys, own currency profile,
-//                              read-only Validation Schedule for events they
-//                              are assigned to)
-//   3. user (any logged-in)  — :viewown / :editownprofile (own USI / cert /
-//                              currency profile)
+// 1. siteadmin / manager  — full :manage + :viewall (governance, financials,
+// all students, NAT export, AI analytics)
+// 2. editingteacher       — :viewtrainer ONLY (own classes, own students'
+// competency, own surveys, own currency profile,
+// read-only Validation Schedule for events they
+// are assigned to)
+// 3. user (any logged-in)  — :viewown / :editownprofile (own USI / cert /
+// currency profile)
 //
 // This is the same role split used by aXcelerate / Wisenet / VETtrak.
 $capabilities = [
@@ -74,9 +75,9 @@ $capabilities = [
         'captype' => 'read',
         'contextlevel' => CONTEXT_SYSTEM,
         'archetypes' => [
-            'manager' => CAP_ALLOW,        // Managers can view what trainers see too
+            'manager' => CAP_ALLOW, // Managers can view what trainers see too
             'editingteacher' => CAP_ALLOW, // Primary intended audience
-            'teacher' => CAP_ALLOW,        // non-editing teachers also legitimate trainers/assessors
+            'teacher' => CAP_ALLOW, // non-editing teachers also legitimate trainers/assessors
         ],
     ],
     'local/rtocompliance:viewown' => [

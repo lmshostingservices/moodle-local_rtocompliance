@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // NOMINAL-HOURS (v5.9.418) — import authoritative nominal hours into the reference table.
 //
 // Accepts the NCVER "nationally agreed nominal hours" tab-delimited file (or any
@@ -47,7 +48,9 @@ $statelist = ['NAT' => 'NAT — NCVER nationally agreed', 'VIC' => 'VIC', 'QLD' 
 $done = null;
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
     $state = strtoupper(optional_param('state', 'NAT', PARAM_ALPHA));
-    if (!isset($statelist[$state])) { $state = 'NAT'; }
+    if (!isset($statelist[$state])) {
+        $state = 'NAT';
+    }
     $sourceref = trim(optional_param('sourceref', '', PARAM_TEXT));
 
     if (!empty($_FILES['datafile']['tmp_name']) && is_uploaded_file($_FILES['datafile']['tmp_name'])) {
@@ -62,13 +65,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
         // Detect delimiter from the first non-empty line.
         $delim = "\t";
         foreach ($lines as $l) {
-            if (trim($l) === '') { continue; }
-            if (substr_count($l, "\t") === 0 && substr_count($l, ',') > 0) { $delim = ','; }
+            if (trim($l) === '') {
+                continue;
+            }
+            if (substr_count($l, "\t") === 0 && substr_count($l, ',') > 0) {
+                $delim = ',';
+            }
             break;
         }
         foreach ($lines as $line) {
             $rownum++;
-            if (trim($line) === '') { continue; }
+            if (trim($line) === '') {
+                continue;
+            }
             $cols = str_getcsv($line, $delim);
             if (count($cols) < 2) {
                 $skipped++;
@@ -95,8 +104,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
                 continue;
             }
             $res = local_rtocompliance_upsert_nominalhours(
-                $code, $hours, $state,
-                $sourceref !== '' ? $sourceref : ('Import ' . userdate(time(), '%Y-%m-%d')));
+                $code,
+                $hours,
+                $state,
+                $sourceref !== '' ? $sourceref : ('Import ' . userdate(time(), '%Y-%m-%d'))
+            );
             if ($res === 'created') {
                 $created++;
             } else if ($res === 'updated') {
@@ -107,8 +119,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
         }
         $done = "Import complete — $created created, $updated updated, $skipped skipped.";
         local_rtocompliance_log_action(
-            'import', 'nominalhours', 0,
-            ['state' => $state, 'created' => $created, 'updated' => $updated]);
+            'import',
+            'nominalhours',
+            0,
+            ['state' => $state, 'created' => $created, 'updated' => $updated]
+        );
     } else {
         $done = 'No file was uploaded.';
     }
@@ -125,7 +140,8 @@ echo html_writer::div(
     . 'Nominal hours are set per state/territory; the free <strong>NCVER "nationally agreed nominal hours"</strong> '
     . 'tab-delimited file is the national baseline (import it as NAT). Load state files (VIC VPG / WA guide, etc.) as '
     . 'state overrides. These values seed the Qualification Builder unit hours and the AVETMISS scheduled hours.',
-    'alert alert-info');
+    'alert alert-info'
+);
 
 if ($done !== null) {
     echo html_writer::div($done, 'alert alert-success');
@@ -143,15 +159,19 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group', ['style' => 'margin-bottom:14px;']);
 echo html_writer::tag('label', 'Source reference (provenance)', ['class' => 'form-label', 'style' => 'font-weight:600;']);
 echo html_writer::empty_tag(
-    'input', ['type' => 'text', 'name' => 'sourceref', 'class' => 'form-control',
-    'placeholder' => 'e.g. NCVER Nationally-agreed 2026Q2']);
+    'input',
+    ['type' => 'text', 'name' => 'sourceref', 'class' => 'form-control',
+    'placeholder' => 'e.g. NCVER Nationally-agreed 2026Q2']
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-bottom:14px;']);
 echo html_writer::tag('label', 'Data file (tab-delimited .txt or .csv: unit code, hours)', ['class' => 'form-label', 'style' => 'font-weight:600;']);
 echo html_writer::empty_tag(
-    'input', ['type' => 'file', 'name' => 'datafile', 'class' => 'form-control',
-    'accept' => '.txt,.tsv,.csv']);
+    'input',
+    ['type' => 'file', 'name' => 'datafile', 'class' => 'form-control',
+    'accept' => '.txt,.tsv,.csv']
+);
 echo html_writer::tag('small', 'The importer detects tab or comma delimiters, skips header/non-code rows, and upserts one value per unit per jurisdiction. Read leading zeros as text — do not round-trip through Excel.', ['class' => 'form-text text-muted']);
 echo html_writer::end_div();
 

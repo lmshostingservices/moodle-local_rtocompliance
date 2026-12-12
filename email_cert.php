@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.2.36 CERTIFICATES-REDESIGN — One-click email certificate.
 //
 // The certificates.php "Email" button uses the local_rtocompliance_email_certificate

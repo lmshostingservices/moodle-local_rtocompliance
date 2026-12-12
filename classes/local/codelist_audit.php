@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\local;
 
 defined('MOODLE_INTERNAL') || die();
@@ -185,8 +186,10 @@ class codelist_audit {
 
         $out = [];
 
-        $unset = $DB->count_records_select('local_rtocompliance_enrolments',
-            "deliverymode IS NULL OR TRIM(deliverymode) = ''");
+        $unset = $DB->count_records_select(
+            'local_rtocompliance_enrolments',
+            "deliverymode IS NULL OR TRIM(deliverymode) = ''"
+        );
         if ($unset > 0) {
             $out[] = (object)[
                 'field'      => 'deliverymode',
@@ -198,8 +201,10 @@ class codelist_audit {
 
         // Release 7.0 numeric codes still stored. These are CONVERTED on output, so the
         // file is valid - this is reported so the gap is known, not because it breaks.
-        $numeric = $DB->count_records_select('local_rtocompliance_enrolments',
-            "deliverymode IN ('10','20','30','40','90')");
+        $numeric = $DB->count_records_select(
+            'local_rtocompliance_enrolments',
+            "deliverymode IN ('10','20','30','40','90')"
+        );
         if ($numeric > 0) {
             $out[] = (object)[
                 'field'      => 'deliverymode',
@@ -211,9 +216,12 @@ class codelist_audit {
 
         $validoutcomes = array_keys(avetmiss_codes::get_outcome_identifiers());
         [$insql, $params] = $DB->get_in_or_equal($validoutcomes, SQL_PARAMS_NAMED, 'oc', false);
-        $badoutcome = $DB->count_records_select('local_rtocompliance_enrolments',
+        $badoutcome = $DB->count_records_select(
+            'local_rtocompliance_enrolments',
             "outcomeidentifier IS NOT NULL AND TRIM(outcomeidentifier) <> ''
-             AND outcomeidentifier $insql", $params);
+             AND outcomeidentifier $insql",
+            $params
+        );
         if ($badoutcome > 0) {
             $out[] = (object)[
                 'field'      => 'outcomeidentifier',

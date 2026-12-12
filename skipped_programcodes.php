@@ -37,10 +37,10 @@ require_login();
 require_capability('moodle/site:config', context_system::instance());
 admin_externalpage_setup('local_rtocompliance_students');
 
-$action        = optional_param('action',        '', PARAM_ALPHANUMEXT);
-$courseid      = optional_param('courseid',      0,  PARAM_INT);
-$updated       = optional_param('updated',       0,  PARAM_INT); // Count from the just-run sync
-$showexcluded  = optional_param('showexcluded',  0,  PARAM_INT); // Toggle: 1 = show non-VET section
+$action        = optional_param('action', '', PARAM_ALPHANUMEXT);
+$courseid      = optional_param('courseid', 0, PARAM_INT);
+$updated       = optional_param('updated', 0, PARAM_INT); // Count from the just-run sync
+$showexcluded  = optional_param('showexcluded', 0, PARAM_INT); // Toggle: 1 = show non-VET section
 
 // ── POST ACTION: link_to_qb ─────────────────────────────────────────────────
 // Find the best-matching QB record for a given course and set programcode on
@@ -297,7 +297,9 @@ foreach (array_keys($groups) as $cid) {
             $topcatid = $catid2;
             while ($catid2 > 0 && !isset($visited2[$catid2])) {
                 $visited2[$catid2] = true;
-                if (!isset($allcats[$catid2])) { break; }
+                if (!isset($allcats[$catid2])) {
+                    break;
+                }
                 $topcatid = $catid2;
                 $catid2   = (int)$allcats[$catid2]->parent;
             }
@@ -326,9 +328,10 @@ echo local_rtocompliance_render_nav_header('Skipped Program Codes'); // Version 
 // to resolve the code from. Surface it, and point at the record that CAN be fixed.
 $rocount = (int) $DB->count_records_select(
     'local_rtocompliance_enrolments',
-        "(programcode IS NULL OR programcode = '') AND courseid = 0 AND manualoutcome = 1
+    "(programcode IS NULL OR programcode = '') AND courseid = 0 AND manualoutcome = 1
          AND outcomeidentifier IN (:o51, :o60)",
-    ['o51' => '51', 'o60' => '60']);
+    ['o51' => '51', 'o60' => '60']
+);
 if ($rocount > 0) {
     echo $OUTPUT->notification(
         $rocount . ' RPL / credit transfer result' . ($rocount === 1 ? '' : 's')
@@ -338,7 +341,8 @@ if ($rocount > 0) {
         . 'Qualification Code and Name, and save — that rewrites the result. Until then the unit '
         . 'is left out of qualification completion and exports a blank program identifier to '
         . 'NAT00120.',
-        \core\output\notification::NOTIFY_WARNING);
+        \core\output\notification::NOTIFY_WARNING
+    );
 }
 
 echo '<div style="max-width:1200px;margin:0 auto 2rem auto;">';
@@ -404,17 +408,21 @@ foreach ($groups as $cid => $enrolments) {
     $bordercol = $hasqb ? '#22c55e' : '#6b7280';
 
     $linkqburl = (new moodle_url(
-        '/local/rtocompliance/skipped_programcodes.php', [
+        '/local/rtocompliance/skipped_programcodes.php',
+        [
             'action'   => 'link_to_qb',
             'courseid' => $cid,
             'sesskey'  => sesskey(),
-    ]))->out(false);
+        ]
+    ))->out(false);
     $excludeurl = (new moodle_url(
-        '/local/rtocompliance/skipped_programcodes.php', [
+        '/local/rtocompliance/skipped_programcodes.php',
+        [
             'action'   => 'exclude_course',
             'courseid' => $cid,
             'sesskey'  => sesskey(),
-    ]))->out(false);
+        ]
+    ))->out(false);
     $moodlecourseurl = (new moodle_url('/course/view.php', ['id' => $cid]))->out(false);
 
     echo '<div style="border:1px solid #e5e7eb;border-left:4px solid ' . $bordercol . ';border-radius:6px;margin-bottom:1.5rem;overflow:hidden;">';
@@ -509,9 +517,11 @@ if ($excludedcount > 0) {
     $togglelabel  = $showexcluded ? 'Hide excluded courses' : 'Show excluded courses (' . $excludedcount . ')';
     $toggletarget = $showexcluded ? 0 : 1;
     $toggleurl    = (new moodle_url(
-        '/local/rtocompliance/skipped_programcodes.php', [
+        '/local/rtocompliance/skipped_programcodes.php',
+        [
             'showexcluded' => $toggletarget,
-    ]))->out(false);
+        ]
+    ))->out(false);
 
     echo '<div style="margin-top:2rem;border-top:1px solid #e5e7eb;padding-top:1.25rem;">';
     echo '<div style="display:flex;align-items:center;gap:1rem;margin-bottom:' . ($showexcluded ? '1rem' : '0') . ';">';
@@ -535,11 +545,13 @@ if ($excludedcount > 0) {
         foreach ($excludedinfo as $cid2 => $exinfo) {
             $moodlecourseurl2 = (new moodle_url('/course/view.php', ['id' => $cid2]))->out(false);
             $undourl = (new moodle_url(
-                '/local/rtocompliance/skipped_programcodes.php', [
+                '/local/rtocompliance/skipped_programcodes.php',
+                [
                     'action'       => 'undo_exclude',
                     'courseid'     => $cid2,
                     'sesskey'      => sesskey(),
-            ]))->out(false);
+                ]
+            ))->out(false);
 
             echo '<div style="border:1px solid #e5e7eb;border-left:4px solid #9ca3af;border-radius:6px;margin-bottom:.75rem;overflow:hidden;">';
             echo '<div style="background:#f9fafb;padding:.75rem 1.1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">';

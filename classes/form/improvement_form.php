@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -65,11 +66,14 @@ class improvement_form extends \moodleform {
         $mform->addElement('select', 'sourcetype', get_string('source_type', 'local_rtocompliance'), $sourcetypeoptions);
         $mform->addRule('sourcetype', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('sourcetype', 'source_type', 'local_rtocompliance');
-        
+
         $mform->addElement(
-            'static', 'linkinghelp', '', 
-            '<div class="alert alert-info" style="margin-bottom: 12px;">If this improvement action originated from a complaint, appeal or validation finding, you can link it below for audit trail purposes.</div>');
-        
+            'static',
+            'linkinghelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">If this improvement action originated from a complaint, appeal or validation finding, you can link it below for audit trail purposes.</div>'
+        );
+
         $complaintsoptions = ['' => 'No linked complaint'];
         $tableexists = $DB->get_manager()->table_exists('local_rtocompliance_complaints');
         if ($tableexists) {
@@ -81,7 +85,7 @@ class improvement_form extends \moodleform {
         $mform->addElement('select', 'linkedcomplaintid', 'Linked Complaint', $complaintsoptions);
         $mform->hideIf('linkedcomplaintid', 'sourcetype', 'neq', 'complaint');
         $mform->addHelpButton('linkedcomplaintid', 'linked_complaint_improvement', 'local_rtocompliance');
-        
+
         $validationsoptions = ['' => 'No linked validation'];
         $valtableexists = $DB->get_manager()->table_exists('local_rtocompliance_validations');
         if ($valtableexists) {

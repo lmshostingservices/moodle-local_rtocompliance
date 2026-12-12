@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -106,8 +107,8 @@ echo html_writer::start_div('compliance-header');
 echo html_writer::tag('h2', get_string('ai_usage_report', 'local_rtocompliance'));
 echo html_writer::tag(
     'p',
-        get_string('ai_usage_report_desc', 'local_rtocompliance'),
-        ['style' => 'color:#fff;opacity:0.85;margin:4px 0 0;']
+    get_string('ai_usage_report_desc', 'local_rtocompliance'),
+    ['style' => 'color:#fff;opacity:0.85;margin:4px 0 0;']
 );
 echo html_writer::end_div();
 
@@ -131,8 +132,8 @@ if ($fetcherror) {
     );
     echo html_writer::end_div();
 } else {
-    $totalcalls   = (int)($report['totalCalls']    ?? 0);
-    $totalcredits = (int)($report['totalCredits']  ?? 0);
+    $totalcalls   = (int)($report['totalCalls'] ?? 0);
+    $totalcredits = (int)($report['totalCredits'] ?? 0);
     $remaining     = (int)($report['creditsRemaining'] ?? 0);
     $audcost      = number_format(($report['estimatedAUD'] ?? $totalcredits * 0.10), 2);
     $rangelabel   = $days > 0 ? $rangelabels[$days] : 'All Time';
@@ -141,19 +142,19 @@ if ($fetcherror) {
     echo html_writer::tag('h3', 'Credit Usage Summary — ' . s($rangelabel), ['class' => 'ai-usage-section-title']);
     echo html_writer::tag(
         'p',
-            'This report shows credits consumed by RTO Compliance plugin features only (TAS AI Suggest, ' .
+        'This report shows credits consumed by RTO Compliance plugin features only (TAS AI Suggest, ' .
             'Complaints/Appeals AI Draft, Compliance Auditor, Unit Mapping, etc.). ' .
             'Credits used by other AI Grader plugins (AI Grader, AI Knowledge Check, AI Content Creator, etc.) ' .
             'are not included — check the LMS-Labs.com admin portal for a full account-wide credit history.',
-            ['class' => 'ai-usage-scope-note']
+        ['class' => 'ai-usage-scope-note']
     );
 
     echo html_writer::start_div('ai-usage-stat-grid');
     $cards = [
-        ['Total AI Calls',       $totalcalls,             'stat-card', 'How many times an AI feature was run in this period. Each run is one call.'],
-        ['Credits Used',         number_format($totalcredits), 'stat-card', 'Number of AI credits spent so far. Credits are the prepaid units the AI features draw on when they run.'],
-        ['Credits Remaining',    number_format($remaining), 'stat-card', 'AI credits still left to use. When these run out, AI features stop until more credits are added.'],
-        ['Est. Cost (AUD)',       '$' . $audcost,          'stat-card', 'Rough dollar value of the credits used so far, in Australian dollars. An estimate, not an exact bill.'],
+        ['Total AI Calls', $totalcalls, 'stat-card', 'How many times an AI feature was run in this period. Each run is one call.'],
+        ['Credits Used', number_format($totalcredits), 'stat-card', 'Number of AI credits spent so far. Credits are the prepaid units the AI features draw on when they run.'],
+        ['Credits Remaining', number_format($remaining), 'stat-card', 'AI credits still left to use. When these run out, AI features stop until more credits are added.'],
+        ['Est. Cost (AUD)', '$' . $audcost, 'stat-card', 'Rough dollar value of the credits used so far, in Australian dollars. An estimate, not an exact bill.'],
     ];
     foreach ($cards as [$label, $value, $cls, $tip]) {
         echo html_writer::start_div('ai-usage-stat-card ' . $cls, ['title' => $tip]);
@@ -177,7 +178,7 @@ if ($fetcherror) {
         echo html_writer::end_tag('thead');
         echo html_writer::start_tag('tbody');
         foreach ($breakdown as $row) {
-            $calls   = (int)($row['calls']   ?? 0);
+            $calls   = (int)($row['calls'] ?? 0);
             $credits = (int)($row['credits'] ?? 0);
             $pct     = $totalcredits > 0 ? round($credits / $totalcredits * 100) : 0;
             $bar     = html_writer::div(
@@ -258,7 +259,8 @@ require(['core/chartjs'], function (Chart) {
         }
     });
 });
-");
+"
+        );
         echo html_writer::end_div();
     }
 
@@ -294,13 +296,13 @@ echo html_writer::start_div('ai-usage-section');
 echo html_writer::tag('h3', 'Local Moodle Audit Log', ['class' => 'ai-usage-section-title']);
 if (!$haslogtable) {
     echo html_writer::div(html_writer::tag('p', 'Audit log table not available.'), 'ai-usage-empty');
-} elseif (empty($dbbreakdown)) {
+} else if (empty($dbbreakdown)) {
     echo html_writer::div(html_writer::tag('p', 'No entries found in the local audit log.'), 'ai-usage-empty');
 } else {
     echo html_writer::tag(
         'p',
-            'The local audit log records admin actions performed on this Moodle site, independent of API credit consumption.',
-            ['style' => 'color:#6b7280;font-size:0.875rem;margin:0 0 12px;']
+        'The local audit log records admin actions performed on this Moodle site, independent of API credit consumption.',
+        ['style' => 'color:#6b7280;font-size:0.875rem;margin:0 0 12px;']
     );
     echo html_writer::start_tag('table', ['class' => 'table ai-usage-table']);
     echo html_writer::start_tag('thead');

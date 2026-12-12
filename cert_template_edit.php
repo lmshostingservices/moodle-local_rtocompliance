@@ -21,12 +21,13 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // CERT-TEMPLATE-BUILDER (v4.2.40) — visual drag-and-drop editor.
 //
 // 3-column layout:
-//   LEFT   — Collapsible accordion panels: Fields (open), Page Design, Branding, Template Info, Quick Guide
-//   CENTRE — A4 canvas; absolutely-positioned divs the user drags around
-//   RIGHT  — ASQA validator (top) + Field properties + Action buttons (bottom)
+// LEFT   — Collapsible accordion panels: Fields (open), Page Design, Branding, Template Info, Quick Guide
+// CENTRE — A4 canvas; absolutely-positioned divs the user drags around
+// RIGHT  — ASQA validator (top) + Field properties + Action buttons (bottom)
 //
 // All drag/drop/resize/selection is in amd/src/cert_template_editor.js.
 // Designs are saved via POST to this same page (action=savedraft).
@@ -67,7 +68,7 @@ if (data_submitted() && confirm_sesskey()) {
     // template's audience from the editor at any time. Empty string means
     // "leave audience unchanged" (the field was not rendered, e.g. on an
     // older browser cached page).
-    $audiencein      = optional_param('audience',      '', PARAM_ALPHANUMEXT);
+    $audiencein      = optional_param('audience', '', PARAM_ALPHANUMEXT);
     $audiencelabelin = trim(optional_param('audiencelabel', '', PARAM_TEXT));
 
     $design = json_decode($designjson, true);
@@ -81,8 +82,10 @@ if (data_submitted() && confirm_sesskey()) {
             : 'the layout data was not valid (' . json_last_error_msg() . ')';
         redirect(
             $PAGE->url,
-                'Could not save the template — ' . $reason . '. Your previously saved version is unchanged.',
-            null, \core\output\notification::NOTIFY_ERROR);
+            'Could not save the template — ' . $reason . '. Your previously saved version is unchanged.',
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
     }
 
     // CERT-TEMPLATE-BUILDER-PRO (v4.2.43) — system-wide RTO Branding
@@ -140,8 +143,12 @@ if (data_submitted() && confirm_sesskey()) {
                 $fs->create_file_from_pathname($filerecord, $upload['tmp_name']);
                 $design['page']['bg_itemid'] = $template->id;
                 $url = moodle_url::make_pluginfile_url(
-                    $context->id, 'local_rtocompliance', cert_template::FA_BG,
-                    $template->id, '/', $filerecord->filename
+                    $context->id,
+                    'local_rtocompliance',
+                    cert_template::FA_BG,
+                    $template->id,
+                    '/',
+                    $filerecord->filename
                 );
                 $design['page']['bg_image_url'] = $url->out(false);
             } catch (\Throwable $e) {
@@ -182,7 +189,9 @@ if (data_submitted() && confirm_sesskey()) {
                                 'itemid'    => $itemid,
                                 'filepath'  => '/',
                                 'filename'  => 'field' . $i . '.' . $ext,
-                        ], $bytes);
+                            ],
+                            $bytes
+                        );
                         $fld['imageitemid'] = $itemid;
                         $fld['imageurl']    = '';
                     } catch (\Throwable $e) {
@@ -204,10 +213,12 @@ if (data_submitted() && confirm_sesskey()) {
     if (!empty($design['page']['bg_itemid'])) {
         global $DB;
         $DB->update_record(
-            'local_rtocompliance_certtmpl', (object) [
+            'local_rtocompliance_certtmpl',
+            (object) [
                 'id' => $id,
                 'bgitemid' => (int) $design['page']['bg_itemid'],
-        ]);
+            ]
+        );
     }
 
     // Version 4.3.0 CERT-TEMPLATE-AUDIENCES — re-target audience if posted.
@@ -216,8 +227,10 @@ if (data_submitted() && confirm_sesskey()) {
     // swap is visible and audited).
     if ($audiencein !== '') {
         cert_template::set_audience(
-            $id, $audiencein,
-            $audiencelabelin !== '' ? $audiencelabelin : null);
+            $id,
+            $audiencein,
+            $audiencelabelin !== '' ? $audiencelabelin : null
+        );
     }
 
     $msg = get_string('cert_template_action_ok_saved', 'local_rtocompliance');
@@ -229,8 +242,10 @@ if (data_submitted() && confirm_sesskey()) {
     if (optional_param('saveandapprove', 0, PARAM_INT)) {
         redirect(
             new moodle_url(
-            '/local/rtocompliance/cert_template_action.php',
-            ['action' => 'submit', 'id' => $id, 'sesskey' => sesskey()]));
+                '/local/rtocompliance/cert_template_action.php',
+                ['action' => 'submit', 'id' => $id, 'sesskey' => sesskey()]
+            )
+        );
     }
     redirect($PAGE->url, $msg, null, \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -246,15 +261,24 @@ $bgurl = '';
 if (!empty($template->bgitemid)) {
     $fs = get_file_storage();
     $files = $fs->get_area_files(
-        $context->id, 'local_rtocompliance', cert_template::FA_BG,
-        $template->bgitemid, 'sortorder, filename', false);
+        $context->id,
+        'local_rtocompliance',
+        cert_template::FA_BG,
+        $template->bgitemid,
+        'sortorder, filename',
+        false
+    );
     foreach ($files as $f) {
         if ($f->is_directory()) {
             continue;
         }
         $bgurl = moodle_url::make_pluginfile_url(
-            $f->get_contextid(), $f->get_component(), $f->get_filearea(),
-            $f->get_itemid(), $f->get_filepath(), $f->get_filename()
+            $f->get_contextid(),
+            $f->get_component(),
+            $f->get_filearea(),
+            $f->get_itemid(),
+            $f->get_filepath(),
+            $f->get_filename()
         )->out(false);
         break;
     }
@@ -292,16 +316,19 @@ echo local_rtocompliance_page_banner(get_string('cert_templates', 'local_rtocomp
 echo html_writer::start_div('rtoc-tmpl-titlebar mb-3');
 echo html_writer::link(
     new moodle_url('/local/rtocompliance/cert_templates.php'),
-        '« ' . get_string('cert_templates', 'local_rtocompliance'),
-    ['class' => 'btn btn-sm btn-outline-secondary mr-2']);
+    '« ' . get_string('cert_templates', 'local_rtocompliance'),
+    ['class' => 'btn btn-sm btn-outline-secondary mr-2']
+);
 echo html_writer::tag(
     'span',
-        get_string('cert_template_certtype_' . $template->certtype, 'local_rtocompliance'),
-    ['class' => 'badge bg-info text-white mr-1']);
+    get_string('cert_template_certtype_' . $template->certtype, 'local_rtocompliance'),
+    ['class' => 'badge bg-info text-white mr-1']
+);
 echo html_writer::tag(
     'span',
-        get_string('cert_template_status_' . $template->status, 'local_rtocompliance'),
-    ['class' => 'badge bg-secondary text-white mr-1']);
+    get_string('cert_template_status_' . $template->status, 'local_rtocompliance'),
+    ['class' => 'badge bg-secondary text-white mr-1']
+);
 echo html_writer::end_div();
 
 // CERT-EDITOR-BRANDING-GAPS (v5.9.339) — compact inline notice when required
@@ -317,42 +344,54 @@ $rtocmissingitems = [];
 if (!$brandingstatus['logo']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-            html_writer::tag('strong', 'RTO logo') . ' — ' .
+        html_writer::tag('strong', 'RTO logo') . ' — ' .
             html_writer::link(
-            $rtocsettingsbase . '#adminsetting-local_rtocompliance_logo',
-            'Upload in RTO Settings →', ['class' => 'alert-link']));
+                $rtocsettingsbase . '#adminsetting-local_rtocompliance_logo',
+                'Upload in RTO Settings →',
+                ['class' => 'alert-link']
+            )
+    );
 }
 if (!$brandingstatus['signature']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-            html_writer::tag('strong', 'CEO / authorised signatory signature') . ' — ' .
+        html_writer::tag('strong', 'CEO / authorised signatory signature') . ' — ' .
             html_writer::link(
-            $rtocsettingsbase . '#adminsetting-local_rtocompliance_ceo_signature_file',
-            'Upload in RTO Settings →', ['class' => 'alert-link']));
+                $rtocsettingsbase . '#adminsetting-local_rtocompliance_ceo_signature_file',
+                'Upload in RTO Settings →',
+                ['class' => 'alert-link']
+            )
+    );
 }
 if ($isaqftype && !$brandingstatus['nrt_override']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-            html_writer::tag('strong', 'NRT logo (required for AQF certificates)') . ' — ' .
+        html_writer::tag('strong', 'NRT logo (required for AQF certificates)') . ' — ' .
             html_writer::link(
-            $rtocsettingsbase . '#adminsetting-local_rtocompliance_nrt_logo_file',
-            'Upload in RTO Settings →', ['class' => 'alert-link']));
+                $rtocsettingsbase . '#adminsetting-local_rtocompliance_nrt_logo_file',
+                'Upload in RTO Settings →',
+                ['class' => 'alert-link']
+            )
+    );
 }
 if ($isaqftype && !$brandingstatus['seal']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-            html_writer::tag('strong', 'Organisation seal') . ' — ' .
+        html_writer::tag('strong', 'Organisation seal') . ' — ' .
             html_writer::link(
-            $rtocsettingsbase . '#adminsetting-local_rtocompliance_organisation_seal_file',
-            'Upload in RTO Settings →', ['class' => 'alert-link']));
+                $rtocsettingsbase . '#adminsetting-local_rtocompliance_organisation_seal_file',
+                'Upload in RTO Settings →',
+                ['class' => 'alert-link']
+            )
+    );
 }
 if (!empty($rtocmissingitems)) {
     echo html_writer::start_div('alert alert-warning rtoc-branding-gap-notice mb-3 py-2 px-3');
     echo html_writer::tag('strong', '⚠ Missing branding assets for this certificate type');
     echo html_writer::tag(
         'p',
-            'The canvas preview will show blank boxes until these assets are uploaded.',
-            ['class' => 'mb-1 mt-1 small']
+        'The canvas preview will show blank boxes until these assets are uploaded.',
+        ['class' => 'mb-1 mt-1 small']
     );
     echo html_writer::tag('ul', implode('', $rtocmissingitems), ['class' => 'mb-0 pl-4 small']);
     echo html_writer::end_div();
@@ -361,12 +400,14 @@ unset($rtocsettingsbase, $isaqftype, $rtocmissingitems);
 
 // Main 3-column grid.
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'post',
         'action' => $PAGE->url,
         'id'     => 'rtoc-tmpl-form',
         'enctype' => 'multipart/form-data',
-]);
+    ]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 // MALFORMED-PAYLOAD-FIX (v5.9.454): seed the hidden field with the CURRENT saved design
 // (not an empty string). The editor JS overwrites this with the edited design on load and
@@ -374,14 +415,23 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', '
 // the form now posts a valid existing design instead of an empty payload — so a save can
 // never fail with "malformed / did not reach the server", and nothing is lost.
 echo html_writer::empty_tag(
-    'input', ['type' => 'hidden', 'name' => 'designjson', 'id' => 'rtoc-tmpl-designjson',
-    'value' => json_encode($design, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)]);
+    'input',
+    ['type' => 'hidden', 'name' => 'designjson', 'id' => 'rtoc-tmpl-designjson',
+    'value' => json_encode(
+        $design,
+        JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+    )]
+);
 
 // Background image draft area (filemanager).
 $draftitemid = file_get_submitted_draft_itemid('bgupload');
 file_prepare_draft_area(
-    $draftitemid, $context->id, 'local_rtocompliance', cert_template::FA_BG,
-    $template->id, ['subdirs' => 0, 'maxfiles' => 1, 'accepted_types' => ['image']]
+    $draftitemid,
+    $context->id,
+    'local_rtocompliance',
+    cert_template::FA_BG,
+    $template->id,
+    ['subdirs' => 0, 'maxfiles' => 1, 'accepted_types' => ['image']]
 );
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'bgdraftitemid', 'id' => 'rtoc-tmpl-bgdraftitemid', 'value' => $draftitemid]);
 
@@ -393,19 +443,24 @@ echo html_writer::start_div('rtoc-tmpl-topbar', ['id' => 'rtoc-tmpl-topbar']);
 echo html_writer::tag('div', format_string($template->name), ['class' => 'rtoc-tmpl-topbar-title']);
 echo html_writer::start_div('rtoc-tmpl-topbar-actions');
 echo html_writer::tag(
-    'button', get_string('cert_template_save_btn', 'local_rtocompliance'),
-    ['type' => 'submit', 'class' => 'btn btn-primary btn-sm', 'id' => 'rtoc-tmpl-save-top']);
+    'button',
+    get_string('cert_template_save_btn', 'local_rtocompliance'),
+    ['type' => 'submit', 'class' => 'btn btn-primary btn-sm', 'id' => 'rtoc-tmpl-save-top']
+);
 if ($template->status === 'draft') {
     echo html_writer::tag(
-        'button', 'Save &amp; Approve',
-            ['type' => 'submit', 'name' => 'saveandapprove', 'value' => '1',
+        'button',
+        'Save &amp; Approve',
+        ['type' => 'submit', 'name' => 'saveandapprove', 'value' => '1',
              'class' => 'btn btn-success btn-sm', 'id' => 'rtoc-tmpl-saveapprove-top',
-         'title' => 'Save the draft and submit it for approval in one click']);
+        'title' => 'Save the draft and submit it for approval in one click']
+    );
 }
 echo html_writer::link(
     new moodle_url('/local/rtocompliance/cert_template_preview.php', ['id' => $id]),
     get_string('cert_template_preview_btn', 'local_rtocompliance'),
-    ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank', 'rel' => 'noopener']);
+    ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank', 'rel' => 'noopener']
+);
 echo html_writer::end_div(); // topbar-actions
 echo html_writer::end_div(); // Topbar
 
@@ -427,13 +482,15 @@ echo '<div class="rtoc-palette-search-wrap">'
    . '<circle cx="6.5" cy="6.5" r="4"/><line x1="10" y1="10" x2="14" y2="14"/>'
    . '</svg>'
    . html_writer::empty_tag(
-       'input', [
+       'input',
+       [
            'type'         => 'text',
            'id'           => 'rtoc-palette-search',
            'class'        => 'rtoc-palette-search',
            'placeholder'  => 'Search fields…',
            'autocomplete' => 'off',
-   ])
+       ]
+   )
    . '</div>';
 
 // Group meta — color for each group.
@@ -493,9 +550,9 @@ foreach ($grouped as $group => $items) {
     // Section header.
     echo html_writer::tag(
         'div',
-            html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:' . $gm['color']]) .
+        html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:' . $gm['color']]) .
             html_writer::tag('span', s($group), ['class' => 'rtoc-fgh-text']),
-            ['class' => 'rtoc-field-group-header', 'data-group' => s($group)]
+        ['class' => 'rtoc-field-group-header', 'data-group' => s($group)]
     );
 
     foreach ($items as $key => $meta) {
@@ -504,41 +561,52 @@ foreach ($grouped as $group => $items) {
 
         // Icon badge.
         $badge = html_writer::tag(
-            'span', $groupicons[$group] ?? '', [
+            'span',
+            $groupicons[$group] ?? '',
+            [
                 'class' => 'rtoc-field-icon',
                 'style' => 'background:' . $gm['color'],
-        ]);
+            ]
+        );
 
         // Body: label + key.
         $body = html_writer::tag('span', s($meta['label']), ['class' => 'rtoc-field-label']) .
-                html_writer::tag('span', s($key),            ['class' => 'rtoc-field-key']);
+                html_writer::tag('span', s($key), ['class' => 'rtoc-field-key']);
 
         // Right-side indicators.
         $indicators = '';
         if ($required) {
             $indicators .= html_writer::tag(
-                'span', 'Required', [
+                'span',
+                'Required',
+                [
                     'class' => 'rtoc-chip-req',
                     'title' => 'This field is required for this certificate type (it is not an error).',
-            ]);
+                ]
+            );
         }
         if ($forbidden) {
             $indicators .= html_writer::tag(
-                'span', '✕', [
+                'span',
+                '✕',
+                [
                     'class' => 'rtoc-field-forbidden-badge',
                     'title' => 'Not allowed on this certificate type',
-            ]);
+                ]
+            );
         }
 
         $rowclass = 'rtoc-field-row';
-        if ($forbidden) { $rowclass .= ' rtoc-field-row--forbidden'; }
+        if ($forbidden) {
+            $rowclass .= ' rtoc-field-row--forbidden';
+        }
 
         echo html_writer::tag(
             'button',
-                $badge .
+            $badge .
                 html_writer::tag('span', $body, ['class' => 'rtoc-field-body']) .
                 ($indicators ? html_writer::tag('span', $indicators, ['class' => 'rtoc-field-indicators']) : ''),
-                [
+            [
                     'type'            => 'button',
                     'class'           => $rowclass,
                     'draggable'       => 'true',
@@ -557,31 +625,31 @@ foreach ($grouped as $group => $items) {
 
 // Custom elements section.
 $custommeta = [
-    'text'  => ['string' => 'cert_template_palette_text',  'color' => '#64748b'],
-    'date'  => ['string' => 'cert_template_palette_date',  'color' => '#0d9488'],
+    'text'  => ['string' => 'cert_template_palette_text', 'color' => '#64748b'],
+    'date'  => ['string' => 'cert_template_palette_date', 'color' => '#0d9488'],
     'image' => ['string' => 'cert_template_palette_image', 'color' => '#f59e0b'],
-    'line'  => ['string' => 'cert_template_palette_line',  'color' => '#94a3b8'],
-    'box'   => ['string' => 'cert_template_palette_box',   'color' => '#94a3b8'],
+    'line'  => ['string' => 'cert_template_palette_line', 'color' => '#94a3b8'],
+    'box'   => ['string' => 'cert_template_palette_box', 'color' => '#94a3b8'],
 ];
 
 echo html_writer::tag(
     'div',
-        html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:#9ca3af']) .
+    html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:#9ca3af']) .
         html_writer::tag('span', get_string('cert_template_palette_custom', 'local_rtocompliance'), ['class' => 'rtoc-fgh-text']),
-        ['class' => 'rtoc-field-group-header', 'data-group' => 'custom']
+    ['class' => 'rtoc-field-group-header', 'data-group' => 'custom']
 );
 foreach ($custommeta as $kind => $cm) {
     $clabel = get_string($cm['string'], 'local_rtocompliance');
     echo html_writer::tag(
         'button',
-            html_writer::tag('span', $customicons[$kind] ?? '', ['class' => 'rtoc-field-icon', 'style' => 'background:' . $cm['color']]) .
+        html_writer::tag('span', $customicons[$kind] ?? '', ['class' => 'rtoc-field-icon', 'style' => 'background:' . $cm['color']]) .
             html_writer::tag(
-            'span',
-                    html_writer::tag('span', $clabel,         ['class' => 'rtoc-field-label']) .
+                'span',
+                html_writer::tag('span', $clabel, ['class' => 'rtoc-field-label']) .
                     html_writer::tag('span', 'custom element', ['class' => 'rtoc-field-key']),
-                    ['class' => 'rtoc-field-body']
+                ['class' => 'rtoc-field-body']
             ),
-            [
+        [
                 'type'           => 'button',
                 'class'          => 'rtoc-field-row rtoc-field-row--custom',
                 'draggable'      => 'true',
@@ -601,20 +669,20 @@ $rortableicon = '<svg ' . $svgattr . '><rect x="3" y="3" width="18" height="18" 
     . '<line x1="15" y1="9" x2="15" y2="21"/></svg>';
 echo html_writer::tag(
     'div',
-        html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:#8b5cf6']) .
+    html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:#8b5cf6']) .
         html_writer::tag('span', get_string('cert_template_palette_rortable_group', 'local_rtocompliance'), ['class' => 'rtoc-fgh-text']),
-        ['class' => 'rtoc-field-group-header', 'data-group' => 'rortable']
+    ['class' => 'rtoc-field-group-header', 'data-group' => 'rortable']
 );
 echo html_writer::tag(
     'button',
-        html_writer::tag('span', $rortableicon, ['class' => 'rtoc-field-icon', 'style' => 'background:#8b5cf6']) .
+    html_writer::tag('span', $rortableicon, ['class' => 'rtoc-field-icon', 'style' => 'background:#8b5cf6']) .
         html_writer::tag(
-        'span',
-                html_writer::tag('span', get_string('cert_template_palette_rortable', 'local_rtocompliance'), ['class' => 'rtoc-field-label']) .
+            'span',
+            html_writer::tag('span', get_string('cert_template_palette_rortable', 'local_rtocompliance'), ['class' => 'rtoc-field-label']) .
                 html_writer::tag('span', 'Record of Results table', ['class' => 'rtoc-field-key']),
-                ['class' => 'rtoc-field-body']
+            ['class' => 'rtoc-field-body']
         ),
-        [
+    [
             'type'            => 'button',
             'class'           => 'rtoc-field-row rtoc-field-row--custom',
             'draggable'       => 'true',
@@ -636,53 +704,74 @@ echo html_writer::start_div('rtoc-panel-body');
 
 echo html_writer::start_div('form-group mb-2');
 echo html_writer::tag(
-    'label', get_string('cert_template_page_orientation', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-orient', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_page_orientation', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-orient', 'class' => 'rtoc-form-label']
+);
 echo html_writer::start_tag('select', ['id' => 'rtoc-tmpl-orient', 'class' => 'form-control form-control-sm']);
 echo html_writer::tag(
-    'option', get_string('cert_template_page_orientation_l', 'local_rtocompliance'),
-    ['value' => 'L'] + (($design['page']['orientation'] ?? 'L') === 'L' ? ['selected' => 'selected'] : []));
+    'option',
+    get_string('cert_template_page_orientation_l', 'local_rtocompliance'),
+    ['value' => 'L'] + (($design['page']['orientation'] ?? 'L') === 'L' ? ['selected' => 'selected'] : [])
+);
 echo html_writer::tag(
-    'option', get_string('cert_template_page_orientation_p', 'local_rtocompliance'),
-    ['value' => 'P'] + (($design['page']['orientation'] ?? 'L') === 'P' ? ['selected' => 'selected'] : []));
+    'option',
+    get_string('cert_template_page_orientation_p', 'local_rtocompliance'),
+    ['value' => 'P'] + (($design['page']['orientation'] ?? 'L') === 'P' ? ['selected' => 'selected'] : [])
+);
 echo html_writer::end_tag('select');
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group mb-2');
 echo html_writer::tag(
-    'label', get_string('cert_template_page_bgcolor', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-bgcolor', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_page_bgcolor', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-bgcolor', 'class' => 'rtoc-form-label']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'color', 'id' => 'rtoc-tmpl-bgcolor', 'class' => 'form-control form-control-sm',
         'value' => $design['page']['bg_color'] ?? '#ffffff',
         'style' => 'height:32px;padding:2px 4px;',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group mb-0');
 echo html_writer::tag(
-    'label', get_string('cert_template_page_bgimage', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-bgupload', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_page_bgimage', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-bgupload', 'class' => 'rtoc-form-label']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'file', 'id' => 'rtoc-tmpl-bgupload', 'class' => 'form-control-file form-control-sm',
         'accept' => 'image/png,image/jpeg,image/webp',
-]);
+    ]
+);
 echo html_writer::tag(
     'small',
-        'PNG / JPEG / WebP — 2480 × 1754 px at 300 DPI recommended.',
-    ['class' => 'form-text text-muted']);
+    'PNG / JPEG / WebP — 2480 × 1754 px at 300 DPI recommended.',
+    ['class' => 'form-text text-muted']
+);
 if (!empty($bgurl)) {
     echo html_writer::div(
         html_writer::img(
-        $bgurl, 'background', [
-                'style' => 'max-width:100%; max-height:56px; margin-top:4px; border:1px solid #ccc; border-radius:3px;'
-    ]), 'rtoc-tmpl-bgpreview');
+            $bgurl,
+            'background',
+            [
+                'style' => 'max-width:100%; max-height:56px; margin-top:4px; border:1px solid #ccc; border-radius:3px;',
+            ]
+        ),
+        'rtoc-tmpl-bgpreview'
+    );
     echo html_writer::tag(
         'button',
-            get_string('cert_template_page_bgimage_clear', 'local_rtocompliance'),
-        ['type' => 'button', 'id' => 'rtoc-tmpl-bgclear', 'class' => 'btn btn-sm btn-outline-danger mt-1']);
+        get_string('cert_template_page_bgimage_clear', 'local_rtocompliance'),
+        ['type' => 'button', 'id' => 'rtoc-tmpl-bgclear', 'class' => 'btn btn-sm btn-outline-danger mt-1']
+    );
 }
 echo html_writer::end_div();
 
@@ -696,11 +785,14 @@ echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-branding'])
 echo html_writer::tag('div', 'Branding', ['class' => 'rtoc-panel-heading']);
 echo html_writer::start_div('rtoc-panel-body');
 echo html_writer::tag(
-    'p', get_string('cert_template_branding_help', 'local_rtocompliance'),
-    ['class' => 'small text-muted mb-2']);
+    'p',
+    get_string('cert_template_branding_help', 'local_rtocompliance'),
+    ['class' => 'small text-muted mb-2']
+);
 
 // Each branding upload as a compact side-by-side row: thumbnail left, controls right.
-foreach ([
+foreach (
+    [
     [
         'url'       => $brandinglogourl,
         'name'      => 'brandinglogo',
@@ -737,15 +829,19 @@ foreach ([
         'label'     => 'Organisation Seal',
         'alt'       => 'Organisation seal',
     ],
-] as $brow) {
+    ] as $brow
+) {
     echo html_writer::start_div('rtoc-brand-row');
     // Thumbnail column.
     echo html_writer::start_div('rtoc-brand-thumb');
     if (!empty($brow['url'])) {
         echo html_writer::img(
-            $brow['url'], $brow['alt'], [
+            $brow['url'],
+            $brow['alt'],
+            [
                 'style' => 'max-width:72px; max-height:40px; object-fit:contain; background:#f5f5f5; padding:3px; border:1px solid #ddd; border-radius:3px;',
-        ]);
+            ]
+        );
     } else {
         echo html_writer::tag('div', 'None', ['class' => 'rtoc-brand-none']);
     }
@@ -753,29 +849,37 @@ foreach ([
     // Controls column.
     echo html_writer::start_div('rtoc-brand-controls');
     echo html_writer::tag(
-        'label', $brow['label'],
-        ['for' => $brow['id'], 'class' => 'rtoc-form-label mb-1']);
+        'label',
+        $brow['label'],
+        ['for' => $brow['id'], 'class' => 'rtoc-form-label mb-1']
+    );
     echo html_writer::empty_tag(
-        'input', [
+        'input',
+        [
             'type'   => 'file',
             'id'     => $brow['id'],
             'name'   => $brow['name'],
             'class'  => 'form-control-file form-control-sm',
             'accept' => 'image/png,image/jpeg,image/webp,image/svg+xml',
-    ]);
+        ]
+    );
     if (!empty($brow['url'])) {
         echo html_writer::start_div('form-check mt-1');
         echo html_writer::empty_tag(
-            'input', [
+            'input',
+            [
                 'type'  => 'checkbox',
                 'id'    => $brow['clearid'],
                 'name'  => $brow['clearname'],
                 'value' => '1',
                 'class' => 'form-check-input',
-        ]);
+            ]
+        );
         echo html_writer::tag(
-            'label', get_string('cert_template_branding_clear', 'local_rtocompliance'),
-            ['for' => $brow['clearid'], 'class' => 'form-check-label small']);
+            'label',
+            get_string('cert_template_branding_clear', 'local_rtocompliance'),
+            ['for' => $brow['clearid'], 'class' => 'form-check-label small']
+        );
         echo html_writer::end_div();
     }
     echo html_writer::end_div();
@@ -785,7 +889,8 @@ foreach ([
 if ($missingbranding) {
     echo html_writer::div(
         get_string('cert_template_branding_missing', 'local_rtocompliance'),
-        'alert alert-info small mt-2 mb-0 p-2');
+        'alert alert-info small mt-2 mb-0 p-2'
+    );
 }
 echo html_writer::end_div(); // panel-body branding
 echo html_writer::end_div(); // panel-section branding
@@ -797,10 +902,13 @@ echo html_writer::start_div('rtoc-panel-body');
 
 echo html_writer::start_div('form-group mb-2');
 echo html_writer::tag(
-    'label', get_string('cert_template_name', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-name', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_name', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-name', 'class' => 'rtoc-form-label']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'      => 'text',
         'name'      => 'name',
         'id'        => 'rtoc-tmpl-name',
@@ -808,38 +916,48 @@ echo html_writer::empty_tag(
         'value'     => $template->name,
         'required'  => 'required',
         'maxlength' => 255,
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // Version 4.3.0 CERT-TEMPLATE-AUDIENCES — audience picker + free-text label override.
 $currentaudience = !empty($template->audience) ? $template->audience : 'default';
 echo html_writer::start_div('form-group mb-2');
 echo html_writer::tag(
-    'label', get_string('cert_template_audience', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-audience', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_audience', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-audience', 'class' => 'rtoc-form-label']
+);
 echo html_writer::tag(
     'p',
-        get_string('cert_template_audience_help', 'local_rtocompliance'),
-    ['class' => 'text-muted small mb-1']);
+    get_string('cert_template_audience_help', 'local_rtocompliance'),
+    ['class' => 'text-muted small mb-1']
+);
 echo html_writer::start_tag(
-    'select', [
+    'select',
+    [
         'id' => 'rtoc-tmpl-audience', 'name' => 'audience', 'class' => 'form-control form-control-sm',
-]);
+    ]
+);
 foreach (cert_template::AUDIENCES as $aud) {
     echo html_writer::tag(
         'option',
-            get_string('cert_template_audience_' . $aud, 'local_rtocompliance'),
-        ['value' => $aud] + ($aud === $currentaudience ? ['selected' => 'selected'] : []));
+        get_string('cert_template_audience_' . $aud, 'local_rtocompliance'),
+        ['value' => $aud] + ($aud === $currentaudience ? ['selected' => 'selected'] : [])
+    );
 }
 echo html_writer::end_tag('select');
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group mb-0');
 echo html_writer::tag(
-    'label', get_string('cert_template_audiencelabel', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-audiencelabel', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_audiencelabel', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-audiencelabel', 'class' => 'rtoc-form-label']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'        => 'text',
         'id'          => 'rtoc-tmpl-audiencelabel',
         'name'        => 'audiencelabel',
@@ -847,7 +965,8 @@ echo html_writer::empty_tag(
         'value'       => !empty($template->audiencelabel) ? $template->audiencelabel : '',
         'maxlength'   => 255,
         'placeholder' => get_string('cert_template_audiencelabel_placeholder', 'local_rtocompliance'),
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::end_div(); // panel-body info
@@ -859,23 +978,27 @@ echo html_writer::tag('div', 'Quick Guide', ['class' => 'rtoc-panel-heading']);
 echo html_writer::start_div('rtoc-panel-body small');
 echo html_writer::tag(
     'p',
-        get_string('cert_template_quickstart_intro', 'local_rtocompliance'),
-    ['class' => 'mb-2']);
+    get_string('cert_template_quickstart_intro', 'local_rtocompliance'),
+    ['class' => 'mb-2']
+);
 echo html_writer::start_tag('ol', ['class' => 'mb-2', 'style' => 'padding-left:16px;']);
-foreach ([
+foreach (
+    [
     'cert_template_quickstart_step1',
     'cert_template_quickstart_step2',
     'cert_template_quickstart_step3',
     'cert_template_quickstart_step4',
     'cert_template_quickstart_step5',
-] as $stepkey) {
+    ] as $stepkey
+) {
     echo html_writer::tag('li', get_string($stepkey, 'local_rtocompliance'), ['class' => 'mb-1']);
 }
 echo html_writer::end_tag('ol');
 echo html_writer::tag(
     'p',
-        get_string('cert_template_quickstart_safety', 'local_rtocompliance'),
-    ['class' => 'mb-0 text-muted']);
+    get_string('cert_template_quickstart_safety', 'local_rtocompliance'),
+    ['class' => 'mb-0 text-muted']
+);
 echo html_writer::end_div(); // panel-body guide
 echo html_writer::end_div(); // panel-section guide
 
@@ -887,49 +1010,65 @@ echo html_writer::start_div('rtoc-tmpl-centre');
 // CERT-TEMPLATE-BUILDER-PRO (v4.2.43) — editor toolbar.
 echo html_writer::start_div(
     'rtoc-tmpl-toolbar mb-2 d-flex flex-wrap align-items-center gap-2',
-    ['style' => 'gap:6px;']);
+    ['style' => 'gap:6px;']
+);
 // Undo / redo.
 echo html_writer::tag(
     'button',
-        '&#8630; ' . get_string('cert_template_toolbar_undo', 'local_rtocompliance'),
-        ['type' => 'button', 'id' => 'rtoc-tmpl-undo', 'class' => 'btn btn-sm btn-outline-secondary',
-     'disabled' => 'disabled', 'title' => 'Ctrl+Z']);
+    '&#8630; ' . get_string('cert_template_toolbar_undo', 'local_rtocompliance'),
+    ['type' => 'button', 'id' => 'rtoc-tmpl-undo', 'class' => 'btn btn-sm btn-outline-secondary',
+    'disabled' => 'disabled',
+    'title' => 'Ctrl+Z']
+);
 echo html_writer::tag(
     'button',
-        '&#8631; ' . get_string('cert_template_toolbar_redo', 'local_rtocompliance'),
-        ['type' => 'button', 'id' => 'rtoc-tmpl-redo', 'class' => 'btn btn-sm btn-outline-secondary',
-     'disabled' => 'disabled', 'title' => 'Ctrl+Shift+Z']);
+    '&#8631; ' . get_string('cert_template_toolbar_redo', 'local_rtocompliance'),
+    ['type' => 'button', 'id' => 'rtoc-tmpl-redo', 'class' => 'btn btn-sm btn-outline-secondary',
+    'disabled' => 'disabled',
+    'title' => 'Ctrl+Shift+Z']
+);
 // Zoom.
 echo html_writer::tag(
-    'span', get_string('cert_template_toolbar_zoom', 'local_rtocompliance'),
-    ['class' => 'small text-muted ml-2']);
+    'span',
+    get_string('cert_template_toolbar_zoom', 'local_rtocompliance'),
+    ['class' => 'small text-muted ml-2']
+);
 echo html_writer::start_tag(
-    'select', ['id' => 'rtoc-tmpl-zoom', 'class' => 'form-control form-control-sm',
-    'style' => 'width:auto;display:inline-block;']);
+    'select',
+    ['id' => 'rtoc-tmpl-zoom', 'class' => 'form-control form-control-sm',
+    'style' => 'width:auto;display:inline-block;']
+);
 foreach ([50, 75, 100, 125, 150, 200] as $z) {
     echo html_writer::tag(
-        'option', $z . '%',
-        ['value' => $z] + ($z === 100 ? ['selected' => 'selected'] : []));
+        'option',
+        $z . '%',
+        ['value' => $z] + ($z === 100 ? ['selected' => 'selected'] : [])
+    );
 }
 echo html_writer::end_tag('select');
 // Grid + sample-data toggles.
 echo html_writer::start_div('form-check form-check-inline ml-2');
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'checkbox', 'id' => 'rtoc-tmpl-grid', 'class' => 'form-check-input',
         'checked' => 'checked',
-]);
+    ]
+);
 echo html_writer::tag(
-    'label', get_string('cert_template_toolbar_grid', 'local_rtocompliance'),
-    ['for' => 'rtoc-tmpl-grid', 'class' => 'form-check-label small']);
+    'label',
+    get_string('cert_template_toolbar_grid', 'local_rtocompliance'),
+    ['for' => 'rtoc-tmpl-grid', 'class' => 'form-check-label small']
+);
 echo html_writer::end_div();
 // WIDE-CANVAS (v6.2.31): collapse the right properties inspector to give the canvas the
 // full width; click again to bring it back. Purely a layout convenience.
 echo html_writer::tag(
     'button',
-        '&#8596; Wide canvas',
-        ['type' => 'button', 'id' => 'rtoc-tmpl-wide', 'class' => 'btn btn-sm btn-outline-secondary ml-2',
-     'title' => 'Hide the properties panel to widen the design canvas']);
+    '&#8596; Wide canvas',
+    ['type' => 'button', 'id' => 'rtoc-tmpl-wide', 'class' => 'btn btn-sm btn-outline-secondary ml-2',
+    'title' => 'Hide the properties panel to widen the design canvas']
+);
 // Version 6.2.88: the "Float properties" button now lives on the properties BAR itself (the full-width
 // horizontal bar above the two pages), not in the canvas toolbar — see .rtoc-props-bar below.
 // v6.2.88 TWO-EQUAL-PDFS: the sample-data note and keyboard help were long spans that made the
@@ -942,16 +1081,20 @@ echo html_writer::start_div('rtoc-tmpl-canvas-wrap');
 $bgcolor = $design['page']['bg_color'] ?? '#ffffff';
 $bgimage = !empty($design['page']['bg_image_url']) ? 'background-image:url(' . s($design['page']['bg_image_url']) . ');background-size:100% 100%;' : '';
 echo html_writer::div(
-    '', 'rtoc-tmpl-canvas', [
+    '',
+    'rtoc-tmpl-canvas',
+    [
         'id' => 'rtoc-tmpl-canvas',
         'data-orientation' => $design['page']['orientation'] ?? 'L',
         'style' => 'background-color:' . $bgcolor . ';' . $bgimage,
-]);
+    ]
+);
 echo html_writer::tag(
     'div',
-        'A4 ' . (($design['page']['orientation'] ?? 'L') === 'L' ? '297 × 210 mm landscape' : '210 × 297 mm portrait')
+    'A4 ' . (($design['page']['orientation'] ?? 'L') === 'L' ? '297 × 210 mm landscape' : '210 × 297 mm portrait')
         . ' — drag fields to reposition; click to select; corner handle to resize',
-    ['class' => 'rtoc-tmpl-canvas-caption text-muted small mt-2', 'id' => 'rtoc-tmpl-canvas-caption']);
+    ['class' => 'rtoc-tmpl-canvas-caption text-muted small mt-2', 'id' => 'rtoc-tmpl-canvas-caption']
+);
 echo html_writer::end_div(); // canvas-wrap
 
 // LIVE-PREVIEW (v5.9.366) — real TCPDF preview of the CURRENT unsaved design,
@@ -972,11 +1115,15 @@ echo html_writer::start_div('rtoc-tmpl-right');
 // ── FIELD PROPERTIES ──────────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-tmpl-section rtoc-props-section');
 echo html_writer::tag(
-    'h4', get_string('cert_template_props', 'local_rtocompliance'),
-    ['class' => 'h6 rtoc-section-h']);
+    'h4',
+    get_string('cert_template_props', 'local_rtocompliance'),
+    ['class' => 'h6 rtoc-section-h']
+);
 echo html_writer::div(
     get_string('cert_template_props_select', 'local_rtocompliance'),
-    'rtoc-tmpl-props-empty text-muted small', ['id' => 'rtoc-tmpl-props-empty']);
+    'rtoc-tmpl-props-empty text-muted small',
+    ['id' => 'rtoc-tmpl-props-empty']
+);
 
 echo html_writer::start_div('rtoc-tmpl-props', ['id' => 'rtoc-tmpl-props', 'style' => 'display:none;']);
 
@@ -984,22 +1131,28 @@ echo html_writer::start_div('rtoc-tmpl-props', ['id' => 'rtoc-tmpl-props', 'styl
 echo html_writer::start_tag('details', ['class' => 'rtoc-props-group', 'open' => 'open']);
 echo html_writer::tag('summary', 'Position &amp; Size', ['class' => 'rtoc-props-group-summary']);
 echo html_writer::start_div('rtoc-props-group-body');
-foreach ([
-    ['x', 'cert_template_prop_x', '0',   '500', '0.5'],
-    ['y', 'cert_template_prop_y', '0',   '500', '0.5'],
-    ['w', 'cert_template_prop_w', '1',   '500', '0.5'],
-    ['h', 'cert_template_prop_h', '1',   '500', '0.5'],
-] as [$name, $strkey, $min, $max, $step]) {
+foreach (
+    [
+    ['x', 'cert_template_prop_x', '0', '500', '0.5'],
+    ['y', 'cert_template_prop_y', '0', '500', '0.5'],
+    ['w', 'cert_template_prop_w', '1', '500', '0.5'],
+    ['h', 'cert_template_prop_h', '1', '500', '0.5'],
+    ] as [$name, $strkey, $min, $max, $step]
+) {
     echo html_writer::start_div('form-group form-row mb-1');
     echo html_writer::tag(
-        'label', get_string($strkey, 'local_rtocompliance'),
-        ['for' => 'p-' . $name, 'class' => 'col-5 col-form-label col-form-label-sm']);
+        'label',
+        get_string($strkey, 'local_rtocompliance'),
+        ['for' => 'p-' . $name, 'class' => 'col-5 col-form-label col-form-label-sm']
+    );
     echo html_writer::start_div('col-7');
     echo html_writer::empty_tag(
-        'input', [
+        'input',
+        [
             'type' => 'number', 'id' => 'p-' . $name, 'class' => 'form-control form-control-sm',
             'min' => $min, 'max' => $max, 'step' => $step,
-    ]);
+        ]
+    );
     echo html_writer::end_div();
     echo html_writer::end_div();
 }
@@ -1008,15 +1161,20 @@ foreach ([
 echo html_writer::start_div('rtoc-align-toolbar', ['style' => 'margin-top:8px;']);
 echo html_writer::tag('div', 'Align on page', ['style' => 'font-size:0.75rem;color:#6b7280;font-weight:600;margin-bottom:4px;']);
 echo html_writer::start_div('', ['style' => 'display:flex;gap:4px;']);
-foreach ([
+foreach (
+    [
     ['left', 'Align to left margin', '⇤'], ['centerh', 'Centre horizontally (equal side margins)', '↔'], ['right', 'Align to right margin', '⇥'],
     ['top', 'Align to top margin', '⤒'], ['centerv', 'Centre vertically (equal top/bottom)', '↕'], ['bottom', 'Align to bottom margin', '⤓'],
-] as [$a, $title, $icon]) {
+    ] as [$a, $title, $icon]
+) {
     echo html_writer::tag(
-        'button', $icon, [
+        'button',
+        $icon,
+        [
             'type' => 'button', 'class' => 'btn btn-sm btn-outline-secondary rtoc-align-btn',
             'data-align' => $a, 'title' => $title, 'style' => 'flex:1 1 0;min-width:0;font-size:1rem;line-height:1;padding:5px 0;',
-    ]);
+        ]
+    );
 }
 echo html_writer::end_div();
 echo html_writer::end_div(); // rtoc-align-toolbar
@@ -1037,18 +1195,24 @@ echo html_writer::start_div('rtoc-props-group-body');
 // Text content (text/dynamic kinds).
 echo html_writer::start_div('form-group mb-2', ['id' => 'p-text-wrap']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_text', 'local_rtocompliance'),
-    ['for' => 'p-text', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_prop_text', 'local_rtocompliance'),
+    ['for' => 'p-text', 'class' => 'rtoc-form-label']
+);
 echo html_writer::tag(
-    'textarea', '',
-    ['id' => 'p-text', 'class' => 'form-control form-control-sm', 'rows' => 2]);
+    'textarea',
+    '',
+    ['id' => 'p-text', 'class' => 'form-control form-control-sm', 'rows' => 2]
+);
 echo html_writer::end_div();
 
 // Date format (date kind).
 echo html_writer::start_div('form-group mb-2', ['id' => 'p-dateformat-wrap']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_dateformat', 'local_rtocompliance'),
-    ['for' => 'p-dateformat', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_prop_dateformat', 'local_rtocompliance'),
+    ['for' => 'p-dateformat', 'class' => 'rtoc-form-label']
+);
 echo html_writer::start_tag('select', ['id' => 'p-dateformat', 'class' => 'form-control form-control-sm']);
 foreach (['d M Y' => '01 Jan 2026', 'd/m/Y' => '01/01/2026', 'D, j F Y' => 'Mon, 1 January 2026', 'F j, Y' => 'January 1, 2026'] as $f => $label) {
     echo html_writer::tag('option', $label, ['value' => $f]);
@@ -1059,8 +1223,10 @@ echo html_writer::end_div();
 // Font family.
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_font', 'local_rtocompliance'),
-    ['for' => 'p-font', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_font', 'local_rtocompliance'),
+    ['for' => 'p-font', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-font', 'class' => 'form-control form-control-sm']);
 // FONTS (v6.2.63): built-in families + a curated Google Fonts list. The canvas previews the real
@@ -1082,24 +1248,30 @@ echo html_writer::end_div();
 // Font size.
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_fontsize', 'local_rtocompliance'),
-    ['for' => 'p-fontsize', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_fontsize', 'local_rtocompliance'),
+    ['for' => 'p-fontsize', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         // NO-MIN-FONT (v6.2.52): the forced 12pt minimum was removed — authors may choose any
         // legible size. The input allows down to 4pt (tables auto-shrink to fit regardless).
         'type' => 'number', 'id' => 'p-fontsize', 'class' => 'form-control form-control-sm',
         'min' => 4, 'max' => 96, 'step' => 1,
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
 // Font style.
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_fontstyle', 'local_rtocompliance'),
-    ['for' => 'p-fontstyle', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_fontstyle', 'local_rtocompliance'),
+    ['for' => 'p-fontstyle', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-fontstyle', 'class' => 'form-control form-control-sm']);
 foreach (['' => 'Regular', 'B' => 'Bold', 'I' => 'Italic', 'BI' => 'Bold italic'] as $v => $l) {
@@ -1112,22 +1284,28 @@ echo html_writer::end_div();
 // Colour.
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_color', 'local_rtocompliance'),
-    ['for' => 'p-color', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_color', 'local_rtocompliance'),
+    ['for' => 'p-color', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'color', 'id' => 'p-color', 'class' => 'form-control form-control-sm',
         'style' => 'height:28px;padding:1px 3px;',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
 // Alignment.
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_align', 'local_rtocompliance'),
-    ['for' => 'p-align', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_align', 'local_rtocompliance'),
+    ['for' => 'p-align', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-align', 'class' => 'form-control form-control-sm']);
 foreach (['L' => 'Left', 'C' => 'Centre', 'R' => 'Right'] as $v => $l) {
@@ -1141,17 +1319,23 @@ echo html_writer::end_div();
 // easier than reading the X/Y boxes. Horizontal and vertical are independent.
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', 'Centre on page',
-    ['class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    'Centre on page',
+    ['class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7 d-flex', ['style' => 'gap:6px;']);
 echo html_writer::tag(
-    'button', 'Centre across',
-        ['type' => 'button', 'id' => 'p-centre-h', 'class' => 'btn btn-sm btn-outline-primary py-0 px-2',
-     'title' => 'Centre this element horizontally on the page']);
+    'button',
+    'Centre across',
+    ['type' => 'button', 'id' => 'p-centre-h', 'class' => 'btn btn-sm btn-outline-primary py-0 px-2',
+    'title' => 'Centre this element horizontally on the page']
+);
 echo html_writer::tag(
-    'button', 'Centre down',
-        ['type' => 'button', 'id' => 'p-centre-v', 'class' => 'btn btn-sm btn-outline-primary py-0 px-2',
-     'title' => 'Centre this element vertically on the page']);
+    'button',
+    'Centre down',
+    ['type' => 'button', 'id' => 'p-centre-v', 'class' => 'btn btn-sm btn-outline-primary py-0 px-2',
+    'title' => 'Centre this element vertically on the page']
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -1166,27 +1350,35 @@ echo html_writer::start_div('rtoc-props-group-body');
 // Image upload (image kind).
 echo html_writer::start_div('form-group mb-2', ['id' => 'p-image-wrap']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_image', 'local_rtocompliance'),
-    ['for' => 'p-image', 'class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_prop_image', 'local_rtocompliance'),
+    ['for' => 'p-image', 'class' => 'rtoc-form-label']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'file', 'id' => 'p-image', 'class' => 'form-control-file form-control-sm',
         'accept' => 'image/png,image/jpeg,image/webp',
-]);
+    ]
+);
 echo html_writer::tag('small', 'Uploaded when you save.', ['class' => 'form-text text-muted']);
 echo html_writer::end_div();
 
 // Line width (line/box kinds).
 echo html_writer::start_div('form-group form-row mb-1', ['id' => 'p-linewidth-wrap']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_linewidth', 'local_rtocompliance'),
-    ['for' => 'p-linewidth', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_linewidth', 'local_rtocompliance'),
+    ['for' => 'p-linewidth', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'number', 'id' => 'p-linewidth', 'class' => 'form-control form-control-sm',
         'min' => 0.1, 'max' => 5, 'step' => 0.1,
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -1195,23 +1387,31 @@ echo html_writer::end_div();
 // cert_template_editor.js). Defaults 30 / 110 / 36 mm match the renderer.
 echo html_writer::start_div('form-group mb-1', ['id' => 'p-rorcols-wrap', 'style' => 'display:none;']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_rorcols', 'local_rtocompliance'),
-    ['class' => 'rtoc-form-label']);
-foreach ([
+    'label',
+    get_string('cert_template_prop_rorcols', 'local_rtocompliance'),
+    ['class' => 'rtoc-form-label']
+);
+foreach (
+    [
     ['p-col1w', 'cert_template_prop_rorcol1', '30'],
     ['p-col2w', 'cert_template_prop_rorcol2', '110'],
     ['p-col3w', 'cert_template_prop_rorcol3', '36'],
-] as [$cid, $cstr, $cdef]) {
+    ] as [$cid, $cstr, $cdef]
+) {
     echo html_writer::start_div('form-group form-row mb-1');
     echo html_writer::tag(
-        'label', get_string($cstr, 'local_rtocompliance'),
-        ['for' => $cid, 'class' => 'col-5 col-form-label col-form-label-sm']);
+        'label',
+        get_string($cstr, 'local_rtocompliance'),
+        ['for' => $cid, 'class' => 'col-5 col-form-label col-form-label-sm']
+    );
     echo html_writer::start_div('col-7');
     echo html_writer::empty_tag(
-        'input', [
+        'input',
+        [
             'type' => 'number', 'id' => $cid, 'class' => 'form-control form-control-sm',
             'min' => 5, 'max' => 260, 'step' => 1, 'value' => $cdef,
-    ]);
+        ]
+    );
     echo html_writer::end_div();
     echo html_writer::end_div();
 }
@@ -1219,8 +1419,10 @@ foreach ([
 // a completion date (Statements of Attainment) or the assessment Results (Records of Results).
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_col3mode', 'local_rtocompliance'),
-    ['for' => 'p-col3mode', 'class' => 'col-5 col-form-label col-form-label-sm']);
+    'label',
+    get_string('cert_template_prop_col3mode', 'local_rtocompliance'),
+    ['for' => 'p-col3mode', 'class' => 'col-5 col-form-label col-form-label-sm']
+);
 echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-col3mode', 'class' => 'form-control form-control-sm']);
 echo html_writer::tag('option', get_string('cert_template_prop_col3mode_date', 'local_rtocompliance'), ['value' => 'date']);
@@ -1240,25 +1442,32 @@ $rtocheaddefaults = local_rtocompliance_cert_table_headings();
 $rtocheadinput = function (string $slot, string $stringkey) use ($rtocheaddefaults) {
     echo html_writer::start_div('form-group form-row mb-1', ['id' => 'p-head-' . $slot . '-row']);
     echo html_writer::tag(
-        'label', get_string($stringkey, 'local_rtocompliance'),
-        ['for' => 'p-head-' . $slot, 'class' => 'col-5 col-form-label col-form-label-sm']);
+        'label',
+        get_string($stringkey, 'local_rtocompliance'),
+        ['for' => 'p-head-' . $slot, 'class' => 'col-5 col-form-label col-form-label-sm']
+    );
     echo html_writer::start_div('col-7');
     echo html_writer::empty_tag(
-        'input', [
+        'input',
+        [
             'type' => 'text', 'id' => 'p-head-' . $slot, 'class' => 'form-control form-control-sm',
             'maxlength' => 60, 'placeholder' => $rtocheaddefaults[$slot] ?? '',
-    ]);
+        ]
+    );
     echo html_writer::end_div();
     echo html_writer::end_div();
 };
 
 echo html_writer::start_div('form-group mb-1', ['id' => 'p-unitheads-wrap', 'style' => 'display:none;']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_headings', 'local_rtocompliance'),
-    ['class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_prop_headings', 'local_rtocompliance'),
+    ['class' => 'rtoc-form-label']
+);
 echo html_writer::div(
     get_string('cert_template_prop_headings_help', 'local_rtocompliance'),
-    'text-muted small mb-1');
+    'text-muted small mb-1'
+);
 $rtocheadinput('code', 'cert_template_prop_head_code');
 $rtocheadinput('title', 'cert_template_prop_head_title');
 $rtocheadinput('date', 'cert_template_prop_head_date');
@@ -1269,11 +1478,14 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('form-group mb-1', ['id' => 'p-idheads-wrap', 'style' => 'display:none;']);
 echo html_writer::tag(
-    'label', get_string('cert_template_prop_headings', 'local_rtocompliance'),
-    ['class' => 'rtoc-form-label']);
+    'label',
+    get_string('cert_template_prop_headings', 'local_rtocompliance'),
+    ['class' => 'rtoc-form-label']
+);
 echo html_writer::div(
     get_string('cert_template_prop_headings_help', 'local_rtocompliance'),
-    'text-muted small mb-1');
+    'text-muted small mb-1'
+);
 $rtocheadinput('student', 'cert_template_prop_head_student');
 $rtocheadinput('usi', 'cert_template_prop_head_usi');
 $rtocheadinput('qual', 'cert_template_prop_head_qual');
@@ -1283,8 +1495,10 @@ echo html_writer::end_div(); // Appearance group body
 echo html_writer::end_tag('details'); // Appearance group
 
 echo html_writer::tag(
-    'button', get_string('cert_template_prop_delete', 'local_rtocompliance'),
-    ['type' => 'button', 'id' => 'p-delete', 'class' => 'btn btn-sm btn-outline-danger mt-2 w-100']);
+    'button',
+    get_string('cert_template_prop_delete', 'local_rtocompliance'),
+    ['type' => 'button', 'id' => 'p-delete', 'class' => 'btn btn-sm btn-outline-danger mt-2 w-100']
+);
 
 echo html_writer::end_div(); // Props
 echo html_writer::end_div(); // Props section
@@ -1300,8 +1514,10 @@ echo html_writer::end_div(); // Props section
 // ── ASQA VALIDATOR — moved to top of right panel ─────────────────────────────
 echo html_writer::start_div('rtoc-tmpl-section rtoc-validator-top');
 echo html_writer::tag(
-    'h4', get_string('cert_template_validation', 'local_rtocompliance'),
-    ['class' => 'h6 rtoc-section-h']);
+    'h4',
+    get_string('cert_template_validation', 'local_rtocompliance'),
+    ['class' => 'h6 rtoc-section-h']
+);
 echo html_writer::div('', 'rtoc-tmpl-validation', ['id' => 'rtoc-tmpl-validation']);
 
 // Render the initial validation state server-side. Every error/warning that
@@ -1311,7 +1527,9 @@ echo html_writer::div('', 'rtoc-tmpl-validation', ['id' => 'rtoc-tmpl-validation
 // the live AJAX re-validation (cert_template_validate.php) render identically —
 // meaning a recommendation clears the instant its field is added, no reload.
 $initialvalidationhtml = \local_rtocompliance\certificate_validator::render_validation_panel_html(
-    $validation, $catalogue);
+    $validation,
+    $catalogue
+);
 // CERT-EDITOR-XSS (v5.9.406): JSON_HEX_* flags neutralise </script>, quotes and
 // ampersands so template text fields can never break out of this inline <script>.
 echo html_writer::tag('script', 'document.getElementById("rtoc-tmpl-validation").innerHTML = ' . json_encode($initialvalidationhtml, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';');
@@ -1326,8 +1544,10 @@ echo html_writer::start_div('rtoc-tmpl-actions');
 // compliant starter template and the drag-and-drop palette instead.
 
 echo html_writer::tag(
-    'button', get_string('cert_template_save_btn', 'local_rtocompliance'),
-    ['type' => 'submit', 'class' => 'btn btn-primary w-100 mb-2', 'id' => 'rtoc-tmpl-save']);
+    'button',
+    get_string('cert_template_save_btn', 'local_rtocompliance'),
+    ['type' => 'submit', 'class' => 'btn btn-primary w-100 mb-2', 'id' => 'rtoc-tmpl-save']
+);
 echo html_writer::link(
     new moodle_url('/local/rtocompliance/cert_template_preview.php', ['id' => $id]),
     get_string('cert_template_preview_btn', 'local_rtocompliance'),
@@ -1335,22 +1555,33 @@ echo html_writer::link(
 );
 if ($template->status === 'draft') {
     $submiturl = new moodle_url(
-        '/local/rtocompliance/cert_template_action.php', [
+        '/local/rtocompliance/cert_template_action.php',
+        [
             'action' => 'submit', 'id' => $id, 'sesskey' => sesskey(),
-    ]);
+        ]
+    );
     echo html_writer::link(
-        $submiturl, get_string('cert_template_submit_btn', 'local_rtocompliance'),
-        ['class' => 'btn btn-success w-100 mb-2', 'id' => 'rtoc-tmpl-submit']);
+        $submiturl,
+        get_string('cert_template_submit_btn', 'local_rtocompliance'),
+        ['class' => 'btn btn-success w-100 mb-2', 'id' => 'rtoc-tmpl-submit']
+    );
 }
 if ($template->status === 'approved' && !$template->isactive) {
     $activateurl = new moodle_url(
-        '/local/rtocompliance/cert_template_action.php', [
+        '/local/rtocompliance/cert_template_action.php',
+        [
             'action' => 'activate', 'id' => $id, 'sesskey' => sesskey(),
-    ]);
+        ]
+    );
     echo html_writer::link(
-        $activateurl, get_string('cert_template_activate_btn', 'local_rtocompliance'),
-            ['class' => 'btn btn-primary w-100 mb-2',
-         'onclick' => "return confirm(" . json_encode(get_string('cert_template_confirm_activate', 'local_rtocompliance')) . ");"]);
+        $activateurl,
+        get_string('cert_template_activate_btn', 'local_rtocompliance'),
+        ['class' => 'btn btn-primary w-100 mb-2',
+        'onclick' => "return confirm(" . json_encode(get_string(
+            'cert_template_confirm_activate',
+            'local_rtocompliance'
+        )) . ");"]
+    );
 }
 echo html_writer::end_div(); // Actions
 
@@ -1366,7 +1597,8 @@ echo html_writer::end_tag('form');
 // collapsing the right column (the live preview must stay visible). State + last drag position
 // are remembered per browser so the author's choice sticks between visits.
 echo html_writer::tag(
-    'script', <<<'FLOATPROPS'
+    'script',
+    <<<'FLOATPROPS'
 (function () {
   var grid = document.querySelector('.rtoc-tmpl-grid');
   var bar  = document.getElementById('rtoc-props-bar');
@@ -1474,10 +1706,10 @@ $samplepayload = cert_template_renderer::sample_payload($template->certtype);
 // Pass branding URLs so the JS can paint live previews of the rto.logo,
 // signatory.signature, and organisation_seal dynamic fields in the canvas.
 $brandinglogourl    = $brandinglogourl ?? cert_template::get_branding_logo_url();
-$brandingsigurl     = $brandingsigurl  ?? cert_template::get_branding_signature_url();
+$brandingsigurl     = $brandingsigurl ?? cert_template::get_branding_signature_url();
 // FIX-ORG-SEAL-JSDATA (v5.0.3): org seal URL was never passed to JS, so
 // even with a seal uploaded, the canvas preview showed a text placeholder.
-$brandingstaurl     = $brandingstaurl  ?? cert_template::get_branding_sta_logo_url();
+$brandingstaurl     = $brandingstaurl ?? cert_template::get_branding_sta_logo_url();
 $brandingorgsealurl = cert_template::get_branding_org_seal_url() ?: '';
 // FIX-EDITOR-BRANDING-CHAIN (v5.9.406): NRT + AQF logos were never passed to
 // the editor JS, so nrt_logo/aqf_logo dynamic fields always showed the
@@ -1492,7 +1724,7 @@ $brandingaqfurl     = cert_template::get_branding_aqf_logo_url() ?: '';
 // results) by stretching their fields into the wrong aspect ratio in the
 // editor. Use the saved design's actual page dimensions, falling back to
 // the orientation-aware A4 default.
-$pagew = (float) ($design['page']['width_mm']  ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 210 : 297));
+$pagew = (float) ($design['page']['width_mm'] ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 210 : 297));
 $pageh = (float) ($design['page']['height_mm'] ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 297 : 210));
 
 // CERT-FIELD-IMAGE-UPLOAD (v5.9.366) — display-only hydration: give every saved
@@ -1506,15 +1738,24 @@ if (!empty($design['fields']) && is_array($design['fields'])) {
             continue;
         }
         $imgfiles = $imgfs->get_area_files(
-            $context->id, 'local_rtocompliance',
-            cert_template::FA_IMAGE, (int) $imgfld['imageitemid'], 'sortorder, filename', false);
+            $context->id,
+            'local_rtocompliance',
+            cert_template::FA_IMAGE,
+            (int) $imgfld['imageitemid'],
+            'sortorder, filename',
+            false
+        );
         foreach ($imgfiles as $imgf) {
             if ($imgf->is_directory()) {
                 continue;
             }
             $imgfld['imageurl'] = moodle_url::make_pluginfile_url(
-                $imgf->get_contextid(), $imgf->get_component(), $imgf->get_filearea(),
-                $imgf->get_itemid(), $imgf->get_filepath(), $imgf->get_filename()
+                $imgf->get_contextid(),
+                $imgf->get_component(),
+                $imgf->get_filearea(),
+                $imgf->get_itemid(),
+                $imgf->get_filepath(),
+                $imgf->get_filename()
             )->out(false);
             break;
         }
@@ -1530,12 +1771,12 @@ $jsdata = [
     'pageH'          => $pageh,
     'starterindex'   => $starterindex,
     'samplepayload'  => $samplepayload,
-    'brandinglogourl'    => $brandinglogourl    ?: '',
-    'brandingsigurl'     => $brandingsigurl     ?: '',
+    'brandinglogourl'    => $brandinglogourl ?: '',
+    'brandingsigurl'     => $brandingsigurl ?: '',
     'brandingorgsealurl' => $brandingorgsealurl ?: '',
-    'brandingnrturl'     => $brandingnrturl     ?: '',
-    'brandingaqfurl'     => $brandingaqfurl     ?: '',
-    'brandingstaurl'     => $brandingstaurl     ?: '',
+    'brandingnrturl'     => $brandingnrturl ?: '',
+    'brandingaqfurl'     => $brandingaqfurl ?: '',
+    'brandingstaurl'     => $brandingstaurl ?: '',
     // EDITOR-REAL-RTO-IDENTITY (v5.9.409): the RTO's OWN identity is fixed, not
     // per-student sample data, so the canvas should always show the real
     // configured values (RTO name/code, authorised signatory, AQF statement)
@@ -1577,7 +1818,8 @@ $jsdata = [
             // Mandatory phrases (RTO-configurable; fall back to the ASQA default wording).
             'aqf_statement'                   => $cfg(
                 'aqfstatement',
-                'This qualification is recognised within the Australian Qualifications Framework.'),
+                'This qualification is recognised within the Australian Qualifications Framework.'
+            ),
             'certify_statement'               => $cfg('certify_statement', 'This is to certify that'),
             'attained_statement'              => $cfg('attained_statement', 'has fulfilled the requirements for'),
             'soa_intro_statement'             => $cfg('soa_intro_statement', 'This is a statement that'),
@@ -1586,7 +1828,8 @@ $jsdata = [
             'record_of_results_heading'       => $cfg('record_of_results_heading', 'Record of Results'),
             'not_a_testamur_statement'        => $cfg(
                 'not_a_testamur_statement',
-                'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.'),
+                'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.'
+            ),
             // Optional descriptors (blank unless configured — JS shows placeholder when blank).
             'industry_descriptor'             => $cfg('industrydescriptor'),
             'occupational_stream'             => $cfg('occupationalstream'),
@@ -1610,10 +1853,14 @@ $jsdata = [
     // the editor can load them as webfonts and preview the real typeface.
     'fontcss'        => (function () {
         $m = ['helvetica' => '"Helvetica Neue", Helvetica, Arial, sans-serif', 'times' => 'Times, serif', 'courier' => '"Courier New", monospace'];
-        foreach (\local_rtocompliance\cert_template::font_catalogue() as $k => $v) { $m[$k] = $v['css']; }
+        foreach (\local_rtocompliance\cert_template::font_catalogue() as $k => $v) {
+            $m[$k] = $v['css'];
+        }
         return $m;
     })(),
-    'googlefonts'    => array_values(array_map(function ($v) { return $v['google']; }, \local_rtocompliance\cert_template::font_catalogue())),
+    'googlefonts'    => array_values(array_map(function ($v) {
+        return $v['google'];
+    }, \local_rtocompliance\cert_template::font_catalogue())),
     // CERT-AUTODESIGN removed (v6.2.51) — the auto-design-from-image button was withdrawn.
     // LIVE-VALIDATION (v6.2.16) — the editor re-POSTs the current (unsaved) design
     // here after every field add/delete/change and swaps the ASQA validator panel

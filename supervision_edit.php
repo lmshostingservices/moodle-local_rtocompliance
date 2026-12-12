@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -120,8 +121,11 @@ class supervision_edit_form extends moodleform {
         $mform->addHelpButton('trainerid', 'trainer_supervised', 'local_rtocompliance');
 
         $mform->addElement(
-            'static', 'supervisorcredhelp', '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Only fully credentialled trainers are listed as supervisors. Trainers who are Working Towards, have no TAE credential, or hold an expired TAE are excluded.</div>');
+            'static',
+            'supervisorcredhelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">Only fully credentialled trainers are listed as supervisors. Trainers who are Working Towards, have no TAE credential, or hold an expired TAE are excluded.</div>'
+        );
 
         $mform->addElement('select', 'supervisorid', get_string('supervisor', 'local_rtocompliance'), $supervisoroptions);
         $mform->addRule('supervisorid', null, 'required', null, 'client');
@@ -153,28 +157,40 @@ class supervision_edit_form extends moodleform {
         $mform->addElement('header', 'activityheader', get_string('supervision_activities', 'local_rtocompliance'));
 
         $mform->addElement(
-            'textarea', 'activities', get_string('activities_description', 'local_rtocompliance'),
-            ['rows' => 4, 'cols' => 60]);
+            'textarea',
+            'activities',
+            get_string('activities_description', 'local_rtocompliance'),
+            ['rows' => 4, 'cols' => 60]
+        );
         $mform->setType('activities', PARAM_TEXT);
         $mform->addHelpButton('activities', 'activities_description', 'local_rtocompliance');
 
         $mform->addElement(
-            'textarea', 'feedback', get_string('feedback_provided', 'local_rtocompliance'),
-            ['rows' => 4, 'cols' => 60]);
+            'textarea',
+            'feedback',
+            get_string('feedback_provided', 'local_rtocompliance'),
+            ['rows' => 4, 'cols' => 60]
+        );
         $mform->setType('feedback', PARAM_TEXT);
         $mform->addHelpButton('feedback', 'feedback_provided', 'local_rtocompliance');
 
         $mform->addElement(
-            'textarea', 'developmentneeds', get_string('development_needs', 'local_rtocompliance'),
-            ['rows' => 3, 'cols' => 60]);
+            'textarea',
+            'developmentneeds',
+            get_string('development_needs', 'local_rtocompliance'),
+            ['rows' => 3, 'cols' => 60]
+        );
         $mform->setType('developmentneeds', PARAM_TEXT);
         $mform->addHelpButton('developmentneeds', 'development_needs', 'local_rtocompliance');
 
         $mform->addElement('header', 'followupheader', get_string('follow_up_actions', 'local_rtocompliance'));
 
         $mform->addElement(
-            'textarea', 'actionitems', get_string('action_items', 'local_rtocompliance'),
-            ['rows' => 3, 'cols' => 60]);
+            'textarea',
+            'actionitems',
+            get_string('action_items', 'local_rtocompliance'),
+            ['rows' => 3, 'cols' => 60]
+        );
         $mform->setType('actionitems', PARAM_TEXT);
         $mform->addHelpButton('actionitems', 'action_items', 'local_rtocompliance');
 
@@ -214,11 +230,15 @@ class supervision_edit_form extends moodleform {
         if (!empty($data['supervisorid'])) {
             $sup = $DB->get_record(
                 'local_rtocompliance_trainers',
-                ['id' => $data['supervisorid']], 'id, taecredential, taeexpirydate');
-            if (!$sup
+                ['id' => $data['supervisorid']],
+                'id, taecredential, taeexpirydate'
+            );
+            if (
+                !$sup
                     || trim((string)$sup->taecredential) === ''
                     || $sup->taecredential === 'Working Towards'
-                    || (!empty($sup->taeexpirydate) && $sup->taeexpirydate < time())) {
+                    || (!empty($sup->taeexpirydate) && $sup->taeexpirydate < time())
+            ) {
                 $errors['supervisorid'] = 'Selected supervisor is not fully credentialled. A supervisor must hold a current TAE credential (not Working Towards, not blank, not expired).';
             }
         }
@@ -235,7 +255,7 @@ if ($supervision) {
 
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/supervision.php'));
-} elseif ($data = $form->get_data()) {
+} else if ($data = $form->get_data()) {
     $record = new stdClass();
     $record->trainerid = $data->trainerid;
     $record->supervisorid = $data->supervisorid;
@@ -293,7 +313,7 @@ echo html_writer::start_div('', ['style' => 'max-width: 900px; margin: 0 auto; p
 
 if ($supervision) {
     echo html_writer::start_div('', ['style' => 'margin-bottom: 20px; display: flex; gap: 8px;']);
-    
+
     if (!$supervision->managervalidated) {
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $id, 'validate' => 1, 'sesskey' => sesskey()]),
@@ -303,10 +323,12 @@ if ($supervision) {
     } else {
         $validator = $DB->get_record('user', ['id' => $supervision->managervalidatedby], 'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename');
         echo html_writer::tag(
-            'span', 'Validated by ' . fullname($validator) . ' on ' . userdate($supervision->managervalidateddate, '%d %b %Y'), 
-            ['class' => 'badge badge-success', 'style' => 'padding: 8px 16px;']);
+            'span',
+            'Validated by ' . fullname($validator) . ' on ' . userdate($supervision->managervalidateddate, '%d %b %Y'),
+            ['class' => 'badge badge-success', 'style' => 'padding: 8px 16px;']
+        );
     }
-    
+
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $id, 'delete' => 1, 'sesskey' => sesskey()]),
         'Delete',

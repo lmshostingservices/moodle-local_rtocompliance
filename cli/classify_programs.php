@@ -89,7 +89,9 @@ $rows = $DB->get_records_sql(
     . (!empty($options['all']) ? '' : 'WHERE state = :unknown ')
     . 'ORDER BY qualificationcode',
     !empty($options['all']) ? [] : ['unknown' => recognition::STATE_UNKNOWN],
-    0, $limit > 0 ? $limit : 0);
+    0,
+    $limit > 0 ? $limit : 0
+);
 
 if (!$rows) {
     cli_writeln('Nothing to classify. Every code already has a state.');
@@ -127,7 +129,11 @@ foreach ($rows as $row) {
 cli_writeln('');
 cli_writeln(sprintf(
     'Looked up %d code(s): %d on the register, %d not on it, %d could not be checked.',
-    $counts['total'], $counts['found'], $counts['notfound'], $counts['error']));
+    $counts['total'],
+    $counts['found'],
+    $counts['notfound'],
+    $counts['error']
+));
 
 if ($counts['error'] > 0) {
     cli_writeln('');

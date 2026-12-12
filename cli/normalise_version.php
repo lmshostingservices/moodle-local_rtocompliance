@@ -67,7 +67,7 @@ const LOCAL_RTOCOMPLIANCE_TARGET_VERSION = 2026081400;
 // What a stranded site is reset to: one below the target, so the upgrade runs.
 const LOCAL_RTOCOMPLIANCE_RESET_TO       = 2026081300;
 
-list($options, $unrecognised) = cli_get_params(
+[$options, $unrecognised] = cli_get_params(
     ['execute' => false, 'help' => false],
     ['e' => 'execute', 'h' => 'help']
 );

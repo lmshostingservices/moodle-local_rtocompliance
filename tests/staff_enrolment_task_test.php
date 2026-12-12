@@ -50,7 +50,8 @@ class staff_enrolment_task_test extends \advanced_testcase {
             [
                 'fullname' => 'TLIA5060 Plan and Organise the International Forwarding of Freight by Air Transport (ATI) 26S2',
                 'shortname' => 'TLIA5060-26S2',
-        ]);
+            ]
+        );
         $qbid = $DB->insert_record('local_rtocompliance_qualbuilder', (object) [
             'producttype' => 'qualification',
             'qualificationcode' => 'TLI50119',

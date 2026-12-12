@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -89,12 +90,18 @@ class issue_certificate_form extends moodleform {
             $audienceopts[$aud] = get_string('cert_template_audience_' . $aud, 'local_rtocompliance');
         }
         $mform->addElement(
-            'select', 'audience',
-            get_string('cert_template_audience', 'local_rtocompliance'), $audienceopts);
+            'select',
+            'audience',
+            get_string('cert_template_audience', 'local_rtocompliance'),
+            $audienceopts
+        );
         $mform->setDefault('audience', 'default');
         $mform->addElement(
-            'static', 'audience_help', '',
-            get_string('certificate_audience_help', 'local_rtocompliance'));
+            'static',
+            'audience_help',
+            '',
+            get_string('certificate_audience_help', 'local_rtocompliance')
+        );
 
         $mform->addElement('header', 'qualification', get_string('certificate_qualification', 'local_rtocompliance'));
 
@@ -105,8 +112,11 @@ class issue_certificate_form extends moodleform {
         $mform->setType('qualificationname', PARAM_TEXT);
 
         $mform->addElement(
-            'textarea', 'units', 'Units of Competency (for Statement of Attainment)',
-            ['rows' => 6, 'cols' => 60, 'placeholder' => "Enter one unit per line in format: CODE - Name\nBSBLDR411 - Demonstrate leadership in the workplace\nBSBLDR412 - Communicate effectively as a workplace leader"]);
+            'textarea',
+            'units',
+            'Units of Competency (for Statement of Attainment)',
+            ['rows' => 6, 'cols' => 60, 'placeholder' => "Enter one unit per line in format: CODE - Name\nBSBLDR411 - Demonstrate leadership in the workplace\nBSBLDR412 - Communicate effectively as a workplace leader"]
+        );
         $mform->setType('units', PARAM_TEXT);
         $mform->disabledIf('units', 'certtype', 'neq', 'statement');
 
@@ -164,7 +174,9 @@ class issue_certificate_form extends moodleform {
                 if (preg_match('/^([A-Z0-9]+)\s*[-–]\s*(.+)$/i', $line, $matches)) {
                     $ucode = trim($matches[1]);
                     $res = local_rtocompliance_resolve_unit_outcome_for_user(
-                        (int)($data['userid'] ?? 0), $ucode);
+                        (int)($data['userid'] ?? 0),
+                        $ucode
+                    );
                     $unitsarray[] = [
                         'code' => $ucode, 'name' => trim($matches[2]),
                         // 'outcome' is what gets PRINTED — fall back to '20' as before.
@@ -191,13 +203,13 @@ class issue_certificate_form extends moodleform {
             'qualificationcode' => $data['qualificationcode'] ?? '',
             'units' => $unitsarray,
         ];
-        
+
         $validation = certificate_validator::validate_certificate_issuance(
             $data['certtype'],
             $data['userid'],
             $validationdata
         );
-        
+
         if (!$validation['can_issue'] && empty($data['bypassvalidation'])) {
             foreach ($validation['errors'] as $error) {
                 $errors['userid'] = $error;
@@ -212,7 +224,7 @@ $form = new issue_certificate_form();
 
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/certificates.php'));
-} elseif ($data = $form->get_data()) {
+} else if ($data = $form->get_data()) {
     $unitsarray = [];
     if ($data->certtype === 'statement' && !empty($data->units)) {
         $unitlines = array_filter(array_map('trim', explode("\n", $data->units)));
@@ -225,7 +237,7 @@ if ($form->is_cancelled()) {
                 $unitsarray[] = [
                     'code' => $ucode, 'name' => trim($matches[2]),
                     'outcome' => $res ?? '20',
-                    'outcomeidentifier' => $res ?? '',   // see the note on the validation copy
+                    'outcomeidentifier' => $res ?? '', // see the note on the validation copy
                 ];
             } else {
                 $unitsarray[] = [
@@ -240,7 +252,7 @@ if ($form->is_cancelled()) {
         'qualificationcode' => $data->qualificationcode ?? '',
         'units' => $unitsarray,
     ];
-    
+
     $validation = certificate_validator::validate_certificate_issuance(
         $data->certtype,
         $data->userid,
@@ -276,7 +288,7 @@ if ($form->is_cancelled()) {
     $units = null;
     if ($data->certtype === 'statement' && !empty($unitsarray)) {
         $units = json_encode($unitsarray);
-    } elseif ($data->certtype === 'record' && !empty($data->qualificationcode)) {
+    } else if ($data->certtype === 'record' && !empty($data->qualificationcode)) {
         // ROR-UNITS-FIX (v5.9.226): Record of Results certs previously stored units=NULL
         // because the condition above only ran for 'statement' type.  With NULL units the
         // renderer had nothing to put in any of the three columns (Semester/Year, Unit, Results).
@@ -333,12 +345,16 @@ if ($form->is_cancelled()) {
     }
     try {
         $picked = \local_rtocompliance\cert_template::pick_for_audience(
-            $data->certtype, $auddata);
+            $data->certtype,
+            $auddata
+        );
         if (!$picked && $auddata !== 'default') {
             // Fall back to the default-audience template if no audience-
             // specific template is configured yet.
             $picked = \local_rtocompliance\cert_template::pick_for_audience(
-                $data->certtype, 'default');
+                $data->certtype,
+                'default'
+            );
         }
         if ($picked && !empty($picked->id)) {
             $cert->certtmplid = (int) $picked->id;
@@ -346,7 +362,9 @@ if ($form->is_cancelled()) {
     } catch (\Throwable $eaud) {
         debugging(
             'cert template pick at issuance failed (non-fatal): '
-            . $eaud->getMessage(), DEBUG_DEVELOPER);
+            . $eaud->getMessage(),
+            DEBUG_DEVELOPER
+        );
     }
 
     // ── Credit deduction (5 credits per certificate) ──────────────────────────
@@ -392,7 +410,9 @@ if ($form->is_cancelled()) {
                 . 'cert DB insert failed. certnumber=' . $certnumber
                 . ' userid=' . ($data->userid ?? '?')
                 . ' issuedby=' . $USER->id
-            . ' error=' . $eins->getMessage(), DEBUG_DEVELOPER);
+            . ' error=' . $eins->getMessage(),
+            DEBUG_DEVELOPER
+        );
         redirect(
             $PAGE->url,
             'Certificate database insert failed after credits were deducted — '
@@ -426,7 +446,7 @@ if ($form->is_cancelled()) {
         'certtype' => $data->certtype,
         'qualification' => $data->qualificationcode ?? '',
     ];
-    
+
     if (!empty($validation['warnings'])) {
         $logdetails['warnings'] = $validation['warnings'];
     }
@@ -467,14 +487,17 @@ if ($form->is_cancelled()) {
             $downloadurl = new moodle_url('/local/rtocompliance/mycerts.php');
 
             $messagehtml = get_string(
-                'certificate_notification_message', 'local_rtocompliance', [
+                'certificate_notification_message',
+                'local_rtocompliance',
+                [
                     'firstname'    => $recipient->firstname,
                     'certtype'     => $certtypename,
                     'certnumber'   => $certnumber,
                     'qualification' => $qualname,
                     'downloadlink' => $downloadurl->out(false),
                     'rtoname'      => get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation',
-            ]);
+                ]
+            );
 
             $eventdata = new \core\message\message();
             $eventdata->component = 'local_rtocompliance';
@@ -502,7 +525,7 @@ if ($form->is_cancelled()) {
     }
 
     $message = get_string('certificate_issued', 'local_rtocompliance') . ' (' . $certnumber . ')';
-    
+
     if (!empty($validation['warnings'])) {
         $message .= ' - Warnings: ' . implode(', ', $validation['warnings']);
     }
@@ -547,18 +570,18 @@ if (!$credpanelbalance['configured']) {
     // Platform not configured -- soft advisory only.
     $credhtml = html_writer::tag(
         'div',
-            html_writer::tag(
+        html_writer::tag(
             'h4',
-                    '&#128179; Credit Cost -- Certificate Issuance',
-                    ['style' => 'margin: 0 0 8px; font-size: 15px; color: #0369a1;']
-            ) .
+            '&#128179; Credit Cost -- Certificate Issuance',
+            ['style' => 'margin: 0 0 8px; font-size: 15px; color: #0369a1;']
+        ) .
             html_writer::tag(
-            'p',
-                    '<strong>Each certificate issued costs ' . $certcost . ' credits.</strong> ' .
+                'p',
+                '<strong>Each certificate issued costs ' . $certcost . ' credits.</strong> ' .
                     'Connect your RTO Compliance Platform account in the plugin settings to manage credits.',
-                    ['style' => 'margin: 0; color: #374151;']
+                ['style' => 'margin: 0; color: #374151;']
             ),
-            ['style' => 'background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 4px;']
+        ['style' => 'background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 4px;']
     );
 } else {
     $balanceval = $credpanelbalance['balance'] ?? 0;
@@ -567,21 +590,29 @@ if (!$credpanelbalance['configured']) {
 
     if ($unlimited) {
         $badgehtml = html_writer::tag(
-            'span', 'UNLIMITED',
-            ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']);
+            'span',
+            'UNLIMITED',
+            ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']
+        );
         $afterhtml = '';
-    } elseif ($balanceok) {
+    } else if ($balanceok) {
         $badgehtml = html_writer::tag(
-            'span', number_format($balanceval) . ' credits',
-            ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']);
+            'span',
+            number_format($balanceval) . ' credits',
+            ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']
+        );
         $after      = $balanceval - $certcost;
         $afterhtml = html_writer::tag(
-            'span', 'After issue: ' . number_format($after) . ' remaining',
-            ['style' => 'color:#4b5563;font-size:12px;']);
+            'span',
+            'After issue: ' . number_format($after) . ' remaining',
+            ['style' => 'color:#4b5563;font-size:12px;']
+        );
     } else {
         $badgehtml = html_writer::tag(
-            'span', number_format($balanceval) . ' credits (insufficient)',
-            ['style' => 'background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']);
+            'span',
+            number_format($balanceval) . ' credits (insufficient)',
+            ['style' => 'background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']
+        );
         $afterhtml = '';
     }
 
@@ -590,71 +621,72 @@ if (!$credpanelbalance['configured']) {
         $buyurl  = local_rtocompliance_credits_info_url();
         $buylink = '&ensp;' . html_writer::link(
             $buyurl,
-                'How credits work',
-                ['target' => '_blank',
-             'style'  => 'font-size:13px;color:#0369a1;text-decoration:underline;white-space:nowrap;']);
+            'How credits work',
+            ['target' => '_blank',
+            'style'  => 'font-size:13px;color:#0369a1;text-decoration:underline;white-space:nowrap;']
+        );
     }
 
     $warnhtml = '';
     if (!$balanceok) {
         $warnhtml = html_writer::tag(
             'div',
-                '&#9888; You do not have enough credits to issue a certificate. Each certificate costs <strong>' .
+            '&#9888; You do not have enough credits to issue a certificate. Each certificate costs <strong>' .
                 $certcost . ' credits</strong> and your current balance is <strong>' . number_format($balanceval) .
                 '</strong>. Top up your LMS Labs credits before proceeding.',
-                ['style' => 'background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#7f1d1d;']
+            ['style' => 'background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#7f1d1d;']
         );
     }
 
     $credhtml = html_writer::tag(
         'div',
-            html_writer::tag(
+        html_writer::tag(
             'div',
-                    html_writer::tag(
+            html_writer::tag(
                 'div',
-                            html_writer::tag(
+                html_writer::tag(
                     'h4',
-                                    '&#128179; Certificate Cost',
-                                    ['style' => 'margin:0;font-size:15px;color:#0369a1;']
-                            ) .
+                    '&#128179; Certificate Cost',
+                    ['style' => 'margin:0;font-size:15px;color:#0369a1;']
+                ) .
                             html_writer::tag(
-                    'p',
-                                    'Issuing a certificate deducts <strong>' . $certcost . ' credits</strong> from your account balance.',
-                                    ['style' => 'margin:4px 0 0;color:#374151;font-size:13px;']
+                                'p',
+                                'Issuing a certificate deducts <strong>' . $certcost . ' credits</strong> from your account balance.',
+                                ['style' => 'margin:4px 0 0;color:#374151;font-size:13px;']
                             ),
-                            ['style' => 'flex:1;']
-                    ) .
-                    html_writer::tag(
-                'div',
-                            html_writer::tag(
-                    'div',
-                                    html_writer::tag('span', 'Current balance:&nbsp;', ['style'=>'font-size:12px;color:#6b7280;']) .
-                                    $badgehtml . $buylink,
-                                    ['style'=>'display:flex;align-items:center;gap:6px;flex-wrap:wrap;']
-                            ) .
-                            ($afterhtml ? html_writer::tag('div', $afterhtml, ['style'=>'margin-top:4px;text-align:right;']) : ''),
-                            ['style' => 'text-align:right;white-space:nowrap;']
-                    ),
-                    ['style' => 'display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;']
+                ['style' => 'flex:1;']
             ) .
+                    html_writer::tag(
+                        'div',
+                        html_writer::tag(
+                            'div',
+                            html_writer::tag('span', 'Current balance:&nbsp;', ['style' => 'font-size:12px;color:#6b7280;']) .
+                                    $badgehtml . $buylink,
+                            ['style' => 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;']
+                        ) .
+                            ($afterhtml ? html_writer::tag('div', $afterhtml, ['style' => 'margin-top:4px;text-align:right;']) : ''),
+                        ['style' => 'text-align:right;white-space:nowrap;']
+                    ),
+            ['style' => 'display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;']
+        ) .
             $warnhtml,
-            ['style' => 'background:#f0f9ff;border:1px solid ' . ($balanceok ? '#bae6fd' : '#fca5a5') . ';border-radius:8px;padding:14px 16px;margin-bottom:18px;']
+        ['style' => 'background:#f0f9ff;border:1px solid ' . ($balanceok ? '#bae6fd' : '#fca5a5') . ';border-radius:8px;padding:14px 16px;margin-bottom:18px;']
     );
 }
 echo $credhtml;
 // ── /Credit cost information panel ───────────────────────────────────────────
 
 echo html_writer::tag(
-    'div', 
-        html_writer::tag('h4', 'Certificate Issuance Rules', ['style' => 'margin-bottom: 12px;']) .
+    'div',
+    html_writer::tag('h4', 'Certificate Issuance Rules', ['style' => 'margin-bottom: 12px;']) .
         html_writer::tag(
-        'ul', 
-                html_writer::tag('li', '<strong>Testamur/Qualification:</strong> Requires valid USI and complete AVETMISS profile. Student must have completed all core and required elective units.') .
+            'ul',
+            html_writer::tag('li', '<strong>Testamur/Qualification:</strong> Requires valid USI and complete AVETMISS profile. Student must have completed all core and required elective units.') .
                 html_writer::tag('li', '<strong>Statement of Attainment:</strong> Requires valid USI. At least one unit must have a competent outcome &mdash; 20 (competency achieved), 51 (RPL granted), 60 (credit transfer) or 81 (non-assessable, satisfactorily completed). 52 (RPL not granted) and 82 (not satisfactorily completed) are NOT competent.') .
                 html_writer::tag('li', '<strong>Record of Results:</strong> Issued with Testamur. Lists all units and outcomes.') .
                 html_writer::tag('li', '<strong>Certificate of Attendance:</strong> For non-accredited training only. No USI or competency requirements.')
         ),
-        ['style' => 'background: #f0f9ff; border: 1px solid #0ea5e9; border-radius: 8px; padding: 16px; margin-bottom: 24px;']
+    ['style' => 'background: #f0f9ff; border: 1px solid #0ea5e9; border-radius: 8px; padding: 16px; margin-bottom: 24px;']
 );
 
 $form->display();

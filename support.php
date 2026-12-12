@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // SUPPORT-DIAG-REMOVED (v5.9.415): the v5.9.50 step-by-step breadcrumb block that
 // wrote a /tmp file, spammed error_log, registered a shutdown handler and wrote the
 // Moodle config table four times on EVERY Help-page load has been removed — the past
@@ -43,8 +44,8 @@ $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 // if this file is somehow loaded twice under different path contexts (same root cause as
 // FIX-SOA-ISSUE-500 — PSR-4 autoloader + explicit require path conflict).
 if (!function_exists('local_rtocompliance_support_icon')) {
-function local_rtocompliance_support_icon($name, $class = '') {
-    $icons = [
+    function local_rtocompliance_support_icon($name, $class = '') {
+        $icons = [
         'layout-dashboard' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
         'user-check' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>',
         'users' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -75,13 +76,13 @@ function local_rtocompliance_support_icon($name, $class = '') {
         'file-text' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
         'target' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
         'star' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-    ];
-    
-    $svg = $icons[$name] ?? $icons['help-circle'];
-    $svg = preg_replace('/<svg /', '<svg width="20" height="20" ', $svg);
-    $classes = 'support-icon' . ($class ? ' ' . $class : '');
-    return '<span class="' . $classes . '">' . $svg . '</span>';
-}
+        ];
+
+        $svg = $icons[$name] ?? $icons['help-circle'];
+        $svg = preg_replace('/<svg /', '<svg width="20" height="20" ', $svg);
+        $classes = 'support-icon' . ($class ? ' ' . $class : '');
+        return '<span class="' . $classes . '">' . $svg . '</span>';
+    }
 } // End if (!function_exists('support_icon'))
 
 $PAGE->add_body_class("path-local-rtocompliance");
@@ -112,11 +113,11 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('support-intro');
 echo html_writer::tag(
-    'p', 
-        "Welcome to the RTO Compliance Support Centre. Whether you're new to the Standards for RTOs 2025 " .
+    'p',
+    "Welcome to the RTO Compliance Support Centre. Whether you're new to the Standards for RTOs 2025 " .
         "or preparing for an ASQA audit, these guides explain the <strong>what</strong>, <strong>why</strong>, " .
-        "and <strong>how</strong> of each compliance area in plain English.", 
-        ['class' => 'intro-text']
+        "and <strong>how</strong> of each compliance area in plain English.",
+    ['class' => 'intro-text']
 );
 echo html_writer::start_div('intro-badges');
 echo html_writer::tag('span', 'ASQA 2025 Aligned', ['class' => 'intro-badge badge-rose']);
@@ -197,11 +198,11 @@ $getstartedsteps = [
 
 foreach ($getstartedsteps as $step) {
     echo html_writer::start_div('get-started-step step-' . $step['color']);
-    
+
     echo html_writer::start_div('step-number-wrap number-' . $step['color']);
     echo html_writer::tag('span', $step['number'], ['class' => 'step-number']);
     echo html_writer::end_div();
-    
+
     echo html_writer::start_div('step-content');
     echo html_writer::start_div('step-header');
     echo html_writer::start_div('step-icon-small icon-' . $step['color']);
@@ -211,12 +212,15 @@ foreach ($getstartedsteps as $step) {
     echo html_writer::end_div();
     echo html_writer::tag('p', $step['description'], ['class' => 'step-description']);
     echo html_writer::tag(
-        'a', $step['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'), [
+        'a',
+        $step['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'),
+        [
             'href' => $step['link'],
-            'class' => 'step-link link-' . $step['color']
-    ]);
+            'class' => 'step-link link-' . $step['color'],
+        ]
+    );
     echo html_writer::end_div();
-    
+
     echo html_writer::end_div();
 }
 
@@ -226,9 +230,9 @@ echo html_writer::start_div('get-started-tip');
 echo local_rtocompliance_support_icon('lightbulb', 'tip-icon');
 echo html_writer::tag(
     'p',
-        '<strong>Pro Tip:</strong> New here? Open <a href="' . (new moodle_url('/local/rtocompliance/how_it_works.php'))->out() . '"><strong>How It Works</strong></a> (top of the left menu) for a plain-English overview of the whole system first. ' .
+    '<strong>Pro Tip:</strong> New here? Open <a href="' . (new moodle_url('/local/rtocompliance/how_it_works.php'))->out() . '"><strong>How It Works</strong></a> (top of the left menu) for a plain-English overview of the whole system first. ' .
         'Then start with steps 1-3 to get your basic setup running — you can add trainers and configure advanced features as you go.',
-        ['class' => 'tip-text']
+    ['class' => 'tip-text']
 );
 echo html_writer::end_div();
 
@@ -242,7 +246,7 @@ echo html_writer::tag('h2', "What's New — v5.9.425", ['class' => 'whats-new-ti
 echo html_writer::end_div();
 echo html_writer::tag(
     'p',
-        'The latest releases (v5.9.420–425) sharpen the compliance depth and make the whole system easier to learn. '
+    'The latest releases (v5.9.420–425) sharpen the compliance depth and make the whole system easier to learn. '
         . 'Highlights: every page now opens with a consistent <strong>What&nbsp;/&nbsp;Why&nbsp;/&nbsp;How</strong> orientation card; '
         . '<strong>nominal hours</strong> are wired end-to-end (a real qualification total in the Qualification Builder and the TAS volume of learning, '
         . 'sourced from the plugin&rsquo;s own authoritative reference table because training.gov.au does not publish them); '
@@ -251,7 +255,7 @@ echo html_writer::tag(
         . 'surface the four pre-enrolment gates; and a declutter pass removed duplicated on-page noise. '
         . 'These build on the v5.9.399 integrity foundation — the plugin still creates and deletes <strong>nothing</strong> in Moodle core; it only reads it. '
         . 'The full list is below.',
-        ['class' => 'whats-new-intro']
+    ['class' => 'whats-new-intro']
 );
 echo html_writer::start_tag('ul', ['class' => 'whats-new-list']);
 $whatsnew = [
@@ -959,7 +963,7 @@ echo html_writer::start_div('support-grid');
 foreach ($supportmodules as $module) {
     $cardattrs = !empty($module['anchor']) ? ['id' => $module['anchor']] : [];
     echo html_writer::start_div('support-card support-card-' . $module['color'], $cardattrs);
-    
+
     echo html_writer::start_div('support-card-header');
     echo html_writer::start_div('support-card-icon icon-' . $module['color']);
     echo local_rtocompliance_support_icon($module['icon']);
@@ -969,14 +973,14 @@ foreach ($supportmodules as $module) {
     echo html_writer::tag('p', $module['subtitle'], ['class' => 'support-card-subtitle']);
     echo html_writer::end_div();
     echo html_writer::end_div();
-    
+
     echo html_writer::tag('p', $module['description'], ['class' => 'support-card-desc']);
-    
+
     echo html_writer::start_div('support-clause-box clause-box-' . $module['color']);
     echo html_writer::tag('span', 'ASQA Standard Reference', ['class' => 'clause-label']);
     echo html_writer::tag('p', '<strong>' . $module['clause_ref'] . ':</strong> ' . $module['clause_text'], ['class' => 'clause-text']);
     echo html_writer::end_div();
-    
+
     if (!empty($module['how_to'])) {
         echo html_writer::start_div('support-how-to');
         echo html_writer::tag('h4', local_rtocompliance_support_icon('lightbulb') . ' How to Use', ['class' => 'how-to-title']);
@@ -987,13 +991,16 @@ foreach ($supportmodules as $module) {
         echo html_writer::end_tag('ol');
         echo html_writer::end_div();
     }
-    
+
     echo html_writer::tag(
-        'a', $module['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'), [
+        'a',
+        $module['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'),
+        [
             'href' => $module['url'],
-            'class' => 'support-card-link link-' . $module['color']
-    ]);
-    
+            'class' => 'support-card-link link-' . $module['color'],
+        ]
+    );
+
     echo html_writer::end_div();
 }
 

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -102,10 +103,14 @@ class transition_form extends \moodleform {
 
         // FEAT-TRANSITION-AI (v4.4.69): AI Generate button for Transition Plan field.
         $mform->addElement(
-            'static', 'transitionplan_ai', '',
+            'static',
+            'transitionplan_ai',
+            '',
             \html_writer::div(
-                \html_writer::tag('button',
-                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('ai_transitionplan_button', 'local_rtocompliance'), [
+                \html_writer::tag(
+                    'button',
+                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('ai_transitionplan_button', 'local_rtocompliance'),
+                    [
                     'type' => 'button',
                     'id' => 'rtoc-ai-transitionplan',
                     'class' => 'btn btn-primary',
@@ -114,12 +119,17 @@ class transition_form extends \moodleform {
                     'data-generating' => get_string('ai_generating', 'local_rtocompliance'),
                     'data-inserted' => get_string('ai_draft_inserted', 'local_rtocompliance'),
                     'data-failed' => get_string('ai_request_failed', 'local_rtocompliance'),
-                ]) .
+                    ]
+                ) .
                 \html_writer::span('', 'rtoc-ai-status', ['id' => 'rtoc-ai-transitionplan-status']) .
-                \html_writer::tag('small', get_string('ai_transitionplan_hint', 'local_rtocompliance'),
-                    ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']),
+                \html_writer::tag(
+                    'small',
+                    get_string('ai_transitionplan_hint', 'local_rtocompliance'),
+                    ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']
+                ),
                 'rtoc-ai-box'
-            ));
+            )
+        );
 
         $mform->addElement('text', 'mappingdocument', get_string('mapping_document', 'local_rtocompliance'), ['size' => 80, 'maxlength' => 255]);
         $mform->setType('mappingdocument', PARAM_TEXT);
@@ -137,7 +147,9 @@ class transition_form extends \moodleform {
         $courseoptions = [0 => get_string('none')];
         $courserows = $DB->get_records_menu('course', null, 'fullname ASC', 'id,fullname');
         foreach ($courserows as $cid => $cfullname) {
-            if ($cid == 1) continue; // Skip site course.
+            if ($cid == 1) {
+                continue; // Skip site course.
+            }
             $courseoptions[(int)$cid] = format_string($cfullname);
         }
         $mform->addElement('select', 'linkedcourseid', get_string('transition_linkedcourse', 'local_rtocompliance'), $courseoptions);

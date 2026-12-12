@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -109,14 +110,14 @@ if ($policies) {
         $daysuntil = ceil(($policy->expirydate - time()) / 86400);
         $statusclass = 'badge-success';
         $status = 'Current';
-        
+
         if ($daysuntil < 0) {
             $statusclass = 'badge-danger';
             $status = 'Expired';
-        } elseif ($daysuntil < 30) {
+        } else if ($daysuntil < 30) {
             $statusclass = 'badge-warning';
             $status = 'Expiring Soon';
-        } elseif ($daysuntil < 60) {
+        } else if ($daysuntil < 60) {
             $statusclass = 'badge-info';
             $status = $daysuntil . ' days';
         }
@@ -132,11 +133,11 @@ if ($policies) {
         echo html_writer::tag('td', html_writer::tag('span', $status, ['class' => 'badge ' . $statusclass]));
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/insurance_edit.php', ['id' => $policy->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this insurance policy']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/insurance_edit.php', ['id' => $policy->id]),
+                'Edit',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this insurance policy']
+            )
         );
         echo html_writer::end_tag('tr');
     }

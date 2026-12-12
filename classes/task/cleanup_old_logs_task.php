@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\task;
 
 defined('MOODLE_INTERNAL') || die();
@@ -46,8 +47,8 @@ class cleanup_old_logs_task extends \core\task\scheduled_task {
         $cutoff = time() - ($retentiondays * DAYSECS);
 
         // Bug A-regression fix: the plugin has TWO log tables that both require pruning.
-        //   local_rtocompliance_log    — user-facing compliance action log (lib.php log_action())
-        //   local_rtocompliance_audit  — internal security audit trail (audit_logger::log())
+        // local_rtocompliance_log    — user-facing compliance action log (lib.php log_action())
+        // local_rtocompliance_audit  — internal security audit trail (audit_logger::log())
         // The previous "Bug A fix" incorrectly switched to local_rtocompliance_audit only,
         // leaving local_rtocompliance_log to grow without bound. Both tables are now pruned
         // using the same retention window.
@@ -68,11 +69,10 @@ class cleanup_old_logs_task extends \core\task\scheduled_task {
                 );
 
                 if (!empty($ids)) {
-                    list($insql, $params) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
+                    [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
                     $DB->delete_records_select($table, "id $insql", $params);
                     $tabledeleted += count($ids);
                 }
-
             } while (count($ids) >= self::BATCH_SIZE);
 
             mtrace("  {$table}: deleted {$tabledeleted} record(s).");

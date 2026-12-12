@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // AVETMISS NAT file import for local_rtocompliance.
 // Parses NAT00010, NAT00080, NAT00085, NAT00120, NAT00130 fixed-width text files
 // exported from Wisenet and other AVETMISS-compliant Student Management Systems.
@@ -40,13 +41,13 @@ admin_externalpage_setup('local_rtocompliance_dataimport');
 // not expose a $context variable to the caller's scope.
 $context = context_system::instance();
 
-$action         = optional_param('action',         '',         PARAM_ALPHANUMEXT);
-$importid       = optional_param('importid',       0,          PARAM_INT);
-$tab            = optional_param('tab',            'students', PARAM_ALPHA);
-$search         = optional_param('search',         '',         PARAM_TEXT);
-$autoenroldone = optional_param('autoenrol_done', 0,          PARAM_INT);
-$enrolledcount = optional_param('enrolled',       0,          PARAM_INT);
-$histpage       = max(0, optional_param('histpage',       0,          PARAM_INT));
+$action         = optional_param('action', '', PARAM_ALPHANUMEXT);
+$importid       = optional_param('importid', 0, PARAM_INT);
+$tab            = optional_param('tab', 'students', PARAM_ALPHA);
+$search         = optional_param('search', '', PARAM_TEXT);
+$autoenroldone = optional_param('autoenrol_done', 0, PARAM_INT);
+$enrolledcount = optional_param('enrolled', 0, PARAM_INT);
+$histpage       = max(0, optional_param('histpage', 0, PARAM_INT));
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/data_import.php'));
 $PAGE->set_title(get_string('dataimport_title', 'local_rtocompliance'));
@@ -106,7 +107,7 @@ if (in_array($action, $rtocretiredenrolactions, true)) {
 
 function local_rtocompliance_avetmiss_outcome_label(string $code): string {
     // FIX-OUTCOME-LABELS-5.2.13: Codes 20/30/40 were swapped. Correct AVETMISS 8.0 mapping:
-    //   20 = Competency achieved/pass   30 = Competency not yet achieved   40 = Withdrawn
+    // 20 = Competency achieved/pass   30 = Competency not yet achieved   40 = Withdrawn
     $labels = [
         '10' => 'Not Yet Started',
         '20' => 'Competency Achieved',
@@ -133,42 +134,42 @@ function local_rtocompliance_avetmiss_outcome_label(string $code): string {
 // Source: AVETMISS VET Provider Collection specifications release 8.0 (NCVER).
 // All positions are 1-indexed (AVETMISS convention); 0-indexed in parentheses.
 //
-//  STANDARD AVETMISS 8.0 LAYOUT (1-indexed, record length 327):
-//   Field 1  Client Identifier                   1–10   (0–9,    10 chars)
-//   Field 2  Name for Encryption                11–70   (10–69,  60 chars)
-//   Field 3  Highest School Level Completed     71–72   (70–71,   2 chars)
-//   Field 4  Gender                               73    (72,      1 char)  M/F/X/@
-//   Field 5  Date of Birth                      74–81   (73–80,   8 chars) DDMMYYYY or @@@@@@@@
-//   Field 6  Postcode                           82–85   (81–84,   4 chars)
-//   Field 7  Indigenous Status Identifier         86    (85,      1 char)
-//   Field 8  Language Identifier               87–90    (86–89,   4 chars)
-//   Field 9  Labour Force Status Identifier    91–92    (90–91,   2 chars)
-//   Field 10 Country Identifier               93–96    (92–95,   4 chars)
-//   Field 11 Disability Flag                    97      (96,      1 char)
-//   Field 12 Prior Ed. Achievement Flag         98      (97,      1 char)
-//   Field 13 At School Flag                     99      (98,      1 char)
-//   Field 14 Address – Suburb/Locality/Town  100–149   (99–148,  50 chars)
-//   Field 15 Unique Student Identifier       150–159  (149–158,  10 chars)
-//   Field 16 State Identifier               160–161  (159–160,   2 chars)
-//   Field 17 Address Building/Property Name 162–211  (161–210,  50 chars)
-//   Field 18 Address Flat/Unit Details      212–241  (211–240,  30 chars)
-//   Field 19 Address Street Number         242–256  (241–255,  15 chars)
-//   Field 20 Address Street Name           257–326  (256–325,  70 chars)
-//   Field 21 Survey Contact Status            327     (326,      1 char)
-//            Record length (national):         327
+// STANDARD AVETMISS 8.0 LAYOUT (1-indexed, record length 327):
+// Field 1  Client Identifier                   1–10   (0–9,    10 chars)
+// Field 2  Name for Encryption                11–70   (10–69,  60 chars)
+// Field 3  Highest School Level Completed     71–72   (70–71,   2 chars)
+// Field 4  Gender                               73    (72,      1 char)  M/F/X/@
+// Field 5  Date of Birth                      74–81   (73–80,   8 chars) DDMMYYYY or @@@@@@@@
+// Field 6  Postcode                           82–85   (81–84,   4 chars)
+// Field 7  Indigenous Status Identifier         86    (85,      1 char)
+// Field 8  Language Identifier               87–90    (86–89,   4 chars)
+// Field 9  Labour Force Status Identifier    91–92    (90–91,   2 chars)
+// Field 10 Country Identifier               93–96    (92–95,   4 chars)
+// Field 11 Disability Flag                    97      (96,      1 char)
+// Field 12 Prior Ed. Achievement Flag         98      (97,      1 char)
+// Field 13 At School Flag                     99      (98,      1 char)
+// Field 14 Address – Suburb/Locality/Town  100–149   (99–148,  50 chars)
+// Field 15 Unique Student Identifier       150–159  (149–158,  10 chars)
+// Field 16 State Identifier               160–161  (159–160,   2 chars)
+// Field 17 Address Building/Property Name 162–211  (161–210,  50 chars)
+// Field 18 Address Flat/Unit Details      212–241  (211–240,  30 chars)
+// Field 19 Address Street Number         242–256  (241–255,  15 chars)
+// Field 20 Address Street Name           257–326  (256–325,  70 chars)
+// Field 21 Survey Contact Status            327     (326,      1 char)
+// Record length (national):         327
 //
-//  NOTE: Some SMS vendors export a shorter NAT00080 (pre-2022 / non-compliant) with:
-//   - Name 50 chars instead of 60
-//   - Labour Force Status 1 char instead of 2
-//   - No Suburb field
-//  This places the USI at different positions (e.g. pos 90, 0-indexed).
-//  The auto-detect algorithm handles all formats regardless of vendor.
+// NOTE: Some SMS vendors export a shorter NAT00080 (pre-2022 / non-compliant) with:
+// - Name 50 chars instead of 60
+// - Labour Force Status 1 char instead of 2
+// - No Suburb field
+// This places the USI at different positions (e.g. pos 90, 0-indexed).
+// The auto-detect algorithm handles all formats regardless of vendor.
 //
-//  USI FORMAT NOTE: Australian USIs are 10 uppercase alphanumeric chars per the
-//  Student Identifiers Act 2014 and AVETMISS 8.0 spec (length = 10).
-//  Some SMS vendors allocate a 12-char field for USI in their export layout.
-//  We therefore accept 10–12 uppercase alphanumeric chars and store whatever is found.
-//  The correct validation regex is [A-Z0-9]{10,12}, NOT [A-Z][A-Z0-9]{9}.
+// USI FORMAT NOTE: Australian USIs are 10 uppercase alphanumeric chars per the
+// Student Identifiers Act 2014 and AVETMISS 8.0 spec (length = 10).
+// Some SMS vendors allocate a 12-char field for USI in their export layout.
+// We therefore accept 10–12 uppercase alphanumeric chars and store whatever is found.
+// The correct validation regex is [A-Z0-9]{10,12}, NOT [A-Z][A-Z0-9]{9}.
 //
 /**
  * Auto-detect the USI column position in a NAT00080 file.
@@ -207,15 +208,23 @@ function local_rtocompliance_avetmiss_outcome_label(string $code): string {
  * @param string $line
  */
 function local_rtocompliance_strip_leading_quote(string $line): string {
-    if (!isset($line[0])) return $line;
+    if (!isset($line[0])) {
+        return $line;
+    }
     // ASCII double-quote (most common vendor format)
-    if ($line[0] === '"') return substr($line, 1);
+    if ($line[0] === '"') {
+        return substr($line, 1);
+    }
     // Windows-1252 opening smart-quote 0x93 or closing 0x94
-    if ($line[0] === "\x93" || $line[0] === "\x94") return substr($line, 1);
+    if ($line[0] === "\x93" || $line[0] === "\x94") {
+        return substr($line, 1);
+    }
     // UTF-8 left/right double quotation mark (U+201C = E2 80 9C, U+201D = E2 80 9D)
     // and low-9 quotation mark (U+201E = E2 80 9E) — all 3 bytes
-    if (isset($line[2]) && $line[0] === "\xE2" && $line[1] === "\x80"
-            && ($line[2] === "\x9C" || $line[2] === "\x9D" || $line[2] === "\x9E")) {
+    if (
+        isset($line[2]) && $line[0] === "\xE2" && $line[1] === "\x80"
+            && ($line[2] === "\x9C" || $line[2] === "\x9D" || $line[2] === "\x9E")
+    ) {
         return substr($line, 3);
     }
     return $line;
@@ -232,16 +241,22 @@ function local_rtocompliance_find_field_quote(string $str, int $offset = 0) {
     $best = false;
     // ASCII "
     $p = strpos($str, '"', $offset);
-    if ($p !== false) $best = $p;
+    if ($p !== false) {
+        $best = $p;
+    }
     // Windows-1252 0x93 / 0x94
     foreach (["\x93", "\x94"] as $q) {
         $p = strpos($str, $q, $offset);
-        if ($p !== false && ($best === false || $p < $best)) $best = $p;
+        if ($p !== false && ($best === false || $p < $best)) {
+            $best = $p;
+        }
     }
     // UTF-8 3-byte smart quotes
     foreach (["\xE2\x80\x9C", "\xE2\x80\x9D", "\xE2\x80\x9E"] as $q) {
         $p = strpos($str, $q, $offset);
-        if ($p !== false && ($best === false || $p < $best)) $best = $p;
+        if ($p !== false && ($best === false || $p < $best)) {
+            $best = $p;
+        }
     }
     return $best;
 }
@@ -253,7 +268,9 @@ function local_rtocompliance_find_field_quote(string $str, int $offset = 0) {
  * @param int $pos
  */
 function local_rtocompliance_quote_byte_len(string $str, int $pos): int {
-    if (!isset($str[$pos])) return 1;
+    if (!isset($str[$pos])) {
+        return 1;
+    }
     return ($str[$pos] === "\xE2" && isset($str[$pos + 2])
             && $str[$pos + 1] === "\x80"
             && in_array($str[$pos + 2], ["\x9C", "\x9D", "\x9E"], true)) ? 3 : 1;
@@ -289,7 +306,9 @@ function local_rtocompliance_detect_nat00080_usi_pos(array $samplelines): int {
         // and UTF-8 smart quotes (U+201C/U+201D/U+201E).
         $line   = local_rtocompliance_strip_leading_quote($line);
         $lineup = strtoupper($line);
-        if (strlen($lineup) < 10) continue;
+        if (strlen($lineup) < 10) {
+            continue;
+        }
 
         // FIX-QUOTED-FIELD-DELIMITER (v4.9.123, hardened v4.9.125): Detect closing
         // field-delimiter quote in the name area (positions 10–59); sex+DOB search
@@ -300,9 +319,14 @@ function local_rtocompliance_detect_nat00080_usi_pos(array $samplelines): int {
                          : 60;
 
         // Find the sex+DOB anchor — reliable in every AVETMISS format.
-        if (!preg_match(
-            '/[MFX@][0-3]\d[0-1]\d(?:19|20)\d{2}/',
-                        substr($lineup, $searchfrom), $m, PREG_OFFSET_CAPTURE)) {
+        if (
+            !preg_match(
+                '/[MFX@][0-3]\d[0-1]\d(?:19|20)\d{2}/',
+                substr($lineup, $searchfrom),
+                $m,
+                PREG_OFFSET_CAPTURE
+            )
+        ) {
             continue;   // DOB not stated or unparseable; skip
         }
         $dobend = $searchfrom + $m[0][1] + 9;
@@ -318,26 +342,32 @@ function local_rtocompliance_detect_nat00080_usi_pos(array $samplelines): int {
         for ($pos = $dobend + 15; $pos <= $maxpos; $pos++) {
             $cand = substr($lineup, $pos, 10);
             if (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', $cand)) {
-                $votes[$pos]   = ($votes[$pos]   ?? 0) + 1;
+                $votes[$pos]   = ($votes[$pos] ?? 0) + 1;
                 $samples[$pos][] = $cand;
             }
         }
     }
 
-    if (empty($votes)) return -1;
+    if (empty($votes)) {
+        return -1;
+    }
 
     $maxvotes = max($votes);
-    if ($maxvotes < 2) return -1;   // Need at least 2 matching records
+    if ($maxvotes < 2) {
+        return -1;   // Need at least 2 matching records
+    }
 
     // Tiebreaker 1: most distinct full values (USIs are unique per student).
     // Tiebreaker 2: most distinct FIRST CHARS.
-    //   Demographic flags before USI are single-char codes (N/Y/@) — always
-    //   the same across students → first-char diversity of 1.
-    //   Real USI first chars are pseudo-random → much higher diversity.
+    // Demographic flags before USI are single-char codes (N/Y/@) — always
+    // the same across students → first-char diversity of 1.
+    // Real USI first chars are pseudo-random → much higher diversity.
     $bestpos   = -1;
     $bestscore = [-1, -1];
     foreach ($votes as $pos => $v) {
-        if ($v !== $maxvotes) continue;
+        if ($v !== $maxvotes) {
+            continue;
+        }
         $vals         = $samples[$pos];
         $totalunique  = count(array_unique($vals));
         $firstchardiv = count(array_unique(array_map(fn($s) => $s[0], $vals)));
@@ -379,15 +409,19 @@ function local_rtocompliance_find_usi_candidates(array $samplelines, int $maxsam
         $tabtotal      = 0;
         foreach ($samplelines as $rawline) {
             $ln = ltrim(rtrim($rawline, "\r"), "\xEF\xBB\xBF");
-            if (strpos($ln, "\t") === false) continue;
+            if (strpos($ln, "\t") === false) {
+                continue;
+            }
             $tabtotal++;
             $parts  = explode("\t", $ln);
             $f0     = local_rtocompliance_strip_leading_quote(trim($parts[0] ?? ''));
             $f0     = rtrim($f0, '"');
             $cid    = trim(substr($f0, 0, 10));
             $f2     = strtoupper(trim($parts[2] ?? ''));
-            if (strlen($f2) >= 10 &&
-                preg_match('/^([2-9A-HJ-NP-Z]{10})/', $f2, $um)) {
+            if (
+                strlen($f2) >= 10 &&
+                preg_match('/^([2-9A-HJ-NP-Z]{10})/', $f2, $um)
+            ) {
                 if (count($tabcandidates) < $maxsamples) {
                     $tabcandidates[] = ['usi' => $um[1], 'clientid' => $cid];
                 }
@@ -412,7 +446,9 @@ function local_rtocompliance_find_usi_candidates(array $samplelines, int $maxsam
         $line   = ltrim(rtrim($rawline, "\r"), "\xEF\xBB\xBF");
         $line   = local_rtocompliance_strip_leading_quote($line);
         $lineup = strtoupper($line);
-        if (strlen($lineup) < 10) continue;
+        if (strlen($lineup) < 10) {
+            continue;
+        }
         $total++;
 
         // Extract client ID (first 10 chars, trimmed).
@@ -424,9 +460,14 @@ function local_rtocompliance_find_usi_candidates(array $samplelines, int $maxsam
                          : 60;
 
         // Find DOB anchor — required to know where non-USI fields end.
-        if (!preg_match(
-            '/[MFX@][0-3]\d[0-1]\d(?:19|20)\d{2}/',
-                        substr($lineup, $searchfrom), $m, PREG_OFFSET_CAPTURE)) {
+        if (
+            !preg_match(
+                '/[MFX@][0-3]\d[0-1]\d(?:19|20)\d{2}/',
+                substr($lineup, $searchfrom),
+                $m,
+                PREG_OFFSET_CAPTURE
+            )
+        ) {
             continue;
         }
         $dobend = $searchfrom + $m[0][1] + 9;
@@ -437,7 +478,9 @@ function local_rtocompliance_find_usi_candidates(array $samplelines, int $maxsam
             // Official USI character set — excludes 0, 1, I, O.
             if (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', $cand)) {
                 $votes[$pos] = ($votes[$pos] ?? 0) + 1;
-                if (!isset($samples[$pos])) $samples[$pos] = [];
+                if (!isset($samples[$pos])) {
+                    $samples[$pos] = [];
+                }
                 if (count($samples[$pos]) < $maxsamples) {
                     $samples[$pos][] = ['usi' => $cand, 'clientid' => $clientid];
                 }
@@ -445,7 +488,9 @@ function local_rtocompliance_find_usi_candidates(array $samplelines, int $maxsam
         }
     }
 
-    if (empty($votes)) return [];
+    if (empty($votes)) {
+        return [];
+    }
 
     $result = [];
     foreach ($votes as $pos => $count) {
@@ -464,8 +509,8 @@ function local_rtocompliance_find_usi_candidates(array $samplelines, int $maxsam
 // FIX-NAT00080-AVETMISS8 (v4.9.111): Fixed USI regex, sex X/@, DOB @-marker.
 // FIX-NAT00080-EXTENDED  (v4.9.113): Added fixed fallback for Wisenet format.
 // FIX-NAT00080-AUTODETECT (v4.9.114): Added format-agnostic auto-detection;
-//   $detectedusipos from local_rtocompliance_detect_nat00080_usi_pos() is now
-//   tried first, making USI extraction vendor-independent.
+// $detectedusipos from local_rtocompliance_detect_nat00080_usi_pos() is now
+// tried first, making USI extraction vendor-independent.
 // FIX-NAT00080-STRICT-OVERRIDE (v4.9.122): When $strict=true the caller has manually
 // specified $detectedusipos and only Method 0 is tried.  Fallback Methods 1/2/3 are
 // skipped so the displayed USI column always reflects what the admin entered.
@@ -481,21 +526,25 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     // the line and split on tabs instead of using byte-offset arithmetic.
     //
     // Demographics field (field index 1) structure:
-    //   pos 0–1 : 2-char AVETMISS code (labour/indigenous)
-    //   pos 2   : sex identifier (M/F/X/@ = not stated)
-    //   pos 3–10: DOB DDMMYYYY  (or @@@@@@@@  = not stated)
-    //   pos 11+  : postcode, state, other codes, suburb
+    // pos 0–1 : 2-char AVETMISS code (labour/indigenous)
+    // pos 2   : sex identifier (M/F/X/@ = not stated)
+    // pos 3–10: DOB DDMMYYYY  (or @@@@@@@@  = not stated)
+    // pos 11+  : postcode, state, other codes, suburb
     //
     // USI field (field index 2): 10-char USI from [2-9A-HJ-NP-Z] followed by "05",
-    //   or just "5" (no address data) when no USI is recorded.
+    // or just "5" (no address data) when no USI is recorded.
     if (strpos($line, "\t") !== false) {
         $parts  = explode("\t", $line);
         // Strip surrounding ASCII/smart quotes from the first field.
         $field0 = local_rtocompliance_strip_leading_quote(trim($parts[0] ?? ''));
         $field0 = rtrim($field0, '"');   // Trailing ASCII closing quote
-        if (strlen($field0) < 10) return null;
+        if (strlen($field0) < 10) {
+            return null;
+        }
         $clientid = trim(substr($field0, 0, 10));
-        if ($clientid === '') return null;
+        if ($clientid === '') {
+            return null;
+        }
 
         // Name: everything after the 10-char clientid, format "SURNAME, FIRSTNAME".
         $rawname = trim(substr($field0, 10));
@@ -530,20 +579,28 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
         // USI field: first 10 chars from [2-9A-HJ-NP-Z], or null if absent/invalid.
         $usi    = null;
         $field2 = strtoupper(trim($parts[2] ?? ''));
-        if (strlen($field2) >= 10 &&
-            preg_match('/^([2-9A-HJ-NP-Z]{10})/', $field2, $um)) {
+        if (
+            strlen($field2) >= 10 &&
+            preg_match('/^([2-9A-HJ-NP-Z]{10})/', $field2, $um)
+        ) {
             $usi = $um[1];
         }
 
         $dataissuefields = [];
-        if (!$usi)         $dataissuefields[] = 'usi_missing';
-        if ($dob === null) $dataissuefields[] = 'dob_not_stated';
-        if ($sex === null) $dataissuefields[] = 'sex_not_stated';
+        if (!$usi) {
+            $dataissuefields[] = 'usi_missing';
+        }
+        if ($dob === null) {
+            $dataissuefields[] = 'dob_not_stated';
+        }
+        if ($sex === null) {
+            $dataissuefields[] = 'sex_not_stated';
+        }
 
         return [
             'clientid'           => $clientid,
             'name'               => $familyname . ($firstname !== '' ? ', ' . $firstname : ''),
-            'firstname'          => $firstname  !== '' ? $firstname  : null,
+            'firstname'          => $firstname !== '' ? $firstname : null,
             'familyname'         => $familyname !== '' ? $familyname : null,
             'sex'                => $sex,
             'dob'                => $dob,
@@ -567,9 +624,13 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     // smart quotes (U+201C/U+201D/U+201E).
     $line = local_rtocompliance_strip_leading_quote($line);
 
-    if (strlen($line) < 10) return null;
+    if (strlen($line) < 10) {
+        return null;
+    }
     $clientid = trim(substr($line, 0, 10));
-    if ($clientid === '') return null;
+    if ($clientid === '') {
+        return null;
+    }
 
     // FIX-QUOTED-FIELD-DELIMITER (v4.9.123, hardened v4.9.125): Some SMS exports
     // use a field-delimiter quote to terminate the name — after stripping the
@@ -597,9 +658,14 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     $sexabspos = -1;     // Absolute index of sex identifier byte (set in both branches below)
     $lineup    = strtoupper($line);
 
-    if (preg_match(
-        '/([MFX@])([0-3]\d[0-1]\d(?:19|20)\d{2})/',
-                   substr($lineup, $searchstart), $sdm, PREG_OFFSET_CAPTURE)) {
+    if (
+        preg_match(
+            '/([MFX@])([0-3]\d[0-1]\d(?:19|20)\d{2})/',
+            substr($lineup, $searchstart),
+            $sdm,
+            PREG_OFFSET_CAPTURE
+        )
+    ) {
         $sexabspos = $searchstart + $sdm[0][1];
         $dobabsend = $sexabspos + 9;     // 1 (sex) + 8 (DOB)
         $sexraw    = $sdm[1][0];
@@ -630,19 +696,19 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
 
     // ── USI extraction ────────────────────────────────────────────────────────
     // Method 0 — Auto-detected position (highest priority, format-agnostic).
-    //   The caller passes $detectedusipos computed by
-    //   local_rtocompliance_detect_nat00080_usi_pos() over a sample of lines.
-    //   When available this is always correct for any SMS vendor.
+    // The caller passes $detectedusipos computed by
+    // local_rtocompliance_detect_nat00080_usi_pos() over a sample of lines.
+    // When available this is always correct for any SMS vendor.
     //
     // Method 1 — Fixed fallback: Standard AVETMISS 8.0 (327-char records).
-    //   Name=60, labour=2, suburb=50 → USI at pos 149 (AVETMISS 8.0 spec, Oct 2022).
+    // Name=60, labour=2, suburb=50 → USI at pos 149 (AVETMISS 8.0 spec, Oct 2022).
     //
     // Method 2 — Fixed fallback: Pre-2022 / non-compliant short format (~101 chars).
-    //   USI at pos 90 (name=50, labour=1, no suburb).
+    // USI at pos 90 (name=50, labour=1, no suburb).
     //
     // Method 3 — DOB-anchored scan: last-resort for unknown format when the
-    //   caller had too few lines for reliable detection (< 2 valid records).
-    //   Tries offsets 19, 68, 69, 20, 18, 17, 67, 70 past DOB-end.
+    // caller had too few lines for reliable detection (< 2 valid records).
+    // Tries offsets 19, 68, 69, 20, 18, 17, 67, 70 past DOB-end.
     //
     // USI validation: 10–12 uppercase alphanumeric chars, not all @/spaces.
     // AVETMISS 8.0 defines USI as 10 chars; some SMS vendors use a 12-char field.
@@ -660,18 +726,18 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     // WHY IT EXISTS. The methods below search for a USI-shaped string instead of
     // reading the field, and that produced two distinct corruptions on a live site:
     //
-    //   1. FABRICATED IDENTIFIERS. The position voter scans a window that covers the
-    //      suburb field, so a ten-letter suburb drawn from the USI character set was
-    //      voted a USI and stored as one. Real examples, all valid under the format
-    //      rule: PARRAMATTA, NGREENACRE, NKALLANGUR, NPARANAQUE. Verified against the
-    //      lodged file: the file held no such values at all - they were manufactured
-    //      by the scan.
+    // 1. FABRICATED IDENTIFIERS. The position voter scans a window that covers the
+    // suburb field, so a ten-letter suburb drawn from the USI character set was
+    // voted a USI and stored as one. Real examples, all valid under the format
+    // rule: PARRAMATTA, NGREENACRE, NKALLANGUR, NPARANAQUE. Verified against the
+    // lodged file: the file held no such values at all - they were manufactured
+    // by the scan.
     //
-    //   2. TWO EXTRA CHARACTERS. Methods 0 to 2 read TWELVE bytes and accept ten to
-    //      twelve. Positions 160-161 hold the State identifier, and state code 99 is
-    //      made of characters the USI charset allows, so a clean ten-character USI
-    //      followed by state 99 was stored as a twelve-character value. Three student
-    //      records carried one.
+    // 2. TWO EXTRA CHARACTERS. Methods 0 to 2 read TWELVE bytes and accept ten to
+    // twelve. Positions 160-161 hold the State identifier, and state code 99 is
+    // made of characters the USI charset allows, so a clean ten-character USI
+    // followed by state 99 was stored as a twelve-character value. Three student
+    // records carried one.
     //
     // A NAT00080 record in AVETMISS 8.0 is fixed width. The USI occupies positions
     // 150-159 (0-indexed 149-158) and nothing else. So when the record is confirmed
@@ -739,11 +805,10 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
         $candidate = rtrim(substr($lineup, $detectedusipos, 12));
         if (preg_match('/^[2-9A-HJ-NP-Z]{10,12}$/', $candidate)) {
             $usi = $candidate;
-        } elseif (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', substr($candidate, 0, 10))) {
+        } else if (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', substr($candidate, 0, 10))) {
             $usi = substr($candidate, 0, 10);
         }
     }
-
 
     // Method 1 — Standard AVETMISS 8.0: pos 149–158 (or 149–160 for 12-char vendors).
     // Skipped when $strict=true (admin confirmed position via column-picker).
@@ -756,7 +821,7 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
         $candidate = rtrim(substr($lineup, 149, 12));
         if (preg_match('/^[2-9A-HJ-NP-Z]{10,12}$/', $candidate)) {
             $usi = $candidate;
-        } elseif (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', substr($candidate, 0, 10))) {
+        } else if (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', substr($candidate, 0, 10))) {
             $usi = substr($candidate, 0, 10);
         }
     }
@@ -768,7 +833,7 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
         $candidate = rtrim(substr($lineup, 90, 12));
         if (preg_match('/^[2-9A-HJ-NP-Z]{10,12}$/', $candidate)) {
             $usi = $candidate;
-        } elseif (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', substr($candidate, 0, 10))) {
+        } else if (preg_match('/^[2-9A-HJ-NP-Z]{10}$/', substr($candidate, 0, 10))) {
             $usi = substr($candidate, 0, 10);
         }
     }
@@ -778,7 +843,9 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     if (!$layoutconfirmed && !$usi && !$strict && $dobabsend !== null) {
         foreach ([19, 68, 69, 20, 18, 17, 67, 70] as $off) {
             $trypos = $dobabsend + $off;
-            if (strlen($lineup) < $trypos + 10) continue;
+            if (strlen($lineup) < $trypos + 10) {
+                continue;
+            }
             $candidate = rtrim(substr($lineup, $trypos, 12));
             if (preg_match('/^[2-9A-HJ-NP-Z]{10,12}$/', $candidate)) {
                 $usi = $candidate;
@@ -789,15 +856,15 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
 
     // ── AVETMISS demographic fields relative to sex+DOB anchor ──────────────────
     // STANDARD AVETMISS 8.0 layout (0-indexed) relative to $sexabspos / $dobabsend:
-    //   sexAbsPos - 2 (2A): Highest school level completed (Field 3; 02–12, @@)
-    //   dobAbsEnd + 0 (4A): Postcode (Field 6; 4 digits or @@@@)
-    //   dobAbsEnd + 4 (1A): Indigenous status identifier   (Field 7; 1–4, @)
-    //   dobAbsEnd + 5 (4A): Language identifier / lang at home (Field 8; ASCL code)
-    //   dobAbsEnd + 9 (2A): Labour force status identifier (Field 9; 01–08, @@)  [standard: 2A]
-    //   dobAbsEnd +11 (4A): Country identifier             (Field 10; SACC code)  [standard offset]
-    //   dobAbsEnd +15 (1A): Disability flag                (Field 11; Y/N/@)      [standard offset]
-    //   dobAbsEnd +16 (1A): Prior educational achievement  (Field 12; Y/N/@)      [standard offset]
-    //   dobAbsEnd +17 (1A): At school flag                 (Field 13; Y/N)        [standard offset]
+    // sexAbsPos - 2 (2A): Highest school level completed (Field 3; 02–12, @@)
+    // dobAbsEnd + 0 (4A): Postcode (Field 6; 4 digits or @@@@)
+    // dobAbsEnd + 4 (1A): Indigenous status identifier   (Field 7; 1–4, @)
+    // dobAbsEnd + 5 (4A): Language identifier / lang at home (Field 8; ASCL code)
+    // dobAbsEnd + 9 (2A): Labour force status identifier (Field 9; 01–08, @@)  [standard: 2A]
+    // dobAbsEnd +11 (4A): Country identifier             (Field 10; SACC code)  [standard offset]
+    // dobAbsEnd +15 (1A): Disability flag                (Field 11; Y/N/@)      [standard offset]
+    // dobAbsEnd +16 (1A): Prior educational achievement  (Field 12; Y/N/@)      [standard offset]
+    // dobAbsEnd +17 (1A): At school flag                 (Field 13; Y/N)        [standard offset]
     //
     // Pre-2022 / short format (USI at pos 90, name=50, labour=1A): labour is 1 char,
     // so country/disability/priored/atschool offsets are each 1 less (10/14/15/16).
@@ -819,7 +886,9 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     // Highest school level sits 2 bytes BEFORE sex in all fixed-width formats.
     if ($sexabspos >= 2 && strlen($line) >= $sexabspos) {
         $schlraw = strtoupper(substr($line, $sexabspos - 2, 2));
-        if ($schlraw !== '' && !preg_match('/^\s+$/', $schlraw)) $highestschoollevel = $schlraw;
+        if ($schlraw !== '' && !preg_match('/^\s+$/', $schlraw)) {
+            $highestschoollevel = $schlraw;
+        }
     }
 
     if ($dobabsend !== null && strlen($line) > $dobabsend + 4) {
@@ -828,54 +897,68 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
         // Fall back to line-length: standard records are >= 159 chars (up to State field).
         if ($detectedusipos === 90) {
             $labw = 1;
-        } elseif ($detectedusipos >= 100) {
+        } else if ($detectedusipos >= 100) {
             $labw = 2;
         } else {
             $labw = (strlen($line) >= 159) ? 2 : 1;
         }
         $cntryoff  = 9 + $labw;      // 11 (standard) or 10 (short)
         $disoff    = $cntryoff + 4;  // 15 or 14
-        $prioroff  = $disoff   + 1;  // 16 or 15
+        $prioroff  = $disoff + 1;  // 16 or 15
         $atschoff  = $prioroff + 1;  // 17 or 16
 
         // Indigenous status (dobAbsEnd+4, 1 char).
         $indraw = strtoupper(substr($line, $dobabsend + 4, 1));
-        if ($indraw !== '' && !preg_match('/^\s+$/', $indraw)) $indigenousstatus = $indraw;
+        if ($indraw !== '' && !preg_match('/^\s+$/', $indraw)) {
+            $indigenousstatus = $indraw;
+        }
 
         // Language at home (dobAbsEnd+5, 4 chars).
         if (strlen($line) >= $dobabsend + 9) {
             $langraw = strtoupper(substr($line, $dobabsend + 5, 4));
-            if ($langraw !== '' && !preg_match('/^[@\s]+$/', $langraw)) $languageathome = $langraw;
+            if ($langraw !== '' && !preg_match('/^[@\s]+$/', $langraw)) {
+                $languageathome = $langraw;
+            }
         }
 
         // Labour force status (dobAbsEnd+9, $labw chars).
         if (strlen($line) >= $dobabsend + 9 + $labw) {
             $labraw = strtoupper(substr($line, $dobabsend + 9, $labw));
-            if ($labraw !== '' && !preg_match('/^\s+$/', $labraw)) $labourforcestatus = $labraw;
+            if ($labraw !== '' && !preg_match('/^\s+$/', $labraw)) {
+                $labourforcestatus = $labraw;
+            }
         }
 
         // Country of birth (dobAbsEnd+$cntryoff, 4 chars).
         if (strlen($line) >= $dobabsend + $cntryoff + 4) {
             $cntryraw = strtoupper(substr($line, $dobabsend + $cntryoff, 4));
-            if ($cntryraw !== '' && !preg_match('/^[@\s]+$/', $cntryraw)) $countryofbirth = $cntryraw;
+            if ($cntryraw !== '' && !preg_match('/^[@\s]+$/', $cntryraw)) {
+                $countryofbirth = $cntryraw;
+            }
         }
 
         // Disability flag (dobAbsEnd+$disoff, 1 char).
         if (strlen($line) >= $dobabsend + $disoff + 1) {
             $disraw = strtoupper(substr($line, $dobabsend + $disoff, 1));
-            if ($disraw !== '' && !preg_match('/^\s+$/', $disraw)) $disabilityflag = $disraw;
+            if ($disraw !== '' && !preg_match('/^\s+$/', $disraw)) {
+                $disabilityflag = $disraw;
+            }
         }
 
         // Prior educational achievement flag (dobAbsEnd+$prioroff, 1 char).
         if (strlen($line) >= $dobabsend + $prioroff + 1) {
             $priorraw = strtoupper(substr($line, $dobabsend + $prioroff, 1));
-            if ($priorraw !== '' && !preg_match('/^\s+$/', $priorraw)) $prioreducationflag = $priorraw;
+            if ($priorraw !== '' && !preg_match('/^\s+$/', $priorraw)) {
+                $prioreducationflag = $priorraw;
+            }
         }
 
         // At school flag (dobAbsEnd+$atschoff, 1 char).
         if (strlen($line) >= $dobabsend + $atschoff + 1) {
             $atschraw = strtoupper(substr($line, $dobabsend + $atschoff, 1));
-            if ($atschraw !== '' && !preg_match('/^\s+$/', $atschraw)) $atschoolflag = $atschraw;
+            if ($atschraw !== '' && !preg_match('/^\s+$/', $atschraw)) {
+                $atschoolflag = $atschraw;
+            }
         }
     }
 
@@ -883,9 +966,15 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
     $dobabsent = ($dob === null);
     $sexknown  = ($sex !== null);
     $dataissuefields = [];
-    if (!$usi)      $dataissuefields[] = 'usi_missing';
-    if ($dobabsent) $dataissuefields[] = 'dob_not_stated';
-    if (!$sexknown) $dataissuefields[] = 'sex_not_stated';
+    if (!$usi) {
+        $dataissuefields[] = 'usi_missing';
+    }
+    if ($dobabsent) {
+        $dataissuefields[] = 'dob_not_stated';
+    }
+    if (!$sexknown) {
+        $dataissuefields[] = 'sex_not_stated';
+    }
     $hasdataissues = count($dataissuefields) > 0;
 
     return [
@@ -909,31 +998,35 @@ function local_rtocompliance_parse_nat00080(string $line, int $detectedusipos = 
 
 // NAT00085 – Client contact details (AVETMISS 8.0, record length 557)
 // All positions are 0-indexed (spec uses 1-indexed — subtract 1).
-//   pos   0–9   (10A): Client identifier
-//   pos  10–13  ( 4A): Client title
-//   pos  14–53  (40A): Client first given name
-//   pos  54–93  (40A): Client family name
-//   pos  94–143 (50A): Address building/property name
-//   pos 144–173 (30A): Address flat/unit details
-//   pos 174–188 (15A): Address street number
-//   pos 189–258 (70A): Address street name
-//   pos 259–280 (22A): Address postal delivery box
-//   pos 281–330 (50A): Address – suburb, locality or town
-//   pos 331–334 ( 4A): Postcode
-//   pos 335–336 ( 2A): State identifier (01–09 for AU states/territories, 99 for overseas)
-//   pos 337–356 (20A): Telephone number [home]
-//   pos 357–376 (20A): Telephone number [work]
-//   pos 377–396 (20A): Telephone number [mobile]
-//   pos 397–476 (80A): Email address
-//   pos 477–556 (80A): Email address [alternative]
+// pos   0–9   (10A): Client identifier
+// pos  10–13  ( 4A): Client title
+// pos  14–53  (40A): Client first given name
+// pos  54–93  (40A): Client family name
+// pos  94–143 (50A): Address building/property name
+// pos 144–173 (30A): Address flat/unit details
+// pos 174–188 (15A): Address street number
+// pos 189–258 (70A): Address street name
+// pos 259–280 (22A): Address postal delivery box
+// pos 281–330 (50A): Address – suburb, locality or town
+// pos 331–334 ( 4A): Postcode
+// pos 335–336 ( 2A): State identifier (01–09 for AU states/territories, 99 for overseas)
+// pos 337–356 (20A): Telephone number [home]
+// pos 357–376 (20A): Telephone number [work]
+// pos 377–396 (20A): Telephone number [mobile]
+// pos 397–476 (80A): Email address
+// pos 477–556 (80A): Email address [alternative]
 function local_rtocompliance_parse_nat00085(string $line): ?array {
-    if (strlen($line) < 10) return null;
+    if (strlen($line) < 10) {
+        return null;
+    }
     $clientid = trim(substr($line, 0, 10));
-    if ($clientid === '') return null;
+    if ($clientid === '') {
+        return null;
+    }
 
     // Name fields — fixed positions per spec.
-    $firstname  = strlen($line) >= 54  ? trim(substr($line, 14, 40)) ?: null : null;
-    $familyname = strlen($line) >= 94  ? trim(substr($line, 54, 40)) ?: null : null;
+    $firstname  = strlen($line) >= 54 ? trim(substr($line, 14, 40)) ?: null : null;
+    $familyname = strlen($line) >= 94 ? trim(substr($line, 54, 40)) ?: null : null;
 
     // Address fields — fixed positions per spec.
     // Suburb (pos 281, len 50): strip AVETMISS not-stated placeholder.
@@ -960,8 +1053,12 @@ function local_rtocompliance_parse_nat00085(string $line): ?array {
     $unitno       = $notstated($rawunit) ? $rawunit : null;
     $rawstreetno  = strlen($line) >= 189 ? trim(substr($line, 174, 15)) : '';
     $rawstreetnm  = strlen($line) >= 259 ? trim(substr($line, 189, 70)) : '';
-    if (!$notstated($rawstreetno)) { $rawstreetno = ''; }
-    if (!$notstated($rawstreetnm)) { $rawstreetnm = ''; }
+    if (!$notstated($rawstreetno)) {
+        $rawstreetno = '';
+    }
+    if (!$notstated($rawstreetnm)) {
+        $rawstreetnm = '';
+    }
     $streetcombined = trim($rawstreetno . ' ' . $rawstreetnm);
     $streetname     = ($streetcombined !== '') ? substr($streetcombined, 0, 70) : null;
 
@@ -970,9 +1067,13 @@ function local_rtocompliance_parse_nat00085(string $line): ?array {
     $phone = null;
     $phoneslots = [[337, 20], [377, 20], [357, 20]];  // home, mobile, work
     foreach ($phoneslots as [$ppos, $plen]) {
-        if (strlen($line) < $ppos + $plen) continue;
+        if (strlen($line) < $ppos + $plen) {
+            continue;
+        }
         $raw = trim(substr($line, $ppos, $plen));
-        if ($raw === '' || preg_match('/^[@\s]+$/', $raw)) continue;
+        if ($raw === '' || preg_match('/^[@\s]+$/', $raw)) {
+            continue;
+        }
         // Strip internal spaces/hyphens for storage; keep original digits only.
         $digits = preg_replace('/[\s\-()]/', '', $raw);
         if (strlen($digits) >= 8) {
@@ -984,7 +1085,9 @@ function local_rtocompliance_parse_nat00085(string $line): ?array {
     // Email — fixed position (pos 397, len 80); fall back to alternative (pos 477, len 80).
     $email = null;
     foreach ([[397, 80], [477, 80]] as [$epos, $elen]) {
-        if (strlen($line) < $epos + $elen) continue;
+        if (strlen($line) < $epos + $elen) {
+            continue;
+        }
         $raw = trim(substr($line, $epos, $elen));
         if ($raw !== '' && !preg_match('/^[@\s]+$/', $raw) && strpos($raw, '@') !== false) {
             $email = strtolower($raw);
@@ -1027,17 +1130,17 @@ function local_rtocompliance_parse_nat00085(string $line): ?array {
 // start date leaking into the 12-char qualcode read).
 //
 // Correct AVETMISS 8.0 NAT00120 field layout (0-indexed, per NCVER spec):
-//   pos  0- 9 (10A): Training organisation delivery location identifier
-//   pos 10-19 (10A): Client identifier
-//   pos 20-31 (12A): Subject identifier (unit/competency code)
-//   pos 32-41 (10A): Programme identifier (qual code)   ← FIX-5.2.10: 10A not 12A
-//   pos 42-49  (8D): Activity start date (DDMMYYYY)     ← FIX-5.2.10: was 44
-//   pos 50-57  (8D): Activity end date (DDMMYYYY)       ← FIX-5.2.10: was 52
-//   pos 58-59  (2A): Outcome identifier – national      ← FIX-5.2.10: was 60
-//              (some SMS vendors insert 2-char Delivery Mode here → outcome shifts to 60–61;
-//               auto-detected at parse time by checking AVETMISS outcome code validity)
-//   pos 60+    (3A): Funding source – national (position varies with delivery mode presence)
-//   ...        (study reason, hours all shift accordingly)
+// pos  0- 9 (10A): Training organisation delivery location identifier
+// pos 10-19 (10A): Client identifier
+// pos 20-31 (12A): Subject identifier (unit/competency code)
+// pos 32-41 (10A): Programme identifier (qual code)   ← FIX-5.2.10: 10A not 12A
+// pos 42-49  (8D): Activity start date (DDMMYYYY)     ← FIX-5.2.10: was 44
+// pos 50-57  (8D): Activity end date (DDMMYYYY)       ← FIX-5.2.10: was 52
+// pos 58-59  (2A): Outcome identifier – national      ← FIX-5.2.10: was 60
+// (some SMS vendors insert 2-char Delivery Mode here → outcome shifts to 60–61;
+// auto-detected at parse time by checking AVETMISS outcome code validity)
+// pos 60+    (3A): Funding source – national (position varies with delivery mode presence)
+// ...        (study reason, hours all shift accordingly)
 function local_rtocompliance_parse_nat00120(string $line): ?array {
     // BUG-NAT00120-FIELDPOS (v4.9.171): All field positions were shifted +10 from the
     // AVETMISS 8.0 standard because the parser skipped the Client Identifier field
@@ -1049,18 +1152,20 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
     // Identifier (field 4) from 10A to 12A. Reverted. All downstream positions corrected:
     //
     // AVETMISS 8.0 NAT00120 field layout (0-indexed) — corrected by FIX-5.2.10:
-    //   0-9   Training Organisation Delivery Location Identifier (10)
-    //  10-19  Client Identifier (10)
-    //  20-31  Subject Identifier / unit code (12)
-    //  32-41  Programme Identifier / qual code (10)  ← FIX-5.2.10: 10A (was wrongly 12A)
-    //  42-49  Activity Start Date DDMMYYYY (8)       ← FIX-5.2.10: pos 42 (was wrong 44)
-    //  50-57  Activity End Date DDMMYYYY (8)         ← FIX-5.2.10: pos 50 (was wrong 52)
-    //  58-59  Outcome Identifier – National (2)      ← FIX-5.2.10: pos 58 (was wrong 60)
-    //         NOTE: vendor SMS files (Velixio, older Wisenet) add a 2-char Delivery Mode
-    //         field at 58-59, pushing Outcome to 60-61.  Auto-detected below.
-    //  60+    Funding Source – National (3A) [shifts +2 if delivery mode present]
-    //  ...    Study reason, hours shift accordingly
-    if (strlen($line) < 58) return null;
+    // 0-9   Training Organisation Delivery Location Identifier (10)
+    // 10-19  Client Identifier (10)
+    // 20-31  Subject Identifier / unit code (12)
+    // 32-41  Programme Identifier / qual code (10)  ← FIX-5.2.10: 10A (was wrongly 12A)
+    // 42-49  Activity Start Date DDMMYYYY (8)       ← FIX-5.2.10: pos 42 (was wrong 44)
+    // 50-57  Activity End Date DDMMYYYY (8)         ← FIX-5.2.10: pos 50 (was wrong 52)
+    // 58-59  Outcome Identifier – National (2)      ← FIX-5.2.10: pos 58 (was wrong 60)
+    // NOTE: vendor SMS files (Velixio, older Wisenet) add a 2-char Delivery Mode
+    // field at 58-59, pushing Outcome to 60-61.  Auto-detected below.
+    // 60+    Funding Source – National (3A) [shifts +2 if delivery mode present]
+    // ...    Study reason, hours shift accordingly
+    if (strlen($line) < 58) {
+        return null;
+    }
 
     // FIX-NAT00120-VENDOR-PREFIX (v5.2.22): Some vendor SMS systems (confirmed: Wisenet,
     // all 158-char exports) prepend a 10-char Training Organisation Identifier at pos 0–9
@@ -1080,21 +1185,23 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
     // format.  Confirmed across 5 independent vendor files (4 datasets, 2 RTOs).
     //
     // Field layout for vendor-prefix (158-char) format (0-indexed):
-    //   pos  0– 9  Extra Training Organisation Identifier (non-standard 10A prefix)
-    //   pos 10–19  Training Org Delivery Location Identifier (10A)
-    //   pos 20–29  Client Identifier (10A)
-    //   pos 30–41  Subject Identifier / unit code (12A)
-    //   pos 42–51  Programme Identifier / qual code (10A)
-    //   pos 52–59  Activity Start Date DDMMYYYY (8D)
-    //   pos 60–67  Activity End Date DDMMYYYY (8D)
-    //   pos 68–70  Vendor flag bytes (3A: e.g. "YNN" = VETiS flag + 2 binary flags)
-    //   pos 71–72  Outcome Identifier – National (2A)
-    //   pos 73–75  Funding Source – National (3A)
-    //   pos 96–97  Study Reason Identifier (2A)
-    //   hours:     end-of-line (strip trailing vendor indicator 'I', read last 4 digits)
+    // pos  0– 9  Extra Training Organisation Identifier (non-standard 10A prefix)
+    // pos 10–19  Training Org Delivery Location Identifier (10A)
+    // pos 20–29  Client Identifier (10A)
+    // pos 30–41  Subject Identifier / unit code (12A)
+    // pos 42–51  Programme Identifier / qual code (10A)
+    // pos 52–59  Activity Start Date DDMMYYYY (8D)
+    // pos 60–67  Activity End Date DDMMYYYY (8D)
+    // pos 68–70  Vendor flag bytes (3A: e.g. "YNN" = VETiS flag + 2 binary flags)
+    // pos 71–72  Outcome Identifier – National (2A)
+    // pos 73–75  Funding Source – National (3A)
+    // pos 96–97  Study Reason Identifier (2A)
+    // hours:     end-of-line (strip trailing vendor indicator 'I', read last 4 digits)
     $rtoid    = trim(substr($line, 0, 10));
     $clientid = trim(substr($line, 10, 10));
-    if ($clientid === '') return null;
+    if ($clientid === '') {
+        return null;
+    }
 
     $unitcode  = trim(substr($line, 20, 12));
     $qualcode  = trim(substr($line, 32, 10));   // FIX-5.2.10: 10A (was wrongly 12A in v5.2.4)
@@ -1103,7 +1210,8 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
 
     // Vendor-prefix format detection (see full comment above).
     $isvendorprefix = false;
-    if (!preg_match('/^[0-3]\d[0-1]\d(?:19|20)\d{2}$/', $startdate)
+    if (
+        !preg_match('/^[0-3]\d[0-1]\d(?:19|20)\d{2}$/', $startdate)
         && strlen($line) >= 60
         && preg_match('/^[0-3]\d[0-1]\d(?:19|20)\d{2}$/', substr($line, 52, 8))
     ) {
@@ -1111,7 +1219,9 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
         // Re-read all core fields at +10 offset.
         $rtoid     = trim(substr($line, 10, 10));   // Delivery location (was the standard pos 0–9)
         $clientid  = trim(substr($line, 20, 10));
-        if ($clientid === '') return null;
+        if ($clientid === '') {
+            return null;
+        }
         $unitcode  = trim(substr($line, 30, 12));
         $qualcode  = trim(substr($line, 42, 10));
         $startdate = trim(substr($line, 52, 8));
@@ -1129,13 +1239,13 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
         $supervisedhours = null;
 
         $raw71 = strlen($line) >= 73 ? trim(substr($line, 71, 2)) : '';
-        if (in_array($raw71, ['10','20','30','40','41','51','52','53','60','61','70','81','82','85','90'], true)) {
+        if (in_array($raw71, ['10', '20', '30', '40', '41', '51', '52', '53', '60', '61', '70', '81', '82', '85', '90'], true)) {
             $outcome = $raw71;
         } else {
             // Fallback: scan pos 68–72 in case vendor flag count varies.
             foreach ([68, 69, 70, 72] as $op) {
                 $candidate = strlen($line) >= $op + 2 ? trim(substr($line, $op, 2)) : '';
-                if (in_array($candidate, ['10','20','30','40','41','51','52','53','60','61','70','81','82','85','90'], true)) {
+                if (in_array($candidate, ['10', '20', '30', '40', '41', '51', '52', '53', '60', '61', '70', '81', '82', '85', '90'], true)) {
                     $outcome = $candidate;
                     break;
                 }
@@ -1148,13 +1258,17 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
         // Funding source at pos 73–75 (confirmed across 2 independent vendor datasets).
         if (strlen($line) >= 76) {
             $rawf = trim(substr($line, 73, 3));
-            if ($rawf !== '' && $rawf !== '@@@') $fundingsource = $rawf;
+            if ($rawf !== '' && $rawf !== '@@@') {
+                $fundingsource = $rawf;
+            }
         }
 
         // Study reason at pos 96–97 (confirmed across 2 independent vendor datasets).
         if (strlen($line) >= 98) {
             $raws = trim(substr($line, 96, 2));
-            if ($raws !== '' && $raws !== '@@') $studyreason = $raws;
+            if ($raws !== '' && $raws !== '@@') {
+                $studyreason = $raws;
+            }
         }
 
         // Hours: strip trailing vendor indicator byte 'I', then read last 4 digits.
@@ -1172,7 +1286,7 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
             'unitcode'        => $unitcode,
             'qualcode'        => $qualcode,
             'startdate'       => $startdate ?: null,
-            'enddate'         => $enddate   ?: null,
+            'enddate'         => $enddate ?: null,
             'outcome'         => $outcome,
             'fundingsource'   => $fundingsource,
             'studyreason'     => $studyreason,
@@ -1192,11 +1306,11 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
     // outcome from 60–61.  Fall back to the raw value at 58 for vendor-specific codes.
     //
     // Recognised AVETMISS 8.0 outcome codes (field 7, 1-indexed pos 59–60 = 0-indexed 58–59):
-    //   10 = Not yet started              51 = RPL granted      81 = Non-assessable (sat)
-    //   20 = Competency achieved/pass     52 = RPL not granted  82 = Non-assessable (not sat)
-    //   30 = Not yet achieved             53 = RCC granted      85 = Further enrolment
-    //   40 = Withdrawn                    60 = Credit transfer  90 = Result not available
-    //   61 = Credit transfer              70 = Continuing enrolment
+    // 10 = Not yet started              51 = RPL granted      81 = Non-assessable (sat)
+    // 20 = Competency achieved/pass     52 = RPL not granted  82 = Non-assessable (not sat)
+    // 30 = Not yet achieved             53 = RCC granted      85 = Further enrolment
+    // 40 = Withdrawn                    60 = Credit transfer  90 = Result not available
+    // 61 = Credit transfer              70 = Continuing enrolment
     //
     // FIX-5.2.11: Added outcome code '10' (Not Yet Started), which was missing from this
     // list.  When '10' appeared at pos 58–59 the parser fell through and incorrectly read
@@ -1215,9 +1329,9 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
     // set to decide whether to treat pos 58–59 as delivery mode.  With '41' absent, outcome '41'
     // at pos 60–61 was not recognised, causing the parser to fall through to the raw-value branch
     // and store the delivery mode string (e.g. 'AA') as the outcome instead.
-    static $avetmissoutcomecodes = ['10','20','30','40','41','51','52','53','60','61','70','81','82','85','90'];
+    static $avetmissoutcomecodes = ['10', '20', '30', '40', '41', '51', '52', '53', '60', '61', '70', '81', '82', '85', '90'];
     // AVETMISS 8.0 delivery mode identifier codes (2-digit, padded to 3A in vendor files).
-    static $avetmissdeliverymodecodes = ['10','20','30','40','90'];
+    static $avetmissdeliverymodecodes = ['10', '20', '30', '40', '90'];
     $outcome             = null;
     $deliverymodepresent = false;
     $deliverymodelen     = 0; // 0 = absent, 2 = 2-char DM field, 3 = 3-char DM field
@@ -1252,7 +1366,8 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
         // Detection: if pos 60 is exactly ' ' (the 3-char DM right-pad) AND pos 58–59 is a
         // known delivery mode code AND pos 61–62 is a valid outcome code, treat the field as
         // a 3-char delivery mode and read the outcome from pos 61–62.
-        elseif (strlen($line) >= 63
+        else if (
+            strlen($line) >= 63
             && substr($line, 60, 1) === ' '
             && in_array($raw58, $avetmissdeliverymodecodes, true)
             && in_array($raw61, $avetmissoutcomecodes, true)
@@ -1261,8 +1376,9 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
             $deliverymodepresent = true;
             $deliverymodelen     = 3;
             $outcome             = $raw61;
-        } elseif (in_array($raw58, $avetmissoutcomecodes, true)) {
-            if (in_array($raw60, $avetmissoutcomecodes, true)
+        } else if (in_array($raw58, $avetmissoutcomecodes, true)) {
+            if (
+                in_array($raw60, $avetmissoutcomecodes, true)
                 && in_array($raw58, $avetmissdeliverymodecodes, true)
             ) {
                 // FIX-2CHAR-DM-OUTCOME (v5.2.21): raw58 is simultaneously a valid 2-char
@@ -1277,7 +1393,7 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
                 $deliverymodepresent = true;
                 $deliverymodelen     = 2;
                 $outcome             = $raw60;
-            } elseif (in_array($raw60, $avetmissoutcomecodes, true)) {
+            } else if (in_array($raw60, $avetmissoutcomecodes, true)) {
                 // Raw58 is an outcome-only code (41, 51, 52, 53, 61, 70, 81, 82, 85) that
                 // cannot be a delivery mode.  raw60 also looks like an outcome code — treat
                 // raw60 as a vendor-specific extra field and shift fundingPos to 62.
@@ -1289,15 +1405,15 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
                 $outcome         = $raw58;
                 $deliverymodelen = 0;
             }
-        } elseif (in_array($raw60, $avetmissoutcomecodes, true)) {
+        } else if (in_array($raw60, $avetmissoutcomecodes, true)) {
             // Vendor format: 2-char delivery mode / extra field at 58–59, outcome at 60–61.
             $deliverymodepresent = true;
             $deliverymodelen     = 2;
             $outcome             = $raw60;
-        } elseif ($raw58 !== '' && $raw58 !== '@@') {
+        } else if ($raw58 !== '' && $raw58 !== '@@') {
             // Non-standard / vendor-specific code at 58 — store as-is.
             $outcome = $raw58;
-        } elseif ($raw60 !== '' && $raw60 !== '@@') {
+        } else if ($raw60 !== '' && $raw60 !== '@@') {
             $outcome             = $raw60;
             $deliverymodepresent = true;
             $deliverymodelen     = 2;
@@ -1379,27 +1495,31 @@ function local_rtocompliance_parse_nat00120(string $line): ?array {
         'outcome'        => $outcome,
         'fundingsource'  => $fundingsource,
         'studyreason'    => $studyreason,
-        'supervisedhours'=> $supervisedhours,
+        'supervisedhours' => $supervisedhours,
     ];
 }
 
 // NAT00130 – Qualification completions
 // Standard positions (0-indexed): 0-9 RTO, 10-19 qualCode, 20-29 clientId,
-//   30-37 completionDate (8D DDMMYYYY), 38 parchment flag, 39-46 certificateDate (8D),
-//   47+ parchmentNumber.
+// 30-37 completionDate (8D DDMMYYYY), 38 parchment flag, 39-46 certificateDate (8D),
+// 47+ parchmentNumber.
 //
 // FIX-NAT00130-SHORT-FORMAT (v5.2.21): some vendor SMS systems (e.g. older VETiS /
 // Wisenet exports) emit a compact 35-char NAT00130 format:
-//   pos 30-33 = collection year (4N, e.g. "2016")
-//   pos 34    = successful completion flag (1A: "Y" or "N")
+// pos 30-33 = collection year (4N, e.g. "2016")
+// pos 34    = successful completion flag (1A: "Y" or "N")
 // The standard parser reads 8 chars from pos 30 and gets "2016Y<3 spaces>" which is
 // stored as the completiondate — a five-character garbage value that can never be
 // parsed as a date.  Detection: if the line is shorter than 38 chars, treat as the
 // compact year+flag format and extract only the 4-digit year.
 function local_rtocompliance_parse_nat00130(string $line): ?array {
-    if (strlen($line) < 30) return null;
+    if (strlen($line) < 30) {
+        return null;
+    }
     $clientid = trim(substr($line, 20, 10));
-    if ($clientid === '') return null;
+    if ($clientid === '') {
+        return null;
+    }
 
     $qualcode = trim(substr($line, 10, 10));
 
@@ -1422,7 +1542,7 @@ function local_rtocompliance_parse_nat00130(string $line): ?array {
         // CertificateDate reads [39:47] → shifted to [40:48] because flag occupies pos 38.
         // AVETMISS 8.0 spec: Parchment Issue Date at pos 39 (after the 1-char flag at pos 38).
         $certificatedate = strlen($line) >= 47 ? trim(substr($line, 39, 8)) : null;
-        $parchmentnumber = strlen($line) > 47  ? trim(substr($line, 47)) : null;
+        $parchmentnumber = strlen($line) > 47 ? trim(substr($line, 47)) : null;
     }
 
     return [
@@ -1437,10 +1557,10 @@ function local_rtocompliance_parse_nat00130(string $line): ?array {
 
 // NAT00030 – Programme/Qualification register
 // Field layout (0-indexed, AVETMISS 8.0):
-//   pos  0- 9 (10A): Training Package or Accreditation Code (qualcode)
-//   pos 10-109 (100A): Subject/Course/Programme Name
-//   pos 110+  : Training Package year, field-of-education codes, ANZSCO, etc.
-//   last char : VET Programme Indicator — Y = VET qualification or skill set, N = non-AQF short course/accredited course
+// pos  0- 9 (10A): Training Package or Accreditation Code (qualcode)
+// pos 10-109 (100A): Subject/Course/Programme Name
+// pos 110+  : Training Package year, field-of-education codes, ANZSCO, etc.
+// last char : VET Programme Indicator — Y = VET qualification or skill set, N = non-AQF short course/accredited course
 //
 // ─── Archive Index: qualification family → keyword map ───────────────────────
 // AUTO-DERIVE FAMILIES (v5.9.459) — build the qualification "family" groupings
@@ -1459,8 +1579,10 @@ function local_rtocompliance_autoderive_families(): array {
     }
     $map = [];
     $kw  = [];
-    if ($DB->get_manager()->table_exists('course_categories')
-            && function_exists('local_rtocompliance_extract_code_from_text')) {
+    if (
+        $DB->get_manager()->table_exists('course_categories')
+            && function_exists('local_rtocompliance_extract_code_from_text')
+    ) {
         foreach ($DB->get_records('course_categories', null, '', 'id, name') as $cat) {
             $ext  = local_rtocompliance_extract_code_from_text((string) $cat->name);
             $code = strtoupper(trim((string) $ext['code']));
@@ -1548,13 +1670,13 @@ function local_rtocompliance_archive_detect_year_sem(string $name): array {
     $year = '';
     if (preg_match('/\b(20\d{2})\b/', $name, $m)) {
         $year = $m[1];
-    } elseif (preg_match('/(?<!\d)([0-9]{2})(?!\d)/', $name, $m)) {
+    } else if (preg_match('/(?<!\d)([0-9]{2})(?!\d)/', $name, $m)) {
         $year = '20' . $m[1];
     }
     $sem = '';
     if (preg_match('/\bS[-.\s]?1\b|\bSem[-.\s]?1\b|\bSemester[-.\s]?1\b/i', $name)) {
         $sem = 'S1';
-    } elseif (preg_match('/\bS[-.\s]?2\b|\bSem[-.\s]?2\b|\bSemester[-.\s]?2\b/i', $name)) {
+    } else if (preg_match('/\bS[-.\s]?2\b|\bSem[-.\s]?2\b|\bSemester[-.\s]?2\b/i', $name)) {
         $sem = 'S2';
     }
     return ['year' => $year, 'sem' => $sem];
@@ -1566,9 +1688,13 @@ function local_rtocompliance_archive_detect_family(string $ancestortext): string
     foreach (local_rtocompliance_archive_family_keywords() as $family => $keywords) {
         foreach ($keywords as $kw) {
             if (str_contains($kw, '*')) {
-                if (preg_match('/' . $kw . '/i', $lower)) return $family;
+                if (preg_match('/' . $kw . '/i', $lower)) {
+                    return $family;
+                }
             } else {
-                if (mb_strpos($lower, $kw) !== false) return $family;
+                if (mb_strpos($lower, $kw) !== false) {
+                    return $family;
+                }
             }
         }
     }
@@ -1678,8 +1804,12 @@ function local_rtocompliance_rebuild_archive_index(): array {
 
     foreach ($allcats as $cat) {
         $ys = local_rtocompliance_archive_detect_year_sem($cat->name);
-        if ($ys['year'] === '') continue; // No year = not an archive category
-        if ($ys['sem']  === '') continue; // No S1/S2 = CPD/CBC/short course, not a student enrolment archive
+        if ($ys['year'] === '') {
+            continue; // No year = not an archive category
+        }
+        if ($ys['sem'] === '') {
+            continue; // No S1/S2 = CPD/CBC/short course, not a student enrolment archive
+        }
 
         $ancestortext = $buildancestortext($cat);
         $family       = local_rtocompliance_archive_detect_family($ancestortext);
@@ -1702,7 +1832,9 @@ function local_rtocompliance_rebuild_archive_index(): array {
 
         $DB->insert_record('local_rtocompliance_archive_index', $row);
         $inserted++;
-        if ($family === '') $nullfamily++;
+        if ($family === '') {
+            $nullfamily++;
+        }
 
         if ($family !== '') {
             $pkey = $family . '|' . $ys['year'] . '|' . $ys['sem'];
@@ -1713,7 +1845,9 @@ function local_rtocompliance_rebuild_archive_index(): array {
     // 6. Handle duplicates: same family+year+sem → multiple rows
     $duplicates = 0;
     foreach ($insertedids as $pkey => $catids) {
-        if (count($catids) < 2) continue;
+        if (count($catids) < 2) {
+            continue;
+        }
         $duplicates++;
         [$fam, $yr, $sm] = explode('|', $pkey, 3);
 
@@ -1730,7 +1864,8 @@ function local_rtocompliance_rebuild_archive_index(): array {
             // No admin resolution yet — set all to inactive (imports blocked until resolved)
             $DB->set_field_select(
                 'local_rtocompliance_archive_index',
-                'is_active', 0,
+                'is_active',
+                0,
                 'family = ? AND year = ? AND sem = ?',
                 [$fam, (int)$yr, $sm]
             );
@@ -1739,10 +1874,10 @@ function local_rtocompliance_rebuild_archive_index(): array {
 
     // 7. Store hash + metadata
     $hash = local_rtocompliance_archive_category_hash();
-    local_rtocompliance_archive_set_meta('last_hash',       $hash);
-    local_rtocompliance_archive_set_meta('last_rebuilt',    (string)time());
-    local_rtocompliance_archive_set_meta('last_inserted',   (string)$inserted);
-    local_rtocompliance_archive_set_meta('last_null_family',(string)$nullfamily);
+    local_rtocompliance_archive_set_meta('last_hash', $hash);
+    local_rtocompliance_archive_set_meta('last_rebuilt', (string)time());
+    local_rtocompliance_archive_set_meta('last_inserted', (string)$inserted);
+    local_rtocompliance_archive_set_meta('last_null_family', (string)$nullfamily);
     local_rtocompliance_archive_set_meta('last_duplicates', (string)$duplicates);
 
     return [
@@ -1755,9 +1890,13 @@ function local_rtocompliance_rebuild_archive_index(): array {
 
 // NOTE: TLISS* codes (skill sets) have isvetprog=Y but are classified separately by their code prefix.
 function local_rtocompliance_parse_nat00030(string $line): ?array {
-    if (strlen($line) < 11) return null;
+    if (strlen($line) < 11) {
+        return null;
+    }
     $qualcode = trim(substr($line, 0, 10));
-    if ($qualcode === '') return null;
+    if ($qualcode === '') {
+        return null;
+    }
     $qualname  = trim(substr($line, 10, 100));
     $trimmed   = rtrim($line);
     $lastchar  = ($trimmed !== '') ? strtoupper(substr($trimmed, -1)) : null;
@@ -1783,7 +1922,9 @@ function local_rtocompliance_detect_collection_year(array $enrolments): ?string 
             }
         }
     }
-    if (empty($yearcounts)) return null;
+    if (empty($yearcounts)) {
+        return null;
+    }
     arsort($yearcounts);
     return array_key_first($yearcounts);
 }
@@ -1835,11 +1976,21 @@ function local_rtocompliance_group_by_timestamp(array $files): array {
  * @param int $usipos
  */
 function local_rtocompliance_nat_format_label(int $usipos): string {
-    if ($usipos === -2)  return 'Tab-delimited SMS export (quoted name field, USI in 3rd column)';
-    if ($usipos === 149) return 'Wisenet Extended (60-char name, 50-char suburb before USI)';
-    if ($usipos === 90)  return 'Standard AVETMISS 8 (no suburb block)';
-    if ($usipos === 140) return 'Standard AVETMISS 8 + suburb block before USI';
-    if ($usipos  <  0)  return 'Unknown — fallback detection active';
+    if ($usipos === -2) {
+        return 'Tab-delimited SMS export (quoted name field, USI in 3rd column)';
+    }
+    if ($usipos === 149) {
+        return 'Wisenet Extended (60-char name, 50-char suburb before USI)';
+    }
+    if ($usipos === 90) {
+        return 'Standard AVETMISS 8 (no suburb block)';
+    }
+    if ($usipos === 140) {
+        return 'Standard AVETMISS 8 + suburb block before USI';
+    }
+    if ($usipos < 0) {
+        return 'Unknown — fallback detection active';
+    }
     return 'Custom / other SMS vendor (column ' . $usipos . ')';
 }
 
@@ -1865,13 +2016,19 @@ function local_rtocompliance_nat_lines(array $file): Generator {
     if (isset($file['content'])) {
         foreach (explode("\n", (string)$file['content']) as $line) {
             $l = rtrim($line, "\r");
-            if (trim($l) !== '') yield $ensureutf8($l);
+            if (trim($l) !== '') {
+                yield $ensureutf8($l);
+            }
         }
         return;
     }
-    if (empty($file['tmppath'])) return;
+    if (empty($file['tmppath'])) {
+        return;
+    }
     $fh = @fopen($file['tmppath'], 'r');
-    if (!$fh) return;
+    if (!$fh) {
+        return;
+    }
     // Strip UTF-8 BOM defensively (should have been removed at upload time, v4.9.130).
     $peek = fread($fh, 3);
     if ($peek !== "\xEF\xBB\xBF") {
@@ -1879,7 +2036,9 @@ function local_rtocompliance_nat_lines(array $file): Generator {
     }
     while (($raw = fgets($fh)) !== false) {
         $l = rtrim($raw, "\r\n");
-        if (trim($l) !== '') yield $ensureutf8($l);
+        if (trim($l) !== '') {
+            yield $ensureutf8($l);
+        }
     }
     fclose($fh);
 }
@@ -1896,10 +2055,16 @@ function local_rtocompliance_preview_nat00080_records(string $content, int $usip
     $lines   = preg_split('/\r\n|\r|\n/', $content);
     $records = [];
     foreach ($lines as $line) {
-        if (count($records) >= $limit) break;
-        if (trim($line) === '') continue;
+        if (count($records) >= $limit) {
+            break;
+        }
+        if (trim($line) === '') {
+            continue;
+        }
         $p = local_rtocompliance_parse_nat00080($line, $usipos, $strict);
-        if ($p) $records[] = $p;
+        if ($p) {
+            $records[] = $p;
+        }
     }
     return $records;
 }
@@ -1946,7 +2111,9 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
 
     foreach ($files as $file) {
         $filetype = local_rtocompliance_get_nat_type($file['name']);
-        if (!$filetype) continue;
+        if (!$filetype) {
+            continue;
+        }
         $filesprocessed[] = $file['name'];
 
         // BUG-MEMORY-NATIMPORT (v4.9.168): replaced file_get_contents() + preg_split()
@@ -1959,23 +2126,28 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
         if ($filetype === 'NAT00010') {
             // Single-line header file — only need the first line.
             foreach (local_rtocompliance_nat_lines($file) as $line) {
-                if (!$rtoid) $rtoid = trim(substr($line, 0, 10));
+                if (!$rtoid) {
+                    $rtoid = trim(substr($line, 0, 10));
+                }
                 // FIX-NAT00010-RTONAME-50CHAR (v5.2.23): Previous code read 50 chars
                 // (pos 10-59) which truncated org names longer than 50 chars — e.g.
                 // "Australian Institute of Professionals (AIP) Pty Ltd" (51 chars) was
                 // returned as "...Pty Lt".  The AVETMISS 8.0 spec field is 40A but some
                 // SMS vendors write a longer padded string.  Read 100 chars and trim so
                 // any reasonable org name is captured in full.
-                if (!$rtoname) $rtoname = trim(substr($line, 10, 100)) ?: null;
+                if (!$rtoname) {
+                    $rtoname = trim(substr($line, 10, 100)) ?: null;
+                }
                 break;
             }
-
-        } elseif ($filetype === 'NAT00080') {
+        } else if ($filetype === 'NAT00080') {
             // First pass: collect up to 100 lines for USI position auto-detection.
             $samplelines = [];
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $samplelines[] = $line;
-                if (count($samplelines) >= 100) break;
+                if (count($samplelines) >= 100) {
+                    break;
+                }
             }
             $detectedusipos = ($usiposoverride >= 0)
                 ? $usiposoverride
@@ -1985,7 +2157,9 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
             // Second pass: stream all lines using the detected position.
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $parsed = local_rtocompliance_parse_nat00080($line, $detectedusipos);
-                if (!$parsed) continue;
+                if (!$parsed) {
+                    continue;
+                }
                 $cid = $parsed['clientid'];
                 if (isset($studentmap[$cid])) {
                     $studentmap[$cid] = array_merge($studentmap[$cid], $parsed);
@@ -1993,35 +2167,40 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
                     $studentmap[$cid] = $parsed;
                 }
             }
-
-        } elseif ($filetype === 'NAT00085') {
+        } else if ($filetype === 'NAT00085') {
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $parsed = local_rtocompliance_parse_nat00085($line);
-                if (!$parsed || empty($parsed['clientid'])) continue;
+                if (!$parsed || empty($parsed['clientid'])) {
+                    continue;
+                }
                 $cid = $parsed['clientid'];
                 if (!isset($studentmap[$cid])) {
                     $studentmap[$cid] = ['clientid' => $cid, 'name' => '', 'hasdataissues' => 0, 'dataissuefields' => '[]'];
                 }
                 $studentmap[$cid] = array_merge($studentmap[$cid], array_filter($parsed, fn($v) => $v !== null));
             }
-
-        } elseif ($filetype === 'NAT00120') {
+        } else if ($filetype === 'NAT00120') {
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $parsed = local_rtocompliance_parse_nat00120($line);
-                if (!$parsed) continue;
-                if (!$rtoid && !empty($parsed['rtoid'])) $rtoid = $parsed['rtoid'];
+                if (!$parsed) {
+                    continue;
+                }
+                if (!$rtoid && !empty($parsed['rtoid'])) {
+                    $rtoid = $parsed['rtoid'];
+                }
                 unset($parsed['rtoid']);
                 $enrolments[] = $parsed;
             }
-
-        } elseif ($filetype === 'NAT00130') {
+        } else if ($filetype === 'NAT00130') {
             if ($nat130asstudentfallback) {
                 // NAT130-FALLBACK-IMPORT: vendor named the student demographics file
                 // NAT00130 instead of NAT00080.  Two-pass: detect USI pos, then parse.
                 $samplelines130 = [];
                 foreach (local_rtocompliance_nat_lines($file) as $line) {
                     $samplelines130[] = $line;
-                    if (count($samplelines130) >= 100) break;
+                    if (count($samplelines130) >= 100) {
+                        break;
+                    }
                 }
                 $detectedusipos130 = ($usiposoverride >= 0)
                     ? $usiposoverride
@@ -2030,7 +2209,9 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
 
                 foreach (local_rtocompliance_nat_lines($file) as $line) {
                     $parsed = local_rtocompliance_parse_nat00080($line, $detectedusipos130);
-                    if (!$parsed) continue;
+                    if (!$parsed) {
+                        continue;
+                    }
                     $cid = $parsed['clientid'];
                     if (isset($studentmap[$cid])) {
                         $studentmap[$cid] = array_merge($studentmap[$cid], $parsed);
@@ -2041,33 +2222,38 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
             } else {
                 foreach (local_rtocompliance_nat_lines($file) as $line) {
                     $parsed = local_rtocompliance_parse_nat00130($line);
-                    if (!$parsed) continue;
+                    if (!$parsed) {
+                        continue;
+                    }
                     $completions[] = $parsed;
                 }
             }
-
-        } elseif ($filetype === 'NAT00030') {
+        } else if ($filetype === 'NAT00030') {
             // NAT00030: Programme/Qualification register — one line per programme.
             // Keyed by qualcode so duplicates (rare) are de-duped automatically.
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $parsed = local_rtocompliance_parse_nat00030($line);
-                if (!$parsed || $parsed['qualcode'] === '') continue;
+                if (!$parsed || $parsed['qualcode'] === '') {
+                    continue;
+                }
                 $programmes[$parsed['qualcode']] = $parsed;
             }
-
-        } elseif ($filetype === 'NAT00090') {
+        } else if ($filetype === 'NAT00090') {
             // AVETMISS-ROUNDTRIP (v5.9.460): disability detail — one row per disability type.
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $parsed = local_rtocompliance_parse_nat00090_line($line);
-                if (!$parsed) continue;
+                if (!$parsed) {
+                    continue;
+                }
                 $natdisability[$parsed['clientid']][] = $parsed['type'];
             }
-
-        } elseif ($filetype === 'NAT00100') {
+        } else if ($filetype === 'NAT00100') {
             // AVETMISS-ROUNDTRIP (v5.9.460): prior educational achievement — one row per code.
             foreach (local_rtocompliance_nat_lines($file) as $line) {
                 $parsed = local_rtocompliance_parse_nat00100_line($line);
-                if (!$parsed) continue;
+                if (!$parsed) {
+                    continue;
+                }
                 $natpriored[$parsed['clientid']][] = $parsed['code'];
             }
         }
@@ -2088,10 +2274,16 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
     // hasdataissues=1 with the relevant missing-field codes.
     foreach ($studentmap as $cid => &$stud) {
         $issues = [];
-        if (empty($stud['usi']))                          $issues[] = 'usi_missing';
-        if (!isset($stud['dob'])  || $stud['dob']  === null) $issues[] = 'dob_not_stated';
+        if (empty($stud['usi'])) {
+            $issues[] = 'usi_missing';
+        }
+        if (!isset($stud['dob'])  || $stud['dob'] === null) {
+            $issues[] = 'dob_not_stated';
+        }
         // A sex of '@' is the official AVETMISS "not stated" code — treat as stated (not an issue).
-        if (!isset($stud['sex'])  || $stud['sex']  === null) $issues[] = 'sex_not_stated';
+        if (!isset($stud['sex'])  || $stud['sex'] === null) {
+            $issues[] = 'sex_not_stated';
+        }
         $stud['hasdataissues']   = !empty($issues) ? 1 : 0;
         $stud['dataissuefields'] = json_encode(array_values($issues));
     }
@@ -2109,7 +2301,7 @@ function local_rtocompliance_parse_nat_group(array $files, int $usiposoverride =
         'completions'    => $completions,
         'programmes'     => $programmes, // NAT00030 qual name data; empty if file not uploaded
         'disabilitydetail' => $natdisability, // AVETMISS-ROUNDTRIP: NAT00090 clientid => [types]
-        'prioreddetail'    => $natpriored,    // AVETMISS-ROUNDTRIP: NAT00100 clientid => [codes]
+        'prioreddetail'    => $natpriored, // AVETMISS-ROUNDTRIP: NAT00100 clientid => [codes]
         'filesprocessed' => $filesprocessed,
     ];
 }
@@ -2232,9 +2424,9 @@ function local_rtocompliance_generate_policy_password(): string {
     $special = '!@#$%^*-+=';
     $all     = $lower . $upper . $digits . $special;
     // Guarantee one char from each class so the Moodle default policy always passes.
-    $pw  = $lower  [random_int(0, strlen($lower)   - 1)];
-    $pw .= $upper  [random_int(0, strlen($upper)   - 1)];
-    $pw .= $digits [random_int(0, strlen($digits)  - 1)];
+    $pw  = $lower[random_int(0, strlen($lower) - 1)];
+    $pw .= $upper[random_int(0, strlen($upper) - 1)];
+    $pw .= $digits[random_int(0, strlen($digits) - 1)];
     $pw .= $special[random_int(0, strlen($special) - 1)];
     // Pad to 12 total characters from the full set.
     for ($i = 0; $i < 8; $i++) {
@@ -2251,12 +2443,20 @@ function local_rtocompliance_generate_policy_password(): string {
 // FIX-ZEROS-DATE (v5.2.5): Some SMS vendors export '00000000' for unrecorded dates;
 // this is now mapped to '—' alongside the @-sentinel and empty-string cases.
 function local_rtocompliance_format_ddmmyyyy(?string $raw): string {
-    if (!$raw) return '—';
-    if (preg_match('/^[@\s0]+$/', $raw)) return '—';   // AVETMISS not-stated (@@@@@@@@) or all-zeros
+    if (!$raw) {
+        return '—';
+    }
+    if (preg_match('/^[@\s0]+$/', $raw)) {
+        return '—';   // AVETMISS not-stated (@@@@@@@@) or all-zeros
+    }
     // FIX-COMPACT-YEAR (v5.2.24): Compact NAT00130 stores only a 4-digit collection year
     // (e.g. "2016") — display it as-is rather than '—'.
-    if (strlen($raw) === 4 && ctype_digit($raw)) return $raw;
-    if (strlen($raw) < 8) return '—';
+    if (strlen($raw) === 4 && ctype_digit($raw)) {
+        return $raw;
+    }
+    if (strlen($raw) < 8) {
+        return '—';
+    }
     return substr($raw, 0, 2) . '/' . substr($raw, 2, 2) . '/' . substr($raw, 4, 4);
 }
 
@@ -2279,7 +2479,8 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'errors'      => 0,
             'completions' => 0,
             'finished'    => true,
-    ]);
+        ]
+    );
     exit;
 
     $batchid = required_param('batchid', PARAM_ALPHANUMEXT);
@@ -2287,10 +2488,12 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // How many rows are left to process?
     $remaining = (int)$DB->count_records(
         'local_rtocompliance_foe_pending',
-        ['batchid' => $batchid, 'status' => 'pending']);
+        ['batchid' => $batchid, 'status' => 'pending']
+    );
     $total = (int)$DB->count_records(
         'local_rtocompliance_foe_pending',
-        ['batchid' => $batchid]);
+        ['batchid' => $batchid]
+    );
 
     if ($total === 0) {
         // Batch not found or already fully processed.
@@ -2300,7 +2503,11 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Content-Type: application/json');
         echo json_encode(
             ['processed' => 0, 'remaining' => 0, 'total' => 0,
-            'errors' => 0, 'completions' => 0, 'finished' => true, 'batch_empty' => true]);
+            'errors' => 0,
+            'completions' => 0,
+            'finished' => true,
+            'batch_empty' => true]
+        );
         exit;
     }
 
@@ -2310,7 +2517,8 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
           WHERE batchid = :batchid AND status = 'pending'
           ORDER BY id ASC",
         ['batchid' => $batchid],
-        0, 200
+        0,
+        200
     );
 
     $tmpenrolplugin = enrol_get_plugin('manual');
@@ -2355,13 +2563,15 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             // Primary unenrolment via the manual enrol plugin instance stored in foe_pending.
             if ($uebeforerow) {
-                if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $tmpenrolplugin->unenrol_user($inst, $rowuid); }
+                if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
+                    $tmpenrolplugin->unenrol_user($inst, $rowuid);
+                }
             }
 
             // SWEEP: Remove ANY remaining active enrolments for this user+course via
             // any enrolment method. Covers the case where:
-            //  (a) the manual enrol instance was recreated (foe_pending.enrolid is stale)
-            //  (b) the student also has a cohort/self/meta enrolment keeping them visible
+            // (a) the manual enrol instance was recreated (foe_pending.enrolid is stale)
+            // (b) the student also has a cohort/self/meta enrolment keeping them visible
             // We exclude the already-processed instance only if it was found above.
             $skipid = $uebeforerow ? $roweid : -1;
             $otherinsts = $DB->get_records_sql(
@@ -2375,7 +2585,12 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $oplugin = enrol_get_plugin($oi->enrol);
                 $oinst   = $DB->get_record('enrol', ['id' => (int)$oi->id], '*', IGNORE_MISSING);
                 if ($oplugin && $oinst) {
-                    try { if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $oplugin->unenrol_user($oinst, $rowuid); } } catch (\Exception $oe) {}
+                    try {
+                        if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
+                            $oplugin->unenrol_user($oinst, $rowuid);
+                        }
+                    } catch (\Exception $oe) {
+                    }
                 }
             }
 
@@ -2391,9 +2606,9 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($ueallafter > 0 && $ueallbefore > 0) {
                 // The unenrol_user() call did not remove the student. This indicates either:
-                //  - The enrol instance was recreated (foe_pending.enrolid is stale) AND
-                //    the sweep also failed to catch it (shouldn't happen but guard anyway)
-                //  - A Moodle-level permission or configuration blocked the deletion
+                // - The enrol instance was recreated (foe_pending.enrolid is stale) AND
+                // the sweep also failed to catch it (shouldn't happen but guard anyway)
+                // - A Moodle-level permission or configuration blocked the deletion
                 // Mark as error so the admin can see it in the "N error(s)" count.
                 $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
                 $tmperrors++;
@@ -2403,7 +2618,9 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                         . ' courseid=' . $rowcid . ' enrolid=' . $roweid
                         . ' ue_before=' . $ueallbefore . ' ue_after=' . $ueallafter
                         . ' inst_enrol=' . ($inst->enrol ?? '?')
-                    . ' inst_status=' . ($inst->status ?? '?'), DEBUG_DEVELOPER);
+                    . ' inst_status=' . ($inst->status ?? '?'),
+                    DEBUG_DEVELOPER
+                );
                 continue;
             }
 
@@ -2412,15 +2629,21 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             // Delete phantom course_completions rows.
             try {
                 $ccrows = $DB->get_records(
-                    'course_completions', [
+                    'course_completions',
+                    [
                         'userid' => $rowuid,
                         'course' => $rowcid,
-                ]);
+                    ]
+                );
                 foreach ($ccrows as $ccrec) {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $DB->delete_records('course_completions', ['id' => (int)$ccrec->id]); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
+                        $DB->delete_records('course_completions', ['id' => (int)$ccrec->id]);
+                    }
                     $tmpcompletions++;
                 }
-            } catch (\Exception $cce) { /* ignore */ }
+            } catch (\Exception $cce) {
+                /* ignore */
+            }
 
             $DB->set_field('local_rtocompliance_foe_pending', 'status', 'done', ['id' => (int)$row->id]);
         } catch (\Exception $fe) {
@@ -2429,7 +2652,9 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             debugging(
                 '[FOE] unenrol_user() EXCEPTION: userid=' . $rowuid
                     . ' courseid=' . $rowcid . ' enrolid=' . $roweid
-                . ' msg=' . $fe->getMessage(), DEBUG_DEVELOPER);
+                . ' msg=' . $fe->getMessage(),
+                DEBUG_DEVELOPER
+            );
         }
     }
 
@@ -2441,7 +2666,8 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $remaining = (int)$DB->count_records(
         'local_rtocompliance_foe_pending',
-        ['batchid' => $batchid, 'status' => 'pending']);
+        ['batchid' => $batchid, 'status' => 'pending']
+    );
     $finished  = ($remaining === 0);
 
     // Clean up the batch table when all rows are processed.
@@ -2458,7 +2684,8 @@ if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'errors'      => $tmperrors,
             'completions' => $tmpcompletions,
             'finished'    => $finished,
-    ]);
+        ]
+    );
     exit;
 }
 
@@ -2469,11 +2696,11 @@ if ($action === 'delete' && $importid && confirm_sesskey()) {
     // delegated transaction so a mid-delete server crash cannot leave orphaned
     // child rows (enrolments/students with no parent import header).
     $transaction = $DB->start_delegated_transaction();
-    $DB->delete_records('local_rtocompliance_avetmiss_completion',  ['importid' => $importid]);
-    $DB->delete_records('local_rtocompliance_avetmiss_enrolment',   ['importid' => $importid]);
-    $DB->delete_records('local_rtocompliance_avetmiss_student',     ['importid' => $importid]);
-    $DB->delete_records('local_rtocompliance_enrol_rollback',       ['importid' => $importid]);
-    $DB->delete_records('local_rtocompliance_avetmiss',             ['id'       => $importid]);
+    $DB->delete_records('local_rtocompliance_avetmiss_completion', ['importid' => $importid]);
+    $DB->delete_records('local_rtocompliance_avetmiss_enrolment', ['importid' => $importid]);
+    $DB->delete_records('local_rtocompliance_avetmiss_student', ['importid' => $importid]);
+    $DB->delete_records('local_rtocompliance_enrol_rollback', ['importid' => $importid]);
+    $DB->delete_records('local_rtocompliance_avetmiss', ['id'       => $importid]);
     $transaction->allow_commit();
     redirect(
         new moodle_url('/local/rtocompliance/data_import.php'),
@@ -2508,13 +2735,16 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
             $inst = $DB->get_record('enrol', ['id' => (int)$rb->enrolid]);
             if ($inst) {
                 try {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $enrolplugin->unenrol_user($inst, (int)$rb->userid); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
+                        $enrolplugin->unenrol_user($inst, (int)$rb->userid);
+                    }
                     $unenroled++;
                 } catch (\Exception $e) {
                     debugging(
                         'rtocompliance rollback: unenrol_user failed for userid='
                             . $rb->userid . ' courseid=' . $rb->courseid . ': ' . $e->getMessage(),
-                        DEBUG_DEVELOPER);
+                        DEBUG_DEVELOPER
+                    );
                 }
             }
         }
@@ -2523,7 +2753,9 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
         if ((int)$rb->cc_id > 0) {
             try {
                 if ((int)$rb->cc_inserted === 1) {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $DB->delete_records('course_completions', ['id' => (int)$rb->cc_id]); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
+                        $DB->delete_records('course_completions', ['id' => (int)$rb->cc_id]);
+                    }
                 } else {
                     $DB->set_field('course_completions', 'timecompleted', null, ['id' => (int)$rb->cc_id]);
                 }
@@ -2531,7 +2763,9 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
             } catch (\Exception $e) {
                 debugging(
                     'rtocompliance rollback: completion removal failed for cc_id='
-                    . $rb->cc_id . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    . $rb->cc_id . ': ' . $e->getMessage(),
+                    DEBUG_DEVELOPER
+                );
             }
         }
 
@@ -2544,7 +2778,9 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
             } catch (\Exception $e) {
                 debugging(
                     'rtocompliance rollback: user suspend failed for userid='
-                    . $rb->userid . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    . $rb->userid . ': ' . $e->getMessage(),
+                    DEBUG_DEVELOPER
+                );
             }
         }
     }
@@ -2567,9 +2803,9 @@ if ($action === 'rollback' && $importid && confirm_sesskey()) {
 
 // ── FOE unit-code extraction helper (v5.9.93) ─────────────────────────────────
 // Finds an AVETMISS unit code in priority order:
-//   (1) The course idnumber field, if it already looks like a unit code.
-//   (2) The START of the course shortname (e.g. "ABC12345 BIO" → "ABC12345").
-//   (3) The START of the course fullname  (e.g. "ABC12345 Comply with..." → "ABC12345").
+// (1) The course idnumber field, if it already looks like a unit code.
+// (2) The START of the course shortname (e.g. "ABC12345 BIO" → "ABC12345").
+// (3) The START of the course fullname  (e.g. "ABC12345 Comply with..." → "ABC12345").
 // Returns '' if no unit code can be identified.
 // Pattern: 2-7 uppercase letters followed by 3-5 digits — covers virtually all
 // AVETMISS unit codes (ABC12345, BSBOPS505, BSBLDR522, ABC12345 …) while
@@ -2683,7 +2919,8 @@ if ($action === 'foe_trace' && $importid) {
         echo '<p>' . $tracefail(
             'Client ID <code>' . htmlspecialchars($tracecid) . '</code> has <strong>ZERO rows</strong> in <code>local_rtocompliance_avetmiss_enrolment</code> for importid=' . (int)$importid . '.<br>'
                . 'This is fatal — the student is completely invisible to Fix Over-Enrolments for this import.<br>'
-           . '<strong>Check:</strong> (a) is this the correct import? (b) was the correct NAT00120 file uploaded? (c) is the Client ID correct?</p>') . '</p>';
+            . '<strong>Check:</strong> (a) is this the correct import? (b) was the correct NAT00120 file uploaded? (c) is the Client ID correct?</p>'
+        ) . '</p>';
     } else {
         echo '<p>' . $tracepass(count($step1rows) . ' unit(s) found in staging for this import. <strong>Step 1 OK — student IS in the NAT data.</strong>') . '</p>';
         echo '<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size:0.86em;max-width:600px;">';
@@ -2777,7 +3014,9 @@ if ($action === 'foe_trace' && $importid) {
                 $traceemail = $tmpem;
             }
             $us = strtoupper(trim((string)($sg->usi ?? '')));
-            if ($traceusi === '' && $us !== '' && strlen($us) >= 10) { $traceusi = $us; }
+            if ($traceusi === '' && $us !== '' && strlen($us) >= 10) {
+                $traceusi = $us;
+            }
         }
         if ($traceemail === '' && $traceusi === '') {
             echo '<p>' . $tracefail('Paths D/E miss — no rows in <code>local_rtocompliance_avetmiss_student</code> for this Client ID across any import (no email, no USI to try).') . '</p>';
@@ -2840,7 +3079,9 @@ if ($action === 'foe_trace' && $importid) {
         ['uid' => $tracematcheduid]
     );
     $allenrolrows = [];
-    foreach ($allenrolrs as $ae) { $allenrolrows[] = $ae; }
+    foreach ($allenrolrs as $ae) {
+        $allenrolrows[] = $ae;
+    }
     $allenrolrs->close();
 
     if (empty($allenrolrows)) {
@@ -2874,7 +3115,7 @@ if ($action === 'foe_trace' && $importid) {
 
         if (!$aemanual) {
             $step3nonmanual++;
-        } elseif ($aeuc === '') {
+        } else if ($aeuc === '') {
             $step3manualnocode++;
         } else {
             $step3manualwithcode++;
@@ -2884,17 +3125,19 @@ if ($action === 'foe_trace' && $importid) {
         $foetxt = '—';
         if (!$aeactive) {
             $foetxt = '<span style="color:#6c757d;">Inactive enrolment — skipped</span>';
-        } elseif (!$aemanual) {
+        } else if (!$aemanual) {
             $foetxt = '<span style="color:#856404;">Non-manual — invisible to FOE main table</span>';
-            if ($aeuc === '') { $foetxt .= ' + no unit code'; }
-        } elseif ($aeuc === '') {
+            if ($aeuc === '') {
+                $foetxt .= ' + no unit code';
+            }
+        } else if ($aeuc === '') {
             $foetxt = '<span style="color:#856404;">No unit code — invisible to FOE main table. May appear in Section C.</span>';
-        } elseif (!$aeinnat) {
+        } else if (!$aeinnat) {
             $foetxt = '<span style="color:#155724;font-weight:600;">&#10003; FLAGGED — Criterion 1: Over-enrolment (unit not in NAT data)</span>';
             $step3flagged++;
         } else {
             $aeoc = $aenatout ?? '';
-            static $nccodes = ['10','20','30','40','41','51','52','53','54','60','61','81','82','85','90'];
+            static $nccodes = ['10', '20', '30', '40', '41', '51', '52', '53', '54', '60', '61', '81', '82', '85', '90'];
             if (in_array($aeoc, $nccodes, true)) {
                 $foetxt = '<span style="color:#155724;font-weight:600;">&#10003; FLAGGED — Criterion 2: Non-continuing outcome (' . htmlspecialchars($aeoc) . ')</span>';
                 $step3flagged++;
@@ -2910,7 +3153,7 @@ if ($action === 'foe_trace' && $importid) {
         echo '<td>' . htmlspecialchars($ae->fullname) . ' <small style="color:#6c757d;">(cat=' . (int)$ae->category . ')</small></td>';
         if ($aeuc === '') {
             $aeuccell = '<em style="color:#dc3545;">NOT SET</em>';
-        } elseif ($aeucsource === 'name') {
+        } else if ($aeucsource === 'name') {
             $aeuccell = '<code>' . htmlspecialchars($aeuc) . '</code>'
                 . ' <span title="Extracted from course name (idnumber not set)" style="color:#856404;font-size:0.8em;">&#128221; name</span>';
         } else {
@@ -2943,10 +3186,10 @@ if ($action === 'foe_trace' && $importid) {
                . 'FOE tried (1) the Course ID number field, (2) the start of the course shortname, and (3) the start of the course fullname — none matched the pattern <code>[LETTERS][DIGITS]</code> (e.g. ABC12345, BSBOPS505). '
                . '<br><strong>Fix options:</strong> (a) Set the Course ID number field to the unit code (e.g. ABC12345) in each course\'s settings, OR '
                . '(b) Rename the course so its fullname or shortname starts with the unit code (e.g. "ABC12345 Comply with..."), then re-run Fix Over-Enrolments.';
-        } elseif ($step3nonmanual > 0 && $step3manualwithcode === 0) {
+        } else if ($step3nonmanual > 0 && $step3manualwithcode === 0) {
             echo 'The student\'s ' . $step3nonmanual . ' enrolment(s) in courses with unit codes are ALL <strong>non-manual</strong> (cohort/self/meta). '
                . 'FOE only processes manual enrolments. <br><strong>Fix:</strong> Remove the student from the cohort, or unenrol them manually from each course.';
-        } elseif ($step3manualwithcode > 0) {
+        } else if ($step3manualwithcode > 0) {
             echo 'The student HAS manual enrolments in courses with unit codes, but every one of those unit codes IS in their NAT data. '
                . 'Either: (a) they are genuinely enrolled correctly in Moodle matching exactly their NAT units, or '
                . '(b) there are additional Moodle courses (the over-enrolments) that have <strong>no unit code set</strong> — check the table rows marked "NOT SET" above.';
@@ -3118,7 +3361,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     foreach ($allunitsrs as $tmpaur) {
         $tmpuc  = strtoupper(trim((string)$tmpaur->unitcode));
         $tmpcid = strtolower(trim((string)$tmpaur->clientid));
-        if ($tmpuc === '' || $tmpcid === '') continue;
+        if ($tmpuc === '' || $tmpcid === '') {
+            continue;
+        }
         $allstudentunits[$tmpcid][$tmpuc] = trim((string)($tmpaur->outcome ?? ''));
     }
     $allunitsrs->close();
@@ -3141,22 +3386,23 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         redirect(
             new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
             'No enrolment records found in this import staging data — cannot analyse over-enrolments.',
-            null, \core\output\notification::NOTIFY_WARNING
+            null,
+            \core\output\notification::NOTIFY_WARNING
         );
     }
 
     // ── Step 2: Match clientids → Moodle userids (two-path) ──────────────────
     // Path A: mdl_user.idnumber = clientid.
-    //   Works for accounts created by the auto-enrol wizard (wizard always sets idnumber).
+    // Works for accounts created by the auto-enrol wizard (wizard always sets idnumber).
     // Path B (fallback): local_rtocompliance_students.clientid → userid.
-    //   Covers students whose Moodle account was created manually — the idnumber field is
-    //   typically blank on manual accounts. The RTO Compliance plugin stores the clientid in
-    //   its own students table when the student profile is imported from NAT data.
+    // Covers students whose Moodle account was created manually — the idnumber field is
+    // typically blank on manual accounts. The RTO Compliance plugin stores the clientid in
+    // its own students table when the student profile is imported from NAT data.
     // FOE-TWO-PATH-MATCH (v5.9.73): Previously only Path A was used, so manually-created
     // student accounts were completely invisible to Fix Over-Enrolments even when their
     // NAT clientid existed in local_rtocompliance_students. Now both paths are checked.
     $tmpclientids = array_keys($allstudentunits);
-    list($tmpinsql, $tmpinparams) = $DB->get_in_or_equal($tmpclientids, SQL_PARAMS_NAMED, 'foe');
+    [$tmpinsql, $tmpinparams] = $DB->get_in_or_equal($tmpclientids, SQL_PARAMS_NAMED, 'foe');
     $murs = $DB->get_recordset_sql(
         "SELECT id, LOWER(idnumber) AS lc_idnumber, firstname, lastname
            FROM {user}
@@ -3180,7 +3426,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // Catches students whose profile was imported from NAT data but idnumber was never set.
     $unmatchedcids = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
     if (!empty($unmatchedcids)) {
-        list($insql2, $inparams2) = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foeb');
+        [$insql2, $inparams2] = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foeb');
         $sturs = $DB->get_recordset_sql(
             "SELECT s.clientid, s.userid, u.firstname, u.lastname
                FROM {local_rtocompliance_students} s
@@ -3191,7 +3437,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         );
         foreach ($sturs as $tmpsr) {
             $tmplcid = strtolower(trim((string)$tmpsr->clientid));
-            if ($tmplcid === '' || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) continue;
+            if ($tmplcid === '' || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
+                continue;
+            }
             $foeclienttouserid[$tmplcid] = (int)$tmpsr->userid;
             $foeclienttoname[$tmplcid]   = trim($tmpsr->firstname . ' ' . $tmpsr->lastname);
             $foematchedvia[$tmplcid]     = 'profile';
@@ -3204,7 +3452,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // Many RTOs also create manual accounts where the username is the student/client ID.
     $unmatchedcids = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
     if (!empty($unmatchedcids)) {
-        list($insql3, $inparams3) = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foec');
+        [$insql3, $inparams3] = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foec');
         $urs = $DB->get_recordset_sql(
             "SELECT id, LOWER(username) AS lc_username, firstname, lastname
                FROM {user}
@@ -3213,7 +3461,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         );
         foreach ($urs as $ur) {
             $tmplcid = trim((string)$ur->lc_username);
-            if ($tmplcid === '' || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) continue;
+            if ($tmplcid === '' || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
+                continue;
+            }
             $foeclienttouserid[$tmplcid] = (int)$ur->id;
             $foeclienttoname[$tmplcid]   = trim($ur->firstname . ' ' . $ur->lastname);
             $foematchedvia[$tmplcid]     = 'username';
@@ -3229,7 +3479,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // the student still has no Moodle account found by Paths A-C.
     $unmatchedcids = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
     if (!empty($unmatchedcids)) {
-        list($insql4, $inparams4) = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foed');
+        [$insql4, $inparams4] = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foed');
         // BUG-FIX-ALL-IMPORTS (v5.9.76): previously scoped to importid = :iid only.
         // If NAT00085 was NOT uploaded with the current import (a common scenario where
         // RTOs only upload NAT00120 enrolment files), email and USI were invisible even
@@ -3252,8 +3502,12 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         $stagseencid = []; // Lc clientid → true (dedup: keep first = highest importid)
         foreach ($stagrs as $sg) {
             $tmplcid = strtolower(trim((string)$sg->clientid));
-            if ($tmplcid === '' || isset($foeclienttouserid[$tmplcid])) continue;
-            if (isset($stagseencid[$tmplcid])) continue; // Already captured most-recent row
+            if ($tmplcid === '' || isset($foeclienttouserid[$tmplcid])) {
+                continue;
+            }
+            if (isset($stagseencid[$tmplcid])) {
+                continue; // Already captured most-recent row
+            }
             $stagseencid[$tmplcid] = true;
             $tmpem = strtolower(trim((string)($sg->email ?? '')));
             if ($tmpem !== '' && str_contains($tmpem, '@') && !str_ends_with($tmpem, '.invalid')) {
@@ -3268,7 +3522,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
 
         // Path D: email match → mdl_user.email.
         if (!empty($stagemail)) {
-            list($tmpesql, $tmpeparams) = $DB->get_in_or_equal(array_keys($stagemail), SQL_PARAMS_NAMED, 'foee');
+            [$tmpesql, $tmpeparams] = $DB->get_in_or_equal(array_keys($stagemail), SQL_PARAMS_NAMED, 'foee');
             $emrs = $DB->get_recordset_sql(
                 "SELECT id, LOWER(email) AS lc_email, firstname, lastname
                    FROM {user}
@@ -3278,7 +3532,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
             foreach ($emrs as $tmper) {
                 $tmpem   = trim((string)$tmper->lc_email);
                 $tmplcid = $stagemail[$tmpem] ?? null;
-                if ($tmplcid === null || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) continue;
+                if ($tmplcid === null || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
+                    continue;
+                }
                 $foeclienttouserid[$tmplcid] = (int)$tmper->id;
                 $foeclienttoname[$tmplcid]   = trim($tmper->firstname . ' ' . $tmper->lastname);
                 $foematchedvia[$tmplcid]     = 'email';
@@ -3288,7 +3544,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
 
         // Path E: USI match → local_rtocompliance_students.usi.
         if (!empty($stagusi)) {
-            list($usisql, $usiparams) = $DB->get_in_or_equal(array_keys($stagusi), SQL_PARAMS_NAMED, 'foef');
+            [$usisql, $usiparams] = $DB->get_in_or_equal(array_keys($stagusi), SQL_PARAMS_NAMED, 'foef');
             $tmpusirs = $DB->get_recordset_sql(
                 "SELECT s.userid, UPPER(s.usi) AS uc_usi, u.firstname, u.lastname
                    FROM {local_rtocompliance_students} s
@@ -3300,7 +3556,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
             foreach ($tmpusirs as $ur) {
                 $us   = trim((string)$ur->uc_usi);
                 $tmplcid = $stagusi[$us] ?? null;
-                if ($tmplcid === null || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) continue;
+                if ($tmplcid === null || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
+                    continue;
+                }
                 $foeclienttouserid[$tmplcid] = (int)$ur->userid;
                 $foeclienttoname[$tmplcid]   = trim($ur->firstname . ' ' . $ur->lastname);
                 $foematchedvia[$tmplcid]     = 'usi';
@@ -3314,8 +3572,10 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // the imported name/client ID, which makes ambiguous matches auditable.
     $foeuseridtousername = [];
     if (!empty($foeclienttouserid)) {
-        list($usersql, $userparams) = $DB->get_in_or_equal(
-            array_unique(array_values($foeclienttouserid)), SQL_PARAMS_NAMED, 'foeuser'
+        [$usersql, $userparams] = $DB->get_in_or_equal(
+            array_unique(array_values($foeclienttouserid)),
+            SQL_PARAMS_NAMED,
+            'foeuser'
         );
         $tmpuserrs = $DB->get_recordset_sql(
             "SELECT id, username FROM {user} WHERE id $usersql AND deleted = 0",
@@ -3344,7 +3604,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     $foeunmatcheddetails = []; // Lc clientid → [clientid, name, email]
     $foeunmatchedcids   = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
     if (!empty($foeunmatchedcids)) {
-        list($umsql, $umparams) = $DB->get_in_or_equal($foeunmatchedcids, SQL_PARAMS_NAMED, 'foeum');
+        [$umsql, $umparams] = $DB->get_in_or_equal($foeunmatchedcids, SQL_PARAMS_NAMED, 'foeum');
         $umrs = $DB->get_recordset_sql(
             "SELECT LOWER(clientid) AS lc_cid, firstname, familyname, name AS fullname, email
                FROM {local_rtocompliance_avetmiss_student}
@@ -3353,7 +3613,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         );
         foreach ($umrs as $umr) {
             $tmplcid = trim((string)$umr->lc_cid);
-            if ($tmplcid === '' || isset($foeunmatcheddetails[$tmplcid])) continue;
+            if ($tmplcid === '' || isset($foeunmatcheddetails[$tmplcid])) {
+                continue;
+            }
             // Build name: prefer firstname+familyname (NAT00085), fall back to fullname (NAT00080).
             $umfirstname = trim((string)($umr->firstname ?? ''));
             $umfamily    = trim((string)($umr->familyname ?? ''));
@@ -3404,7 +3666,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
             (string)$cc->shortname,
             (string)$cc->fullname
         );
-        if ($tmpuc === '') continue; // No unit code pattern at all — already outside FOE scope.
+        if ($tmpuc === '') {
+            continue; // No unit code pattern at all — already outside FOE scope.
+        }
 
         // Safety gate: only include this course if the extracted unit code appears in at
         // least one student's NAT records for this import. If no student has a NAT record
@@ -3414,7 +3678,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
             $courseexcludednotinnat[(int)$cc->id] = [
                 'unitcode' => $tmpuc,
                 'fullname' => (string)$cc->fullname,
-                'shortname'=> (string)$cc->shortname,
+                'shortname' => (string)$cc->shortname,
                 'reason'   => 'Unit code "' . $tmpuc . '" not found in any student\'s NAT records — treated as non-AVETMISS course (CPD, orientation, resource, etc.)',
             ];
             continue;
@@ -3470,8 +3734,8 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
 
     // ── Bulk query: one SQL call finds all over-enrolments across all courses ─
     $courseids = array_keys($tmpcourseidnumber);
-    list($csql, $tmpcparams) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'fcc');
-    list($uidsql, $uidparams) = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'fuid');
+    [$csql, $tmpcparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'fcc');
+    [$uidsql, $uidparams] = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'fuid');
     $bulkparams = array_merge($tmpcparams, $uidparams);
     $tmpenrolrs = $DB->get_recordset_sql(
         "SELECT ue.userid, e.courseid, e.id AS enrolid
@@ -3490,7 +3754,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // defines 30 as a final terminal outcome — in-progress students should carry outcome 70 (Continuing).
     // Root cause confirmed via FOE debug panel: students with ALL units at outcome 30 were passing both
     // criteria and receiving 0 flagged rows despite being genuinely over-enrolled.
-    static $noncontinuing = ['10','20','30','40','41','51','52','53','54','60','61','81','82','85','90'];
+    static $noncontinuing = ['10', '20', '30', '40', '41', '51', '52', '53', '54', '60', '61', '81', '82', '85', '90'];
 
     $foetounenrol = [];
     // FOE-REVERSE-MAP (v5.9.79): replaced O(n) array_search with O(1) reverse-map lookup.
@@ -3508,9 +3772,13 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         $tmpuid   = (int)$tmper->userid;
         $tmpcid   = (int)$tmper->courseid;
         $tmplccid = $uidtolccid[$tmpuid] ?? false;
-        if ($tmplccid === false) continue;
+        if ($tmplccid === false) {
+            continue;
+        }
         $tmpunitcode = $tmpcourseidnumber[$tmpcid] ?? '';
-        if ($tmpunitcode === '') continue;
+        if ($tmpunitcode === '') {
+            continue;
+        }
 
         $tmpoutcome      = $allstudentunits[$tmplccid][$tmpunitcode] ?? null; // null = no NAT record
         $coursehidden = (($coursevisible[$tmpcid] ?? 1) === 0);
@@ -3586,24 +3854,30 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         // are fine here because the bottleneck was the unenrol_user() calls, not the inserts.
         foreach ($foetounenrol as $tmprow) {
             $DB->insert_record(
-                'local_rtocompliance_foe_pending', (object)[
+                'local_rtocompliance_foe_pending',
+                (object)[
                     'batchid'  => $tmpbatchid,
                     'importid' => (int)$importid,
                     'userid'   => (int)$tmprow['userid'],
                     'enrolid'  => (int)$tmprow['enrolid'],
                     'courseid' => (int)$tmprow['courseid'],
                     'status'   => 'pending',
-            ], false);
+                ],
+                false
+            );
         }
         // Redirect to the progress page — JS will drive the rest.
         redirect(
             new moodle_url(
-            '/local/rtocompliance/data_import.php', [
+                '/local/rtocompliance/data_import.php',
+                [
                     'action'   => 'foe_progress',
                     'batchid'  => $tmpbatchid,
                     'importid' => (int)$importid,
                     'total'    => count($foetounenrol),
-        ]));
+                ]
+            )
+        );
     }
 
     // ── PREVIEW ───────────────────────────────────────────────────────────────
@@ -3647,7 +3921,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         $debugout .= '<p style="margin:0.3rem 0;"><strong>3. Userid in $foeMatchedUserids:</strong> ';
         if ($dbmatcheduid > 0 && in_array($dbmatcheduid, $foematcheduserids, true)) {
             $debugout .= '<span style="color:#2e7d32;font-weight:600;">YES — included in bulk SQL IN clause.</span>';
-        } elseif ($dbmatcheduid > 0) {
+        } else if ($dbmatcheduid > 0) {
             $debugout .= '<span style="color:#c62828;font-weight:600;">NO — userid ' . $dbmatcheduid
                        . ' is missing from $foeMatchedUserids! This is why the bulk query skips this student.</span>';
         } else {
@@ -3691,7 +3965,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
                 if ($dbinmap && $dbucmapped !== '') {
                     $dboutcome = $allstudentunits[$debugcid][$dbucmapped] ?? null;
                 }
-                $dbnccodes = ['10','20','40','41','51','52','53','54','60','61','81','82','85','90'];
+                $dbnccodes = ['10', '20', '40', '41', '51', '52', '53', '54', '60', '61', '81', '82', '85', '90'];
                 $dbwouldflag = $dbinmap && ($dboutcome === null || in_array($dboutcome, $dbnccodes, true));
                 $debugout .= '<tr style="' . ($dbwouldflag ? 'background:#e8f5e9;' : '') . '">'
                            . '<td style="border:1px solid #bbb;padding:3px 7px;">'
@@ -3729,9 +4003,11 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
 
         // ── Block 5: Actual $foetounenrol rows for this client ─────────────
         $dbfoerows = array_filter(
-            $foetounenrol, function ($fr) use ($debugcid) {
+            $foetounenrol,
+            function ($fr) use ($debugcid) {
                 return $fr['clientid'] === $debugcid;
-            });
+            }
+        );
         $debugout .= '<p style="margin:0.6rem 0 0.2rem;"><strong>5. Rows in $foeToUnenrol for this client:</strong> ';
         if (empty($dbfoerows)) {
             $debugout .= '<span style="color:#c62828;font-weight:700;">0 rows.</span> '
@@ -3813,11 +4089,21 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
        . '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'foe_trace', 'importid' => $importid]))->out() . '" '
        . 'style="font-weight:600;">&#128270; Trace a specific student</a> — step-by-step proof of why a student does or doesn\'t appear here.</p>';
     $matchdetail = [];
-    if ($foeviaidnumber > 0) { $matchdetail[] = $foeviaidnumber . ' via ID number'; }
-    if ($foeviaprofile  > 0) { $matchdetail[] = $foeviaprofile  . ' via student profile'; }
-    if ($foeviausername > 0) { $matchdetail[] = $foeviausername . ' via username'; }
-    if ($foeviaemail    > 0) { $matchdetail[] = $foeviaemail    . ' via email'; }
-    if ($foeviausi      > 0) { $matchdetail[] = $foeviausi      . ' via USI'; }
+    if ($foeviaidnumber > 0) {
+        $matchdetail[] = $foeviaidnumber . ' via ID number';
+    }
+    if ($foeviaprofile > 0) {
+        $matchdetail[] = $foeviaprofile  . ' via student profile';
+    }
+    if ($foeviausername > 0) {
+        $matchdetail[] = $foeviausername . ' via username';
+    }
+    if ($foeviaemail > 0) {
+        $matchdetail[] = $foeviaemail    . ' via email';
+    }
+    if ($foeviausi > 0) {
+        $matchdetail[] = $foeviausi      . ' via USI';
+    }
     $unmatchednote = ($foeunmatched > 0)
         ? ' <span style="color:#856404;font-size:0.88em;">(' . $foeunmatched . ' student(s) in NAT data could not be matched to any Moodle account — set their ID number field to fix)</span>'
         : '';
@@ -3840,114 +4126,116 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     }
 
     if (!empty($foetounenrol)) {
-    // ── Build category breadcrumb labels for grouping display ─────────────────
-    $usedcatids = array_unique(array_column($foetounenrol, 'catid'));
-    $catnames   = [];
-    foreach ($usedcatids as $caid) {
-        $crumbs = [];
-        $par = (int)$caid;
-        $depth = 0;
-        while ($par > 0 && $depth < 6) {
-            $crec = $DB->get_record('course_categories', ['id' => $par], 'id,name,parent', IGNORE_MISSING);
-            if (!$crec) break;
-            array_unshift($crumbs, $crec->name);
-            $par = (int)$crec->parent;
-            $depth++;
-        }
-        $catnames[$caid] = implode(' › ', $crumbs) ?: 'Category ' . $caid;
-    }
-
-    // Group: catid → stuKey → rows
-    $bycat     = [];
-    $tmptotalrows = count($foetounenrol);
-    $totalstus = count(array_unique(array_column($foetounenrol, 'clientid')));
-    foreach ($foetounenrol as $tmprow) {
-        $stukey = $tmprow['name'] . '||' . $tmprow['clientid'];
-        $bycat[$tmprow['catid']][$stukey][] = $tmprow;
-    }
-    ksort($bycat);
-
-    echo '<div class="alert alert-warning" style="border-radius:6px;">'
-       . '<strong>' . $tmptotalrows . ' over-enrolment(s)</strong> found across '
-       . '<strong>' . count($bycat) . '</strong> category/categories and '
-       . '<strong>' . $totalstus . '</strong> student(s). '
-       . 'Each row shows <em>why</em> the enrolment was flagged. Review before applying.<br>'
-       . '<small class="d-block mt-1"><strong>Note:</strong> Applying will also delete any <strong>phantom 100% completion records</strong> '
-       . 'that the NAT importer wrote for these courses. These appear as "100% &mdash; Last: Not yet accessed" '
-       . 'because the importer writes <code>course_completions</code> rows when a NAT outcome is Competent/RPL/Credit Transfer. '
-       . 'These phantom records are removed together with the enrolment.</small>'
-       . '</div>';
-
-    // Apply form — placed ABOVE the category tables so the button is reachable
-    // without scrolling through potentially thousands of preview rows.
-    echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-bottom:1.5rem;">';
-    echo '<input type="hidden" name="action"   value="fix_overenrolments_apply">';
-    echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-    echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-    echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
-       . 'onclick="return confirm(\'Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?\')">'
-       . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
-    echo '</form>';
-
-    // Category tables — ALL rows rendered so the search box covers the full list.
-    // Rows are flat (no rowspan) so JS show/hide works on every <tr> independently.
-
-    // ── Search box ────────────────────────────────────────────────────────────
-    echo '<div class="d-flex align-items-center mb-3 mt-2" style="gap:0.5rem;">';
-    echo '<div class="input-group" style="max-width:420px;">';
-    echo '<div class="input-group-prepend"><span class="input-group-text" style="background:#fff;">&#128270;</span></div>';
-    echo '<input type="text" id="foe-search" class="form-control" '
-       . 'placeholder="Search by name, username, client ID, course or unit code…" '
-       . 'autocomplete="off" '
-       . 'style="border-left:0;" '
-       . 'oninput="foeFilter()">';
-    echo '<div class="input-group-append">'
-       . '<button class="btn btn-outline-secondary" type="button" onclick="document.getElementById(\'foe-search\').value=\'\';foeFilter();" title="Clear">&#10005;</button>'
-       . '</div>';
-    echo '</div>';
-    echo '<span id="foe-match-count" class="text-muted" style="font-size:0.87em;white-space:nowrap;"></span>';
-    echo '</div>';
-
-    // ── Category tables (all rows, flat — no rowspan) ─────────────────────────
-    foreach ($bycat as $tmpcatid => $studata) {
-        ksort($studata);
-        $catcount = array_sum(array_map('count', $studata));
-        echo '<h5 class="foe-cat-heading" style="margin-top:1.2rem;margin-bottom:0.4rem;font-weight:600;">'
-           . htmlspecialchars($catnames[$tmpcatid] ?? 'Category ' . $tmpcatid)
-           . ' <span class="badge badge-secondary foe-cat-badge" style="font-size:0.75em;" title="Number of records in this category.">' . $catcount . '</span></h5>';
-        echo '<div class="table-responsive mb-3">';
-        echo '<table class="table table-sm table-bordered generaltable foe-cat-table" style="font-size:0.88em;">';
-        echo '<thead class="thead-light"><tr>'
-           . '<th title="Student name">Student</th><th title="AVETMISS client identifier">Client ID</th><th title="Moodle course">Course</th><th title="Unit of competency code">Unit Code</th><th title="Why this enrolment was flagged">Reason</th></tr></thead><tbody>';
-        foreach ($studata as $stukey => $tmprows) {
-            foreach ($tmprows as $tmprow) {
-                $searchval = strtolower(
-                    ($tmprow['name']       ?? '') . ' ' .
-                    ($tmprow['username']   ?? '') . ' ' .
-                    ($tmprow['clientid']   ?? '') . ' ' .
-                    ($tmprow['coursename'] ?? '') . ' ' .
-                    ($tmprow['unitcode']   ?? '') . ' ' .
-                    ($tmprow['reason']     ?? '')
-                );
-                echo '<tr data-foe-search="' . s($searchval) . '">';
-                echo '<td style="font-weight:600;">'    . htmlspecialchars($tmprow['name'])
-                    . (!empty($tmprow['username'])
-                        ? '<small class="d-block text-muted">' . s($tmprow['username']) . '</small>' : '')
-                    . '</td>';
-                echo '<td style="color:#6c757d;">'      . htmlspecialchars($tmprow['clientid'])   . '</td>';
-                echo '<td>'                             . htmlspecialchars($tmprow['coursename'])  . '</td>';
-                echo '<td><code>'                       . htmlspecialchars($tmprow['unitcode'])    . '</code></td>';
-                echo '<td style="color:#856404;">'      . htmlspecialchars($tmprow['reason'] ?? '') . '</td>';
-                echo '</tr>';
+        // ── Build category breadcrumb labels for grouping display ─────────────────
+        $usedcatids = array_unique(array_column($foetounenrol, 'catid'));
+        $catnames   = [];
+        foreach ($usedcatids as $caid) {
+            $crumbs = [];
+            $par = (int)$caid;
+            $depth = 0;
+            while ($par > 0 && $depth < 6) {
+                $crec = $DB->get_record('course_categories', ['id' => $par], 'id,name,parent', IGNORE_MISSING);
+                if (!$crec) {
+                    break;
+                }
+                array_unshift($crumbs, $crec->name);
+                $par = (int)$crec->parent;
+                $depth++;
             }
+            $catnames[$caid] = implode(' › ', $crumbs) ?: 'Category ' . $caid;
         }
-        echo '</tbody></table>';
-        echo '</div>';
-    }
 
-    // ── Search JS ─────────────────────────────────────────────────────────────
-    echo '<script>
+        // Group: catid → stuKey → rows
+        $bycat     = [];
+        $tmptotalrows = count($foetounenrol);
+        $totalstus = count(array_unique(array_column($foetounenrol, 'clientid')));
+        foreach ($foetounenrol as $tmprow) {
+            $stukey = $tmprow['name'] . '||' . $tmprow['clientid'];
+            $bycat[$tmprow['catid']][$stukey][] = $tmprow;
+        }
+        ksort($bycat);
+
+        echo '<div class="alert alert-warning" style="border-radius:6px;">'
+        . '<strong>' . $tmptotalrows . ' over-enrolment(s)</strong> found across '
+        . '<strong>' . count($bycat) . '</strong> category/categories and '
+        . '<strong>' . $totalstus . '</strong> student(s). '
+        . 'Each row shows <em>why</em> the enrolment was flagged. Review before applying.<br>'
+        . '<small class="d-block mt-1"><strong>Note:</strong> Applying will also delete any <strong>phantom 100% completion records</strong> '
+        . 'that the NAT importer wrote for these courses. These appear as "100% &mdash; Last: Not yet accessed" '
+        . 'because the importer writes <code>course_completions</code> rows when a NAT outcome is Competent/RPL/Credit Transfer. '
+        . 'These phantom records are removed together with the enrolment.</small>'
+        . '</div>';
+
+        // Apply form — placed ABOVE the category tables so the button is reachable
+        // without scrolling through potentially thousands of preview rows.
+        echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-bottom:1.5rem;">';
+        echo '<input type="hidden" name="action"   value="fix_overenrolments_apply">';
+        echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
+        echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
+        echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
+        . 'onclick="return confirm(\'Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?\')">'
+        . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
+        echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
+        echo '</form>';
+
+        // Category tables — ALL rows rendered so the search box covers the full list.
+        // Rows are flat (no rowspan) so JS show/hide works on every <tr> independently.
+
+        // ── Search box ────────────────────────────────────────────────────────────
+        echo '<div class="d-flex align-items-center mb-3 mt-2" style="gap:0.5rem;">';
+        echo '<div class="input-group" style="max-width:420px;">';
+        echo '<div class="input-group-prepend"><span class="input-group-text" style="background:#fff;">&#128270;</span></div>';
+        echo '<input type="text" id="foe-search" class="form-control" '
+        . 'placeholder="Search by name, username, client ID, course or unit code…" '
+        . 'autocomplete="off" '
+        . 'style="border-left:0;" '
+        . 'oninput="foeFilter()">';
+        echo '<div class="input-group-append">'
+        . '<button class="btn btn-outline-secondary" type="button" onclick="document.getElementById(\'foe-search\').value=\'\';foeFilter();" title="Clear">&#10005;</button>'
+        . '</div>';
+        echo '</div>';
+        echo '<span id="foe-match-count" class="text-muted" style="font-size:0.87em;white-space:nowrap;"></span>';
+        echo '</div>';
+
+        // ── Category tables (all rows, flat — no rowspan) ─────────────────────────
+        foreach ($bycat as $tmpcatid => $studata) {
+            ksort($studata);
+            $catcount = array_sum(array_map('count', $studata));
+            echo '<h5 class="foe-cat-heading" style="margin-top:1.2rem;margin-bottom:0.4rem;font-weight:600;">'
+               . htmlspecialchars($catnames[$tmpcatid] ?? 'Category ' . $tmpcatid)
+               . ' <span class="badge badge-secondary foe-cat-badge" style="font-size:0.75em;" title="Number of records in this category.">' . $catcount . '</span></h5>';
+            echo '<div class="table-responsive mb-3">';
+            echo '<table class="table table-sm table-bordered generaltable foe-cat-table" style="font-size:0.88em;">';
+            echo '<thead class="thead-light"><tr>'
+               . '<th title="Student name">Student</th><th title="AVETMISS client identifier">Client ID</th><th title="Moodle course">Course</th><th title="Unit of competency code">Unit Code</th><th title="Why this enrolment was flagged">Reason</th></tr></thead><tbody>';
+            foreach ($studata as $stukey => $tmprows) {
+                foreach ($tmprows as $tmprow) {
+                    $searchval = strtolower(
+                        ($tmprow['name'] ?? '') . ' ' .
+                        ($tmprow['username'] ?? '') . ' ' .
+                        ($tmprow['clientid'] ?? '') . ' ' .
+                        ($tmprow['coursename'] ?? '') . ' ' .
+                        ($tmprow['unitcode'] ?? '') . ' ' .
+                        ($tmprow['reason'] ?? '')
+                    );
+                    echo '<tr data-foe-search="' . s($searchval) . '">';
+                    echo '<td style="font-weight:600;">'    . htmlspecialchars($tmprow['name'])
+                        . (!empty($tmprow['username'])
+                        ? '<small class="d-block text-muted">' . s($tmprow['username']) . '</small>' : '')
+                        . '</td>';
+                    echo '<td style="color:#6c757d;">'      . htmlspecialchars($tmprow['clientid'])   . '</td>';
+                    echo '<td>'                             . htmlspecialchars($tmprow['coursename'])  . '</td>';
+                    echo '<td><code>'                       . htmlspecialchars($tmprow['unitcode'])    . '</code></td>';
+                    echo '<td style="color:#856404;">'      . htmlspecialchars($tmprow['reason'] ?? '') . '</td>';
+                    echo '</tr>';
+                }
+            }
+            echo '</tbody></table>';
+            echo '</div>';
+        }
+
+        // ── Search JS ─────────────────────────────────────────────────────────────
+        echo '<script>
 function foeFilter() {
     var q = (document.getElementById("foe-search").value || "").toLowerCase().trim();
     var rows = document.querySelectorAll("tr[data-foe-search]");
@@ -3984,16 +4272,16 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>';
 
-    // Repeat button at bottom for convenience after scrolling.
-    echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-top:1rem;">';
-    echo '<input type="hidden" name="action"   value="fix_overenrolments_apply">';
-    echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-    echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-    echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
-       . 'onclick="return confirm(\'Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?\')">'
-       . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
-    echo '</form>';
+        // Repeat button at bottom for convenience after scrolling.
+        echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-top:1rem;">';
+        echo '<input type="hidden" name="action"   value="fix_overenrolments_apply">';
+        echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
+        echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
+        echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
+        . 'onclick="return confirm(\'Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?\')">'
+        . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
+        echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
+        echo '</form>';
     } // End if (!empty($foetounenrol))
 
     // ── Diagnostic panel ─────────────────────────────────────────────────────
@@ -4056,8 +4344,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!empty($foematcheduserids) && !empty($courseids ?? array_keys($tmpcourseidnumber))) {
         $nmcourseids = array_keys($tmpcourseidnumber);
         if (!empty($nmcourseids)) {
-            list($nmcsql, $nmcparams) = $DB->get_in_or_equal($nmcourseids, SQL_PARAMS_NAMED, 'foenmc');
-            list($nmusql, $nmuparams) = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'foenmuid');
+            [$nmcsql, $nmcparams] = $DB->get_in_or_equal($nmcourseids, SQL_PARAMS_NAMED, 'foenmc');
+            [$nmusql, $nmuparams] = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'foenmuid');
             $nmrs = $DB->get_recordset_sql(
                 "SELECT e.enrol, COUNT(*) AS cnt
                    FROM {user_enrolments} ue
@@ -4094,12 +4382,12 @@ document.addEventListener("DOMContentLoaded", function () {
     // ── Section C: Category-scoped enrolments in courses WITHOUT a unit code ────
     // FOE-CATEGORY-SCOPE (v5.9.86): The correct approach is:
     // 1. Use the student's NAT unit codes to find which Moodle CATEGORY holds
-    //    those unit courses (e.g. "ABC12345 / 2025 S1").
+    // those unit courses (e.g. "ABC12345 / 2025 S1").
     // 2. Look at ALL courses in that category where the student is enrolled.
     // 3. Any course in that category with NO unit code set is flagged — because
-    //    the auto-enrol wizard enrolled the student into every course in the
-    //    category (including Orientation, LLN, SA Trade, etc.) not just their
-    //    specific units.
+    // the auto-enrol wizard enrolled the student into every course in the
+    // category (including Orientation, LLN, SA Trade, etc.) not just their
+    // specific units.
     // This is targeted, not sitewide: a no-unit-code course in a completely
     // different category is NOT flagged. Enrolment date is shown so admins can
     // distinguish recent legitimate new enrolments from stale auto-wizard ones.
@@ -4116,7 +4404,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // their NAT unit codes → Moodle courses → category.
     $studenthomecats = []; // LcCid → [catid => true]
     foreach ($allstudentunits as $shlccid => $shnatunits) {
-        if (!isset($foeclienttouserid[$shlccid])) continue;
+        if (!isset($foeclienttouserid[$shlccid])) {
+            continue;
+        }
         foreach (array_keys($shnatunits) as $shuc) {
             $shcatid = $unittocatid[$shuc] ?? 0;
             if ($shcatid > 0) {
@@ -4140,8 +4430,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // a new legitimate enrolment; old = likely auto-wizard over-enrolment).
     $nocoderows = [];
     if (!empty($allhomecatids) && !empty($foematcheduserids)) {
-        list($nccatsql, $nccatparams) = $DB->get_in_or_equal($allhomecatids, SQL_PARAMS_NAMED, 'foenccat');
-        list($ncusql, $ncuparams)     = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'foenc');
+        [$nccatsql, $nccatparams] = $DB->get_in_or_equal($allhomecatids, SQL_PARAMS_NAMED, 'foenccat');
+        [$ncusql, $ncuparams]     = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'foenc');
         $ncrs = $DB->get_recordset_sql(
             "SELECT ue.userid, ue.timecreated AS enroldate, e.courseid,
                     c.fullname, c.category, c.visible
@@ -4158,10 +4448,14 @@ document.addEventListener("DOMContentLoaded", function () {
         foreach ($ncrs as $tmpnr) {
             $nruid   = (int)$tmpnr->userid;
             $nrlccid = $uidtolccid[$nruid] ?? null;
-            if ($nrlccid === null) continue;
+            if ($nrlccid === null) {
+                continue;
+            }
             $nrcatid = (int)$tmpnr->category;
             // Only flag if this category is actually a home category for THIS student.
-            if (!isset($studenthomecats[$nrlccid][$nrcatid])) continue;
+            if (!isset($studenthomecats[$nrlccid][$nrcatid])) {
+                continue;
+            }
             $nocoderows[] = [
                 'userid'     => $nruid,
                 'courseid'   => (int)$tmpnr->courseid,
@@ -4208,12 +4502,16 @@ document.addEventListener("DOMContentLoaded", function () {
            . '<th title="Whether the student is enrolled in the course">Enrolled</th><th title="Whether the course is visible">Visible</th></tr></thead><tbody>';
         $ncshown = 0;
         foreach ($nocodebystu as $ncstukey => $ncsturows) {
-            if ($ncshown >= 100) break;
+            if ($ncshown >= 100) {
+                break;
+            }
             $ncfirst = true;
             $nccnt   = min(count($ncsturows), 100 - $ncshown);
             $ncri    = 0;
             foreach ($ncsturows as $ncrow) {
-                if ($ncshown >= 100 || $ncri >= $nccnt) break;
+                if ($ncshown >= 100 || $ncri >= $nccnt) {
+                    break;
+                }
                 echo '<tr>';
                 if ($ncfirst) {
                     echo '<td rowspan="' . $nccnt . '" style="vertical-align:middle;font-weight:600;">'
@@ -4267,7 +4565,9 @@ document.addEventListener("DOMContentLoaded", function () {
            . '</tr></thead><tbody>';
         $dshown = 0;
         foreach ($courseexcludednotinnat as $dcid => $drow) {
-            if ($dshown >= 200) break;
+            if ($dshown >= 200) {
+                break;
+            }
             echo '<tr>'
                . '<td>' . htmlspecialchars($drow['fullname']) . '</td>'
                . '<td><code style="font-size:0.88em;">' . htmlspecialchars($drow['shortname']) . '</code></td>'
@@ -4294,10 +4594,10 @@ document.addEventListener("DOMContentLoaded", function () {
 }
 
 // ─── Archive Index: action handlers ─────────────────────────────────────────
-//  action=rebuild_archive_index  — POST — triggers a full rebuild + redirects
-//  action=assign_archive_family  — POST — admin assigns family to a NULL row
-//  action=set_active_archive     — POST — admin resolves a duplicate period
-//  action=archive_index          — GET  — shows the index admin page
+// action=rebuild_archive_index  — POST — triggers a full rebuild + redirects
+// action=assign_archive_family  — POST — admin assigns family to a NULL row
+// action=set_active_archive     — POST — admin resolves a duplicate period
+// action=archive_index          — GET  — shows the index admin page
 
 if ($action === 'rebuild_archive_index' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     $result = local_rtocompliance_rebuild_archive_index();
@@ -4313,7 +4613,7 @@ if ($action === 'rebuild_archive_index' && $_SERVER['REQUEST_METHOD'] === 'POST'
 
 if ($action === 'assign_archive_family' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     $catid      = required_param('categoryid', PARAM_INT);
-    $newfamily  = required_param('family',     PARAM_ALPHANUMEXT);
+    $newfamily  = required_param('family', PARAM_ALPHANUMEXT);
     $validfamilies = array_keys(local_rtocompliance_archive_family_keywords());
     if (in_array($newfamily, $validfamilies, true)) {
         $DB->set_field('local_rtocompliance_archive_index', 'family', $newfamily, ['categoryid' => $catid]);
@@ -4322,7 +4622,8 @@ if ($action === 'assign_archive_family' && $_SERVER['REQUEST_METHOD'] === 'POST'
         if ($row) {
             $dupecount = $DB->count_records(
                 'local_rtocompliance_archive_index',
-                ['family' => $newfamily, 'year' => $row->year, 'sem' => $row->sem]);
+                ['family' => $newfamily, 'year' => $row->year, 'sem' => $row->sem]
+            );
             if ($dupecount === 1) {
                 $DB->set_field('local_rtocompliance_archive_index', 'is_active', 1, ['categoryid' => $catid]);
             }
@@ -4337,14 +4638,15 @@ if ($action === 'assign_archive_family' && $_SERVER['REQUEST_METHOD'] === 'POST'
 }
 
 if ($action === 'set_active_archive' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
-    $family   = required_param('family',     PARAM_ALPHANUMEXT);
-    $year     = required_param('year',       PARAM_INT);
-    $sem      = required_param('sem',        PARAM_ALPHANUMEXT);
+    $family   = required_param('family', PARAM_ALPHANUMEXT);
+    $year     = required_param('year', PARAM_INT);
+    $sem      = required_param('sem', PARAM_ALPHANUMEXT);
     $chosenid = required_param('categoryid', PARAM_INT);
     // Upsert active pick
     $existing = $DB->get_record(
         'local_rtocompliance_archive_active_pick',
-        ['family' => $family, 'year' => $year, 'sem' => $sem]);
+        ['family' => $family, 'year' => $year, 'sem' => $sem]
+    );
     if ($existing) {
         $existing->active_categoryid = $chosenid;
         $DB->update_record('local_rtocompliance_archive_active_pick', $existing);
@@ -4401,15 +4703,20 @@ if ($action === 'archive_index') {
               GROUP BY family, year, sem
              HAVING COUNT(*) > 1'
         );
-    } catch (Exception $e) { $precheckgroups = []; }
+    } catch (Exception $e) {
+        $precheckgroups = [];
+    }
     $conflictgroups   = count($precheckgroups);
     $unresolvedgroups = 0;
     foreach ($precheckgroups as $pcg) {
         try {
             $pccands = $DB->get_records(
                 'local_rtocompliance_archive_index',
-                ['family' => $pcg->family, 'year' => $pcg->year, 'sem' => $pcg->sem]);
-        } catch (Exception $e) { $pccands = []; }
+                ['family' => $pcg->family, 'year' => $pcg->year, 'sem' => $pcg->sem]
+            );
+        } catch (Exception $e) {
+            $pccands = [];
+        }
         $pchasactive = false;
         foreach ($pccands as $pcc) {
             if ($pcc->is_active) {
@@ -4417,7 +4724,9 @@ if ($action === 'archive_index') {
                 break;
             }
         }
-        if ($pchasactive) continue; // Already resolved
+        if ($pchasactive) {
+            continue; // Already resolved
+        }
         // Auto-routeable if: at least one candidate has a qual code in its path AND no two
         // candidates share the same qual code (so the import can pick exactly one per qual).
         // Candidates WITHOUT qual codes are dead/legacy categories — the import bypasses them.
@@ -4435,7 +4744,9 @@ if ($action === 'archive_index') {
                 }
             }
         }
-        if ($pcalldistinct && !empty($pcseenqcs)) continue; // auto-routeable — not a blocker
+        if ($pcalldistinct && !empty($pcseenqcs)) {
+            continue; // auto-routeable — not a blocker
+        }
         $unresolvedgroups++;
     }
 
@@ -4445,7 +4756,7 @@ if ($action === 'archive_index') {
     if ($unresolvedgroups > 0) {
         echo '<div class="col-auto"><div class="card border-danger text-center px-3 py-2"><div class="card-body p-0">'
            . '<small class="text-muted d-block">Conflicts to resolve</small><strong class="text-danger">' . $unresolvedgroups . '</strong></div></div></div>';
-    } elseif ($conflictgroups > 0) {
+    } else if ($conflictgroups > 0) {
         echo '<div class="col-auto"><div class="card border-success text-center px-3 py-2"><div class="card-body p-0">'
            . '<small class="text-muted d-block">Conflicts</small><strong class="text-success">All resolved ✓</strong></div></div></div>';
     }
@@ -4467,7 +4778,8 @@ if ($action === 'archive_index') {
     // ── Rebuild button ───────────────────────────────────────────────────────
     $rebuildurl = new moodle_url(
         '/local/rtocompliance/data_import.php',
-        ['action' => 'rebuild_archive_index', 'sesskey' => sesskey()]);
+        ['action' => 'rebuild_archive_index', 'sesskey' => sesskey()]
+    );
     echo '<form method="post" action="' . $rebuildurl->out(false) . '" class="mb-4">';
     echo '<button type="submit" class="btn btn-primary" title="Scan the Moodle category tree and rebuild the archive index">Rebuild Archive Index</button>';
     echo ' <a href="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" class="btn btn-secondary ml-2">Back to Import</a>';
@@ -4489,10 +4801,15 @@ if ($action === 'archive_index') {
            . '<th title="Moodle course category name">Category</th><th title="Full category path in the hierarchy">Full Path</th><th title="Collection year">Year</th><th title="Semester">Sem</th><th title="Assign a qualification family to this category">Assign Family</th></tr></thead><tbody>';
         $nullrecords = $DB->get_records_select(
             'local_rtocompliance_archive_index',
-            'family IS NULL', [], 'year DESC, sem DESC', 'id,categoryid,categoryname,fullpath,year,sem');
+            'family IS NULL',
+            [],
+            'year DESC, sem DESC',
+            'id,categoryid,categoryname,fullpath,year,sem'
+        );
         $assignurl = new moodle_url(
             '/local/rtocompliance/data_import.php',
-            ['action' => 'assign_archive_family', 'sesskey' => sesskey()]);
+            ['action' => 'assign_archive_family', 'sesskey' => sesskey()]
+        );
         $familyoptions = array_keys(local_rtocompliance_archive_family_keywords());
         foreach ($nullrecords as $r) {
             echo '<tr>';
@@ -4535,15 +4852,21 @@ if ($action === 'archive_index') {
         foreach ($dupegroups as $g) {
             $hasactive = $DB->count_records_select(
                 'local_rtocompliance_archive_index',
-                    'family = ? AND year = ? AND sem = ? AND is_active = 1',
-                [$g->family, $g->year, $g->sem]);
-            if ($hasactive) continue;
+                'family = ? AND year = ? AND sem = ? AND is_active = 1',
+                [$g->family, $g->year, $g->sem]
+            );
+            if ($hasactive) {
+                continue;
+            }
             // Auto-routeable if at least one candidate has a distinct qual code in its path.
             try {
                 $ugcands = $DB->get_records(
                     'local_rtocompliance_archive_index',
-                    ['family' => $g->family, 'year' => $g->year, 'sem' => $g->sem]);
-            } catch (Exception $e) { $ugcands = []; }
+                    ['family' => $g->family, 'year' => $g->year, 'sem' => $g->sem]
+                );
+            } catch (Exception $e) {
+                $ugcands = [];
+            }
             $ugseenqcs = [];
             $ugalldistinct = true;
             foreach ($ugcands as $ugc) {
@@ -4558,7 +4881,9 @@ if ($action === 'archive_index') {
                     }
                 }
             }
-            if ($ugalldistinct && !empty($ugseenqcs)) continue; // auto-routeable
+            if ($ugalldistinct && !empty($ugseenqcs)) {
+                continue; // auto-routeable
+            }
             $unresolvedcount++;
         }
 
@@ -4578,13 +4903,15 @@ if ($action === 'archive_index') {
 
         $setactiveurl = new moodle_url(
             '/local/rtocompliance/data_import.php',
-            ['action' => 'set_active_archive', 'sesskey' => sesskey()]);
+            ['action' => 'set_active_archive', 'sesskey' => sesskey()]
+        );
 
         foreach ($dupegroups as $g) {
             $candidates = $DB->get_records(
                 'local_rtocompliance_archive_index',
-                    ['family' => $g->family, 'year' => $g->year, 'sem' => $g->sem],
-                'categoryid ASC');
+                ['family' => $g->family, 'year' => $g->year, 'sem' => $g->sem],
+                'categoryid ASC'
+            );
             $hasactive = false;
             foreach ($candidates as $c) {
                 if ($c->is_active) {
@@ -4601,7 +4928,9 @@ if ($action === 'archive_index') {
                 $phay = strtoupper(($c->fullpath ?? '') . ' ' . ($c->categoryname ?? ''));
                 $pf   = [];
                 foreach ($allfamilyqckeys as $kqc) {
-                    if (strpos($phay, strtoupper($kqc)) !== false) $pf[] = $kqc;
+                    if (strpos($phay, strtoupper($kqc)) !== false) {
+                        $pf[] = $kqc;
+                    }
                 }
                 $archqcpreview[$c->categoryid] = $pf;
             }
@@ -4623,7 +4952,7 @@ if ($action === 'archive_index') {
             if ($hasactive) {
                 $cardclass   = 'border-success';
                 $headerclass = 'bg-light';
-            } elseif ($isfullyauto) {
+            } else if ($isfullyauto) {
                 $cardclass   = 'border-info';
                 $headerclass = 'bg-info text-white';
             } else {
@@ -4637,7 +4966,7 @@ if ($action === 'archive_index') {
                . ' — ' . $g->year . ($g->sem ? ' ' . $g->sem : '') . '</strong>';
             if ($hasactive) {
                 echo ' <span class="badge badge-success ml-2" title="One active category has been chosen for this period. Nothing more to do here.">Resolved</span>';
-            } elseif ($isfullyauto) {
+            } else if ($isfullyauto) {
                 echo ' <span class="badge badge-light ml-2" title="The import picks the correct category on its own, so no action is needed.">Auto-routed by import</span>';
             } else {
                 echo ' <span class="badge badge-light ml-2" title="Two or more categories match this period. Choose the correct one below.">Pick one below</span>';
@@ -4670,7 +4999,9 @@ if ($action === 'archive_index') {
                 if (!empty($qcs)) {
                     $qccandidates[$cid] = $qcs[0];
                     foreach ($qcs as $qc) {
-                        if (isset($seenqcs[$qc])) { $alldistinct = false; }
+                        if (isset($seenqcs[$qc])) {
+                            $alldistinct = false;
+                        }
                         $seenqcs[$qc] = $cid;
                     }
                 }
@@ -4679,7 +5010,7 @@ if ($action === 'archive_index') {
 
             if ($hasactive) {
                 // Already resolved — no banner needed, card header shows "Resolved"
-            } elseif ($isautorouteable) {
+            } else if ($isautorouteable) {
                 $qclist = implode(', ', array_unique(array_values($qccandidates)));
                 echo '<div class="alert alert-info py-2 small mb-2">';
                 echo '<strong>No action needed for imports.</strong> ';
@@ -4714,7 +5045,9 @@ if ($action === 'archive_index') {
                     echo ' <span class="badge badge-warning" title="Recommended: set this as active">Suggested</span>';
                 }
                 echo ' <span class="text-muted small">(' . htmlspecialchars($c->fullpath, ENT_QUOTES) . ')</span>';
-                if ($isactive) echo ' <span class="badge badge-success" title="This is the category currently in use for this period.">currently active</span>';
+                if ($isactive) {
+                    echo ' <span class="badge badge-success" title="This is the category currently in use for this period.">currently active</span>';
+                }
                 echo '</label></div>';
             }
             echo '<button type="submit" class="btn btn-sm btn-warning mt-2" title="Set the selected category as the active one for this family">Set Active</button>';
@@ -4728,7 +5061,10 @@ if ($action === 'archive_index') {
     // Group by family for readability
     $allrows = $DB->get_records_select(
         'local_rtocompliance_archive_index',
-        'family IS NOT NULL', [], 'family ASC, year DESC, sem DESC');
+        'family IS NOT NULL',
+        [],
+        'family ASC, year DESC, sem DESC'
+    );
     if (empty($allrows)) {
         echo '<p class="text-muted"><em>No indexed rows with assigned families yet.</em></p>';
     } else {
@@ -4812,7 +5148,6 @@ if ($action === 'archive_wizard' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 // ─── Archive Linking Wizard: parse JSON + score matches (POST do_archive_link) ─
 
 if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
-
     // Step 1: Read uploaded intake_groups.json
     $jsoncontent = '';
     if (!empty($_FILES['intake_json_file']['tmp_name']) && $_FILES['intake_json_file']['error'] === UPLOAD_ERR_OK) {
@@ -4845,13 +5180,15 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
                 if (!$DB->record_exists('local_rtocompliance_qualunit_courses', ['qualunitid' => $qualunitid, 'courseid' => (int)$courseid])) {
                     try {
                         $DB->insert_record(
-                            'local_rtocompliance_qualunit_courses', (object)[
+                            'local_rtocompliance_qualunit_courses',
+                            (object)[
                                 'qualunitid'     => $qualunitid,
                                 'courseid'       => (int)$courseid,
                                 'semester_label' => substr(trim($semesterlabel), 0, 100),
                                 'is_archive'     => 1,
                                 'timecreated'    => time(),
-                        ]);
+                            ]
+                        );
                         $linked++;
                     } catch (\Throwable $e) {
                         $errors[] = "Unit {$qualunitid} → course {$courseid}: " . $e->getMessage();
@@ -4865,8 +5202,12 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
         }
 
         $msg = "Archive Linking Wizard complete: {$linked} course link(s) created.";
-        if ($skipped) $msg .= " {$skipped} skipped (already linked or no match).";
-        if (!empty($errors)) $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+        if ($skipped) {
+            $msg .= " {$skipped} skipped (already linked or no match).";
+        }
+        if (!empty($errors)) {
+            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+        }
         redirect(
             new moodle_url('/local/rtocompliance/data_import.php'),
             $msg,
@@ -4956,19 +5297,33 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
         $coursecode = strtoupper($group['courseCode'] ?? '');
 
         // Qual code match — high weight
-        if ($coursecode && (strpos($label, $coursecode) !== false)) $score += 30;
+        if ($coursecode && (strpos($label, $coursecode) !== false)) {
+            $score += 30;
+        }
 
         // Year match
-        if ($year && strpos($label, (string)$year) !== false) $score += 25;
+        if ($year && strpos($label, (string)$year) !== false) {
+            $score += 25;
+        }
 
         // Semester match
-        if ($sem === 1 && (preg_match('/SEMESTER\s*1|SEM\s*1|\bS1\b/', $label))) $score += 20;
-        if ($sem === 2 && (preg_match('/SEMESTER\s*2|SEM\s*2|\bS2\b/', $label))) $score += 20;
-        if ($qtr && preg_match('/TERM\s*' . $qtr . '|\bT' . $qtr . '\b/', $label)) $score += 20;
+        if ($sem === 1 && (preg_match('/SEMESTER\s*1|SEM\s*1|\bS1\b/', $label))) {
+            $score += 20;
+        }
+        if ($sem === 2 && (preg_match('/SEMESTER\s*2|SEM\s*2|\bS2\b/', $label))) {
+            $score += 20;
+        }
+        if ($qtr && preg_match('/TERM\s*' . $qtr . '|\bT' . $qtr . '\b/', $label)) {
+            $score += 20;
+        }
 
         // "Archive" keyword in category name
-        if (strpos($label, 'ARCHIVE') !== false) $score += 10;
-        if (strpos($label, 'HIST') !== false || strpos($label, 'LEGACY') !== false) $score += 5;
+        if (strpos($label, 'ARCHIVE') !== false) {
+            $score += 10;
+        }
+        if (strpos($label, 'HIST') !== false || strpos($label, 'LEGACY') !== false) {
+            $score += 5;
+        }
 
         return min(100, $score);
     };
@@ -4986,20 +5341,24 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
     $hasanymatch = false;
 
     foreach ($intakegroups as $gidx => $group) {
-        $offercode   = $group['offerCode']   ?? '';
-        $offerdesc   = $group['offerDesc']   ?? '';
+        $offercode   = $group['offerCode'] ?? '';
+        $offerdesc   = $group['offerDesc'] ?? '';
         $periodlabel = $group['periodLabel'] ?? ($offercode ?: 'Unknown period');
-        $coursecode  = $group['courseCode']  ?? '';
-        $unitcodes   = $group['unitCodes']   ?? [];
-        $studentcount= (int)($group['studentCount'] ?? 0);
+        $coursecode  = $group['courseCode'] ?? '';
+        $unitcodes   = $group['unitCodes'] ?? [];
+        $studentcount = (int)($group['studentCount'] ?? 0);
 
-        if (empty($unitcodes)) continue;
+        if (empty($unitcodes)) {
+            continue;
+        }
 
         echo '<div class="card mb-3">';
         echo '<div class="card-header d-flex align-items-center justify-content-between" style="gap:8px;">';
         echo '<div><strong>' . htmlspecialchars($periodlabel, ENT_QUOTES) . '</strong>';
         echo ' &nbsp;<span class="badge badge-secondary" title="The offer or intake code that identifies this group of students.">' . htmlspecialchars($offercode, ENT_QUOTES) . '</span>';
-        if ($coursecode) echo ' &nbsp;<span class="badge badge-info" title="The course code for this group.">' . htmlspecialchars($coursecode, ENT_QUOTES) . '</span>';
+        if ($coursecode) {
+            echo ' &nbsp;<span class="badge badge-info" title="The course code for this group.">' . htmlspecialchars($coursecode, ENT_QUOTES) . '</span>';
+        }
         echo ' &nbsp;<small class="text-muted">' . $studentcount . ' student(s), ' . count($unitcodes) . ' unit(s)</small>';
         echo '</div></div>';
         echo '<div class="card-body" style="padding:12px 16px;">';
@@ -5022,7 +5381,9 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
         $scored = [];
         foreach ($allcourses as $course) {
             $s = $scorematch($course, $group);
-            if ($s > 0) $scored[$course->id] = $s;
+            if ($s > 0) {
+                $scored[$course->id] = $s;
+            }
         }
         arsort($scored);
         $topcourseids = array_slice(array_keys($scored), 0, 1); // Top 1 best match
@@ -5042,7 +5403,9 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
             echo '<option value="0">-- Skip this unit --</option>';
             foreach ($allcourses as $course) {
                 $sc = $scored[$course->id] ?? 0;
-                if ($sc < 5 && count($allcourses) > 20) continue; // Hide low-score noise when many courses
+                if ($sc < 5 && count($allcourses) > 20) {
+                    continue; // Hide low-score noise when many courses
+                }
                 $sel = (!empty($topcourseids) && $course->id == $topcourseids[0] && !$alreadylinkedtotop) ? ' selected' : '';
                 $scorebadge = $sc >= 40 ? ' [' . $sc . '%]' : '';
                 echo '<option value="' . $course->id . '"' . $sel . '>' . htmlspecialchars($course->shortname . ' — ' . substr($course->fullname, 0, 60), ENT_QUOTES) . $scorebadge . '</option>';
@@ -5091,16 +5454,20 @@ if ($action === 'verify_nat') {
     $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
     echo $OUTPUT->header();
     echo local_rtocompliance_render_nav_header(
-        'Verify NAT Data', 'Data Import',
-        '/local/rtocompliance/data_import.php', 'data_import');
+        'Verify NAT Data',
+        'Data Import',
+        '/local/rtocompliance/data_import.php',
+        'data_import'
+    );
     echo html_writer::start_div('compliance-container');
     echo html_writer::start_div('compliance-header');
     echo html_writer::tag('h2', 'Verify NAT Data');
     echo html_writer::tag(
         'p',
-            'Upload your NAT files to check which students have been successfully imported, '
+        'Upload your NAT files to check which students have been successfully imported, '
             . 'enrolled in Moodle, and linked to RTO Compliance records.',
-        ['style' => 'color:#fff;opacity:0.9;']);
+        ['style' => 'color:#fff;opacity:0.9;']
+    );
     echo html_writer::end_div();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
@@ -5120,9 +5487,13 @@ if ($action === 'verify_nat') {
             $natclients = []; // clientid => [name, dob, usi, email]
             foreach ($nat80lines as $line80) {
                 $p80 = local_rtocompliance_parse_nat00080($line80, $usipos);
-                if (!$p80) continue;
+                if (!$p80) {
+                    continue;
+                }
                 $cid = trim((string)($p80['clientid'] ?? ''));
-                if ($cid === '') continue;
+                if ($cid === '') {
+                    continue;
+                }
                 $natclients[$cid] = [
                     'name'  => $p80['name'] ?? '',
                     'dob'   => $p80['dob'] ?? '',
@@ -5139,7 +5510,9 @@ if ($action === 'verify_nat') {
                 $nat85lines = file($nat85file['tmp_name'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
                 foreach ($nat85lines as $line85) {
                     $p85 = local_rtocompliance_parse_nat00085($line85);
-                    if (!$p85) continue;
+                    if (!$p85) {
+                        continue;
+                    }
                     $cid85   = trim((string)($p85['clientid'] ?? ''));
                     $email85 = trim((string)($p85['email'] ?? ''));
                     if ($cid85 !== '' && $email85 !== '') {
@@ -5163,11 +5536,17 @@ if ($action === 'verify_nat') {
                 $nat120lines = file($nat120file['tmp_name'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
                 foreach ($nat120lines as $line120) {
                     $p120 = local_rtocompliance_parse_nat00120($line120);
-                    if (!$p120) continue;
+                    if (!$p120) {
+                        continue;
+                    }
                     $cid120 = trim((string)($p120['clientid'] ?? ''));
                     $qc120  = trim((string)($p120['qualcode'] ?? ''));
-                    if ($cid120 === '' || $qc120 === '') continue;
-                    if (!isset($natquals[$cid120])) $natquals[$cid120] = [];
+                    if ($cid120 === '' || $qc120 === '') {
+                        continue;
+                    }
+                    if (!isset($natquals[$cid120])) {
+                        $natquals[$cid120] = [];
+                    }
                     $qcupper = strtoupper($qc120);
                     if (!in_array($qcupper, $natquals[$cid120], true)) {
                         $natquals[$cid120][] = $qcupper;
@@ -5343,9 +5722,9 @@ if ($action === 'verify_nat') {
                     // Overall status
                     if (!$isimported && !$hasmoodleacct) {
                         $status = 'missing';
-                    } elseif (!$hasmoodleacct || $qualmissingcount > 0) {
+                    } else if (!$hasmoodleacct || $qualmissingcount > 0) {
                         $status = 'partial';
-                    } elseif (!$hasmoodleenrol) {
+                    } else if (!$hasmoodleenrol) {
                         $status = 'notenrolled';
                     } else {
                         $status = 'ok';
@@ -5405,17 +5784,19 @@ if ($action === 'verify_nat') {
                 echo '<thead class="thead-light"><tr>';
                 echo '<th title="AVETMISS client identifier">Client ID</th><th title="Student name">Name</th><th title="Date of birth from the NAT file">DOB (NAT)</th><th title="Unique Student Identifier from the NAT file">USI (NAT)</th>';
                 echo '<th title="Whether the student exists in RTO Compliance records">In RTO Compliance</th><th title="Whether a matching Moodle account exists">Moodle Account</th><th title="Whether the student is enrolled in Moodle">Moodle Enrolled</th>';
-                if ($hasqualfile) echo '<th title="Qualifications recorded for the student">Qualifications</th>';
+                if ($hasqualfile) {
+                    echo '<th title="Qualifications recorded for the student">Qualifications</th>';
+                }
                 echo '<th title="Overall verification status for this student">Status</th>';
                 echo '</tr></thead><tbody id="verify-tbody">';
 
                 foreach ($results as $r) {
-                    $rowclassvalue = match($r['status']) {
+                    $rowclassvalue = match ($r['status']) {
                         'partial', 'notenrolled' => 'table-warning',
                         'missing'                => 'table-danger',
                         default                  => '',
                     };
-                    $statusbadge = match($r['status']) {
+                    $statusbadge = match ($r['status']) {
                         'ok'          => '<span class="badge badge-success" title="Fully set up: imported, has a Moodle account, and is enrolled in a course.">Complete</span>',
                         'partial'     => '<span class="badge badge-warning" title="Imported, but something is still missing, such as a Moodle account or a course enrolment.">Incomplete</span>',
                         'notenrolled' => '<span class="badge badge-warning" title="Has a Moodle account but is not enrolled in any course yet.">Not enrolled</span>',
@@ -5464,7 +5845,7 @@ if ($action === 'verify_nat') {
                     // Moodle enrolment
                     if (!$r['hasMoodleAcct']) {
                         echo '<td class="text-center"><span class="text-muted">—</span></td>';
-                    } elseif ($r['hasMoodleEnrol']) {
+                    } else if ($r['hasMoodleEnrol']) {
                         echo '<td class="text-center"><span class="text-success" title="Enrolled">&#10003;</span></td>';
                     } else {
                         echo '<td class="text-center"><span class="text-warning" title="Not enrolled in any course">&#8212;</span></td>';
@@ -5512,11 +5893,12 @@ document.addEventListener("DOMContentLoaded", function () { verifyFilter("issues
                 echo '<div class="mt-3 d-flex flex-wrap gap-2" style="gap:.5rem">';
                 echo html_writer::link(
                     new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']),
-                    '&larr; Run another check', ['class' => 'btn btn-secondary mr-2']);
+                    '&larr; Run another check',
+                    ['class' => 'btn btn-secondary mr-2']
+                );
                 echo '</div>';
             }
         }
-
     } else {
         // ── Upload form ────────────────────────────────────────────────────────
         $formurlvalue = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']);
@@ -5628,7 +6010,7 @@ if ($action === 'backfill_records') {
 
         if ($stagingcount > 0) {
             foreach (array_chunk($allclientids, 500) as $chunk) {
-                list($insql, $inparams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
+                [$insql, $inparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
                 $rows = $DB->get_fieldset_sql(
                     "SELECT DISTINCT clientid FROM {local_rtocompliance_students} WHERE clientid $insql",
                     $inparams
@@ -5686,7 +6068,6 @@ if ($action === 'backfill_records') {
             echo '</form>';
         }
         echo '</div></div>';
-
     } else {
         // ── Run the backfill ──────────────────────────────────────────────────
         require_sesskey();
@@ -5734,16 +6115,24 @@ if ($action === 'backfill_records') {
             $moodlebyemail    = [];
             $userrs = $DB->get_recordset_select(
                 'user',
-                    'deleted = 0 AND mnethostid = :mnet',
-                    ['mnet' => $CFG->mnet_localhost_id],
-                '', 'id, username, idnumber, email');
+                'deleted = 0 AND mnethostid = :mnet',
+                ['mnet' => $CFG->mnet_localhost_id],
+                '',
+                'id, username, idnumber, email'
+            );
             foreach ($userrs as $u) {
                 $lcidnum = strtolower(trim((string)$u->idnumber));
                 $lcuser  = strtolower(trim((string)$u->username));
                 $lcemail = strtolower(trim((string)$u->email));
-                if ($lcidnum !== '') $moodlebyidnumber[$lcidnum] = (int)$u->id;
-                if ($lcuser  !== '') $moodlebyusername[$lcuser]  = (int)$u->id;
-                if ($lcemail !== '') $moodlebyemail[$lcemail]    = (int)$u->id;
+                if ($lcidnum !== '') {
+                    $moodlebyidnumber[$lcidnum] = (int)$u->id;
+                }
+                if ($lcuser !== '') {
+                    $moodlebyusername[$lcuser]  = (int)$u->id;
+                }
+                if ($lcemail !== '') {
+                    $moodlebyemail[$lcemail]    = (int)$u->id;
+                }
             }
             $userrs->close();
 
@@ -5759,9 +6148,11 @@ if ($action === 'backfill_records') {
             require_once($CFG->dirroot . '/user/lib.php');
 
             $toprocess = array_filter(
-                $allclientids, function ($cid) use ($existingclientmap) {
+                $allclientids,
+                function ($cid) use ($existingclientmap) {
                     return !isset($existingclientmap[$cid]);
-                });
+                }
+            );
 
             foreach ($toprocess as $lccid) {
                 $staging = $latestdata[$lccid] ?? null;
@@ -5771,7 +6162,7 @@ if ($action === 'backfill_records') {
                 }
 
                 // Resolve name parts from NAT00085 first, fall back to NAT00080 full name
-                $fnraw = trim((string)($staging->firstname  ?? ''));
+                $fnraw = trim((string)($staging->firstname ?? ''));
                 $lnraw = trim((string)($staging->familyname ?? ''));
                 if ($fnraw === '' && $lnraw === '') {
                     $fullnamevalue = trim((string)($staging->name ?? $lccid));
@@ -5785,7 +6176,7 @@ if ($action === 'backfill_records') {
                     }
                 }
                 $firstname = ($fnraw !== '') ? $fnraw : $lccid;
-                $lastname  = ($lnraw !== '') ? $lnraw  : '-';
+                $lastname  = ($lnraw !== '') ? $lnraw : '-';
 
                 // Resolve email
                 $emailraw = strtolower(trim((string)($staging->email ?? '')));
@@ -5796,10 +6187,10 @@ if ($action === 'backfill_records') {
                 if (isset($moodlebyidnumber[$lccid])) {
                     $userid = $moodlebyidnumber[$lccid];
                     $bfmatcheduser++;
-                } elseif (isset($moodlebyusername[$lccid])) {
+                } else if (isset($moodlebyusername[$lccid])) {
                     $userid = $moodlebyusername[$lccid];
                     $bfmatcheduser++;
-                } elseif ($emailraw !== '' && isset($moodlebyemail[$emailraw])) {
+                } else if ($emailraw !== '' && isset($moodlebyemail[$emailraw])) {
                     $userid = $moodlebyemail[$emailraw];
                     $bfmatcheduser++;
                     // BUG-FIX-IDNUMBER-UPDATE (v5.9.76): when a pre-existing Moodle account is
@@ -5815,10 +6206,12 @@ if ($action === 'backfill_records') {
                             // Non-fatal — Path B (clientid in student profile) will still work.
                             debugging(
                                 'rtocompliance backfill: idnumber update failed for userid='
-                                . $userid . ': ' . $eidnum->getMessage(), DEBUG_DEVELOPER);
+                                . $userid . ': ' . $eidnum->getMessage(),
+                                DEBUG_DEVELOPER
+                            );
                         }
                     }
-                } elseif (isset($moodlebyemail[$useemail])) {
+                } else if (isset($moodlebyemail[$useemail])) {
                     $userid = $moodlebyemail[$useemail];
                     $bfmatcheduser++;
                     if (!isset($moodlebyidnumber[$lccid])) {
@@ -5828,7 +6221,9 @@ if ($action === 'backfill_records') {
                         } catch (Exception $eidnum2) {
                             debugging(
                                 'rtocompliance backfill: idnumber update failed (2) for userid='
-                                . $userid . ': ' . $eidnum2->getMessage(), DEBUG_DEVELOPER);
+                                . $userid . ': ' . $eidnum2->getMessage(),
+                                DEBUG_DEVELOPER
+                            );
                         }
                     }
                 }
@@ -5861,22 +6256,33 @@ if ($action === 'backfill_records') {
                     try {
                         $existsr = $DB->get_record(
                             'local_rtocompliance_students',
-                            ['userid' => (int)$userid], 'id, clientid', IGNORE_MISSING);
+                            ['userid' => (int)$userid],
+                            'id, clientid',
+                            IGNORE_MISSING
+                        );
                         if ($existsr) {
                             $existcid = strtolower(trim((string)($existsr->clientid ?? '')));
                             if ($existcid === '' || $existcid !== $lccid) {
                                 $DB->set_field(
-                                    'local_rtocompliance_students', 'clientid',
-                                    trim((string)$staging->clientid), ['id' => $existsr->id]);
+                                    'local_rtocompliance_students',
+                                    'clientid',
+                                    trim((string)$staging->clientid),
+                                    ['id' => $existsr->id]
+                                );
                                 $DB->set_field(
-                                    'local_rtocompliance_students', 'timemodified',
-                                    time(), ['id' => $existsr->id]);
+                                    'local_rtocompliance_students',
+                                    'timemodified',
+                                    time(),
+                                    ['id' => $existsr->id]
+                                );
                             }
                         }
                     } catch (Exception $ecid) {
                         debugging(
                             'rtocompliance backfill: clientid update failed for userid='
-                            . $userid . ': ' . $ecid->getMessage(), DEBUG_DEVELOPER);
+                            . $userid . ': ' . $ecid->getMessage(),
+                            DEBUG_DEVELOPER
+                        );
                     }
                     $bfskipped++;
                     continue;
@@ -5895,11 +6301,13 @@ if ($action === 'backfill_records') {
                     }
                 }
 
-                $sexval   = strtoupper(trim((string)($staging->sex   ?? '')));
-                if (!in_array($sexval, ['M', 'F', 'X', '@'], true)) $sexval = '@';
-                $usival   = strtoupper(trim((string)($staging->usi   ?? '')));
+                $sexval   = strtoupper(trim((string)($staging->sex ?? '')));
+                if (!in_array($sexval, ['M', 'F', 'X', '@'], true)) {
+                    $sexval = '@';
+                }
+                $usival   = strtoupper(trim((string)($staging->usi ?? '')));
                 $stateval = trim((string)($staging->state ?? ''));
-                $indval   = trim((string)($staging->indigenousstatus  ?? '@'));
+                $indval   = trim((string)($staging->indigenousstatus ?? '@'));
                 $labval   = trim((string)($staging->labourforcestatus ?? '@@'));
                 $schlval  = trim((string)($staging->highestschoollevel ?? '@@'));
                 $suburbval = trim((string)($staging->suburb ?? ''));
@@ -5914,24 +6322,24 @@ if ($action === 'backfill_records') {
                     $rec->lastname            = $lastname;
                     $rec->dateofbirth         = $dobts;
                     $rec->sex                 = $sexval;
-                    $rec->indigenousstatus    = ($indval  !== '') ? $indval  : '@';
-                    $rec->countryofbirth      = ($staging && !empty($staging->countryofbirth)     && $staging->countryofbirth     !== '@@@@') ? $staging->countryofbirth     : '1101';
+                    $rec->indigenousstatus    = ($indval !== '') ? $indval : '@';
+                    $rec->countryofbirth      = ($staging && !empty($staging->countryofbirth)     && $staging->countryofbirth !== '@@@@') ? $staging->countryofbirth : '1101';
                     $rec->languageathome      = ($staging && !empty($staging->languageathome)     && !preg_match('/^[@\s]+$/', (string)$staging->languageathome)) ? $staging->languageathome : '1201';
                     $rec->englishproficiency  = '@';  // Removed from AVETMISS Release 8; cannot be read from NAT files.
-                    $rec->disabilityflag      = ($staging && !empty($staging->disabilityflag)     && $staging->disabilityflag     !== '@') ? $staging->disabilityflag     : 'N';
+                    $rec->disabilityflag      = ($staging && !empty($staging->disabilityflag)     && $staging->disabilityflag !== '@') ? $staging->disabilityflag : 'N';
                     $rec->highestschoollevel  = ($schlval !== '') ? $schlval : '@@';
-                    $rec->labourforcestatus   = ($labval  !== '') ? $labval  : '@@';
+                    $rec->labourforcestatus   = ($labval !== '') ? $labval : '@@';
                     $rec->studyreason         = '@@';
                     $rec->prioreducationflag  = ($staging && !empty($staging->prioreducationflag) && $staging->prioreducationflag !== '@') ? $staging->prioreducationflag : '@';
                     $rec->surveycontactstatus = 'N';
-                    $rec->atschoolflag        = ($staging && !empty($staging->atschoolflag)       && in_array($staging->atschoolflag, ['Y','N'], true)) ? $staging->atschoolflag : 'N';
+                    $rec->atschoolflag        = ($staging && !empty($staging->atschoolflag)       && in_array($staging->atschoolflag, ['Y', 'N'], true)) ? $staging->atschoolflag : 'N';
                     $rec->suburb              = ($suburbval !== '') ? $suburbval : null;
-                    $rec->statecode           = ($stateval  !== '') ? $stateval  : null;
+                    $rec->statecode           = ($stateval !== '') ? $stateval : null;
                     // ADDRESS (v5.9.396): street address from NAT00085 staging.
-                    $rec->postcode            = ($staging && !empty($staging->postcode))     ? trim((string)$staging->postcode)     : null;
+                    $rec->postcode            = ($staging && !empty($staging->postcode)) ? trim((string)$staging->postcode) : null;
                     $rec->buildingname        = ($staging && !empty($staging->buildingname)) ? trim((string)$staging->buildingname) : null;
-                    $rec->unitno              = ($staging && !empty($staging->unitno))       ? trim((string)$staging->unitno)       : null;
-                    $rec->streetname          = ($staging && !empty($staging->streetname))   ? trim((string)$staging->streetname)   : null;
+                    $rec->unitno              = ($staging && !empty($staging->unitno)) ? trim((string)$staging->unitno) : null;
+                    $rec->streetname          = ($staging && !empty($staging->streetname)) ? trim((string)$staging->streetname) : null;
                     $rec->profilecomplete     = 0;
                     $rec->timecreated         = time();
                     $rec->timemodified        = time();
@@ -5943,7 +6351,6 @@ if ($action === 'backfill_records') {
                         'reason' => 'Cannot create Student Record: ' . $esr->getMessage()];
                 }
             }
-
         } catch (Exception $ebig) {
             echo '<div class="alert alert-danger"><strong>Backfill error:</strong> '
                 . htmlspecialchars($ebig->getMessage()) . '</div>';
@@ -6009,7 +6416,9 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
 
         $flagged = 0;
         foreach ($data['students'] as $s) {
-            if (!empty($s['hasdataissues'])) $flagged++;
+            if (!empty($s['hasdataissues'])) {
+                $flagged++;
+            }
         }
 
         $importrec = (object)[
@@ -6019,7 +6428,7 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
             'filesprocessed'  => json_encode($data['filesprocessed']),
             'totalstudents'   => count($data['students']),
             'totalenrolments' => count($data['enrolments']),
-            'totalcompletions'=> count($data['completions']),
+            'totalcompletions' => count($data['completions']),
             'flaggedrecords'  => $flagged,
             'timecreated'     => time(),
         ];
@@ -6041,30 +6450,30 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
             $rec = (object)[
                 'importid'           => $importidnew,
                 'clientid'           => $s['clientid'],
-                'name'               => $s['name']              ?? '',
-                'firstname'          => $s['firstname']         ?? null,
-                'familyname'         => $s['familyname']        ?? null,
-                'email'              => $s['email']             ?? null,
-                'phone'              => $s['phone']             ?? null,
-                'dob'                => $s['dob']               ?? null,
-                'sex'                => $s['sex']               ?? null,
-                'usi'                => $s['usi']               ?? null,
-                'suburb'             => $s['suburb']            ?? null,
-                'state'              => $s['state']             ?? null,
-                'postcode'           => $s['postcode']          ?? null,
-                'buildingname'       => $s['buildingname']      ?? null,
-                'unitno'             => $s['unitno']            ?? null,
-                'streetname'         => $s['streetname']        ?? null,
-                'indigenousstatus'   => $s['indigenousstatus']   ?? null,
-                'labourforcestatus'  => $s['labourforcestatus']  ?? null,
-                'highestschoollevel' => $s['highestschoollevel']  ?? null,
-                'languageathome'     => $s['languageathome']      ?? null,
-                'countryofbirth'     => $s['countryofbirth']      ?? null,
-                'disabilityflag'     => $s['disabilityflag']      ?? null,
-                'prioreducationflag' => $s['prioreducationflag']  ?? null,
-                'atschoolflag'       => $s['atschoolflag']        ?? null,
+                'name'               => $s['name'] ?? '',
+                'firstname'          => $s['firstname'] ?? null,
+                'familyname'         => $s['familyname'] ?? null,
+                'email'              => $s['email'] ?? null,
+                'phone'              => $s['phone'] ?? null,
+                'dob'                => $s['dob'] ?? null,
+                'sex'                => $s['sex'] ?? null,
+                'usi'                => $s['usi'] ?? null,
+                'suburb'             => $s['suburb'] ?? null,
+                'state'              => $s['state'] ?? null,
+                'postcode'           => $s['postcode'] ?? null,
+                'buildingname'       => $s['buildingname'] ?? null,
+                'unitno'             => $s['unitno'] ?? null,
+                'streetname'         => $s['streetname'] ?? null,
+                'indigenousstatus'   => $s['indigenousstatus'] ?? null,
+                'labourforcestatus'  => $s['labourforcestatus'] ?? null,
+                'highestschoollevel' => $s['highestschoollevel'] ?? null,
+                'languageathome'     => $s['languageathome'] ?? null,
+                'countryofbirth'     => $s['countryofbirth'] ?? null,
+                'disabilityflag'     => $s['disabilityflag'] ?? null,
+                'prioreducationflag' => $s['prioreducationflag'] ?? null,
+                'atschoolflag'       => $s['atschoolflag'] ?? null,
                 'hasdataissues'      => (int)($s['hasdataissues'] ?? 0),
-                'dataissuefields'    => $s['dataissuefields']   ?? '[]',
+                'dataissuefields'    => $s['dataissuefields'] ?? '[]',
             ];
             $DB->insert_record('local_rtocompliance_avetmiss_student', $rec);
         }
@@ -6082,10 +6491,12 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
                 if (strlen($tmpenddate) === 8 && ctype_digit($tmpenddate)) {
                     // DDMMYYYY → compare to today
                     $edts = mktime(
-                        0, 0, 0,
-                            (int)substr($tmpenddate, 2, 2),  // Month
-                            (int)substr($tmpenddate, 0, 2),  // Day
-                            (int)substr($tmpenddate, 4, 4)   // Year
+                        0,
+                        0,
+                        0,
+                        (int)substr($tmpenddate, 2, 2), // Month
+                        (int)substr($tmpenddate, 0, 2), // Day
+                        (int)substr($tmpenddate, 4, 4)   // Year
                     );
                     $rawoutcome = ($edts < time()) ? '' : '70'; // past = historical, future = continuing
                 } else {
@@ -6095,14 +6506,14 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
             $rec = (object)[
                 'importid'       => $importidnew,
                 'clientid'       => $e['clientid'],
-                'unitcode'       => $e['unitcode']       ?? '',
-                'qualcode'       => $e['qualcode']       ?? '',
-                'startdate'      => $e['startdate']      ?? null,
-                'enddate'        => $e['enddate']        ?? null,
+                'unitcode'       => $e['unitcode'] ?? '',
+                'qualcode'       => $e['qualcode'] ?? '',
+                'startdate'      => $e['startdate'] ?? null,
+                'enddate'        => $e['enddate'] ?? null,
                 'outcome'        => $rawoutcome !== '' ? $rawoutcome : null,
-                'fundingsource'  => $e['fundingsource']  ?? null,
-                'studyreason'    => $e['studyreason']    ?? null,
-                'supervisedhours'=> $e['supervisedhours'] ?? null,
+                'fundingsource'  => $e['fundingsource'] ?? null,
+                'studyreason'    => $e['studyreason'] ?? null,
+                'supervisedhours' => $e['supervisedhours'] ?? null,
             ];
             $DB->insert_record('local_rtocompliance_avetmiss_enrolment', $rec);
         }
@@ -6110,11 +6521,11 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
             $rec = (object)[
                 'importid'             => $importidnew,
                 'clientid'             => $c['clientid'],
-                'qualcode'             => $c['qualcode']             ?? '',
-                'completiondate'       => $c['completiondate']       ?? null,
+                'qualcode'             => $c['qualcode'] ?? '',
+                'completiondate'       => $c['completiondate'] ?? null,
                 'successfulcompletion' => $c['successfulcompletion'] ?? null,
-                'certificatedate'      => $c['certificatedate']      ?? null,
-                'parchmentnumber'      => $c['parchmentnumber']      ?? null,
+                'certificatedate'      => $c['certificatedate'] ?? null,
+                'parchmentnumber'      => $c['parchmentnumber'] ?? null,
             ];
             $DB->insert_record('local_rtocompliance_avetmiss_completion', $rec);
         }
@@ -6122,13 +6533,17 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
         foreach ($data['programmes'] ?? [] as $p) {
             try {
                 $DB->insert_record(
-                    'local_rtocompliance_avetmiss_programme', (object)[
+                    'local_rtocompliance_avetmiss_programme',
+                    (object)[
                         'importid'  => $importidnew,
-                        'qualcode'  => $p['qualcode']  ?? '',
-                        'qualname'  => $p['qualname']  ?? '',
+                        'qualcode'  => $p['qualcode'] ?? '',
+                        'qualname'  => $p['qualname'] ?? '',
                         'isvetprog' => $p['isvetprog'] ?? null,
-                ]);
-            } catch (Exception $e) { /* table may not exist on older DB — safe to skip */ }
+                    ]
+                );
+            } catch (Exception $e) {
+                /* table may not exist on older DB — safe to skip */
+            }
         }
         $transaction->allow_commit();
         $importcount++;
@@ -6140,7 +6555,9 @@ function local_rtocompliance_save_nat_groups(array $groups, array $usioverrides 
         // is no longer silently dropped on re-import.
         if (!empty($data['disabilitydetail']) || !empty($data['prioreddetail'])) {
             $dr = local_rtocompliance_apply_nat_detail_to_students(
-                $data['disabilitydetail'] ?? [], $data['prioreddetail'] ?? []);
+                $data['disabilitydetail'] ?? [],
+                $data['prioreddetail'] ?? []
+            );
             $natdetail['disability'] += $dr['disability'];
             $natdetail['priored']    += $dr['priored'];
             $natdetail['unmatched']  += $dr['unmatched'];
@@ -6162,22 +6579,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '' && confirm_sesskey()
         $errors = (array)$_FILES['natfiles']['error'];
         $sizes = (array)($_FILES['natfiles']['size'] ?? []);
         foreach ($names as $i => $name) {
-            if ($errors[$i] !== UPLOAD_ERR_OK) continue;
-            if (!preg_match('/NAT\d+.*\.txt$/i', $name)) continue;
+            if ($errors[$i] !== UPLOAD_ERR_OK) {
+                continue;
+            }
+            if (!preg_match('/NAT\d+.*\.txt$/i', $name)) {
+                continue;
+            }
             // FIX-UPLOAD-SIZELIMIT (v4.9.130): Reject files larger than 50 MB before reading
             // into memory.  No valid AVETMISS NAT file exceeds this; anything larger is almost
             // certainly an upload mistake or an attempt to exhaust PHP memory.
-            if (isset($sizes[$i]) && (int)$sizes[$i] > 52428800) continue;
+            if (isset($sizes[$i]) && (int)$sizes[$i] > 52428800) {
+                continue;
+            }
             $content = file_get_contents($tmps[$i]);
-            if ($content === false) continue;
+            if ($content === false) {
+                continue;
+            }
             // FIX-LINEENDING-BOM (v4.9.130): Normalise line endings and strip UTF-8 BOM once
             // at read time so every downstream parser (NAT00080, 00085, 00120, 00130) receives
             // clean \n-delimited content regardless of the exporting SMS vendor or OS.
             // (1) Bare \r (old Mac) line endings silently produced one giant "line" and only
-            //     the first student record was ever parsed — a silent 99%+ data-loss bug.
+            // the first student record was ever parsed — a silent 99%+ data-loss bug.
             // (2) A UTF-8 BOM (EF BB BF) at the start of the file shifted every field
-            //     position in the first record by 3 bytes, producing garbage or null values
-            //     for NAT00085, NAT00120 and NAT00130 (only NAT00080 stripped BOM per-line).
+            // position in the first record by 3 bytes, producing garbage or null values
+            // for NAT00085, NAT00120 and NAT00130 (only NAT00080 stripped BOM per-line).
             if (substr($content, 0, 3) === "\xEF\xBB\xBF") {
                 $content = substr($content, 3);
             }
@@ -6237,7 +6662,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '' && confirm_sesskey()
                 array_filter(
                     array_slice($alllines, 0, 100),
                     fn($l) => trim($l) !== ''
-            ));
+                )
+            );
         }
         $detected = ($nat80content !== '')
             ? local_rtocompliance_detect_nat00080_usi_pos($samplelines)
@@ -6286,8 +6712,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '' && confirm_sesskey()
 // ─── Step 1b: user adjusts USI position and requests re-preview ───────────────
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'previewnat' && confirm_sesskey()) {
-    if (!empty($SESSION->rtocompliance_nat_pending)
-            && time() < ($SESSION->rtocompliance_nat_pending['expires'] ?? 0)) {
+    if (
+        !empty($SESSION->rtocompliance_nat_pending)
+            && time() < ($SESSION->rtocompliance_nat_pending['expires'] ?? 0)
+    ) {
         foreach ($SESSION->rtocompliance_nat_pending['groups'] as $idx => &$grp) {
             $rawoverride = optional_param('usipos_' . $idx, -2, PARAM_INT);
             $grp['usiposoverride'] = ($rawoverride >= 0) ? $rawoverride : -1;
@@ -6309,8 +6737,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'previewnat' && confirm
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'finalizenat' && confirm_sesskey()) {
     raise_memory_limit(MEMORY_HUGE); // BUG-MEMORY-NATIMPORT (v4.9.168)
-    if (empty($SESSION->rtocompliance_nat_pending)
-            || time() >= ($SESSION->rtocompliance_nat_pending['expires'] ?? 0)) {
+    if (
+        empty($SESSION->rtocompliance_nat_pending)
+            || time() >= ($SESSION->rtocompliance_nat_pending['expires'] ?? 0)
+    ) {
         redirect(
             new moodle_url('/local/rtocompliance/data_import.php'),
             get_string('dataimport_session_expired', 'local_rtocompliance'),
@@ -6465,9 +6895,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // "2015 S1"). When present, only students whose NAT00120 startdate falls within that
     // year/semester are enrolled — allowing ABC12345 2015 S1 and ABC12345 2016 S2 to map to
     // different Moodle categories independently.
-    $qualcodes   = optional_param_array('qualcodes',   [], PARAM_TEXT);
-    $categoryids = optional_param_array('categories',  [], PARAM_INT);
-    $yearsems    = optional_param_array('yearsems',    [], PARAM_TEXT);
+    $qualcodes   = optional_param_array('qualcodes', [], PARAM_TEXT);
+    $categoryids = optional_param_array('categories', [], PARAM_INT);
+    $yearsems    = optional_param_array('yearsems', [], PARAM_TEXT);
 
     // ENROL-UNIT-ACCURATE (v5.9.57): when checked, only enrol each student into Moodle
     // courses whose idnumber matches one of their NAT00120 unit codes.  Courses with no
@@ -6489,7 +6919,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     if (!$enrolplugin || !$studentroleid) {
         $guardstr = !$enrolplugin
             ? get_string('autoenrol_fail_noplugin', 'local_rtocompliance')
-            : get_string('autoenrol_fail_norole',   'local_rtocompliance');
+            : get_string('autoenrol_fail_norole', 'local_rtocompliance');
         redirect(
             new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
             $guardstr,
@@ -6506,9 +6936,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // leaving the admin staring at a blank page with zero enrolments done.
     //
     // Fix: three pre-fetch queries replace all of that:
-    //   (a) One query loads every student's email for this import into a clientid→email map.
-    //   (b) One query loads every active Moodle user into a lowercase-email→userid map.
-    //   (c) One query per qual code loads all currently-enrolled user IDs for the target course.
+    // (a) One query loads every student's email for this import into a clientid→email map.
+    // (b) One query loads every active Moodle user into a lowercase-email→userid map.
+    // (c) One query per qual code loads all currently-enrolled user IDs for the target course.
     //
     // All inner-loop lookups are now O(1) in-memory hash lookups with zero DB queries.
 
@@ -6517,8 +6947,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // MATCH-METHOD (v4.9.159): Two strategies for linking NAT file students to
     // Moodle accounts. The choice was made by the admin at upload time and
     // passed through as a hidden form field.
-    //   'email'     — match by email address (from NAT00085). Requires NAT00085.
-    //   'studentid' — match by Client ID → Moodle username. No NAT00085 needed.
+    // 'email'     — match by email address (from NAT00085). Requires NAT00085.
+    // 'studentid' — match by Client ID → Moodle username. No NAT00085 needed.
     $matchmethod = optional_param('match_method', 'email', PARAM_ALPHA);
     if (!in_array($matchmethod, ['email', 'studentid'], true)) {
         $matchmethod = 'email';
@@ -6553,9 +6983,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // included at all in this run but uploaded previously" scenarios.
     $allenrolclientids = array_unique(
         $DB->get_fieldset_select(
-            'local_rtocompliance_avetmiss_enrolment', 'clientid',
-            'importid = :importid', ['importid' => $importid]
-    ));
+            'local_rtocompliance_avetmiss_enrolment',
+            'clientid',
+            'importid = :importid',
+            ['importid' => $importid]
+        )
+    );
     if (!empty($allenrolclientids)) {
         $needsname = [];
         foreach ($allenrolclientids as $tmpcid) {
@@ -6565,7 +6998,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             }
         }
         if (!empty($needsname)) {
-            list($insql, $inparams) = $DB->get_in_or_equal($needsname, SQL_PARAMS_NAMED, 'cn');
+            [$insql, $inparams] = $DB->get_in_or_equal($needsname, SQL_PARAMS_NAMED, 'cn');
             // FIX-DOENROL-DUPKEY-2 (v5.2.8): switched to get_recordset_sql() — clientid is
             // not unique across all imports so get_records_sql() would crash on duplicates.
             // ORDER BY id ASC so the last record for each clientid wins (most recent import).
@@ -6605,11 +7038,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // Map 2: lowercase username → userid
     $moodleuserbyidnumber = [];
     $moodleuserbyusername = [];
-    foreach ($DB->get_records_sql(
-        "SELECT id, LOWER(username) AS lc_username, LOWER(idnumber) AS lc_idnumber
+    foreach (
+        $DB->get_records_sql(
+            "SELECT id, LOWER(username) AS lc_username, LOWER(idnumber) AS lc_idnumber
            FROM {user}
           WHERE deleted = 0 AND suspended = 0"
-    ) as $mu) {
+        ) as $mu
+    ) {
         if ($mu->lc_idnumber !== '' && !isset($moodleuserbyidnumber[$mu->lc_idnumber])) {
             $moodleuserbyidnumber[$mu->lc_idnumber] = (int)$mu->id;
         }
@@ -6621,11 +7056,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // Map 3: lowercase email → userid (always built — used for email-mode primary match,
     // fallback match in studentid mode, and placeholder-email dedup during account creation).
     $moodleuserbyemail = [];
-    foreach ($DB->get_records_sql(
-        "SELECT id, LOWER(email) AS lc_email
+    foreach (
+        $DB->get_records_sql(
+            "SELECT id, LOWER(email) AS lc_email
            FROM {user}
           WHERE deleted = 0 AND suspended = 0 AND " . $DB->sql_isnotempty('user', 'email', false, false)
-    ) as $mu) {
+        ) as $mu
+    ) {
         if (!isset($moodleuserbyemail[$mu->lc_email])) {
             $moodleuserbyemail[$mu->lc_email] = (int)$mu->id;
         }
@@ -6720,7 +7157,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     );
     foreach ($natenrolrs as $nr) {
         $uc = strtoupper(trim((string)$nr->unitcode));
-        if ($uc === '' || $nr->outcome === null || $nr->outcome === '' || $nr->outcome === '00') continue;
+        if ($uc === '' || $nr->outcome === null || $nr->outcome === '' || $nr->outcome === '00') {
+            continue;
+        }
         $natoutcomemap[(string)$nr->clientid][$uc] = ['outcome' => $nr->outcome, 'enddate' => (string)($nr->enddate ?? '')];
     }
     $natenrolrs->close();
@@ -6742,7 +7181,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         );
         foreach ($allunitsrs as $aur) {
             $auc = strtoupper(trim((string)$aur->unitcode));
-            if ($auc === '') continue;
+            if ($auc === '') {
+                continue;
+            }
             $allstudentunits[(string)$aur->clientid][$auc] = true;
         }
         $allunitsrs->close();
@@ -6755,8 +7196,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // automatically with zero extra DB queries per student.
     //
     // Map structure: $archivelinksbyprimary[primaryCourseid] = [
-    //     ['courseid' => N, 'semester_label' => 'S2 2010', 'unitcode' => 'TLJA5061'],
-    //     ...
+    // ['courseid' => N, 'semester_label' => 'S2 2010', 'unitcode' => 'TLJA5061'],
+    // ...
     // ]
     //
     // The unit code is stored so that NAT outcome matching ($courseidnumber) works for
@@ -6793,7 +7234,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         $qualcode   = trim(clean_param($qualcode, PARAM_TEXT));
         $categoryid = (int)($categoryids[$i] ?? 0);
         $yearsem    = trim(clean_param($yearsems[$i] ?? '', PARAM_TEXT)); // E.g. "2015 S1" or ""
-        if ($categoryid <= 0 || $qualcode === '') continue;
+        if ($categoryid <= 0 || $qualcode === '') {
+            continue;
+        }
 
         // AUTO-UNHIDE: if the archive category is hidden in Moodle, make it visible
         // now so the course fetch below returns results and enrolment proceeds.
@@ -6805,12 +7248,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                 if ($catobj) {
                     $catobj->update(['visible' => 1]);
                     $autounhiddencatids[] = $categoryid; // Remember for re-hide offer
-                    if (!isset($diaglog[$qualcode])) $diaglog[$qualcode] = [];
+                    if (!isset($diaglog[$qualcode])) {
+                        $diaglog[$qualcode] = [];
+                    }
                     $diaglog[$qualcode]['auto_unhide'] = true;
                 }
             } catch (Throwable $unhideex) {
                 // If unhide fails, courses won't be found and the qual will be skipped silently.
-                if (!isset($diaglog[$qualcode])) $diaglog[$qualcode] = [];
+                if (!isset($diaglog[$qualcode])) {
+                    $diaglog[$qualcode] = [];
+                }
                 $diaglog[$qualcode]['auto_unhide_error'] = $unhideex->getMessage();
             }
         }
@@ -6824,7 +7271,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             'fullname ASC',
             'id, fullname, shortname, category, idnumber'
         );
-        if (empty($catcourses)) continue;
+        if (empty($catcourses)) {
+            continue;
+        }
 
         // Pre-fetch / create manual enrolment instances for every course in this
         // category, and pre-load the set of already-enrolled users per course.
@@ -6872,8 +7321,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         $arcactive = [];
         if ($arccids) {
             [$acsql, $acparams] = $DB->get_in_or_equal(array_values($arccids), SQL_PARAMS_NAMED, 'pac');
-            $arccourses = $DB->get_records_select('course', "id $acsql AND visible = 1", $acparams,
-                '', 'id, fullname, shortname, category, idnumber');
+            $arccourses = $DB->get_records_select(
+                'course',
+                "id $acsql AND visible = 1",
+                $acparams,
+                '',
+                'id, fullname, shortname, category, idnumber'
+            );
             foreach ($DB->get_records_select('enrol', "enrol = 'manual' AND courseid $acsql", $acparams, 'id ASC') as $mi) {
                 if (!isset($arcmanual[(int)$mi->courseid])) {
                     $arcmanual[(int)$mi->courseid] = $mi;
@@ -6896,10 +7350,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             $inst = $manualbycourse[$cid] ?? false;
             if (!$inst) {
                 $instid = $enrolplugin->add_default_instance($catcourse);
-                if (!$instid) continue;
+                if (!$instid) {
+                    continue;
+                }
                 $inst = $DB->get_record('enrol', ['id' => $instid]);
             }
-            if (!$inst) continue;
+            if (!$inst) {
+                continue;
+            }
             // Re-enable a disabled instance so students are not silently suspended.
             if ((int)$inst->status !== 0) {
                 $DB->set_field('enrol', 'status', 0, ['id' => $inst->id]);
@@ -6917,16 +7375,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             if (!empty($archivelinksbyprimary[$cid])) {
                 foreach ($archivelinksbyprimary[$cid] as $arclink) {
                     $arccid = $arclink['courseid'];
-                    if (isset($instancebycourse[$arccid])) continue;   // Already wired
+                    if (isset($instancebycourse[$arccid])) {
+                        continue;   // Already wired
+                    }
                     $arccourse = $arccourses[$arccid] ?? null;
-                    if (!$arccourse) continue;   // Deleted or hidden — skip silently
+                    if (!$arccourse) {
+                        continue;   // Deleted or hidden — skip silently
+                    }
                     $arcinst = $arcmanual[$arccid] ?? false;
                     if (!$arcinst) {
                         $arcinstid = $enrolplugin->add_default_instance($arccourse);
-                        if (!$arcinstid) continue;
+                        if (!$arcinstid) {
+                            continue;
+                        }
                         $arcinst = $DB->get_record('enrol', ['id' => $arcinstid]);
                     }
-                    if (!$arcinst) continue;
+                    if (!$arcinst) {
+                        continue;
+                    }
                     if ((int)$arcinst->status !== 0) {
                         $DB->set_field('enrol', 'status', 0, ['id' => $arcinst->id]);
                         $arcinst->status = 0;
@@ -6944,7 +7410,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                 }
             }
         }
-        if (empty($instancebycourse)) continue;   // No usable enrolment instances
+        if (empty($instancebycourse)) {
+            continue;   // No usable enrolment instances
+        }
 
         $enrolledqualcodes[] = $qualcode;
 
@@ -6982,12 +7450,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             $filteredcids = [];
             foreach ($allclientrows as $cr) {
                 $sd = trim($cr->startdate ?? '');
-                if (strlen($sd) < 8) continue;
+                if (strlen($sd) < 8) {
+                    continue;
+                }
                 $month = (int)substr($sd, 2, 2);
                 $year  = substr($sd, 4, 4);
-                if ($year !== $ysyear) continue;
+                if ($year !== $ysyear) {
+                    continue;
+                }
                 $sem = ($month <= 6) ? 'S1' : 'S2';
-                if ($sem !== $yssem) continue;
+                if ($sem !== $yssem) {
+                    continue;
+                }
                 $filteredcids[] = $cr->clientid;
             }
             $clientids = array_unique($filteredcids);
@@ -7011,7 +7485,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         // matching by unit code is the correct fallback for missing program identifiers.
         $unitcodesincat = array_unique(array_filter(array_values($courseidnumber)));  // non-empty, deduped (primary + archive share unit codes)
         if (!empty($unitcodesincat)) {
-            list($ucinsql, $ucinparams) = $DB->get_in_or_equal($unitcodesincat, SQL_PARAMS_NAMED, 'ucq');
+            [$ucinsql, $ucinparams] = $DB->get_in_or_equal($unitcodesincat, SQL_PARAMS_NAMED, 'ucq');
             // ENROL-CONTINUING-ONLY (v5.9.52): same filter — only no-qual students still in progress.
             // FIX-FIELD-NAME (v5.9.63): staging table field is 'outcome', not 'outcomeidentifier'.
             $noqualclientids = $DB->get_fieldset_sql(
@@ -7034,7 +7508,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             'course_count'        => count($instancebycourse),
             'archive_course_count' => count(array_intersect_key($instancebycourse, $archivecourseidset)),
             'clientids_db'        => count($clientids),
-            'terminal_skipped'    => $terminalskippedcount,  // ENROL-CONTINUING-ONLY (v5.9.52)
+            'terminal_skipped'    => $terminalskippedcount, // ENROL-CONTINUING-ONLY (v5.9.52)
             'phase1_matched'      => 0,
             'phase2_fallback'     => 0,
             'phase2_created'      => 0,
@@ -7045,7 +7519,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             'skipped_nostudent'    => 0,
             'skipped_noemail'      => 0,
             'skipped_nouser'       => 0,
-            'phase3_skipped_nonat' => 0,   // ENROL-UNIT-ACCURATE (v5.9.57)
+            'phase3_skipped_nonat' => 0, // ENROL-UNIT-ACCURATE (v5.9.57)
             'actual_qualcodes_in_db' => [],
         ];
         if (count($clientids) === 0) {
@@ -7057,7 +7531,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             );
             $diagentry['actual_qualcodes_in_db'] = $allqualcodesinimport;
             $diagentry['total_rows_in_import'] = $DB->count_records(
-                'local_rtocompliance_avetmiss_enrolment', ['importid' => $importid]
+                'local_rtocompliance_avetmiss_enrolment',
+                ['importid' => $importid]
             );
         }
 
@@ -7076,7 +7551,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                 if (isset($moodleuserbyidnumber[$lcclientid])) {
                     $userid = $moodleuserbyidnumber[$lcclientid];
                     $wasmatched = true;
-                } elseif (isset($moodleuserbyusername[$lcclientid])) {
+                } else if (isset($moodleuserbyusername[$lcclientid])) {
                     $userid = $moodleuserbyusername[$lcclientid];
                     $wasmatched = true;
                 }
@@ -7111,7 +7586,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                         $userid = $moodleuserbyidnumber[$lcclientid];
                         $wasmatched = true;
                         $matchedbyfallback = true;
-                    } elseif (isset($moodleuserbyusername[$lcclientid])) {
+                    } else if (isset($moodleuserbyusername[$lcclientid])) {
                         $userid = $moodleuserbyusername[$lcclientid];
                         $wasmatched = true;
                         $matchedbyfallback = true;
@@ -7131,7 +7606,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
 
             // Phase 2 — if no existing account found, create one automatically.
             // (v4.9.161: account creation for all RTOs regardless of whether
-            //  students were already in Moodle.)
+            // students were already in Moodle.)
             $useemail = '';   // Initialised here so the enrolfailed catch can reference it safely
             if ($userid === false) {
                 $details  = $studentdetailsmap[$clientid] ?? null;
@@ -7177,8 +7652,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                 // If the account already exists, reuse it and jump straight to Phase 3.
                 $existingbyusername = $DB->get_record(
                     'user',
-                        ['username' => $lcclientid, 'deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id],
-                    'id', IGNORE_MISSING);
+                    ['username' => $lcclientid, 'deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id],
+                    'id',
+                    IGNORE_MISSING
+                );
                 if ($existingbyusername) {
                     $userid            = (int)$existingbyusername->id;
                     $wasmatched        = true;
@@ -7190,7 +7667,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
 
                 // NAT files store names in UPPERCASE — convert to Title Case.
                 $firstnamevalue = $details
-                    ? ucwords(mb_strtolower(trim($details->firstname  ?? 'Student')))
+                    ? ucwords(mb_strtolower(trim($details->firstname ?? 'Student')))
                     : 'Student';
                 $lastnamevalue  = $details
                     ? ucwords(mb_strtolower(trim($details->familyname ?? $lcclientid)))
@@ -7250,13 +7727,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     if ($isduplicateusername) {
                         $recovereduser = $DB->get_record(
                             'user',
-                                ['username' => $lcclientid, 'deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id],
-                            'id', IGNORE_MISSING);
+                            ['username' => $lcclientid, 'deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id],
+                            'id',
+                            IGNORE_MISSING
+                        );
                         if ($recovereduser) {
                             debugging(
                                 'local_rtocompliance auto-enrol: user_create_user() duplicate for '
                                     . 'clientid=' . $clientid . ' — recovered existing userid=' . $recovereduser->id,
-                                DEBUG_DEVELOPER);
+                                DEBUG_DEVELOPER
+                            );
                             $userid            = (int)$recovereduser->id;
                             $wasmatched        = true;
                             $matchedbyfallback = true;
@@ -7268,7 +7748,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     // For all other create failures, log and skip as before.
                     debugging(
                         'local_rtocompliance auto-enrol: user_create_user() failed for '
-                        . 'clientid=' . $clientid . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
+                        . 'clientid=' . $clientid . ': ' . $e->getMessage(),
+                        DEBUG_DEVELOPER
+                    );
                     $totalskipnouser++;
                     $diagentry['phase2_createfailed']++;
                     $aeskipped[] = [
@@ -7320,26 +7802,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                           WHERE clientid = :cid
                           ORDER BY importid DESC
                           LIMIT 1",
-                        ['cid' => (string)$clientid], IGNORE_MISSING);
+                        ['cid' => (string)$clientid],
+                        IGNORE_MISSING
+                    );
                     $sex3 = strtoupper(trim((string)($stg3->sex ?? '')));
                     $syncstud                      = new \stdClass();
                     $syncstud->userid              = (int)$userid;
                     $syncstud->clientid            = (string)$clientid;
                     $syncstud->usi                 = $clientidtousi[$clientid] ?? '';
                     $syncstud->usiverified         = 0;
-                    $syncstud->indigenousstatus    = ($stg3 && $stg3->indigenousstatus  !== null && $stg3->indigenousstatus  !== '') ? $stg3->indigenousstatus  : '@';
-                    $syncstud->countryofbirth      = ($stg3 && !empty($stg3->countryofbirth)     && $stg3->countryofbirth     !== '@@@@') ? $stg3->countryofbirth     : '1101';
+                    $syncstud->indigenousstatus    = ($stg3 && $stg3->indigenousstatus !== null && $stg3->indigenousstatus !== '') ? $stg3->indigenousstatus : '@';
+                    $syncstud->countryofbirth      = ($stg3 && !empty($stg3->countryofbirth)     && $stg3->countryofbirth !== '@@@@') ? $stg3->countryofbirth : '1101';
                     $syncstud->languageathome      = ($stg3 && !empty($stg3->languageathome)     && !preg_match('/^[@\s]+$/', (string)$stg3->languageathome)) ? $stg3->languageathome : '1201';
                     $syncstud->englishproficiency  = '@';  // Removed from AVETMISS Release 8.
-                    $syncstud->disabilityflag      = ($stg3 && !empty($stg3->disabilityflag)     && $stg3->disabilityflag     !== '@') ? $stg3->disabilityflag     : 'N';
+                    $syncstud->disabilityflag      = ($stg3 && !empty($stg3->disabilityflag)     && $stg3->disabilityflag !== '@') ? $stg3->disabilityflag : 'N';
                     $syncstud->highestschoollevel  = ($stg3 && $stg3->highestschoollevel !== null && $stg3->highestschoollevel !== '') ? $stg3->highestschoollevel : '@@';
-                    $syncstud->labourforcestatus   = ($stg3 && $stg3->labourforcestatus  !== null && $stg3->labourforcestatus  !== '') ? $stg3->labourforcestatus  : '@@';
+                    $syncstud->labourforcestatus   = ($stg3 && $stg3->labourforcestatus !== null && $stg3->labourforcestatus !== '') ? $stg3->labourforcestatus : '@@';
                     $syncstud->studyreason         = '@@';
                     $syncstud->prioreducationflag  = ($stg3 && !empty($stg3->prioreducationflag) && $stg3->prioreducationflag !== '@') ? $stg3->prioreducationflag : '@';
-                    $syncstud->sex                 = in_array($sex3, ['M','F','X'], true) ? $sex3 : '@';
+                    $syncstud->sex                 = in_array($sex3, ['M', 'F', 'X'], true) ? $sex3 : '@';
                     $syncstud->suburb              = ($stg3 && !empty($stg3->suburb)) ? $stg3->suburb : null;
-                    $syncstud->statecode           = ($stg3 && !empty($stg3->state))  ? $stg3->state  : null;
-                    $syncstud->atschoolflag        = ($stg3 && !empty($stg3->atschoolflag) && in_array($stg3->atschoolflag, ['Y','N'], true)) ? $stg3->atschoolflag : 'N';
+                    $syncstud->statecode           = ($stg3 && !empty($stg3->state)) ? $stg3->state : null;
+                    $syncstud->atschoolflag        = ($stg3 && !empty($stg3->atschoolflag) && in_array($stg3->atschoolflag, ['Y', 'N'], true)) ? $stg3->atschoolflag : 'N';
                     $syncstud->surveycontactstatus = 'N';
                     $syncstud->profilecomplete     = 0;
                     $syncstud->timecreated         = time();
@@ -7350,7 +7834,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                         // Race: observer task ran concurrently and beat us to the insert. Fine.
                         debugging(
                             'rtocompliance doenrol FIX-SYNC-PROFILE: race on userid='
-                            . $userid . ': ' . $esync->getMessage(), DEBUG_DEVELOPER);
+                            . $userid . ': ' . $esync->getMessage(),
+                            DEBUG_DEVELOPER
+                        );
                     }
                 }
             }
@@ -7362,17 +7848,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             // the participant list shows the student's actual name.
             $details2 = $studentdetailsmap[$clientid] ?? null;
             if ($details2 && $userid) {
-                $realfirst = ucwords(mb_strtolower(trim($details2->firstname  ?? '')));
+                $realfirst = ucwords(mb_strtolower(trim($details2->firstname ?? '')));
                 $reallast  = ucwords(mb_strtolower(trim($details2->familyname ?? '')));
                 if ($realfirst !== '' || $reallast !== '') {
                     $existinguser = $DB->get_record('user', ['id' => $userid], 'id, firstname, lastname');
-                    if ($existinguser
+                    if (
+                        $existinguser
                             && (strtolower($existinguser->firstname) === 'student'
-                                || strtolower($existinguser->lastname) === strtolower($lcclientid))) {
+                                || strtolower($existinguser->lastname) === strtolower($lcclientid))
+                    ) {
                         $upd = new \stdClass();
                         $upd->id = $userid;
-                        if ($realfirst !== '') { $upd->firstname = $realfirst; }
-                        if ($reallast  !== '') { $upd->lastname  = $reallast; }
+                        if ($realfirst !== '') {
+                            $upd->firstname = $realfirst;
+                        }
+                        if ($reallast !== '') {
+                            $upd->lastname  = $reallast;
+                        }
                         $DB->update_record('user', $upd);
                     }
                 }
@@ -7401,7 +7893,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     $natunitcode = $courseidnumber[$cid] ?? '';
                     if ($natunitcode !== '' && isset($natoutcomemap[$clientid][$natunitcode])) {
                         $natdata   = $natoutcomemap[$clientid][$natunitcode];
-                        $competent = ['20','51','60','81']; // A-P1-1 (v5.9.387): canonical competent set (was wrongly incl. 41/53/61/85).
+                        $competent = ['20', '51', '60', '81']; // A-P1-1 (v5.9.387): canonical competent set (was wrongly incl. 41/53/61/85).
                         if (in_array(trim((string)($natdata['outcome'] ?? '')), $competent, true)) {
                             $endts = 0;
                             $dstr  = (string)($natdata['enddate'] ?? '');
@@ -7411,34 +7903,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                                 $ey = (int)substr($dstr, 4, 4);
                                 if ($ed > 0 && $em >= 1 && $em <= 12 && $ey >= 2000) {
                                     $ts = mktime(12, 0, 0, $em, $ed, $ey);
-                                    if ($ts !== false && $ts > 0) $endts = (int)$ts;
+                                    if ($ts !== false && $ts > 0) {
+                                        $endts = (int)$ts;
+                                    }
                                 }
                             }
                             $ctime = $endts > 0 ? $endts : time();
                             try {
                                 $existcc = $DB->get_record(
                                     'course_completions',
-                                    ['userid' => $userid, 'course' => $cid], 'id, timecompleted');
+                                    ['userid' => $userid, 'course' => $cid],
+                                    'id, timecompleted'
+                                );
                                 if (!$existcc) {
                                     $DB->insert_record(
-                                        'course_completions', (object)[
+                                        'course_completions',
+                                        (object)[
                                             'userid'        => $userid,
                                             'course'        => $cid,
                                             'timeenrolled'  => time(),
                                             'timestarted'   => time(),
                                             'timecompleted' => $ctime,
                                             'reaggregate'   => 0,
-                                    ]);
-                                } elseif (empty($existcc->timecompleted)) {
+                                        ]
+                                    );
+                                } else if (empty($existcc->timecompleted)) {
                                     $DB->set_field(
-                                        'course_completions', 'timecompleted',
-                                        $ctime, ['id' => $existcc->id]);
+                                        'course_completions',
+                                        'timecompleted',
+                                        $ctime,
+                                        ['id' => $existcc->id]
+                                    );
                                 }
                             } catch (\Exception $ecc) {
                                 debugging(
                                     'rtocompliance doenrol FIX-COMPLETION-EXISTING: '
                                         . 'course_completions write failed userid=' . $userid
-                                    . ' course=' . $cid . ': ' . $ecc->getMessage(), DEBUG_DEVELOPER);
+                                    . ' course=' . $cid . ': ' . $ecc->getMessage(),
+                                    DEBUG_DEVELOPER
+                                );
                             }
                             // Queue the complete task so local_rtocompliance_enrolments.outcomeidentifier
                             // is updated from '70' (Continuing) to the correct NAT outcome on cron.
@@ -7448,17 +7951,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                                         'action'   => 'complete',
                                         'userid'   => (int)$userid,
                                         'courseid' => (int)$cid,
-                                ]);
+                                    ]
+                                );
                             }
                         }
                     }
                     continue;   // Already enrolled in this specific unit course
                 }
                 try {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) { $enrolplugin->enrol_user($inst, $userid, $studentroleid, time(), 0); }
+                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
+                        $enrolplugin->enrol_user($inst, $userid, $studentroleid, time(), 0);
+                    }
                     $enrolledbycourse[$cid][$userid] = true;
                     $totalenrolled++;
-                    if (isset($archivecourseidset[$cid])) { $totalarchiveenrolled++; }
+                    if (isset($archivecourseidset[$cid])) {
+                        $totalarchiveenrolled++;
+                    }
                     $diagentry['phase3_enrolled']++;
                     $anynewenrolment = true;
 
@@ -7466,7 +7974,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     $rbid = 0;
                     try {
                         $rbid = (int)$DB->insert_record(
-                            'local_rtocompliance_enrol_rollback', (object)[
+                            'local_rtocompliance_enrol_rollback',
+                            (object)[
                                 'importid'     => $importid,
                                 'userid'       => (int)$userid,
                                 'courseid'     => (int)$cid,
@@ -7475,11 +7984,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                                 'cc_id'        => 0,
                                 'cc_inserted'  => 0,
                                 'timecreated'  => time(),
-                        ]);
+                            ]
+                        );
                     } catch (\Exception $erb) {
                         debugging(
                             'rtocompliance rollback-track: insert failed userid=' . $userid
-                            . ' courseid=' . $cid . ': ' . $erb->getMessage(), DEBUG_DEVELOPER);
+                            . ' courseid=' . $cid . ': ' . $erb->getMessage(),
+                            DEBUG_DEVELOPER
+                        );
                     }
 
                     // NAT-FIX-5.2.4 (NAT-COMPLETION): If the NAT file recorded a competent
@@ -7493,7 +8005,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                         // and '85' (Non-assessable Satisfactorily Completed) to competent outcomes.
                         // FIX-COMPETENT-5.2.15: Removed '52' (RPL Not Granted) — a student who was
                         // DENIED RPL has not demonstrated competency and must not be marked complete.
-                        $competent  = ['20','51','60','81']; // A-P1-1 (v5.9.387): canonical competent set (was wrongly incl. 41/53/61/85).
+                        $competent  = ['20', '51', '60', '81']; // A-P1-1 (v5.9.387): canonical competent set (was wrongly incl. 41/53/61/85).
                         if (in_array(trim((string)($natdata['outcome'] ?? '')), $competent, true)) {
                             $endts  = 0;
                             $dstr   = (string)($natdata['enddate'] ?? '');
@@ -7503,44 +8015,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                                 $ey = (int)substr($dstr, 4, 4);
                                 if ($ed > 0 && $em >= 1 && $em <= 12 && $ey >= 2000) {
                                     $ts = mktime(12, 0, 0, $em, $ed, $ey);
-                                    if ($ts !== false && $ts > 0) $endts = (int)$ts;
+                                    if ($ts !== false && $ts > 0) {
+                                        $endts = (int)$ts;
+                                    }
                                 }
                             }
                             $ctime = $endts > 0 ? $endts : time();
                             try {
                                 $existcc = $DB->get_record(
                                     'course_completions',
-                                    ['userid' => $userid, 'course' => $cid], 'id, timecompleted');
+                                    ['userid' => $userid, 'course' => $cid],
+                                    'id, timecompleted'
+                                );
                                 if (!$existcc) {
                                     $newccid = (int)$DB->insert_record(
-                                        'course_completions', (object)[
+                                        'course_completions',
+                                        (object)[
                                             'userid'        => $userid,
                                             'course'        => $cid,
                                             'timeenrolled'  => time(),
                                             'timestarted'   => time(),
                                             'timecompleted' => $ctime,
                                             'reaggregate'   => 0,
-                                    ]);
+                                        ]
+                                    );
                                     if ($rbid && $newccid) {
                                         $DB->update_record(
                                             'local_rtocompliance_enrol_rollback',
-                                            (object)['id' => $rbid, 'cc_id' => $newccid, 'cc_inserted' => 1]);
+                                            (object)['id' => $rbid, 'cc_id' => $newccid, 'cc_inserted' => 1]
+                                        );
                                     }
-                                } elseif (empty($existcc->timecompleted)) {
+                                } else if (empty($existcc->timecompleted)) {
                                     $DB->set_field(
-                                        'course_completions', 'timecompleted',
-                                        $ctime, ['id' => $existcc->id]);
+                                        'course_completions',
+                                        'timecompleted',
+                                        $ctime,
+                                        ['id' => $existcc->id]
+                                    );
                                     if ($rbid && $existcc->id) {
                                         $DB->update_record(
                                             'local_rtocompliance_enrol_rollback',
-                                            (object)['id' => $rbid, 'cc_id' => (int)$existcc->id, 'cc_inserted' => 0]);
+                                            (object)['id' => $rbid, 'cc_id' => (int)$existcc->id, 'cc_inserted' => 0]
+                                        );
                                     }
                                 }
                             } catch (\Exception $ecc) {
                                 debugging(
                                     'rtocompliance doenrol NAT-COMPLETION: course_completions '
                                         . 'write failed userid=' . $userid . ' course=' . $cid
-                                    . ': ' . $ecc->getMessage(), DEBUG_DEVELOPER);
+                                    . ': ' . $ecc->getMessage(),
+                                    DEBUG_DEVELOPER
+                                );
                             }
                             // FIX-DOENROL-OUTCOME (v5.2.24): Doenrol inserts into course_completions
                             // directly — this bypasses the standard Moodle course_completed event so
@@ -7553,14 +8078,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                                         'action'   => 'complete',
                                         'userid'   => (int)$userid,
                                         'courseid' => (int)$cid,
-                                ]);
+                                    ]
+                                );
                             }
                         }
                     }
                 } catch (\Exception $e) {
                     debugging(
                         'local_rtocompliance auto-enrol: enrol_user() failed for userid='
-                        . $userid . ' courseid=' . $cid . ': ' . $e->getMessage(), DEBUG_DEVELOPER);
+                        . $userid . ' courseid=' . $cid . ': ' . $e->getMessage(),
+                        DEBUG_DEVELOPER
+                    );
                     $totalskipnouser++;
                     $diagentry['phase3_enrolfailed']++;
                     $aeskipped[] = [
@@ -7588,21 +8116,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // data-entry step.
     //
     // Rules:
-    //   • Existing profile with empty USI  → update USI + timemodified.
-    //   • Existing profile with a USI already → skip (don't overwrite verified data).
-    //   • No profile yet (task still queued) → pre-create a minimal record so
-    //     process_enrolment_task finds it and leaves USI intact.
+    // • Existing profile with empty USI  → update USI + timemodified.
+    // • Existing profile with a USI already → skip (don't overwrite verified data).
+    // • No profile yet (task still queued) → pre-create a minimal record so
+    // process_enrolment_task finds it and leaves USI intact.
     if (!empty($usitowrite)) {
         foreach ($usitowrite as $uid => $usi) {
             $existing = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id, usi');
             if ($existing) {
                 if (empty($existing->usi)) {
                     $DB->update_record(
-                        'local_rtocompliance_students', (object)[
+                        'local_rtocompliance_students',
+                        (object)[
                             'id'           => $existing->id,
                             'usi'          => $usi,
                             'timemodified' => time(),
-                    ]);
+                        ]
+                    );
                 }
             } else {
                 // Profile doesn't exist yet — pre-create with USI so the queued task
@@ -7635,11 +8165,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     $existing2 = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id, usi');
                     if ($existing2 && empty($existing2->usi)) {
                         $DB->update_record(
-                            'local_rtocompliance_students', (object)[
+                            'local_rtocompliance_students',
+                            (object)[
                                 'id'           => $existing2->id,
                                 'usi'          => $usi,
                                 'timemodified' => time(),
-                        ]);
+                            ]
+                        );
                     }
                 }
             }
@@ -7649,25 +8181,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // DOB-FROM-NAT: batch-write DOB values from the NAT staging table into
     // local_rtocompliance_students.dateofbirth.  Mirrors the USI write-back above.
     // Rules:
-    //   • Only writes if dateofbirth is currently 0 or NULL (never overwrites existing data).
-    //   • Converts DDMMYYYY string → Unix timestamp (noon UTC to avoid timezone boundary issues).
+    // • Only writes if dateofbirth is currently 0 or NULL (never overwrites existing data).
+    // • Converts DDMMYYYY string → Unix timestamp (noon UTC to avoid timezone boundary issues).
     if (!empty($dobtowrite)) {
         foreach ($dobtowrite as $uid => $dobstr) {
-            if (strlen($dobstr) !== 8 || !ctype_digit($dobstr)) continue;
+            if (strlen($dobstr) !== 8 || !ctype_digit($dobstr)) {
+                continue;
+            }
             $dd = (int)substr($dobstr, 0, 2);
             $mm = (int)substr($dobstr, 2, 2);
             $yy = (int)substr($dobstr, 4, 4);
-            if ($dd < 1 || $dd > 31 || $mm < 1 || $mm > 12 || $yy < 1900 || $yy > 2100) continue;
+            if ($dd < 1 || $dd > 31 || $mm < 1 || $mm > 12 || $yy < 1900 || $yy > 2100) {
+                continue;
+            }
             $ts = gmmktime(12, 0, 0, $mm, $dd, $yy);
-            if ($ts === false) continue; // Version 6.3.10: negative (pre-1970) is valid.
+            if ($ts === false) {
+                continue; // Version 6.3.10: negative (pre-1970) is valid.
+            }
             $existing = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id, dateofbirth');
             if ($existing && (empty($existing->dateofbirth) || (int)$existing->dateofbirth === 0)) {
                 $DB->update_record(
-                    'local_rtocompliance_students', (object)[
+                    'local_rtocompliance_students',
+                    (object)[
                         'id'           => $existing->id,
                         'dateofbirth'  => (int)$ts,
                         'timemodified' => time(),
-                ]);
+                    ]
+                );
             }
         }
     }
@@ -7684,7 +8224,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
     // queued per normal observer flow — will later fill in qual/unit linkage and commencing ID.
     $allcategoryids = array_values(array_unique(array_filter(array_map('intval', $categoryids))));
     if (!empty($allcategoryids)) {
-        list($catinsql, $catinparams) = $DB->get_in_or_equal($allcategoryids, SQL_PARAMS_NAMED, 'rpcat');
+        [$catinsql, $catinparams] = $DB->get_in_or_equal($allcategoryids, SQL_PARAMS_NAMED, 'rpcat');
         $enrolleduserids = $DB->get_fieldset_sql(
             "SELECT DISTINCT ue.userid
                FROM {user_enrolments} ue
@@ -7698,8 +8238,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         if (!empty($enrolleduserids)) {
             foreach ($enrolleduserids as $rpuid) {
                 $rpuid = (int)$rpuid;
-                if ($rpuid <= 0) continue;
-                if ($DB->record_exists('local_rtocompliance_students', ['userid' => $rpuid])) continue;
+                if ($rpuid <= 0) {
+                    continue;
+                }
+                if ($DB->record_exists('local_rtocompliance_students', ['userid' => $rpuid])) {
+                    continue;
+                }
                 // Retroactive profiles: clientid unknown, use pure AVETMISS defaults.
                 $rpstud                      = new \stdClass();
                 $rpstud->userid              = $rpuid;
@@ -7727,7 +8271,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
                     // Duplicate key — process_enrolment_task raced us. Fine.
                     debugging(
                         'rtocompliance doenrol FIX-RETROACTIVE-PROFILES: race on userid='
-                        . $rpuid . ': ' . $erp->getMessage(), DEBUG_DEVELOPER);
+                        . $rpuid . ': ' . $erp->getMessage(),
+                        DEBUG_DEVELOPER
+                    );
                 }
             }
         }
@@ -7749,7 +8295,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
             'diagLog'               => $diaglog,
             'diagImportId'          => $importid,
             'diagMatchMethod'       => $matchmethod,
-    ]);
+        ]
+    );
 
     $totalskipped    = $totalskipnostudent + $totalskipnoemail + $totalskipnouser;
     $totalallmatched = $totalmatched + $totalmatchedfallback;
@@ -7772,7 +8319,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
         : '';
     if ($totalenrolled > 0 && $totalskipped === 0) {
         $msg = $totalenrolled . ' unit enrolment(s) completed across Moodle courses' . $archivepart . '.' . $createdpart;
-    } elseif ($totalenrolled > 0) {
+    } else if ($totalenrolled > 0) {
         $msg = $totalenrolled . ' student(s) enrolled' . $archivepart . $createdpart . '. ' . $totalskipped . ' student(s) could not be processed — see the skip report below.';
     } else {
         $msg = 'No students were enrolled. ';
@@ -7800,13 +8347,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid 
 
     redirect(
         new moodle_url(
-            '/local/rtocompliance/data_import.php', [
+            '/local/rtocompliance/data_import.php',
+            [
                 'importid'       => $importid,
                 'tab'            => 'enrolments',
                 'autoenrol_done' => 1,
                 'enrolled'       => $totalenrolled,
                 'search'         => $redirectsearch,
-        ]),
+            ]
+        ),
         $msg,
         null,
         \core\output\notification::NOTIFY_SUCCESS
@@ -7838,10 +8387,10 @@ if ($action === 'ae_skipcsv' && $importid) {
         foreach ($report['skipped'] as $s) {
             $row = [
                 '"' . str_replace('"', '""', $s['clientid'] ?? '') . '"',
-                '"' . str_replace('"', '""', $s['name']     ?? '') . '"',
-                '"' . str_replace('"', '""', $s['email']    ?? '') . '"',
+                '"' . str_replace('"', '""', $s['name'] ?? '') . '"',
+                '"' . str_replace('"', '""', $s['email'] ?? '') . '"',
                 '"' . str_replace('"', '""', $reasonlabels[$s['reason'] ?? ''] ?? ($s['reason'] ?? '')) . '"',
-                '"' . str_replace('"', '""', $s['qual']     ?? '') . '"',
+                '"' . str_replace('"', '""', $s['qual'] ?? '') . '"',
             ];
             echo implode(',', $row) . "\n";
         }
@@ -7875,7 +8424,7 @@ if ($action === 'export_quality_csv' && $importid) {
             '"' . str_replace('"', '""', $fl->clientid) . '"',
             '"' . str_replace('"', '""', $flname) . '"',
             '"' . str_replace('"', '""', $fl->email ?? '') . '"',
-            in_array('usi_missing',    $flissues) ? 'YES' : 'NO',
+            in_array('usi_missing', $flissues) ? 'YES' : 'NO',
             in_array('dob_not_stated', $flissues) ? 'YES' : 'NO',
             in_array('sex_not_stated', $flissues) ? 'YES' : 'NO',
         ];
@@ -7924,12 +8473,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confir
     //
     // 1. Load ALL avetmiss_student records into PHP memory.
     // 2. Index each by its NUMERIC clientid (all leading zeros stripped) so
-    //    any padding difference is invisible to the lookup.
+    // any padding difference is invisible to the lookup.
     // 3. For records where firstname/familyname are null, fall back to parsing
-    //    the always-populated 'name' column (stored as "SURNAME, FIRSTNAME"
-    //    or "SURNAME FIRSTNAME" depending on SMS vendor).
+    // the always-populated 'name' column (stored as "SURNAME, FIRSTNAME"
+    // or "SURNAME FIRSTNAME" depending on SMS vendor).
     // 4. Also try matching placeholder accounts by username (= lowercase clientid)
-    //    in addition to idnumber, in case idnumber was not set on some accounts.
+    // in addition to idnumber, in case idnumber was not set on some accounts.
 
     // ── Step 1: build name lookup map from ALL avetmiss_student records ────────
     // FIX-REPAIRNAMES-ORDER (v5.9.79): added ORDER BY importid DESC so that when a clientid
@@ -7945,9 +8494,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confir
     $namemap = [];
     foreach ($allstudentrecs as $s) {
         $numid = ltrim((string)$s->clientid, '0') ?: '0';
-        if (isset($namemap[$numid])) { continue; }   // Keep first (= most-recent importid, DESC ordered)
+        if (isset($namemap[$numid])) {
+            continue;
+        }   // Keep first (= most-recent importid, DESC ordered)
 
-        $first = trim($s->firstname  ?? '');
+        $first = trim($s->firstname ?? '');
         $last  = trim($s->familyname ?? '');
 
         // Fallback: parse the combined 'name' field when individual fields are absent.
@@ -7956,7 +8507,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confir
             $combined = trim($s->name);
             if (strpos($combined, ',') !== false) {
                 [$last, $first] = array_map('trim', explode(',', $combined, 2));
-            } elseif (strpos($combined, ' ') !== false) {
+            } else if (strpos($combined, ' ') !== false) {
                 $parts = explode(' ', $combined, 2);
                 $last  = trim($parts[0]);
                 $first = trim($parts[1]);
@@ -7965,7 +8516,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confir
             }
         }
 
-        if ($first === '' && $last === '') { continue; }
+        if ($first === '' && $last === '') {
+            continue;
+        }
 
         $namemap[$numid] = [
             'firstname'  => $first,
@@ -7995,16 +8548,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confir
         $numid = ltrim($rawid, '0') ?: '0';
 
         $entry = $namemap[$numid] ?? null;
-        if (!$entry) { continue; }
+        if (!$entry) {
+            continue;
+        }
 
         $realfirst = ucwords(mb_strtolower(trim($entry['firstname'])));
         $reallast  = ucwords(mb_strtolower(trim($entry['familyname'])));
-        if ($realfirst === '' && $reallast === '') { continue; }
+        if ($realfirst === '' && $reallast === '') {
+            continue;
+        }
 
         $upd = new \stdClass();
         $upd->id = $u->id;
-        if ($realfirst !== '') { $upd->firstname = $realfirst; }
-        if ($reallast  !== '') { $upd->lastname  = $reallast; }
+        if ($realfirst !== '') {
+            $upd->firstname = $realfirst;
+        }
+        if ($reallast !== '') {
+            $upd->lastname  = $reallast;
+        }
         // Repair placeholder email if a real address is available.
         if (!empty($entry['email']) && strpos($u->email ?? '', '@no-email.placeholder') !== false) {
             $upd->email = $entry['email'];
@@ -8016,18 +8577,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confir
     // ── Step 3: redirect with a clear result message ───────────────────────────
     $redirecturl = new moodle_url(
         '/local/rtocompliance/data_import.php',
-        $importid ? ['importid' => $importid] : []);
+        $importid ? ['importid' => $importid] : []
+    );
     $natcount = count($namemap);
     if ($fixed > 0) {
         $msg = $fixed . ' student account' . ($fixed !== 1 ? 's' : '') . ' updated with real names.';
         $msgtype = \core\output\notification::NOTIFY_SUCCESS;
-    } elseif ($scanned > 0 && $natcount > 0) {
+    } else if ($scanned > 0 && $natcount > 0) {
         $msg = 'Found ' . $natcount . ' student name record(s) in NAT00080 data, but none matched the '
              . $scanned . ' placeholder account(s). '
              . 'This can happen if the student IDs in NAT00080 differ from those used when accounts were created. '
              . 'Please contact support with this information.';
         $msgtype = \core\output\notification::NOTIFY_WARNING;
-    } elseif ($scanned > 0) {
+    } else if ($scanned > 0) {
         $msg = 'No NAT00080 name data found in the database for the ' . $scanned . ' placeholder account(s). '
              . 'Upload an import that includes the NAT00080 file, then click Fix Student Names again.';
         $msgtype = \core\output\notification::NOTIFY_WARNING;
@@ -8052,7 +8614,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'hide_archive_cats' && 
     $errors  = [];
     foreach ($catidsraw as $catidvalue) {
         $catidvalue = (int)$catidvalue;
-        if ($catidvalue <= 0) continue;
+        if ($catidvalue <= 0) {
+            continue;
+        }
         try {
             $catobj = core_course_category::get($catidvalue, IGNORE_MISSING);
             if ($catobj) {
@@ -8067,16 +8631,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'hide_archive_cats' && 
 
     $importid   = optional_param('importid', 0, PARAM_INT);
     $redirectto = new moodle_url(
-        '/local/rtocompliance/data_import.php', [
+        '/local/rtocompliance/data_import.php',
+        [
             'importid'       => $importid,
             'tab'            => 'enrolments',
             'autoenrol_done' => 1,
-    ]);
+        ]
+    );
 
     if ($failed === 0 && $hidden > 0) {
         $msg     = $hidden . ' archive categor' . ($hidden === 1 ? 'y' : 'ies') . ' hidden from students successfully.';
         $msgtype = \core\output\notification::NOTIFY_SUCCESS;
-    } elseif ($hidden === 0 && $failed === 0) {
+    } else if ($hidden === 0 && $failed === 0) {
         $msg     = 'No archive categories to re-hide (may have already been hidden or the session expired).';
         $msgtype = \core\output\notification::NOTIFY_WARNING;
     } else {
@@ -8104,10 +8670,16 @@ if ($action === 'qcm_search') {
         die;
     }
     $allcats = $DB->get_records_select(
-        'course_categories', '', [], 'name ASC',
-        'id,name,parent,depth,path,idnumber');
+        'course_categories',
+        '',
+        [],
+        'name ASC',
+        'id,name,parent,depth,path,idnumber'
+    );
     $catbyid2 = [];
-    foreach ($allcats as $c) { $catbyid2[(int)$c->id] = $c; }
+    foreach ($allcats as $c) {
+        $catbyid2[(int)$c->id] = $c;
+    }
     foreach ($allcats as $c) {
         $parts = [];
         $cur = $c;
@@ -8119,7 +8691,9 @@ if ($action === 'qcm_search') {
     }
     $results = [];
     foreach ($allcats as $c) {
-        if (stripos($c->fullpath, $q) === false && stripos($c->name, $q) === false) continue;
+        if (stripos($c->fullpath, $q) === false && stripos($c->name, $q) === false) {
+            continue;
+        }
         $children = [];
         foreach ($allcats as $ch) {
             if ((int)$ch->parent === (int)$c->id) {
@@ -8133,7 +8707,9 @@ if ($action === 'qcm_search') {
             'childCount' => count($children),
             'children'   => array_slice($children, 0, 3),
         ];
-        if (count($results) >= 15) break;
+        if (count($results) >= 15) {
+            break;
+        }
     }
     echo json_encode(['cats' => $results]);
     die;
@@ -8142,10 +8718,10 @@ if ($action === 'qcm_search') {
 // ── QUAL-CATEGORY MAP: save mapping (v5.5.0) ─────────────────────────────────
 // Saves BOTH the parent-category selection AND explicit per-intake sub-category
 // assignments.  Format stored:
-//   qualcat_map[QCODE] = {
-//     cat_id, cat_name, cat_path,           ← parent category
-//     intakes: { "2021 S1": {cat_id, cat_name}, … }  ← per-intake sub-cats
-//   }
+// qualcat_map[QCODE] = {
+// cat_id, cat_name, cat_path,           ← parent category
+// intakes: { "2021 S1": {cat_id, cat_name}, … }  ← per-intake sub-cats
+// }
 // Pass G uses ONLY the intakes[] IDs — zero text parsing.
 if ($action === 'qcm_save') {
     require_sesskey();
@@ -8154,11 +8730,15 @@ if ($action === 'qcm_save') {
     header('Content-Type: application/json');
     $mapraw  = optional_param('map', '', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — JSON document, json_decode()'d immediately and rejected if it does not decode
     $newmap  = json_decode($mapraw ?: '{}', true);
-    if (!is_array($newmap)) $newmap = [];
+    if (!is_array($newmap)) {
+        $newmap = [];
+    }
     $existing = json_decode(get_config('local_rtocompliance', 'qualcat_map') ?: '{}', true) ?: [];
     foreach ($newmap as $qc => $entry) {
         $qcupper = strtoupper(trim($qc));
-        if ($qcupper === '') continue;
+        if ($qcupper === '') {
+            continue;
+        }
         $catidvalue = (int)($entry['cat_id'] ?? 0);
         if ($catidvalue <= 0) {
             unset($existing[$qcupper]);
@@ -8207,8 +8787,12 @@ if ($action === 'qcm_children') {
     }
     $parent = $DB->get_record_select('course_categories', 'id = :id', ['id' => $parentid], 'id,name');
     $kids   = $DB->get_records_select(
-        'course_categories', 'parent = :pid',
-        ['pid' => $parentid], 'name ASC', 'id,name');
+        'course_categories',
+        'parent = :pid',
+        ['pid' => $parentid],
+        'name ASC',
+        'id,name'
+    );
     $result = [];
     foreach ($kids as $k) {
         $result[] = ['id' => (int)$k->id, 'name' => $k->name];
@@ -8243,7 +8827,6 @@ echo '</div>';
 // Groups enrolment records from the just-completed import by qualification code
 // and lets the admin map each qual to a Moodle course for bulk enrolment.
 if ($action === 'autoenrol' && $importid) {
-
     // Read session vars we need before write_close().
     $p2matchmethod = (($SESSION->rtocompliance_nat_match_method ?? 'email') === 'studentid') ? 'studentid' : 'email';
     \core\session\manager::write_close();
@@ -8251,14 +8834,20 @@ if ($action === 'autoenrol' && $importid) {
 
     // ── 1. Archive index health check ──────────────────────────────────────────
     $p2archivecount = 0;
-    try { $p2archivecount = $DB->count_records('local_rtocompliance_archive_index'); } catch (Exception $e) {}
+    try {
+        $p2archivecount = $DB->count_records('local_rtocompliance_archive_index');
+    } catch (Exception $e) {
+    }
     $p2archiveadminurl = (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_index']))->out(false);
 
     // Phase 3: Stale index check — warn if rebuilt more than 30 days ago.
     $p2indexbuiltat = '';
     $p2indexisstale = false;
     $p2indexdaysold = 0;
-    try { $p2indexbuiltat = local_rtocompliance_archive_get_meta('last_rebuilt'); } catch (Exception $e) {}
+    try {
+        $p2indexbuiltat = local_rtocompliance_archive_get_meta('last_rebuilt');
+    } catch (Exception $e) {
+    }
     if ($p2archivecount > 0 && $p2indexbuiltat !== '' && is_numeric($p2indexbuiltat)) {
         $p2indexdaysold = (int)floor((time() - (int)$p2indexbuiltat) / 86400);
         $p2indexisstale = ($p2indexdaysold > 30);
@@ -8321,7 +8910,9 @@ if ($action === 'autoenrol' && $importid) {
             }
         }
         $p2enrolrs->close();
-    } catch (Exception $e) { /* safe */ }
+    } catch (Exception $e) {
+        /* safe */
+    }
 
     // Flatten qualcodes; compute per-qc student counts; drop dedup maps.
     foreach ($p2groups as &$p2g) {
@@ -8343,19 +8934,29 @@ if ($action === 'autoenrol' && $importid) {
     // into two AUTO cards pointing to their respective archive categories.
     $p2splitkeys = [];
     foreach ($p2groups as $p2gk => $p2g) {
-        if (count($p2g['qualcodes']) < 2)          continue;
-        if ($p2g['family'] === '' || $p2g['year'] === 0) continue;
+        if (count($p2g['qualcodes']) < 2) {
+            continue;
+        }
+        if ($p2g['family'] === '' || $p2g['year'] === 0) {
+            continue;
+        }
 
         // Fetch archive candidates for this period.
         try {
             $p2sarchrows = $DB->get_records(
-                'local_rtocompliance_archive_index', [
+                'local_rtocompliance_archive_index',
+                [
                     'family' => $p2g['family'],
                     'year'   => $p2g['year'],
                     'sem'    => $p2g['sem'],
-            ]);
-        } catch (Exception $e) { $p2sarchrows = []; }
-        if (count($p2sarchrows) < 2) continue;
+                ]
+            );
+        } catch (Exception $e) {
+            $p2sarchrows = [];
+        }
+        if (count($p2sarchrows) < 2) {
+            continue;
+        }
 
         // Map each qual code to the archive whose fullpath contains it (1-to-1).
         $p2qctoarch = [];
@@ -8373,9 +8974,13 @@ if ($action === 'autoenrol' && $importid) {
         }
 
         // Only split when EVERY qual code has exactly one unique archive match.
-        if (count($p2qctoarch) !== count($p2g['qualcodes'])) continue;
+        if (count($p2qctoarch) !== count($p2g['qualcodes'])) {
+            continue;
+        }
         $p2splitcatids = array_map(fn($ar) => $ar->categoryid, $p2qctoarch);
-        if (count(array_unique($p2splitcatids)) !== count($p2splitcatids)) continue;
+        if (count(array_unique($p2splitcatids)) !== count($p2splitcatids)) {
+            continue;
+        }
 
         // All clear — replace the combined group with per-qual-code sub-groups.
         $p2splitkeys[] = $p2gk;
@@ -8392,7 +8997,9 @@ if ($action === 'autoenrol' && $importid) {
             ];
         }
     }
-    foreach ($p2splitkeys as $p2sk) { unset($p2groups[$p2sk]); }
+    foreach ($p2splitkeys as $p2sk) {
+        unset($p2groups[$p2sk]);
+    }
 
     // ── 4. Archive index lookup + AUTO / REVIEW / MANUAL classification ─────────
     foreach ($p2groups as $p2gk => &$p2g) {
@@ -8434,22 +9041,28 @@ if ($action === 'autoenrol' && $importid) {
             $p2archrows = [];
             try {
                 $p2archrows = $DB->get_records(
-                    'local_rtocompliance_archive_index', [
+                    'local_rtocompliance_archive_index',
+                    [
                         'family' => $p2g['family'],
                         'year'   => $p2g['year'],
                         'sem'    => $p2g['sem'],
-                ]);
+                    ]
+                );
                 if (empty($p2archrows) && $p2g['sem'] !== '') {
                     // Annual fallback: category was indexed without a semester suffix.
                     $p2archrows = $DB->get_records(
-                        'local_rtocompliance_archive_index', [
+                        'local_rtocompliance_archive_index',
+                        [
                             'family' => $p2g['family'],
                             'year'   => $p2g['year'],
                             'sem'    => '',
-                    ]);
+                        ]
+                    );
                     $p2annualfallback = !empty($p2archrows);
                 }
-            } catch (Exception $e) { /* safe */ }
+            } catch (Exception $e) {
+                /* safe */
+            }
 
             if (empty($p2archrows)) {
                 $p2period = $p2g['year'] . ($p2g['sem'] !== '' ? ' ' . $p2g['sem'] : '');
@@ -8521,22 +9134,24 @@ if ($action === 'autoenrol' && $importid) {
                     ['catid' => (int)$p2activerow->categoryid]
                 );
             }
-        } catch (Exception $e) { /* safe */ }
+        } catch (Exception $e) {
+            /* safe */
+        }
 
         if ($p2g['cat_visible'] == 0 && $p2g['course_count'] > 0 && $p2g['enrol_count'] > 0) {
             // Category is hidden but otherwise ready — will be auto-unhidden at enrolment time.
             $p2g['status']        = 'auto';
             $p2g['status_reason'] = 'Category is currently hidden in Moodle — it will be made visible automatically when you click Enrol.';
-        } elseif ($p2g['cat_visible'] == 0 && $p2g['course_count'] === 0) {
+        } else if ($p2g['cat_visible'] == 0 && $p2g['course_count'] === 0) {
             $p2g['status']        = 'review';
             $p2g['status_reason'] = 'Archive category is hidden and has no visible courses inside it. Make the category and its courses visible in Moodle before enrolling.';
-        } elseif ($p2g['cat_visible'] == 0 && $p2g['enrol_count'] === 0) {
+        } else if ($p2g['cat_visible'] == 0 && $p2g['enrol_count'] === 0) {
             $p2g['status']        = 'review';
             $p2g['status_reason'] = 'Archive category is hidden and its courses have no active manual enrolment methods. Make the category visible and add a manual enrolment method to its courses.';
-        } elseif ($p2g['course_count'] === 0) {
+        } else if ($p2g['course_count'] === 0) {
             $p2g['status']        = 'review';
             $p2g['status_reason'] = 'Archive category found but has no visible courses.';
-        } elseif ($p2g['enrol_count'] === 0) {
+        } else if ($p2g['enrol_count'] === 0) {
             $p2g['status']        = 'review';
             $p2g['status_reason'] = 'Archive category has visible courses but no active manual enrolment methods.';
         } else {
@@ -8582,24 +9197,36 @@ if ($action === 'autoenrol' && $importid) {
                 if ($p2nm === '' || $p2nm === ' ') {
                     $p2nm = trim($p2sr->name ?? '');
                 }
-                if ($p2nm !== '' && $p2nm !== ' ') $p2samples[$p2sk][] = $p2nm;
+                if ($p2nm !== '' && $p2nm !== ' ') {
+                    $p2samples[$p2sk][] = $p2nm;
+                }
             }
         }
         $p2srs->close();
-    } catch (Exception $e) { /* safe */ }
+    } catch (Exception $e) {
+        /* safe */
+    }
 
     // ── 6. Sort: auto → review → manual; within each group: family, year DESC, sem ──
     $p2sortord = ['auto' => 0, 'review' => 1, 'manual' => 2];
     uasort(
-        $p2groups, function ($a, $b) use ($p2sortord) {
+        $p2groups,
+        function ($a, $b) use ($p2sortord) {
             $sa = $p2sortord[$a['status']] ?? 2;
             $sb = $p2sortord[$b['status']] ?? 2;
-            if ($sa !== $sb) return $sa - $sb;
+            if ($sa !== $sb) {
+                return $sa - $sb;
+            }
             $fc = strcmp($a['family'], $b['family']);
-            if ($fc !== 0) return $fc;
-            if ($b['year'] !== $a['year']) return $b['year'] - $a['year'];
+            if ($fc !== 0) {
+                return $fc;
+            }
+            if ($b['year'] !== $a['year']) {
+                return $b['year'] - $a['year'];
+            }
             return strcmp($a['sem'], $b['sem']);
-        });
+        }
+    );
 
     $p2nauto   = count(array_filter($p2groups, fn($g) => $g['status'] === 'auto'));
     $p2nreview = count(array_filter($p2groups, fn($g) => $g['status'] === 'review'));
@@ -8657,7 +9284,7 @@ if ($action === 'autoenrol' && $importid) {
         echo '</ol>';
         echo '<a href="' . s($p2archiveadminurl) . '" class="btn btn-danger btn-sm" title="Open the Archive Index Manager to assign qualification families">Open Archive Index Manager &rarr;</a>';
         echo '</div>';
-    } elseif ($p2indexisstale) {
+    } else if ($p2indexisstale) {
         // Phase 3: Stale index warning — non-blocking, just informs the admin.
         echo '<div class="alert alert-warning mb-3">';
         echo '<strong>&#9888; Archive index may be out of date</strong>';
@@ -8752,7 +9379,6 @@ if ($action === 'autoenrol' && $importid) {
     // ── end help block ────────────────────────────────────────────────────────
 
     if (!empty($p2groups)) {
-
         echo '<form id="rtoc-autoenrol-form" method="post" action="' . $formurl->out(false) . '">';
         echo '<input type="hidden" name="sesskey"      value="' . sesskey() . '">';
         echo '<input type="hidden" name="action"       value="doenrol">';
@@ -8808,7 +9434,7 @@ if ($action === 'autoenrol' && $importid) {
                 $p2hdrbg     = '#d4edda';
                 $p2hdrcolor  = '#155724';
                 $p2badge     = '<span class="badge badge-success ml-1" title="Ready to enrol automatically. This group is matched to a Moodle course and needs no admin action.">&#10003; AUTO</span>';
-            } elseif ($p2gstatus === 'review') {
+            } else if ($p2gstatus === 'review') {
                 $p2cardborder = '#ffc107';
                 $p2hdrbg     = '#fff3cd';
                 $p2hdrcolor  = '#856404';
@@ -8845,7 +9471,7 @@ if ($action === 'autoenrol' && $importid) {
                 echo '<br><small class="text-muted">'
                    . $p2g['course_count'] . ' course' . ($p2g['course_count'] !== 1 ? 's' : '')
                    . ' &nbsp;&#183;&nbsp; '
-                   . $p2g['enrol_count']  . ' enrolment method' . ($p2g['enrol_count']  !== 1 ? 's' : '')
+                   . $p2g['enrol_count']  . ' enrolment method' . ($p2g['enrol_count'] !== 1 ? 's' : '')
                    . '</small>';
                 echo '</div>';
                 if (!empty($p2gsamplearr)) {
@@ -8862,8 +9488,7 @@ if ($action === 'autoenrol' && $importid) {
                     echo '<input type="hidden" name="categories[]" value="' . (int)$p2garchrow->categoryid . '">';
                     echo '<input type="hidden" name="yearsems[]"   value="' . htmlspecialchars($p2gperiod, ENT_QUOTES) . '">';
                 }
-
-            } elseif ($p2gstatus === 'review') {
+            } else if ($p2gstatus === 'review') {
                 if ($p2garchrow) {
                     $p2catpath = htmlspecialchars($p2garchrow->fullpath ?? $p2garchrow->categoryname, ENT_QUOTES);
                     echo '<small class="text-muted">Matched category:</small> <strong>' . $p2catpath . '</strong><br>';
@@ -8871,7 +9496,6 @@ if ($action === 'autoenrol' && $importid) {
                 echo '<div class="alert alert-warning py-1 px-2 mt-1 mb-0" style="font-size:0.85rem">';
                 echo $p2g['status_reason'];
                 echo '</div>';
-
             } else { // Manual
                 echo '<div class="alert alert-danger py-1 px-2 mb-0" style="font-size:0.85rem">';
                 echo $p2g['status_reason'];
@@ -8901,10 +9525,12 @@ if ($action === 'autoenrol' && $importid) {
         if ($p2nreview > 0 || $p2nmanual > 0) {
             // Phase 3: Re-check button — lets admin fix REVIEW/MANUAL issues then quickly reload.
             $p2recheckurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php', [
+                '/local/rtocompliance/data_import.php',
+                [
                     'action'   => 'autoenrol',
                     'importid' => $importid,
-            ]))->out(false);
+                ]
+            ))->out(false);
             echo '<a href="' . s($p2recheckurl) . '" class="btn btn-outline-info">&#8635; Re-check after fixing</a>';
             if ($p2nauto === 0) {
                 echo '<small class="text-muted">Fix REVIEW / MANUAL items above, then re-check to enable enrolment.</small>';
@@ -8935,7 +9561,6 @@ if ($action === 'autoenrol' && $importid) {
         echo '</script>';
 
         echo '</form>';
-
     } // End if !empty($p2groups)
 
     // Fix Student Names button (outside main form, always shown).
@@ -8956,14 +9581,13 @@ if ($action === 'autoenrol' && $importid) {
     echo '</div>';
     echo '</div>';
 
-// ── CONFIRMATION VIEW ─────────────────────────────────────────────────────────
-// USI-NOMORE-PICKER (v4.9.158): The USI column picker has been removed entirely.
-// USI detection now runs silently in the background using the existing auto-detect
-// algorithm. The admin never needs to make a decision about USI — it is either
-// found automatically or the import proceeds without it. This matches how other
-// AVETMISS-compliant student management systems handle USI data.
-} elseif ($pendingconfirm && !empty($SESSION->rtocompliance_nat_pending)) {
-
+    // ── CONFIRMATION VIEW ─────────────────────────────────────────────────────────
+    // USI-NOMORE-PICKER (v4.9.158): The USI column picker has been removed entirely.
+    // USI detection now runs silently in the background using the existing auto-detect
+    // algorithm. The admin never needs to make a decision about USI — it is either
+    // found automatically or the import proceeds without it. This matches how other
+    // AVETMISS-compliant student management systems handle USI data.
+} else if ($pendingconfirm && !empty($SESSION->rtocompliance_nat_pending)) {
     $pending = $SESSION->rtocompliance_nat_pending;
     $formurl = new moodle_url('/local/rtocompliance/data_import.php');
 
@@ -9012,7 +9636,9 @@ if ($action === 'autoenrol' && $importid) {
         $batchtypes = [];
         foreach ($grp['files'] as $f) {
             $t = local_rtocompliance_get_nat_type($f['name']);
-            if ($t) $batchtypes[$t] = true;
+            if ($t) {
+                $batchtypes[$t] = true;
+            }
         }
         $hasnat85 = isset($batchtypes['NAT00085']);
         $hasnat80 = isset($batchtypes['NAT00080']) || isset($batchtypes['NAT00130']);
@@ -9145,8 +9771,8 @@ if ($action === 'autoenrol' && $importid) {
     // auto-created Moodle accounts. The import no longer creates Moodle accounts, so it
     // has been removed.
 
-// ── DETAIL VIEW ───────────────────────────────────────────────────────────────
-} elseif ($importid) {
+    // ── DETAIL VIEW ───────────────────────────────────────────────────────────────
+} else if ($importid) {
     $imp = $DB->get_record('local_rtocompliance_avetmiss', ['id' => $importid], '*', MUST_EXIST);
 
     // Back link + delete button
@@ -9155,11 +9781,13 @@ if ($action === 'autoenrol' && $importid) {
     echo '&larr; ' . get_string('dataimport_back', 'local_rtocompliance');
     echo '</a>';
     $deleteurl = new moodle_url(
-        '/local/rtocompliance/data_import.php', [
+        '/local/rtocompliance/data_import.php',
+        [
             'action'   => 'delete',
             'importid' => $importid,
             'sesskey'  => sesskey(),
-    ]);
+        ]
+    );
     echo '<a href="' . $deleteurl->out() . '" class="btn btn-danger btn-sm" '
         . 'title="Permanently delete this import and its records" '
         . 'onclick="return confirm(\'' . get_string('dataimport_confirm_delete', 'local_rtocompliance') . '\')">'
@@ -9168,10 +9796,12 @@ if ($action === 'autoenrol' && $importid) {
     // Version 5.9.371 NAT-RESULTS-REGISTER: download the students in this file who are not yet in
     // your system (so their results could not be imported into the register). Read-only.
     $unmatchedurl = new moodle_url(
-        '/local/rtocompliance/data_import.php', [
+        '/local/rtocompliance/data_import.php',
+        [
             'action'   => 'export_unmatched',
             'importid' => $importid,
-    ]);
+        ]
+    );
     echo '<a href="' . $unmatchedurl->out() . '" class="btn btn-outline-secondary btn-sm" '
         . 'title="CSV of students in this NAT file who have no record in your system yet">'
         . '&#8681; Download unmatched students</a>';
@@ -9187,13 +9817,13 @@ if ($action === 'autoenrol' && $importid) {
         $reportkey = 'rtoc_ae_report_' . $importid;
         $report    = !empty($SESSION->$reportkey) ? json_decode($SESSION->$reportkey, true) : null;
 
-        $renrolled         = $report ? (int)$report['totalenrolled']          : (int)$enrolledcount;
-        $ralready          = $report ? (int)$report['totalskipalready']       : 0;
-        $rmatched          = $report ? (int)($report['totalmatched'] ?? 0)    : 0;
+        $renrolled         = $report ? (int)$report['totalenrolled'] : (int)$enrolledcount;
+        $ralready          = $report ? (int)$report['totalskipalready'] : 0;
+        $rmatched          = $report ? (int)($report['totalmatched'] ?? 0) : 0;
         $rmatchedfallback  = $report ? (int)($report['totalmatched_fallback'] ?? 0) : 0;
-        $rcreated          = $report ? (int)($report['totalcreated'] ?? 0)    : 0;
-        $rmatchmethod      = $report ? ($report['matchMethod'] ?? 'email')    : 'email';
-        $rskipped          = $report ? $report['skipped']                     : [];
+        $rcreated          = $report ? (int)($report['totalcreated'] ?? 0) : 0;
+        $rmatchmethod      = $report ? ($report['matchMethod'] ?? 'email') : 'email';
+        $rskipped          = $report ? $report['skipped'] : [];
         $rskipcount        = count($rskipped);
 
         // Step bar — all three steps done.
@@ -9240,9 +9870,9 @@ if ($action === 'autoenrol' && $importid) {
 
         if ($renrolled === 0 && $ralready > 0 && $rskipcount === 0) {
             echo '<p class="mb-0 text-muted small">All students from the selected qualification(s) were already enrolled — nothing to do.</p>';
-        } elseif ($renrolled === 0 && $rskipcount === 0) {
+        } else if ($renrolled === 0 && $rskipcount === 0) {
             echo '<p class="mb-0 text-muted small">No courses were matched to a qualification, so no enrolments were attempted. Go back and select a course for each program code.</p>';
-        } elseif ($renrolled > 0 && $rskipcount === 0 && $ralready === 0) {
+        } else if ($renrolled > 0 && $rskipcount === 0 && $ralready === 0) {
             echo '<p class="mb-0 text-muted small">All students from the selected qualification(s) were enrolled successfully.</p>';
         }
         echo '</div></div></div></div>';
@@ -9263,7 +9893,9 @@ if ($action === 'autoenrol' && $importid) {
         echo '<form method="post" action="' . $repairurl->out(false) . '" style="display:inline">';
         echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
         echo '<input type="hidden" name="action"   value="repairnames">';
-        if ($importid) { echo '<input type="hidden" name="importid" value="' . (int)$importid . '">'; }
+        if ($importid) {
+            echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
+        }
         echo '<button type="submit" class="btn btn-info btn-sm" title="Repair student names on the affected records now">Fix Student Names Now</button>';
         echo '</form>';
         echo '</div></div></div>';
@@ -9289,7 +9921,9 @@ if ($action === 'autoenrol' && $importid) {
             echo '<form method="post" action="' . $hideurl->out(false) . '" style="display:inline">';
             echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
             echo '<input type="hidden" name="action"   value="hide_archive_cats">';
-            if ($importid) { echo '<input type="hidden" name="importid" value="' . (int)$importid . '">'; }
+            if ($importid) {
+                echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
+            }
             echo '<button type="submit" class="btn btn-warning btn-sm" title="Re-hide the archive courses that were temporarily made visible">Hide Archive Courses Now</button>';
             echo '</form>';
             echo '</div></div></div>';
@@ -9298,10 +9932,12 @@ if ($action === 'autoenrol' && $importid) {
         // ── Skip report (amber/red) ───────────────────────────────────────────
         if ($rskipcount > 0) {
             $csvurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php', [
+                '/local/rtocompliance/data_import.php',
+                [
                     'action'   => 'ae_skipcsv',
                     'importid' => $importid,
-            ]))->out(false);
+                ]
+            ))->out(false);
 
             echo '<div class="card border-warning mb-4">';
             echo '<div class="card-header d-flex align-items-center justify-content-between" style="background:#fff8e1;flex-wrap:wrap;gap:0.5rem">';
@@ -9357,7 +9993,9 @@ if ($action === 'autoenrol' && $importid) {
             $firstgroup = true;
             foreach ($reasoninfo as $reason => $info) {
                 $students = $byreason[$reason] ?? [];
-                if (empty($students)) continue;
+                if (empty($students)) {
+                    continue;
+                }
                 $n = count($students);
                 $toggleid = 'rtoc-skip-' . $reason;
 
@@ -9385,7 +10023,7 @@ if ($action === 'autoenrol' && $importid) {
                 foreach ($students as $sk) {
                     echo '<tr>';
                     echo '<td>' . s($sk['clientid'] ?? '') . '</td>';
-                    echo '<td>' . s($sk['name']     ?? '—') . '</td>';
+                    echo '<td>' . s($sk['name'] ?? '—') . '</td>';
                     if ($reason === 'nouser') {
                         echo '<td>' . s($sk['email'] ?? '') . '</td>';
                     }
@@ -9469,7 +10107,7 @@ if ($action === 'autoenrol' && $importid) {
                         . 'no students will be enrolled. Please report the exact values above to support.';
                     echo '</td>';
                     echo '</tr>';
-                } elseif ($total === 0 && isset($de['total_rows_in_import'])) {
+                } else if ($total === 0 && isset($de['total_rows_in_import'])) {
                     echo '<tr style="background:#fff3cd">';
                     echo '<td colspan="12" class="small" style="color:#856404;padding:0.4rem 0.75rem">';
                     echo '<strong>&#9888; DB rows = 0</strong> and this import has ';
@@ -9505,10 +10143,10 @@ if ($action === 'autoenrol' && $importid) {
     $fileslist = json_decode($imp->filesprocessed ?? '[]', true) ?: [];
     echo '<div class="rto-grid-4 rto-mb-4">';
     $cards = [
-        ['label' => get_string('dataimport_students', 'local_rtocompliance'),    'value' => $imp->totalstudents,    'class' => 'text-primary'],
-        ['label' => get_string('dataimport_enrolments', 'local_rtocompliance'),  'value' => $imp->totalenrolments,  'class' => 'text-success'],
+        ['label' => get_string('dataimport_students', 'local_rtocompliance'), 'value' => $imp->totalstudents, 'class' => 'text-primary'],
+        ['label' => get_string('dataimport_enrolments', 'local_rtocompliance'), 'value' => $imp->totalenrolments, 'class' => 'text-success'],
         ['label' => get_string('dataimport_completions', 'local_rtocompliance'), 'value' => $imp->totalcompletions, 'class' => 'text-warning'],
-        ['label' => get_string('dataimport_flagged', 'local_rtocompliance'),     'value' => $imp->flaggedrecords,   'class' => 'text-danger'],
+        ['label' => get_string('dataimport_flagged', 'local_rtocompliance'), 'value' => $imp->flaggedrecords, 'class' => 'text-danger'],
     ];
     foreach ($cards as $card) {
         echo '<div class="card"><div class="card-body py-3">';
@@ -9520,11 +10158,19 @@ if ($action === 'autoenrol' && $importid) {
 
     // Import metadata
     $meta = [];
-    if ($imp->rtoid) $meta[] = get_string('dataimport_rto', 'local_rtocompliance') . ': ' . s($imp->rtoid);
-    if ($imp->rtoname) $meta[] = s($imp->rtoname);
-    if ($imp->collectionyear) $meta[] = get_string('dataimport_collection_year', 'local_rtocompliance') . ': ' . s($imp->collectionyear);
+    if ($imp->rtoid) {
+        $meta[] = get_string('dataimport_rto', 'local_rtocompliance') . ': ' . s($imp->rtoid);
+    }
+    if ($imp->rtoname) {
+        $meta[] = s($imp->rtoname);
+    }
+    if ($imp->collectionyear) {
+        $meta[] = get_string('dataimport_collection_year', 'local_rtocompliance') . ': ' . s($imp->collectionyear);
+    }
     $meta[] = get_string('dataimport_imported_at', 'local_rtocompliance') . ': ' . userdate($imp->timecreated);
-    if ($fileslist) $meta[] = count($fileslist) . ' file(s): ' . s(implode(', ', $fileslist));
+    if ($fileslist) {
+        $meta[] = count($fileslist) . ' file(s): ' . s(implode(', ', $fileslist));
+    }
     echo '<p class="text-muted small mb-4">' . implode(' &nbsp;·&nbsp; ', $meta) . '</p>';
 
     // Tabs
@@ -9551,11 +10197,11 @@ if ($action === 'autoenrol' && $importid) {
     // Replaced with if/elseif.
     if ($tab !== 'audit' && $tab !== 'quality') {
         if ($tab === 'enrolments') {
-            $placeholder = get_string('dataimport_search_enrolments',  'local_rtocompliance');
-        } elseif ($tab === 'completions') {
+            $placeholder = get_string('dataimport_search_enrolments', 'local_rtocompliance');
+        } else if ($tab === 'completions') {
             $placeholder = get_string('dataimport_search_completions', 'local_rtocompliance');
         } else {
-            $placeholder = get_string('dataimport_search_students',    'local_rtocompliance');
+            $placeholder = get_string('dataimport_search_students', 'local_rtocompliance');
         }
         $formurl = new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => $tab]);
         echo '<form method="get" action="' . $formurl->out(false) . '" class="mb-3">';
@@ -9574,9 +10220,9 @@ if ($action === 'autoenrol' && $importid) {
         if ($search !== '') {
             $slike = '%' . $DB->sql_like_escape($search) . '%';
             $swhere .= ' AND ('
-                . $DB->sql_like('name',     ':srch1', false) . ' OR '
+                . $DB->sql_like('name', ':srch1', false) . ' OR '
                 . $DB->sql_like('clientid', ':srch2', false) . ' OR '
-                . $DB->sql_like('email',    ':srch3', false) . ')';
+                . $DB->sql_like('email', ':srch3', false) . ')';
             $sparams['srch1'] = $slike;
             $sparams['srch2'] = $slike;
             $sparams['srch3'] = $slike;
@@ -9628,8 +10274,8 @@ if ($action === 'autoenrol' && $importid) {
         }
         echo '</tbody></table></div>';
 
-    // ── Enrolments tab ────────────────────────────────────────────────────────
-    } elseif ($tab === 'enrolments') {
+        // ── Enrolments tab ────────────────────────────────────────────────────────
+    } else if ($tab === 'enrolments') {
         // FIX-ENROL-NAME-SEARCH (v5.2.19): Previous search only matched clientid/unitcode/qualcode.
         // Searching by student name (e.g. "hunter, riley") always returned 0 because the
         // enrolments table has no name column. Fixed: LEFT JOIN to avetmiss_student so that
@@ -9641,9 +10287,9 @@ if ($action === 'autoenrol' && $importid) {
             $elike = '%' . $DB->sql_like_escape($search) . '%';
             $ewhereclause .= ' AND ('
                 . $DB->sql_like('e.clientid', ':srch1', false) . ' OR '
-                . $DB->sql_like('e.unitcode',  ':srch2', false) . ' OR '
-                . $DB->sql_like('e.qualcode',  ':srch3', false) . ' OR '
-                . $DB->sql_like('s.name',      ':srch4', false) . ')';
+                . $DB->sql_like('e.unitcode', ':srch2', false) . ' OR '
+                . $DB->sql_like('e.qualcode', ':srch3', false) . ' OR '
+                . $DB->sql_like('s.name', ':srch4', false) . ')';
             $eparams['srch1'] = $elike;
             $eparams['srch2'] = $elike;
             $eparams['srch3'] = $elike;
@@ -9654,10 +10300,16 @@ if ($action === 'autoenrol' && $importid) {
                                ON s.clientid = e.clientid AND s.importid = e.importid
                         WHERE $ewhereclause";
         $totalenrolsmatching = $DB->count_records_sql(
-            "SELECT COUNT(*) $ejoinclause", $eparams);
+            "SELECT COUNT(*) $ejoinclause",
+            $eparams
+        );
         // Use get_records_sql to support the LEFT JOIN (get_records_select doesn't allow JOINs).
         $enrolments = $DB->get_records_sql(
-            "SELECT e.* $ejoinclause ORDER BY e.qualcode ASC, e.clientid ASC", $eparams, 0, 500);
+            "SELECT e.* $ejoinclause ORDER BY e.qualcode ASC, e.clientid ASC",
+            $eparams,
+            0,
+            500
+        );
 
         $clearurl = (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'enrolments']))->out();
         if ($search !== '') {
@@ -9699,7 +10351,7 @@ if ($action === 'autoenrol' && $importid) {
                     '20' => 'badge-success', '41' => 'badge-success', '51' => 'badge-success',
                     '53' => 'badge-success', '60' => 'badge-success', '61' => 'badge-success',
                     '81' => 'badge-success', '85' => 'badge-success',
-                    '30' => 'badge-danger',  '52' => 'badge-danger',
+                    '30' => 'badge-danger', '52' => 'badge-danger',
                     '40' => 'badge-warning', '82' => 'badge-warning',
                     '10' => 'badge-secondary', '70' => 'badge-secondary', '90' => 'badge-secondary',
                 ];
@@ -9723,8 +10375,8 @@ if ($action === 'autoenrol' && $importid) {
         }
         echo '</tbody></table></div>';
 
-    // ── Completions tab ───────────────────────────────────────────────────────
-    } elseif ($tab === 'completions') {
+        // ── Completions tab ───────────────────────────────────────────────────────
+    } else if ($tab === 'completions') {
         // FIX-COMPLETIONS-ROW-CAP (v4.9.131): capped at 500 rows.
         // ADD-COMPLETIONS-SEARCH (v4.9.138): completions tab now supports search.
         // FIX-COMPLETIONS-NAME-SEARCH (v5.2.20): previous search only matched clientid/qualcode.
@@ -9745,7 +10397,7 @@ if ($action === 'autoenrol' && $importid) {
             $cwhereclause .= ' AND ('
                 . $DB->sql_like('c.clientid', ':srch1', false) . ' OR '
                 . $DB->sql_like('c.qualcode', ':srch2', false) . ' OR '
-                . $DB->sql_like('s.name',     ':srch3', false) . ')';
+                . $DB->sql_like('s.name', ':srch3', false) . ')';
             $cparams['srch1'] = $clike;
             $cparams['srch2'] = $clike;
             $cparams['srch3'] = $clike;
@@ -9755,9 +10407,15 @@ if ($action === 'autoenrol' && $importid) {
                                ON s.clientid = c.clientid AND s.importid = c.importid
                         WHERE $cwhereclause";
         $totalcompletionsmatching = $DB->count_records_sql(
-            "SELECT COUNT(*) $cjoinclause", $cparams);
+            "SELECT COUNT(*) $cjoinclause",
+            $cparams
+        );
         $completions = $DB->get_records_sql(
-            "SELECT c.* $cjoinclause ORDER BY c.qualcode ASC, c.clientid ASC", $cparams, 0, 500);
+            "SELECT c.* $cjoinclause ORDER BY c.qualcode ASC, c.clientid ASC",
+            $cparams,
+            0,
+            500
+        );
 
         // DERIVE-COMPLETION-DATE (v5.2.7): When the NAT00130 file has blank completion/
         // certificate dates (common — many SMSs record completion at unit level in NAT00120
@@ -9784,7 +10442,7 @@ if ($action === 'autoenrol' && $importid) {
             }
         }
         if (!empty($pairsneedingderived)) {
-            list($ocsql, $ocparams) = $DB->get_in_or_equal($competentoutcomes, SQL_PARAMS_NAMED, 'oc');
+            [$ocsql, $ocparams] = $DB->get_in_or_equal($competentoutcomes, SQL_PARAMS_NAMED, 'oc');
             $enrolsql = "SELECT clientid, qualcode, enddate
                            FROM {local_rtocompliance_avetmiss_enrolment}
                           WHERE importid = :importid
@@ -9799,7 +10457,9 @@ if ($action === 'autoenrol' && $importid) {
             $enrolrs = $DB->get_recordset_sql($enrolsql, array_merge(['importid' => $importid], $ocparams));
             foreach ($enrolrs as $er) {
                 $key = $er->clientid . ':' . $er->qualcode;
-                if (!isset($pairsneedingderived[$key])) continue;
+                if (!isset($pairsneedingderived[$key])) {
+                    continue;
+                }
                 // Convert DDMMYYYY → YYYYMMDD for string-safe MAX comparison.
                 $yyyymmdd = substr($er->enddate, 4, 4) . substr($er->enddate, 2, 2) . substr($er->enddate, 0, 2);
                 if (!isset($deriveddates[$key]) || $yyyymmdd > $deriveddates[$key]['sort']) {
@@ -9811,10 +10471,12 @@ if ($action === 'autoenrol' && $importid) {
 
         $clearurlc = (new moodle_url(
             '/local/rtocompliance/data_import.php',
-            ['importid' => $importid, 'tab' => 'completions']))->out();
+            ['importid' => $importid, 'tab' => 'completions']
+        ))->out();
         $toggleurl = (new moodle_url(
             '/local/rtocompliance/data_import.php',
-            ['importid' => $importid, 'tab' => 'completions', 'showincomplete' => $showincomplete ? 0 : 1]))->out();
+            ['importid' => $importid, 'tab' => 'completions', 'showincomplete' => $showincomplete ? 0 : 1]
+        ))->out();
         if ($search !== '') {
             echo '<p class="text-muted small mb-2">Showing ' . count($completions) . ' of ' . $totalcompletionsmatching
                 . ' completion record' . ($totalcompletionsmatching !== 1 ? 's' : '') . ' matching <strong>' . s($search) . '</strong>.'
@@ -9856,7 +10518,7 @@ if ($action === 'autoenrol' && $importid) {
             echo '<td><strong>' . s($c->qualcode) . '</strong></td>';
             if ($flag === 'Y') {
                 echo '<td><span class="badge badge-success" title="Full qualification completed">Y</span></td>';
-            } elseif ($flag === 'N') {
+            } else if ($flag === 'N') {
                 echo '<td><span class="badge badge-warning text-dark" title="Did NOT complete full qualification — SoA or partial only">N</span></td>';
             } else {
                 echo '<td><span class="text-muted small" title="Flag not recorded in this import (pre-v5.2.32 or absent from NAT file)">—</span></td>';
@@ -9872,7 +10534,7 @@ if ($action === 'autoenrol' && $importid) {
                     $derivedfmt = local_rtocompliance_format_ddmmyyyy($deriveddates[$dkey]['ddmmyyyy']);
                     echo '<td class="text-muted small"><em title="Derived from latest passing unit outcome in NAT00120">'
                         . $derivedfmt . '</em></td>';
-                } elseif ($fcd !== '—') {
+                } else if ($fcd !== '—') {
                     // Year-only fallback (compact format stores only a 4-digit year).
                     echo '<td class="text-muted small"><em title="Completion year only (compact NAT00130 format)">'
                         . $fcd . '</em></td>';
@@ -9895,9 +10557,8 @@ if ($action === 'autoenrol' && $importid) {
         }
         echo '</tbody></table></div>';
 
-    // ── Data Audit tab ────────────────────────────────────────────────────────
-    } elseif ($tab === 'audit') {
-
+        // ── Data Audit tab ────────────────────────────────────────────────────────
+    } else if ($tab === 'audit') {
         // All valid AVETMISS 8.0 outcome codes.
         $knownoutcomes = [
             '10' => 'Not Yet Started',
@@ -9951,14 +10612,14 @@ if ($action === 'autoenrol' && $importid) {
                 $label    = '<em class="text-muted">No outcome recorded</em>';
                 $badgeclass = 'badge-light border';
                 $status   = '<span class="badge badge-warning" title="No result code was recorded for these enrolments.">⚠ Missing</span>';
-            } elseif (isset($knownoutcomes[$code])) {
+            } else if (isset($knownoutcomes[$code])) {
                 $label    = s($knownoutcomes[$code]);
                 $colormap = [
-                    '20'=>'badge-success','41'=>'badge-success','51'=>'badge-success','53'=>'badge-success',
-                    '60'=>'badge-success','61'=>'badge-success','81'=>'badge-success','85'=>'badge-success',
-                    '30'=>'badge-danger','52'=>'badge-danger',
-                    '40'=>'badge-warning','82'=>'badge-warning',
-                    '10'=>'badge-secondary','70'=>'badge-secondary','90'=>'badge-secondary',
+                    '20' => 'badge-success', '41' => 'badge-success', '51' => 'badge-success', '53' => 'badge-success',
+                    '60' => 'badge-success', '61' => 'badge-success', '81' => 'badge-success', '85' => 'badge-success',
+                    '30' => 'badge-danger', '52' => 'badge-danger',
+                    '40' => 'badge-warning', '82' => 'badge-warning',
+                    '10' => 'badge-secondary', '70' => 'badge-secondary', '90' => 'badge-secondary',
                 ];
                 $badgeclass = $colormap[$code] ?? 'badge-secondary';
                 $status   = '<span class="badge badge-success small" title="This result code is a valid national code.">✓ Recognised</span>';
@@ -10054,7 +10715,7 @@ if ($action === 'autoenrol' && $importid) {
             'outcome'      => 'Outcome Code',
             'enddate'      => 'Activity End Date',
             'startdate'    => 'Activity Start Date',
-            'fundingsource'=> 'Funding Source',
+            'fundingsource' => 'Funding Source',
             'qualcode'     => 'Qualification Code',
             'unitcode'     => 'Unit Code',
             'studyreason'  => 'Study Reason',
@@ -10116,9 +10777,8 @@ if ($action === 'autoenrol' && $importid) {
         }
         echo '</div></div>';
 
-    // ── Data Quality tab ──────────────────────────────────────────────────────
-    } elseif ($tab === 'quality') {
-
+        // ── Data Quality tab ──────────────────────────────────────────────────────
+    } else if ($tab === 'quality') {
         // Gather flagged students.
         $dqflagged = $DB->get_records_select(
             'local_rtocompliance_avetmiss_student',
@@ -10130,13 +10790,19 @@ if ($action === 'autoenrol' && $importid) {
         $dqusi = $dqdob = $dqsex = 0;
         foreach ($dqflagged as $dqf) {
             $dqi = json_decode($dqf->dataissuefields ?? '[]', true) ?: [];
-            if (in_array('usi_missing',    $dqi)) $dqusi++;
-            if (in_array('dob_not_stated', $dqi)) $dqdob++;
-            if (in_array('sex_not_stated', $dqi)) $dqsex++;
+            if (in_array('usi_missing', $dqi)) {
+                $dqusi++;
+            }
+            if (in_array('dob_not_stated', $dqi)) {
+                $dqdob++;
+            }
+            if (in_array('sex_not_stated', $dqi)) {
+                $dqsex++;
+            }
         }
 
         // Unrecognised outcome codes.
-        $dqknown = ['10','20','30','40','41','51','52','53','60','61','70','81','82','85','90'];
+        $dqknown = ['10', '20', '30', '40', '41', '51', '52', '53', '60', '61', '70', '81', '82', '85', '90'];
         $dqoutcomes = $DB->get_records_sql(
             "SELECT outcome, COUNT(*) AS cnt
                FROM {local_rtocompliance_avetmiss_enrolment}
@@ -10165,9 +10831,11 @@ if ($action === 'autoenrol' && $importid) {
         );
 
         $dqexporturl = (new moodle_url(
-            '/local/rtocompliance/data_import.php', [
+            '/local/rtocompliance/data_import.php',
+            [
                 'importid' => $importid, 'action' => 'export_quality_csv',
-        ]))->out(false);
+            ]
+        ))->out(false);
 
         // ── Alert banner ──────────────────────────────────────────────────────
         $dqclean = ($dqtotal === 0 && empty($dqbadoutcomes) && $dqmissingdate === 0);
@@ -10176,12 +10844,15 @@ if ($action === 'autoenrol' && $importid) {
                 . ' — this import looks clean and ready to submit to NCVER.</div>';
         } else {
             $dqissuelist = [];
-            if ($dqtotal > 0)
+            if ($dqtotal > 0) {
                 $dqissuelist[] = $dqtotal . ' student' . ($dqtotal !== 1 ? 's' : '') . ' with incomplete data';
-            if (!empty($dqbadoutcomes))
+            }
+            if (!empty($dqbadoutcomes)) {
                 $dqissuelist[] = count($dqbadoutcomes) . ' unrecognised outcome code' . (count($dqbadoutcomes) !== 1 ? 's' : '');
-            if ($dqmissingdate > 0)
+            }
+            if ($dqmissingdate > 0) {
                 $dqissuelist[] = $dqmissingdate . ' completion' . ($dqmissingdate !== 1 ? 's' : '') . ' missing date';
+            }
             echo '<div class="alert alert-warning py-2 px-3 mb-4">'
                 . '<strong>&#9888; ' . implode(' &nbsp;·&nbsp; ', $dqissuelist) . '</strong>'
                 . ' — fix these before submitting your annual AVETMISS report to NCVER.</div>';
@@ -10190,12 +10861,12 @@ if ($action === 'autoenrol' && $importid) {
         // ── Summary cards ─────────────────────────────────────────────────────
         echo '<div class="row mb-4">';
         $dqcards = [
-            ['value' => $dqtotal,               'label' => 'Flagged Students',    'bad' => $dqtotal > 0,           'tip' => 'Number of students in this import with data that is missing or invalid. The national reporting system will reject these until they are fixed.'],
-            ['value' => $dqusi,                 'label' => 'Missing USI',         'bad' => $dqusi > 0,             'tip' => 'Students with no valid Unique Student Identifier. The USI is the student identity number required for national reporting.'],
-            ['value' => $dqdob,                 'label' => 'Missing DOB',         'bad' => $dqdob > 0,             'tip' => 'Students with no valid date of birth on record.'],
-            ['value' => $dqsex,                 'label' => 'Missing Sex',         'bad' => $dqsex > 0,             'tip' => 'Students with no valid sex code on record.'],
-            ['value' => count($dqbadoutcomes),  'label' => 'Bad Outcome Codes',   'bad' => !empty($dqbadoutcomes), 'tip' => 'Enrolments whose result code is not a recognised national code. These will be rejected until corrected.'],
-            ['value' => $dqmissingdate,         'label' => 'Comps Missing Date',  'bad' => $dqmissingdate > 0,     'tip' => 'Completed units that are missing a completion date.'],
+            ['value' => $dqtotal, 'label' => 'Flagged Students', 'bad' => $dqtotal > 0, 'tip' => 'Number of students in this import with data that is missing or invalid. The national reporting system will reject these until they are fixed.'],
+            ['value' => $dqusi, 'label' => 'Missing USI', 'bad' => $dqusi > 0, 'tip' => 'Students with no valid Unique Student Identifier. The USI is the student identity number required for national reporting.'],
+            ['value' => $dqdob, 'label' => 'Missing DOB', 'bad' => $dqdob > 0, 'tip' => 'Students with no valid date of birth on record.'],
+            ['value' => $dqsex, 'label' => 'Missing Sex', 'bad' => $dqsex > 0, 'tip' => 'Students with no valid sex code on record.'],
+            ['value' => count($dqbadoutcomes), 'label' => 'Bad Outcome Codes', 'bad' => !empty($dqbadoutcomes), 'tip' => 'Enrolments whose result code is not a recognised national code. These will be rejected until corrected.'],
+            ['value' => $dqmissingdate, 'label' => 'Comps Missing Date', 'bad' => $dqmissingdate > 0, 'tip' => 'Completed units that are missing a completion date.'],
         ];
         foreach ($dqcards as $dqc) {
             $bg  = $dqc['bad'] ? '#fff3cd' : '#d4edda';
@@ -10216,7 +10887,8 @@ if ($action === 'autoenrol' && $importid) {
             echo '<a href="' . $dqexporturl . '" class="btn btn-warning btn-sm">&#11015; Export Flagged Students CSV</a>';
             $dqstudurl = (new moodle_url(
                 '/local/rtocompliance/data_import.php',
-                ['importid' => $importid, 'tab' => 'students']))->out(false);
+                ['importid' => $importid, 'tab' => 'students']
+            ))->out(false);
             echo '<a href="' . $dqstudurl . '" class="btn btn-outline-secondary btn-sm" title="View all students in this import">View All Students &rarr;</a>';
             $dqsrurl = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
             echo '<a href="' . $dqsrurl . '" class="btn btn-outline-secondary btn-sm" title="Open the Student Records page">Open Student Records &rarr;</a>';
@@ -10248,12 +10920,13 @@ if ($action === 'autoenrol' && $importid) {
                 $dqname = trim(($dqf->firstname ?? '') . ' ' . ($dqf->familyname ?? '')) ?: $dqf->name;
                 $dqpurl = (new moodle_url(
                     '/local/rtocompliance/students.php',
-                    ['search' => $dqf->clientid]))->out(false);
+                    ['search' => $dqf->clientid]
+                ))->out(false);
                 echo '<tr class="table-warning">';
                 echo '<td><code class="small text-muted">' . s($dqf->clientid) . '</code></td>';
                 echo '<td><strong>' . s($dqname) . '</strong></td>';
                 echo '<td class="text-muted small">' . s($dqf->email ?? '—') . '</td>';
-                echo '<td class="text-center">' . (in_array('usi_missing',    $dqi) ? $dqtick : $dqok) . '</td>';
+                echo '<td class="text-center">' . (in_array('usi_missing', $dqi) ? $dqtick : $dqok) . '</td>';
                 echo '<td class="text-center">' . (in_array('dob_not_stated', $dqi) ? $dqtick : $dqok) . '</td>';
                 echo '<td class="text-center">' . (in_array('sex_not_stated', $dqi) ? $dqtick : $dqok) . '</td>';
                 echo '<td><a href="' . $dqpurl . '" class="btn btn-outline-secondary"'
@@ -10299,9 +10972,9 @@ if ($action === 'autoenrol' && $importid) {
                 . '"Not recorded" means the NAT file did not include this data — expected for students not yet formally issued their certificate.</p>';
             echo '<div class="row mb-3">';
             $dqcompcards = [
-                ['value' => $dqtotalcomps,       'label' => 'Total Completions',   'bad' => false,                    'tip' => 'Number of finished-qualification records in this import.'],
-                ['value' => $dqmissingdate,      'label' => 'Missing Comp. Date',  'bad' => $dqmissingdate > 0,        'tip' => 'Completed qualifications that are missing the date they were completed.'],
-                ['value' => $dqmissingparchment, 'label' => 'Missing Parchment #', 'bad' => $dqmissingparchment > 0,   'tip' => 'Completed qualifications with no certificate number recorded. The parchment number is the certificate number.'],
+                ['value' => $dqtotalcomps, 'label' => 'Total Completions', 'bad' => false, 'tip' => 'Number of finished-qualification records in this import.'],
+                ['value' => $dqmissingdate, 'label' => 'Missing Comp. Date', 'bad' => $dqmissingdate > 0, 'tip' => 'Completed qualifications that are missing the date they were completed.'],
+                ['value' => $dqmissingparchment, 'label' => 'Missing Parchment #', 'bad' => $dqmissingparchment > 0, 'tip' => 'Completed qualifications with no certificate number recorded. The parchment number is the certificate number.'],
             ];
             foreach ($dqcompcards as $dqcc) {
                 $bg2  = $dqcc['bad'] ? '#fff3cd' : '#d4edda';
@@ -10316,9 +10989,11 @@ if ($action === 'autoenrol' && $importid) {
             }
             echo '</div>';
             $dqcompurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php', [
+                '/local/rtocompliance/data_import.php',
+                [
                     'importid' => $importid, 'tab' => 'completions', 'showincomplete' => 1,
-            ]))->out(false);
+                ]
+            ))->out(false);
             echo '<a href="' . $dqcompurl . '" class="btn btn-sm btn-outline-secondary" title="View the completion records for this import">View completion records &rarr;</a>';
             echo '</div></div>';
         }
@@ -10344,12 +11019,10 @@ if ($action === 'autoenrol' && $importid) {
             . 'Once issued, update via Student Records → Certificates, or correct in your SMS and re-import.</li>';
         echo '</ol>';
         echo '</div></div>';
-
     }
 
-// ── LIST / UPLOAD VIEW ────────────────────────────────────────────────────────
+    // ── LIST / UPLOAD VIEW ────────────────────────────────────────────────────────
 } else {
-
     echo '<p class="text-muted">' . get_string('dataimport_desc', 'local_rtocompliance') . '</p>';
 
     // ── Qual Builder prerequisite check ──────────────────────────────────────
@@ -10357,7 +11030,9 @@ if ($action === 'autoenrol' && $importid) {
     $qbcount = 0;
     try {
         $qbcount = $DB->count_records('local_rtocompliance_qualbuilder');
-    } catch (Exception $e) { $qbcount = -1; }
+    } catch (Exception $e) {
+        $qbcount = -1;
+    }
 
     if ($qbcount === 0) {
         $qburl = new moodle_url('/local/rtocompliance/qualbuilder.php');
@@ -10546,7 +11221,6 @@ if ($action === 'autoenrol' && $importid) {
             echo '</ul></nav>';
         }
     }
-
 } // End if ($action === 'autoenrol') / elseif / else chain
 
 echo html_writer::end_div(); // Close compliance-container

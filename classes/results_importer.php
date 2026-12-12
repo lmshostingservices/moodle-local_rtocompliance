@@ -10,6 +10,9 @@
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * v5.9.371 NAT-RESULTS-REGISTER
@@ -58,9 +61,11 @@ class results_importer {
 
         $out = ['written' => 0, 'updated' => 0, 'skipped_manual' => 0, 'students' => 0, 'unmatched' => []];
         $dbman = $DB->get_manager();
-        if (!$dbman->table_exists('local_rtocompliance_avetmiss_enrolment')
+        if (
+            !$dbman->table_exists('local_rtocompliance_avetmiss_enrolment')
             || !$dbman->table_exists('local_rtocompliance_students')
-            || !$dbman->table_exists('local_rtocompliance_enrolments')) {
+            || !$dbman->table_exists('local_rtocompliance_enrolments')
+        ) {
             return $out;
         }
 
@@ -82,10 +87,14 @@ class results_importer {
         // Client IDs are numeric strings, so a direct match is correct (no case folding
         // needed). Chunk to stay within IN() parameter limits.
         foreach (array_chunk($clientids, 1000) as $chunk) {
-            list($insql, $inparams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cid');
+            [$insql, $inparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cid');
             $rows = $DB->get_records_select(
                 'local_rtocompliance_students',
-                "clientid $insql", $inparams, '', 'id, clientid, userid');
+                "clientid $insql",
+                $inparams,
+                '',
+                'id, clientid, userid'
+            );
             foreach ($rows as $sr) {
                 $sidbyclient[strtoupper(trim((string) $sr->clientid))] = (int) $sr->id;
             }
@@ -121,15 +130,26 @@ class results_importer {
             // Idempotent: match an existing register row on (studentid, unitcode, programcode).
             $existing = $DB->get_records_select(
                 'local_rtocompliance_enrolments',
-                    "studentid = :sid AND UPPER(unitcode) = :uc AND "
+                "studentid = :sid AND UPPER(unitcode) = :uc AND "
                     . "(UPPER(COALESCE(programcode,'')) = :pc)",
-                    ['sid' => $studentid, 'uc' => $unitcode, 'pc' => $qualcode],
-                'id ASC', '*', 0, 1);
+                ['sid' => $studentid, 'uc' => $unitcode, 'pc' => $qualcode],
+                'id ASC',
+                '*',
+                0,
+                1
+            );
             $existing = $existing ? reset($existing) : null;
 
             $rec = self::build_record(
-                $studentid, $courseid, $unitcode,
-                $namebyunit[$unitcode] ?? null, $qualcode, $row, $outcome, $now);
+                $studentid,
+                $courseid,
+                $unitcode,
+                $namebyunit[$unitcode] ?? null,
+                $qualcode,
+                $row,
+                $outcome,
+                $now
+            );
 
             if ($existing) {
                 // Never clobber a manually-set outcome (an assessor edit is authoritative).
@@ -230,8 +250,16 @@ class results_importer {
      * @param string $outcome
      * @param int $now
      */
-    private static function build_record(int $studentid, int $courseid, string $unitcode,
-            ?string $unitname, string $qualcode, \stdClass $row, string $outcome, int $now): \stdClass {
+    private static function build_record(
+        int $studentid,
+        int $courseid,
+        string $unitcode,
+        ?string $unitname,
+        string $qualcode,
+        \stdClass $row,
+        string $outcome,
+        int $now
+    ): \stdClass {
         $rec = new \stdClass();
         $rec->studentid         = $studentid;
         $rec->courseid          = $courseid; // 0 when the unit has no Moodle course (historical).
@@ -300,11 +328,15 @@ class results_importer {
             return;
         }
         foreach (array_chunk($units, 1000) as $chunk) {
-            list($insql, $inparams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'u');
+            [$insql, $inparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'u');
             if ($dbman->table_exists('local_rtocompliance_qualunits')) {
                 $rs = $DB->get_records_select(
                     'local_rtocompliance_qualunits',
-                    "UPPER(unitcode) $insql", $inparams, '', 'id, unitcode, unitname, courseid');
+                    "UPPER(unitcode) $insql",
+                    $inparams,
+                    '',
+                    'id, unitcode, unitname, courseid'
+                );
                 foreach ($rs as $q) {
                     $u = strtoupper(trim((string) $q->unitcode));
                     if (!isset($namebyunit[$u]) && !empty($q->unitname)) {
@@ -318,8 +350,11 @@ class results_importer {
             if ($dbman->table_exists('local_rtocompliance_course_map')) {
                 $rs = $DB->get_records_select(
                     'local_rtocompliance_course_map',
-                        "UPPER(unitcode) $insql AND confirmed = 1 AND courseid > 0", $inparams,
-                    'confirmed DESC, id ASC', 'id, unitcode, courseid');
+                    "UPPER(unitcode) $insql AND confirmed = 1 AND courseid > 0",
+                    $inparams,
+                    'confirmed DESC, id ASC',
+                    'id, unitcode, courseid'
+                );
                 foreach ($rs as $m) {
                     $u = strtoupper(trim((string) $m->unitcode));
                     if (!isset($coursebyunit[$u]) && !empty($m->courseid)) {

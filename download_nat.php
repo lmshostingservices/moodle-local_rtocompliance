@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 
 use local_rtocompliance\nat_generator;
@@ -56,14 +57,14 @@ if ($zip->open($zippath, ZipArchive::CREATE) === true) {
         $zip->addFromString($filename, $content);
     }
     $zip->close();
-    
+
     audit_logger::log_export(
         audit_logger::ENTITY_NAT_EXPORT,
         $id,
         'AVETMISS NAT file download: ' . $zipfilename,
         ['filename' => $zipfilename, 'year' => $year, 'file_count' => count($files)]
     );
-    
+
     header('Content-Type: application/zip');
     header('Content-Disposition: attachment; filename="' . $zipfilename . '"');
     header('Content-Length: ' . filesize($zippath));

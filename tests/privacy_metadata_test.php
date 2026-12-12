@@ -38,7 +38,6 @@ use local_rtocompliance\privacy\provider;
  * @covers     \local_rtocompliance\privacy\provider
  */
 final class privacy_metadata_test extends \advanced_testcase {
-
     /**
      * The declared tables and fields.
      *

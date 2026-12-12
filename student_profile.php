@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
@@ -54,7 +55,7 @@ if ($isownprofile) {
     // Admin editing another user's profile - require viewall OR manage capability
     $hasviewall = has_capability('local/rtocompliance:viewall', $context);
     $hasmanage = has_capability('local/rtocompliance:manage', $context);
-    
+
     if (!$hasviewall && !$hasmanage) {
         if ($debug) {
             debugging("student_profile.php DEBUG: User lacks viewall/manage capability for userid=$userid", DEBUG_DEVELOPER);
@@ -124,13 +125,19 @@ $usiexemptaction = optional_param('usiexemptaction', '', PARAM_ALPHA);
 if ($usiexemptaction !== '' && confirm_sesskey()) {
     if (!has_capability('local/rtocompliance:manage', $context)) {
         throw new moodle_exception(
-            'nopermissions', 'error', '',
-            'Recording a USI exemption requires the manage capability.');
+            'nopermissions',
+            'error',
+            '',
+            'Recording a USI exemption requires the manage capability.'
+        );
     }
     if (empty($student->id)) {
         throw new moodle_exception(
-            'invalidrecord', 'error', '',
-            'Save this student profile before recording a USI exemption.');
+            'invalidrecord',
+            'error',
+            '',
+            'Save this student profile before recording a USI exemption.'
+        );
     }
     $upd = new stdClass();
     $upd->id = $student->id;
@@ -202,12 +209,15 @@ if ($form->is_cancelled()) {
     // already guards CSRF; this guards authorization.)
     if (!$isownprofile && !has_capability('local/rtocompliance:manage', $context)) {
         throw new moodle_exception(
-            'nopermissions', 'error', '',
-            'Editing another student\'s profile requires the manage capability.');
+            'nopermissions',
+            'error',
+            '',
+            'Editing another student\'s profile requires the manage capability.'
+        );
     }
     $now = time();
     $iscreate = empty($student->id);
-    
+
     // Only include valid database columns - remove form-only fields
     $validcolumns = [
         // USI-VERIFY-PRESERVE-FIX (v5.9.304): usiverified and usiverifieddate are set
@@ -221,7 +231,7 @@ if ($form->is_cancelled()) {
         'atschoolflag', 'labourforcestatus', 'studyreason', 'prioreducationflag',
         'surveycontactstatus', 'surveycontactemail', 'surveycontactphone',
         'qldlui', 'viccohortid', 'nswsmartskilled', 'waraptid', 'schooltype',
-        'profilecomplete', 'validationerrors', 'timecreated', 'timemodified'
+        'profilecomplete', 'validationerrors', 'timecreated', 'timemodified',
         // SCHOOLTYPE-VALIDCOLUMNS-FIX (v5.9.299): schooltype is a DB column shown in the form
         // but was missing from $validcolumns, so it was silently dropped on every admin save.
     ];
@@ -242,7 +252,7 @@ if ($form->is_cancelled()) {
         $data->firstname = trim((string)($data->firstname ?? ''));
         $data->lastname = trim((string)($data->lastname ?? ''));
     }
-    
+
     $olddata = $iscreate ? null : [
         'usi' => $student->usi ?? '',
         'dateofbirth' => $student->dateofbirth ?? '',
@@ -414,8 +424,10 @@ if ($form->is_cancelled()) {
 
     // Auto-verify USI immediately if USI + DOB are both present and verification is enabled.
     // Non-fatal — profile is saved regardless of whether verification succeeds.
-    if (!empty($data->usi) && !empty($data->dateofbirth)
-        && get_config('local_rtocompliance', 'usi_verification_enabled')) {
+    if (
+        !empty($data->usi) && !empty($data->dateofbirth)
+        && get_config('local_rtocompliance', 'usi_verification_enabled')
+    ) {
         try {
             $usiservice = new \local_rtocompliance\usi\usi_verification_service();
             $vstatus = $usiservice->is_service_available();
@@ -570,7 +582,7 @@ if (!empty($nrcourses)) {
 
 if (!empty($studentinfo->validationerrors)) {
     echo $OUTPUT->notification(
-        get_string('profileincomplete', 'local_rtocompliance') . 
+        get_string('profileincomplete', 'local_rtocompliance') .
         '<ul><li>' . implode('</li><li>', array_column($studentinfo->validationerrors, 'message')) . '</li></ul>',
         \core\output\notification::NOTIFY_WARNING
     );
@@ -624,7 +636,8 @@ echo '<div class="rtoc-profile-summary">';
 // --- HEADER (a) ------------------------------------------------------------
 $initials = strtoupper(
     mb_substr(trim((string)($user->firstname ?? '')), 0, 1)
-    . mb_substr(trim((string)($user->lastname ?? '')), 0, 1));
+    . mb_substr(trim((string)($user->lastname ?? '')), 0, 1)
+);
 if ($initials === '') {
     $initials = '?';
 }
@@ -832,17 +845,17 @@ $disabilityval = $cansensitive
     : ['text' => 'Restricted (needs "view sensitive data" permission)', 'muted' => true];
 
 $demorows = [
-    ['label' => 'Date of birth',        'val' => $dobval],
-    ['label' => 'Sex',                  'val' => $avlabel($student->sex ?? '', $mapsex)],
-    ['label' => 'Address',              'val' => $addrval],
-    ['label' => 'Indigenous status',    'val' => $avlabel($student->indigenousstatus ?? '', $mapindig)],
-    ['label' => 'Language at home',     'val' => $avlabel($student->languageathome ?? '', $maplang)],
-    ['label' => 'Country of birth',     'val' => $avlabel($student->countryofbirth ?? '', $mapcountry)],
-    ['label' => 'Labour force status',  'val' => $avlabel($student->labourforcestatus ?? '', $maplabour)],
+    ['label' => 'Date of birth', 'val' => $dobval],
+    ['label' => 'Sex', 'val' => $avlabel($student->sex ?? '', $mapsex)],
+    ['label' => 'Address', 'val' => $addrval],
+    ['label' => 'Indigenous status', 'val' => $avlabel($student->indigenousstatus ?? '', $mapindig)],
+    ['label' => 'Language at home', 'val' => $avlabel($student->languageathome ?? '', $maplang)],
+    ['label' => 'Country of birth', 'val' => $avlabel($student->countryofbirth ?? '', $mapcountry)],
+    ['label' => 'Labour force status', 'val' => $avlabel($student->labourforcestatus ?? '', $maplabour)],
     ['label' => 'Highest school level', 'val' => $avlabel($student->highestschoollevel ?? '', $mapschool)],
-    ['label' => 'At school',            'val' => $avlabel($student->atschoolflag ?? '', $mapatschool)],
-    ['label' => 'Disability',           'val' => $disabilityval],
-    ['label' => 'Prior education',      'val' => $avlabel($student->prioreducationflag ?? '', $mapprioredu)],
+    ['label' => 'At school', 'val' => $avlabel($student->atschoolflag ?? '', $mapatschool)],
+    ['label' => 'Disability', 'val' => $disabilityval],
+    ['label' => 'Prior education', 'val' => $avlabel($student->prioreducationflag ?? '', $mapprioredu)],
 ];
 
 echo '<div class="card"><div class="card-header">Demographics (AVETMISS)</div><div class="card-body">';
@@ -861,17 +874,17 @@ echo '</div></div></div>';
 // Codes 00 / 10 / blank are treated as "Not yet assessed" (grey — deliberately
 // neither Competent nor NYC). The "competent" set drives progress + the SoA action.
 $outcomemeta = [
-    '20' => ['label' => 'Competent',                     'short' => 'C',    'color' => 'green'],
-    '30' => ['label' => 'Not Yet Competent',             'short' => 'NYC',  'color' => 'red'],
-    '40' => ['label' => 'Withdrawn',                     'short' => 'W',    'color' => 'amber'],
-    '51' => ['label' => 'RPL Granted',                   'short' => 'RPL',  'color' => 'green'],
-    '52' => ['label' => 'RPL Not Granted',               'short' => 'RPL-', 'color' => 'red'],
-    '60' => ['label' => 'Credit Transfer',               'short' => 'CT',   'color' => 'green'],
-    '61' => ['label' => 'Superseded',                    'short' => 'SUP',  'color' => 'grey'],
-    '70' => ['label' => 'Continuing activity',           'short' => 'CONT', 'color' => 'blue'],
-    '81' => ['label' => 'Satisfactorily Completed',      'short' => 'SC',   'color' => 'green'],
-    '82' => ['label' => 'Not Satisfactorily Completed',  'short' => 'NSC',  'color' => 'red'],
-    '85' => ['label' => 'Not Yet Started',               'short' => 'NYS',  'color' => 'grey'],
+    '20' => ['label' => 'Competent', 'short' => 'C', 'color' => 'green'],
+    '30' => ['label' => 'Not Yet Competent', 'short' => 'NYC', 'color' => 'red'],
+    '40' => ['label' => 'Withdrawn', 'short' => 'W', 'color' => 'amber'],
+    '51' => ['label' => 'RPL Granted', 'short' => 'RPL', 'color' => 'green'],
+    '52' => ['label' => 'RPL Not Granted', 'short' => 'RPL-', 'color' => 'red'],
+    '60' => ['label' => 'Credit Transfer', 'short' => 'CT', 'color' => 'green'],
+    '61' => ['label' => 'Superseded', 'short' => 'SUP', 'color' => 'grey'],
+    '70' => ['label' => 'Continuing activity', 'short' => 'CONT', 'color' => 'blue'],
+    '81' => ['label' => 'Satisfactorily Completed', 'short' => 'SC', 'color' => 'green'],
+    '82' => ['label' => 'Not Satisfactorily Completed', 'short' => 'NSC', 'color' => 'red'],
+    '85' => ['label' => 'Not Yet Started', 'short' => 'NYS', 'color' => 'grey'],
 ];
 $competentset = ['20', '51', '60', '81'];
 
@@ -901,9 +914,12 @@ $results = [];
 if (!$isnewprofile) {
     $results = $DB->get_records(
         'local_rtocompliance_enrolments',
-            ['studentid' => $student->id], 'activityenddate DESC, unitcode ASC',
-            'id, unitcode, unitname, outcomeidentifier, activityenddate, programcode, programname, courseid',
-        0, 200);
+        ['studentid' => $student->id],
+        'activityenddate DESC, unitcode ASC',
+        'id, unitcode, unitname, outcomeidentifier, activityenddate, programcode, programname, courseid',
+        0,
+        200
+    );
 }
 
 // Batch-load the delivery courses once (Source column) to avoid a query per row.
@@ -918,8 +934,12 @@ if (!empty($results)) {
     }
     if (!empty($courseids)) {
         $coursecache = $DB->get_records_list(
-            'course', 'id', array_keys($courseids),
-            '', 'id, shortname, fullname');
+            'course',
+            'id',
+            array_keys($courseids),
+            '',
+            'id, shortname, fullname'
+        );
     }
 }
 
@@ -931,7 +951,10 @@ $completedcourses  = $isnewprofile ? [] : local_rtocompliance_moodle_completed_c
 $moodlederivedcount = 0;
 foreach ($results as $r) {
     $eff = local_rtocompliance_effective_outcome(
-        (string)($r->outcomeidentifier ?? ''), (int)($r->courseid ?? 0), $completedcourses);
+        (string)($r->outcomeidentifier ?? ''),
+        (int)($r->courseid ?? 0),
+        $completedcourses
+    );
     $r->_effcode    = $eff['code'];
     $r->_frommoodle = $eff['frommoodle'];
     if ($eff['frommoodle']) {
@@ -983,22 +1006,29 @@ echo '<div><h4>Training results</h4><div class="rtoc-results-sub">'
         : ($totalunits > 0
             ? s(
                 $totalcompetent . ' of ' . $totalunits . ' units competent across '
-                . count($qualgroups) . ' qualification' . (count($qualgroups) === 1 ? '' : 's'))
+                . count($qualgroups) . ' qualification' . (count($qualgroups) === 1 ? '' : 's')
+            )
             : 'No unit results recorded yet.'))
     . '</div></div>';
 if (!$isnewprofile) {
     echo '<div class="rtoc-actions">';
     if ($hascompetent) {
         echo html_writer::link(
-            $soaurl, '&#128196; Issue Statement of Attainment',
-            ['class' => 'rtoc-btn rtoc-btn-primary', 'title' => 'Issue a Statement of Attainment for the competent units of this learner']);
+            $soaurl,
+            '&#128196; Issue Statement of Attainment',
+            ['class' => 'rtoc-btn rtoc-btn-primary', 'title' => 'Issue a Statement of Attainment for the competent units of this learner']
+        );
     }
     echo html_writer::link(
-        $huburl, '&#127891; Issue Qualification Certificate',
-        ['class' => 'rtoc-btn rtoc-btn-secondary', 'title' => 'Open the Qualification Certificate Hub to issue a full qualification certificate']);
+        $huburl,
+        '&#127891; Issue Qualification Certificate',
+        ['class' => 'rtoc-btn rtoc-btn-secondary', 'title' => 'Open the Qualification Certificate Hub to issue a full qualification certificate']
+    );
     echo html_writer::link(
-        $enrolurl, 'Record / edit results',
-        ['class' => 'rtoc-btn rtoc-btn-ghost', 'title' => 'Add or edit this learner unit enrolments and outcomes']);
+        $enrolurl,
+        'Record / edit results',
+        ['class' => 'rtoc-btn rtoc-btn-ghost', 'title' => 'Add or edit this learner unit enrolments and outcomes']
+    );
     echo '</div>';
 }
 echo '</div>';
@@ -1010,7 +1040,9 @@ if (!$isnewprofile && $moodlederivedcount > 0) {
         . ' complete in Moodle but not yet recorded in your AVETMISS register (shown below as Competent, tagged &ldquo;via Moodle&rdquo;). '
         . html_writer::link(
             new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-            'Sync results from Moodle completions', ['style' => 'font-weight:600;color:#1d4ed8;'])
+            'Sync results from Moodle completions',
+            ['style' => 'font-weight:600;color:#1d4ed8;']
+        )
         . ' to record them permanently — required before issuing certificates or exporting NAT.'
         . '</div>';
 }
@@ -1018,10 +1050,12 @@ if (!$isnewprofile && $moodlederivedcount > 0) {
 // --- Outcome legend --------------------------------------------------------
 if (!$isnewprofile && $totalunits > 0) {
     echo '<div class="rtoc-legend"><span class="rtoc-legend-title">Outcome key</span>';
-    foreach ([
+    foreach (
+        [
         ['Competent', 'green'], ['Not Yet Competent', 'red'], ['Continuing activity', 'blue'],
         ['Withdrawn', 'amber'], ['Not yet assessed', 'grey'],
-    ] as $leg) {
+        ] as $leg
+    ) {
         echo '<span class="rtoc-oc rtoc-oc-' . $leg[1] . '">' . s($leg[0]) . '</span>';
     }
     echo '</div>';
@@ -1090,7 +1124,8 @@ if ($isnewprofile) {
         echo '<div class="rtoc-progress-top">';
         echo '<span class="rtoc-progress-count">' . s(
             $competent . ' of ' . $total
-            . ' unit' . ($total === 1 ? '' : 's') . ' competent') . '</span>';
+            . ' unit' . ($total === 1 ? '' : 's') . ' competent'
+        ) . '</span>';
         echo '<span class="rtoc-progress-pct">' . $pct . '%</span>';
         echo '</div>';
         echo '<div class="rtoc-progress-track"><div class="rtoc-progress-fill'
@@ -1160,8 +1195,10 @@ $certtypelabels = [
 
 $certs = $DB->get_records(
     'local_rtocompliance_certs',
-        ['userid' => $userid, 'status' => 'issued'], 'issuedate DESC',
-    'id, certtype, certnumber, qualificationcode, qualificationname, issuedate');
+    ['userid' => $userid, 'status' => 'issued'],
+    'issuedate DESC',
+    'id, certtype, certnumber, qualificationcode, qualificationname, issuedate'
+);
 
 echo '<div class="card"><div class="card-header">Issued certificates</div><div class="card-body">';
 if (empty($certs)) {
@@ -1186,8 +1223,10 @@ if (empty($certs)) {
             . 'Issued: ' . $issued . '</div>';
         echo '</div>';
         echo html_writer::link(
-            $dlurl, 'Download PDF',
-            ['class' => 'btn btn-sm btn-outline-primary', 'target' => '_blank', 'title' => 'Download this issued certificate as a PDF']);
+            $dlurl,
+            'Download PDF',
+            ['class' => 'btn btn-sm btn-outline-primary', 'target' => '_blank', 'title' => 'Download this issued certificate as a PDF']
+        );
         echo '</div>';
     }
 }

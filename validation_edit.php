@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -110,7 +111,9 @@ $rtocdecodeselection = function ($raw, $validkeys) {
     $foundkeys = [];
     $leftover  = [];
     foreach ($candidates as $cand) {
-        if ($cand === '') { continue; }
+        if ($cand === '') {
+            continue;
+        }
         if (in_array($cand, $validkeys, true)) {
             $foundkeys[] = $cand;
         } else {
@@ -127,7 +130,7 @@ $rtocdecodeselection = function ($raw, $validkeys) {
 
 if ($validation) {
     $methodsel = $rtocdecodeselection($validation->methodologies ?? '', $methodologykeys);
-    $risksel   = $rtocdecodeselection($validation->riskfactors  ?? '', $riskfactorkeys);
+    $risksel   = $rtocdecodeselection($validation->riskfactors ?? '', $riskfactorkeys);
     foreach ($methodologykeys as $k) {
         $fname = "method_{$k}";
         $validation->$fname = in_array($k, $methodsel['keys'], true) ? $k : '0';
@@ -145,7 +148,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/validation.php'));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->reference = $data->reference;
     $record->productcode = $data->productcode;
@@ -153,7 +156,7 @@ if ($form->is_cancelled()) {
     $record->unitcodes = $data->unitcodes ?? '';
     $record->validationtype = $data->validationtype;
     $record->risklevel = $data->risklevel;
-    
+
     // BUG-VALIDATION-METHODS-PERSIST: Store risk factors as JSON
     // ({"keys":[...],"notes":"..."}) so the LOAD path can deterministically
     // separate ticked checkboxes from the additional notes textarea.  This
@@ -172,11 +175,12 @@ if ($form->is_cancelled()) {
         [
             'keys'  => $selectedfactors,
             'notes' => trim((string) ($data->riskfactors ?? '')),
-    ]);
+        ]
+    );
     $record->scheduleddate = $data->scheduleddate;
     $record->actualdate = $data->actualdate ?? null;
     $record->status = $data->status;
-    
+
     // FIX-LEADVALIDATOR-PERSIST: save the raw dropdown value so the select
     // pre-populates correctly when the record is re-opened for editing.
     // The column was changed to VARCHAR(50) in savepoint 2026050700148 to
@@ -194,7 +198,7 @@ if ($form->is_cancelled()) {
     } else {
         $record->leadvalidator = $data->leadvalidator ?? '';
     }
-    
+
     $panelnames = [];
     if (!empty($data->panelmemberids)) {
         foreach ($data->panelmemberids as $memberid) {
@@ -216,7 +220,7 @@ if ($form->is_cancelled()) {
         $panelnames[] = $data->panelmembers;
     }
     $record->panelmembers = implode("\n", $panelnames);
-    
+
     // BUG-VALIDATION-METHODS-PERSIST: Store methodologies as JSON — same
     // rationale as risk factors above.  $methodologykeys defined in LOAD section.
     $selectedmethods = [];
@@ -230,7 +234,8 @@ if ($form->is_cancelled()) {
         [
             'keys'  => $selectedmethods,
             'notes' => trim((string) ($data->methodologies ?? '')),
-    ]);
+        ]
+    );
     $record->samplesize = $data->samplesize ?? 0;
     $record->samplingmethod = $data->samplingmethod ?? '';
     $record->findingscount = $data->findingscount ?? 0;
@@ -299,13 +304,13 @@ echo $OUTPUT->heading($id ? 'Edit Validation Event' : 'New Validation Event');
 $rtocistae = $validation && strpos(strtoupper((string) ($validation->productcode ?? '')), 'TAE') === 0;
 echo html_writer::tag(
     'div',
-        html_writer::tag('strong', 'TAE independent validation reminder: ') .
+    html_writer::tag('strong', 'TAE independent validation reminder: ') .
         'Assessments for TAE Training Package products must undergo independent validation of '
         . 'assessment <strong>before the first assessment cohort</strong> (and thereafter on the '
         . 'usual validation cycle). The validator must be <strong>independent</strong> — not the '
         . 'person who designed or delivered the assessment being validated (Standard 1.5). '
         . 'Record the independence declaration in the Independence section below.',
-        [
+    [
             'id' => 'rtoc-tae-validation-advisory',
             'class' => 'alert alert-info',
             'style' => 'margin-bottom:12px;' . ($rtocistae ? '' : 'display:none;'),

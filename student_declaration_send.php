@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Send a Student Declaration to selected students (student_declaration_send.php).
 // FIX-RTO-DECL-SELECT (v4.0.78): replaced "send to all N students" button with a
 // checkbox-selection table so admin can target 1 or more specific students.
@@ -44,12 +45,15 @@ $perpage      = 50;
 
 $PAGE->set_url(
     new moodle_url(
-    '/local/rtocompliance/student_declaration_send.php', [
+        '/local/rtocompliance/student_declaration_send.php',
+        [
             'userid'     => $userid,
             'declfilter' => $declfilter,
             'search'     => $search,
             'page'       => $page,
-]));
+        ]
+    )
+);
 $PAGE->set_title('Send Student Declaration');
 $PAGE->set_heading('Send Student Declaration');
 $PAGE->navbar->add(get_string('students', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/students.php'));
@@ -83,15 +87,15 @@ if (!empty($CFG->siteadmins)) {
 $dbman = $DB->get_manager();
 if (!$dbman->table_exists('local_rtocompliance_declarations')) {
     $xmldb = new xmldb_table('local_rtocompliance_declarations');
-    $xmldb->add_field('id',            XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
-    $xmldb->add_field('userid',        XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-    $xmldb->add_field('token',         XMLDB_TYPE_CHAR,    '64',  null, XMLDB_NOTNULL);
-    $xmldb->add_field('status',        XMLDB_TYPE_CHAR,    '20',  null, XMLDB_NOTNULL, null, 'sent');
-    $xmldb->add_field('fullname',      XMLDB_TYPE_CHAR,   '200',  null, null);
-    $xmldb->add_field('signature',     XMLDB_TYPE_CHAR,   '200',  null, null);
-    $xmldb->add_field('agreed',        XMLDB_TYPE_INTEGER,  '1',  null, XMLDB_NOTNULL, null, '0');
-    $xmldb->add_field('timecreated',   XMLDB_TYPE_INTEGER, '10',  null, XMLDB_NOTNULL, null, '0');
-    $xmldb->add_field('timecompleted', XMLDB_TYPE_INTEGER, '10',  null, null);
+    $xmldb->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+    $xmldb->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+    $xmldb->add_field('token', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL);
+    $xmldb->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'sent');
+    $xmldb->add_field('fullname', XMLDB_TYPE_CHAR, '200', null, null);
+    $xmldb->add_field('signature', XMLDB_TYPE_CHAR, '200', null, null);
+    $xmldb->add_field('agreed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+    $xmldb->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+    $xmldb->add_field('timecompleted', XMLDB_TYPE_INTEGER, '10', null, null);
     $xmldb->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
     $dbman->create_table($xmldb);
 }
@@ -127,7 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     }
 
     // Load only the selected users (validate they exist + not deleted/suspended)
-    list($insql, $inparams) = $DB->get_in_or_equal($rawids, SQL_PARAMS_NAMED);
+    [$insql, $inparams] = $DB->get_in_or_equal($rawids, SQL_PARAMS_NAMED);
     $users = $DB->get_records_sql(
         "SELECT u.id, u.firstname, u.lastname, u.username, u.email,
                 u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
@@ -174,9 +178,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
         $tempuser->firstname         = $u->firstname;
         $tempuser->lastname          = $u->lastname;
         $tempuser->firstnamephonetic = $u->firstnamephonetic ?? '';
-        $tempuser->lastnamephonetic  = $u->lastnamephonetic  ?? '';
-        $tempuser->middlename        = $u->middlename        ?? '';
-        $tempuser->alternatename     = $u->alternatename     ?? '';
+        $tempuser->lastnamephonetic  = $u->lastnamephonetic ?? '';
+        $tempuser->middlename        = $u->middlename ?? '';
+        $tempuser->alternatename     = $u->alternatename ?? '';
         $tempuser->mailformat        = 1;
         $tempuser->emailstop         = 0;
         $tempuser->maildisplay       = 1;
@@ -224,7 +228,7 @@ echo html_writer::start_div('info-card', ['style' => 'margin-bottom:1.5rem;']);
 echo html_writer::tag('h4', 'What this sends');
 echo html_writer::tag(
     'p',
-        'This emails each selected student a unique link to a Student Declaration form. '
+    'This emails each selected student a unique link to a Student Declaration form. '
         . 'Students confirm they have read and understood the following obligations by entering their full name '
         . 'and typed signature. A timestamp is recorded and the completed declaration is stored against their student record.'
 );
@@ -306,9 +310,9 @@ if ($userid > 0) {
 // Search filter
 if (!empty($search)) {
     $s1 = $DB->sql_like('u.firstname', ':s1', false, false);
-    $s2 = $DB->sql_like('u.lastname',  ':s2', false, false);
-    $s3 = $DB->sql_like('u.email',     ':s3', false, false);
-    $s4 = $DB->sql_like('u.username',  ':s4', false, false);
+    $s2 = $DB->sql_like('u.lastname', ':s2', false, false);
+    $s3 = $DB->sql_like('u.email', ':s3', false, false);
+    $s4 = $DB->sql_like('u.username', ':s4', false, false);
     $sql .= " AND ($s1 OR $s2 OR $s3 OR $s4)";
     $searchlike = '%' . $DB->sql_like_escape($search) . '%';
     $params['s1'] = $searchlike;
@@ -358,7 +362,9 @@ $filterbtn = function ($label, $value, $count, $current) use ($baseurl, $search)
     $active = ($current === $value) ? ' btn-primary' : ' btn-outline-secondary';
     $url = clone $baseurl;
     $url->param('declfilter', $value);
-    if ($search) { $url->param('search', $search); }
+    if ($search) {
+        $url->param('search', $search);
+    }
     return '<a href="' . $url->out(false) . '" class="btn btn-sm' . $active . ' mr-1">'
         . htmlspecialchars($label) . ' <span class="badge badge-light">' . $count . '</span></a>';
 };
@@ -392,10 +398,12 @@ echo $filterbar;
 
 // ── Student selection form ───────────────────────────────────────────────────
 $sendurl = new moodle_url(
-    '/local/rtocompliance/student_declaration_send.php', [
+    '/local/rtocompliance/student_declaration_send.php',
+    [
         'userid'  => 0,
         'sesskey' => sesskey(),
-]);
+    ]
+);
 echo '<form id="decl-send-form" method="post" action="' . $sendurl->out(false) . '">';
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 
@@ -513,6 +521,7 @@ echo html_writer::script(
 
     updateCount();
 })();
-');
+'
+);
 
 echo $OUTPUT->footer();

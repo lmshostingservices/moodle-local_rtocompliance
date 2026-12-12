@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\task;
 
 defined('MOODLE_INTERNAL') || die();
@@ -29,19 +30,19 @@ class send_completion_survey_task extends \core\task\scheduled_task {
     public function get_name() {
         return get_string('task_send_completion_survey', 'local_rtocompliance');
     }
-    
+
     public function execute() {
         global $DB, $CFG;
-        
+
         $enabled = get_config('local_rtocompliance', 'autosurvey_enabled');
         if (!$enabled) {
             return;
         }
-        
+
         $delaydays = get_config('local_rtocompliance', 'autosurvey_delay_days') ?: 7;
         $cutoff = time() - ($delaydays * 24 * 60 * 60);
         $maxage = time() - (30 * 24 * 60 * 60);
-        
+
         // Bug 41: Include Qual Builder courses (local_rtocompliance_qualunits) even when
         // nationallyrecognised flag is not set. ASQA QI surveys are required for all VET
         // activity, not only courses explicitly flagged in the legacy course_settings table.
@@ -69,12 +70,16 @@ class send_completion_survey_task extends \core\task\scheduled_task {
                 ORDER BY cc.timecompleted DESC";
 
         $completions = $DB->get_records_sql(
-            $sql, [
+            $sql,
+            [
                 'cutoff'       => $cutoff,
                 'maxage'       => $maxage,
                 'recentcutoff' => $maxage,
-        ], 0, 50);
-        
+            ],
+            0,
+            50
+        );
+
         $sentcount = 0;
         // BUG-4 FIX: date('Y') uses server timezone (likely UTC). On servers running UTC,
         // this produces the wrong year for surveys sent at 11pm on 31 Dec in AEST.
@@ -83,9 +88,9 @@ class send_completion_survey_task extends \core\task\scheduled_task {
         $now = time();
         $year = (new \DateTime('now', $tz))->format('Y');
 
-        $subject = get_config('local_rtocompliance', 'autosurvey_subject') 
+        $subject = get_config('local_rtocompliance', 'autosurvey_subject')
             ?: get_string('default_survey_subject', 'local_rtocompliance');
-        
+
         foreach ($completions as $completion) {
             // BUG-3 FIX: Previously the survey DB record was inserted BEFORE checking
             // whether the user still exists. If the user was deleted between the SQL query
@@ -111,11 +116,14 @@ class send_completion_survey_task extends \core\task\scheduled_task {
             $surveylink = new \moodle_url('/local/rtocompliance/survey_respond.php', ['token' => $accesstoken]);
 
             $messagetext = get_string(
-                'autosurvey_message', 'local_rtocompliance', [
+                'autosurvey_message',
+                'local_rtocompliance',
+                [
                     'firstname' => $completion->firstname,
                     'coursename' => $completion->coursename,
                     'surveylink' => $surveylink->out(false),
-            ]);
+                ]
+            );
 
             $eventdata                    = new \core\message\message();
             $eventdata->component         = 'local_rtocompliance';
@@ -153,7 +161,7 @@ class send_completion_survey_task extends \core\task\scheduled_task {
                 mtrace("Failed to send survey to user {$completion->userid}: " . $e->getMessage());
             }
         }
-        
+
         if ($sentcount > 0) {
             mtrace("Sent $sentcount automatic learner surveys");
         }

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -89,13 +90,18 @@ if ($logs) {
                 // html_writer::tag() outputs its content argument raw (no auto-escaping),
                 // so a stored XSS payload in the details JSON would execute without s().
                 $details = implode(
-                    ', ', array_map(
-                    function ($k, $v) {
+                    ', ',
+                    array_map(
+                        function ($k, $v) {
                             if (is_array($v)) {
                                 $v = json_encode($v);
                             }
-                            return s((string)$k) . ': ' . s((string)$v);
-                        }, array_keys($detailsarr), array_values($detailsarr)));
+                                return s((string)$k) . ': ' . s((string)$v);
+                        },
+                        array_keys($detailsarr),
+                        array_values($detailsarr)
+                    )
+                );
             }
         }
         echo html_writer::tag('td', html_writer::tag('small', $details, ['class' => 'text-muted']));

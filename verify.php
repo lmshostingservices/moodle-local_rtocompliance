@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 // Version 4.2.39 hotfix: lib.php must be explicitly included so that
 // local_rtocompliance_get_certificate_types() (defined in lib.php) is
@@ -133,8 +134,8 @@ if ($cert) {
     // v4.9.115: For staff with issuecerts capability, cross-reference the
     // AVETMISS import data to confirm this qualification was reported to NCVER.
     // Join chain: cert.userid → local_rtocompliance_students.usi →
-    //   local_rtocompliance_avetmiss_student.clientid →
-    //   local_rtocompliance_avetmiss_completion (by clientid + qualcode).
+    // local_rtocompliance_avetmiss_student.clientid →
+    // local_rtocompliance_avetmiss_completion (by clientid + qualcode).
     // No schema change — pure read-only query of existing import tables.
     $sysctx = context_system::instance();
     if (isloggedin() && !isguestuser() && has_capability('local/rtocompliance:issuecerts', $sysctx)) {
@@ -146,9 +147,11 @@ if ($cert) {
         }
 
         $avetmissrecord = null;
-        if ($usi && $cert->qualificationcode
+        if (
+            $usi && $cert->qualificationcode
                 && $dbman->table_exists('local_rtocompliance_avetmiss_student')
-                && $dbman->table_exists('local_rtocompliance_avetmiss_completion')) {
+                && $dbman->table_exists('local_rtocompliance_avetmiss_completion')
+        ) {
             $avetmissstudent = $DB->get_record('local_rtocompliance_avetmiss_student', ['usi' => $usi]);
             if ($avetmissstudent) {
                 $avetmissrecord = $DB->get_record_sql(
@@ -207,7 +210,7 @@ if ($cert) {
             $reason = '';
             if (!$usi) {
                 $reason = 'No USI on file for this student.';
-            } elseif (!$cert->qualificationcode) {
+            } else if (!$cert->qualificationcode) {
                 $reason = 'Certificate has no qualification code.';
             } else {
                 $reason = 'No matching AVETMISS completion record found for USI ' . s($usi) . ' + ' . s($cert->qualificationcode) . '.';

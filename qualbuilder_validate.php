@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -119,10 +120,10 @@ $table->head = [
 $table->attributes['class'] = 'generaltable validation-table';
 
 foreach ($result['checks'] as $check) {
-    $statusicon = $check['passed'] ? 
+    $statusicon = $check['passed'] ?
         html_writer::tag('span', '&#10003;', ['class' => 'text-success', 'style' => 'font-size: 1.2em;']) :
         html_writer::tag('span', '&#10007;', ['class' => 'text-danger', 'style' => 'font-size: 1.2em;']);
-    
+
     $table->data[] = [
         $check['name'],
         $check['expected'],
@@ -143,10 +144,13 @@ if (!empty($result['errors'])) {
 // Filter out source-annotation notes — they are already shown in the banner badge.
 $displaywarnings = array_values(
     array_filter(
-    $result['warnings'], function ($w) {
+        $result['warnings'],
+        function ($w) {
             return strpos($w, 'training.gov.au') === false
                 && strpos($w, 'Could not connect to TGA API') === false;
-        }));
+        }
+    )
+);
 if (!empty($displaywarnings)) {
     echo html_writer::tag('h4', get_string('warnings', 'local_rtocompliance'), ['style' => 'margin-top: 20px;']);
     echo html_writer::start_div('alert alert-info');
@@ -165,7 +169,8 @@ if ($tgaunavailable) {
     echo html_writer::div(
         '&#9888; Could not reach training.gov.au — packaging rules are based on stored values and may not reflect the latest TGA requirements. ' .
         'Click <em>Check Packaging Rules</em> again when connectivity is restored for an authoritative validation.',
-        'alert alert-warning', ['style' => 'margin-top: 16px;']
+        'alert alert-warning',
+        ['style' => 'margin-top: 16px;']
     );
 }
 

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -82,7 +83,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/thirdparty.php'));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->organisationname = $data->organisationname;
     $record->tradingname = $data->tradingname ?? '';
@@ -110,7 +111,8 @@ if ($form->is_cancelled()) {
             'datesincluded'      => (int)($data->clause_datesincluded ?? 0),
             'obligations'        => (int)($data->clause_obligations ?? 0),
             'monitorquality'     => (int)($data->clause_monitorquality ?? 0),
-    ]);
+        ]
+    );
     $record->agreementdocument = $data->agreementdocument ?? '';
     $record->monitoringfrequency = $data->monitoringfrequency;
     $record->lastmonitoringdate = $data->lastmonitoringdate ?? null;

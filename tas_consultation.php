@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -48,11 +49,14 @@ $tas = $DB->get_record('local_rtocompliance_tas', ['id' => $tasid], '*', MUST_EX
 // rewriting or reverse-proxy configurations.
 $PAGE->set_url(
     new moodle_url(
-    '/local/rtocompliance/tas_consultation.php', [
+        '/local/rtocompliance/tas_consultation.php',
+        [
             'tasid'  => $tasid,
             'addnew' => $addnew,
             'editid' => $editid,
-]));
+        ]
+    )
+);
 $PAGE->set_title('Industry Consultation - ' . $tas->qualificationcode);
 $PAGE->navbar->add(get_string('tas', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/tas.php'));
 $PAGE->navbar->add('Edit TAS', new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $tasid]));
@@ -308,14 +312,17 @@ class consultation_form extends moodleform {
         $mform->addElement('textarea', 'feedback', 'Key Feedback', ['rows' => 3, 'cols' => 60, 'placeholder' => 'What key feedback was provided by the industry representative?']);
         $mform->setType('feedback', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
-            'static', 'feedbackaihelp', '',
-                '<div class="rtoc-ai-box">' .
+            'static',
+            'feedbackaihelp',
+            '',
+            '<div class="rtoc-ai-box">' .
                 '<button type="button" id="rtoc-ai-consult-feedback" class="btn btn-primary" title="Draft a key-feedback summary from the participant details and ticked feedback categories" data-target="id_feedback" data-context="consult_feedback">' .
                 '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Key Feedback' .
                 '</button>' .
                 '<span id="rtoc-ai-consult-feedback-status" class="rtoc-ai-status"></span>' .
                 '<small class="rtoc-ai-hint d-block mt-1 text-muted">Uses the participant role/organisation, consultation method and ticked feedback categories to draft a 3-5 sentence summary of the key feedback.</small>' .
-            '</div>');
+            '</div>'
+        );
 
         $trainingoptions = [
             'scenario_based'   => 'Scenario-Based Learning & Case Studies',
@@ -342,14 +349,17 @@ class consultation_form extends moodleform {
         $mform->addElement('textarea', 'impacttraining', 'Impact on Training Delivery', ['rows' => 3, 'cols' => 60, 'placeholder' => 'How has this feedback been incorporated into training delivery?']);
         $mform->setType('impacttraining', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
-            'static', 'impacttrainingaihelp', '',
-                '<div class="rtoc-ai-box">' .
+            'static',
+            'impacttrainingaihelp',
+            '',
+            '<div class="rtoc-ai-box">' .
                 '<button type="button" id="rtoc-ai-consult-training" class="btn btn-primary" title="Draft a statement on how this feedback shapes training delivery" data-target="id_impacttraining" data-context="consult_impact_training">' .
                 '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Impact on Training Delivery' .
                 '</button>' .
                 '<span id="rtoc-ai-consult-training-status" class="rtoc-ai-status"></span>' .
                 '<small class="rtoc-ai-hint d-block mt-1 text-muted">Drafts a 3-5 sentence statement explaining how the feedback above and the ticked training-delivery categories will be incorporated into the qualification\'s training plan.</small>' .
-            '</div>');
+            '</div>'
+        );
 
         $assessmentoptions = [
             'authentic'      => 'More Authentic Workplace-Based Assessments',
@@ -374,22 +384,30 @@ class consultation_form extends moodleform {
         $mform->addElement('textarea', 'impactassessment', 'Impact on Assessment Design', ['rows' => 3, 'cols' => 60, 'placeholder' => 'How has this feedback been incorporated into assessment design?']);
         $mform->setType('impactassessment', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
-            'static', 'impactassessmentaihelp', '',
-                '<div class="rtoc-ai-box">' .
+            'static',
+            'impactassessmentaihelp',
+            '',
+            '<div class="rtoc-ai-box">' .
                 '<button type="button" id="rtoc-ai-consult-assessment" class="btn btn-primary" title="Draft a statement on how this feedback shapes assessment design" data-target="id_impactassessment" data-context="consult_impact_assessment">' .
                 '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Impact on Assessment Design' .
                 '</button>' .
                 '<span id="rtoc-ai-consult-assessment-status" class="rtoc-ai-status"></span>' .
                 '<small class="rtoc-ai-hint d-block mt-1 text-muted">Drafts a 3-5 sentence statement explaining how the feedback above and the ticked assessment-design categories will be incorporated into the qualification\'s assessment instruments.</small>' .
-            '</div>');
+            '</div>'
+        );
 
         $mform->addElement('date_selector', 'nextmeetingdate', 'Next Meeting Date', ['optional' => true]);
 
         $mform->addElement(
-            'filepicker', 'evidencefile', 'Upload Evidence Document', null, [
+            'filepicker',
+            'evidencefile',
+            'Upload Evidence Document',
+            null,
+            [
                 'maxbytes' => 10485760,
                 'accepted_types' => ['*'],
-        ]);
+            ]
+        );
         // FIX-MAY4-FILETYPE-HINT (v4.4.44): addElement('static',...) wraps the
         // hint in Moodle's fitem/felement divs which renders as a bordered box in
         // the Boost theme, making each file-type name appear boxed.  Replaced with
@@ -412,12 +430,14 @@ if ($editid || $addnew) {
     }
 
     $form = new consultation_form(
-        null, [
+        null,
+        [
             'entry'   => $entry,
             'tasid'   => $tasid,
             'methods' => $consultationmethods,
             'addnew'  => $addnew,
-    ]);
+        ]
+    );
 
     if ($entry) {
         $formdata = clone $entry;
@@ -485,17 +505,17 @@ if ($form && ($data = $form->get_data())) {
     // Version 4.2.57 #6 (FIX-RTO-EVIDENCE-NOTSHOW): a customer reported that uploaded
     // evidence files were not showing in the consultation list table after
     // hitting Save.  Two defensive changes vs. the previous flow:
-    //   (a) Capture the expected filename from the DRAFT area BEFORE
-    //       file_save_draft_area_files() runs and set evidencedocument
-    //       eagerly from that value.  Previously the code re-queried the
-    //       saved area AFTER save and only set the field if that second
-    //       query returned a file — any caching / timing edge that made
-    //       the post-save get_area_files() return empty would silently
-    //       leave evidencedocument NULL and the row would render "None".
-    //   (b) Initialise $record->evidencedocument='' on insert so the
-    //       column is never NULL on a fresh row (some Moodle DB drivers
-    //       treat NULL char columns differently from empty strings in
-    //       subsequent set_field() calls).
+    // (a) Capture the expected filename from the DRAFT area BEFORE
+    // file_save_draft_area_files() runs and set evidencedocument
+    // eagerly from that value.  Previously the code re-queried the
+    // saved area AFTER save and only set the field if that second
+    // query returned a file — any caching / timing edge that made
+    // the post-save get_area_files() return empty would silently
+    // leave evidencedocument NULL and the row would render "None".
+    // (b) Initialise $record->evidencedocument='' on insert so the
+    // column is never NULL on a fresh row (some Moodle DB drivers
+    // treat NULL char columns differently from empty strings in
+    // subsequent set_field() calls).
     $evidenceitemid = file_get_submitted_draft_itemid('evidencefile');
     if ($evidenceitemid) {
         $fs = get_file_storage();
@@ -558,7 +578,7 @@ if ($consultations) {
     if ($latestdate >= $twelvemonthsago) {
         $compliancestatus = 'OK';
         $statusmsg = 'Latest consultation is within the last 12 months (' . userdate($latestdate, '%d %B %Y') . ').';
-    } elseif ($latestdate >= $twelvemonthsago - (90 * 24 * 60 * 60)) {
+    } else if ($latestdate >= $twelvemonthsago - (90 * 24 * 60 * 60)) {
         $compliancestatus = 'DUE';
         $statusmsg = 'Latest consultation is 12-15 months old (' . userdate($latestdate, '%d %B %Y') . '). Schedule a new consultation soon.';
     } else {
@@ -607,7 +627,9 @@ function rtocAppendChecked(gridId, textareaId) {
     ta.value = existing ? existing + "\n" + addition : addition;
     for (var j = 0; j < boxes.length; j++) { boxes[j].checked = false; }
 }
-', true);
+',
+    true
+);
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
@@ -624,10 +646,12 @@ echo html_writer::start_div('compliance-container');
 echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 20px;']);
 echo html_writer::tag('h3', $tas->qualificationcode . ' ' . ($tas->qualificationname ?: 'Unnamed'), ['style' => 'margin: 0 0 8px 0;']);
 echo html_writer::tag(
-    'p', 'Manage industry consultation evidence for this Training and Assessment Strategy. '
+    'p',
+    'Manage industry consultation evidence for this Training and Assessment Strategy. '
         . 'Download the pre-filled consultation log template, record consultation details, and upload completed evidence documents. '
         . 'The TAS "Industry Consultation Evidence" section will be auto-generated from your records.',
-    ['class' => 'text-muted', 'style' => 'margin: 0;']);
+    ['class' => 'text-muted', 'style' => 'margin: 0;']
+);
 echo html_writer::end_div();
 
 $badgecolors = [
@@ -646,8 +670,10 @@ echo html_writer::end_div();
 $templateurl = new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tasid, 'generatetemplate' => 1]);
 echo html_writer::start_div('', ['style' => 'margin-bottom: 24px;']);
 echo html_writer::tag(
-    'a', 'Download Industry Consultation Log Template (DOCX)',
-    ['href' => $templateurl->out(false), 'class' => 'btn btn-outline-primary', 'style' => 'margin-right: 12px;', 'title' => 'Download a Word template pre-filled for this qualification to record consultation details']);
+    'a',
+    'Download Industry Consultation Log Template (DOCX)',
+    ['href' => $templateurl->out(false), 'class' => 'btn btn-outline-primary', 'style' => 'margin-right: 12px;', 'title' => 'Download a Word template pre-filled for this qualification to record consultation details']
+);
 echo html_writer::tag('span', 'Pre-filled for ' . $tas->qualificationcode, ['style' => 'color: #888; font-size: 13px;']);
 echo html_writer::end_div();
 
@@ -672,13 +698,17 @@ if ($consultations) {
     $methodlabels = $consultationmethods;
     foreach ($consultations as $c) {
         $deleteurl = new moodle_url(
-            '/local/rtocompliance/tas_consultation.php', [
+            '/local/rtocompliance/tas_consultation.php',
+            [
                 'tasid' => $tasid, 'deleteid' => $c->id, 'sesskey' => sesskey(),
-        ]);
+            ]
+        );
         $editurl = new moodle_url(
-            '/local/rtocompliance/tas_consultation.php', [
+            '/local/rtocompliance/tas_consultation.php',
+            [
                 'tasid' => $tasid, 'editid' => $c->id,
-        ]);
+            ]
+        );
         $methodlabel = $methodlabels[$c->consultationtype] ?? $c->consultationtype;
         $age = $now - $c->consultationdate;
         $rowstyle = '';
@@ -688,7 +718,12 @@ if ($consultations) {
         $feedbackshort = mb_strlen($c->feedback) > 80 ? mb_substr($c->feedback, 0, 80) . '...' : $c->feedback;
         if (!empty($c->evidencedocument)) {
             $evidenceurl = moodle_url::make_pluginfile_url(
-                $context->id, 'local_rtocompliance', 'consultation_evidence', $c->id, '/', $c->evidencedocument
+                $context->id,
+                'local_rtocompliance',
+                'consultation_evidence',
+                $c->id,
+                '/',
+                $c->evidencedocument
             );
             $evidencedisplay = '<a href="' . $evidenceurl->out(false) . '" target="_blank">' . s($c->evidencedocument) . '</a>';
         } else {
@@ -714,8 +749,10 @@ if ($consultations) {
     echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 24px;']);
     echo html_writer::tag('h4', 'Auto-Generated TAS Narrative', ['style' => 'margin: 0 0 8px 0;']);
     echo html_writer::tag(
-        'p', 'This text is automatically written into the TAS "Industry Consultation Evidence" field from your consultation records above.',
-        ['style' => 'color: #888; font-size: 13px; margin: 0 0 8px 0;']);
+        'p',
+        'This text is automatically written into the TAS "Industry Consultation Evidence" field from your consultation records above.',
+        ['style' => 'color: #888; font-size: 13px; margin: 0 0 8px 0;']
+    );
     $narrative = local_rtocompliance_generate_consultation_narrative($tas, $consultations);
     echo html_writer::tag('pre', s($narrative), ['style' => 'white-space: pre-wrap; background: #f8f9fa; border: 1px solid #eee; padding: 12px; border-radius: 8px; font-size: 13px; max-height: 300px; overflow-y: auto;']);
     echo html_writer::end_div();
@@ -817,7 +854,8 @@ echo html_writer::script(
         });
     });
 })();
-');
+'
+);
 
 echo html_writer::end_div();
 echo $OUTPUT->footer();

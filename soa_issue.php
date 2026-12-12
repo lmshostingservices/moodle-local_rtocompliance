@@ -21,29 +21,32 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.6.101 MULTI-UNIT-SOA — Issue a Statement of Attainment for multiple units.
 //
 // World-class multi-unit SOA wizard for Australian RTOs. Features:
-//   - Searchable student picker with live student info card (USI status, completion count)
-//   - Auto-detected eligible units from Moodle course completions (competency-achieved only)
-//   - Searchable, sortable, filterable compliance-aware multi-select unit table
-//   - Per-unit AQF/ASQA compliance indicators (green/amber/red)
-//   - Suggested SOA Groups: one-click select all units from a qualification
-//   - Blocking compliance validation before generation
-//   - Single SOA PDF listing all selected units with immutable compliance snapshot
+// - Searchable student picker with live student info card (USI status, completion count)
+// - Auto-detected eligible units from Moodle course completions (competency-achieved only)
+// - Searchable, sortable, filterable compliance-aware multi-select unit table
+// - Per-unit AQF/ASQA compliance indicators (green/amber/red)
+// - Suggested SOA Groups: one-click select all units from a qualification
+// - Blocking compliance validation before generation
+// - Single SOA PDF listing all selected units with immutable compliance snapshot
 //
 // Moodle mapping: Category = Qualification, Course = Unit, Completion = Outcome
 
 // DIAG-v5.9.51: Step-by-step breadcrumb logging. Each marker writes to a file in
 // /tmp AND to the PHP error log AND to Moodle DB config (fallback).
 // Check /tmp/rtoc_soa_*.txt or PHP error log, or run in Moodle DB:
-//   SELECT value FROM mdl_config WHERE plugin='local_rtocompliance' AND name='_soa_cp';
+// SELECT value FROM mdl_config WHERE plugin='local_rtocompliance' AND name='_soa_cp';
 // Remove this block once the root cause of the HTTP 500 is identified.
 // v5.9.368 DIAG-REMOVED: the HTTP-500 tracing instrumentation (per-request temp files,
 // error_log spam, and a shutdown handler) has been removed. _soa_log() is kept as a
 // no-op so the many call sites throughout this file stay valid without side effects.
 if (!function_exists('local_rtocompliance_soa_log')) {
-    function local_rtocompliance_soa_log(string $step): void { /* no-op */ }
+    function local_rtocompliance_soa_log(string $step): void {
+        /* no-op */
+    }
 }
 local_rtocompliance_soa_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
 
@@ -87,9 +90,14 @@ raise_memory_limit(MEMORY_HUGE);
 
 // Qualification Builder metadata: code → [category id, name].
 $soaqualmeta = [];
-foreach ($DB->get_records(
-    'local_rtocompliance_qualbuilder', null, '',
-        'id, qualificationcode, qualificationname, categoryid') as $qb) {
+foreach (
+    $DB->get_records(
+        'local_rtocompliance_qualbuilder',
+        null,
+        '',
+        'id, qualificationcode, qualificationname, categoryid'
+    ) as $qb
+) {
     $code = strtoupper(trim((string)$qb->qualificationcode));
     if ($code !== '') {
         $soaqualmeta[$code] = ['cat' => (int)$qb->categoryid, 'name' => (string)$qb->qualificationname];
@@ -104,19 +112,24 @@ $soastudents = $DB->get_records_sql(
        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
    GROUP BY u.id, u.username, u.firstname, u.lastname, u.email
    ORDER BY u.lastname, u.firstname",
-    [], 0, 10000
+    [],
+    0,
+    10000
 );
 
 // Userid → distinct qualification codes they hold results in.
 $soauserquals = [];
-foreach ($DB->get_records_sql(
-    "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
+foreach (
+    $DB->get_records_sql(
+        "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
             u.id AS userid, UPPER(e.programcode) AS pc
        FROM {local_rtocompliance_students} s
        JOIN {user} u ON u.id = s.userid
        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
       WHERE e.programcode IS NOT NULL AND e.programcode <> ''
-   GROUP BY u.id, UPPER(e.programcode)") as $r) {
+   GROUP BY u.id, UPPER(e.programcode)"
+    ) as $r
+) {
     $soauserquals[(int)$r->userid][] = $r->pc;
 }
 
@@ -125,13 +138,18 @@ $soacatnames = [];
 $soacatpaths = [];   // v6.3.30: categoryid => category path, for register-only students below.
 $soausedcats = array_values(
     array_unique(
-    array_filter(
-    array_map(
-    function ($m) {
-                    return $m['cat'];
-                }, $soaqualmeta))));
+        array_filter(
+            array_map(
+                function ($m) {
+                                return $m['cat'];
+                },
+                $soaqualmeta
+            )
+        )
+    )
+);
 if (!empty($soausedcats) && $DB->get_manager()->table_exists('course_categories')) {
-    list($cin, $cinp) = $DB->get_in_or_equal($soausedcats, SQL_PARAMS_NAMED, 'sc');
+    [$cin, $cinp] = $DB->get_in_or_equal($soausedcats, SQL_PARAMS_NAMED, 'sc');
     // v6.3.30: keep the category PATH too — used below to place register-only (RPL/credit
     // transfer) students, who have no course to derive a path from.
     foreach ($DB->get_records_select('course_categories', "id $cin", $cinp, '', 'id, name, path') as $cc) {
@@ -146,21 +164,28 @@ $soaparents  = [];   // parentid => name
 $soasubs     = [];   // subid => ['name'=>.., 'parent'=>..]
 $soacourses  = [];   // courseid => ['name'=>.., 'catpath'=>..]
 if ($DB->get_manager()->table_exists('course_categories')) {
-    foreach ($DB->get_records_sql(
-        "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
+    foreach (
+        $DB->get_records_sql(
+            "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
            FROM {course} c
            JOIN {course_categories} cc ON cc.id = c.category
           WHERE c.id IN (SELECT DISTINCT e.courseid FROM {local_rtocompliance_enrolments} e
                           WHERE e.courseid IS NOT NULL AND e.courseid > 0)
-          ORDER BY cc.path, c.fullname") as $co) {
+          ORDER BY cc.path, c.fullname"
+        ) as $co
+    ) {
         $catid = (int)$co->catid;
         $soacourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath];
         $soasubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
     }
     $soaparentids = [];
-    foreach ($soasubs as $sm) { if ((int)$sm['parent'] > 0) { $soaparentids[(int)$sm['parent']] = true; } }
+    foreach ($soasubs as $sm) {
+        if ((int)$sm['parent'] > 0) {
+            $soaparentids[(int)$sm['parent']] = true;
+        }
+    }
     if (!empty($soaparentids)) {
-        list($pina, $pinp) = $DB->get_in_or_equal(array_keys($soaparentids), SQL_PARAMS_NAMED, 'pp');
+        [$pina, $pinp] = $DB->get_in_or_equal(array_keys($soaparentids), SQL_PARAMS_NAMED, 'pp');
         foreach ($DB->get_records_select('course_categories', "id $pina", $pinp, '', 'id, name') as $pc) {
             $soaparents[(int)$pc->id] = (string)$pc->name;
         }
@@ -168,20 +193,27 @@ if ($DB->get_manager()->table_exists('course_categories')) {
 }
 // Maps userid => distinct course ids they hold results in (Course-level filter + catpaths).
 $soausercourses = [];
-foreach ($DB->get_records_sql(
-    "SELECT " . $DB->sql_concat('u.id', "'|'", 'e.courseid') . " AS k, u.id AS userid, e.courseid
+foreach (
+    $DB->get_records_sql(
+        "SELECT " . $DB->sql_concat('u.id', "'|'", 'e.courseid') . " AS k, u.id AS userid, e.courseid
        FROM {local_rtocompliance_students} s
        JOIN {user} u ON u.id = s.userid
        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
       WHERE e.courseid IS NOT NULL AND e.courseid > 0
-   GROUP BY u.id, e.courseid") as $r) {
+   GROUP BY u.id, e.courseid"
+    ) as $r
+) {
     $soausercourses[(int)$r->userid][] = (int)$r->courseid;
 }
 // Maps userid => distinct category paths of their result courses (for parent/sub matching).
 $soausercatpaths = [];
 foreach ($soausercourses as $uid => $cids) {
     $paths = [];
-    foreach ($cids as $cid) { if (isset($soacourses[$cid])) { $paths[$soacourses[$cid]['catpath']] = true; } }
+    foreach ($cids as $cid) {
+        if (isset($soacourses[$cid])) {
+            $paths[$soacourses[$cid]['catpath']] = true;
+        }
+    }
     $soausercatpaths[$uid] = array_keys($paths);
 }
 // REGISTER-ONLY STUDENTS (v6.3.30): a result granted by RPL or credit transfer carries no Moodle
@@ -196,8 +228,9 @@ if (!empty($soacatpaths) && $DB->get_manager()->table_exists('local_rtocomplianc
     // the eligible-unit sweep uses. courseid = 0 alone would also catch a NAT-imported historical
     // result, which is not what this is for.
     $regquals = [];   // userid => [PROGRAMCODE, ...] held on a granted (RPL/CT) row.
-    foreach ($DB->get_records_sql(
-        "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
+    foreach (
+        $DB->get_records_sql(
+            "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
                 u.id AS userid, UPPER(e.programcode) AS pc
            FROM {local_rtocompliance_students} s
            JOIN {user} u ON u.id = s.userid
@@ -206,7 +239,9 @@ if (!empty($soacatpaths) && $DB->get_manager()->table_exists('local_rtocomplianc
             AND e.manualoutcome = 1
             AND e.outcomeidentifier IN ('51', '60')
             AND e.programcode IS NOT NULL AND e.programcode <> ''
-       GROUP BY u.id, UPPER(e.programcode)") as $r) {
+       GROUP BY u.id, UPPER(e.programcode)"
+        ) as $r
+    ) {
         $regquals[(int)$r->userid][] = $r->pc;
     }
     foreach ($regquals as $uid => $qcodes) {
@@ -288,12 +323,12 @@ if (empty($rtoname) || empty($rtocode)) {
 }
 
 // ── Credit balance panel ──────────────────────────────────────────────────────
-$balval  = $credbalance['balance']   ?? 0;
+$balval  = $credbalance['balance'] ?? 0;
 $unlim   = $credbalance['unlimited'] ?? false;
 $cfgd    = $credbalance['configured'] ?? false;
 if ($unlim) {
     $balbadge = '<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;">UNLIMITED</span>';
-} elseif ($cfgd) {
+} else if ($cfgd) {
     $ok = $balval >= 5;
     $bg = $ok ? '#d1fae5' : '#fee2e2';
     $fg = $ok ? '#065f46' : '#991b1b';

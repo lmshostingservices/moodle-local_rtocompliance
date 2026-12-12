@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Tests for the USI dashboard's course classification scope.
@@ -13,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -167,7 +176,13 @@ class usi_student_scope_test extends \advanced_testcase {
     private function matching_userids(string $classification, int $catid = 0, int $courseid = 0): array {
         global $DB;
         [$where, $params] = $this->scope->build_where(
-            'all', '', $catid, $courseid, 'all', 0, $classification
+            'all',
+            '',
+            $catid,
+            $courseid,
+            'all',
+            0,
+            $classification
         );
         return array_map(
             'intval',
@@ -197,7 +212,13 @@ class usi_student_scope_test extends \advanced_testcase {
     ): array {
         global $DB;
         [$where, $params] = $this->scope->build_where(
-            $filter, $search, 0, 0, 'all', 0, $classification
+            $filter,
+            $search,
+            0,
+            0,
+            'all',
+            0,
+            $classification
         );
         $rows = $DB->get_records_sql(
             $this->scope->student_select_sql($where, 'u.id ASC'),
@@ -326,14 +347,16 @@ class usi_student_scope_test extends \advanced_testcase {
 
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
         $users = [];
-        foreach ([
+        foreach (
+            [
             'QB' => $qbcourse,
             'QBNoFlag' => $qbnoflagcourse,
             'Map' => $mapcourse,
             'Zero' => $zerocourse,
             'Unknown' => $unknowncourse,
             'Arbitrary' => $arbitrarymapcourse,
-        ] as $name => $course) {
+            ] as $name => $course
+        ) {
             $user = $generator->create_user(['firstname' => $name]);
             $this->create_profile($user->id);
             $generator->enrol_user($user->id, $course->id, $roleid);
@@ -370,7 +393,13 @@ class usi_student_scope_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, $roleid);
 
         [$where, $params] = $this->scope->build_where(
-            'all', 'Scoped', $category->id, 0, 'all', 0, 'recognised'
+            'all',
+            'Scoped',
+            $category->id,
+            0,
+            'all',
+            0,
+            'recognised'
         );
         $selectsql = $this->scope->student_select_sql($where, 'u.id ASC');
         $rows = $DB->get_records_sql($selectsql, $params);
@@ -381,7 +410,13 @@ class usi_student_scope_test extends \advanced_testcase {
         // A specific compatible course composes with status/search and still
         // returns one row for the student.
         [$coursewhere, $courseparams] = $this->scope->build_where(
-            'withusi', 'Scoped', 0, $course->id, 'all', 0, 'recognised'
+            'withusi',
+            'Scoped',
+            0,
+            $course->id,
+            'all',
+            0,
+            'recognised'
         );
         $this->assertSame(
             1,
@@ -430,10 +465,12 @@ class usi_student_scope_test extends \advanced_testcase {
             'lastname' => 'ByName',
         ]);
 
-        foreach ([
+        foreach (
+            [
             $usernameonly, $literalunderscore, $wildunderscore, $wildpercent,
             $emailmatch, $namematch,
-        ] as $user) {
+            ] as $user
+        ) {
             $this->create_profile($user->id);
         }
 

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -125,24 +126,35 @@ if ($documents) {
 
     foreach ($documents as $doc) {
         $statusclass = 'badge-success';
-        if ($doc->status == 'draft') $statusclass = 'badge-warning';
-        if ($doc->status == 'review') $statusclass = 'badge-info';
+        if ($doc->status == 'draft') {
+            $statusclass = 'badge-warning';
+        }
+        if ($doc->status == 'review') {
+            $statusclass = 'badge-info';
+        }
 
         $statustitle = 'Approved: this TAS (training and assessment strategy) has been checked and signed off for use.';
-        if ($doc->status == 'draft') $statustitle = 'Draft: this TAS (training and assessment strategy) is still being written and is not final.';
-        if ($doc->status == 'review') $statustitle = 'Review: this TAS (training and assessment strategy) is written and is being checked before sign-off.';
+        if ($doc->status == 'draft') {
+            $statustitle = 'Draft: this TAS (training and assessment strategy) is still being written and is not final.';
+        }
+        if ($doc->status == 'review') {
+            $statustitle = 'Review: this TAS (training and assessment strategy) is written and is being checked before sign-off.';
+        }
 
         $completeness = $doc->completeness ?? 0;
         $completenessclass = 'badge-danger';
-        if ($completeness >= 80) $completenessclass = 'badge-success';
-        elseif ($completeness >= 50) $completenessclass = 'badge-warning';
+        if ($completeness >= 80) {
+            $completenessclass = 'badge-success';
+        } else if ($completeness >= 50) {
+            $completenessclass = 'badge-warning';
+        }
 
         $completenesstitle = 'How much of the TAS (training and assessment strategy) is filled in &ndash; the share of the 9 required sections completed. Green is nearly done, amber is part way, red means only a little is done.';
 
         echo html_writer::start_tag('tr');
         echo html_writer::tag(
-            'td', 
-                html_writer::tag('code', $doc->qualificationcode) . '<br>' . 
+            'td',
+            html_writer::tag('code', $doc->qualificationcode) . '<br>' .
                 html_writer::tag('small', format_string($doc->qualificationname))
         );
         echo html_writer::tag('td', 'v' . $doc->version);
@@ -153,14 +165,17 @@ if ($documents) {
         $deleteurl = new moodle_url('/local/rtocompliance/tas.php', ['delete' => $doc->id, 'sesskey' => sesskey()]);
         echo html_writer::tag(
             'td',
-                html_writer::link(new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $doc->id]), 'Edit', ['class' => 'btn btn-sm btn-secondary', 'title' => 'Open this TAS to edit its sections']) . ' ' .
+            html_writer::link(new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $doc->id]), 'Edit', ['class' => 'btn btn-sm btn-secondary', 'title' => 'Open this TAS to edit its sections']) . ' ' .
                 html_writer::link(new moodle_url('/local/rtocompliance/tas_export.php', ['id' => $doc->id]), 'Export', ['class' => 'btn btn-sm btn-outline-primary', 'title' => 'Export this TAS document to a file']) .
                 ($candelete ? ' ' . html_writer::link(
-                $deleteurl, 'Delete', [
+                    $deleteurl,
+                    'Delete',
+                    [
                         'class'   => 'btn btn-sm btn-danger',
                         'title'   => 'Permanently delete this TAS document',
                         'onclick' => "return confirm('Delete this TAS document? This cannot be undone.')",
-                ]) : '')
+                    ]
+                ) : '')
         );
         echo html_writer::end_tag('tr');
     }

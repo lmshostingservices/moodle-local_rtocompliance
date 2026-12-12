@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -433,47 +434,47 @@ class cricos_codes {
 
     public static function validate_coe_number($coenumber) {
         $coenumber = strtoupper(trim($coenumber));
-        
+
         if (empty($coenumber)) {
             return ['valid' => false, 'error' => 'CoE number is required'];
         }
-        
+
         if (!preg_match('/^[A-Z0-9]{10,15}$/', $coenumber)) {
             return ['valid' => false, 'error' => 'CoE number must be 10-15 alphanumeric characters'];
         }
-        
+
         return ['valid' => true, 'coenumber' => $coenumber];
     }
 
     public static function validate_cricos_code($code) {
         $code = strtoupper(trim($code));
-        
+
         if (empty($code)) {
             return ['valid' => false, 'error' => 'CRICOS course code is required'];
         }
-        
+
         if (!preg_match('/^[0-9]{5,6}[A-Z]$/', $code)) {
             return ['valid' => false, 'error' => 'CRICOS course code must be 5-6 digits followed by a letter (e.g., 012345A)'];
         }
-        
+
         return ['valid' => true, 'code' => $code];
     }
 
     public static function validate_passport_number($passportnumber, $country = null) {
         $passportnumber = strtoupper(trim($passportnumber));
-        
+
         if (empty($passportnumber)) {
             return ['valid' => false, 'error' => 'Passport number is required'];
         }
-        
+
         if (strlen($passportnumber) < 6 || strlen($passportnumber) > 20) {
             return ['valid' => false, 'error' => 'Passport number must be between 6 and 20 characters'];
         }
-        
+
         if (!preg_match('/^[A-Z0-9]+$/', $passportnumber)) {
             return ['valid' => false, 'error' => 'Passport number can only contain letters and numbers'];
         }
-        
+
         return ['valid' => true, 'passportnumber' => $passportnumber];
     }
 
@@ -558,19 +559,19 @@ class cricos_codes {
     public static function format_reporting_event_summary($event) {
         $events = self::get_reportable_events();
         $eventinfo = $events[$event['eventtype']] ?? null;
-        
+
         if (!$eventinfo) {
             return 'Unknown event type';
         }
-        
+
         $deadline = self::calculate_reporting_deadline(
             $event['eventdate'],
             $event['isunder18'] ?? false
         );
-        
+
         $daysremaining = self::get_days_until_deadline($deadline);
         $isoverdue = self::is_overdue($deadline);
-        
+
         return [
             'event' => $eventinfo['label'],
             'action_required' => $eventinfo['prisms_action'],

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -100,8 +101,10 @@ class tas_form extends moodleform {
         // the TAS needs review. No schema change — this is captured within the
         // Version Number / Revision Notes fields in Section 9 and flagged here.
         $mform->addElement(
-            'static', 'trainingproductrelease_advisory', '',
-                '<div class="alert alert-info" style="margin-bottom:16px;">'
+            'static',
+            'trainingproductrelease_advisory',
+            '',
+            '<div class="alert alert-info" style="margin-bottom:16px;">'
                 . '<strong>Training-product release check:</strong> Record above the exact '
                 . 'training-product release (training.gov.au status/release) this TAS was '
                 . 'written against, and note it in the <em>Revision Notes</em> field (Section 9). '
@@ -109,7 +112,8 @@ class tas_form extends moodleform {
                 . 'is superseded or updated on training.gov.au — if this training product is '
                 . 'superseded, review and re-version this TAS and check the '
                 . '<a href="/local/rtocompliance/transitions.php">Training Transitions register</a> '
-            . 'for the applicable teach-out / transition timeframe.</div>');
+            . 'for the applicable teach-out / transition timeframe.</div>'
+        );
 
         $mform->addElement('textarea', 'scopedetails', 'RTO Scope Details', ['rows' => 3, 'cols' => 80]);
         $mform->setType('scopedetails', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
@@ -118,8 +122,10 @@ class tas_form extends moodleform {
         $mform->addElement('header', 'section2', 'Section 2: Target Learner Cohort & Entry Requirements');
 
         $mform->addElement(
-            'static', 'cohort_selector_helper', '',
-    '<div id="rtoc-cohort-helper" style="border:1px solid #dee2e6;border-radius:8px;padding:16px;background:#f0f6ff;margin-bottom:16px;">
+            'static',
+            'cohort_selector_helper',
+            '',
+            '<div id="rtoc-cohort-helper" style="border:1px solid #dee2e6;border-radius:8px;padding:16px;background:#f0f6ff;margin-bottom:16px;">
 <strong style="font-size:14px;">Smart Cohort &amp; Entry Requirements Builder</strong>
 <p style="color:#555;font-size:13px;margin:6px 0 12px;">Select the qualification AQF level, tick applicable learner cohorts, then click <em>Apply to Section 2</em> to auto-fill the fields below.</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
@@ -252,7 +258,8 @@ class tas_form extends moodleform {
     statusEl.textContent = "";
   });
 })();
-</script>');
+</script>'
+        );
 
         $mform->addElement('textarea', 'targetcohort', 'Target Learner Cohort', ['rows' => 4, 'cols' => 80]);
         $mform->setType('targetcohort', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
@@ -284,7 +291,7 @@ class tas_form extends moodleform {
                 $twelvemonths = 365 * 24 * 60 * 60;
                 if ($age <= $twelvemonths) {
                     $badge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#d4edda;color:#155724;border:1px solid #c3e6cb;">OK</span>';
-                } elseif ($age <= $twelvemonths + (90 * 24 * 60 * 60)) {
+                } else if ($age <= $twelvemonths + (90 * 24 * 60 * 60)) {
                     $badge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#fff3cd;color:#856404;border:1px solid #ffeeba;">DUE</span>';
                 } else {
                     $badge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;">OVERDUE</span>';
@@ -295,18 +302,24 @@ class tas_form extends moodleform {
             }
 
             $mform->addElement(
-                'static', 'consultationmanager', '',
-                    '<div style="border:1px solid #dee2e6;border-radius:8px;padding:16px;background:#f8f9fa;margin-bottom:12px;">'
+                'static',
+                'consultationmanager',
+                '',
+                '<div style="border:1px solid #dee2e6;border-radius:8px;padding:16px;background:#f8f9fa;margin-bottom:12px;">'
                     . '<strong>Industry Consultation Evidence</strong><br>'
                     . '<p style="color:#666;margin:8px 0;">Instead of entering text directly, use the Industry Consultation Manager to download a pre-filled template, '
                     . 'record consultation details, upload evidence documents, and auto-generate the TAS narrative.</p>'
                     . $statushtml
                     . '<a href="' . $consulturl->out(false) . '" class="btn btn-primary" style="margin-top:4px;">Manage Industry Consultations</a>'
-                . '</div>');
+                . '</div>'
+            );
         } else {
             $mform->addElement(
-                'static', 'consultationmanager', '',
-                '<div class="alert alert-warning">Save this TAS first, then return to manage industry consultation records.</div>');
+                'static',
+                'consultationmanager',
+                '',
+                '<div class="alert alert-warning">Save this TAS first, then return to manage industry consultation records.</div>'
+            );
         }
 
         $mform->addElement('hidden', 'industryconsultation');
@@ -319,13 +332,16 @@ class tas_form extends moodleform {
         $mform->addElement('header', 'section4', 'Section 4: Delivery Structure & Volume of Learning');
 
         $mform->addElement(
-            'static', 'deliveryplannerhelp', '',
-                '<div class="alert alert-info" style="margin-bottom: 16px;">' .
+            'static',
+            'deliveryplannerhelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 16px;">' .
                 '<strong>Smart Delivery Planner</strong><br>' .
                 'Enter a start date and click "Generate Delivery Plan" to automatically calculate delivery duration, ' .
                 'volume of learning, weekly schedule, and hour breakdown based on AQF expectations and the qualification units. ' .
                 'The system uses training.gov.au data and skips Australian public holidays.' .
-            '</div>');
+            '</div>'
+        );
 
         $modes = [
             'classroom' => 'Classroom-based',
@@ -545,28 +561,46 @@ document.addEventListener("DOMContentLoaded", function (){
         // TAS-AUTHENTICITY-FIELDS (v6.2.45): online/blended authenticity, identity verification,
         // academic integrity, and the responsible-AI review attestation (Standard 1.4).
         $mform->addElement(
-            'static', 'authenticity_note', '',
-            '<div class="alert alert-info" style="margin-bottom:8px;"><strong>Assessment authenticity &amp; online delivery (Standard 1.4).</strong> Complete the fields below where delivery is online or blended, so the strategy shows how you keep evidence authentic and the right person is assessed.</div>');
+            'static',
+            'authenticity_note',
+            '',
+            '<div class="alert alert-info" style="margin-bottom:8px;"><strong>Assessment authenticity &amp; online delivery (Standard 1.4).</strong> Complete the fields below where delivery is online or blended, so the strategy shows how you keep evidence authentic and the right person is assessed.</div>'
+        );
         $mform->addElement(
-            'textarea', 'identityverification', 'Learner identity verification',
-            ['rows' => 3, 'cols' => 80, 'placeholder' => 'How do you verify the enrolled learner is the person who completes the training and assessment (especially online/blended) — e.g. USI check, photo ID at induction, proctoring, live video verification?']);
+            'textarea',
+            'identityverification',
+            'Learner identity verification',
+            ['rows' => 3, 'cols' => 80, 'placeholder' => 'How do you verify the enrolled learner is the person who completes the training and assessment (especially online/blended) — e.g. USI check, photo ID at induction, proctoring, live video verification?']
+        );
         $mform->setType('identityverification', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
-            'textarea', 'academicintegrity', 'Academic integrity — authenticity of evidence',
-            ['rows' => 3, 'cols' => 80, 'placeholder' => 'How do you assure assessment evidence is the learner\'s own work and NOT plagiarised or AI-generated — e.g. authenticity declarations, oral/live questioning to corroborate, similarity/AI checks, supervised tasks? (Required where delivery is online or blended.)']);
+            'textarea',
+            'academicintegrity',
+            'Academic integrity — authenticity of evidence',
+            ['rows' => 3, 'cols' => 80, 'placeholder' => 'How do you assure assessment evidence is the learner\'s own work and NOT plagiarised or AI-generated — e.g. authenticity declarations, oral/live questioning to corroborate, similarity/AI checks, supervised tasks? (Required where delivery is online or blended.)']
+        );
         $mform->setType('academicintegrity', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
-            'text', 'aireviewedby', 'AI-assisted content reviewed by',
-            ['size' => 60, 'placeholder' => 'Name of the RTO staff member who reviewed any AI-assisted drafts']);
+            'text',
+            'aireviewedby',
+            'AI-assisted content reviewed by',
+            ['size' => 60, 'placeholder' => 'Name of the RTO staff member who reviewed any AI-assisted drafts']
+        );
         $mform->setType('aireviewedby', PARAM_TEXT);
         $mform->addElement(
-            'static', 'aireview_note', '',
-            '<p style="color:#666;font-size:12px;margin-top:4px;">AI may assist drafting, but a competent person must review and approve all content before use — record who reviewed it (ASQA responsible-AI expectation).</p>');
+            'static',
+            'aireview_note',
+            '',
+            '<p style="color:#666;font-size:12px;margin-top:4px;">AI may assist drafting, but a competent person must review and approve all content before use — record who reviewed it (ASQA responsible-AI expectation).</p>'
+        );
 
         // TAS-STRUCTURAL (v6.2.48): RPL as a documented pathway (was only an assessment-method checkbox).
         $mform->addElement(
-            'textarea', 'rplpathway', 'RPL pathway (documented process)',
-            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Describe how Recognition of Prior Learning is offered for this qualification as a documented process — the evidence-gathering methods (portfolio, third-party report, competency conversation, challenge test), how authenticity and currency are assured, and how gaps are addressed with gap training.']);
+            'textarea',
+            'rplpathway',
+            'RPL pathway (documented process)',
+            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Describe how Recognition of Prior Learning is offered for this qualification as a documented process — the evidence-gathering methods (portfolio, third-party report, competency conversation, challenge test), how authenticity and currency are assured, and how gaps are addressed with gap training.']
+        );
         $mform->setType('rplpathway', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         $mform->addElement('header', 'section6', 'Section 6: Trainer & Assessor Requirements');
@@ -574,8 +608,11 @@ document.addEventListener("DOMContentLoaded", function (){
         $mform->addElement('textarea', 'trainerrequirements', 'Trainer/Assessor Requirements', ['rows' => 4, 'cols' => 80]);
         // TAS-STRUCTURAL (v6.2.48): per-unit trainer mapping + Credential-Policy classification.
         $mform->addElement(
-            'textarea', 'trainerunitmapping', 'Trainer/assessor → units mapping',
-            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Map each trainer/assessor to the specific units they deliver/assess, and note their Credential-Policy classification (fully credentialled vs working under direction — no assessment judgements), vocational competency, and industry currency / CPD (Standards 3.1-3.3).']);
+            'textarea',
+            'trainerunitmapping',
+            'Trainer/assessor → units mapping',
+            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Map each trainer/assessor to the specific units they deliver/assess, and note their Credential-Policy classification (fully credentialled vs working under direction — no assessment judgements), vocational competency, and industry currency / CPD (Standards 3.1-3.3).']
+        );
         $mform->setType('trainerunitmapping', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->setType('trainerrequirements', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('trainerrequirements', 'trainerrequirements', 'local_rtocompliance');
@@ -744,7 +781,7 @@ if ($form->is_cancelled()) {
     $record->academicintegrity = $data->academicintegrity ?? '';
     $record->aireviewedby = $data->aireviewedby ?? '';
     $record->rplpathway = $data->rplpathway ?? '';
-    $record->assessmentnotes   = $data->assessmentnotes   ?? '';
+    $record->assessmentnotes   = $data->assessmentnotes ?? '';
     $record->validationschedule = $data->validationschedule ?? '';
     $record->trainerrequirements = $data->trainerrequirements ?? '';
     $record->trainerunitmapping = $data->trainerunitmapping ?? '';
@@ -777,21 +814,35 @@ if ($form->is_cancelled()) {
     $totalfields = 9;
     // Section 1: RTO & Training Product — qualification code/name indicates section started
     // (deliverymode is in Section 4 and defaults to 'classroom', so it is always non-empty
-    //  and cannot be used as a completeness signal for Section 1)
-    if (!empty($record->qualificationcode) || !empty($record->qualificationname)) $filledfields++;
+    // and cannot be used as a completeness signal for Section 1)
+    if (!empty($record->qualificationcode) || !empty($record->qualificationname)) {
+        $filledfields++;
+    }
     // Section 2: Target Learner Cohort & Entry Requirements
-    if (!empty($record->targetcohort) || !empty($record->entryrequirements)) $filledfields++;
+    if (!empty($record->targetcohort) || !empty($record->entryrequirements)) {
+        $filledfields++;
+    }
     // Section 3: Industry Consultation (query consultation register, not deprecated hidden field)
     $consultcount3 = $DB->count_records('local_rtocompliance_tas_consult', ['tasid' => !empty($data->id) ? (int)$data->id : 0]);
-    if ($consultcount3 > 0) $filledfields++;
+    if ($consultcount3 > 0) {
+        $filledfields++;
+    }
     // Section 4: Delivery Structure & Volume of Learning
-    if (!empty($record->deliveryschedule) || $record->nominalhours > 0 || $record->volumeoflearning > 0) $filledfields++;
+    if (!empty($record->deliveryschedule) || $record->nominalhours > 0 || $record->volumeoflearning > 0) {
+        $filledfields++;
+    }
     // Section 5: Assessment Plan
-    if (!empty($record->assessmentmethods) || !empty($record->assessmentmapping)) $filledfields++;
+    if (!empty($record->assessmentmethods) || !empty($record->assessmentmapping)) {
+        $filledfields++;
+    }
     // Section 6: Trainer & Assessor Requirements
-    if (!empty($record->trainerrequirements) || !empty($record->jobroles)) $filledfields++;
+    if (!empty($record->trainerrequirements) || !empty($record->jobroles)) {
+        $filledfields++;
+    }
     // Section 7: Learning Resources & Equipment
-    if (!empty($record->learningresources)) $filledfields++;
+    if (!empty($record->learningresources)) {
+        $filledfields++;
+    }
     // Section 8: Work Placement Requirements (v6.2.39: no longer an unconditional +1, which
     // inflated the completeness score). Count as complete when the RTO has genuinely engaged
     // with it: either work placement is NOT required (a valid deliberate answer), or it IS
@@ -802,7 +853,9 @@ if ($form->is_cancelled()) {
         $filledfields++;
     }
     // Section 9: TAS Approval & Review
-    if (!empty($record->approvedby) || $record->status === 'approved') $filledfields++;
+    if (!empty($record->approvedby) || $record->status === 'approved') {
+        $filledfields++;
+    }
 
     $record->completeness = round(($filledfields / $totalfields) * 100);
 
@@ -812,10 +865,12 @@ if ($form->is_cancelled()) {
         $message = 'TAS document updated successfully';
     } else {
         $existing = $DB->get_record(
-            'local_rtocompliance_tas', [
+            'local_rtocompliance_tas',
+            [
                 'qualificationcode' => $record->qualificationcode,
                 'version'           => $record->version,
-        ]);
+            ]
+        );
         if ($existing) {
             $record->id = $existing->id;
             $record->timecreated = $existing->timecreated;
@@ -854,12 +909,15 @@ $rtocapikey = function_exists('local_aiconfig_get_apikey')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
 $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
-    'div', '', \local_rtocompliance\byok::page_attributes() + [
+    'div',
+    '',
+    \local_rtocompliance\byok::page_attributes() + [
         'id'             => 'rtoc-ai-config',
         'data-api-base'  => $rtocapibase,
         'style'          => 'display:none',
         'aria-hidden'    => 'true',
-]);
+    ]
+);
 echo local_rtocompliance_render_nav_header($id ? 'Edit TAS' : 'Create TAS', get_string('tas', 'local_rtocompliance'), '/local/rtocompliance/tas.php', 'tas');
 echo local_rtocompliance_page_banner($id ? 'Edit TAS' : 'Create TAS');
 echo html_writer::start_div('compliance-container');
@@ -871,11 +929,11 @@ $rtocnoai = empty($rtocapikey) && !\local_rtocompliance\byok::uses();
 if ($rtocnoai && has_capability('moodle/site:config', context_system::instance())) {
     echo html_writer::tag(
         'div',
-            html_writer::tag('strong', 'AI Content Suggestions unavailable: ') .
+        html_writer::tag('strong', 'AI Content Suggestions unavailable: ') .
             'No platform API key is configured for this plugin. To enable the AI sparkle buttons on all text fields, go to ' .
             html_writer::tag('a', 'Plugin Settings', ['href' => (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_api']))->out(false)]) .
             ' and enter your API key.',
-            ['class' => 'alert alert-warning', 'style' => 'margin-bottom: 12px;']
+        ['class' => 'alert alert-warning', 'style' => 'margin-bottom: 12px;']
     );
 }
 

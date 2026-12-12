@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -144,7 +145,7 @@ if ($form->is_cancelled()) {
                 $recipients[] = ['email' => $email, 'firstname' => '', 'lastname' => ''];
             }
         }
-    } elseif ($data->sendto === 'all_active') {
+    } else if ($data->sendto === 'all_active') {
         $users = $DB->get_records_sql(
             "SELECT DISTINCT u.id, u.email, u.firstname, u.lastname
              FROM {user} u
@@ -159,7 +160,7 @@ if ($form->is_cancelled()) {
         foreach ($users as $u) {
             $recipients[] = ['email' => $u->email, 'firstname' => $u->firstname, 'lastname' => $u->lastname, 'userid' => $u->id];
         }
-    } elseif ($data->sendto === 'completed_current_year') {
+    } else if ($data->sendto === 'completed_current_year') {
         $yearstart = strtotime($year . '-01-01');
         $users = $DB->get_records_sql(
             "SELECT DISTINCT u.id, u.email, u.firstname, u.lastname
@@ -174,7 +175,7 @@ if ($form->is_cancelled()) {
         foreach ($users as $u) {
             $recipients[] = ['email' => $u->email, 'firstname' => $u->firstname, 'lastname' => $u->lastname, 'userid' => $u->id];
         }
-    } elseif ($data->sendto === 'specific_course' && !empty($data->courseid)) {
+    } else if ($data->sendto === 'specific_course' && !empty($data->courseid)) {
         $users = $DB->get_records_sql(
             "SELECT DISTINCT u.id, u.email, u.firstname, u.lastname
              FROM {user} u
@@ -189,7 +190,7 @@ if ($form->is_cancelled()) {
         foreach ($users as $u) {
             $recipients[] = ['email' => $u->email, 'firstname' => $u->firstname, 'lastname' => $u->lastname, 'userid' => $u->id];
         }
-    } elseif ($data->sendto === 'employer_contacts') {
+    } else if ($data->sendto === 'employer_contacts') {
         if ($DB->get_manager()->table_exists('local_rtocompliance_thirdparty')) {
             $contacts = $DB->get_records_sql(
                 "SELECT id, contactname, contactemail

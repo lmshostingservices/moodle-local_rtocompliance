@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // PDF report for a completed pre-enrolment suitability review.
 // AUDIT-REWRITE (v4.2.47): provides downloadable evidence for ASQA audit
 // of Standard 2 PI 2(a) & 2(b) — structured review + system-generated
@@ -107,10 +108,10 @@ $row = function (string $label, string $value) use ($pdf) {
 $pdf->SetFont('helvetica', 'B', 11);
 $pdf->Cell(0, 6, 'Student & Course', 0, 1, 'L');
 $pdf->Ln(1);
-$row('Student name:',   fullname($student));
-$row('Student ID:',     'STU-' . str_pad((string)$student->id, 6, '0', STR_PAD_LEFT));
-$row('Student email:',  $student->email);
-$row('Qualification:',  $tas->qualificationcode . ' ' . $tas->qualificationname);
+$row('Student name:', fullname($student));
+$row('Student ID:', 'STU-' . str_pad((string)$student->id, 6, '0', STR_PAD_LEFT));
+$row('Student email:', $student->email);
+$row('Qualification:', $tas->qualificationcode . ' ' . $tas->qualificationname);
 $row('Date submitted:', $suit->timecompleted ? userdate($suit->timecompleted) : 'Not yet submitted');
 $row('Report generated:', userdate(time()));
 $pdf->Ln(4);
@@ -241,7 +242,6 @@ if ($isnewformpdf) {
         $row('Signature:', 'Not on file');
     }
     $pdf->Ln(4);
-
 } else {
     // ── Old form sections (v4.2.50 - v4.4.41) ──
     $pdf->SetFont('helvetica', 'B', 11);
@@ -251,7 +251,7 @@ if ($isnewformpdf) {
     if (!empty(trim($suit->qualification_evidence ?? ''))) {
         $row('Qualification evidence:', $suit->qualification_evidence);
     }
-    $row('Highest school level:',  $schoollabels[$suit->school_level ?? ''] ?? '-');
+    $row('Highest school level:', $schoollabels[$suit->school_level ?? ''] ?? '-');
     if (!empty(trim($suit->school_evidence ?? ''))) {
         $row('School evidence:', $suit->school_evidence);
     }
@@ -263,7 +263,9 @@ if ($isnewformpdf) {
     $skills = !empty($suit->digital_skills) ? json_decode($suit->digital_skills, true) : [];
     $skillnames = [];
     foreach ($digitallabels as $k => $l) {
-        if (in_array($k, (array)$skills, true)) { $skillnames[] = $l; }
+        if (in_array($k, (array)$skills, true)) {
+            $skillnames[] = $l;
+        }
     }
     $row('Digital skills:', empty($skillnames) ? 'None ticked' : implode(', ', $skillnames) . ' (' . count($skillnames) . ' of 5)');
     if (!empty(trim($suit->disability_disclosure ?? ''))) {
@@ -276,7 +278,7 @@ if ($isnewformpdf) {
     $pdf->SetFont('helvetica', 'B', 11);
     $pdf->Cell(0, 6, 'Section 2 - Language, Literacy & Numeracy (LLN)', 0, 1, 'L');
     $pdf->Ln(1);
-    $row('Required for course:',   'ACSF Level ' . ($suit->req_lln_level ?? '3'));
+    $row('Required for course:', 'ACSF Level ' . ($suit->req_lln_level ?? '3'));
     $row('Student assessed level:', !empty($suit->lln_actual_level) ? 'ACSF Level ' . $suit->lln_actual_level : 'Not yet assessed');
     $row('Required prerequisite:', $quallabels[$suit->req_prereq ?? 'none'] ?? 'None');
     $pdf->Ln(4);
@@ -288,9 +290,13 @@ $pdf->Cell(0, 6, ($isnewformpdf ? 'Trainer Decision' : 'Section 3 - System Decis
 $pdf->Ln(1);
 $pdf->SetFont('helvetica', 'B', 12);
 $colour = [200, 200, 200];
-if (in_array($suit->status, ['suitable', 'override_suitable'])) { $colour = [212, 237, 218]; }
-else if (in_array($suit->status, ['suitable_with_support', 'override_suitable_with_support'])) { $colour = [255, 243, 205]; }
-else if (in_array($suit->status, ['not_suitable', 'override_not_suitable'])) { $colour = [248, 215, 218]; }
+if (in_array($suit->status, ['suitable', 'override_suitable'])) {
+    $colour = [212, 237, 218];
+} else if (in_array($suit->status, ['suitable_with_support', 'override_suitable_with_support'])) {
+    $colour = [255, 243, 205];
+} else if (in_array($suit->status, ['not_suitable', 'override_not_suitable'])) {
+    $colour = [248, 215, 218];
+}
 $pdf->SetFillColor($colour[0], $colour[1], $colour[2]);
 $pdf->Cell(0, 9, '  ' . ($outcomelabels[$suit->status] ?? strtoupper($suit->status)), 0, 1, 'L', true);
 $pdf->Ln(2);
@@ -369,9 +375,9 @@ if ($isnewformpdf) {
         $pdf->Ln(1);
         $overriddenby = $suit->overriddenby ? core_user::get_user($suit->overriddenby) : null;
         $row('Override outcome:', $suit->override_outcome ?? '-');
-        $row('Overridden by:',    $overriddenby ? fullname($overriddenby) : 'Unknown');
-        $row('Date:',             $suit->overriddentime ? userdate($suit->overriddentime) : '-');
-        $row('Reason:',           $suit->overridenotes ?? '-');
+        $row('Overridden by:', $overriddenby ? fullname($overriddenby) : 'Unknown');
+        $row('Date:', $suit->overriddentime ? userdate($suit->overriddentime) : '-');
+        $row('Reason:', $suit->overridenotes ?? '-');
         $pdf->Ln(2);
     }
 }

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // CERT-TEMPLATE-BUILDER (v4.2.40) — preview endpoint.
 //
 // Streams a TCPDF render of the current saved design using sample payload

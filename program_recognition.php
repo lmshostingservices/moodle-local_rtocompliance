@@ -63,7 +63,6 @@ $returnurl = new moodle_url('/local/rtocompliance/program_recognition.php');
 
 // ---------------------------------------------------------------- actions ----
 if ($tableready && $action !== '' && confirm_sesskey()) {
-
     if ($action === 'lookup') {
         // THE NO-JAVASCRIPT PATH. With JavaScript on, the submit is intercepted by
         // js/recognition_progress.js and the work runs in small batches against
@@ -89,13 +88,20 @@ if ($tableready && $action !== '' && confirm_sesskey()) {
             'discovered' => $found,
         ]);
         if ($remaining > 0) {
-            $msg .= ' ' . get_string('recognition_lookupmore', 'local_rtocompliance',
-                $remaining);
+            $msg .= ' ' . get_string(
+                'recognition_lookupmore',
+                'local_rtocompliance',
+                $remaining
+            );
         }
-        redirect($returnurl, $msg,
-            null, ($counts['error'] > 0 || $remaining > 0)
+        redirect(
+            $returnurl,
+            $msg,
+            null,
+            ($counts['error'] > 0 || $remaining > 0)
                 ? \core\output\notification::NOTIFY_WARNING
-                : \core\output\notification::NOTIFY_SUCCESS);
+            : \core\output\notification::NOTIFY_SUCCESS
+        );
     }
 
     if ($action === 'setstate') {
@@ -108,25 +114,37 @@ if ($tableready && $action !== '' && confirm_sesskey()) {
         $state = required_param('state', PARAM_ALPHANUMEXT);
         $notes = optional_param('notes', '', PARAM_TEXT);
         if (recognition::set_manual($code, $state, $notes)) {
-            redirect($returnurl,
-                get_string('recognition_saved', 'local_rtocompliance',
-                    recognition::normalise_code($code)),
-                null, \core\output\notification::NOTIFY_SUCCESS);
+            redirect(
+                $returnurl,
+                get_string(
+                    'recognition_saved',
+                    'local_rtocompliance',
+                    recognition::normalise_code($code)
+                ),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
         }
-        redirect($returnurl, get_string('recognition_savefailed', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_ERROR);
+        redirect(
+            $returnurl,
+            get_string('recognition_savefailed', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
     }
 }
 
 // ------------------------------------------------------------------ render ----
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
-    get_string('recognition_title', 'local_rtocompliance'));
+    get_string('recognition_title', 'local_rtocompliance')
+);
 
 if (!$tableready) {
     echo $OUTPUT->notification(
         get_string('recognition_notupgraded', 'local_rtocompliance'),
-        \core\output\notification::NOTIFY_WARNING);
+        \core\output\notification::NOTIFY_WARNING
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -137,29 +155,36 @@ $unknown = $counts[recognition::STATE_UNKNOWN];
 // What this page is for, in plain terms, because "unclassified" needs explaining.
 echo html_writer::start_div('alert alert-info');
 echo html_writer::tag('p', get_string('recognition_intro', 'local_rtocompliance'));
-echo html_writer::tag('p', get_string('recognition_intro2', 'local_rtocompliance'),
-    ['class' => 'mb-0']);
+echo html_writer::tag(
+    'p',
+    get_string('recognition_intro2', 'local_rtocompliance'),
+    ['class' => 'mb-0']
+);
 echo html_writer::end_div();
 
 // Counts.
 echo html_writer::start_div('row mb-3');
-foreach ([
-    [recognition::STATE_RECOGNISED,     $counts[recognition::STATE_RECOGNISED],
-        'success',   'rtoc-count-recognised'],
+foreach (
+    [
+    [recognition::STATE_RECOGNISED, $counts[recognition::STATE_RECOGNISED],
+        'success', 'rtoc-count-recognised'],
     [recognition::STATE_NOT_RECOGNISED, $counts[recognition::STATE_NOT_RECOGNISED],
         'secondary', 'rtoc-count-notrecognised'],
-    [recognition::STATE_UNKNOWN,        $unknown,
+    [recognition::STATE_UNKNOWN, $unknown,
         $unknown > 0 ? 'warning' : 'success', 'rtoc-count-unknown'],
-] as [$state, $n, $colour, $countid]) {
+    ] as [$state, $n, $colour, $countid]
+) {
     echo html_writer::start_div('col-md-4');
     echo html_writer::start_div("card border-$colour mb-2");
     echo html_writer::start_div('card-body py-2');
     // The id lets the progress script update the number live, so the cards are not
     // stale while a run is going.
     echo html_writer::tag('h3', $n, ['class' => "mb-0 text-$colour", 'id' => $countid]);
-    echo html_writer::tag('div',
+    echo html_writer::tag(
+        'div',
         get_string('recognition_state_' . $state, 'local_rtocompliance'),
-        ['class' => 'small text-muted']);
+        ['class' => 'small text-muted']
+    );
     echo html_writer::end_div() . html_writer::end_div() . html_writer::end_div();
 }
 echo html_writer::end_div();
@@ -176,11 +201,16 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey',
     'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',
     'value' => 'lookup']);
-echo html_writer::tag('button',
+echo html_writer::tag(
+    'button',
     get_string('recognition_runlookup', 'local_rtocompliance'),
-    ['type' => 'submit', 'class' => 'btn btn-primary']);
-echo html_writer::tag('span', get_string('recognition_runlookup_help', 'local_rtocompliance'),
-    ['class' => 'text-muted ml-2 small']);
+    ['type' => 'submit', 'class' => 'btn btn-primary']
+);
+echo html_writer::tag(
+    'span',
+    get_string('recognition_runlookup_help', 'local_rtocompliance'),
+    ['class' => 'text-muted ml-2 small']
+);
 echo html_writer::end_tag('form');
 
 // Progress panel. Hidden until a run starts; the script unhides it.
@@ -206,16 +236,25 @@ echo html_writer::end_div();
 // through rather than hardcoded in the JS so the page stays translatable.
 $progressstrings = [
     'starting'      => get_string('recognition_prog_starting', 'local_rtocompliance'),
-    'progress'      => get_string('recognition_prog_progress', 'local_rtocompliance',
-                           (object)['done' => '{$a->done}', 'total' => '{$a->total}']),
-    'done'          => get_string('recognition_prog_done', 'local_rtocompliance',
-                           (object)['checked' => '{$a->checked}',
+    'progress'      => get_string(
+        'recognition_prog_progress',
+        'local_rtocompliance',
+        (object)['done' => '{$a->done}', 'total' => '{$a->total}']
+    ),
+    'done'          => get_string(
+        'recognition_prog_done',
+        'local_rtocompliance',
+        (object)['checked' => '{$a->checked}',
                                     'recognised' => '{$a->recognised}',
                                     'notfound' => '{$a->notfound}',
-                                    'errors' => '{$a->errors}']),
+        'errors' => '{$a->errors}']
+    ),
     'nothingtodo'   => get_string('recognition_prog_nothingtodo', 'local_rtocompliance'),
-    'failed'        => get_string('recognition_prog_failed', 'local_rtocompliance',
-                           (object)['error' => '{$a->error}']),
+    'failed'        => get_string(
+        'recognition_prog_failed',
+        'local_rtocompliance',
+        (object)['error' => '{$a->error}']
+    ),
     'failed_resume' => get_string('recognition_prog_failed_resume', 'local_rtocompliance'),
     'badresponse'   => get_string('recognition_prog_badresponse', 'local_rtocompliance'),
     'reload'        => get_string('recognition_prog_reload', 'local_rtocompliance'),
@@ -237,11 +276,14 @@ $rows = $DB->get_records_sql(
               WHERE UPPER(TRIM(e.programcode)) = r.qualificationcode) AS students
        FROM {local_rtocompliance_recognition} r
       ORDER BY CASE r.state WHEN :unknown THEN 0 ELSE 1 END, r.qualificationcode",
-    ['unknown' => recognition::STATE_UNKNOWN]);
+    ['unknown' => recognition::STATE_UNKNOWN]
+);
 
 if (!$rows) {
-    echo $OUTPUT->notification(get_string('recognition_none', 'local_rtocompliance'),
-        \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(
+        get_string('recognition_none', 'local_rtocompliance'),
+        \core\output\notification::NOTIFY_INFO
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -267,30 +309,43 @@ foreach ($rows as $row) {
     // rather than looking like a decision.
     $reg = '';
     if (!empty($row->registerresult) && $row->registerresult !== 'never') {
-        $reg = get_string('recognition_register_' . $row->registerresult,
-            'local_rtocompliance');
+        $reg = get_string(
+            'recognition_register_' . $row->registerresult,
+            'local_rtocompliance'
+        );
         if (!empty($row->registertitle)) {
-            $reg .= html_writer::tag('div', s($row->registertitle),
-                ['class' => 'small text-muted']);
+            $reg .= html_writer::tag(
+                'div',
+                s($row->registertitle),
+                ['class' => 'small text-muted']
+            );
         }
         if (!empty($row->registerchecked)) {
-            $reg .= html_writer::tag('div',
+            $reg .= html_writer::tag(
+                'div',
                 userdate($row->registerchecked, get_string('strftimedate', 'langconfig')),
-                ['class' => 'small text-muted']);
+                ['class' => 'small text-muted']
+            );
         }
     } else {
-        $reg = html_writer::tag('span',
+        $reg = html_writer::tag(
+            'span',
             get_string('recognition_register_never', 'local_rtocompliance'),
-            ['class' => 'text-muted small']);
+            ['class' => 'text-muted small']
+        );
     }
 
-    $state = html_writer::tag('span',
+    $state = html_writer::tag(
+        'span',
         get_string('recognition_state_' . $row->state, 'local_rtocompliance'),
-        ['class' => 'badge ' . ($badges[$row->state] ?? 'badge-light')]);
+        ['class' => 'badge ' . ($badges[$row->state] ?? 'badge-light')]
+    );
     if ($row->source === recognition::SOURCE_MANUAL) {
-        $state .= html_writer::tag('div',
+        $state .= html_writer::tag(
+            'div',
             get_string('recognition_setmanually', 'local_rtocompliance'),
-            ['class' => 'small text-muted']);
+            ['class' => 'small text-muted']
+        );
     }
     if (!empty($row->notes)) {
         $state .= html_writer::tag('div', s($row->notes), ['class' => 'small text-muted']);
@@ -310,14 +365,22 @@ foreach ($rows as $row) {
     foreach (recognition::get_states() as $st) {
         $opts[$st] = get_string('recognition_state_' . $st, 'local_rtocompliance');
     }
-    $form .= html_writer::select($opts, 'state', $row->state, false,
-        ['class' => 'custom-select custom-select-sm mr-1']);
+    $form .= html_writer::select(
+        $opts,
+        'state',
+        $row->state,
+        false,
+        ['class' => 'custom-select custom-select-sm mr-1']
+    );
     $form .= html_writer::empty_tag('input', ['type' => 'text', 'name' => 'notes',
         'class' => 'form-control form-control-sm mr-1', 'style' => 'max-width:14rem',
         'placeholder' => get_string('recognition_notes_placeholder', 'local_rtocompliance'),
         'value' => '']);
-    $form .= html_writer::tag('button', get_string('save'),
-        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-primary']);
+    $form .= html_writer::tag(
+        'button',
+        get_string('save'),
+        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-primary']
+    );
     $form .= html_writer::end_tag('form');
 
     $table->data[] = [

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -72,7 +73,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/transitions.php'));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->oldproductcode = $data->oldproductcode;
     $record->oldproductname = $data->oldproductname;
@@ -132,7 +133,9 @@ if ($form->is_cancelled()) {
             $message .= ' ' . get_string(
                 $record->enrolmentsclosed
                     ? 'transition_moodle_enrol_closed'
-                : 'transition_moodle_enrol_opened', 'local_rtocompliance');
+                : 'transition_moodle_enrol_opened',
+                'local_rtocompliance'
+            );
         } else {
             if ($record->enrolmentsclosed) {
                 // Warn only when trying to close — if opening there's nothing to re-enable.
@@ -163,12 +166,15 @@ $rtocapikey = function_exists('local_aiconfig_get_apikey')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
 $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
-    'div', '', \local_rtocompliance\byok::page_attributes() + [
+    'div',
+    '',
+    \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
         'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
-]);
+    ]
+);
 
 echo local_rtocompliance_render_nav_header($id ? 'Edit Transition' : 'New Transition', get_string('transitions', 'local_rtocompliance'), '/local/rtocompliance/transitions.php');
 echo local_rtocompliance_page_banner($id ? 'Edit Transition' : 'New Transition');

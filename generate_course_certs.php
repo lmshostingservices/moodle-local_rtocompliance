@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.8.106 ARCHIVE-COURSE-PICKER — Course picker now groups courses by Moodle category path
 // (shows archive courses organised under their Qualification > Archive label). A live search
 // input lets admins type to narrow down hundreds of courses instantly. The filter bar on the
@@ -29,10 +30,10 @@
 //
 // v4.8.105 REGEN-BY-STUDENT-GROUP — Adds "Regenerate by Student / Group" tab to the course
 // bulk certificate page. Admins can now:
-//   (1) Filter the student list to a specific Moodle course group.
-//   (2) Filter the student list to a single student.
-//   (3) Switch between "Issue Missing" mode (skip already-issued) and
-//       "Force Regenerate" mode (void existing cert and re-issue).
+// (1) Filter the student list to a specific Moodle course group.
+// (2) Filter the student list to a single student.
+// (3) Switch between "Issue Missing" mode (skip already-issued) and
+// "Force Regenerate" mode (void existing cert and re-issue).
 //
 // Force-regenerate voids the existing cert record (sets reissued_at = now, keeps
 // status = 'issued' for audit continuity) and creates a new cert with
@@ -40,10 +41,10 @@
 // convention used by issue_certificate.php. Credits are still deducted per new cert.
 //
 // Previous behaviour (v4.7.104 BULK-COURSE-CERTS):
-//   - Course NOT nationally recognised                         → Completion Certificate
-//   - Course IS nationally recognised + qualbuilder skillset/singleunit → Statement of Attainment
-//   - Course IS nationally recognised + qualification + student completed ALL linked unit-courses → Testamur + Record of Results
-//   - Course IS nationally recognised + qualification + student completed SOME unit-courses only  → Statement of Attainment
+// - Course NOT nationally recognised                         → Completion Certificate
+// - Course IS nationally recognised + qualbuilder skillset/singleunit → Statement of Attainment
+// - Course IS nationally recognised + qualification + student completed ALL linked unit-courses → Testamur + Record of Results
+// - Course IS nationally recognised + qualification + student completed SOME unit-courses only  → Statement of Attainment
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -58,12 +59,12 @@ require_login();
 $context = context_system::instance();
 require_capability('local/rtocompliance:issuecerts', $context);
 
-$courseid   = optional_param('courseid',   0,  PARAM_INT);
-$action     = optional_param('action',     '', PARAM_ALPHA);
-$sendemail  = optional_param('sendemail',  1,  PARAM_INT);
-$groupid    = optional_param('groupid',    0,  PARAM_INT);
-$studentid  = optional_param('studentid',  0,  PARAM_INT);
-$forceregen = optional_param('forceregen', 0,  PARAM_INT);
+$courseid   = optional_param('courseid', 0, PARAM_INT);
+$action     = optional_param('action', '', PARAM_ALPHA);
+$sendemail  = optional_param('sendemail', 1, PARAM_INT);
+$groupid    = optional_param('groupid', 0, PARAM_INT);
+$studentid  = optional_param('studentid', 0, PARAM_INT);
+$forceregen = optional_param('forceregen', 0, PARAM_INT);
 
 // ── No course selected — show picker ─────────────────────────────────────────
 if (!$courseid) {
@@ -130,11 +131,13 @@ if (!$courseid) {
     echo '</div>';
 
     echo html_writer::start_tag(
-        'form', [
+        'form',
+        [
             'method' => 'get',
             'action' => (new moodle_url('/local/rtocompliance/generate_course_certs.php'))->out(false),
             'id'     => 'gc-picker-form',
-    ]);
+        ]
+    );
 
     // Build grouped <select> with <optgroup> per category path
     $selecthtml  = '<select name="courseid" id="gc-course-picker" class="custom-select" '
@@ -158,8 +161,10 @@ if (!$courseid) {
     echo '<span id="gc-course-count" style="font-size:0.8rem;color:#6b7280;flex:1;">'
        . $totalcourses . ' courses across ' . count($grouped) . ' categories</span>';
     echo html_writer::empty_tag(
-        'input', ['type' => 'submit', 'value' => 'Go', 'class' => 'btn btn-primary',
-        'onclick' => 'if(!document.getElementById(\'gc-course-picker\').value||document.getElementById(\'gc-course-picker\').value==\'0\'){alert(\'Please select a course first.\');return false;}']);
+        'input',
+        ['type' => 'submit', 'value' => 'Go', 'class' => 'btn btn-primary',
+        'onclick' => 'if(!document.getElementById(\'gc-course-picker\').value||document.getElementById(\'gc-course-picker\').value==\'0\'){alert(\'Please select a course first.\');return false;}']
+    );
     echo '</div>';
     echo html_writer::end_tag('form');
 
@@ -243,10 +248,10 @@ if ($action === 'generate' && confirm_sesskey()) {
     // cert generation. Without write_close() a concurrent request (e.g. the page reload
     // triggered by the redirect) blocks waiting for the session file lock and Moodle
     // returns a 500. Without raise() the 30s PHP default causes a fatal on large cohorts.
-    $userids          = optional_param_array('userids',          [], PARAM_INT);
+    $userids          = optional_param_array('userids', [], PARAM_INT);
     $activateuserids = optional_param_array('activate_userids', [], PARAM_INT);
     $forceregen       = optional_param('forceregen', 0, PARAM_INT);
-    $sendemail        = optional_param('sendemail',  1, PARAM_INT);
+    $sendemail        = optional_param('sendemail', 1, PARAM_INT);
 
     // Must run BEFORE write_close(), or this message is queued into a session that can no
     // longer be written and the admin sees a bare page reload.
@@ -327,7 +332,12 @@ if ($action === 'generate' && confirm_sesskey()) {
                 $existingparams['qualcode'] = $resolution['qualificationcode'];
             }
             $existingcert = $DB->get_record_select(
-                'local_rtocompliance_certs', $existingsql, $existingparams, '*', IGNORE_MULTIPLE);
+                'local_rtocompliance_certs',
+                $existingsql,
+                $existingparams,
+                '*',
+                IGNORE_MULTIPLE
+            );
 
             if ($existingcert && !$forceregen) {
                 // Issue-missing mode: skip already-issued.
@@ -359,14 +369,17 @@ if ($action === 'generate' && confirm_sesskey()) {
                 // VOID-AFTER-ISSUE (v6.3.13): safe now that the replacement exists.
                 if ($forceregen && $existingcert) {
                     $DB->update_record(
-                        'local_rtocompliance_certs', (object)[
+                        'local_rtocompliance_certs',
+                        (object)[
                             'id'           => $existingcert->id,
                             'reissued_at'  => time(),
                             'notes'        => trim(
-                            ($existingcert->notes ?? '')
-                                . "\n[Superseded by force-regenerate — Generate Course Certs]"),
+                                ($existingcert->notes ?? '')
+                                . "\n[Superseded by force-regenerate — Generate Course Certs]"
+                            ),
                             'timemodified' => time(),
-                    ]);
+                        ]
+                    );
                     // Update the old cert's registry entry so scanning its QR shows
                     // "Superseded" instead of "Valid".
                     if (!empty($existingcert->verifytoken)) {
@@ -380,19 +393,21 @@ if ($action === 'generate' && confirm_sesskey()) {
                 // If this was a force-regen, link the new cert back to the old one.
                 if ($forceregen && $existingcert && !empty($result['certid'])) {
                     $DB->update_record(
-                        'local_rtocompliance_certs', (object)[
+                        'local_rtocompliance_certs',
+                        (object)[
                             'id'             => $result['certid'],
                             'replacement_of' => $existingcert->id,
                             'notes'          => 'Force-regenerated via Generate Course Certificates',
                             'timemodified'   => time(),
-                    ]);
+                        ]
+                    );
                 }
-            } elseif ($result['error'] === 'INSUFFICIENT_CREDITS') {
+            } else if ($result['error'] === 'INSUFFICIENT_CREDITS') {
                 $messages[] = fullname($user) . ' — SKIPPED: insufficient credits';
                 $failed++;
                 $creditsexhausted = true;
                 break; // Exit inner certtype loop; outer loop will also exit via flag below
-            } elseif (!empty($result['skipped']) || ($result['error'] ?? '') === 'NO_USI') {
+            } else if (!empty($result['skipped']) || ($result['error'] ?? '') === 'NO_USI') {
                 // Version 5.9.383: a Clause-12 USI skip is not a failure — count it separately.
                 $usiskipped++;
                 $messages[] = fullname($user) . ' — SKIPPED: '
@@ -422,10 +437,14 @@ if ($action === 'generate' && confirm_sesskey()) {
 
     // Redirect back preserving group/student filter.
     $redirectparams = ['courseid' => $courseid];
-    $postgroupid   = optional_param('groupid',   0, PARAM_INT);
+    $postgroupid   = optional_param('groupid', 0, PARAM_INT);
     $poststudentid = optional_param('studentid', 0, PARAM_INT);
-    if ($postgroupid)   { $redirectparams['groupid']   = $postgroupid; }
-    if ($poststudentid) { $redirectparams['studentid'] = $poststudentid; }
+    if ($postgroupid) {
+        $redirectparams['groupid']   = $postgroupid;
+    }
+    if ($poststudentid) {
+        $redirectparams['studentid'] = $poststudentid;
+    }
     // GEN-SUMMARY-STASH (v6.3.13): \core\session\manager::write_close() was called at the
     // top of this handler, so redirect()'s message could never be written to the session and
     // the admin saw a bare page reload with no result. Stash it and render it on the GET.
@@ -472,7 +491,9 @@ $certtypelabels  = local_rtocompliance_get_certificate_types();
 $predictedtypes  = array_map(
     function ($t) use ($certtypelabels) {
         return $certtypelabels[$t] ?? $t;
-    }, $dummyresolution['certtypes']);
+    },
+    $dummyresolution['certtypes']
+);
 
 echo html_writer::start_div('certificates-container');
 
@@ -493,8 +514,8 @@ $nrcolour = $nationally ? '#16a34a' : '#6b7280';
 $nrbg     = $nationally ? '#dcfce7' : '#f3f4f6';
 echo html_writer::tag(
     'span',
-        html_writer::tag('strong', 'Nationally Recognised: ') . ($nationally ? 'Yes' : 'No'),
-        ['style' => 'background:' . $nrbg . ';color:' . $nrcolour . ';padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
+    html_writer::tag('strong', 'Nationally Recognised: ') . ($nationally ? 'Yes' : 'No'),
+    ['style' => 'background:' . $nrbg . ';color:' . $nrcolour . ';padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
 );
 
 // Cert types badge
@@ -508,7 +529,7 @@ echo html_writer::end_div();
 echo html_writer::start_div('', ['style' => 'margin-top:10px;font-size:0.85rem;color:#374151;display:flex;flex-wrap:wrap;gap:16px;']);
 echo html_writer::tag(
     'span',
-        html_writer::tag('strong', 'Reason: ', ['style' => 'color:#374151;']) .
+    html_writer::tag('strong', 'Reason: ', ['style' => 'color:#374151;']) .
         html_writer::tag('span', local_rtocompliance_cert_reason_label($dummyresolution['reason'] ?? ''), ['style' => 'color:#374151;'])
 );
 if (!empty($dummyresolution['qualificationcode'])) {
@@ -517,7 +538,7 @@ if (!empty($dummyresolution['qualificationcode'])) {
     $qualreason = $dummyresolution['reason'] ?? '';
     if ($qualreason === 'unit_code_detected') {
         $quallabel = 'Unit: ';
-    } elseif ($qualreason === 'skillset_or_singleunit') {
+    } else if ($qualreason === 'skillset_or_singleunit') {
         $quallabel = 'Skill Set / Unit: ';
     } else {
         $quallabel = 'Qualification: ';
@@ -538,7 +559,7 @@ if (!empty($dummyresolution['qualificationcode'])) {
 
     echo html_writer::tag(
         'span',
-            html_writer::tag('strong', $quallabel, ['style' => 'color:#374151;']) .
+        html_writer::tag('strong', $quallabel, ['style' => 'color:#374151;']) .
             html_writer::tag('span', htmlspecialchars($qualvalue), ['style' => 'color:#374151;'])
     );
 }
@@ -599,8 +620,8 @@ if (empty($allcompleters) && !empty($course->idnumber)) {
     // "Incomplete due to RTO closure" while the v4.9.127 release note documents it as the VETiS
     // "Satisfactorily completed" code covering 88% of an audited real dataset. That needs
     // deciding deliberately against the current NCVER definition, not changing in passing here.
-    list($insql, $inparams) = $DB->get_in_or_equal(
-        ['20','41','51','60','61','81'],
+    [$insql, $inparams] = $DB->get_in_or_equal(
+        ['20', '41', '51', '60', '61', '81'],
         SQL_PARAMS_NAMED,
         'oc'
     );
@@ -627,9 +648,11 @@ if (empty($allcompleters)) {
     echo html_writer::div(
         html_writer::tag('p', 'No students have completed this course yet.') .
         html_writer::tag(
-            'p', 'Students appear here once Moodle marks them as course-complete, '
+            'p',
+            'Students appear here once Moodle marks them as course-complete, '
                 . 'or after a NAT file is imported with a competent outcome (code 20) for the '
-            . 'matching unit of competency and the auto-enrol step is run.'),
+            . 'matching unit of competency and the auto-enrol step is run.'
+        ),
         'no-deadlines'
     );
     echo html_writer::end_div();
@@ -647,17 +670,21 @@ if ($groupid > 0 && !empty($coursegroups[$groupid])) {
     $groupmembers = groups_get_members($groupid, 'u.id');
     $groupmemberids = array_keys($groupmembers);
     $filteredcompleters = array_filter(
-        $allcompleters, function ($c) use ($groupmemberids) {
+        $allcompleters,
+        function ($c) use ($groupmemberids) {
             return in_array($c->userid, $groupmemberids);
-        });
+        }
+    );
 }
 
 // ── Apply individual student filter ──────────────────────────────────────────
 if ($studentid > 0) {
     $filteredcompleters = array_filter(
-        $allcompleters, function ($c) use ($studentid) {
+        $allcompleters,
+        function ($c) use ($studentid) {
             return (int)$c->userid === $studentid;
-        });
+        }
+    );
 }
 
 $completers = $filteredcompleters;
@@ -666,7 +693,7 @@ $completers = $filteredcompleters;
 $hascert = [];
 if (!empty($completers)) {
     $alluserids = array_keys($completers);
-    list($insql, $inparams) = $DB->get_in_or_equal($alluserids, SQL_PARAMS_NAMED, 'u');
+    [$insql, $inparams] = $DB->get_in_or_equal($alluserids, SQL_PARAMS_NAMED, 'u');
     // FIX-HASCERT-SUPERSEDED (v5.0.5): exclude certs that have been superseded by a
     // force-regenerate (reissued_at IS NOT NULL). Those rows keep status='issued' for
     // audit trail continuity but a fresh cert exists for the same student+type, so
@@ -711,7 +738,7 @@ foreach ($completers as $comp) {
 $filterlabel = '';
 if ($groupid > 0 && !empty($coursegroups[$groupid])) {
     $filterlabel = ' — Group: ' . html_writer::tag('strong', format_string($coursegroups[$groupid]->name));
-} elseif ($studentid > 0 && !empty($allcompleters[$studentid])) {
+} else if ($studentid > 0 && !empty($allcompleters[$studentid])) {
     $c = $allcompleters[$studentid];
     $filterlabel = ' — Student: ' . html_writer::tag('strong', fullname($c));
 }
@@ -742,15 +769,20 @@ echo html_writer::end_div();
 if (!empty($siblingcourses)) {
     $pickerbaseurl = (new moodle_url('/local/rtocompliance/generate_course_certs.php'))->out(false);
     echo html_writer::start_div(
-        '', [
+        '',
+        [
             'style' => 'background:#fff8ed;border:1px solid #fcd34d;border-radius:6px;'
                      . 'padding:12px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;'
                      . 'gap:12px;align-items:center;',
-    ]);
+        ]
+    );
     echo html_writer::tag(
-        'span', 'Switch Archive Course:', [
+        'span',
+        'Switch Archive Course:',
+        [
             'style' => 'font-size:0.85rem;font-weight:600;color:#92400e;white-space:nowrap;',
-    ]);
+        ]
+    );
 
     // Build option list grouped by sibling category name
     $sibopthtml = '<option value="">— Current: ' . format_string($course->fullname) . ' —</option>';
@@ -758,7 +790,9 @@ if (!empty($siblingcourses)) {
     foreach ($siblingcourses as $sc) {
         $sccat = format_string($sc->catname);
         if ($sccat !== $lastcat) {
-            if ($lastcat !== '') { $sibopthtml .= '</optgroup>'; }
+            if ($lastcat !== '') {
+                $sibopthtml .= '</optgroup>';
+            }
             $sibopthtml .= '<optgroup label="' . htmlspecialchars($sccat, ENT_QUOTES) . '">';
             $lastcat = $sccat;
         }
@@ -766,7 +800,9 @@ if (!empty($siblingcourses)) {
                      . format_string($sc->fullname)
                      . '</option>';
     }
-    if ($lastcat !== '') { $sibopthtml .= '</optgroup>'; }
+    if ($lastcat !== '') {
+        $sibopthtml .= '</optgroup>';
+    }
 
     echo '<select id="gc-sibling-switch" class="form-control form-control-sm" '
        . 'style="min-width:260px;max-width:480px;" '
@@ -776,8 +812,8 @@ if (!empty($siblingcourses)) {
 
     echo html_writer::tag(
         'span',
-            count($siblingcourses) . ' other course' . (count($siblingcourses) === 1 ? '' : 's') . ' in this qualification',
-            ['style' => 'font-size:0.8rem;color:#92400e;']
+        count($siblingcourses) . ' other course' . (count($siblingcourses) === 1 ? '' : 's') . ' in this qualification',
+        ['style' => 'font-size:0.8rem;color:#92400e;']
     );
     echo html_writer::end_div();
 }
@@ -785,12 +821,14 @@ if (!empty($siblingcourses)) {
 // ── Filter bar ────────────────────────────────────────────────────────────────
 $filterurl = new moodle_url('/local/rtocompliance/generate_course_certs.php', ['courseid' => $courseid]);
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'get',
         'action' => $filterurl->out(false),
         'class'  => 'rtoc-filter-bar mb-4',
         'style'  => 'background:var(--rtoc-filter-bg,#f8f9fa);border:1px solid #dee2e6;border-radius:6px;padding:16px;',
-]);
+    ]
+);
 echo html_writer::tag('input', '', ['type' => 'hidden', 'name' => 'courseid', 'value' => $courseid]);
 
 echo html_writer::start_div('d-flex flex-wrap gap-3 align-items-end');
@@ -798,31 +836,40 @@ echo html_writer::start_div('d-flex flex-wrap gap-3 align-items-end');
 // Group selector
 echo html_writer::start_div('');
 echo html_writer::tag(
-    'label', 'Filter by Group', [
+    'label',
+    'Filter by Group',
+    [
         'for'   => 'filter-groupid',
         'style' => 'display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;',
-]);
+    ]
+);
 $groupopts  = html_writer::tag('option', '— All students —', array_filter(['value' => '0', 'selected' => $groupid === 0 ? 'selected' : null]));
 foreach ($coursegroups as $cg) {
     $sel = ($groupid === (int)$cg->id) ? ['selected' => 'selected'] : [];
     $groupopts .= html_writer::tag('option', format_string($cg->name), array_merge(['value' => $cg->id], $sel));
 }
 echo html_writer::tag(
-    'select', $groupopts, [
+    'select',
+    $groupopts,
+    [
         'name'  => 'groupid',
         'id'    => 'filter-groupid',
         'class' => 'form-control form-control-sm',
         'style' => 'min-width:180px;',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // Individual student selector
 echo html_writer::start_div('');
 echo html_writer::tag(
-    'label', 'Filter by Student', [
+    'label',
+    'Filter by Student',
+    [
         'for'   => 'filter-studentid',
         'style' => 'display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;',
-]);
+    ]
+);
 $studentopts  = html_writer::tag('option', '— All students —', array_filter(['value' => '0', 'selected' => $studentid === 0 ? 'selected' : null]));
 foreach ($allcompleters as $ac) {
     $sel = ($studentid === (int)$ac->userid) ? ['selected' => 'selected'] : [];
@@ -835,21 +882,27 @@ foreach ($allcompleters as $ac) {
     );
 }
 echo html_writer::tag(
-    'select', $studentopts, [
+    'select',
+    $studentopts,
+    [
         'name'  => 'studentid',
         'id'    => 'filter-studentid',
         'class' => 'form-control form-control-sm',
         'style' => 'min-width:220px;',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // Apply / Clear filter buttons
 echo html_writer::start_div('d-flex gap-2');
 echo html_writer::tag(
-    'button', 'Apply Filter', [
+    'button',
+    'Apply Filter',
+    [
         'type'  => 'submit',
         'class' => 'btn btn-sm btn-secondary',
-]);
+    ]
+);
 if ($groupid || $studentid) {
     $clearurl = new moodle_url('/local/rtocompliance/generate_course_certs.php', ['courseid' => $courseid]);
     echo html_writer::link($clearurl, 'Clear Filter', ['class' => 'btn btn-sm btn-outline-secondary']);
@@ -861,15 +914,17 @@ echo html_writer::end_tag('form');
 
 // ── Bulk form ─────────────────────────────────────────────────────────────────
 $formurl = new moodle_url(
-    '/local/rtocompliance/generate_course_certs.php', [
+    '/local/rtocompliance/generate_course_certs.php',
+    [
         'courseid' => $courseid,
         'action'   => 'generate',
         'sesskey'  => sesskey(),
-]);
+    ]
+);
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $formurl->out(false)]);
 
 // Preserve filter state in POST.
-echo html_writer::tag('input', '', ['type' => 'hidden', 'name' => 'groupid',   'value' => $groupid]);
+echo html_writer::tag('input', '', ['type' => 'hidden', 'name' => 'groupid', 'value' => $groupid]);
 echo html_writer::tag('input', '', ['type' => 'hidden', 'name' => 'studentid', 'value' => $studentid]);
 
 // ── Mode selector ─────────────────────────────────────────────────────────────
@@ -886,14 +941,17 @@ echo html_writer::start_div('d-flex flex-wrap gap-4');
 echo html_writer::start_div('');
 echo html_writer::start_tag('label', ['style' => 'cursor:pointer;display:flex;align-items:flex-start;gap:10px;']);
 echo html_writer::tag(
-    'input', '', [
+    'input',
+    '',
+    [
         'type'    => 'radio',
         'name'    => 'forceregen',
         'value'   => '0',
         'id'      => 'mode-issuemissing',
         'checked' => ($forceregen == 0) ? 'checked' : null,
         'style'   => 'margin-top:3px;',
-]);
+    ]
+);
 echo html_writer::start_div('');
 echo html_writer::tag('strong', 'Issue Missing Certificates');
 echo html_writer::tag('div', 'Only issue certificates to students who don\'t already have one. Students with existing certificates are skipped.', ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']);
@@ -905,14 +963,17 @@ echo html_writer::end_div();
 echo html_writer::start_div('');
 echo html_writer::start_tag('label', ['style' => 'cursor:pointer;display:flex;align-items:flex-start;gap:10px;']);
 echo html_writer::tag(
-    'input', '', [
+    'input',
+    '',
+    [
         'type'    => 'radio',
         'name'    => 'forceregen',
         'value'   => '1',
         'id'      => 'mode-forceregen',
         'checked' => ($forceregen == 1) ? 'checked' : null,
         'style'   => 'margin-top:3px;',
-]);
+    ]
+);
 echo html_writer::start_div('');
 echo html_writer::tag('strong', 'Force Regenerate');
 echo html_writer::tag('div', 'Void existing certificates and re-issue new ones (e.g. after updating a template). 5 credits per new certificate. Old certs are marked as superseded.', ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']);
@@ -931,14 +992,17 @@ echo html_writer::tag('label', 'Email certificates to students:', ['for' => 'sen
 // checkbox submits nothing, so the optional_param default of 1 re-enabled email.
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sendemail', 'value' => '0']);
 echo html_writer::tag(
-    'input', '', [
+    'input',
+    '',
+    [
         'type'    => 'checkbox',
         'name'    => 'sendemail',
         'id'      => 'sendemail',
         'value'   => '1',
         'checked' => 'checked',
         'class'   => 'mr-2',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 // ── USI PREFLIGHT (v6.3.13) ───────────────────────────────────────────────────
@@ -951,9 +1015,12 @@ echo html_writer::end_div();
 $gccmissingsettings = local_rtocompliance_missing_cert_settings();
 $gccusimap    = local_rtocompliance_usi_issue_status_map(
     array_map(
-    function ($c) {
-            return (int) $c->userid;
-        }, array_values($completers)));
+        function ($c) {
+                return (int) $c->userid;
+        },
+        array_values($completers)
+    )
+);
 $gcctypes     = [];
 $gccblockedby = [];
 $gccreasons   = [];
@@ -966,9 +1033,9 @@ foreach ($completers as $gcccomp) {
     $gccgated          = local_rtocompliance_usi_certtypes_are_gated($gccres['certtypes']);
     // The gate has THREE pre-credit refusals, not one. Model all of them, or the page keeps
     // a path where the admin confirms a charge and gets a silent no-op:
-    //   NO_USI / USI_UNVERIFIED   — no verified USI
-    //   MISSING_RTO_SETTINGS      — RTO legal name / provider code / signatory unset
-    //   NO_UNITS                  — a statement/record with no units AND no qualification code
+    // NO_USI / USI_UNVERIFIED   — no verified USI
+    // MISSING_RTO_SETTINGS      — RTO legal name / provider code / signatory unset
+    // NO_UNITS                  — a statement/record with no units AND no qualification code
     $gccemptydoc = !empty(array_intersect($gccres['certtypes'], ['statement', 'record']))
         && empty($gccres['units'])
         && trim((string) ($gccres['qualificationcode'] ?? '')) === '';
@@ -1005,8 +1072,10 @@ if (!empty($gccmissingsettings)) {
         . s(implode(', ', $gccmissingsettings)) . '</strong>. '
         . '<a href="' . s(
             (new moodle_url(
-            '/local/rtocompliance/plugin_settings.php',
-            ['section' => 'local_rtocompliance_settings']))->out(false))
+                '/local/rtocompliance/plugin_settings.php',
+                ['section' => 'local_rtocompliance_settings']
+            ))->out(false)
+        )
         . '" style="font-weight:600;">Open RTO Settings &rarr;</a></div></div>';
 }
 
@@ -1022,35 +1091,48 @@ echo html_writer::start_div('d-flex gap-2 mb-3 flex-wrap align-items-center');
 if ($gccblocked > 0) {
     echo html_writer::tag(
         'span',
-            $gcceligible . ' of ' . count($completers) . ' selectable',
-        ['class' => 'text-muted mr-2', 'style' => 'font-size:0.87rem;font-weight:600;']);
+        $gcceligible . ' of ' . count($completers) . ' selectable',
+        ['class' => 'text-muted mr-2', 'style' => 'font-size:0.87rem;font-weight:600;']
+    );
 }
 echo html_writer::tag(
-    'button', 'Select All Needing Certs', [
+    'button',
+    'Select All Needing Certs',
+    [
         'type'    => 'button',
         'class'   => 'btn btn-sm btn-outline-secondary',
         'onclick' => 'document.querySelectorAll(".cert-checkbox.needs-cert:not(:disabled)").forEach(c => c.checked = true)',
-]);
+    ]
+);
 echo html_writer::tag(
-    'button', 'Select All Shown', [
+    'button',
+    'Select All Shown',
+    [
         'type'    => 'button',
         'class'   => 'btn btn-sm btn-outline-secondary',
         'onclick' => 'document.querySelectorAll(".cert-checkbox:not(:disabled)").forEach(c => c.checked = true)',
-]);
+    ]
+);
 echo html_writer::tag(
-    'button', 'Deselect All', [
+    'button',
+    'Deselect All',
+    [
         'type'    => 'button',
         'class'   => 'btn btn-sm btn-outline-secondary',
         'onclick' => 'document.querySelectorAll(".cert-checkbox:not(:disabled)").forEach(c => c.checked = false)',
-]);
+    ]
+);
 echo html_writer::start_div('ml-auto');
 echo html_writer::tag(
-    'button', 'Generate / Regenerate Selected', [
+    'button',
+    'Generate / Regenerate Selected',
+    [
         'type'    => 'button',
         'class'   => 'btn btn-primary',
         'id'      => 'rtoc-gencert-btn',
         'onclick' => 'rtocBulkCertConfirm()',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -1239,19 +1321,27 @@ echo html_writer::start_tag('table', ['class' => 'rtoc-table table table-hover']
 echo html_writer::start_tag('thead');
 echo html_writer::start_tag('tr');
 echo html_writer::tag(
-    'th', html_writer::tag(
-    'input', '', [
+    'th',
+    html_writer::tag(
+        'input',
+        '',
+        [
             'type'    => 'checkbox',
             'title'   => 'Select all',
             'onclick' => 'document.querySelectorAll(".cert-checkbox:not(:disabled)").forEach(c => c.checked = this.checked)',
-]));
+        ]
+    )
+);
 echo html_writer::tag('th', 'Student');
 echo html_writer::tag('th', 'Completed');
 // USI-PREFLIGHT (v6.3.13)
 echo html_writer::tag(
-    'th', 'USI', [
+    'th',
+    'USI',
+    [
         'title' => 'A USI verified with the USI Registry is required before a nationally recognised certificate can be issued',
-]);
+    ]
+);
 echo html_writer::tag('th', 'Cert Type');
 echo html_writer::tag('th', 'Status');
 echo html_writer::tag('th', 'Cert No.');
@@ -1266,7 +1356,9 @@ foreach ($completers as $comp) {
     $labels = array_map(
         function ($t) use ($certtypelabels) {
             return $certtypelabels[$t] ?? $t;
-        }, $types);
+        },
+        $types
+    );
 
     $allissued = true;
     $certnums  = [];
@@ -1306,24 +1398,32 @@ foreach ($completers as $comp) {
 
     if (!$usigated) {
         $usicell = html_writer::tag(
-            'span', 'Not required', [
+            'span',
+            'Not required',
+            [
                 'style' => 'background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:4px;'
                     . 'font-size:0.78rem;font-weight:600;white-space:nowrap;',
                 'title' => 'This course warrants a Completion Certificate, which is not AQF certification and needs no USI',
-        ]);
+            ]
+        );
     } else {
         $usicell = local_rtocompliance_usi_status_badge($usistatus);
         if ($usiheld && $holdreason !== '') {
             $usicell .= html_writer::tag(
-                'div', s($holdreason), [
+                'div',
+                s($holdreason),
+                [
                     'style' => 'font-size:0.75rem;color:#92400e;margin-top:4px;max-width:300px;line-height:1.4;',
-            ]);
+                ]
+            );
             // Only offer the USI fix link when the USI is actually what is wrong — telling an
             // admin to fix a USI that is already verified is worse than saying nothing.
             if (empty($usistatus['canissue'])) {
                 $usicell .= html_writer::tag(
-                    'div', local_rtocompliance_usi_fix_link((int)$comp->userid),
-                    ['style' => 'margin-top:4px;']);
+                    'div',
+                    local_rtocompliance_usi_fix_link((int)$comp->userid),
+                    ['style' => 'margin-top:4px;']
+                );
             }
         }
     }
@@ -1340,8 +1440,10 @@ foreach ($completers as $comp) {
         : '';
     $activatecb    = $issuspended
         ? html_writer::tag(
-            'span', 'Account suspended — activate in Moodle user admin if required.',
-            ['style' => 'font-size:0.75rem;color:#9ca3af;display:block;margin-top:3px;font-weight:400;'])
+            'span',
+            'Account suspended — activate in Moodle user admin if required.',
+            ['style' => 'font-size:0.75rem;color:#9ca3af;display:block;margin-top:3px;font-weight:400;']
+        )
         : '';
 
     // Highlight rows with existing certs differently if we might regenerate them
@@ -1353,7 +1455,7 @@ foreach ($completers as $comp) {
     } else if (!$issuspended) {
         if (!$allissued) {
             $rowclass = 'table-warning';
-        } elseif ($alreadydone > 0) {
+        } else if ($alreadydone > 0) {
             $rowclass = 'table-light';
         }
     }

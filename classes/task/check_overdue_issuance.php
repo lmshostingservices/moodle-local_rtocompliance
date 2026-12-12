@@ -13,6 +13,7 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * v4.4.0 NRT-LOGO-COMPLIANCE — scheduled task that flags certificates
  * marked complete more than 30 days ago that have not yet been issued.

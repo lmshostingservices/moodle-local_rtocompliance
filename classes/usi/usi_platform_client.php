@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\usi;
 
 defined('MOODLE_INTERNAL') || die();
@@ -129,7 +130,8 @@ class usi_platform_client {
                 'apikey'       => $this->apikey,
                 'siteId'       => $this->siteid,
                 'apiKey'       => $this->apikey,
-        ]);
+            ]
+        );
 
         $endpoint = $this->apiurl . '/api/usi/verify';
 
@@ -140,7 +142,9 @@ class usi_platform_client {
         // site ID header" scheme, in addition to the body (belt-and-suspenders).
         $curl->setHeader(
             ['Content-Type: application/json', 'Accept: application/json',
-            'X-Site-Id: ' . $this->siteid, 'X-Api-Key: ' . $this->apikey]);
+            'X-Site-Id: ' . $this->siteid,
+            'X-Api-Key: ' . $this->apikey]
+        );
         $raw      = $curl->post($endpoint, $payload);
         $httpcode = $curl->info['http_code'];
         $error    = $curl->error;
@@ -220,8 +224,12 @@ class usi_platform_client {
         $message = (string) ($data['message'] ?? '');
         if ($message === '') {
             $bits = [];
-            if ($usistatus !== '')   { $bits[] = 'USI status: ' . $usistatus; }
-            if ($matchresult !== '') { $bits[] = 'Match: ' . $matchresult; }
+            if ($usistatus !== '') {
+                $bits[] = 'USI status: ' . $usistatus;
+            }
+            if ($matchresult !== '') {
+                $bits[] = 'Match: ' . $matchresult;
+            }
             $message = $bits ? implode(' · ', $bits) : 'No message from platform';
         }
         $details = is_array($data['details'] ?? null) ? $data['details'] : [];
@@ -301,7 +309,7 @@ class usi_platform_client {
             'connected'    => ($httpcode === 200),
             'message'      => $data['message'] ?? "HTTP $httpcode",
             'cert_ready'   => $data['certReady'] ?? false,
-            'test_mode'    => $data['testMode']  ?? true,
+            'test_mode'    => $data['testMode'] ?? true,
         ];
     }
 
@@ -382,7 +390,8 @@ class usi_platform_client {
                 'pluginId'  => $pluginid,
                 'usageType' => $usagetype,
                 'metadata'  => $metadata,
-        ]);
+            ]
+        );
 
         \core\session\manager::write_close();
         $curl = new \curl();
@@ -406,7 +415,7 @@ class usi_platform_client {
 
         return [
             'ok'     => (bool) ($data['ok'] ?? false),
-            'error'  => $data['error']  ?? null,
+            'error'  => $data['error'] ?? null,
             'credits' => $data['credits'] ?? 0,
             // The platform's own purchase link is not passed on: the plugin points to the
             // credits documentation instead (Marketplace listing policy).
@@ -485,7 +494,8 @@ class usi_platform_client {
                 'org_id'             => $orgid,
                 'test_mode'          => $testmode ? true : false,
                 'notification_email' => (string) $notificationemail,
-        ]);
+            ]
+        );
 
         \core\session\manager::write_close();
         $curl = new \curl();
@@ -517,7 +527,7 @@ class usi_platform_client {
         // cert expiry/subject when the platform includes them.
         return [
             'ok'          => true,
-            'message'     => $data['message']   ?? 'Credential uploaded.',
+            'message'     => $data['message'] ?? 'Credential uploaded.',
             'certBytes'   => (int) ($data['certBytes'] ?? 0),
             'orgId'       => (string) ($data['orgId'] ?? $orgid),
             'testMode'    => (bool) ($data['testMode'] ?? $testmode),

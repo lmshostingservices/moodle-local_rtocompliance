@@ -144,7 +144,11 @@ $areas = [
 
 // Tally.
 $counts = ['covered' => 0, 'partial' => 0, 'gap' => 0];
-foreach ($areas as $a) { foreach ($a['rows'] as $r) { $counts[$r[4]]++; } }
+foreach ($areas as $a) {
+    foreach ($a['rows'] as $r) {
+        $counts[$r[4]]++;
+    }
+}
 $total = array_sum($counts);
 
 echo $OUTPUT->header();
@@ -155,7 +159,7 @@ $badge = function ($status) {
     $map = [
         'covered' => ['Covered', '#059669', '#d1fae5', '#065f46'],
         'partial' => ['Partial', '#d97706', '#fef3c7', '#92400e'],
-        'gap'     => ['Gap',     '#e11d48', '#ffe4e6', '#9f1239'],
+        'gap'     => ['Gap', '#e11d48', '#ffe4e6', '#9f1239'],
     ];
     $m = $map[$status] ?? $map['gap'];
     return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:' . $m[2] . ';color:' . $m[3] . ';border:1px solid ' . $m[1] . '33;white-space:nowrap;">' . $m[0] . '</span>';
@@ -176,7 +180,7 @@ foreach ($areas as $area) {
     echo '<div class="amap-section">';
     echo '<div class="amap-head" style="background:' . $hc . ';"><span class="tag">' . s($area['code']) . '</span>' . s($area['title']) . '</div>';
     foreach ($area['rows'] as $r) {
-        list($ref, $oblig, $feat, $page, $status, $note) = $r;
+        [$ref, $oblig, $feat, $page, $status, $note] = $r;
         echo '<div class="amap-row">';
         echo '<div class="amap-ref">' . s($ref) . '</div>';
         echo '<div>';

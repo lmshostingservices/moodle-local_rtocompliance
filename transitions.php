@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -96,10 +97,10 @@ if ($transitions) {
 
         if ($trans->status == 'completed') {
             $statusclass = 'badge-success';
-        } elseif ($daysuntil < 0) {
+        } else if ($daysuntil < 0) {
             $statusclass = 'badge-danger';
             $status = 'Overdue';
-        } elseif ($daysuntil < 90) {
+        } else if ($daysuntil < 90) {
             $statusclass = 'badge-warning';
             $status = $daysuntil . ' days left';
         }
@@ -112,9 +113,9 @@ if ($transitions) {
         $statustitle = 'Current stage of moving students off the old product.';
         if ($trans->status == 'completed') {
             $statustitle = 'Completed: all students have finished or moved off the old product.';
-        } elseif ($daysuntil < 0) {
+        } else if ($daysuntil < 0) {
             $statustitle = 'Overdue: the teach-out deadline has passed but this transition is not finished.';
-        } elseif ($daysuntil < 90) {
+        } else if ($daysuntil < 90) {
             $statustitle = 'Fewer than 90 days left to finish teaching out the old product before the deadline.';
         }
 
@@ -137,7 +138,7 @@ if ($transitions) {
 
             if ($trans->enrolmentsclosed) {
                 $enrollabel  = html_writer::tag('span', '&#10003; Closed in Moodle', ['class' => 'badge badge-success', 'title' => 'Self-enrolment disabled on: ' . $coursename]);
-            } elseif ($daysuntil < 0) {
+            } else if ($daysuntil < 0) {
                 // Past deadline and enrolments still open — highlight as a risk.
                 $enrollabel = html_writer::tag('span', '&#9888; Still Open', ['class' => 'badge badge-danger', 'title' => 'Teach-out deadline passed but self-enrolment is still open on: ' . $coursename]);
             } else {
@@ -149,12 +150,18 @@ if ($transitions) {
             // No linked course — show manual flag only.
             if ($trans->enrolmentsclosed) {
                 $enrolcell = html_writer::tag(
-                    'span', 'Closed (manual)', ['class' => 'badge badge-secondary',
-                    'title' => 'Marked as closed — link a Moodle course in Manage to enforce this in Moodle']);
-            } elseif ($daysuntil < 0) {
+                    'span',
+                    'Closed (manual)',
+                    ['class' => 'badge badge-secondary',
+                    'title' => 'Marked as closed — link a Moodle course in Manage to enforce this in Moodle']
+                );
+            } else if ($daysuntil < 0) {
                 $enrolcell = html_writer::tag(
-                    'span', '&#9888; No Moodle control', ['class' => 'badge badge-warning',
-                    'title' => 'Teach-out deadline passed — link a Moodle course in Manage to block new enrolments']);
+                    'span',
+                    '&#9888; No Moodle control',
+                    ['class' => 'badge badge-warning',
+                    'title' => 'Teach-out deadline passed — link a Moodle course in Manage to block new enrolments']
+                );
             } else {
                 $enrolcell = html_writer::tag('span', '—', []);
             }
@@ -173,11 +180,11 @@ if ($transitions) {
         echo html_writer::tag('td', $enrolcell);
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/transition_edit.php', ['id' => $trans->id]),
-                    'Manage',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Manage this transition plan']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/transition_edit.php', ['id' => $trans->id]),
+                'Manage',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Manage this transition plan']
+            )
         );
         echo html_writer::end_tag('tr');
     }

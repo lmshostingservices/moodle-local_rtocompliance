@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -45,7 +46,9 @@ if ($id && $dbman->table_exists('local_rtocompliance_minutes')) {
     if (!$record) {
         redirect(
             new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']),
-            'Record not found.', null, \core\output\notification::NOTIFY_ERROR
+            'Record not found.',
+            null,
+            \core\output\notification::NOTIFY_ERROR
         );
     }
 }
@@ -114,11 +117,13 @@ echo html_writer::end_div();
 $f = $record ?: new stdClass();
 
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'post',
         'action' => $PAGE->url->out_omit_querystring(),
         'style'  => 'max-width: 780px;',
-]);
+    ]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
@@ -126,12 +131,14 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Meeting Title *', ['for' => 'meetingtitle', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'meetingtitle', 'id' => 'meetingtitle',
         'value' => s($f->meetingtitle ?? ''),
         'class' => 'form-control', 'required' => 'required',
         'placeholder' => 'e.g. Board Meeting March 2026 / Quality Management Meeting Q1 2026',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 12px;']);
@@ -145,39 +152,48 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Date *', ['for' => 'meetingdate', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'date', 'name' => 'meetingdate', 'id' => 'meetingdate',
         'value' => !empty($f->meetingdate) ? date('Y-m-d', $f->meetingdate) : '',
         'class' => 'form-control', 'required' => 'required',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Location', ['for' => 'location', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'name' => 'location', 'id' => 'location',
         'value' => s($f->location ?? ''),
         'class' => 'form-control', 'placeholder' => 'e.g. Head Office / Video call',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::end_div();
 
-foreach ([
+foreach (
+    [
     ['attendees', 'Attendees', 'List names and roles of all attendees', 3],
     ['agendaitems', 'Agenda Items', 'List agenda items discussed at the meeting', 4],
     ['decisions', 'Decisions Made', 'Record all formal decisions made at the meeting', 4],
     ['actionitems', 'Action Items', 'Action items with responsible party and due date. E.g. "John Smith to update risk register by 15 April"', 4],
     ['complianceitems', 'Compliance / Regulatory Items (Standard 4.1 & 4.2 Evidence)', 'Record compliance topics discussed: risk review, financial monitoring, regulatory updates communicated to staff, ASQA standards updates, quality outcomes review, audit preparation. This section is key ASQA audit evidence.', 5],
-] as [$name, $label, $placeholder, $rows]) {
+    ] as [$name, $label, $placeholder, $rows]
+) {
     echo html_writer::start_div('form-group', ['style' => 'margin-top: 14px;']);
     echo html_writer::tag('label', $label, ['for' => $name, 'class' => 'form-label']);
     echo html_writer::tag(
-        'textarea', s($f->$name ?? ''), [
+        'textarea',
+        s($f->$name ?? ''),
+        [
             'name' => $name, 'id' => $name, 'class' => 'form-control',
             'rows' => $rows, 'placeholder' => $placeholder,
-    ]);
+        ]
+    );
     echo html_writer::end_div();
 }
 

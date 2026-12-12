@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 // COURSE-MAP-FIX (v5.9.338): lib.php must be explicitly loaded because observer
@@ -128,7 +129,8 @@ class local_rtocompliance_observer {
                 'userid'   => $event->relateduserid,
                 'courseid' => $event->courseid,
                 'enrolid'  => $event->objectid,
-        ]);
+            ]
+        );
 
         // Auto-send suitability checklist on enrolment if enabled in settings
         try {
@@ -197,7 +199,8 @@ class local_rtocompliance_observer {
                 'action' => 'delete',
                 'userid' => $event->relateduserid,
                 'courseid' => $event->courseid,
-        ]);
+            ]
+        );
     }
 
     public static function course_completed(\core\event\course_completed $event) {
@@ -206,7 +209,8 @@ class local_rtocompliance_observer {
                 'action' => 'complete',
                 'userid' => $event->relateduserid,
                 'courseid' => $event->courseid,
-        ]);
+            ]
+        );
     }
 
     /**
@@ -220,8 +224,10 @@ class local_rtocompliance_observer {
         global $DB;
 
         $dbman = $DB->get_manager();
-        if (!$dbman->table_exists('local_rtocompliance_students') ||
-            !$dbman->table_exists('local_rtocompliance_enrolments')) {
+        if (
+            !$dbman->table_exists('local_rtocompliance_students') ||
+            !$dbman->table_exists('local_rtocompliance_enrolments')
+        ) {
             return;
         }
 
@@ -252,8 +258,10 @@ class local_rtocompliance_observer {
         global $DB;
 
         $dbman = $DB->get_manager();
-        if (!$dbman->table_exists('local_rtocompliance_students') ||
-            !$dbman->table_exists('local_rtocompliance_enrolments')) {
+        if (
+            !$dbman->table_exists('local_rtocompliance_students') ||
+            !$dbman->table_exists('local_rtocompliance_enrolments')
+        ) {
             return;
         }
 
@@ -320,7 +328,8 @@ class local_rtocompliance_observer {
                     'action' => 'check_completion',
                     'userid' => $userid,
                     'courseid' => $courseid,
-            ]);
+                ]
+            );
         }
     }
 

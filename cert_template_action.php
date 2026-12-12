@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // CERT-TEMPLATE-BUILDER (v4.2.40) — POST action handler.
 //
 // Single endpoint for all status transitions: submit, activate, archive,
@@ -38,15 +39,18 @@ require_capability('local/rtocompliance:managecerttemplates', context_system::in
 require_sesskey();
 
 $action = required_param('action', PARAM_ALPHA);
-$id     = required_param('id',     PARAM_INT);
+$id     = required_param('id', PARAM_INT);
 
 $listurl = new moodle_url('/local/rtocompliance/cert_templates.php');
 
 $template = cert_template::get($id);
 if (!$template) {
     redirect(
-        $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-        null, \core\output\notification::NOTIFY_ERROR);
+        $listurl,
+        get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
 }
 
 switch ($action) {
@@ -55,8 +59,10 @@ switch ($action) {
         if (!empty($result['ok'])) {
             redirect(
                 $listurl,
-                    get_string('cert_template_action_ok_approved', 'local_rtocompliance'),
-                null, \core\output\notification::NOTIFY_SUCCESS);
+                get_string('cert_template_action_ok_approved', 'local_rtocompliance'),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
         }
         $msg = get_string('cert_template_action_err_validation', 'local_rtocompliance');
         if (!empty($result['validation']['errors'])) {
@@ -68,25 +74,37 @@ switch ($action) {
         }
         redirect(
             new moodle_url('/local/rtocompliance/cert_template_edit.php', ['id' => $id]),
-            $msg, null, \core\output\notification::NOTIFY_ERROR);
+            $msg,
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
         break;
 
     case 'activate':
         if (!cert_template::activate($id)) {
             redirect(
-                $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-                null, \core\output\notification::NOTIFY_ERROR);
+                $listurl,
+                get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
         }
         redirect(
-            $listurl, get_string('cert_template_action_ok_activated', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            $listurl,
+            get_string('cert_template_action_ok_activated', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     case 'archive':
         cert_template::archive($id);
         redirect(
-            $listurl, get_string('cert_template_action_ok_archived', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            $listurl,
+            get_string('cert_template_action_ok_archived', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     case 'deactivate':
@@ -94,23 +112,35 @@ switch ($action) {
         // flag but keeps the template approved so it can be re-activated later.
         if (!cert_template::deactivate($id)) {
             redirect(
-                $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-                null, \core\output\notification::NOTIFY_ERROR);
+                $listurl,
+                get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
         }
         redirect(
-            $listurl, get_string('cert_template_action_ok_deactivated', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            $listurl,
+            get_string('cert_template_action_ok_deactivated', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     case 'delete':
         if (!cert_template::delete($id)) {
             redirect(
-                $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-                null, \core\output\notification::NOTIFY_ERROR);
+                $listurl,
+                get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
         }
         redirect(
-            $listurl, get_string('cert_template_action_ok_deleted', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            $listurl,
+            get_string('cert_template_action_ok_deleted', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     case 'forcedelete':
@@ -120,20 +150,28 @@ switch ($action) {
         // prompt is enforced on the list page.
         if (!cert_template::force_delete($id)) {
             redirect(
-                $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-                null, \core\output\notification::NOTIFY_ERROR);
+                $listurl,
+                get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
         }
         redirect(
-            $listurl, get_string('cert_template_action_ok_deleted', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            $listurl,
+            get_string('cert_template_action_ok_deleted', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     case 'duplicate':
         $newid = cert_template::duplicate($id);
         redirect(
             new moodle_url('/local/rtocompliance/cert_template_edit.php', ['id' => $newid]),
-                get_string('cert_template_action_ok_duplicated', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            get_string('cert_template_action_ok_duplicated', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     case 'reset':
@@ -143,17 +181,25 @@ switch ($action) {
         // is replaced. Confirm prompt is enforced on the list page.
         if (!cert_template::reset_to_starter($id)) {
             redirect(
-                $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-                null, \core\output\notification::NOTIFY_ERROR);
+                $listurl,
+                get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
         }
         redirect(
             new moodle_url('/local/rtocompliance/cert_template_edit.php', ['id' => $id]),
-                get_string('cert_template_action_ok_reset', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_SUCCESS);
+            get_string('cert_template_action_ok_reset', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
         break;
 
     default:
         redirect(
-            $listurl, get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_ERROR);
+            $listurl,
+            get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
 }

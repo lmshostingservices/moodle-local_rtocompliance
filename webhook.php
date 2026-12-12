@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // ─────────────────────────────────────────────────────────────────────────────
 // local_rtocompliance/webhook.php
 // Receives configuration pushes from the lms-labs.com SaaS platform.
@@ -141,4 +142,5 @@ echo json_encode(
         'applied' => $applied,
         'skipped' => $skipped,
         'message' => count($applied) . ' setting(s) updated successfully.',
-]);
+    ]
+);

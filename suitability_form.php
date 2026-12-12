@@ -21,23 +21,24 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Public student-facing pre-enrolment suitability review form.
 // Accessed via a token link emailed to the student — no Moodle login required.
 //
 // AUDIT-REWRITE (v4.2.50): true 4-stage stepper UI with pluggable LLN adapter.
 // Stages, in order:
-//   Stage 1 — Evidence: qualification, school, experience, digital
-//             literacy, disability/RA disclosure.
-//   Stage 2 — LLN/ACSF: dispatched through the configured LLN adapter
-//             (manual or external webhook). Read-only — students never
-//             self-report an ACSF level here. If no result is on file,
-//             the system tells the student that an LLN assessment will
-//             be arranged.
-//   Stage 3 — System Decision: shown AFTER submit on the same screen,
-//             together with reasons, support items and plain-language
-//             advice. The visual stepper communicates this up-front so
-//             the student knows what's coming.
-//   Stage 4 — Declaration: typed full name + truth declaration + submit.
+// Stage 1 — Evidence: qualification, school, experience, digital
+// literacy, disability/RA disclosure.
+// Stage 2 — LLN/ACSF: dispatched through the configured LLN adapter
+// (manual or external webhook). Read-only — students never
+// self-report an ACSF level here. If no result is on file,
+// the system tells the student that an LLN assessment will
+// be arranged.
+// Stage 3 — System Decision: shown AFTER submit on the same screen,
+// together with reasons, support items and plain-language
+// advice. The visual stepper communicates this up-front so
+// the student knows what's coming.
+// Stage 4 — Declaration: typed full name + truth declaration + submit.
 //
 // Backward-compat: pending records created before v4.2.47 still have
 // answer rows in local_rtocompliance_suitability_answers and render the
@@ -85,9 +86,12 @@ $rendermessage = function (string $cls, string $icon, string $title, string $bod
 
 if (!$suit) {
     $rendermessage(
-        'rtoc-suit-error', '!', 'Link Not Found',
-            'This eligibility check link could not be found. It may have expired or been replaced with a newer link. '
-        . 'Please check your email for a more recent message from your training provider, or contact them directly for assistance.');
+        'rtoc-suit-error',
+        '!',
+        'Link Not Found',
+        'This eligibility check link could not be found. It may have expired or been replaced with a newer link. '
+        . 'Please check your email for a more recent message from your training provider, or contact them directly for assistance.'
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -95,8 +99,11 @@ if (!$suit) {
 $student = core_user::get_user($suit->userid);
 if (!$student || $student->deleted) {
     $rendermessage(
-        'rtoc-suit-error', '!', 'Account Not Found',
-        get_string('suitability_student_not_found', 'local_rtocompliance'));
+        'rtoc-suit-error',
+        '!',
+        'Account Not Found',
+        get_string('suitability_student_not_found', 'local_rtocompliance')
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -104,8 +111,11 @@ if (!$student || $student->deleted) {
 $tas = $DB->get_record('local_rtocompliance_tas', ['id' => $suit->tasid]);
 if (!$tas) {
     $rendermessage(
-        'rtoc-suit-error', '!', 'Qualification Not Found',
-        get_string('suitability_tas_not_found', 'local_rtocompliance'));
+        'rtoc-suit-error',
+        '!',
+        'Qualification Not Found',
+        get_string('suitability_tas_not_found', 'local_rtocompliance')
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -120,7 +130,9 @@ $rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
 // were genuinely submitted via the old form, so no completed data is lost.
 $legacyanswers = $DB->get_records(
     'local_rtocompliance_suitability_answers',
-    ['suitabilityid' => $suit->id], 'displayorder ASC');
+    ['suitabilityid' => $suit->id],
+    'displayorder ASC'
+);
 if (!empty($legacyanswers) && $suit->status === 'pending') {
     $DB->delete_records('local_rtocompliance_suitability_answers', ['suitabilityid' => $suit->id]);
     $legacyanswers = [];
@@ -137,9 +149,10 @@ if (!in_array($suit->status, ['pending'], true)) {
         echo html_writer::tag('h2', 'Eligibility Check Submitted', ['class' => 'rtoc-suit-title']);
         echo html_writer::tag(
             'div',
-                '<p>Thank you for completing your Student Eligibility Check. Your trainer is currently reviewing your responses and will be in contact with you shortly regarding your enrolment.</p>'
+            '<p>Thank you for completing your Student Eligibility Check. Your trainer is currently reviewing your responses and will be in contact with you shortly regarding your enrolment.</p>'
                 . '<p>No further action is required from you at this stage.</p>',
-            ['class' => 'rtoc-suit-desc']);
+            ['class' => 'rtoc-suit-desc']
+        );
         local_rtocompliance_render_signed_declaration_block($suit);
         echo html_writer::end_div();
         echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
@@ -154,15 +167,17 @@ if (!in_array($suit->status, ['pending'], true)) {
         echo html_writer::tag('h1', 'Student Eligibility Check Result', ['style' => 'font-size:1.35rem;color:#1a1a2e;margin:0 0 4px']);
         echo html_writer::tag(
             'p',
-                'Student: <strong>' . s(fullname($student)) . '</strong> &middot; ' .
+            'Student: <strong>' . s(fullname($student)) . '</strong> &middot; ' .
                 s($tas->qualificationcode . ' ' . $tas->qualificationname),
-            ['class' => 'text-muted', 'style' => 'margin-bottom:18px']);
+            ['class' => 'text-muted', 'style' => 'margin-bottom:18px']
+        );
         local_rtocompliance_render_outcome_block($suit);
         local_rtocompliance_render_signed_declaration_block($suit);
         echo html_writer::tag(
             'p',
-                'A copy of this review is on file with your training provider. If anything has changed since you submitted this, please contact them directly.',
-            ['class' => 'text-muted', 'style' => 'margin-top:18px;font-size:0.85rem']);
+            'A copy of this review is on file with your training provider. If anything has changed since you submitted this, please contact them directly.',
+            ['class' => 'text-muted', 'style' => 'margin-top:18px;font-size:0.85rem']
+        );
         echo html_writer::end_div();
         echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
         echo html_writer::end_div();
@@ -171,8 +186,11 @@ if (!in_array($suit->status, ['pending'], true)) {
     }
     // Legacy completed or no advice yet — plain "thanks" message.
     $rendermessage(
-        'rtoc-suit-success', '&#10003;', 'Already Submitted',
-        'Your Pre-Enrolment Suitability Review has already been submitted. Your training provider has your responses on file.');
+        'rtoc-suit-success',
+        '&#10003;',
+        'Already Submitted',
+        'Your Pre-Enrolment Suitability Review has already been submitted. Your training provider has your responses on file.'
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -287,12 +305,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $DB->update_record('local_rtocompliance_suitability', $suit);
 
         local_rtocompliance_log_action(
-            'suitability_submitted', 'suitability', $suit->id, [
+            'suitability_submitted',
+            'suitability',
+            $suit->id,
+            [
                 'digital_literacy' => $form['digital_literacy'],
                 'prior_skills'     => $form['prior_skills'],
                 'support_needs'    => count($form['support_needs']),
                 'declared_by'      => $form['declaration_name'],
-        ]);
+            ]
+        );
 
         // ASYNC-EMAIL (v4.4.52): Queue an adhoc task so cron delivers the admin
         // notification email in the background (≤ 1 minute). This replaces the
@@ -329,15 +351,17 @@ if ($submitted) {
     echo html_writer::tag('h2', 'Eligibility Check Submitted', ['class' => 'rtoc-suit-title']);
     echo html_writer::tag(
         'div',
-            '<p>Thank you for completing your Student Eligibility Check. Your trainer will review your responses and will be in contact with you shortly regarding your enrolment.</p>'
+        '<p>Thank you for completing your Student Eligibility Check. Your trainer will review your responses and will be in contact with you shortly regarding your enrolment.</p>'
             . '<p>No further action is required from you at this stage.</p>',
-        ['class' => 'rtoc-suit-desc']);
+        ['class' => 'rtoc-suit-desc']
+    );
     echo html_writer::end_div();
     local_rtocompliance_render_signed_declaration_block($suit);
     echo html_writer::tag(
         'p',
-            'A copy of this check has been sent to your training provider.',
-        ['class' => 'text-muted', 'style' => 'margin-top:18px;font-size:0.85rem']);
+        'A copy of this check has been sent to your training provider.',
+        ['class' => 'text-muted', 'style' => 'margin-top:18px;font-size:0.85rem']
+    );
     echo html_writer::end_div();
     echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
     echo html_writer::end_div();
@@ -357,7 +381,9 @@ echo html_writer::end_div();
 if (!empty($errors)) {
     echo html_writer::start_div('rtoc-suit-error-msg');
     echo '<strong>Please fix the following before submitting:</strong><ul style="margin:6px 0 0 18px;padding:0">';
-    foreach ($errors as $e) { echo '<li>' . s($e) . '</li>'; }
+    foreach ($errors as $e) {
+        echo '<li>' . s($e) . '</li>';
+    }
     echo '</ul>';
     echo html_writer::end_div();
 }
@@ -450,7 +476,9 @@ $PAGE->requires->js_init_code(
         detail.style.display = cb.checked ? "" : "none";
     });
 })();
-', true);
+',
+    true
+);
 
 // ── Declaration ───────────────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-suit-section');
@@ -518,12 +546,16 @@ function local_rtocompliance_render_outcome_block(stdClass $suit): void {
     echo '<div class="rtoc-suit-outcome-sub">' . s($sub) . '</div>';
     if (!empty($reasons)) {
         echo '<div style="margin-top:10px"><strong>Why:</strong><ul>';
-        foreach ($reasons as $r) { echo '<li>' . s($r) . '</li>'; }
+        foreach ($reasons as $r) {
+            echo '<li>' . s($r) . '</li>';
+        }
         echo '</ul></div>';
     }
     if (!empty($support)) {
         echo '<div style="margin-top:10px"><strong>Support &amp; recommendations:</strong><ul>';
-        foreach ($support as $sp) { echo '<li>' . s($sp) . '</li>'; }
+        foreach ($support as $sp) {
+            echo '<li>' . s($sp) . '</li>';
+        }
         echo '</ul></div>';
     }
     echo html_writer::end_div();
@@ -548,10 +580,12 @@ function local_rtocompliance_render_signed_declaration_block(stdClass $suit): vo
         return;
     }
     echo html_writer::start_div(
-        'rtoc-suit-signed', [
+        'rtoc-suit-signed',
+        [
             'style' => 'background:#f7f9fc;border:1px solid #dee2e6;border-left:4px solid #28a745;'
-                     . 'border-radius:4px;padding:14px 18px;margin-top:14px;font-size:0.9rem;line-height:1.5'
-    ]);
+                     . 'border-radius:4px;padding:14px 18px;margin-top:14px;font-size:0.9rem;line-height:1.5',
+        ]
+    );
     echo '<strong>Signed declaration on file</strong><br>';
     echo 'Signed by: <strong>' . s($suit->declaration_name) . '</strong>';
     if (!empty($suit->declaration_signed_at)) {
@@ -587,8 +621,12 @@ function local_rtocompliance_notify_admin_suitability(object $student, object $t
     $body .= "Outcome:       " . $outlabel . "\n";
     if (!empty($suit->lln_actual_level)) {
         $body .= "LLN level:     ACSF " . $suit->lln_actual_level;
-        if (!empty($suit->lln_source))   { $body .= " (source: " . $suit->lln_source . ")"; }
-        if (!empty($suit->lln_assessor)) { $body .= " - assessor: " . $suit->lln_assessor; }
+        if (!empty($suit->lln_source)) {
+            $body .= " (source: " . $suit->lln_source . ")";
+        }
+        if (!empty($suit->lln_assessor)) {
+            $body .= " - assessor: " . $suit->lln_assessor;
+        }
         $body .= "\n";
     }
     // FIX-RTOC-B3 (v4.2.51): include the signed-by line so the admin can
@@ -604,12 +642,16 @@ function local_rtocompliance_notify_admin_suitability(object $student, object $t
     $body .= "\n";
     if (!empty($decision['reasons'])) {
         $body .= "Reasons:\n";
-        foreach ($decision['reasons'] as $r) { $body .= "  • " . $r . "\n"; }
+        foreach ($decision['reasons'] as $r) {
+            $body .= "  • " . $r . "\n";
+        }
         $body .= "\n";
     }
     if (!empty($decision['support'])) {
         $body .= "Support / recommendations:\n";
-        foreach ($decision['support'] as $s) { $body .= "  • " . $s . "\n"; }
+        foreach ($decision['support'] as $s) {
+            $body .= "  • " . $s . "\n";
+        }
         $body .= "\n";
     }
     if (!empty(trim($suit->disability_disclosure ?? ''))) {

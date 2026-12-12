@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // LEGACY pre-enrolment suitability form — preserved verbatim for v4.2.46
 // and earlier records that still have rows in
 // local_rtocompliance_suitability_answers.  New sends from v4.2.47 use the
@@ -52,7 +53,9 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
         foreach ($answers as $idx => $a) {
             $v = $answervals[$a->id] ?? null;
             if ($idx === $disabilityidx) {
-                if ($v === 1) { $rows[] = ['DISABILITY DISCLOSED', $a->question, $evidencevals[$a->id] ?? '']; }
+                if ($v === 1) {
+                    $rows[] = ['DISABILITY DISCLOSED', $a->question, $evidencevals[$a->id] ?? ''];
+                }
             } else if ($v === 0 || $v === 2) {
                 $label = ($v === 2) ? 'UNSURE' : 'NO';
                 $rows[] = [$label, $a->question, $evidencevals[$a->id] ?? ''];
@@ -68,7 +71,9 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
             $body .= "ITEMS REQUIRING REVIEW:\n";
             foreach ($rows as $r) {
                 $body .= "  [" . $r[0] . "] " . $r[1] . "\n";
-                if ($r[2] !== '') { $body .= "    Student explanation: " . $r[2] . "\n"; }
+                if ($r[2] !== '') {
+                    $body .= "    Student explanation: " . $r[2] . "\n";
+                }
             }
         }
         $body .= "\nReview here: " . $viewurl . "\n\n" . $rtoname;
@@ -107,7 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $a->evidence = $evidencevals[$a->id] ?: null;
             $DB->update_record('local_rtocompliance_suitability_answers', $a);
             if ($idx === $disabilityidx) {
-                if ($a->answer === 1) { $disabilityflag = true; }
+                if ($a->answer === 1) {
+                    $disabilityflag = true;
+                }
             } else if ($a->answer !== 1) {
                 $allcriticalyes = false;
             }
@@ -211,7 +218,8 @@ echo html_writer::script(
         });
     });
 })();
-');
+'
+);
 
 // (v4.2.56) admin-notification helper definition was MOVED to the top of
 // this file (above the POST handler) so it is in scope when called.

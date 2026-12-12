@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -97,8 +98,8 @@ class enrolment_form extends \moodleform {
         // info toast — easy to mistake for a save that didn't take effect.
         // Belt-and-braces fix: carry userid+action+enrolid in the POST BODY as
         // hidden inputs so optional_param() picks them up regardless of URL.
-        $useriddefault  = (int) ($this->_customdata['userid']  ?? 0);
-        $actiondefault  =       ($this->_customdata['action']  ?? 'edit');
+        $useriddefault  = (int) ($this->_customdata['userid'] ?? 0);
+        $actiondefault  = ($this->_customdata['action'] ?? 'edit');
         $enroliddefault = (int) ($this->_customdata['enrolid'] ?? 0);
 
         $mform->addElement('hidden', 'userid');
@@ -232,8 +233,11 @@ class enrolment_form extends \moodleform {
         $mform->addElement('header', 'fundingdetails', get_string('fundingsource', 'local_rtocompliance'));
         $mform->addHelpButton('fundingdetails', 'funding_header', 'local_rtocompliance');
 
-        $this->add_code_select('fundingsourcenat',
-            get_string('fundingsource', 'local_rtocompliance') . ' (National)', 'fundingsourcenat');
+        $this->add_code_select(
+            'fundingsourcenat',
+            get_string('fundingsource', 'local_rtocompliance') . ' (National)',
+            'fundingsourcenat'
+        );
         $mform->setDefault('fundingsourcenat', '30');
 
         $mform->addElement('text', 'fundingsourcestate', get_string('fundingsource', 'local_rtocompliance') . ' (State)');
@@ -291,8 +295,11 @@ class enrolment_form extends \moodleform {
             }
 
             $mform->addElement(
-                'select', 'purchasingcontract_slot',
-                get_string('purchasingcontract_slot', 'local_rtocompliance'), $contractslots);
+                'select',
+                'purchasingcontract_slot',
+                get_string('purchasingcontract_slot', 'local_rtocompliance'),
+                $contractslots
+            );
             $mform->setType('purchasingcontract_slot', PARAM_ALPHANUMEXT);
             $mform->setDefault('purchasingcontract_slot', 'auto');
             $mform->addHelpButton('purchasingcontract_slot', 'purchasingcontract_slot', 'local_rtocompliance');
@@ -341,11 +348,15 @@ class enrolment_form extends \moodleform {
         if (count($locations) <= 1) {
             $locationsurl = new \moodle_url('/local/rtocompliance/locations.php');
             $mform->addElement(
-                'static', 'location_hint', '',
-                    '<div class="alert alert-info" style="margin-top:4px;padding:6px 10px;font-size:0.85em;">' .
+                'static',
+                'location_hint',
+                '',
+                '<div class="alert alert-info" style="margin-top:4px;padding:6px 10px;font-size:0.85em;">' .
                     get_string(
-                    'location_list_empty_hint', 'local_rtocompliance',
-                        \html_writer::link($locationsurl, get_string('delivery_locations', 'local_rtocompliance'))) .
+                        'location_list_empty_hint',
+                        'local_rtocompliance',
+                        \html_writer::link($locationsurl, get_string('delivery_locations', 'local_rtocompliance'))
+                    ) .
                     '</div>'
             );
         }
@@ -380,11 +391,15 @@ class enrolment_form extends \moodleform {
         if (count($assessors) <= 1) {
             $trainersurl = new \moodle_url('/local/rtocompliance/trainers.php');
             $mform->addElement(
-                'static', 'assessor_hint', '',
-                    '<div class="alert alert-info" style="margin-top:4px;padding:6px 10px;font-size:0.85em;">' .
+                'static',
+                'assessor_hint',
+                '',
+                '<div class="alert alert-info" style="margin-top:4px;padding:6px 10px;font-size:0.85em;">' .
                     get_string(
-                    'assessor_list_empty_hint', 'local_rtocompliance',
-                        \html_writer::link($trainersurl, get_string('trainer_register', 'local_rtocompliance'))) .
+                        'assessor_list_empty_hint',
+                        'local_rtocompliance',
+                        \html_writer::link($trainersurl, get_string('trainer_register', 'local_rtocompliance'))
+                    ) .
                     '</div>'
             );
         }

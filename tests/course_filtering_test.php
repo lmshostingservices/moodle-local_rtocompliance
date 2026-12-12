@@ -13,6 +13,7 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * PHPUnit tests for course-level AVETMISS filtering
  *
@@ -49,40 +50,46 @@ class course_filtering_test extends \advanced_testcase {
                 'firstname' => 'Student',
                 'lastname' => 'One',
                 'email' => 'student1@test.com',
-        ]);
+            ]
+        );
 
         $this->student2 = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Student',
                 'lastname' => 'Two',
                 'email' => 'student2@test.com',
-        ]);
+            ]
+        );
 
         $this->teacher = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Teacher',
                 'lastname' => 'Test',
                 'email' => 'teacher@test.com',
-        ]);
+            ]
+        );
 
         $this->admin = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Admin',
                 'lastname' => 'Test',
                 'email' => 'admin@test.com',
-        ]);
+            ]
+        );
 
         $this->courserecognised = $this->getDataGenerator()->create_course(
             [
                 'fullname' => 'BSB50420 Diploma of Leadership and Management',
                 'shortname' => 'BSB50420',
-        ]);
+            ]
+        );
 
         $this->coursenonrecognised = $this->getDataGenerator()->create_course(
             [
                 'fullname' => 'Internal Training Course',
                 'shortname' => 'INTERNAL001',
-        ]);
+            ]
+        );
     }
 
     protected function tearDown(): void {

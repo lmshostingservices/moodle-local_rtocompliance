@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -61,21 +62,26 @@ echo $yearselect;
 echo html_writer::end_div();
 
 $completed = $DB->get_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => $type,
         'year' => $year,
         'status' => 'completed',
-], 'timecompleted DESC');
+    ],
+    'timecompleted DESC'
+);
 
 // RESPONSE-RATE-FIX (v5.9.381): "outstanding" is every invited survey that is
 // not yet completed — regardless of whether its status is 'sent' (manual send),
 // 'pending' (auto-task) or anything else. Counting only 'pending' made the rate
 // read ~100% for manually-sent batches. Denominator = all invited for type+year.
 $totalsurveys   = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => $type,
         'year' => $year,
-]);
+    ]
+);
 $totalresponses = count($completed);
 $pending        = max(0, $totalsurveys - $totalresponses);
 $responserate   = $totalsurveys > 0 ? round(($totalresponses / $totalsurveys) * 100) : 0;
@@ -96,12 +102,14 @@ if ($completed) {
 }
 
 echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
-foreach ([
-    ['label' => 'Completed Responses', 'value' => $totalresponses,        'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('check')],
-    ['label' => 'Pending',             'value' => $pending,               'color' => $pending > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock')],
-    ['label' => 'Response Rate',       'value' => $responserate . '%',    'color' => 'green',  'icon' => local_rtocompliance_stat_icon('percent')],
-    ['label' => 'Avg Satisfaction',    'value' => $avgsatisfaction . '/5','color' => 'amber',  'icon' => local_rtocompliance_stat_icon('star')],
-] as $s) {
+foreach (
+    [
+    ['label' => 'Completed Responses', 'value' => $totalresponses, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('check')],
+    ['label' => 'Pending', 'value' => $pending, 'color' => $pending > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock')],
+    ['label' => 'Response Rate', 'value' => $responserate . '%', 'color' => 'green', 'icon' => local_rtocompliance_stat_icon('percent')],
+    ['label' => 'Avg Satisfaction', 'value' => $avgsatisfaction . '/5', 'color' => 'amber', 'icon' => local_rtocompliance_stat_icon('star')],
+    ] as $s
+) {
     echo html_writer::start_div('stat-card stat-' . $s['color']);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
     echo html_writer::start_div('stat-info');
@@ -132,7 +140,7 @@ if ($completed) {
         $satclass = 'badge-success';
         if ($survey->overallsatisfaction <= 2) {
             $satclass = 'badge-danger';
-        } elseif ($survey->overallsatisfaction <= 3) {
+        } else if ($survey->overallsatisfaction <= 3) {
             $satclass = 'badge-warning';
         }
 
@@ -140,8 +148,8 @@ if ($completed) {
         echo html_writer::tag('td', format_string($survey->respondentname) ?: 'Anonymous');
         echo html_writer::tag('td', $survey->respondentemail ?: '-');
         echo html_writer::tag(
-            'td', 
-                html_writer::tag('span', $survey->overallsatisfaction . '/5', ['class' => 'badge ' . $satclass])
+            'td',
+            html_writer::tag('span', $survey->overallsatisfaction . '/5', ['class' => 'badge ' . $satclass])
         );
         echo html_writer::tag('td', userdate($survey->timecompleted, '%d %b %Y'));
         echo html_writer::end_tag('tr');

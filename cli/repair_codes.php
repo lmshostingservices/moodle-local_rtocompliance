@@ -157,7 +157,9 @@ if (in_array($options['mode'], ['all', 'notstated'], true)) {
                 break 2;
             }
             local_rtocompliance_repair_apply(
-                $row, $field, '@@@@',
+                $row,
+                $field,
+                '@@@@',
                 "9999 was labelled 'Not stated' before v6.3.33 but is not a SACC/ASCL identifier",
                 $dryrun
             );
@@ -230,7 +232,9 @@ if (in_array($options['mode'], ['all', 'auditlog'], true)) {
             }
 
             local_rtocompliance_repair_apply(
-                $student, $field, $was,
+                $student,
+                $field,
+                $was,
                 'restored from audit log #' . $logrow->id . ' of ' . userdate($logrow->timecreated, '%Y-%m-%d'),
                 $dryrun
             );

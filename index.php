@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 // Version 4.2.39 hotfix: lib.php must be explicitly included so that
@@ -73,7 +74,7 @@ function local_rtocompliance_icon($name, $class = '') {
         'target' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
         'user-plus' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
     ];
-    
+
     $svg = $icons[$name] ?? $icons['file-text'];
     // Inject width/height attributes directly on the SVG element.
     // This ensures correct sizing even when the styles.css [class*="path-local-rtocompliance"]
@@ -170,7 +171,8 @@ $setupmapping = false;
 if ($dbman->table_exists('local_rtocompliance_qualunits')) {
     $setupmapping = $DB->record_exists_select(
         'local_rtocompliance_qualunits',
-        'courseid IS NOT NULL AND courseid > 0 AND selected = 1');
+        'courseid IS NOT NULL AND courseid > 0 AND selected = 1'
+    );
 }
 if (!$setupmapping && $dbman->table_exists('local_rtocompliance_course_map')) {
     $setupmapping = $DB->count_records('local_rtocompliance_course_map') > 0;
@@ -254,10 +256,10 @@ echo html_writer::start_div('setup-progress-title-wrap');
 echo html_writer::tag('h3', $setupalldone ? 'Setup Complete — You\'re Ready!' : 'Setup Progress', ['class' => 'setup-progress-title']);
 echo html_writer::tag(
     'p',
-        $setupalldone
+    $setupalldone
             ? 'All core setup steps are complete. Your compliance system is operational.'
             : $setupcomplete . ' of ' . $setuptotal . ' setup steps complete',
-        ['class' => 'setup-progress-subtitle']
+    ['class' => 'setup-progress-subtitle']
 );
 echo html_writer::end_div();
 echo html_writer::tag('span', $setuppct . '%', ['class' => 'setup-pct-badge' . ($setupalldone ? ' pct-done' : '')]);
@@ -267,10 +269,13 @@ echo html_writer::end_div();
 echo html_writer::start_div('setup-progress-bar-wrap');
 echo html_writer::start_div('setup-progress-bar');
 echo html_writer::tag(
-    'div', '', [
+    'div',
+    '',
+    [
         'class' => 'setup-progress-fill' . ($setupalldone ? ' fill-done' : ''),
         'style' => 'width:' . $setuppct . '%',
-]);
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
@@ -300,10 +305,13 @@ foreach ($setupchecks as $check) {
 
     if (!$check['done']) {
         echo html_writer::tag(
-            'a', 'Go', [
+            'a',
+            'Go',
+            [
                 'href'  => $check['url'],
                 'class' => 'check-action-btn',
-        ]);
+            ]
+        );
     }
 
     echo html_writer::end_div(); // setup-check-item
@@ -663,7 +671,11 @@ $qualproducts = $DB->get_records_sql(
      WHERE e.programcode = qb.qualificationcode) as studentcount
     FROM {local_rtocompliance_qualbuilder} qb
     WHERE qb.status = 'active'
-    ORDER BY qb.qualificationcode", [], 0, 6);
+    ORDER BY qb.qualificationcode",
+    [],
+    0,
+    6
+);
 
 if (!empty($qualproducts)) {
     echo '<div class="rtoc-products-grid">';
@@ -683,7 +695,7 @@ if (!empty($qualproducts)) {
         </a>';
     }
     echo '</div>';
-    
+
     $totalproducts = $DB->count_records('local_rtocompliance_qualbuilder', ['status' => 'active']);
     if ($totalproducts > 6) {
         echo '<div class="text-center mt-3">';
@@ -705,7 +717,9 @@ if ($dbman->table_exists('local_rtocompliance_deadlines')) {
         "SELECT id, title, duedate FROM {local_rtocompliance_deadlines} 
          WHERE status = 'pending' AND duedate > ? 
          ORDER BY duedate ASC",
-        [time()], 0, 4
+        [time()],
+        0,
+        4
     );
 } else {
     $deadlines = [];
@@ -717,12 +731,12 @@ if ($deadlines) {
     echo html_writer::tag('h3', 'Upcoming Deadlines', ['class' => 'section-heading']);
     echo html_writer::link(new moodle_url('/local/rtocompliance/deadlines.php'), 'View all', ['class' => 'view-all-link']);
     echo html_writer::end_div();
-    
+
     echo html_writer::start_div('deadline-cards');
     foreach ($deadlines as $deadline) {
         $daysuntil = ceil(($deadline->duedate - time()) / 86400);
         $urgency = $daysuntil <= 7 ? 'urgent' : ($daysuntil <= 30 ? 'soon' : 'normal');
-        
+
         echo html_writer::start_div('deadline-card deadline-' . $urgency);
         echo html_writer::start_div('deadline-date');
         echo html_writer::tag('span', date('d', $deadline->duedate), ['class' => 'deadline-day']);

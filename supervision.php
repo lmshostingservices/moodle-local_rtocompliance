@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -110,10 +111,11 @@ if ($wtalerts) {
         );
         return html_writer::tag(
             'div',
-                html_writer::tag('span', $badgetext, ['class' => 'badge ' . $badgeclass, 'style' => 'margin-right: 8px;'])
+            html_writer::tag('span', $badgetext, ['class' => 'badge ' . $badgeclass, 'style' => 'margin-right: 8px;'])
                 . html_writer::tag('strong', $link)
                 . ' — 2-year TAE deadline: ' . userdate($wt->wtdeadline, '%d %b %Y'),
-            ['style' => 'padding: 4px 0; border-bottom: 1px solid #eee;']);
+            ['style' => 'padding: 4px 0; border-bottom: 1px solid #eee;']
+        );
     };
 
     $alertclass = !empty($overdue) ? 'alert-danger' : 'alert-warning';
@@ -121,7 +123,8 @@ if ($wtalerts) {
     echo html_writer::tag('h4', 'Working Towards TAE — Deadline Alerts');
     echo html_writer::tag(
         'p',
-        'The following Working Towards trainers must complete their full TAE within 2 years of commencement. Review supervision arrangements before the deadline passes.');
+        'The following Working Towards trainers must complete their full TAE within 2 years of commencement. Review supervision arrangements before the deadline passes.'
+    );
     foreach ($overdue as $wt) {
         echo $renderrow($wt, true);
     }
@@ -176,9 +179,9 @@ $whereclauses = [];
 
 if ($filter == 'pending') {
     $whereclauses[] = "s.managervalidated = 0";
-} elseif ($filter == 'validated') {
+} else if ($filter == 'validated') {
     $whereclauses[] = "s.managervalidated = 1";
-} elseif ($filter == 'overdue') {
+} else if ($filter == 'overdue') {
     $whereclauses[] = "s.actionscompleted = 0 AND s.actionsduedate < :now AND s.actionsduedate > 0";
     $params['now'] = time();
 }
@@ -265,11 +268,11 @@ if ($logs) {
         echo html_writer::tag('td', html_writer::tag('span', $status, ['class' => 'badge ' . $statusclass]));
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $log->id]),
-                    'View',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View this supervision log']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $log->id]),
+                'View',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'View this supervision log']
+            )
         );
         echo html_writer::end_tag('tr');
     }

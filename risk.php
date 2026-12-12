@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -54,10 +55,10 @@ $addrisklabel = 'Add Risk';
 if ($tab === 'financial') {
     $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'financial']);
     $addrisklabel = 'Add Financial Risk';
-} elseif ($tab === 'conflicts') {
+} else if ($tab === 'conflicts') {
     $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'conflict_of_interest']);
     $addrisklabel = 'Add Conflict of Interest';
-} elseif ($tab === 'under18') {
+} else if ($tab === 'under18') {
     $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'under18']);
     $addrisklabel = 'Add Under-18 Risk';
 }
@@ -174,9 +175,9 @@ if ($dbman->table_exists('local_rtocompliance_risks')) {
     $where = '';
     if ($tab === 'financial') {
         $where = " WHERE riskcategory = 'financial'";
-    } elseif ($tab === 'conflicts') {
+    } else if ($tab === 'conflicts') {
         $where = " WHERE riskcategory = 'conflict_of_interest'";
-    } elseif ($tab === 'under18') {
+    } else if ($tab === 'under18') {
         $where = " WHERE riskcategory = 'under18'";
     }
     $sql .= $where . " ORDER BY (likelihood * impact) DESC, timecreated DESC";
@@ -198,9 +199,15 @@ $impactlabels     = [1 => 'Insignificant', 2 => 'Minor', 3 => 'Moderate', 4 => '
 
 function local_rtocompliance_risk_level_class($likelihood, $impact) {
     $score = $likelihood * $impact;
-    if ($score >= 16) return ['badge-danger', 'Critical'];
-    if ($score >= 9)  return ['badge-warning', 'High'];
-    if ($score >= 4)  return ['badge-info', 'Medium'];
+    if ($score >= 16) {
+        return ['badge-danger', 'Critical'];
+    }
+    if ($score >= 9) {
+        return ['badge-warning', 'High'];
+    }
+    if ($score >= 4) {
+        return ['badge-info', 'Medium'];
+    }
     return ['badge-success', 'Low'];
 }
 
@@ -291,21 +298,33 @@ if ($risks) {
         $leveltitle = $leveltitles[$levellabel] ?? 'Overall risk rating: how likely it is multiplied by how bad it would be.';
 
         $statusclass = 'badge-info';
-        if ($risk->status === 'mitigated') $statusclass = 'badge-success';
-        if ($risk->status === 'open')      $statusclass = 'badge-warning';
-        if ($risk->status === 'closed')    $statusclass = 'badge-secondary';
+        if ($risk->status === 'mitigated') {
+            $statusclass = 'badge-success';
+        }
+        if ($risk->status === 'open') {
+            $statusclass = 'badge-warning';
+        }
+        if ($risk->status === 'closed') {
+            $statusclass = 'badge-secondary';
+        }
 
         $statustitle = 'Current status of this risk.';
-        if ($risk->status === 'mitigated') $statustitle = 'Mitigated: action has been taken to reduce this risk to an acceptable level.';
-        if ($risk->status === 'open')      $statustitle = 'Open: this risk is active and still needs managing.';
-        if ($risk->status === 'closed')    $statustitle = 'Closed: this risk no longer applies and needs no more action.';
+        if ($risk->status === 'mitigated') {
+            $statustitle = 'Mitigated: action has been taken to reduce this risk to an acceptable level.';
+        }
+        if ($risk->status === 'open') {
+            $statustitle = 'Open: this risk is active and still needs managing.';
+        }
+        if ($risk->status === 'closed') {
+            $statustitle = 'Closed: this risk no longer applies and needs no more action.';
+        }
 
         $overduereview = $risk->reviewdate && $risk->reviewdate < time() && $risk->status === 'open';
 
         echo html_writer::start_tag('tr');
         echo html_writer::tag(
             'td',
-                html_writer::tag('strong', s($risk->risktitle)) .
+            html_writer::tag('strong', s($risk->risktitle)) .
                 ($risk->riskdescription ? html_writer::empty_tag('br') . html_writer::tag('small', s(substr($risk->riskdescription, 0, 80)), ['class' => 'text-muted']) : '')
         );
         echo html_writer::tag('td', $categorylabels[$risk->riskcategory] ?? ucfirst($risk->riskcategory));
@@ -315,7 +334,7 @@ if ($risks) {
         echo html_writer::tag('td', $risk->riskowner ? s($risk->riskowner) : html_writer::tag('span', 'Unassigned', ['class' => 'text-muted']));
         echo html_writer::tag(
             'td',
-                $risk->reviewdate
+            $risk->reviewdate
                     ? ($overduereview
                         ? html_writer::tag('span', userdate($risk->reviewdate, '%d %b %Y') . ' OVERDUE', ['class' => 'badge badge-danger', 'title' => 'Overdue: this risk was due to be reviewed before today and still needs checking.'])
                         : userdate($risk->reviewdate, '%d %b %Y'))
@@ -324,18 +343,18 @@ if ($risks) {
         echo html_writer::tag('td', html_writer::tag('span', ucfirst($risk->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $risk->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this risk']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $risk->id]),
+                'Edit',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this risk']
+            )
         );
         echo html_writer::end_tag('tr');
     }
 
     echo html_writer::end_tag('tbody');
     echo html_writer::end_tag('table');
-} elseif ($tab === 'register') {
+} else if ($tab === 'register') {
     echo html_writer::start_div('empty-state');
     echo $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']);
     echo html_writer::tag('h3', 'No Risks Recorded');

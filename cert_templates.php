@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // CERT-TEMPLATE-BUILDER (v4.2.40) — list page.
 //
 // Per-cert-type table view of every template (draft, approved, archived).
@@ -29,12 +30,12 @@
 // classes/cert_template.php::activate() and lib.php render dispatch.
 //
 // v5.9.327 CERT-PAGE-OVERHAUL:
-//   - Orientation picker on create form (Portrait / Landscape, smart JS default).
-//   - Quick-setup banner: when any cert type has no active template, a prominent
-//     one-click "Seed starter templates" button creates and activates the ASQA
-//     default templates for those types only — does not touch existing ones.
-//   - Live preview panel: tabbed PDF previews rendered via cert_test.php using
-//     current RTO Settings and sample data, loaded on demand per tab click.
+// - Orientation picker on create form (Portrait / Landscape, smart JS default).
+// - Quick-setup banner: when any cert type has no active template, a prominent
+// one-click "Seed starter templates" button creates and activates the ASQA
+// default templates for those types only — does not touch existing ones.
+// - Live preview panel: tabbed PDF previews rendered via cert_test.php using
+// current RTO Settings and sample data, loaded on demand per tab click.
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -46,12 +47,12 @@ admin_externalpage_setup('local_rtocompliance_cert_templates');
 require_login();
 require_capability('local/rtocompliance:managecerttemplates', context_system::instance());
 
-$action       = optional_param('action',      '', PARAM_ALPHA);
-$certtypenew = optional_param('certtype',    '', PARAM_ALPHA);
-$namenew     = trim(optional_param('name',   '', PARAM_TEXT));
+$action       = optional_param('action', '', PARAM_ALPHA);
+$certtypenew = optional_param('certtype', '', PARAM_ALPHA);
+$namenew     = trim(optional_param('name', '', PARAM_TEXT));
 // Version 4.3.0 CERT-TEMPLATE-AUDIENCES — optional audience pin at create time.
-$audiencenew      = optional_param('audience',      'default', PARAM_ALPHANUMEXT);
-$audiencelabelnew = trim(optional_param('audiencelabel', '',   PARAM_TEXT));
+$audiencenew      = optional_param('audience', 'default', PARAM_ALPHANUMEXT);
+$audiencelabelnew = trim(optional_param('audiencelabel', '', PARAM_TEXT));
 // Version 5.9.327 — orientation at create time.
 $orientationnew   = optional_param('orientation', '', PARAM_ALPHA);
 if ($orientationnew !== 'P' && $orientationnew !== 'L') {
@@ -105,7 +106,10 @@ if ($action === 'seed' && data_submitted() && confirm_sesskey()) {
         : get_string('cert_template_seed_none', 'local_rtocompliance');
     redirect(
         new moodle_url('/local/rtocompliance/cert_templates.php'),
-        $msg, null, \core\output\notification::NOTIFY_SUCCESS);
+        $msg,
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── "Create" form submit (POST + sesskey) ──────────────────────────────────
@@ -113,8 +117,10 @@ if ($action === 'create' && data_submitted() && confirm_sesskey()) {
     if (!in_array($certtypenew, cert_template::CERT_TYPES, true) || $namenew === '') {
         redirect(
             new moodle_url('/local/rtocompliance/cert_templates.php'),
-                get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
-            null, \core\output\notification::NOTIFY_ERROR);
+            get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
     }
     $newid = cert_template::create(
         $certtypenew,
@@ -125,8 +131,10 @@ if ($action === 'create' && data_submitted() && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/cert_template_edit.php', ['id' => $newid]),
-            get_string('cert_template_action_ok_saved', 'local_rtocompliance'),
-        null, \core\output\notification::NOTIFY_SUCCESS);
+        get_string('cert_template_action_ok_saved', 'local_rtocompliance'),
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── Active-template status (for seed banner + preview tabs) ───────────────
@@ -153,25 +161,28 @@ echo html_writer::div(get_string('cert_templates_desc', 'local_rtocompliance'), 
 $brandingstatus = local_rtocompliance_get_branding_status();
 $brandingmissing = array_filter(
     [
-        !$brandingstatus['logo']         ? 'RTO logo'                    : null,
-        !$brandingstatus['signature']    ? 'CEO / signatory signature'   : null,
-        !$brandingstatus['seal']         ? 'Organisation seal'           : null,
-        !$brandingstatus['nrt_override'] ? 'NRT logo (AQF certs)'       : null,
-        !$brandingstatus['signatory']    ? 'Authorised signatory name'   : null,
-]);
+        !$brandingstatus['logo'] ? 'RTO logo' : null,
+        !$brandingstatus['signature'] ? 'CEO / signatory signature' : null,
+        !$brandingstatus['seal'] ? 'Organisation seal' : null,
+        !$brandingstatus['nrt_override'] ? 'NRT logo (AQF certs)' : null,
+        !$brandingstatus['signatory'] ? 'Authorised signatory name' : null,
+    ]
+);
 if (!empty($brandingmissing)) {
     $tmpsettingsurl = (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']))->out(false);
     echo html_writer::start_div('alert alert-warning rtoc-branding-status-notice mb-3');
     echo html_writer::tag('strong', '⚠ Some branding assets are not yet configured');
     echo html_writer::tag(
         'p',
-            'Certificates will render with placeholder boxes until these are set up. ' .
+        'Certificates will render with placeholder boxes until these are set up. ' .
             html_writer::link($tmpsettingsurl, 'Open RTO Settings →', ['class' => 'alert-link']),
-        ['class' => 'mb-1 mt-1 small']);
+        ['class' => 'mb-1 mt-1 small']
+    );
     echo html_writer::tag(
         'ul',
-            implode('', array_map(fn($item) => html_writer::tag('li', s($item)), $brandingmissing)),
-        ['class' => 'mb-0 small']);
+        implode('', array_map(fn($item) => html_writer::tag('li', s($item)), $brandingmissing)),
+        ['class' => 'mb-0 small']
+    );
     echo html_writer::end_div();
 }
 unset($brandingstatus, $brandingmissing, $tmpsettingsurl);
@@ -183,10 +194,10 @@ unset($brandingstatus, $brandingmissing, $tmpsettingsurl);
 if ($anymissingactive) {
     $missingtypes = [];
     $typelabels = [
-        'testamur'   => get_string('cert_template_certtype_testamur',   'local_rtocompliance'),
-        'statement'  => get_string('cert_template_certtype_statement',   'local_rtocompliance'),
-        'record'     => get_string('cert_template_certtype_record',      'local_rtocompliance'),
-        'completion' => get_string('cert_template_certtype_completion',  'local_rtocompliance'),
+        'testamur'   => get_string('cert_template_certtype_testamur', 'local_rtocompliance'),
+        'statement'  => get_string('cert_template_certtype_statement', 'local_rtocompliance'),
+        'record'     => get_string('cert_template_certtype_record', 'local_rtocompliance'),
+        'completion' => get_string('cert_template_certtype_completion', 'local_rtocompliance'),
     ];
     foreach (cert_template::CERT_TYPES as $ct) {
         if (!$activebytype[$ct]) {
@@ -197,26 +208,29 @@ if ($anymissingactive) {
     echo html_writer::start_div('card-body');
     echo html_writer::tag(
         'h3',
-            get_string('cert_template_seed_heading', 'local_rtocompliance'),
-        ['class' => 'h5 text-warning mb-2']);
+        get_string('cert_template_seed_heading', 'local_rtocompliance'),
+        ['class' => 'h5 text-warning mb-2']
+    );
     echo html_writer::tag(
         'p',
-            get_string('cert_template_seed_desc', 'local_rtocompliance') . ' ' .
+        get_string('cert_template_seed_desc', 'local_rtocompliance') . ' ' .
             implode(', ', $missingtypes) . '.',
-        ['class' => 'mb-3']);
+        ['class' => 'mb-3']
+    );
 
     $seedformurl = new moodle_url('/local/rtocompliance/cert_templates.php');
     echo html_writer::start_tag('form', ['method' => 'post', 'action' => $seedformurl->out(false)]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',  'value' => 'seed']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'seed']);
     echo html_writer::tag(
         'button',
-            get_string('cert_template_seed_btn', 'local_rtocompliance'),
-            ['type' => 'submit', 'class' => 'btn btn-warning',
+        get_string('cert_template_seed_btn', 'local_rtocompliance'),
+        ['type' => 'submit', 'class' => 'btn btn-warning',
              'title' => 'Create and activate ASQA default templates for the missing certificate types',
              'onclick' => 'return confirm(' . json_encode(
                  get_string('cert_template_seed_confirm', 'local_rtocompliance')
-         ) . ')']);
+             ) . ')']
+    );
     echo html_writer::end_tag('form');
     echo html_writer::end_div();
     echo html_writer::end_div();
@@ -228,10 +242,10 @@ if ($anymissingactive) {
 // auto-loaded on page render (avoids 4× PDF renders on every page load).
 $sk = sesskey();
 $certtypelabels = [
-    'testamur'   => '📜 ' . get_string('cert_template_certtype_testamur',   'local_rtocompliance'),
-    'statement'  => '📄 ' . get_string('cert_template_certtype_statement',   'local_rtocompliance'),
-    'record'     => '📋 ' . get_string('cert_template_certtype_record',      'local_rtocompliance'),
-    'completion' => '🎓 ' . get_string('cert_template_certtype_completion',  'local_rtocompliance'),
+    'testamur'   => '📜 ' . get_string('cert_template_certtype_testamur', 'local_rtocompliance'),
+    'statement'  => '📄 ' . get_string('cert_template_certtype_statement', 'local_rtocompliance'),
+    'record'     => '📋 ' . get_string('cert_template_certtype_record', 'local_rtocompliance'),
+    'completion' => '🎓 ' . get_string('cert_template_certtype_completion', 'local_rtocompliance'),
 ];
 // Version 5.9.365 PREVIEW-ORIENTATION-FIX: '' (auto) so the preview renders the ACTIVE
 // template in ITS OWN orientation instead of forcing a rotate+rescale of every field.
@@ -251,12 +265,14 @@ echo html_writer::start_div('rtoc-cert-preview-panel card mb-4');
 echo html_writer::start_div('card-header d-flex justify-content-between align-items-center');
 echo html_writer::tag(
     'h3',
-        get_string('cert_template_preview_panel_heading', 'local_rtocompliance'),
-    ['class' => 'h5 mb-0']);
+    get_string('cert_template_preview_panel_heading', 'local_rtocompliance'),
+    ['class' => 'h5 mb-0']
+);
 echo html_writer::tag(
     'small',
-        get_string('cert_template_preview_panel_intro', 'local_rtocompliance'),
-    ['class' => 'text-muted']);
+    get_string('cert_template_preview_panel_intro', 'local_rtocompliance'),
+    ['class' => 'text-muted']
+);
 echo html_writer::end_div(); // card-header
 
 echo html_writer::start_div('card-body p-0');
@@ -271,7 +287,8 @@ foreach (cert_template::CERT_TYPES as $ct) {
         : html_writer::span('No active template', 'badge bg-warning text-dark ms-1 small');
     echo html_writer::start_tag('li', ['class' => 'nav-item', 'role' => 'presentation']);
     echo html_writer::start_tag(
-        'button', [
+        'button',
+        [
             'class'          => 'nav-link' . ($first ? ' active' : ''),
             'id'             => 'rtoc-preview-tab-' . $ct,
             'data-certtype'  => $ct,
@@ -279,7 +296,8 @@ foreach (cert_template::CERT_TYPES as $ct) {
             'data-orient'    => $certtypeorientations[$ct],
             'type'           => 'button',
             'role'           => 'tab',
-    ]);
+        ]
+    );
     echo s($certtypelabels[$ct]) . ' ' . $statusbadge;
     echo html_writer::end_tag('button');
     echo html_writer::end_tag('li');
@@ -291,24 +309,31 @@ echo html_writer::end_tag('ul');
 echo html_writer::start_div('rtoc-preview-iframe-wrap', ['style' => 'position:relative;']);
 echo html_writer::tag(
     'div',
-        html_writer::tag('p', '⏳ Click a certificate type tab above to load the preview.', ['class' => 'text-muted m-0']),
-    ['id' => 'rtocPreviewPlaceholder', 'class' => 'p-4 text-center bg-light', 'style' => 'min-height:120px;display:flex;align-items:center;justify-content:center;']);
+    html_writer::tag('p', '⏳ Click a certificate type tab above to load the preview.', ['class' => 'text-muted m-0']),
+    ['id' => 'rtocPreviewPlaceholder', 'class' => 'p-4 text-center bg-light', 'style' => 'min-height:120px;display:flex;align-items:center;justify-content:center;']
+);
 echo html_writer::tag(
-    'iframe', '', [
+    'iframe',
+    '',
+    [
         'id'             => 'rtocPreviewIframe',
         'src'            => '',
         'style'          => 'width:100%;height:640px;border:0;display:none;',
         'title'          => 'Certificate preview',
         'allowfullscreen' => 'true',
-]);
+    ]
+);
 
 // "Open full size" link shown when a preview is loaded.
 echo html_writer::tag(
-    'div', '', [
+    'div',
+    '',
+    [
         'id'    => 'rtocPreviewActions',
         'class' => 'p-2 bg-light border-top text-end',
         'style' => 'display:none;',
-]);
+    ]
+);
 
 echo html_writer::end_div(); // rtoc-preview-iframe-wrap
 echo html_writer::end_div(); // card-body
@@ -319,8 +344,8 @@ echo html_writer::script(
     '
 (function () {
     var previewBase = ' . json_encode(
-            (new moodle_url('/local/rtocompliance/cert_test.php'))->out(false)
-        ) . ';
+        (new moodle_url('/local/rtocompliance/cert_test.php'))->out(false)
+    ) . ';
     var tabs = document.querySelectorAll("[data-certtype]");
     var iframe = document.getElementById("rtocPreviewIframe");
     var placeholder = document.getElementById("rtocPreviewPlaceholder");
@@ -364,43 +389,53 @@ echo html_writer::script(
         loadPreview(first.dataset.certtype, first.dataset.sesskey, first.dataset.orient);
     }
 })();
-');
+'
+);
 
 // ── CREATE FORM ────────────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-tmpl-create card mb-4');
 echo html_writer::start_div('card-body');
 echo html_writer::tag(
     'h3',
-        get_string('cert_template_create_heading', 'local_rtocompliance'),
-    ['class' => 'h5 mb-2']);
+    get_string('cert_template_create_heading', 'local_rtocompliance'),
+    ['class' => 'h5 mb-2']
+);
 echo html_writer::tag(
     'p',
-        get_string('cert_template_create_intro', 'local_rtocompliance'),
-    ['class' => 'text-muted small mb-3']);
+    get_string('cert_template_create_intro', 'local_rtocompliance'),
+    ['class' => 'text-muted small mb-3']
+);
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'post',
         'action' => new moodle_url('/local/rtocompliance/cert_templates.php'),
         'class'  => 'd-flex flex-wrap align-items-end gap-2',
-]);
+    ]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',  'value' => 'create']);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'create']);
 
 // Cert type.
 echo html_writer::start_tag('div', ['class' => 'form-group mb-2']);
 echo html_writer::tag(
     'label',
-        get_string('cert_template_certtype', 'local_rtocompliance'),
-    ['for' => 'certtype', 'class' => 'd-block small fw-bold mb-1']);
+    get_string('cert_template_certtype', 'local_rtocompliance'),
+    ['for' => 'certtype', 'class' => 'd-block small fw-bold mb-1']
+);
 echo html_writer::start_tag(
-    'select', [
+    'select',
+    [
         'id' => 'rtocCreateCerttype', 'name' => 'certtype',
-    'class' => 'form-control', 'required' => 'required']);
+    'class' => 'form-control',
+    'required' => 'required']
+);
 foreach (cert_template::CERT_TYPES as $ct) {
     echo html_writer::tag(
         'option',
-            get_string('cert_template_certtype_' . $ct, 'local_rtocompliance'),
-        ['value' => $ct]);
+        get_string('cert_template_certtype_' . $ct, 'local_rtocompliance'),
+        ['value' => $ct]
+    );
 }
 echo html_writer::end_tag('select');
 echo html_writer::end_tag('div');
@@ -409,23 +444,31 @@ echo html_writer::end_tag('div');
 echo html_writer::start_tag('div', ['class' => 'form-group mb-2']);
 echo html_writer::tag(
     'label',
-        get_string('cert_template_create_orientation', 'local_rtocompliance'),
-    ['for' => 'rtocCreateOrientation', 'class' => 'd-block small fw-bold mb-1']);
+    get_string('cert_template_create_orientation', 'local_rtocompliance'),
+    ['for' => 'rtocCreateOrientation', 'class' => 'd-block small fw-bold mb-1']
+);
 echo html_writer::start_tag(
-    'select', [
-    'id' => 'rtocCreateOrientation', 'name' => 'orientation', 'class' => 'form-control']);
+    'select',
+    [
+    'id' => 'rtocCreateOrientation',
+    'name' => 'orientation',
+    'class' => 'form-control']
+);
 echo html_writer::tag(
     'option',
-        get_string('cert_template_create_orientation_default', 'local_rtocompliance'),
-    ['value' => '']);
+    get_string('cert_template_create_orientation_default', 'local_rtocompliance'),
+    ['value' => '']
+);
 echo html_writer::tag(
     'option',
-        get_string('cert_template_page_orientation_l', 'local_rtocompliance'),
-    ['value' => 'L']);
+    get_string('cert_template_page_orientation_l', 'local_rtocompliance'),
+    ['value' => 'L']
+);
 echo html_writer::tag(
     'option',
-        get_string('cert_template_page_orientation_p', 'local_rtocompliance'),
-    ['value' => 'P']);
+    get_string('cert_template_page_orientation_p', 'local_rtocompliance'),
+    ['value' => 'P']
+);
 echo html_writer::end_tag('select');
 echo html_writer::end_tag('div');
 
@@ -433,16 +476,22 @@ echo html_writer::end_tag('div');
 echo html_writer::start_tag('div', ['class' => 'form-group mb-2']);
 echo html_writer::tag(
     'label',
-        get_string('cert_template_audience', 'local_rtocompliance'),
-    ['for' => 'audience', 'class' => 'd-block small fw-bold mb-1']);
+    get_string('cert_template_audience', 'local_rtocompliance'),
+    ['for' => 'audience', 'class' => 'd-block small fw-bold mb-1']
+);
 echo html_writer::start_tag(
-    'select', [
-    'id' => 'audience', 'name' => 'audience', 'class' => 'form-control']);
+    'select',
+    [
+    'id' => 'audience',
+    'name' => 'audience',
+    'class' => 'form-control']
+);
 foreach (cert_template::AUDIENCES as $aud) {
     echo html_writer::tag(
         'option',
-            get_string('cert_template_audience_' . $aud, 'local_rtocompliance'),
-        ['value' => $aud] + ($aud === 'default' ? ['selected' => 'selected'] : []));
+        get_string('cert_template_audience_' . $aud, 'local_rtocompliance'),
+        ['value' => $aud] + ($aud === 'default' ? ['selected' => 'selected'] : [])
+    );
 }
 echo html_writer::end_tag('select');
 echo html_writer::end_tag('div');
@@ -450,38 +499,46 @@ echo html_writer::end_tag('div');
 echo html_writer::start_tag('div', ['class' => 'form-group mb-2']);
 echo html_writer::tag(
     'label',
-        get_string('cert_template_audiencelabel', 'local_rtocompliance'),
-    ['for' => 'audiencelabel', 'class' => 'd-block small fw-bold mb-1']);
+    get_string('cert_template_audiencelabel', 'local_rtocompliance'),
+    ['for' => 'audiencelabel', 'class' => 'd-block small fw-bold mb-1']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'id' => 'audiencelabel', 'name' => 'audiencelabel',
         'class' => 'form-control', 'maxlength' => 255,
         'placeholder' => get_string('cert_template_audiencelabel_placeholder', 'local_rtocompliance'),
         'style' => 'min-width: 200px;',
-]);
+    ]
+);
 echo html_writer::end_tag('div');
 
 echo html_writer::start_tag('div', ['class' => 'form-group mb-2']);
 echo html_writer::tag(
     'label',
-        get_string('cert_template_name', 'local_rtocompliance'),
-    ['for' => 'name', 'class' => 'd-block small fw-bold mb-1']);
+    get_string('cert_template_name', 'local_rtocompliance'),
+    ['for' => 'name', 'class' => 'd-block small fw-bold mb-1']
+);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'text', 'id' => 'name', 'name' => 'name',
         'class' => 'form-control', 'placeholder' => 'e.g. Testamur 2026',
         'required' => 'required', 'maxlength' => 255, 'style' => 'min-width: 260px;',
-]);
+    ]
+);
 echo html_writer::end_tag('div');
 
 echo html_writer::tag(
     'div',
-        html_writer::tag(
+    html_writer::tag(
         'button',
-                get_string('cert_template_new', 'local_rtocompliance'),
-                ['type' => 'submit', 'class' => 'btn btn-primary mb-2',
-             'title' => 'Create the template and open it in the designer']),
-    ['class' => 'form-group mb-2 align-self-end']);
+        get_string('cert_template_new', 'local_rtocompliance'),
+        ['type' => 'submit', 'class' => 'btn btn-primary mb-2',
+        'title' => 'Create the template and open it in the designer']
+    ),
+    ['class' => 'form-group mb-2 align-self-end']
+);
 
 echo html_writer::end_tag('form');
 echo html_writer::end_div(); // card-body
@@ -513,16 +570,18 @@ echo html_writer::script(
     // Fire on load so the placeholder reflects the initial cert type.
     typeSelect.dispatchEvent(new Event("change"));
 })();
-');
+'
+);
 
 // ── TEST CERT QUICK LINK ────────────────────────────────────────────────────
 echo html_writer::start_div('mb-3');
 $testurl = new moodle_url('/local/rtocompliance/cert_test.php');
 echo html_writer::link(
     $testurl,
-        get_string('cert_test_link', 'local_rtocompliance'),
-        ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank',
-     'title' => 'Open a sample certificate rendered with your current settings']);
+    get_string('cert_test_link', 'local_rtocompliance'),
+    ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank',
+    'title' => 'Open a sample certificate rendered with your current settings']
+);
 echo html_writer::end_div();
 
 // ── TEMPLATE TABLE ─────────────────────────────────────────────────────────
@@ -544,11 +603,14 @@ if (count($allowedorients) < 2) {
     $before = count($templates);
     $templates = array_values(
         array_filter(
-        $templates, function ($t) use ($allowedorients) {
+            $templates,
+            function ($t) use ($allowedorients) {
                 $d = json_decode($t->designjson ?? '', true);
                 $o = (is_array($d) && !empty($d['page']['orientation'])) ? $d['page']['orientation'] : 'L';
                 return in_array($o, $allowedorients, true);
-            }));
+            }
+        )
+    );
     $orienthiddencount = $before - count($templates);
 }
 if ($orienthiddencount > 0) {
@@ -558,12 +620,16 @@ if ($orienthiddencount > 0) {
     $settingsurl = new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']);
     echo html_writer::div(
         get_string(
-            'cert_orientation_filter_note', 'local_rtocompliance',
-            (object) ['count' => $orienthiddencount, 'orientation' => $only])
+            'cert_orientation_filter_note',
+            'local_rtocompliance',
+            (object) ['count' => $orienthiddencount, 'orientation' => $only]
+        )
         . ' ' . html_writer::link(
             $settingsurl,
-            get_string('cert_orientation_filter_change', 'local_rtocompliance')),
-        'alert alert-info py-2 small mb-3');
+            get_string('cert_orientation_filter_change', 'local_rtocompliance')
+        ),
+        'alert alert-info py-2 small mb-3'
+    );
 }
 
 $pageurl = new moodle_url('/local/rtocompliance/cert_templates.php');
@@ -576,15 +642,18 @@ if ($archivedcount > 0) {
         $toggletext = 'Show archived (' . $archivedcount . ')';
     }
     echo html_writer::link(
-        $toggleurl, $toggletext,
-            ['class' => 'btn btn-sm btn-outline-secondary mb-3',
-         'title' => 'Show or hide archived templates']);
+        $toggleurl,
+        $toggletext,
+        ['class' => 'btn btn-sm btn-outline-secondary mb-3',
+        'title' => 'Show or hide archived templates']
+    );
 }
 
 if (empty($templates)) {
     echo html_writer::div(
         get_string('cert_template_none_yet', 'local_rtocompliance'),
-        'alert alert-secondary');
+        'alert alert-secondary'
+    );
 } else {
     $table = new html_table();
     // Tooltips: header cells carry plain-English titles.
@@ -595,12 +664,12 @@ if (empty($templates)) {
         return $cell;
     };
     $table->head = [
-        $mkhead(get_string('cert_template_certtype',  'local_rtocompliance'), 'Which type of certificate this template produces'),
-        $mkhead(get_string('cert_template_audience',  'local_rtocompliance'), 'Which learner group this template applies to'),
-        $mkhead(get_string('cert_template_name',      'local_rtocompliance'), 'Template name for your own reference'),
-        $mkhead(get_string('cert_template_status',    'local_rtocompliance'), 'Draft, approved or archived, plus active and ASQA-check badges'),
-        $mkhead(get_string('cert_template_modified',  'local_rtocompliance'), 'When this template was last changed'),
-        $mkhead(get_string('cert_template_actions',   'local_rtocompliance'), 'Edit, preview, activate, archive, duplicate or delete this template'),
+        $mkhead(get_string('cert_template_certtype', 'local_rtocompliance'), 'Which type of certificate this template produces'),
+        $mkhead(get_string('cert_template_audience', 'local_rtocompliance'), 'Which learner group this template applies to'),
+        $mkhead(get_string('cert_template_name', 'local_rtocompliance'), 'Template name for your own reference'),
+        $mkhead(get_string('cert_template_status', 'local_rtocompliance'), 'Draft, approved or archived, plus active and ASQA-check badges'),
+        $mkhead(get_string('cert_template_modified', 'local_rtocompliance'), 'When this template was last changed'),
+        $mkhead(get_string('cert_template_actions', 'local_rtocompliance'), 'Edit, preview, activate, archive, duplicate or delete this template'),
     ];
     $table->attributes['class'] = 'generaltable rtoc-tmpl-table';
 
@@ -623,40 +692,60 @@ if (empty($templates)) {
             default    => 'badge bg-warning text-dark',
         };
         $statusbadge = html_writer::span(
-            get_string('cert_template_status_' . $t->status, 'local_rtocompliance'), $cls);
+            get_string('cert_template_status_' . $t->status, 'local_rtocompliance'),
+            $cls
+        );
         if ($t->isactive) {
             $statusbadge .= ' ' . html_writer::span(
                 get_string('cert_template_active_badge', 'local_rtocompliance'),
-                'badge bg-primary text-white ml-1');
+                'badge bg-primary text-white ml-1'
+            );
         }
         if (!empty($t->lastvalidation)) {
             $val  = json_decode($t->lastvalidation, true);
-            $errs = is_array($val) ? count($val['errors']   ?? []) : 0;
+            $errs = is_array($val) ? count($val['errors'] ?? []) : 0;
             $wrns = is_array($val) ? count($val['warnings'] ?? []) : 0;
             if ($errs > 0) {
                 $statusbadge .= ' ' . html_writer::span(
-                    $errs . ' ASQA errors', 'badge bg-danger text-white ml-1');
+                    $errs . ' ASQA errors',
+                    'badge bg-danger text-white ml-1'
+                );
             } else if ($wrns > 0) {
                 $statusbadge .= ' ' . html_writer::span(
-                    $wrns . ' warnings', 'badge bg-warning text-dark ml-1');
+                    $wrns . ' warnings',
+                    'badge bg-warning text-dark ml-1'
+                );
             } else {
                 $statusbadge .= ' ' . html_writer::span(
-                    'ASQA OK', 'badge bg-success text-white ml-1');
+                    'ASQA OK',
+                    'badge bg-success text-white ml-1'
+                );
             }
         }
         $row->cells[] = $statusbadge;
         $row->cells[] = userdate(
             $t->timemodified,
-            get_string('strftimedatetimeshort', 'core_langconfig'));
+            get_string('strftimedatetimeshort', 'core_langconfig')
+        );
 
         // Actions.
         $sk2 = sesskey();
-        $mkaction = function (string $act, string $label, string $btnclass,
-                ?string $confirm = null, ?string $title = null) use ($t, $sk2) {
+        $mkaction = function (
+            string $act,
+            string $label,
+            string $btnclass,
+            ?string $confirm = null,
+            ?string $title = null
+        ) use (
+            $t,
+            $sk2
+) {
             $url = new moodle_url(
-                '/local/rtocompliance/cert_template_action.php', [
+                '/local/rtocompliance/cert_template_action.php',
+                [
                     'action' => $act, 'id' => $t->id, 'sesskey' => $sk2,
-            ]);
+                ]
+            );
             $attrs = ['class' => 'btn btn-sm ' . $btnclass . ' mr-1 mb-1'];
             if ($title !== null) {
                 $attrs['title'] = $title;
@@ -671,61 +760,72 @@ if (empty($templates)) {
         $editurl = new moodle_url('/local/rtocompliance/cert_template_edit.php', ['id' => $t->id]);
         $actions[] = html_writer::link(
             $editurl,
-                get_string('cert_template_edit_btn', 'local_rtocompliance'),
-                ['class' => 'btn btn-sm btn-outline-primary mr-1 mb-1',
-             'title' => 'Open this template in the drag-and-drop designer']);
+            get_string('cert_template_edit_btn', 'local_rtocompliance'),
+            ['class' => 'btn btn-sm btn-outline-primary mr-1 mb-1',
+            'title' => 'Open this template in the drag-and-drop designer']
+        );
 
         $previewurl = new moodle_url('/local/rtocompliance/cert_template_preview.php', ['id' => $t->id]);
         $actions[] = html_writer::link(
             $previewurl,
-                get_string('cert_template_preview_btn', 'local_rtocompliance'),
-                ['class' => 'btn btn-sm btn-outline-secondary mr-1 mb-1',
+            get_string('cert_template_preview_btn', 'local_rtocompliance'),
+            ['class' => 'btn btn-sm btn-outline-secondary mr-1 mb-1',
                  'target' => '_blank', 'rel' => 'noopener',
-             'title' => 'Open a sample PDF of this template in a new tab']);
+            'title' => 'Open a sample PDF of this template in a new tab']
+        );
 
         if ($t->status === 'draft') {
             $actions[] = $mkaction(
                 'submit',
-                    get_string('cert_template_submit_btn', 'local_rtocompliance'), 'btn-success',
-                null, 'Submit this draft for approval');
+                get_string('cert_template_submit_btn', 'local_rtocompliance'),
+                'btn-success',
+                null,
+                'Submit this draft for approval'
+            );
         }
         if ($t->status === 'approved' && !$t->isactive) {
             $actions[] = $mkaction(
                 'activate',
-                    get_string('cert_template_activate_btn', 'local_rtocompliance'),
-                    'btn-primary',
-                    get_string('cert_template_confirm_activate', 'local_rtocompliance'),
-                'Make this the template used for newly issued certificates');
+                get_string('cert_template_activate_btn', 'local_rtocompliance'),
+                'btn-primary',
+                get_string('cert_template_confirm_activate', 'local_rtocompliance'),
+                'Make this the template used for newly issued certificates'
+            );
         }
         // DEACTIVATE (v5.9.408): "Make non-active" button on the currently active
         // template so an admin can turn it off without archiving it.
         if (!empty($t->isactive)) {
             $actions[] = $mkaction(
                 'deactivate',
-                    get_string('cert_template_deactivate_btn', 'local_rtocompliance'),
-                    'btn-outline-warning',
-                    get_string('cert_template_confirm_deactivate', 'local_rtocompliance'),
-                'Turn off this active template without archiving it');
+                get_string('cert_template_deactivate_btn', 'local_rtocompliance'),
+                'btn-outline-warning',
+                get_string('cert_template_confirm_deactivate', 'local_rtocompliance'),
+                'Turn off this active template without archiving it'
+            );
         }
         if (in_array($t->status, ['draft', 'approved'], true)) {
             $actions[] = $mkaction(
                 'archive',
-                    get_string('cert_template_archive_btn', 'local_rtocompliance'),
-                    'btn-outline-secondary',
-                    get_string('cert_template_confirm_archive', 'local_rtocompliance'),
-                'Move this template to the archive');
+                get_string('cert_template_archive_btn', 'local_rtocompliance'),
+                'btn-outline-secondary',
+                get_string('cert_template_confirm_archive', 'local_rtocompliance'),
+                'Move this template to the archive'
+            );
         }
         $actions[] = $mkaction(
             'duplicate',
-                get_string('cert_template_duplicate_btn', 'local_rtocompliance'),
-                'btn-outline-secondary',
-            null, 'Create an editable copy of this template');
+            get_string('cert_template_duplicate_btn', 'local_rtocompliance'),
+            'btn-outline-secondary',
+            null,
+            'Create an editable copy of this template'
+        );
         $actions[] = $mkaction(
             'reset',
-                get_string('cert_template_reset_btn', 'local_rtocompliance'),
-                'btn-outline-warning',
-                get_string('cert_template_confirm_reset', 'local_rtocompliance'),
-            'Reset this template back to the ASQA starter layout');
+            get_string('cert_template_reset_btn', 'local_rtocompliance'),
+            'btn-outline-warning',
+            get_string('cert_template_confirm_reset', 'local_rtocompliance'),
+            'Reset this template back to the ASQA starter layout'
+        );
 
         // FORCE-DELETE (v5.9.408): a Delete button on EVERY template row (any
         // status, including the active one) so an admin can clear a template out
@@ -737,10 +837,11 @@ if (empty($templates)) {
             : 'Permanently delete this template? This cannot be undone.';
         $actions[] = $mkaction(
             'forcedelete',
-                get_string('cert_template_delete_btn', 'local_rtocompliance'),
-                'btn-outline-danger',
-                $delconfirm,
-            'Permanently delete this template');
+            get_string('cert_template_delete_btn', 'local_rtocompliance'),
+            'btn-outline-danger',
+            $delconfirm,
+            'Permanently delete this template'
+        );
 
         $row->cells[] = implode('', $actions);
         $table->data[] = $row;

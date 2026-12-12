@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -57,12 +58,14 @@ echo html_writer::end_div();
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'Standards 1.6 and 1.7 — Recognition of Prior Learning & Credit Transfer');
 echo html_writer::tag(
-    'p', '
+    'p',
+    '
     <strong>Standard 1.6 (RPL):</strong> The RTO must have fair, flexible, and consistent processes for recognising the current skills and knowledge of applicants.
     Evidence must be assessed against unit requirements. Decisions must be documented.<br>
     <strong>Standard 1.7 (Credit Transfer):</strong> The RTO must provide credit for AQF qualifications, statements of attainment, and other evidence from NRT providers.
     USI transcript verification is required before credit can be granted.
-');
+'
+);
 echo html_writer::end_div();
 
 $totalrpl = 0;
@@ -111,7 +114,7 @@ $summarystats = [
     [
         'label' => get_string('stat_pendingdecision', 'local_rtocompliance'),
         'value' => $totalpending,
-        'color' => $totalpending  > 0 ? 'amber' : 'green',
+        'color' => $totalpending > 0 ? 'amber' : 'green',
         'icon' => local_rtocompliance_stat_icon('clock'),
         'tip' => get_string('stat_tipapplicationsstillwaitingforadecisi', 'local_rtocompliance'),
     ],
@@ -125,7 +128,7 @@ $summarystats = [
     [
         'label' => get_string('stat_partiallyapproved', 'local_rtocompliance'),
         'value' => $totalpartial,
-        'color' => $totalpartial  > 0 ? 'amber' : 'green',
+        'color' => $totalpartial > 0 ? 'amber' : 'green',
         'icon' => local_rtocompliance_stat_icon('clock'),
         'tip' => get_string('stat_tipapplicationswheresomeunitswerecred', 'local_rtocompliance'),
     ],
@@ -172,7 +175,7 @@ if ($dbman->table_exists('local_rtocompliance_rpl')) {
     $params = [];
     if ($tab === 'rpl') {
         $sql .= " WHERE r.rpltype = 'rpl'";
-    } elseif ($tab === 'credit') {
+    } else if ($tab === 'credit') {
         $sql .= " WHERE r.rpltype = 'credit_transfer'";
     }
     $sql .= " ORDER BY r.timecreated DESC";
@@ -189,13 +192,15 @@ $postedmap = [];   // rpl record id => true when the granted outcome is in the r
 if ($records && $dbman->table_exists('local_rtocompliance_enrolments')) {
     $wanted = [];
     foreach ($records as $rec) {
-        if (in_array($rec->decision, ['approved', 'partially_approved'], true)
-                && !empty($rec->studentid) && trim((string)$rec->unitcode) !== '') {
+        if (
+            in_array($rec->decision, ['approved', 'partially_approved'], true)
+                && !empty($rec->studentid) && trim((string)$rec->unitcode) !== ''
+        ) {
             $wanted[(int)$rec->studentid][strtoupper(trim((string)$rec->unitcode))] = true;
         }
     }
     if ($wanted) {
-        list($sin, $sinp) = $DB->get_in_or_equal(array_keys($wanted), SQL_PARAMS_NAMED, 'ps');
+        [$sin, $sinp] = $DB->get_in_or_equal(array_keys($wanted), SQL_PARAMS_NAMED, 'ps');
         $sinp['o51'] = '51';
         $sinp['o60'] = '60';
         // get_records_sql() keys by the FIRST column and silently drops duplicates, so the
@@ -208,7 +213,12 @@ if ($records && $dbman->table_exists('local_rtocompliance_enrolments')) {
         // 51/60 cannot make an unposted decision report "Recorded" — which is the exact failure
         // this column exists to expose.
         $keyexpr = $DB->sql_concat(
-            'e.studentid', "'|'", 'UPPER(TRIM(e.unitcode))', "'|'", 'e.outcomeidentifier');
+            'e.studentid',
+            "'|'",
+            'UPPER(TRIM(e.unitcode))',
+            "'|'",
+            'e.outcomeidentifier'
+        );
         $found = $DB->get_records_sql(
             "SELECT $keyexpr AS k, e.studentid, UPPER(TRIM(e.unitcode)) AS uc,
                     e.outcomeidentifier
@@ -216,14 +226,18 @@ if ($records && $dbman->table_exists('local_rtocompliance_enrolments')) {
               WHERE e.studentid $sin
                 AND e.manualoutcome = 1
                 AND e.outcomeidentifier IN (:o51, :o60)
-           GROUP BY $keyexpr, e.studentid, UPPER(TRIM(e.unitcode)), e.outcomeidentifier", $sinp);
+           GROUP BY $keyexpr, e.studentid, UPPER(TRIM(e.unitcode)), e.outcomeidentifier",
+            $sinp
+        );
         $have = [];
         foreach ($found as $f) {
             $have[(int)$f->studentid . '|' . $f->uc . '|' . (string)$f->outcomeidentifier] = true;
         }
         foreach ($records as $rec) {
-            if (in_array($rec->decision, ['approved', 'partially_approved'], true)
-                    && !empty($rec->studentid) && trim((string)$rec->unitcode) !== '') {
+            if (
+                in_array($rec->decision, ['approved', 'partially_approved'], true)
+                    && !empty($rec->studentid) && trim((string)$rec->unitcode) !== ''
+            ) {
                 $wantout = ($rec->rpltype === 'credit_transfer') ? '60' : '51';
                 $k = (int)$rec->studentid . '|' . strtoupper(trim((string)$rec->unitcode))
                    . '|' . $wantout;
@@ -245,10 +259,12 @@ if ($records) {
     echo html_writer::tag('th', 'Decision', ['title' => 'Outcome of the assessment']);
     echo html_writer::tag('th', 'Decision Date', ['title' => 'Date the decision was made']);
     echo html_writer::tag(
-        'th', 'In Results',
+        'th',
+        'In Results',
         ['title' => 'Whether the credit this decision granted has actually reached the student\'s '
                   . 'results register. Only a unit that is in the register can appear on a '
-                  . 'Statement of Attainment or in the AVETMISS NAT export.']);
+        . 'Statement of Attainment or in the AVETMISS NAT export.']
+    );
     echo html_writer::tag('th', 'Student Notified', ['title' => 'Whether the outcome has been communicated to the student']);
     if ($tab === 'credit' || $tab === 'all') {
         echo html_writer::tag('th', 'USI Verified', ['title' => 'Whether the USI transcript has been verified']);
@@ -260,18 +276,34 @@ if ($records) {
 
     foreach ($records as $rec) {
         $decisionclass = 'badge-info';
-        if ($rec->decision === 'approved')            $decisionclass = 'badge-success';
-        if ($rec->decision === 'partially_approved')  $decisionclass = 'badge-warning';
-        if ($rec->decision === 'not_approved')        $decisionclass = 'badge-danger';
-        if ($rec->decision === 'pending')             $decisionclass = 'badge-secondary';
+        if ($rec->decision === 'approved') {
+            $decisionclass = 'badge-success';
+        }
+        if ($rec->decision === 'partially_approved') {
+            $decisionclass = 'badge-warning';
+        }
+        if ($rec->decision === 'not_approved') {
+            $decisionclass = 'badge-danger';
+        }
+        if ($rec->decision === 'pending') {
+            $decisionclass = 'badge-secondary';
+        }
 
         $decisionlabel = ucwords(str_replace('_', ' ', $rec->decision));
 
         $decisiontitle = 'The outcome of this application.';
-        if ($rec->decision === 'approved')           $decisiontitle = 'Approved: the credit was granted in full.';
-        if ($rec->decision === 'partially_approved') $decisiontitle = 'Partially approved: some units were credited, others were not.';
-        if ($rec->decision === 'not_approved')       $decisiontitle = 'Not approved: no credit was granted.';
-        if ($rec->decision === 'pending')            $decisiontitle = 'Pending: a decision has not been made yet.';
+        if ($rec->decision === 'approved') {
+            $decisiontitle = 'Approved: the credit was granted in full.';
+        }
+        if ($rec->decision === 'partially_approved') {
+            $decisiontitle = 'Partially approved: some units were credited, others were not.';
+        }
+        if ($rec->decision === 'not_approved') {
+            $decisiontitle = 'Not approved: no credit was granted.';
+        }
+        if ($rec->decision === 'pending') {
+            $decisiontitle = 'Pending: a decision has not been made yet.';
+        }
 
         $typelabel = $rec->rpltype === 'rpl' ? 'RPL' : 'Credit Transfer';
         $typeclass = $rec->rpltype === 'rpl' ? 'badge-blue' : 'badge-purple';
@@ -305,23 +337,32 @@ if ($records) {
                 'title' => 'No credit is granted by this decision, so nothing is expected in the results register.']);
         } else if (empty($rec->studentid) || trim((string)$rec->unitcode) === '') {
             $postedcell = html_writer::tag(
-                'span', 'Cannot post', ['class' => 'badge badge-danger',
+                'span',
+                'Cannot post',
+                ['class' => 'badge badge-danger',
                 'title' => 'This decision is approved but has no ' . (empty($rec->studentid) ? 'linked student' : 'unit code')
-                         . ', so no outcome can be written to the results register. Edit the record to add it.']);
+                . ', so no outcome can be written to the results register. Edit the record to add it.']
+            );
         } else if (!empty($postedmap[(int)$rec->id])) {
             $pout = (string)$postedmap[(int)$rec->id];
             $postedcell = html_writer::tag(
-                'span', 'Recorded (' . $pout . ')', ['class' => 'badge badge-success',
+                'span',
+                'Recorded (' . $pout . ')',
+                ['class' => 'badge badge-success',
                 'title' => 'Outcome ' . $pout . ' is in the results register for '
                          . strtoupper(trim((string)$rec->unitcode)) . '. The unit is available on '
-                         . 'Student Results, the Statement of Attainment wizard and the NAT export.']);
+                . 'Student Results, the Statement of Attainment wizard and the NAT export.']
+            );
         } else {
             $postedcell = html_writer::tag(
-                'span', 'Not recorded', ['class' => 'badge badge-danger',
+                'span',
+                'Not recorded',
+                ['class' => 'badge badge-danger',
                 'title' => 'This decision is approved but the credit is NOT in the results register, so the unit '
                          . 'cannot be put on a Statement of Attainment. For a credit transfer this is usually the '
                          . 'Standard 1.7 source gate: attach the issuing RTO\'s certificate or tick "USI transcript '
-                         . 'verified", enter the source qualification code, and save the record again.']);
+                . 'verified", enter the source qualification code, and save the record again.']
+            );
         }
         echo html_writer::tag('td', $postedcell);
         // RPL-P2 (v5.9.421): procedural-fairness signal — has the student been told the
@@ -348,11 +389,11 @@ if ($records) {
         }
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $rec->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this RPL or credit transfer record']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $rec->id]),
+                'Edit',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this RPL or credit transfer record']
+            )
         );
         echo html_writer::end_tag('tr');
     }
@@ -370,7 +411,7 @@ if ($records) {
             'Record First RPL Application',
             ['class' => 'btn btn-primary', 'title' => 'Record the first RPL application']
         );
-    } elseif ($tab === 'credit') {
+    } else if ($tab === 'credit') {
         echo html_writer::tag('h3', 'No Credit Transfers Recorded');
         echo html_writer::tag('p', 'Record credit transfers here to demonstrate ASQA Standard 1.7 compliance. Each record must show: the student, units being credited, the AQF qualification or authenticated transcript used as evidence, USI transcript verification status, and the decision.');
         echo html_writer::link(

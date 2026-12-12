@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -103,16 +104,20 @@ if ($tab == 'schedule') {
         foreach ($scheduled as $item) {
             $daysuntil = ceil(($item->scheduleddate - time()) / 86400);
             $statusclass = 'badge-info';
-            
+
             if ($daysuntil < 0) {
                 $statusclass = 'badge-danger';
-            } elseif ($daysuntil < 14) {
+            } else if ($daysuntil < 14) {
                 $statusclass = 'badge-warning';
             }
 
             $riskclass = 'badge-success';
-            if ($item->risklevel == 'high') $riskclass = 'badge-danger';
-            if ($item->risklevel == 'medium') $riskclass = 'badge-warning';
+            if ($item->risklevel == 'high') {
+                $riskclass = 'badge-danger';
+            }
+            if ($item->risklevel == 'medium') {
+                $riskclass = 'badge-warning';
+            }
 
             echo html_writer::start_tag('tr');
             echo html_writer::tag('td', format_string($item->productname));
@@ -152,7 +157,7 @@ if ($tab == 'schedule') {
         );
         echo html_writer::end_div();
     }
-} elseif ($tab == 'events') {
+} else if ($tab == 'events') {
     $completed = [];
     if ($DB->get_manager()->table_exists('local_rtocompliance_validations')) {
         $completed = $DB->get_records_sql(
@@ -181,8 +186,11 @@ if ($tab == 'schedule') {
 
         foreach ($completed as $item) {
             $findingsclass = 'badge-success';
-            if ($item->findingscount > 5) $findingsclass = 'badge-danger';
-            elseif ($item->findingscount > 0) $findingsclass = 'badge-warning';
+            if ($item->findingscount > 5) {
+                $findingsclass = 'badge-danger';
+            } else if ($item->findingscount > 0) {
+                $findingsclass = 'badge-warning';
+            }
 
             // Standard 1.5 (T-P1-2): next-due date with OVERDUE / DUE SOON flags.
             $nextdue = !empty($item->nextduedate) ? (int) $item->nextduedate : 0;
@@ -193,7 +201,7 @@ if ($tab == 'schedule') {
                 $daysleft = ceil(($nextdue - time()) / 86400);
                 if ($daysleft < 0) {
                     $nextduecell = $nextduelabel . ' ' . html_writer::tag('span', 'OVERDUE', ['class' => 'badge badge-danger', 'title' => 'The next validation for this product is past its due date. Schedule it now.']);
-                } elseif ($daysleft <= 180) {
+                } else if ($daysleft <= 180) {
                     $nextduecell = $nextduelabel . ' ' . html_writer::tag('span', 'DUE SOON', ['class' => 'badge badge-warning', 'title' => 'The next validation for this product is due within six months. Plan it in soon.']);
                 } else {
                     $nextduecell = $nextduelabel;
@@ -356,11 +364,11 @@ if ($tab == 'schedule') {
             echo html_writer::tag('td', html_writer::tag('span', ucfirst($val->status), ['class' => 'badge ' . $statusclass]));
             echo html_writer::tag(
                 'td',
-                    html_writer::link(
-                        new moodle_url('/local/rtocompliance/validator_edit.php', ['id' => $val->id]),
-                        'Edit',
-                        ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this validator']
-                    )
+                html_writer::link(
+                    new moodle_url('/local/rtocompliance/validator_edit.php', ['id' => $val->id]),
+                    'Edit',
+                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this validator']
+                )
             );
             echo html_writer::end_tag('tr');
         }

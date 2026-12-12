@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -82,21 +83,21 @@ class nat_generator {
         // configured a contract ref in RTO Settings.
         $this->statefundingcontracts = [
             'QLD' => get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '',
-            'NSW' => get_config('local_rtocompliance', 'nsw_purchasing_contract')   ?: '',
-            'VIC' => get_config('local_rtocompliance', 'vic_contract_id')           ?: '',
-            'SA'  => get_config('local_rtocompliance', 'sa_contract_ref')           ?: '',
-            'WA'  => get_config('local_rtocompliance', 'wa_contract_number')        ?: '',
-            'TAS' => get_config('local_rtocompliance', 'tas_contract_ref')          ?: '',
-            'NT'  => get_config('local_rtocompliance', 'nt_contract_ref')           ?: '',
-            'ACT' => get_config('local_rtocompliance', 'act_avetars_ref')           ?: '',
+            'NSW' => get_config('local_rtocompliance', 'nsw_purchasing_contract') ?: '',
+            'VIC' => get_config('local_rtocompliance', 'vic_contract_id') ?: '',
+            'SA'  => get_config('local_rtocompliance', 'sa_contract_ref') ?: '',
+            'WA'  => get_config('local_rtocompliance', 'wa_contract_number') ?: '',
+            'TAS' => get_config('local_rtocompliance', 'tas_contract_ref') ?: '',
+            'NT'  => get_config('local_rtocompliance', 'nt_contract_ref') ?: '',
+            'ACT' => get_config('local_rtocompliance', 'act_avetars_ref') ?: '',
         ];
 
         // Statefundingcodes — per-state default AVETMISS funding source codes (3-char).
         // v5.9.322 TASK-23: Wired for the first time. These settings were present in
         // RTO Settings → State Funding but were never read by the generator.
         // Used as fallback for NAT00120 pos 115-117 (fundingsourcestate) when:
-        //   (a) the enrolment has no fundingsourcestate set, AND
-        //   (b) fundingsourcenational is 13 (State – other) or 15 (State – funded).
+        // (a) the enrolment has no fundingsourcestate set, AND
+        // (b) fundingsourcenational is 13 (State – other) or 15 (State – funded).
         // Non-state-funded enrolments (fundingsourcenational 11 = Commonwealth, 30 = fee,
         // etc.) intentionally export blank at pos 115-117 — only state funding rows need it.
         // The normalise_statecode() helper maps the AVETMISS 2-char DB code (01–08) to the 3-char
@@ -105,10 +106,10 @@ class nat_generator {
             'QLD' => get_config('local_rtocompliance', 'qld_funding_code_default') ?: '',
             'NSW' => get_config('local_rtocompliance', 'nsw_funding_code_default') ?: '',
             'VIC' => get_config('local_rtocompliance', 'vic_funding_code_default') ?: '',
-            'SA'  => get_config('local_rtocompliance', 'sa_funding_code_default')  ?: '',
-            'WA'  => get_config('local_rtocompliance', 'wa_funding_code_default')  ?: '',
+            'SA'  => get_config('local_rtocompliance', 'sa_funding_code_default') ?: '',
+            'WA'  => get_config('local_rtocompliance', 'wa_funding_code_default') ?: '',
             'TAS' => get_config('local_rtocompliance', 'tas_funding_code_default') ?: '',
-            'NT'  => get_config('local_rtocompliance', 'nt_funding_code_default')  ?: '',
+            'NT'  => get_config('local_rtocompliance', 'nt_funding_code_default') ?: '',
             'ACT' => get_config('local_rtocompliance', 'act_funding_code_default') ?: '',
         ];
     }
@@ -136,7 +137,7 @@ class nat_generator {
 
         if (empty($rtocode)) {
             $this->errors[] = 'RTO Code is not configured';
-        } elseif (!preg_match('/^\d{4,5}$/', $rtocode)) {
+        } else if (!preg_match('/^\d{4,5}$/', $rtocode)) {
             $this->errors[] = 'RTO Code must be 4-5 digits';
         }
 
@@ -226,7 +227,8 @@ class nat_generator {
                     $ps->priorachevement2 ?? null,
                     $ps->priorachevement3 ?? null,
                     $ps->priorachevement4 ?? null,
-            ]);
+                ]
+            );
             $nat00100count += !empty($priors) ? count($priors) : 1;
         }
         $this->recordcounts['NAT00100'] = $nat00100count;
@@ -435,7 +437,7 @@ class nat_generator {
     private function normalise_statecode($code) {
         static $map = [
             '01' => 'NSW', '02' => 'VIC', '03' => 'QLD', '04' => 'SA',
-            '05' => 'WA',  '06' => 'TAS', '07' => 'NT',  '08' => 'ACT',
+            '05' => 'WA', '06' => 'TAS', '07' => 'NT', '08' => 'ACT',
             // '09' (Other Australian Territories) and '99' (Overseas) have no
             // corresponding state funding default — intentionally omitted so the
             // lookup returns '' and the fallback is safely skipped.
@@ -454,36 +456,36 @@ class nat_generator {
     // NAT00010 – Training organisation
     // National record length: 268
     // Fields per AVETMISS 8.0:
-    //  pos 1-10    Training organisation identifier (10, A)
-    //  pos 11-110  Training organisation name (100, A)
-    //  pos 111-160 Postal address – street/address line (50, A)
-    //  pos 161-210 Postal address – suburb/locality/town (50, A)
-    //  pos 211-212 Postal address – state identifier (2, A)
-    //  pos 213-216 Postal address – postcode (4, A)
-    //  pos 217-220 Postal address – country identifier (4, A)
-    //  pos 221-260 Training organisation web address (40, A)
-    //  pos 261-268 Spare / padding (8, A)
+    // pos 1-10    Training organisation identifier (10, A)
+    // pos 11-110  Training organisation name (100, A)
+    // pos 111-160 Postal address – street/address line (50, A)
+    // pos 161-210 Postal address – suburb/locality/town (50, A)
+    // pos 211-212 Postal address – state identifier (2, A)
+    // pos 213-216 Postal address – postcode (4, A)
+    // pos 217-220 Postal address – country identifier (4, A)
+    // pos 221-260 Training organisation web address (40, A)
+    // pos 261-268 Spare / padding (8, A)
     // State-only (pos 269+):
-    //  pos 269-328 Contact name (60, A)
-    //  pos 329-348 Telephone number (20, A)
-    //  pos 349-368 Facsimile number (20, A)
-    //  pos 369-448 Email address (80, A)
+    // pos 269-328 Contact name (60, A)
+    // pos 329-348 Telephone number (20, A)
+    // pos 349-368 Facsimile number (20, A)
+    // pos 369-448 Email address (80, A)
     // FIX-NAT00010-FULL-WIRING (v5.9.319): address/suburb/state/postcode/
-    //   country/website config values were not being read or emitted — a
-    //   158-char blank padding block was emitted instead.  contactname had no
-    //   settings.php definition (also added in v5.9.319).
+    // country/website config values were not being read or emitted — a
+    // 158-char blank padding block was emitted instead.  contactname had no
+    // settings.php definition (also added in v5.9.319).
     // -------------------------------------------------------------------------
     public function generate_nat00010() {
         $rtocode     = get_config('local_rtocompliance', 'rtocode');
         $rtoname     = get_config('local_rtocompliance', 'rtoname');
-        $address     = get_config('local_rtocompliance', 'address')     ?: '';
-        $suburb      = get_config('local_rtocompliance', 'suburb')      ?: '';
-        $state       = get_config('local_rtocompliance', 'state')       ?: '@@';
-        $postcode    = get_config('local_rtocompliance', 'postcode')    ?: '0000';
-        $website     = get_config('local_rtocompliance', 'website')     ?: '';
+        $address     = get_config('local_rtocompliance', 'address') ?: '';
+        $suburb      = get_config('local_rtocompliance', 'suburb') ?: '';
+        $state       = get_config('local_rtocompliance', 'state') ?: '@@';
+        $postcode    = get_config('local_rtocompliance', 'postcode') ?: '0000';
+        $website     = get_config('local_rtocompliance', 'website') ?: '';
         $contactname = get_config('local_rtocompliance', 'contactname') ?: '';
-        $phone       = get_config('local_rtocompliance', 'phone')       ?: '';
-        $email       = get_config('local_rtocompliance', 'email')       ?: '';
+        $phone       = get_config('local_rtocompliance', 'phone') ?: '';
+        $email       = get_config('local_rtocompliance', 'email') ?: '';
 
         $record = '';
         $record .= $this->pad($rtocode, 10);                                        // Pos 1-10:   Training organisation identifier
@@ -519,7 +521,7 @@ class nat_generator {
     // NAT00020 – Training organisation delivery location
     // National record length: 130
     // Fields: org ID(10) + location ID(10) + location name(50) + postcode(4) +
-    //         state(2) + suburb(50) + country(4) = 130
+    // state(2) + suburb(50) + country(4) = 130
     // Reads from local_rtocompliance_locations table. Falls back to plugin config
     // if no locations have been configured.
     // -------------------------------------------------------------------------
@@ -613,19 +615,19 @@ class nat_generator {
     // NAT00030 – Program (Course / Qualification)
     // National record length: 130
     // Fields per AVETMISS 8.0:
-    //  pos 1-10    Training organisation identifier (10, A)
-    //  pos 11-20   Course identifier / qualification code (10, A)
-    //  pos 21-120  Course name (100, A)
-    //  pos 121     Type of attendance identifier (1, A)
-    //  pos 122-125 Nominal hours (4, N)
-    //  pos 126-127 Funding source – national (2, A)
-    //  pos 128     VET in schools flag (1, A)
-    //  pos 129-130 Study reason identifier (2, A)
+    // pos 1-10    Training organisation identifier (10, A)
+    // pos 11-20   Course identifier / qualification code (10, A)
+    // pos 21-120  Course name (100, A)
+    // pos 121     Type of attendance identifier (1, A)
+    // pos 122-125 Nominal hours (4, N)
+    // pos 126-127 Funding source – national (2, A)
+    // pos 128     VET in schools flag (1, A)
+    // pos 129-130 Study reason identifier (2, A)
     // FIX-NAT00030-FULL-WIRING (v5.9.319):
-    //   - Training organisation identifier was absent (first field missing).
-    //   - Course identifier used programid (internal DB ID) instead of programcode
-    //     (the national qualification code e.g. BSB40120).
-    //   - Type of attendance, funding source, VET in schools, study reason were absent.
+    // - Training organisation identifier was absent (first field missing).
+    // - Course identifier used programid (internal DB ID) instead of programcode
+    // (the national qualification code e.g. BSB40120).
+    // - Type of attendance, funding source, VET in schools, study reason were absent.
     // -------------------------------------------------------------------------
     public function generate_nat00030() {
         global $DB;
@@ -687,10 +689,10 @@ class nat_generator {
             // 111-114 - so NCVER would read the whole file as malformed.
             //
             // Release 8.0, Program (NAT00030) file, p.25:
-            //     Program identifier  1    10
-            //     Program name       11   100
-            //     Nominal hours     111     4
-            //     Record length for national data collection: 130
+            // Program identifier  1    10
+            // Program name       11   100
+            // Nominal hours     111     4
+            // Record length for national data collection: 130
             //
             // The field table accounts for only 114 of those 130 characters. The
             // remaining 16 are confirmed against a real NAT00030 accepted from this
@@ -731,7 +733,7 @@ class nat_generator {
     // NAT00060 – Subject
     // National record length: 123
     // Fields: subject ID(12) + subject name(100) + field of education(6) +
-    //         VET flag(1) + nominal hours(4) = 123
+    // VET flag(1) + nominal hours(4) = 123
     // One record per unique unitcode.
     // -------------------------------------------------------------------------
     public function generate_nat00060() {
@@ -780,15 +782,15 @@ class nat_generator {
         foreach ($units as $unit) {
             $subjectid = $unit->subjectid ?: $unit->unitcode;
             // FIX-NAT00060-FULL-WIRING (v5.9.319):
-            //  - Training organisation identifier added as pos 1-10.
-            //  - VET flag now reads from enrolments.vetflag (MAX per unit) instead of hardcoding Y.
-            //  - Field of Education remains blank (no ASCED column in DB); blank is accepted by NCVER
-            //    when the subject is from the national TGA (which is the case for all VET units).
+            // - Training organisation identifier added as pos 1-10.
+            // - VET flag now reads from enrolments.vetflag (MAX per unit) instead of hardcoding Y.
+            // - Field of Education remains blank (no ASCED column in DB); blank is accepted by NCVER
+            // when the subject is from the national TGA (which is the case for all VET units).
             // The fallback stays 'Y' deliberately: the specification permits this field to
             // be blank for a unit whose code and name match the National Register, so a
             // missing value is not evidence of non-recognition. It is only reported 'N'
             // when an enrolment actually says so.
-            $vetflag = (!empty($unit->vetflag) && in_array($unit->vetflag, ['Y','N'], true))
+            $vetflag = (!empty($unit->vetflag) && in_array($unit->vetflag, ['Y', 'N'], true))
                        ? $unit->vetflag : 'Y';
 
             // NAT00060-TOID-REMOVED (v6.2.35): NCVER NAT00060 starts with the Subject Identifier
@@ -850,7 +852,7 @@ class nat_generator {
             // account name (which is the login/LMS name and may differ). Fall back to
             // Moodle name when the student record name is blank (e.g. auto-created accounts).
             $firstname = !empty($student->firstname) ? $student->firstname : $student->moodle_firstname;
-            $lastname  = !empty($student->lastname)  ? $student->lastname  : $student->moodle_lastname;
+            $lastname  = !empty($student->lastname) ? $student->lastname : $student->moodle_lastname;
 
             // NAT00080-TOID-REMOVED (v6.2.35): the NCVER NAT00080 client record STARTS with the
             // Client Identifier (pos 1-10) and carries NO training-organisation field. The
@@ -939,27 +941,27 @@ class nat_generator {
     // NAT00085 – Client contact details
     // National record length: 567 (after FIX-NAT00085-FULL-WIRING v5.9.319)
     // Fields per AVETMISS 8.0:
-    //  pos 1-10    Training organisation identifier (10, A) ← was missing
-    //  pos 11-20   Client identifier (10, A)
-    //  pos 21-24   Client title (4, A)
-    //  pos 25-64   Client first given name (40, A)
-    //  pos 65-104  Client family name (40, A)
-    //  pos 105-154 Address building/property name (50, A)
-    //  pos 155-184 Address flat/unit details (30, A)
-    //  pos 185-199 Address street number (15, A)
-    //  pos 200-269 Address street name (70, A)
-    //  pos 270-291 Address postal delivery box (22, A)
-    //  pos 292-341 Address suburb/locality/town (50, A)
-    //  pos 342-345 Address postcode (4, A)
-    //  pos 346-347 Address state identifier (2, A)
-    //  pos 348-351 Address country identifier (4, A) ← was missing; defaults to 1101
-    //  pos 352-371 Telephone – home (20, A)
-    //  pos 372-391 Telephone – work (20, A)
-    //  pos 392-411 Telephone – mobile (20, A)
-    //  pos 412-491 Email address (80, A)
-    //  pos 492-571 Email address – alternative (80, A)
+    // pos 1-10    Training organisation identifier (10, A) ← was missing
+    // pos 11-20   Client identifier (10, A)
+    // pos 21-24   Client title (4, A)
+    // pos 25-64   Client first given name (40, A)
+    // pos 65-104  Client family name (40, A)
+    // pos 105-154 Address building/property name (50, A)
+    // pos 155-184 Address flat/unit details (30, A)
+    // pos 185-199 Address street number (15, A)
+    // pos 200-269 Address street name (70, A)
+    // pos 270-291 Address postal delivery box (22, A)
+    // pos 292-341 Address suburb/locality/town (50, A)
+    // pos 342-345 Address postcode (4, A)
+    // pos 346-347 Address state identifier (2, A)
+    // pos 348-351 Address country identifier (4, A) ← was missing; defaults to 1101
+    // pos 352-371 Telephone – home (20, A)
+    // pos 372-391 Telephone – work (20, A)
+    // pos 392-411 Telephone – mobile (20, A)
+    // pos 412-491 Email address (80, A)
+    // pos 492-571 Email address – alternative (80, A)
     // FIX-NAT00085-FULL-WIRING (v5.9.319): Training organisation identifier added
-    //   as first field; country identifier added (defaults 1101 = Australia).
+    // as first field; country identifier added (defaults 1101 = Australia).
     // -------------------------------------------------------------------------
     public function generate_nat00085() {
         global $DB;
@@ -999,8 +1001,8 @@ class nat_generator {
             $email = !empty($student->surveycontactemail) ? $student->surveycontactemail : ($student->moodle_email ?? '');
 
             // FIX-NAT00085-FULL-WIRING (v5.9.319):
-            //   rtocode added as pos 1-10; country identifier added after state.
-            //   residentialcountry column read when present, defaults to 1101 (Australia).
+            // rtocode added as pos 1-10; country identifier added after state.
+            // residentialcountry column read when present, defaults to 1101 (Australia).
             $country = !empty($student->residentialcountry) ? $student->residentialcountry : '1101';
             // NAT00085-TOID-REMOVED (v6.2.35): client postal record starts with the Client
             // Identifier (pos 1-10); no training-organisation field (v5.9.319 regression).
@@ -1021,9 +1023,11 @@ class nat_generator {
             // with the identifier file. An exempt offshore client gets the overseas value
             // here too, otherwise the two files contradict each other on the same client.
             $pc85 = $student->postcode ?: '@@@@';
-            if (trim((string) ($student->usi ?? '')) === ''
+            if (
+                trim((string) ($student->usi ?? '')) === ''
                     && !empty($student->usiexempt)
-                    && strtoupper(trim((string) ($student->usiexemptcode ?? ''))) === 'INTOFF') {
+                    && strtoupper(trim((string) ($student->usiexemptcode ?? ''))) === 'INTOFF'
+            ) {
                 $pc85 = 'OSPC';
             }
             $record .= $this->pad($pc85, 4);                                   // Pos 342-345: Postcode
@@ -1140,7 +1144,8 @@ class nat_generator {
                     $student->priorachevement2 ?? null,
                     $student->priorachevement3 ?? null,
                     $student->priorachevement4 ?? null,
-            ]);
+                ]
+            );
 
             if (empty($priors)) {
                 $priors = ['@@@']; // AVETMISS "not stated" for the 3-char prior-achievement id.
@@ -1163,35 +1168,35 @@ class nat_generator {
     // NAT00120 – Training activity
     // National record length: 111
     // Field order per AVETMISS VET Provider Collection Specifications Release 8.0:
-    //  pos 1-10    Training organisation identifier (10, A)
-    //  pos 11-20   Training organisation delivery location identifier (10, A)
-    //  pos 21-30   Client identifier (10, A)
-    //  pos 31-42   Subject identifier (12, A)
-    //  pos 43-52   Program identifier (10, A)
-    //  pos 53-60   Activity start date (8, D) DDMMYYYY
-    //  pos 61-68   Activity end date (8, D) DDMMYYYY
-    //  pos 69-71   Delivery mode identifier (3, A)
-    //  pos 72-73   Outcome identifier – national (2, A)
-    //  pos 74-75   Funding source – national (2, A)
-    //  pos 76      Commencing program identifier (1, A)
-    //  pos 77-86   Training contract identifier (10, A)
-    //  pos 87-96   Client identifier – apprenticeships (10, A) [blank if not applicable]
-    //  pos 97-98   Study reason identifier (2, A) [from students table]
-    //  pos 99      VET in schools flag (1, A)
-    //  pos 100-109 Specific funding identifier (10, A) [no DB column — blank]
-    //  pos 110-111 School type identifier (2, A) [no DB column — blank]
-    //  --- national record ends at 111 ---
+    // pos 1-10    Training organisation identifier (10, A)
+    // pos 11-20   Training organisation delivery location identifier (10, A)
+    // pos 21-30   Client identifier (10, A)
+    // pos 31-42   Subject identifier (12, A)
+    // pos 43-52   Program identifier (10, A)
+    // pos 53-60   Activity start date (8, D) DDMMYYYY
+    // pos 61-68   Activity end date (8, D) DDMMYYYY
+    // pos 69-71   Delivery mode identifier (3, A)
+    // pos 72-73   Outcome identifier – national (2, A)
+    // pos 74-75   Funding source – national (2, A)
+    // pos 76      Commencing program identifier (1, A)
+    // pos 77-86   Training contract identifier (10, A)
+    // pos 87-96   Client identifier – apprenticeships (10, A) [blank if not applicable]
+    // pos 97-98   Study reason identifier (2, A) [from students table]
+    // pos 99      VET in schools flag (1, A)
+    // pos 100-109 Specific funding identifier (10, A) [no DB column — blank]
+    // pos 110-111 School type identifier (2, A) [no DB column — blank]
+    // --- national record ends at 111 ---
     // State-only fields (pos 112+, optional for NCVER submissions):
-    //  pos 112-114 Outcome identifier – training organisation (3, A)
-    //  pos 115-117 Funding source – state training authority (3, A)
-    //  pos 118-122 Client tuition fee (5, N)
-    //  pos 123-124 Fee exemption/concession type identifier (2, A)
-    //  pos 125-136 Purchasing contract identifier (12, A) [no DB column — blank]
-    //  pos 137-139 Purchasing contract schedule identifier (3, A) [no DB column — blank]
-    //  pos 140-143 Hours attended (4, N) [no DB column — zero]
-    //  pos 144-153 Associated course identifier (10, A) [no DB column — blank]
-    //  pos 154-157 Scheduled hours (4, N)
-    //  pos 158     Predominant delivery mode (1, A) [no DB column — blank]
+    // pos 112-114 Outcome identifier – training organisation (3, A)
+    // pos 115-117 Funding source – state training authority (3, A)
+    // pos 118-122 Client tuition fee (5, N)
+    // pos 123-124 Fee exemption/concession type identifier (2, A)
+    // pos 125-136 Purchasing contract identifier (12, A) [no DB column — blank]
+    // pos 137-139 Purchasing contract schedule identifier (3, A) [no DB column — blank]
+    // pos 140-143 Hours attended (4, N) [no DB column — zero]
+    // pos 144-153 Associated course identifier (10, A) [no DB column — blank]
+    // pos 154-157 Scheduled hours (4, N)
+    // pos 158     Predominant delivery mode (1, A) [no DB column — blank]
     //
     // DB columns verified against install.xml. Columns that don't exist in the schema
     // are explicitly commented and left blank/zero.
@@ -1356,18 +1361,18 @@ class nat_generator {
     // NAT00130 – Program completed
     // National record length: 39
     // Field order per AVETMISS VET Provider Collection Specifications Release 8.0:
-    //  pos 1-10   Training organisation identifier (10, A)
-    //  pos 11-20  Program identifier (10, A)   ← Program BEFORE Client per spec
-    //  pos 21-30  Client identifier (10, A)
-    //  pos 31-38  Date program completed (8, A) DDMMYYYY (activityenddate)
-    //  pos 39     Issued flag (1, A) 'Y'=issued, 'N'=not yet issued
-    //  --- national record ends at 39 ---
+    // pos 1-10   Training organisation identifier (10, A)
+    // pos 11-20  Program identifier (10, A)   ← Program BEFORE Client per spec
+    // pos 21-30  Client identifier (10, A)
+    // pos 31-38  Date program completed (8, A) DDMMYYYY (activityenddate)
+    // pos 39     Issued flag (1, A) 'Y'=issued, 'N'=not yet issued
+    // --- national record ends at 39 ---
     // State-only fields:
-    //  pos 40-47  Parchment issue date (8, D)
-    //  pos 48-72  Parchment number (25, A)
+    // pos 40-47  Parchment issue date (8, D)
+    // pos 48-72  Parchment number (25, A)
     //
     // programoutcome values (install.xml): 01=AQF, 02=Non-AQF, 03=Not completed,
-    //   04=Withdrawn, 05=Deferred. Only '01' and '02' are genuine completions.
+    // 04=Withdrawn, 05=Deferred. Only '01' and '02' are genuine completions.
     //
     // NOTE: USI is NOT a NAT00130 field. It belongs in NAT00080 only.
     // -------------------------------------------------------------------------
@@ -1498,7 +1503,8 @@ class nat_generator {
                         AND status IN ('issued','active')
                       ORDER BY timecreated DESC",
                     ['userid' => $comp->studentuserid, 'qualificationcode' => $comp->programcode],
-                    0, 1
+                    0,
+                    1
                 );
                 $certrow = $certrows ? reset($certrows) : null;
                 if ($certrow) {

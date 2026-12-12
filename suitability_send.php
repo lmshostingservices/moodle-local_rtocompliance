@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Send (or resend) a pre-enrolment suitability review to a student.
 //
 // AUDIT-REWRITE (v4.2.47, BUG-MAY1-AUDIT-PASS4): full restructure to satisfy
@@ -29,9 +30,9 @@
 // collection form (suitability_form.php) and a system-generated suitability
 // decision (calculated in lib.php).  This send screen now captures three
 // admin-side context fields per send:
-//   - Required prerequisite qualification (default "none")
-//   - Required ACSF LLN level (default 3)
-//   - Student's previously assessed LLN level if known (optional)
+// - Required prerequisite qualification (default "none")
+// - Required ACSF LLN level (default 3)
+// - Student's previously assessed LLN level if known (optional)
 // No "answers" rows are seeded — all evidence is captured on a single
 // suitability record by the student.  Old pending records (created on
 // v4.2.46 or earlier) keep their answer rows and still render via the
@@ -62,8 +63,11 @@ $PAGE->add_body_class('path-local-rtocompliance');
 $user = core_user::get_user($userid, '*', MUST_EXIST);
 if (isguestuser($user) || empty($user->email) || strpos($user->email, '@') === false) {
     throw new moodle_exception(
-        'suitabilitysendinvaliduser', 'local_rtocompliance', '',
-        'Cannot send suitability review to user id ' . $userid . ': account is the guest user, deleted, or has no valid email.');
+        'suitabilitysendinvaliduser',
+        'local_rtocompliance',
+        '',
+        'Cannot send suitability review to user id ' . $userid . ': account is the guest user, deleted, or has no valid email.'
+    );
 }
 
 // Qualification dropdown values shared with suitability_form.php.
@@ -240,13 +244,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
 
     local_rtocompliance_send_suitability_email($user, $tas, $token);
     local_rtocompliance_log_action(
-        'suitability_sent', 'suitability', $suitabilityid, [
+        'suitability_sent',
+        'suitability',
+        $suitabilityid,
+        [
             'userid'      => $userid,
             'tasid'       => $tasid,
             'req_prereq'  => $reqprereq,
             'req_lln'     => $reqlln,
             'actual_lln'  => $actlln,
-    ]);
+        ]
+    );
 
     redirect(
         new moodle_url('/local/rtocompliance/students.php'),
@@ -308,11 +316,13 @@ if (!empty($existingrecords)) {
         );
         if ($er->status === 'pending') {
             $resendurl = new moodle_url(
-                '/local/rtocompliance/suitability_send.php', [
+                '/local/rtocompliance/suitability_send.php',
+                [
                     'userid'   => $userid,
                     'resendid' => $er->id,
                     'sesskey'  => sesskey(),
-            ]);
+                ]
+            );
             $acts .= html_writer::link($resendurl, get_string('suitability_resend', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-primary']);
         }
         $etable->data[] = [
@@ -347,38 +357,62 @@ if (empty($tasrecords)) {
     }
 
     echo html_writer::tag(
-        'label', get_string('suitability_select_tas', 'local_rtocompliance'),
-        ['for' => 'tasid', 'class' => 'd-block mb-1 font-weight-bold']);
+        'label',
+        get_string('suitability_select_tas', 'local_rtocompliance'),
+        ['for' => 'tasid', 'class' => 'd-block mb-1 font-weight-bold']
+    );
     echo html_writer::select(
-        $tasoptions, 'tasid', '', false,
-        ['id' => 'tasid', 'class' => 'form-control mb-3']);
+        $tasoptions,
+        'tasid',
+        '',
+        false,
+        ['id' => 'tasid', 'class' => 'form-control mb-3']
+    );
 
     echo html_writer::tag(
-        'label', 'Required prerequisite qualification',
-        ['for' => 'req_prereq', 'class' => 'd-block mb-1 font-weight-bold']);
+        'label',
+        'Required prerequisite qualification',
+        ['for' => 'req_prereq', 'class' => 'd-block mb-1 font-weight-bold']
+    );
     echo html_writer::tag('p', 'The minimum prior qualification required to enrol in this course. The student must hold at least this level. Default: no prerequisite.', ['class' => 'text-muted small mb-1']);
     echo html_writer::select(
-        $qualoptions, 'req_prereq', 'none', false,
-        ['id' => 'req_prereq', 'class' => 'form-control mb-3']);
+        $qualoptions,
+        'req_prereq',
+        'none',
+        false,
+        ['id' => 'req_prereq', 'class' => 'form-control mb-3']
+    );
 
     echo html_writer::tag(
-        'label', 'Required LLN level (ACSF)',
-        ['for' => 'req_lln_level', 'class' => 'd-block mb-1 font-weight-bold']);
+        'label',
+        'Required LLN level (ACSF)',
+        ['for' => 'req_lln_level', 'class' => 'd-block mb-1 font-weight-bold']
+    );
     echo html_writer::tag('p', 'The minimum Australian Core Skills Framework level required for this course. Most Certificate III/IV courses require Level 3.', ['class' => 'text-muted small mb-1']);
     echo html_writer::select(
         ['1' => 'ACSF Level 1', '2' => 'ACSF Level 2', '3' => 'ACSF Level 3', '4' => 'ACSF Level 4', '5' => 'ACSF Level 5'],
-        'req_lln_level', '3', false, ['id' => 'req_lln_level', 'class' => 'form-control mb-3']);
+        'req_lln_level',
+        '3',
+        false,
+        ['id' => 'req_lln_level', 'class' => 'form-control mb-3']
+    );
 
     // ── LLN: render based on configured adapter (v4.2.50) ──
     if ($llnismanual) {
         // Manual adapter: show the dropdown directly — current behaviour.
         echo html_writer::tag(
-            'label', 'Student\'s assessed LLN level (if known)',
-            ['for' => 'lln_actual_level', 'class' => 'd-block mb-1 font-weight-bold']);
+            'label',
+            'Student\'s assessed LLN level (if known)',
+            ['for' => 'lln_actual_level', 'class' => 'd-block mb-1 font-weight-bold']
+        );
         echo html_writer::tag('p', 'If the student has already completed an LLN assessment, record their result here. Leave as <em>Not yet assessed</em> if no result is on file — the system will recommend an LLN assessment as part of the support plan.', ['class' => 'text-muted small mb-1']);
         echo html_writer::select(
-            $llnoptions, 'lln_actual_level', '', false,
-            ['id' => 'lln_actual_level', 'class' => 'form-control mb-3']);
+            $llnoptions,
+            'lln_actual_level',
+            '',
+            false,
+            ['id' => 'lln_actual_level', 'class' => 'form-control mb-3']
+        );
     } else {
         // External adapter (e.g. webhook): show notice + per-send manual override.
         echo html_writer::start_div('alert alert-info mb-3');
@@ -390,17 +424,25 @@ if (empty($tasrecords)) {
         echo '<label class="form-check-label font-weight-bold" for="lln_manual_override">' .
             get_string('lln_send_manual_override', 'local_rtocompliance') . '</label>';
         echo html_writer::tag(
-            'p', get_string('lln_send_manual_override_desc', 'local_rtocompliance', s($llnadapterlabel)),
-            ['class' => 'text-muted small mb-1']);
+            'p',
+            get_string('lln_send_manual_override_desc', 'local_rtocompliance', s($llnadapterlabel)),
+            ['class' => 'text-muted small mb-1']
+        );
         echo html_writer::end_div();
 
         echo html_writer::start_div('mb-3', ['id' => 'lln_manual_block', 'style' => 'display:none']);
         echo html_writer::tag(
-            'label', 'Student\'s assessed LLN level',
-            ['for' => 'lln_actual_level', 'class' => 'd-block mb-1 font-weight-bold']);
+            'label',
+            'Student\'s assessed LLN level',
+            ['for' => 'lln_actual_level', 'class' => 'd-block mb-1 font-weight-bold']
+        );
         echo html_writer::select(
-            $llnoptions, 'lln_actual_level', '', false,
-            ['id' => 'lln_actual_level', 'class' => 'form-control']);
+            $llnoptions,
+            'lln_actual_level',
+            '',
+            false,
+            ['id' => 'lln_actual_level', 'class' => 'form-control']
+        );
         echo html_writer::end_div();
 
         echo html_writer::script(
@@ -412,14 +454,18 @@ if (empty($tasrecords)) {
         cb.addEventListener("change", function (){ blk.style.display = cb.checked ? "block" : "none"; });
     }
 })();
-');
+'
+        );
     }
 
     echo html_writer::tag(
-        'button', get_string('suitability_send_btn', 'local_rtocompliance'), [
+        'button',
+        get_string('suitability_send_btn', 'local_rtocompliance'),
+        [
             'type'  => 'submit',
             'class' => 'btn btn-primary',
-    ]);
+        ]
+    );
     echo html_writer::end_tag('form');
 
     echo html_writer::start_div('mt-4 p-3 bg-light rounded', ['style' => 'max-width:720px']);

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -58,19 +59,21 @@ function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
               .  "Analysing responses (please wait 30-60 seconds)...'; "
               .  "this.form.submit(); return false;";
     echo html_writer::start_tag(
-        'form', [
+        'form',
+        [
             'method' => 'post',
             'action' => (new \moodle_url('/local/rtocompliance/ai_analysis.php'))->out(false),
             'style'  => 'display:inline;margin:0;',
-    ]);
+        ]
+    );
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',  'value' => 'analyze']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'type',    'value' => $type]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'year',    'value' => (string)$year]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'analyze']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'type', 'value' => $type]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'year', 'value' => (string)$year]);
     echo html_writer::tag(
         'button',
-            'Run AI Analysis (' . (int)$count . ' response' . ($count === 1 ? '' : 's') . ')',
-            [
+        'Run AI Analysis (' . (int)$count . ' response' . ($count === 1 ? '' : 's') . ')',
+        [
                 'type'    => 'submit',
                 'class'   => 'btn btn-primary',
                 'title'   => 'Runs the AI analysis directly. You will be asked to confirm the 5-credit cost first.',
@@ -101,36 +104,44 @@ echo html_writer::tag('p', 'Quality Indicator surveys are required annually unde
 $currentyear = date('Y');
 
 $learnercount = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'learner',
         'year' => $currentyear,
         'status' => 'completed',
-]);
+    ]
+);
 
 $employercount = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'employer',
         'year' => $currentyear,
         'status' => 'completed',
-]);
+    ]
+);
 
 $learnerpending = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'learner',
         'year' => $currentyear,
         'status' => 'sent',
-]);
+    ]
+);
 
 $employerpending = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'employer',
         'year' => $currentyear,
         'status' => 'sent',
-]);
+    ]
+);
 
-$learnertotal  = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => 'learner',  'year' => $currentyear]);
+$learnertotal  = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => 'learner', 'year' => $currentyear]);
 $employertotal = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => 'employer', 'year' => $currentyear]);
-$learnerrate   = ($learnertotal  > 0) ? round($learnercount  / $learnertotal  * 100) : 0;
+$learnerrate   = ($learnertotal > 0) ? round($learnercount / $learnertotal * 100) : 0;
 $employerrate  = ($employertotal > 0) ? round($employercount / $employertotal * 100) : 0;
 $alltimecount  = $DB->count_records('local_rtocompliance_surveys', ['status' => 'completed']);
 
@@ -143,21 +154,23 @@ $icobar    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="
 $icoaward  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
 
 echo html_writer::start_div('stats-cards');
-foreach ([
-    ['label' => 'Learner Surveys Sent ' . $currentyear,  'value' => $learnertotal,                      'color' => 'blue',                                                  'icon' => $icosend],
-    ['label' => 'Learner Responses Received',             'value' => $learnercount,                      'color' => 'green',                                                 'icon' => $icocheck],
-    ['label' => 'Employer Surveys Sent ' . $currentyear, 'value' => $employertotal,                     'color' => 'purple',                                                'icon' => $icobuild],
-    ['label' => 'Employer Responses Received',            'value' => $employercount,                     'color' => 'green',                                                 'icon' => $icocheck],
-    ['label' => 'Awaiting Response',                      'value' => $learnerpending + $employerpending, 'color' => ($learnerpending + $employerpending) > 0 ? 'amber' : 'green', 'icon' => $icoclock],
-    ['label' => 'Learner Response Rate',                  'value' => $learnerrate . '%',                 'color' => $learnerrate  >= 50 ? 'green' : 'amber',                 'icon' => $icobar],
-    ['label' => 'Employer Response Rate',                 'value' => $employerrate . '%',                'color' => $employerrate >= 50 ? 'green' : 'amber',                 'icon' => $icobar],
-    ['label' => 'All Time Completions',                   'value' => $alltimecount,                      'color' => 'blue',                                                  'icon' => $icoaward],
-] as $s) {
+foreach (
+    [
+    ['label' => 'Learner Surveys Sent ' . $currentyear, 'value' => $learnertotal, 'color' => 'blue', 'icon' => $icosend],
+    ['label' => 'Learner Responses Received', 'value' => $learnercount, 'color' => 'green', 'icon' => $icocheck],
+    ['label' => 'Employer Surveys Sent ' . $currentyear, 'value' => $employertotal, 'color' => 'purple', 'icon' => $icobuild],
+    ['label' => 'Employer Responses Received', 'value' => $employercount, 'color' => 'green', 'icon' => $icocheck],
+    ['label' => 'Awaiting Response', 'value' => $learnerpending + $employerpending, 'color' => ($learnerpending + $employerpending) > 0 ? 'amber' : 'green', 'icon' => $icoclock],
+    ['label' => 'Learner Response Rate', 'value' => $learnerrate . '%', 'color' => $learnerrate >= 50 ? 'green' : 'amber', 'icon' => $icobar],
+    ['label' => 'Employer Response Rate', 'value' => $employerrate . '%', 'color' => $employerrate >= 50 ? 'green' : 'amber', 'icon' => $icobar],
+    ['label' => 'All Time Completions', 'value' => $alltimecount, 'color' => 'blue', 'icon' => $icoaward],
+    ] as $s
+) {
     echo html_writer::start_div('stat-card stat-' . $s['color']);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
     echo html_writer::start_div('stat-info');
     echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'],  ['class' => 'stat-label']);
+    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
     echo html_writer::end_div();
     echo html_writer::end_div();
 }
@@ -205,8 +218,8 @@ if ($learnercount > 0) {
 } else {
     echo html_writer::tag(
         'span',
-            'AI Analysis — no responses yet',
-            ['class' => 'btn btn-secondary disabled', 'title' => 'Send the learner survey and wait for at least one completed response before running AI analysis.', 'aria-disabled' => 'true']
+        'AI Analysis — no responses yet',
+        ['class' => 'btn btn-secondary disabled', 'title' => 'Send the learner survey and wait for at least one completed response before running AI analysis.', 'aria-disabled' => 'true']
     );
 }
 echo html_writer::end_div();
@@ -218,11 +231,13 @@ echo html_writer::tag('div', 'Responses ' . $currentyear, ['class' => 'survey-st
 echo html_writer::end_div();
 
 $pending = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'learner',
         'year' => $currentyear,
         'status' => 'pending',
-]);
+    ]
+);
 echo html_writer::start_div('survey-stat');
 echo html_writer::tag('div', $pending, ['class' => 'survey-stat-value']);
 echo html_writer::tag('div', 'Pending', ['class' => 'survey-stat-label']);
@@ -255,8 +270,8 @@ if ($employercount > 0) {
 } else {
     echo html_writer::tag(
         'span',
-            'AI Analysis — no responses yet',
-            ['class' => 'btn btn-secondary disabled', 'title' => 'Send the employer survey and wait for at least one completed response before running AI analysis.', 'aria-disabled' => 'true']
+        'AI Analysis — no responses yet',
+        ['class' => 'btn btn-secondary disabled', 'title' => 'Send the employer survey and wait for at least one completed response before running AI analysis.', 'aria-disabled' => 'true']
     );
 }
 echo html_writer::end_div();
@@ -268,11 +283,13 @@ echo html_writer::tag('div', 'Responses ' . $currentyear, ['class' => 'survey-st
 echo html_writer::end_div();
 
 $pending = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'employer',
         'year' => $currentyear,
         'status' => 'pending',
-]);
+    ]
+);
 echo html_writer::start_div('survey-stat');
 echo html_writer::tag('div', $pending, ['class' => 'survey-stat-value']);
 echo html_writer::tag('div', 'Pending', ['class' => 'survey-stat-label']);

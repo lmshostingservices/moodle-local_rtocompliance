@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // ─────────────────────────────────────────────────────────────────────────────
 // AVETMISS Pre-Submission Validation Report  (local_rtocompliance)
 //
@@ -77,9 +78,9 @@ $deliverycodes   = avetmiss_codes::get_delivery_mode_nat_codes(); // 10/20/30/40
 $fundingcodes    = avetmiss_codes::get_funding_source_national_codes();
 
 // AVETMISS 2.3 outcome set that NCVER accepts on a training-activity record.
-$validoutcomes = ['20','30','40','51','52','60','61','70','81','82','85','90'];
+$validoutcomes = ['20', '30', '40', '51', '52', '60', '61', '70', '81', '82', '85', '90'];
 // Outcomes that represent a FINAL result — these REQUIRE an activity end date.
-$finaloutcomes = ['20','30','40','51','52','60','61','81','82'];
+$finaloutcomes = ['20', '30', '40', '51', '52', '60', '61', '81', '82'];
 
 // ─── Small helpers ────────────────────────────────────────────────────────────
 if (!function_exists('local_rtocompliance_natval_blank')) {
@@ -204,8 +205,10 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             // Date of birth ----------------------------------------------------
             // v6.3.10: pre-1970 DOBs are NEGATIVE timestamps and are valid; only
             // 0, a pre-1900 date (clearly bad data) or a future date is an error.
-            if (local_rtocompliance_natval_blank($s->dateofbirth) || !is_numeric($s->dateofbirth) || (int)$s->dateofbirth === 0
-                    || (int)$s->dateofbirth < -2208988800 || (int)$s->dateofbirth > time()) {
+            if (
+                local_rtocompliance_natval_blank($s->dateofbirth) || !is_numeric($s->dateofbirth) || (int)$s->dateofbirth === 0
+                    || (int)$s->dateofbirth < -2208988800 || (int)$s->dateofbirth > time()
+            ) {
                 $add('ERROR', 'Date of birth', $ref, 'dateofbirth', 'Date of birth is empty or invalid — NCVER requires a real date of birth.');
             }
 
@@ -380,8 +383,10 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
 //
 // One finding per program code, not per enrolment: 1,700 rows saying the same
 // thing about one qualification would bury the rest of the report.
-if (class_exists('\local_rtocompliance\local\recognition')
-        && \local_rtocompliance\local\recognition::table_ready()) {
+if (
+    class_exists('\local_rtocompliance\local\recognition')
+        && \local_rtocompliance\local\recognition::table_ready()
+) {
     try {
         $unclassified = $DB->get_records_sql(
             "SELECT r.qualificationcode AS code,
@@ -393,29 +398,42 @@ if (class_exists('\local_rtocompliance\local\recognition')
               WHERE r.state = :unknown
            GROUP BY r.qualificationcode
            ORDER BY COUNT(DISTINCT e.studentid) DESC, r.qualificationcode",
-            ['unknown' => \local_rtocompliance\local\recognition::STATE_UNKNOWN]);
+            ['unknown' => \local_rtocompliance\local\recognition::STATE_UNKNOWN]
+        );
 
         foreach ($unclassified as $row) {
-            $add('WARNING', 'Program not classified', $row->code, 'programcode',
+            $add(
+                'WARNING',
+                'Program not classified',
+                $row->code,
+                'programcode',
                 'Nobody has recorded whether this program is nationally recognised '
                 . 'training (' . (int)$row->enrolments . ' enrolment(s), '
                 . (int)$row->students . ' student(s)). Its activity IS still included '
                 . 'in the NAT file - nothing is held back - but if it is not '
                 . 'nationally recognised it does not belong in the collection at all, '
                 . 'and its students may be being chased for a USI they do not need. '
-                . 'Classify it in Program Recognition.');
+                . 'Classify it in Program Recognition.'
+            );
         }
 
         // Enrolments whose program code is blank never reach the check above,
         // because there is no code to join on. They are counted per enrolment as
         // ERRORs elsewhere in this report; this is the one-line summary.
-        $noprogram = (int)$DB->count_records_select('local_rtocompliance_enrolments',
-            "programcode IS NULL OR TRIM(programcode) = ''");
+        $noprogram = (int)$DB->count_records_select(
+            'local_rtocompliance_enrolments',
+            "programcode IS NULL OR TRIM(programcode) = ''"
+        );
         if ($noprogram > 0) {
             $nostudents = (int)$DB->get_field_sql(
                 "SELECT COUNT(DISTINCT studentid) FROM {local_rtocompliance_enrolments}
-                  WHERE programcode IS NULL OR TRIM(programcode) = ''");
-            $add('ERROR', 'Program not classified', 'ALL', 'programcode',
+                  WHERE programcode IS NULL OR TRIM(programcode) = ''"
+            );
+            $add(
+                'ERROR',
+                'Program not classified',
+                'ALL',
+                'programcode',
                 $noprogram . ' enrolment(s) covering ' . $nostudents . ' student(s) '
                 . 'have NO program code at all. Verified against nat_generator: these '
                 . 'are DROPPED from NAT00030 (programs) and NAT00130 (program '
@@ -423,7 +441,8 @@ if (class_exists('\local_rtocompliance\local\recognition')
                 . 'activity) with a BLANK associated course identifier - so the '
                 . 'activity is lodged against no program. They also cannot be '
                 . 'classified, and their students are counted as needing a USI by '
-                . 'default. Fix them with Repair program codes on the Students page.');
+                . 'default. Fix them with Repair program codes on the Students page.'
+            );
         }
     } catch (\Throwable $e) {
         // table_ready() above already covers the not-yet-upgraded case, so anything
@@ -452,7 +471,8 @@ foreach ($findings as $f) {
 }
 // Order categories: those containing errors first, then by total count desc.
 uasort(
-    $bycategory, function ($a, $b) {
+    $bycategory,
+    function ($a, $b) {
         $ae = $a['ERROR'] > 0 ? 1 : 0;
         $be = $b['ERROR'] > 0 ? 1 : 0;
         if ($ae !== $be) {
@@ -461,7 +481,8 @@ uasort(
         $at = $a['ERROR'] + $a['WARNING'];
         $bt = $b['ERROR'] + $b['WARNING'];
         return $bt - $at;
-    });
+    }
+);
 
 // ─── CSV EXPORT — must happen BEFORE any HTML output ──────────────────────────
 if ($export === 'csv') {
@@ -495,7 +516,7 @@ echo local_rtocompliance_page_banner($strtitle);
     <h2><?php echo $ready ? 'Ready to submit' : ($errorcount . ' error' . ($errorcount === 1 ? '' : 's') . ' to fix'); ?></h2>
     <div class="verdict">
       <?php
-      echo $ready
+        echo $ready
           ? 'No blocking AVETMISS edit-rule errors were found in the checked records.'
           : 'These records will be rejected by NCVER unless the errors below are corrected before export.';
       ?>
@@ -520,8 +541,12 @@ echo local_rtocompliance_page_banner($strtitle);
   <?php if ($studentstruncated || $enroltruncated) { ?>
     <div class="natval-alert">
       Working-set cap reached
-      <?php if ($studentstruncated) { echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS . ' reportable students shown) '; } ?>
-      <?php if ($enroltruncated) { echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL . ' enrolments shown) '; } ?>
+        <?php if ($studentstruncated) {
+            echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS . ' reportable students shown) ';
+        } ?>
+        <?php if ($enroltruncated) {
+            echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL . ' enrolments shown) ';
+        } ?>
       &mdash; export the CSV for the full run or narrow the data set.
     </div>
   <?php } ?>
@@ -531,30 +556,31 @@ echo local_rtocompliance_page_banner($strtitle);
       &#10003; No validation findings. Every checked student and enrolment passed the AVETMISS edit rules.
     </div></div>
   <?php } else { ?>
-    <?php foreach ($bycategory as $cat => $grp) {
-        $rows = $grp['rows'];
-        $total = count($rows);
-        $shown = min($total, LOCAL_RTOCOMPLIANCE_NATVAL_ROWS_PER_CARD);
-        $openattr = $grp['ERROR'] > 0 ? ' open' : '';
+      <?php foreach ($bycategory as $cat => $grp) {
+            $rows = $grp['rows'];
+            $total = count($rows);
+            $shown = min($total, LOCAL_RTOCOMPLIANCE_NATVAL_ROWS_PER_CARD);
+            $openattr = $grp['ERROR'] > 0 ? ' open' : '';
     ?>
       <details class="natval-card"<?php echo $openattr; ?>>
         <summary class="natval-card-head">
           <h3><?php echo s($cat); ?></h3>
-          <?php if ($grp['ERROR'] > 0) { ?>
+            <?php if ($grp['ERROR'] > 0) { ?>
             <span class="natval-pill pill-error" title="Number of serious problems in this group that must be fixed before the report can be submitted."><?php echo $grp['ERROR'];
             ?> error<?php echo $grp['ERROR'] === 1 ? '' : 's'; ?></span>
-          <?php } ?>
-          <?php if ($grp['WARNING'] > 0) { ?>
+            <?php } ?>
+            <?php if ($grp['WARNING'] > 0) { ?>
             <span class="natval-pill pill-warn" title="Number of possible problems in this group worth checking. These will not block the report but may still need attention."><?php echo $grp['WARNING'];
             ?> warning<?php echo $grp['WARNING'] === 1 ? '' : 's'; ?></span>
-          <?php } ?>
+            <?php } ?>
         </summary>
         <table class="natval-table">
           <thead>
             <tr><th style="width:90px;" title="Whether the finding blocks submission (Error) or should be reviewed (Warning)">Severity</th><th style="width:230px;" title="Student client identifier, or unit and student the finding relates to">Client ID / Unit</th><th style="width:150px;" title="Data field that triggered this finding">Field</th><th title="Explanation of the issue and what NCVER expects">Message</th></tr>
           </thead>
           <tbody>
-          <?php for ($i = 0; $i < $shown; $i++) { $f = $rows[$i]; ?>
+            <?php for ($i = 0; $i < $shown; $i++) {
+                $f = $rows[$i]; ?>
             <tr>
               <td><span class="sev-tag sev-<?php echo $f['severity'];
               ?>"><?php echo $f['severity']; ?></span></td>
@@ -562,14 +588,14 @@ echo local_rtocompliance_page_banner($strtitle);
               <td><?php echo s($f['field']); ?></td>
               <td><?php echo s($f['message']); ?></td>
             </tr>
-          <?php } ?>
+            <?php } ?>
           </tbody>
         </table>
-        <?php if ($total > $shown) { ?>
+            <?php if ($total > $shown) { ?>
           <div class="natval-more">+<?php echo ($total - $shown); ?> more in this category &mdash; use <strong>Export all findings (CSV)</strong> for the full list.</div>
-        <?php } ?>
+            <?php } ?>
       </details>
-    <?php } ?>
+      <?php } ?>
   <?php } ?>
 
 </div>

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // ─────────────────────────────────────────────────────────────────────────────
 // AVETMISS code-list integrity — codelist_audit.php
 //
@@ -50,7 +51,8 @@ $PAGE->add_body_class('path-local-rtocompliance');
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
-    get_string('codelist_report', 'local_rtocompliance'));
+    get_string('codelist_report', 'local_rtocompliance')
+);
 echo html_writer::div(get_string('codelist_report_desc', 'local_rtocompliance'), 'alert alert-info');
 
 $invalid = codelist_audit::get_invalid_counts();

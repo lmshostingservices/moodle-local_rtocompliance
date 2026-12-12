@@ -77,11 +77,15 @@ final class assistant_knowledge_test extends \advanced_testcase {
         foreach (knowledge::docs() as $doc) {
             if ($doc['file'] === 'README.md') {
                 $this->assertSame(
-                    [], $doc['pages'],
-                    'README.md must not be bound to the pages it quotes as an example.');
+                    [],
+                    $doc['pages'],
+                    'README.md must not be bound to the pages it quotes as an example.'
+                );
                 $this->assertStringContainsString(
-                    '<!-- pages:', $doc['body'],
-                    'The quoted example must survive in the body.');
+                    '<!-- pages:',
+                    $doc['body'],
+                    'The quoted example must survive in the body.'
+                );
                 return;
             }
         }
@@ -169,11 +173,13 @@ final class assistant_knowledge_test extends \advanced_testcase {
     public function test_page_param_whitelist(): void {
         $this->assertSame(
             ['qualid' => 12],
-            knowledge::filter_page_params(['qualid' => 12, 'tab' => 'ready']));
+            knowledge::filter_page_params(['qualid' => 12, 'tab' => 'ready'])
+        );
         $this->assertSame(['qualid' => 12], knowledge::filter_page_params(['qualid' => '12']));
         $this->assertSame(
             ['courseid' => 7, 'userid' => 3],
-            knowledge::filter_page_params(['userid' => 3, 'courseid' => 7]));
+            knowledge::filter_page_params(['userid' => 3, 'courseid' => 7])
+        );
 
         // Not whitelisted, non-scalar, non-numeric, zero or negative — all dropped.
         $this->assertSame([], knowledge::filter_page_params(['sesskey' => 'abc123', 'secret' => 'hunter2']));
@@ -220,13 +226,15 @@ final class assistant_knowledge_test extends \advanced_testcase {
 
         $user = $this->getDataGenerator()->create_user(['firstname' => 'Testy', 'lastname' => 'Learner']);
         $DB->insert_record(
-            'local_rtocompliance_students', (object) [
+            'local_rtocompliance_students',
+            (object) [
                 'userid'       => $user->id,
                 'usi'          => '',
                 'usiverified'  => 0,
                 'timecreated'  => time(),
                 'timemodified' => time(),
-        ]);
+            ]
+        );
 
         $facts = knowledge::page_facts('generate_qual_certs.php', ['userid' => (int) $user->id]);
 
@@ -247,13 +255,15 @@ final class assistant_knowledge_test extends \advanced_testcase {
 
         $user = $this->getDataGenerator()->create_user();
         $DB->insert_record(
-            'local_rtocompliance_students', (object) [
+            'local_rtocompliance_students',
+            (object) [
                 'userid'       => $user->id,
                 'usi'          => 'AB12CD34EF',
                 'usiverified'  => \local_rtocompliance\usi\usi_verification_service::STATUS_VERIFIED,
                 'timecreated'  => time(),
                 'timemodified' => time(),
-        ]);
+            ]
+        );
 
         $facts = knowledge::page_facts('generate_qual_certs.php', ['userid' => (int) $user->id]);
 
@@ -306,7 +316,8 @@ final class assistant_knowledge_test extends \advanced_testcase {
         $this->assertFalse(knowledge::site_context_enabled());
         $this->assertStringNotContainsString(
             'This site right now',
-            local_rtocompliance_assistant_kb('generate_qual_certs.php', []));
+            local_rtocompliance_assistant_kb('generate_qual_certs.php', [])
+        );
 
         set_config('assistant_site_context', 1, 'local_rtocompliance');
         $this->assertTrue(knowledge::site_context_enabled());

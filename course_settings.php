@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/formslib.php');
 require_once(__DIR__ . '/lib.php');
@@ -55,8 +56,11 @@ class course_settings_form extends moodleform {
         $mform->addElement('header', 'nationallyrecognisedheader', get_string('nationallyrecognised_header', 'local_rtocompliance'));
 
         $mform->addElement(
-            'advcheckbox', 'nationallyrecognised', get_string('nationallyrecognised', 'local_rtocompliance'),
-            get_string('nationallyrecognised_desc', 'local_rtocompliance'));
+            'advcheckbox',
+            'nationallyrecognised',
+            get_string('nationallyrecognised', 'local_rtocompliance'),
+            get_string('nationallyrecognised_desc', 'local_rtocompliance')
+        );
         $mform->addHelpButton('nationallyrecognised', 'nationallyrecognised', 'local_rtocompliance');
 
         $mform->addElement('text', 'qualificationcode', get_string('qualificationcode', 'local_rtocompliance'), ['size' => 20, 'maxlength' => 20]);
@@ -76,8 +80,11 @@ class course_settings_form extends moodleform {
         $mform->addElement('header', 'cricosheader', get_string('cricos_header', 'local_rtocompliance'));
 
         $mform->addElement(
-            'advcheckbox', 'cricosregistered', get_string('cricosregistered', 'local_rtocompliance'),
-            get_string('cricosregistered_desc', 'local_rtocompliance'));
+            'advcheckbox',
+            'cricosregistered',
+            get_string('cricosregistered', 'local_rtocompliance'),
+            get_string('cricosregistered_desc', 'local_rtocompliance')
+        );
         $mform->hideIf('cricosregistered', 'nationallyrecognised', 'notchecked');
 
         $mform->addElement('text', 'cricoscode', get_string('cricoscode', 'local_rtocompliance'), ['size' => 15, 'maxlength' => 10]);

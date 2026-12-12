@@ -82,10 +82,12 @@ class before_footer_html_generation {
         // lock's own predicate, so the prompt and the lock can never disagree about who
         // is held or for what. The config.php emergency switch silences it too.
         $missing = [];
-        if (isloggedin() && !isguestuser() && !is_siteadmin()
+        if (
+            isloggedin() && !isguestuser() && !is_siteadmin()
                 && empty($CFG->local_rtocompliance_disable_profile_gate)
                 && get_config('local_rtocompliance', 'enforceprofile')
-                && strpos($path, '/local/rtocompliance/my_profile.php') === false) {
+                && strpos($path, '/local/rtocompliance/my_profile.php') === false
+        ) {
             require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
             $gate = local_rtocompliance_profile_gate_applies((int)$USER->id);
             if ($gate !== false && !empty($gate['missing'])) {
@@ -102,7 +104,7 @@ class before_footer_html_generation {
                 $items .= '<li>&hellip;and ' . (count($missing) - 8) . ' more</li>';
             }
             $hook->add_html(
-'<div id="rtoc-avetmiss-modal" class="rtoc-avm-backdrop" role="dialog" aria-modal="true" aria-labelledby="rtoc-avm-title">
+                '<div id="rtoc-avetmiss-modal" class="rtoc-avm-backdrop" role="dialog" aria-modal="true" aria-labelledby="rtoc-avm-title">
   <div class="rtoc-avm-card">
     <div class="rtoc-avm-head"><div class="rtoc-avm-icon">!</div><h2 id="rtoc-avm-title">Complete your student details</h2></div>
     <p class="rtoc-avm-lead">Before you continue, please complete your required student information. Your training provider needs this to report your training correctly and to issue your certificates.</p>
@@ -114,7 +116,8 @@ class before_footer_html_generation {
       <button type="button" class="rtoc-avm-btn-secondary" id="rtoc-avm-later">Remind me later</button>
     </div>
   </div>
-</div>');
+</div>'
+            );
             $PAGE->requires->js_call_amd('local_rtocompliance/avetmiss_prompt', 'init');
         }
 
@@ -125,12 +128,12 @@ class before_footer_html_generation {
         // orange banner so admins can fix names without navigating away.
         //
         // URL patterns vary by Moodle version and URL rewriting config:
-        //   /enrol/index.php?id=N   — Moodle 3.x / 4.x enrolment management
-        //   /user/index.php?id=N    — Participants page (older Moodle / some themes)
+        // enrol/index.php?id=N   — Moodle 3.x / 4.x enrolment management
+        // user/index.php?id=N    — Participants page (older Moodle / some themes)
         // Pagetype is the most reliable signal regardless of URL rewriting.
         $isenrolpage = (
             strpos($path, '/enrol/index.php') !== false ||
-            strpos($path, '/user/index.php')  !== false ||
+            strpos($path, '/user/index.php') !== false ||
             ($PAGE->pagetype ?? '') === 'enrol-index' ||
             ($PAGE->pagetype ?? '') === 'user-index'
         );
@@ -165,7 +168,8 @@ class before_footer_html_generation {
     <input type="hidden" name="action"  value="repairnames">
     <button type="submit">Fix Student Names Now</button>
   </form>
-</div>');
+</div>'
+                    );
                 }
             }
         }
@@ -221,8 +225,10 @@ class before_footer_html_generation {
                 }
             }
             $allowedfields = array_values(array_unique($allowedfields));
-            $fieldsjson = json_encode($allowedfields,
-                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            $fieldsjson = json_encode(
+                $allowedfields,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            );
             if ($fieldsjson === false) {
                 $fieldsjson = '[]';
             }
@@ -238,6 +244,5 @@ class before_footer_html_generation {
             );
             $PAGE->requires->js_call_amd('local_rtocompliance/saved_views', 'init');
         }
-
     }
 }

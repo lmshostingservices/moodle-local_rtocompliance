@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -101,7 +102,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/complaints.php'));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->reference = $data->reference;
     $record->complaintid = !empty($data->complaintid) ? $data->complaintid : null;
@@ -116,7 +117,10 @@ if ($form->is_cancelled()) {
     if (empty($record->appellantuserid) && !empty($record->appellantemail)) {
         $appellantuser = $DB->get_record(
             'user',
-            ['email' => $record->appellantemail, 'deleted' => 0], 'id', IGNORE_MULTIPLE);
+            ['email' => $record->appellantemail, 'deleted' => 0],
+            'id',
+            IGNORE_MULTIPLE
+        );
         if ($appellantuser) {
             $record->appellantuserid = $appellantuser->id;
         }

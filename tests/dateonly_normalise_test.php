@@ -74,8 +74,10 @@ class dateonly_normalise_test extends \advanced_testcase {
     public static function dates_provider(): array {
         $cases = [];
         foreach (['Asia/Bangkok', 'Australia/Perth', 'Australia/Sydney'] as $tz) {
-            foreach ([[1920, 1, 1], [1964, 2, 29], [1965, 5, 14], [1968, 1, 1], [1969, 12, 31],
-                    [1970, 1, 1], [1970, 1, 2], [1990, 2, 28]] as $ymd) {
+            foreach (
+                [[1920, 1, 1], [1964, 2, 29], [1965, 5, 14], [1968, 1, 1], [1969, 12, 31],
+                    [1970, 1, 1], [1970, 1, 2], [1990, 2, 28]] as $ymd
+            ) {
                 $cases[$tz . ' ' . implode('-', $ymd)] = [$tz, $ymd[0], $ymd[1], $ymd[2]];
             }
         }
