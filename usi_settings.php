@@ -147,14 +147,14 @@ if (!in_array($usirule, ['all', 'post', 'pre', 'undated'], true)) {
 $usirulecutoff = make_timestamp(2015, 1, 1, 0, 0, 0);
 
 $usisvc = new \local_rtocompliance\usi\usi_verification_service();
-$usi_scope = new \local_rtocompliance\usi\student_scope($DB, $usirulecutoff);
+$usiscope = new \local_rtocompliance\usi\student_scope($DB, $usirulecutoff);
 
 // Shared WHERE builder — the table view and every CSV export run the SAME
 // filter/search logic so an export always matches exactly what is on screen.
-$usi_build_where = function (string $filter, string $search, int $catid = 0, int $courseid = 0,
+$usibuildwhere = function (string $filter, string $search, int $catid = 0, int $courseid = 0,
                               string $usirule = 'all', int $subcatid = 0,
-                              string $classification = 'all') use ($usi_scope) {
-    return $usi_scope->build_where(
+                              string $classification = 'all') use ($usiscope) {
+    return $usiscope->build_where(
         $filter, $search, $catid, $courseid, $usirule, $subcatid, $classification
     );
 };
@@ -171,10 +171,10 @@ $usi_build_where = function (string $filter, string $search, int $catid = 0, int
 // status filter — each card IS a status filter, so a card must keep showing its own
 // total while another status is selected. COUNT(CASE WHEN ...) is portable across
 // MySQL/MariaDB, PostgreSQL and SQL Server.
-$usi_scope_counts = function (string $search, int $catid, int $courseid, string $usirule = 'all',
+$usiscopecounts = function (string $search, int $catid, int $courseid, string $usirule = 'all',
                               int $subcatid = 0, string $classification = 'all')
-                              use ($DB, $usi_build_where) {
-    list($w, $p) = $usi_build_where(
+                              use ($DB, $usibuildwhere) {
+    list($w, $p) = $usibuildwhere(
         'all', $search, $catid, $courseid, $usirule, $subcatid, $classification
     );
     $sql = "SELECT
@@ -217,7 +217,7 @@ $usi_scope_counts = function (string $search, int $catid, int $courseid, string 
 };
 
 // Human-readable, ASQA/AVETMISS-aligned label for each verification status code.
-$usi_status_label = function ($code, $usi) {
+$usistatuslabel = function ($code, $usi) {
     if ($usi === null || trim((string) $usi) === '') {
         return 'No USI recorded';
     }
@@ -356,7 +356,7 @@ if ($usiaction === 'reverifyall' && confirm_sesskey()) {
 }
 
 // ── EXPORT: CSV/PDF of the current filtered view, OR CSV of students missing a DOB ──
-// All three exports run through $usi_build_where() with the SAME filter + category +
+// All three exports run through $usibuildwhere() with the SAME filter + category +
 // course + search values as the on-screen table, so a download always contains exactly
 // the rows the admin is looking at — every row, not just the current page.
 if ($usiexport === 'csv' || $usiexport === 'nodob') {
@@ -366,18 +366,18 @@ if ($usiexport === 'csv' || $usiexport === 'nodob') {
     require_sesskey();
 
     if ($usiexport === 'nodob') {
-        list($ewhere, $eparams) = $usi_build_where(
+        list($ewhere, $eparams) = $usibuildwhere(
             'missingdob', $usisearch, $usicat, $usicourse, $usirule, $usisubcat, $usiclass
         );
         $fnamebit = 'usi-missing-dob';
     } else {
-        list($ewhere, $eparams) = $usi_build_where(
+        list($ewhere, $eparams) = $usibuildwhere(
             $usifilter, $usisearch, $usicat, $usicourse, $usirule, $usisubcat, $usiclass
         );
         $fnamebit = 'usi-' . $usifilter;
     }
 
-    $esql = $usi_scope->student_select_sql($ewhere, $usiorderby);
+    $esql = $usiscope->student_select_sql($ewhere, $usiorderby);
     $rows = $DB->get_recordset_sql($esql, $eparams);
 
     // Filename is derived from the RTO's own name rather than a hard-coded site
@@ -428,7 +428,7 @@ if ($usiexport === 'csv' || $usiexport === 'nodob') {
                 $out, [
                     $r->lastname, $r->firstname, $r->email,
                     (string) $r->clientid, (string) $r->usi, $dob,
-                    $usi_status_label($r->usiverified, $r->usi), $vdate,
+                    $usistatuslabel($r->usiverified, $r->usi), $vdate,
                     (string) $r->username,
             ], ',', '"', '\\');
         }
@@ -447,16 +447,16 @@ if ($usiexport === 'pdf') {
     require_sesskey();
     require_once($CFG->libdir . '/pdflib.php');
 
-    list($pwhere, $pparams) = $usi_build_where(
+    list($pwhere, $pparams) = $usibuildwhere(
         $usifilter, $usisearch, $usicat, $usicourse, $usirule, $usisubcat, $usiclass
     );
-    $psql = $usi_scope->student_select_sql($pwhere, $usiorderby);
+    $psql = $usiscope->student_select_sql($pwhere, $usiorderby);
 
     // Hard cap so a whole-of-site export can never exhaust PHP memory mid-render.
     // The cap is reported inside the PDF itself — never silently truncate a
     // compliance document.
     $pdfmax = 3000;
-    $ptotal = (int) $DB->count_records_sql($usi_scope->student_count_sql($pwhere), $pparams);
+    $ptotal = (int) $DB->count_records_sql($usiscope->student_count_sql($pwhere), $pparams);
     $prows = $DB->get_records_sql($psql, $pparams, 0, $pdfmax);
 
     // Human-readable description of the applied filters, printed under the title.
@@ -546,7 +546,7 @@ if ($usiexport === 'pdf') {
             . '<td>' . htmlspecialchars((string) $r->clientid, ENT_QUOTES) . '</td>'
             . '<td>' . htmlspecialchars((string) $r->usi, ENT_QUOTES) . '</td>'
             . '<td>' . $dob . '</td>'
-            . '<td>' . htmlspecialchars($usi_status_label($r->usiverified, $r->usi), ENT_QUOTES) . '</td>'
+            . '<td>' . htmlspecialchars($usistatuslabel($r->usiverified, $r->usi), ENT_QUOTES) . '</td>'
             . '<td>' . $vdate . '</td>'
             . '</tr>';
     }
@@ -631,18 +631,18 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
         $key = strtolower(trim((string) $col));
         $idx[$key] = $i;
     }
-    $col_client = $idx['client identifier'] ?? $idx['clientid'] ?? $idx['client id'] ?? null;
-    $col_usi    = $idx['usi'] ?? null;
-    $col_email  = $idx['email'] ?? null;
-    $col_dob    = $idx['date of birth'] ?? $idx['dob'] ?? $idx['dateofbirth'] ?? $idx['date of birth (missing)'] ?? null;
+    $colclient = $idx['client identifier'] ?? $idx['clientid'] ?? $idx['client id'] ?? null;
+    $colusi    = $idx['usi'] ?? null;
+    $colemail  = $idx['email'] ?? null;
+    $coldob    = $idx['date of birth'] ?? $idx['dob'] ?? $idx['dateofbirth'] ?? $idx['date of birth (missing)'] ?? null;
     // NAME-TIEBREAK (v6.3.5): the name columns are optional, but when the sheet came from
     // "Export students without DOB" they are always present — and they are the only field
     // that can settle a shared identifier. The date of birth cannot do it: the whole point
     // of the upload is that the date of birth is the thing we do not have yet.
-    $col_family = $idx['family name'] ?? $idx['lastname'] ?? $idx['last name'] ?? $idx['surname'] ?? null;
-    $col_given  = $idx['given name'] ?? $idx['firstname'] ?? $idx['first name'] ?? null;
+    $colfamily = $idx['family name'] ?? $idx['lastname'] ?? $idx['last name'] ?? $idx['surname'] ?? null;
+    $colgiven  = $idx['given name'] ?? $idx['firstname'] ?? $idx['first name'] ?? null;
 
-    if ($col_dob === null || ($col_client === null && $col_usi === null && $col_email === null)) {
+    if ($coldob === null || ($colclient === null && $colusi === null && $colemail === null)) {
         fclose($handle);
         redirect(
             $redirurl,
@@ -747,7 +747,7 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
 
     while (($row = fgetcsv($handle)) !== false) {
         if (count(array_filter($row, fn($v) => trim((string) $v) !== '')) === 0) { continue; } // Blank line
-        $dobstr = $col_dob !== null ? ($row[$col_dob] ?? '') : '';
+        $dobstr = $coldob !== null ? ($row[$coldob] ?? '') : '';
         $ts = $parsedob($dobstr);
         if ($ts <= 0) {
             $baddate++;
@@ -758,17 +758,17 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
         // with the name on the row used to settle a shared identifier.
         $stud = null;
         $wasambiguous = false;
-        $rowfamily = ($col_family !== null) ? ($row[$col_family] ?? '') : '';
-        $rowgiven  = ($col_given  !== null) ? ($row[$col_given]  ?? '') : '';
+        $rowfamily = ($colfamily !== null) ? ($row[$colfamily] ?? '') : '';
+        $rowgiven  = ($colgiven  !== null) ? ($row[$colgiven]  ?? '') : '';
 
-        if ($col_client !== null) {
-            $stud = $findstudent('clientid', (string) ($row[$col_client] ?? ''), $rowfamily, $rowgiven);
+        if ($colclient !== null) {
+            $stud = $findstudent('clientid', (string) ($row[$colclient] ?? ''), $rowfamily, $rowgiven);
         }
-        if (!$stud && $col_usi !== null) {
-            $stud = $findstudent('usi', (string) ($row[$col_usi] ?? ''), $rowfamily, $rowgiven);
+        if (!$stud && $colusi !== null) {
+            $stud = $findstudent('usi', (string) ($row[$colusi] ?? ''), $rowfamily, $rowgiven);
         }
-        if (!$stud && $col_email !== null) {
-            $stud = $findstudent('email', (string) ($row[$col_email] ?? ''), $rowfamily, $rowgiven);
+        if (!$stud && $colemail !== null) {
+            $stud = $findstudent('email', (string) ($row[$colemail] ?? ''), $rowfamily, $rowgiven);
         }
 
         if (!$stud) {
@@ -1157,17 +1157,17 @@ echo '</div>';
 // ═══════════════════════════════════════════════════════════════════════════
 
 // ── Scoped counts (category / course / search aware) ─────────────────────────
-$scope = $usi_scope_counts($usisearch, $usicat, $usicourse, $usirule, $usisubcat, $usiclass);
+$scope = $usiscopecounts($usisearch, $usicat, $usicourse, $usirule, $usisubcat, $usiclass);
 
 // Filtered result set + total, computed HERE rather than just before the table, because
 // the download row inside the filter card states how many rows the export will contain
 // and therefore needs the count before the table is rendered.
-list($twhere, $tparams) = $usi_build_where(
+list($twhere, $tparams) = $usibuildwhere(
     $usifilter, $usisearch, $usicat, $usicourse, $usirule, $usisubcat, $usiclass
 );
-$usitotal = (int) $DB->count_records_sql($usi_scope->student_count_sql($twhere), $tparams);
+$usitotal = (int) $DB->count_records_sql($usiscope->student_count_sql($twhere), $tparams);
 // The DOB banner stays whole-of-site: it is a data-quality alert, not a view.
-$nmissingdob_all = (int) $DB->count_records_select(
+$nmissingdoball = (int) $DB->count_records_select(
     'local_rtocompliance_students',
     "usi IS NOT NULL AND usi <> '' AND (dateofbirth IS NULL OR dateofbirth = 0)");
 
@@ -1190,7 +1190,7 @@ if ($usicourse > 0 && ($cx = $DB->get_record('course', ['id' => $usicourse], 'id
 }
 
 // ── URL builder: keeps the whole view state (filter + scope + sort + paging) ──
-$usi_url = function (array $overrides = []) use ($usifilter, $usisearch, $usicat, $usicourse,
+$usiurl = function (array $overrides = []) use ($usifilter, $usisearch, $usicat, $usicourse,
                                                   $usiperpage, $usisort, $usidir, $usirule,
                                                   $usisubcat, $usiclass) {
     $params = array_merge(
@@ -1325,9 +1325,9 @@ $reverifyurl = new moodle_url(
 $conntesturl = new moodle_url(
     '/local/rtocompliance/usi_settings.php',
     ['usiaction' => 'conntest', 'sesskey' => sesskey()]);
-$exportcururl   = $usi_url(['usiexport' => 'csv', 'sesskey' => sesskey()]);
-$exportpdfurl   = $usi_url(['usiexport' => 'pdf', 'sesskey' => sesskey()]);
-$exportnodoburl = $usi_url(['usiexport' => 'nodob', 'sesskey' => sesskey()]);
+$exportcururl   = $usiurl(['usiexport' => 'csv', 'sesskey' => sesskey()]);
+$exportpdfurl   = $usiurl(['usiexport' => 'pdf', 'sesskey' => sesskey()]);
+$exportnodoburl = $usiurl(['usiexport' => 'nodob', 'sesskey' => sesskey()]);
 $fixdoburl      = new moodle_url('/local/rtocompliance/students.php', ['filter' => 'usimissingdob']);
 
 echo '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">';
@@ -1360,7 +1360,7 @@ echo html_writer::link(
 echo '</div>';
 
 // ── Missing-DOB alert + round-trip CSV upload (whole-of-site count) ──────────
-if ($nmissingdob_all > 0) {
+if ($nmissingdoball > 0) {
     $uploaddoburl = (new moodle_url('/local/rtocompliance/usi_settings.php', [
         'usiclass' => $usiclass,
         'usicat' => $usicat,
@@ -1373,7 +1373,7 @@ if ($nmissingdob_all > 0) {
         'usidir' => $usidir,
     ]))->out(false);
     echo '<div class="alert alert-warning" style="padding:12px 14px;font-size:13px;margin-bottom:16px;">';
-    echo '<strong>' . $nmissingdob_all . ' student(s) have a USI but no date of birth</strong>'
+    echo '<strong>' . $nmissingdoball . ' student(s) have a USI but no date of birth</strong>'
         . ' — the USI Registry cannot verify them until a DOB is recorded.';
     echo '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">';
 
@@ -1471,7 +1471,7 @@ $cards = array_values(array_filter($cards, function ($cdef) {
 echo '<div class="rtoc-usi-cards">';
 foreach ($cards as $c) {
     $isactive = ($usifilter === $c[3]);
-    $curl = $usi_url(['usifilter' => $c[3], 'usipage' => 0]);
+    $curl = $usiurl(['usifilter' => $c[3], 'usipage' => 0]);
     // Every interpolated value is escaped or cast, including the colour (an attribute
     // context) and the count (cast, so a non-numeric value can never reach the markup).
     $colour = preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $c[2]) ? (string) $c[2] : '#cbd5e1';
@@ -1498,7 +1498,7 @@ if ($anyexempt || in_array($usifilter, ['offshoreexempt', 'exemptany', 'nousiinc
     foreach ($exemptchips as $chip) {
         list($key, $label, $count, $tip) = $chip;
         $active = ($usifilter === $key);
-        $churl = $usi_url(['usifilter' => $key, 'usipage' => 0]);
+        $churl = $usiurl(['usifilter' => $key, 'usipage' => 0]);
         echo '<a href="' . s($churl->out(false)) . '" class="rtoc-usi-chip'
             . ($active ? ' is-active' : '') . '" title="' . s($tip) . '">'
             . s($label) . ' <b>' . (int) $count . '</b></a>';
@@ -1532,14 +1532,14 @@ $filteropts = [
 // every category and course name containing an ampersand. Category and course names are
 // therefore emitted through format_string() alone; s() is reserved for raw values and for
 // attribute contexts, where format_string() does not escape quotes.
-$usi_allcats = $DB->get_records('course_categories', null, 'path', 'id, name, depth, parent, path');
-$usi_topcats = [];
-$usi_submenu = [];
-foreach ($usi_allcats as $cc) {
+$usiallcats = $DB->get_records('course_categories', null, 'path', 'id, name, depth, parent, path');
+$usitopcats = [];
+$usisubmenu = [];
+foreach ($usiallcats as $cc) {
     if ((int) $cc->depth === 1) {
-        $usi_topcats[$cc->id] = format_string($cc->name);
+        $usitopcats[$cc->id] = format_string($cc->name);
     } else {
-        $usi_submenu[$cc->id] = [
+        $usisubmenu[$cc->id] = [
             'label' => str_repeat('— ', max(0, (int) $cc->depth - 2)) . format_string($cc->name),
             'path'  => (string) $cc->path,
         ];
@@ -1549,24 +1549,24 @@ foreach ($usi_allcats as $cc) {
 // selected Category (and every subcategory below it) client-side, matching the
 // server-side scope exactly. The helper applies the selected course type here too:
 // classified dropdowns never suggest courses that cannot match the current view.
-$usi_coursemeta = $usi_scope->get_course_options($usiclass);
+$usicoursemeta = $usiscope->get_course_options($usiclass);
 $usiclasslabels = \local_rtocompliance\usi\student_scope::classification_labels();
-$usicoursecompatibility = $usi_scope->course_is_compatible($usicourse, $usiclass);
+$usicoursecompatibility = $usiscope->course_is_compatible($usicourse, $usiclass);
 
 // A bookmarked/hand-edited URL can name a course incompatible with the selected
 // type. Keep that option visible and selected, with an explicit warning, rather
 // than silently broadening the query to all compatible courses. The server
 // query remains an intersection and therefore returns no matches.
-if ($usicourse > 0 && !isset($usi_coursemeta[$usicourse])) {
-    $allcoursemeta = $usi_scope->get_course_options('all');
+if ($usicourse > 0 && !isset($usicoursemeta[$usicourse])) {
+    $allcoursemeta = $usiscope->get_course_options('all');
     if (isset($allcoursemeta[$usicourse])) {
         $selectedcourse = $allcoursemeta[$usicourse];
         $selectedcourse->incompatible = 1;
         $selectedcourse->compatible = 0;
-        $usi_coursemeta[$usicourse] = $selectedcourse;
+        $usicoursemeta[$usicourse] = $selectedcourse;
     }
 }
-foreach ($usi_coursemeta as $co) {
+foreach ($usicoursemeta as $co) {
     if (!isset($co->compatible)) {
         $co->compatible = true;
     }
@@ -1608,7 +1608,7 @@ echo '</select></div>';
 
 echo '<div><label for="usicat">Category</label><select name="usicat" id="usicat" class="form-control">';
 echo '<option value="0">All categories</option>';
-foreach ($usi_topcats as $cid => $cname) {
+foreach ($usitopcats as $cid => $cname) {
     echo '<option value="' . (int) $cid . '"' . ((int) $usicat === (int) $cid ? ' selected' : '') . '>'
         . $cname . '</option>';
 }
@@ -1617,7 +1617,7 @@ echo '</select></div>';
 echo '<div><label for="usisubcat">Sub-category</label>'
     . '<select name="usisubcat" id="usisubcat" class="form-control">';
 echo '<option value="0" data-catpath="">All sub-categories</option>';
-foreach ($usi_submenu as $sid => $sm) {
+foreach ($usisubmenu as $sid => $sm) {
     echo '<option value="' . (int) $sid . '" data-catpath="' . s($sm['path']) . '"'
         . ((int) $usisubcat === (int) $sid ? ' selected' : '') . '>' . $sm['label'] . '</option>';
 }
@@ -1625,7 +1625,7 @@ echo '</select></div>';
 
 echo '<div><label for="usicourse">Course</label><select name="usicourse" id="usicourse" class="form-control">';
 echo '<option value="0" data-catpath="">All courses</option>';
-foreach ($usi_coursemeta as $co) {
+foreach ($usicoursemeta as $co) {
     $incompatible = !empty($co->incompatible);
     $label = format_string($co->fullname);
     if ($incompatible) {
@@ -1724,26 +1724,26 @@ if ($usihasfilter) {
     echo '<div class="rtoc-usi-chips">';
     echo '<span style="font-size:12px;color:#64748b;font-weight:600;">Active filters:</span>';
     if ($usifilter !== 'all') {
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usifilter' => 'all', 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usifilter' => 'all', 'usipage' => 0])->out(false)) . '">'
             . '<b>Status:</b> ' . s($filteropts[$usifilter] ?? $usifilter) . ' <span class="x">×</span></a>';
     }
     if ($usiclass !== 'all') {
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usiclass' => 'all', 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usiclass' => 'all', 'usipage' => 0])->out(false)) . '">'
             . '<b>Course type:</b> ' . s($usiclasslabels[$usiclass] ?? $usiclass)
             . ' <span class="x">×</span></a>';
     }
     if ($usicat > 0) {
         // $usicatname already came through format_string(), which escapes '&' — do NOT
         // pass it through s() as well or an ampersand prints as a literal "&amp;".
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usicat' => 0, 'usisubcat' => 0, 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usicat' => 0, 'usisubcat' => 0, 'usipage' => 0])->out(false)) . '">'
             . '<b>Category:</b> ' . $usicatname . ' <span class="x">×</span></a>';
     }
     if ($usisubcat > 0) {
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usisubcat' => 0, 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usisubcat' => 0, 'usipage' => 0])->out(false)) . '">'
             . '<b>Sub-category:</b> ' . $usisubcatname . ' <span class="x">×</span></a>';
     }
     if ($usicourse > 0) {
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usicourse' => 0, 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usicourse' => 0, 'usipage' => 0])->out(false)) . '">'
             . '<b>Course:</b> ' . $usicoursename . ' <span class="x">×</span></a>';
     }
     if ($usirule !== 'all') {
@@ -1752,11 +1752,11 @@ if ($usihasfilter) {
             'pre'     => 'Training before 1 Jan 2015 only',
             'undated' => 'No dated training activity',
         ];
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usirule' => 'all', 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usirule' => 'all', 'usipage' => 0])->out(false)) . '">'
             . '<b>USI rule:</b> ' . s($rulechip[$usirule] ?? $usirule) . ' <span class="x">×</span></a>';
     }
     if ($usisearch !== '') {
-        echo '<a class="rtoc-usi-chip" href="' . s($usi_url(['usisearch' => '', 'usipage' => 0])->out(false)) . '">'
+        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usisearch' => '', 'usipage' => 0])->out(false)) . '">'
             . '<b>Search:</b> "' . s($usisearch) . '" <span class="x">×</span></a>';
     }
     echo '<a class="rtoc-usi-chip" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;" href="'
@@ -1861,11 +1861,11 @@ if ($usipage > $usimaxpage) {
     $usipage = max(0, $usimaxpage);
 }
 
-$listsql = $usi_scope->student_select_sql($twhere, $usiorderby);
+$listsql = $usiscope->student_select_sql($twhere, $usiorderby);
 $rows = $DB->get_records_sql($listsql, $tparams, $usipage * $usiperpage, $usiperpage);
 
 // Status badge renderer.
-$usi_badge = function ($code, $usi) {
+$usibadge = function ($code, $usi) {
     if ($usi === null || trim((string) $usi) === '') {
         return '<span class="rtoc-usi-pill" style="background:#f1f5f9;color:#64748b;">No USI</span>';
     }
@@ -1915,11 +1915,11 @@ if (empty($rows)) {
     echo '</div>';
 } else {
     // Sortable header helper: click to sort, click again to flip direction.
-    $sorthead = function (string $key, string $label) use ($usisort, $usidir, $usi_url) {
+    $sorthead = function (string $key, string $label) use ($usisort, $usidir, $usiurl) {
         $isactive = ($usisort === $key);
         $nextdir  = ($isactive && $usidir === 'ASC') ? 'DESC' : 'ASC';
         $arrow    = $isactive ? ($usidir === 'ASC' ? '▲' : '▼') : '<span style="opacity:.3">↕</span>';
-        $url = $usi_url(['usisort' => $key, 'usidir' => $nextdir, 'usipage' => 0]);
+        $url = $usiurl(['usisort' => $key, 'usidir' => $nextdir, 'usipage' => 0]);
         return '<th><a href="' . s($url->out(false)) . '" title="Sort by ' . s($label) . '">'
             . s($label) . ' <span style="font-size:10px;">' . $arrow . '</span></a></th>';
     };
@@ -1952,14 +1952,14 @@ if (empty($rows)) {
         echo '<td>' . s((string) $r->clientid) . '</td>';
         echo '<td>' . $usidisp . '</td>';
         echo '<td>' . $dob . '</td>';
-        echo '<td>' . $usi_badge($r->usiverified, $r->usi) . '</td>';
+        echo '<td>' . $usibadge($r->usiverified, $r->usi) . '</td>';
         echo '<td>' . $vdate . '</td>';
         echo '</tr>';
     }
     echo '</tbody></table></div>';
 
     // Pagination + range summary (both keep the full view state).
-    $baseurl = $usi_url();
+    $baseurl = $usiurl();
     echo '<div class="rtoc-usi-foot">';
     echo '<div style="font-size:12.5px;color:#6b7280;">Showing '
         . (min($usipage * $usiperpage + 1, $usitotal)) . '–' . min(($usipage + 1) * $usiperpage, $usitotal)

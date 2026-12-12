@@ -59,13 +59,13 @@ class soa {
                     $units    = soa_compliance_engine::get_eligible_units($userid, (bool)$override);
                     $groups   = soa_compliance_engine::get_suggested_groups($units);
                     // Convert stdClass objects to arrays for JSON encoding
-                    $unitsArr  = array_map(
+                    $unitsarr  = array_map(
                         function ($u) {
                             return (array)$u;
                         },
                         $units
                     );
-                    $groupsArr = array_map(
+                    $groupsarr = array_map(
                         function ($g) {
                             $g['units'] = array_map(
                                 function ($u) {
@@ -77,7 +77,7 @@ class soa {
                         },
                         $groups
                     );
-                    return (['ok' => true, 'units' => $unitsArr, 'groups' => $groupsArr]);
+                    return (['ok' => true, 'units' => $unitsarr, 'groups' => $groupsarr]);
                     break;
                 }
 
@@ -97,17 +97,17 @@ class soa {
                     $notes     = clean_param($params['notes'] ?? '', PARAM_TEXT);
                     $bypassval = clean_param($params['bypass'] ?? 0, PARAM_INT);
 
-                    $keyArray = $unitkeys !== '' ? json_decode($unitkeys, true) : null;
-                    $cidArray = $courseids !== '' ? json_decode($courseids, true) : null;
-                    if ((!is_array($keyArray) || empty($keyArray)) && (!is_array($cidArray) || empty($cidArray))) {
+                    $keyarray = $unitkeys !== '' ? json_decode($unitkeys, true) : null;
+                    $cidarray = $courseids !== '' ? json_decode($courseids, true) : null;
+                    if ((!is_array($keyarray) || empty($keyarray)) && (!is_array($cidarray) || empty($cidarray))) {
                         return (['ok' => false, 'error' => 'No units selected']);
                         break;
                     }
-                    $keyArray = is_array($keyArray) ? array_map('strval', $keyArray) : [];
-                    $cidArray = is_array($cidArray) ? array_map('intval', $cidArray) : [];
+                    $keyarray = is_array($keyarray) ? array_map('strval', $keyarray) : [];
+                    $cidarray = is_array($cidarray) ? array_map('intval', $cidarray) : [];
 
                     // Load all eligible units for this student
-                    $allUnits = soa_compliance_engine::get_eligible_units($userid, (bool)$bypassval);
+                    $allunits = soa_compliance_engine::get_eligible_units($userid, (bool)$bypassval);
 
                     // Keep only the ones the admin selected. unitkey is authoritative when the wizard
                     // sent it; courseid is consulted ONLY as a fallback for a caller that sent no
@@ -119,38 +119,38 @@ class soa {
                     // so an OR could add a unit the admin had not ticked to the issued Statement of
                     // Attainment and to its immutable snapshot. A courseid match also ignores courseid 0,
                     // which is the "no delivery course" marker on granted rows, not an id.
-                    $selectedUnits = array_values(
+                    $selectedunits = array_values(
                         array_filter(
-                            $allUnits,
-                            function ($u) use ($keyArray, $cidArray) {
-                                if ($keyArray) {
-                                    return in_array((string)($u->unitkey ?? ''), $keyArray, true);
+                            $allunits,
+                            function ($u) use ($keyarray, $cidarray) {
+                                if ($keyarray) {
+                                    return in_array((string)($u->unitkey ?? ''), $keyarray, true);
                                 }
                                 return (int)$u->courseid > 0
-                                    && in_array((int)$u->courseid, $cidArray, true);
+                                    && in_array((int)$u->courseid, $cidarray, true);
                             }
                         )
                     );
 
-                    if (empty($selectedUnits)) {
+                    if (empty($selectedunits)) {
                         return (['ok' => false, 'error' => 'No eligible units match the selection — the student may not have completed those units']);
                         break;
                     }
 
                     // Compliance gate
                     if (!$bypassval) {
-                        $blockingErrors = [];
-                        foreach ($selectedUnits as $u) {
+                        $blockingerrors = [];
+                        foreach ($selectedunits as $u) {
                             foreach (($u->compliance['errors'] ?? []) as $err) {
-                                $blockingErrors[] = $u->unitcode . ': ' . $err;
+                                $blockingerrors[] = $u->unitcode . ': ' . $err;
                             }
                         }
-                        if (!empty($blockingErrors)) {
+                        if (!empty($blockingerrors)) {
                             return (
                                 [
                                     'ok'     => false,
                                     'error'  => 'Compliance check failed — resolve the following before issuing:',
-                                    'detail' => $blockingErrors,
+                                    'detail' => $blockingerrors,
                                 ]);
                             break;
                         }
@@ -197,7 +197,7 @@ class soa {
                         5,
                         'certificate',
                         'local_rtocompliance',
-                        ['certtype' => 'statement', 'studentid' => $userid, 'unitcount' => count($selectedUnits)]
+                        ['certtype' => 'statement', 'studentid' => $userid, 'unitcount' => count($selectedunits)]
                     );
                     if (!$creditresult['ok'] && ($creditresult['error'] ?? '') === 'INSUFFICIENT_CREDITS') {
                         return (
@@ -216,22 +216,22 @@ class soa {
                     // this strip the rendered line becomes "ABC12345 — ABC12345 Apply
                     // knowledge…" (code shown twice).  resolve_payload() has a matching strip
                     // as a safety net for certs already in the DB.
-                    $unitsJson = [];
-                    foreach ($selectedUnits as $u) {
-                        $_unitcode = trim((string)($u->unitcode ?? ''));
-                        $_unitname = trim((string)($u->unittitle ?? ''));
-                        if ($_unitcode !== '' && $_unitname !== '' && strpos($_unitname, $_unitcode) === 0) {
-                            $_unitname = ltrim(substr($_unitname, strlen($_unitcode)), " \t-\xe2\x80\x94\xe2\x80\x93");
+                    $unitsjson = [];
+                    foreach ($selectedunits as $u) {
+                        $unitcode = trim((string)($u->unitcode ?? ''));
+                        $unitname = trim((string)($u->unittitle ?? ''));
+                        if ($unitcode !== '' && $unitname !== '' && strpos($unitname, $unitcode) === 0) {
+                            $unitname = ltrim(substr($unitname, strlen($unitcode)), " \t-\xe2\x80\x94\xe2\x80\x93");
                         }
                         // Version 5.9.367 SOA-DATE-FIX: derive a Semester/Year value from the actual
                         // completion date. The renderer's Record-of-Results/date column reads
                         // 'semester' (or 'year'), never 'date' — so without this the column fell
                         // back to a semester derived from the cert ISSUE date instead of when the
                         // unit was actually completed. Keep 'date' too for any template using it.
-                        $_cdate = (int) ($u->completiondate ?? 0);
-                        $_semester = '';
-                        if ($_cdate > 0) {
-                            $_semester = ((int) date('n', $_cdate) <= 6 ? 'Sem 1 ' : 'Sem 2 ') . date('Y', $_cdate);
+                        $cdate = (int) ($u->completiondate ?? 0);
+                        $semester = '';
+                        if ($cdate > 0) {
+                            $semester = ((int) date('n', $cdate) <= 6 ? 'Sem 1 ' : 'Sem 2 ') . date('Y', $cdate);
                         }
                         // Version 6.3.11 SOA-EPOCH-DATE-FIX: store the completion date as a UNIX
                         // TIMESTAMP, not a formatted 'd/m/Y' string. Every consumer of the
@@ -240,14 +240,14 @@ class soa {
                         // the formatted string was cast with (int) — (int)'03/07/2026' === 3 —
                         // and every unit row on a multi-unit SoA printed "01 Jan 1970".
                         // 'datetext' keeps the human-readable form for anything that wants it.
-                        $unitsJson[] = [
-                            'code'           => $_unitcode,
-                            'name'           => $_unitname,
+                        $unitsjson[] = [
+                            'code'           => $unitcode,
+                            'name'           => $unitname,
                             'outcome'        => $u->outcomeidentifier,
-                            'date'           => $_cdate > 0 ? $_cdate : '',
-                            'completiondate' => $_cdate > 0 ? $_cdate : '',
-                            'datetext'       => $_cdate > 0 ? date('d/m/Y', $_cdate) : '',
-                            'semester'       => $_semester,
+                            'date'           => $cdate > 0 ? $cdate : '',
+                            'completiondate' => $cdate > 0 ? $cdate : '',
+                            'datetext'       => $cdate > 0 ? date('d/m/Y', $cdate) : '',
+                            'semester'       => $semester,
                         ];
                     }
 
@@ -275,7 +275,7 @@ class soa {
                     $cert->certtype          = 'statement';
                     $cert->qualificationcode = $qualcode;
                     $cert->qualificationname = $qualname;
-                    $cert->units             = json_encode($unitsJson);
+                    $cert->units             = json_encode($unitsjson);
                     $cert->issuedate         = time();
                     $cert->expirydate        = null;
                     $cert->verifytoken       = local_rtocompliance_generate_certificate_token();
@@ -296,7 +296,7 @@ class soa {
                     $cert->id = $DB->insert_record('local_rtocompliance_certs', $cert);
 
                     // Write immutable compliance snapshot
-                    soa_compliance_engine::save_soa_snapshot($cert->id, $userid, $USER->id, $selectedUnits);
+                    soa_compliance_engine::save_soa_snapshot($cert->id, $userid, $USER->id, $selectedunits);
 
                     // REGISTRY-PUBLISH (v5.9.414): publish to the central verification registry
                     // (best-effort; no-op when the platform registry isn't configured) so the
@@ -322,8 +322,8 @@ class soa {
                     $log->details      = json_encode(
                         [
                             'certnumber' => $certnumber,
-                            'unitcount'  => count($selectedUnits),
-                            'units'      => array_column($unitsJson, 'code'),
+                            'unitcount'  => count($selectedunits),
+                            'units'      => array_column($unitsjson, 'code'),
                             'bypass'     => (bool)$bypassval,
                         ]
                     );
@@ -336,7 +336,7 @@ class soa {
                             'ok'          => true,
                             'certnumber'  => $certnumber,
                             'certid'      => $cert->id,
-                            'unitcount'   => count($selectedUnits),
+                            'unitcount'   => count($selectedunits),
                             'viewurl'     => (new \moodle_url('/local/rtocompliance/certificates.php'))->out(false),
                             'downloadurl' => (new \moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]))->out(false),
                         ]);

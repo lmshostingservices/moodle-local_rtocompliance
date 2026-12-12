@@ -56,24 +56,24 @@ class usi_registry_client {
     const NS_WSPOLICY = 'http://schemas.xmlsoap.org/ws/2004/09/policy';
     
     private $endpoint;
-    private $certificate_path;
-    private $certificate_password;
-    private $organization_id;
-    private $is_test_mode;
-    private $last_error;
-    private $debug_mode;
+    private $certificatepath;
+    private $certificatepassword;
+    private $organizationid;
+    private $istestmode;
+    private $lasterror;
+    private $debugmode;
     
     public function __construct($config = []) {
-        $this->is_test_mode = $config['test_mode'] ?? true;
-        $this->debug_mode = $config['debug_mode'] ?? false;
+        $this->istestmode = $config['test_mode'] ?? true;
+        $this->debugmode = $config['debug_mode'] ?? false;
         
-        $this->endpoint = $this->is_test_mode 
+        $this->endpoint = $this->istestmode 
             ? self::ENDPOINT_EVTE_SHA256 
             : self::ENDPOINT_PRODUCTION_SHA256;
             
-        $this->certificate_path = $config['certificate_path'] ?? '';
-        $this->certificate_password = $config['certificate_password'] ?? '';
-        $this->organization_id = $config['organization_id'] ?? '';
+        $this->certificatepath = $config['certificate_path'] ?? '';
+        $this->certificatepassword = $config['certificate_password'] ?? '';
+        $this->organizationid = $config['organization_id'] ?? '';
     }
     
     /**
@@ -86,7 +86,7 @@ class usi_registry_client {
      * @return array ['verified' => bool, 'status' => string, 'message' => string, 'details' => array]
      */
     public function verify_usi($usi, $firstname, $lastname, $dateofbirth) {
-        $this->last_error = null;
+        $this->lasterror = null;
         
         $validation = $this->validate_input($usi, $firstname, $lastname, $dateofbirth);
         if (!$validation['valid']) {
@@ -113,7 +113,7 @@ class usi_registry_client {
                 return [
                     'verified' => false,
                     'status' => 'TOKEN_ERROR',
-                    'message' => $this->last_error ?: 'Failed to obtain security token',
+                    'message' => $this->lasterror ?: 'Failed to obtain security token',
                     'details' => [],
                 ];
             }
@@ -223,7 +223,7 @@ class usi_registry_client {
      * @param mixed $expires
      */
     private function build_rst_request($messageid, $timestamp, $expires) {
-        $relyingparty = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
+        $relyingparty = $this->istestmode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
         
         $soap = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
@@ -268,16 +268,16 @@ XML;
      * @param mixed $request
      */
     private function sign_request($request) {
-        if (empty($this->certificate_path) || !file_exists($this->certificate_path)) {
-            $this->last_error = 'Certificate file not found';
+        if (empty($this->certificatepath) || !file_exists($this->certificatepath)) {
+            $this->lasterror = 'Certificate file not found';
             return $request;
         }
         
-        $cert = file_get_contents($this->certificate_path);
-        $privatekey = openssl_pkey_get_private($cert, $this->certificate_password);
+        $cert = file_get_contents($this->certificatepath);
+        $privatekey = openssl_pkey_get_private($cert, $this->certificatepassword);
         
         if (!$privatekey) {
-            $this->last_error = 'Failed to load private key from certificate';
+            $this->lasterror = 'Failed to load private key from certificate';
             return $request;
         }
         
@@ -342,22 +342,22 @@ XML;
         ];
 
         // Configure TLS client certificate authentication for MAS-ST.
-        if (!empty($this->certificate_path) && file_exists($this->certificate_path)) {
-            $ext = strtolower(pathinfo($this->certificate_path, PATHINFO_EXTENSION));
-            $options['CURLOPT_SSLCERT'] = $this->certificate_path;
-            if (!empty($this->certificate_password)) {
-                $options['CURLOPT_SSLCERTPASSWD'] = $this->certificate_password;
+        if (!empty($this->certificatepath) && file_exists($this->certificatepath)) {
+            $ext = strtolower(pathinfo($this->certificatepath, PATHINFO_EXTENSION));
+            $options['CURLOPT_SSLCERT'] = $this->certificatepath;
+            if (!empty($this->certificatepassword)) {
+                $options['CURLOPT_SSLCERTPASSWD'] = $this->certificatepassword;
             }
             if ($ext === 'p12' || $ext === 'pfx') {
                 $options['CURLOPT_SSLCERTTYPE'] = 'P12';
             } else {
                 $options['CURLOPT_SSLCERTTYPE'] = 'PEM';
                 // Check for a separate key file.
-                $keypath = preg_replace('/\.(pem|crt|cer)$/i', '.key', $this->certificate_path);
+                $keypath = preg_replace('/\.(pem|crt|cer)$/i', '.key', $this->certificatepath);
                 if (file_exists($keypath)) {
                     $options['CURLOPT_SSLKEY'] = $keypath;
-                    if (!empty($this->certificate_password)) {
-                        $options['CURLOPT_SSLKEYPASSWD'] = $this->certificate_password;
+                    if (!empty($this->certificatepassword)) {
+                        $options['CURLOPT_SSLKEYPASSWD'] = $this->certificatepassword;
                     }
                 }
             }
@@ -369,18 +369,18 @@ XML;
         $errno = $curl->get_errno();
         $error = $errno ? $curl->error : '';
 
-        if ($this->debug_mode) {
+        if ($this->debugmode) {
             $this->log_error('send_soap_request_debug', json_encode($info));
         }
 
         if ($error) {
-            $this->last_error = "cURL error ($errno): $error";
+            $this->lasterror = "cURL error ($errno): $error";
             $this->log_error('send_soap_request', "cURL error ($errno): $error");
             return null;
         }
         
         if ($httpcode !== 200) {
-            $this->last_error = "HTTP error: $httpcode";
+            $this->lasterror = "HTTP error: $httpcode";
             $this->log_error('send_soap_request', "HTTP $httpcode response: " . substr($response, 0, 500));
             return null;
         }
@@ -395,7 +395,7 @@ XML;
     private function parse_rstr_response($response) {
         $doc = new \DOMDocument();
         if (!@$doc->loadXML($response)) {
-            $this->last_error = 'Failed to parse RSTR response';
+            $this->lasterror = 'Failed to parse RSTR response';
             return null;
         }
         
@@ -407,13 +407,13 @@ XML;
         $fault = $xpath->query('//s:Fault');
         if ($fault->length > 0) {
             $faultstring = $xpath->query('//s:Fault/s:Reason/s:Text')->item(0);
-            $this->last_error = $faultstring ? $faultstring->nodeValue : 'Unknown SOAP fault';
+            $this->lasterror = $faultstring ? $faultstring->nodeValue : 'Unknown SOAP fault';
             return null;
         }
         
         $requestedsecuritytoken = $xpath->query('//trust:RequestedSecurityToken');
         if ($requestedsecuritytoken->length === 0) {
-            $this->last_error = 'No security token in response';
+            $this->lasterror = 'No security token in response';
             return null;
         }
         
@@ -434,7 +434,7 @@ XML;
      * @param mixed $dateofbirth
      */
     private function call_usi_verification_service($token, $usi, $firstname, $lastname, $dateofbirth) {
-        $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
+        $usiendpoint = $this->istestmode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
         
         $dobformatted = date('Y-m-d', strtotime($dateofbirth));
         
@@ -446,7 +446,7 @@ XML;
             return [
                 'verified' => false,
                 'status' => 'SERVICE_ERROR',
-                'message' => $this->last_error ?: 'USI service unavailable',
+                'message' => $this->lasterror ?: 'USI service unavailable',
                 'details' => [],
             ];
         }
@@ -463,7 +463,7 @@ XML;
      * @param mixed $dateofbirth
      */
     private function build_usi_verify_request($token, $usi, $firstname, $lastname, $dateofbirth) {
-        $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
+        $usiendpoint = $this->istestmode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
         $messageid = 'urn:uuid:' . $this->generate_uuid();
         $timestamp = gmdate('Y-m-d\TH:i:s\Z');
         $expires = gmdate('Y-m-d\TH:i:s\Z', time() + 300);
@@ -492,7 +492,7 @@ XML;
     <s:Body>
         <VerifyUSI xmlns="http://usi.gov.au/2020/ws">
             <VerifyUSIRequest>
-                <OrgCode>{$this->organization_id}</OrgCode>
+                <OrgCode>{$this->organizationid}</OrgCode>
                 <USI>{$usi}</USI>
                 <FirstName>{$firstname}</FirstName>
                 <FamilyName>{$lastname}</FamilyName>
@@ -607,15 +607,15 @@ XML;
      * Check if valid credential is configured
      */
     public function has_valid_credential() {
-        if (empty($this->certificate_path)) {
+        if (empty($this->certificatepath)) {
             return false;
         }
         
-        if (!file_exists($this->certificate_path)) {
+        if (!file_exists($this->certificatepath)) {
             return false;
         }
         
-        $cert = @file_get_contents($this->certificate_path);
+        $cert = @file_get_contents($this->certificatepath);
         if (!$cert) {
             return false;
         }
@@ -640,7 +640,7 @@ XML;
             return null;
         }
         
-        $cert = file_get_contents($this->certificate_path);
+        $cert = file_get_contents($this->certificatepath);
         $certinfo = openssl_x509_parse($cert);
         
         return $certinfo['validTo_time_t'] ?? null;
@@ -662,7 +662,7 @@ XML;
      * @param mixed $message
      */
     private function log_error($method, $message) {
-        if ($this->debug_mode) {
+        if ($this->debugmode) {
             debugging("USI Registry Client [$method]: $message", DEBUG_DEVELOPER);
         }
     }
@@ -671,7 +671,7 @@ XML;
      * Get the last error message
      */
     public function get_last_error() {
-        return $this->last_error;
+        return $this->lasterror;
     }
     
     /**
@@ -695,7 +695,7 @@ XML;
             } else {
                 return [
                     'success' => false,
-                    'message' => $this->last_error ?: 'Failed to obtain security token',
+                    'message' => $this->lasterror ?: 'Failed to obtain security token',
                 ];
             }
         } catch (\Exception $e) {

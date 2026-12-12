@@ -28,7 +28,7 @@
 // suitability_form.php only when $isLegacy is true.
 //
 // Variables expected in scope: $suit, $student, $tas, $rtoname,
-// $legacyAnswers (the answer rows), and $OUTPUT/$DB/$PAGE.
+// $legacyanswers (the answer rows), and $OUTPUT/$DB/$PAGE.
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -41,7 +41,7 @@ defined('MOODLE_INTERNAL') || die();
 // guarded definition ABOVE the POST handler ensures the function is
 // in scope by the time the form is submitted.  Body is unchanged.
 if (!function_exists('local_rtocompliance_notify_admin_failure')) {
-    function local_rtocompliance_notify_admin_failure(object $student, object $tas, object $suit, $answers, array $answervals, array $evidencevals = [], int $disabilityIdx = -1): void {
+    function local_rtocompliance_notify_admin_failure(object $student, object $tas, object $suit, $answers, array $answervals, array $evidencevals = [], int $disabilityidx = -1): void {
         global $CFG;
         $admin    = get_admin();
         $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
@@ -51,7 +51,7 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
         $rows = [];
         foreach ($answers as $idx => $a) {
             $v = $answervals[$a->id] ?? null;
-            if ($idx === $disabilityIdx) {
+            if ($idx === $disabilityidx) {
                 if ($v === 1) { $rows[] = ['DISABILITY DISCLOSED', $a->question, $evidencevals[$a->id] ?? '']; }
             } else if ($v === 0 || $v === 2) {
                 $label = ($v === 2) ? 'UNSURE' : 'NO';
@@ -76,7 +76,7 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
     }
 }
 
-$answers = $legacyAnswers;
+$answers = $legacyanswers;
 
 $errors      = [];
 $answervals  = [];
@@ -97,39 +97,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'You must tick the declaration before submitting.';
     }
     if (empty($errors)) {
-        $answersList    = array_values($answers);
-        $totalQuestions = count($answersList);
-        $disabilityIdx  = $totalQuestions - 1;
-        $allCriticalYes = true;
-        $disabilityFlag = false;
-        foreach ($answersList as $idx => $a) {
+        $answerslist    = array_values($answers);
+        $totalquestions = count($answerslist);
+        $disabilityidx  = $totalquestions - 1;
+        $allcriticalyes = true;
+        $disabilityflag = false;
+        foreach ($answerslist as $idx => $a) {
             $a->answer   = $answervals[$a->id];
             $a->evidence = $evidencevals[$a->id] ?: null;
             $DB->update_record('local_rtocompliance_suitability_answers', $a);
-            if ($idx === $disabilityIdx) {
-                if ($a->answer === 1) { $disabilityFlag = true; }
+            if ($idx === $disabilityidx) {
+                if ($a->answer === 1) { $disabilityflag = true; }
             } else if ($a->answer !== 1) {
-                $allCriticalYes = false;
+                $allcriticalyes = false;
             }
         }
-        $suit->status        = $allCriticalYes ? 'suitable' : 'not_suitable';
+        $suit->status        = $allcriticalyes ? 'suitable' : 'not_suitable';
         $suit->timecompleted = time();
         $suit->timemodified  = time();
         $DB->update_record('local_rtocompliance_suitability', $suit);
 
-        if (!$allCriticalYes || $disabilityFlag) {
-            local_rtocompliance_notify_admin_failure($student, $tas, $suit, $answersList, $answervals, $evidencevals, $disabilityIdx);
+        if (!$allcriticalyes || $disabilityflag) {
+            local_rtocompliance_notify_admin_failure($student, $tas, $suit, $answerslist, $answervals, $evidencevals, $disabilityidx);
         }
 
-        $msg = $allCriticalYes
+        $msg = $allcriticalyes
             ? 'Thank you, ' . s($student->firstname) . '. You have confirmed that you meet all entry requirements for ' . s($tas->qualificationcode . ' ' . $tas->qualificationname) . '. Your training provider will be in touch to finalise your enrolment.'
             : 'Thank you, ' . s($student->firstname) . '. Your checklist has been received. You indicated that you may not meet one or more entry requirements. Your training provider has been notified and will contact you to discuss your options.';
-        $cls = $allCriticalYes ? 'rtoc-suit-success' : 'rtoc-suit-review';
-        $iconCls = $allCriticalYes ? 'Y' : '!';
-        $title = $allCriticalYes ? 'You are Suitable for Enrolment' : 'Checklist Requires Review';
+        $cls = $allcriticalyes ? 'rtoc-suit-success' : 'rtoc-suit-review';
+        $iconcls = $allcriticalyes ? 'Y' : '!';
+        $title = $allcriticalyes ? 'You are Suitable for Enrolment' : 'Checklist Requires Review';
         echo html_writer::start_div('rtoc-suit-container');
         echo html_writer::start_div('rtoc-suit-card ' . $cls);
-        echo html_writer::tag('div', $iconCls, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . ($allCriticalYes ? 'success' : 'review')]);
+        echo html_writer::tag('div', $iconcls, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . ($allcriticalyes ? 'success' : 'review')]);
         echo html_writer::tag('h2', $title, ['class' => 'rtoc-suit-title']);
         echo html_writer::tag('p', $msg, ['class' => 'rtoc-suit-desc']);
         echo html_writer::end_div();

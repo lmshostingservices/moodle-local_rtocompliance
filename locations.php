@@ -126,12 +126,12 @@ if ($locations) {
         $certfiles = $fs->get_area_files($syscontext->id, 'local_rtocompliance', 'certificate9b', $loc->id, 'id', false);
         $certlinks = '';
         if (!empty($certfiles)) {
-            $certlinksArr = [];
+            $certlinksarr = [];
             foreach ($certfiles as $certfile) {
                 $certurl = moodle_url::make_pluginfile_url(
                     $syscontext->id, 'local_rtocompliance',
                     'certificate9b', $loc->id, '/', $certfile->get_filename(), true);
-                $certlinksArr[] = html_writer::link(
+                $certlinksarr[] = html_writer::link(
                     $certurl,
                         '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:2px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
                         . htmlspecialchars($certfile->get_filename(), ENT_QUOTES, 'UTF-8'),
@@ -139,28 +139,28 @@ if ($locations) {
                          'style' => 'font-size:11px;white-space:nowrap;display:block;']
                 );
             }
-            $certlinks = implode('', $certlinksArr);
+            $certlinks = implode('', $certlinksarr);
         }
 
         // Rule 9B building classification badge
-        $rule9bVal = isset($loc->rule9b_approved) ? (int)$loc->rule9b_approved : 0;
-        if ($rule9bVal) {
-            $checkIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" '
+        $rule9bval = isset($loc->rule9b_approved) ? (int)$loc->rule9b_approved : 0;
+        if ($rule9bval) {
+            $checkicon = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" '
                 . 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" '
                 . 'style="vertical-align:-1px;margin-right:3px;">'
                 . '<polyline points="20 6 9 17 4 12"/></svg>';
-            $rule9bBadge = '<span class="rtoc-badge rtoc-badge--9b-yes" '
+            $rule9bbadge = '<span class="rtoc-badge rtoc-badge--9b-yes" '
                 . 'title="This location holds a Class 9B building classification (or equivalent) for VET delivery, as required by ASQA Standards.">'
-                . $checkIcon . get_string('rule9b_badge_yes', 'local_rtocompliance')
+                . $checkicon . get_string('rule9b_badge_yes', 'local_rtocompliance')
                 . '</span>';
         } else {
-            $crossIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" '
+            $crossicon = '<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" '
                 . 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" '
                 . 'style="vertical-align:-1px;margin-right:3px;">'
                 . '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-            $rule9bBadge = '<span class="rtoc-badge rtoc-badge--9b-no" '
+            $rule9bbadge = '<span class="rtoc-badge rtoc-badge--9b-no" '
                 . 'title="This location has not been marked as holding a Class 9B building classification. Update the location to record its ASQA Rule 9B status.">'
-                . $crossIcon . get_string('rule9b_badge_no', 'local_rtocompliance')
+                . $crossicon . get_string('rule9b_badge_no', 'local_rtocompliance')
                 . '</span>';
         }
 
@@ -171,7 +171,7 @@ if ($locations) {
             $loc->postcode ?: '-',
             $statename ?: '-',
             $statusbadge,
-            $rule9bBadge . ($certlinks ? '<div style="margin-top:4px;">' . $certlinks . '</div>' : ''),
+            $rule9bbadge . ($certlinks ? '<div style="margin-top:4px;">' . $certlinks . '</div>' : ''),
             $actions,
         ];
     }

@@ -70,7 +70,7 @@ function local_rtocompliance_pg_icon($name, $class = '') {
     return '<span class="' . $classes . '">' . $svg . '</span>';
 }
 
-$practiceGuides = [
+$practiceguides = [
     'training' => [
         'title' => 'Training',
         'standards' => '1.1, 1.2',
@@ -368,8 +368,8 @@ $practiceGuides = [
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 
-if ($guideid && isset($practiceGuides[$guideid])) {
-    $guide = $practiceGuides[$guideid];
+if ($guideid && isset($practiceguides[$guideid])) {
+    $guide = $practiceguides[$guideid];
     
     echo local_rtocompliance_render_nav_header($guide['title'], 'Practice Guides', '/local/rtocompliance/practice_guides.php');
     
@@ -435,7 +435,7 @@ if ($guideid && isset($practiceGuides[$guideid])) {
 
     echo html_writer::tag('p', 'Self-Assurance for Standards for RTOs 2025 — ASQA Practice Guides help you understand regulatory expectations under the 2025 Standards. Each guide includes self-assurance questions - use them to evaluate your compliance and see how RTO Compliance addresses each requirement.', ['class' => 'text-muted', 'style' => 'margin-bottom:1.5rem;']);
     
-    $qualityAreas = [
+    $qualityareas = [
         1 => ['title' => 'Quality Area 1: Training & Assessment', 'color' => 'amber', 'standards' => 'Standards 1.1-1.8'],
         2 => ['title' => 'Quality Area 2: VET Student Support', 'color' => 'blue', 'standards' => 'Standards 2.1-2.8'],
         3 => ['title' => 'Quality Area 3: VET Workforce', 'color' => 'green', 'standards' => 'Standards 3.1-3.3'],
@@ -447,32 +447,32 @@ if ($guideid && isset($practiceGuides[$guideid])) {
         0 => ['title' => 'Credential Policy', 'color' => 'teal', 'standards' => 'Trainer & Assessor Credentials'],
     ];
     
-    $groupedGuides = [];
-    foreach ($practiceGuides as $id => $guide) {
+    $groupedguides = [];
+    foreach ($practiceguides as $id => $guide) {
         $qa = $guide['quality_area'];
         if ($qa >= 5 && $qa <= 8) $qa = 5;
-        if (!isset($groupedGuides[$qa])) $groupedGuides[$qa] = [];
-        $groupedGuides[$qa][$id] = $guide;
+        if (!isset($groupedguides[$qa])) $groupedguides[$qa] = [];
+        $groupedguides[$qa][$id] = $guide;
     }
     
-    ksort($groupedGuides);
-    if (isset($groupedGuides[0])) {
-        $credential = $groupedGuides[0];
-        unset($groupedGuides[0]);
-        $groupedGuides[0] = $credential;
+    ksort($groupedguides);
+    if (isset($groupedguides[0])) {
+        $credential = $groupedguides[0];
+        unset($groupedguides[0]);
+        $groupedguides[0] = $credential;
     }
     
     echo html_writer::start_div('practice-guides-grid');
     
-    foreach ($groupedGuides as $qa => $guides) {
+    foreach ($groupedguides as $qa => $guides) {
         if (empty($guides)) continue;
         
-        $areaInfo = $qualityAreas[$qa] ?? ['title' => 'Other', 'color' => 'slate', 'standards' => ''];
+        $areainfo = $qualityareas[$qa] ?? ['title' => 'Other', 'color' => 'slate', 'standards' => ''];
         
-        echo html_writer::start_div('practice-guide-category category-' . $areaInfo['color']);
-        echo '<h4 class="category-title">' . $areaInfo['title'];
-        if ($areaInfo['standards']) {
-            echo '<br><span class="clause-ref">(' . $areaInfo['standards'] . ')</span>';
+        echo html_writer::start_div('practice-guide-category category-' . $areainfo['color']);
+        echo '<h4 class="category-title">' . $areainfo['title'];
+        if ($areainfo['standards']) {
+            echo '<br><span class="clause-ref">(' . $areainfo['standards'] . ')</span>';
         }
         echo '</h4>';
         

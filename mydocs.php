@@ -288,7 +288,7 @@ if (empty($docs)) {
     echo '<tbody>';
     foreach ($docs as $doc) {
         $dtlabel  = $doctypelabels[$doc->doctype] ?? htmlspecialchars($doc->doctype);
-        $filesize_str = $doc->filesize > 0 ? ' <small class="text-muted">(' . round($doc->filesize / 1024, 1) . ' KB)</small>' : '';
+        $filesizestr = $doc->filesize > 0 ? ' <small class="text-muted">(' . round($doc->filesize / 1024, 1) . ' KB)</small>' : '';
         $dlurl = new moodle_url(
             '/local/rtocompliance/student_docs_download.php', [
                 'docid'   => $doc->id,
@@ -308,7 +308,7 @@ if (empty($docs)) {
         }
         echo '<tr>';
         echo '<td><span class="badge badge-secondary">' . htmlspecialchars($dtlabel) . '</span></td>';
-        echo '<td>' . htmlspecialchars($doc->filename) . $filesize_str . '</td>';
+        echo '<td>' . htmlspecialchars($doc->filename) . $filesizestr . '</td>';
         echo '<td>' . htmlspecialchars($doc->notes ?: '—') . '</td>';
         echo '<td>' . htmlspecialchars($doc->uploadername) . '</td>';
         echo '<td>' . date('d M Y', $doc->timecreated) . '</td>';

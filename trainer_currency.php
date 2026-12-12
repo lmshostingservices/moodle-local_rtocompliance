@@ -90,12 +90,12 @@ if ($delete && $id && confirm_sesskey()) {
     }
     // FIX-CURRENCY-AUTOSYNC (v4.4.64): keep industrycurrencydate on the trainer
     // record in sync with the most recent activity startdate after delete.
-    $latestDate = $DB->get_field_sql(
+    $latestdate = $DB->get_field_sql(
         'SELECT MAX(startdate) FROM {local_rtocompliance_trainer_currency} WHERE trainerid = ?',
         [$trainerid]
     );
-    if (!empty($latestDate)) {
-        $DB->set_field('local_rtocompliance_trainers', 'industrycurrencydate', (int)$latestDate, ['id' => $trainerid]);
+    if (!empty($latestdate)) {
+        $DB->set_field('local_rtocompliance_trainers', 'industrycurrencydate', (int)$latestdate, ['id' => $trainerid]);
     }
 
     redirect(
@@ -284,12 +284,12 @@ if ($form->is_cancelled()) {
 
     // FIX-CURRENCY-AUTOSYNC (v4.4.64): keep industrycurrencydate on the trainer
     // record in sync with the most recent activity startdate after save.
-    $latestDate = $DB->get_field_sql(
+    $latestdate = $DB->get_field_sql(
         'SELECT MAX(startdate) FROM {local_rtocompliance_trainer_currency} WHERE trainerid = ?',
         [$trainerid]
     );
-    if (!empty($latestDate)) {
-        $DB->set_field('local_rtocompliance_trainers', 'industrycurrencydate', (int)$latestDate, ['id' => $trainerid]);
+    if (!empty($latestdate)) {
+        $DB->set_field('local_rtocompliance_trainers', 'industrycurrencydate', (int)$latestdate, ['id' => $trainerid]);
     }
 
     redirect(
@@ -344,7 +344,7 @@ if ($action === 'add' || $id) {
         echo '<ul class="rtoc-vc-list">';
 
         foreach ($activities as $act) {
-            $typeLabel = $activitytypes[$act->activitytype] ?? $act->activitytype;
+            $typelabel = $activitytypes[$act->activitytype] ?? $act->activitytype;
 
             $period = '';
             if ($act->startdate) {
@@ -356,17 +356,17 @@ if ($action === 'add' || $id) {
                 $period .= ' - ' . userdate($act->enddate, '%b %Y');
             }
 
-            $statusText  = $act->ongoing ? 'Ongoing' : 'Completed';
-            $statusColor = $act->ongoing ? '#15803d' : '#475569';
-            $evidenceText  = !empty($act->evidencefilename) ? 'Evidence on file' : 'No evidence attached';
-            $evidenceColor = !empty($act->evidencefilename) ? '#0e7490' : '#9ca3af';
+            $statustext  = $act->ongoing ? 'Ongoing' : 'Completed';
+            $statuscolor = $act->ongoing ? '#15803d' : '#475569';
+            $evidencetext  = !empty($act->evidencefilename) ? 'Evidence on file' : 'No evidence attached';
+            $evidencecolor = !empty($act->evidencefilename) ? '#0e7490' : '#9ca3af';
 
-            $editLink = html_writer::link(
+            $editlink = html_writer::link(
                 new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'id' => $act->id]),
                 'Edit',
                 ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Edit this industry currency activity']
             );
-            $deleteLink = html_writer::link(
+            $deletelink = html_writer::link(
                 new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]),
                 'Delete',
                 ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this industry currency activity', 'onclick' => "return confirm('Delete this currency activity?');"]
@@ -374,36 +374,36 @@ if ($action === 'add' || $id) {
 
             echo '<li class="rtoc-vc-list-item">';
             echo '<div class="rtoc-vc-title">' . s($act->title) . '</div>';
-            echo '<div class="rtoc-vc-actions">' . $editLink . ' ' . $deleteLink . '</div>';
+            echo '<div class="rtoc-vc-actions">' . $editlink . ' ' . $deletelink . '</div>';
             echo '<div class="rtoc-vc-meta">';
-            echo '<span>' . s($typeLabel) . '</span>';
+            echo '<span>' . s($typelabel) . '</span>';
             if (!empty($act->organisation)) {
                 echo '<span>' . s($act->organisation) . '</span>';
             }
             if ($period) {
                 echo '<span>' . s($period) . '</span>';
             }
-            echo '<span style="color:' . $statusColor . ';font-weight:600;">' . s($statusText) . '</span>';
-            echo '<span style="color:' . $evidenceColor . ';">' . s($evidenceText) . '</span>';
+            echo '<span style="color:' . $statuscolor . ';font-weight:600;">' . s($statustext) . '</span>';
+            echo '<span style="color:' . $evidencecolor . ';">' . s($evidencetext) . '</span>';
             echo '</div>';
             echo '</li>';
         }
 
         echo '</ul>';
         
-        $ongoingCount = 0;
-        $evidenceCount = 0;
+        $ongoingcount = 0;
+        $evidencecount = 0;
         foreach ($activities as $act) {
-            if ($act->ongoing) $ongoingCount++;
-            if (!empty($act->evidencefilename)) $evidenceCount++;
+            if ($act->ongoing) $ongoingcount++;
+            if (!empty($act->evidencefilename)) $evidencecount++;
         }
         
-        echo html_writer::start_div('alert alert-' . ($ongoingCount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
+        echo html_writer::start_div('alert alert-' . ($ongoingcount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
         echo '<strong>Currency Summary:</strong> ';
         echo count($activities) . ' activities recorded, ';
-        echo $ongoingCount . ' ongoing, ';
-        echo $evidenceCount . ' with evidence uploaded.';
-        if ($ongoingCount === 0) {
+        echo $ongoingcount . ' ongoing, ';
+        echo $evidencecount . ' with evidence uploaded.';
+        if ($ongoingcount === 0) {
             echo '<br><em>Consider adding at least one ongoing activity to demonstrate current industry connection.</em>';
         }
         echo html_writer::end_div();

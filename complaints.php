@@ -59,25 +59,25 @@ echo html_writer::end_div();
 
 // ── Quick Statistics cards ────────────────────────────────────────────────────
 // Complaints and appeals live in separate tables — no 'type' discriminator column.
-$_c_total    = $DB->count_records('local_rtocompliance_complaints');
-$_c_open     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE status NOT IN ('resolved','closed','withdrawn')");
-$_a_total    = $DB->count_records('local_rtocompliance_appeals');
-$_a_open     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_appeals} WHERE status NOT IN ('resolved','closed','withdrawn','decided')");
-$_ci_total   = $DB->count_records('local_rtocompliance_improvements');
-$_ci_open    = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_improvements} WHERE status NOT IN ('completed','closed')");
-$_c_highpri  = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE priority IN ('high','critical')");
-$_c_thisyear = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE datereceived >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
+$ctotal    = $DB->count_records('local_rtocompliance_complaints');
+$copen     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE status NOT IN ('resolved','closed','withdrawn')");
+$atotal    = $DB->count_records('local_rtocompliance_appeals');
+$aopen     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_appeals} WHERE status NOT IN ('resolved','closed','withdrawn','decided')");
+$citotal   = $DB->count_records('local_rtocompliance_improvements');
+$ciopen    = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_improvements} WHERE status NOT IN ('completed','closed')");
+$chighpri  = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE priority IN ('high','critical')");
+$cthisyear = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE datereceived >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
 
 echo html_writer::start_div('stats-cards');
 foreach ([
-    ['label' => 'Total Complaints',          'value' => $_c_total,   'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('list'),     'tip' => 'Every complaint ever logged in this register, whether still open or already finished.'],
-    ['label' => 'Open Complaints',           'value' => $_c_open,    'color' => $_c_open     > 0 ? 'rose'  : 'green', 'icon' => local_rtocompliance_stat_icon('alert'),    'tip' => 'Complaints still being handled &ndash; not yet resolved, closed or withdrawn.'],
-    ['label' => 'Total Appeals',             'value' => $_a_total,   'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'),     'tip' => 'Every appeal ever lodged. An appeal is a request to review a decision the person disagrees with.'],
-    ['label' => 'Open Appeals',              'value' => $_a_open,    'color' => $_a_open     > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Appeals still in progress &ndash; not yet decided or closed.'],
-    ['label' => 'Improvement Actions Open',  'value' => $_ci_open,   'color' => $_ci_open    > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Improvement tasks still under way &ndash; not yet completed or closed.'],
-    ['label' => 'Total Improvement Actions', 'value' => $_ci_total,  'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('check'),    'tip' => 'Every improvement task ever recorded, finished or not. These are fixes made so problems do not happen again.'],
-    ['label' => 'High / Critical Priority',  'value' => $_c_highpri, 'color' => $_c_highpri  > 0 ? 'rose'  : 'green', 'icon' => local_rtocompliance_stat_icon('alert'),    'tip' => 'Complaints marked high or critical urgency that need faster attention.'],
-    ['label' => 'Logged This Year',          'value' => $_c_thisyear,'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Complaints received since 1 January of this year.'],
+    ['label' => 'Total Complaints',          'value' => $ctotal,   'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('list'),     'tip' => 'Every complaint ever logged in this register, whether still open or already finished.'],
+    ['label' => 'Open Complaints',           'value' => $copen,    'color' => $copen     > 0 ? 'rose'  : 'green', 'icon' => local_rtocompliance_stat_icon('alert'),    'tip' => 'Complaints still being handled &ndash; not yet resolved, closed or withdrawn.'],
+    ['label' => 'Total Appeals',             'value' => $atotal,   'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'),     'tip' => 'Every appeal ever lodged. An appeal is a request to review a decision the person disagrees with.'],
+    ['label' => 'Open Appeals',              'value' => $aopen,    'color' => $aopen     > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Appeals still in progress &ndash; not yet decided or closed.'],
+    ['label' => 'Improvement Actions Open',  'value' => $ciopen,   'color' => $ciopen    > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Improvement tasks still under way &ndash; not yet completed or closed.'],
+    ['label' => 'Total Improvement Actions', 'value' => $citotal,  'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('check'),    'tip' => 'Every improvement task ever recorded, finished or not. These are fixes made so problems do not happen again.'],
+    ['label' => 'High / Critical Priority',  'value' => $chighpri, 'color' => $chighpri  > 0 ? 'rose'  : 'green', 'icon' => local_rtocompliance_stat_icon('alert'),    'tip' => 'Complaints marked high or critical urgency that need faster attention.'],
+    ['label' => 'Logged This Year',          'value' => $cthisyear,'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Complaints received since 1 January of this year.'],
 ] as $s) {
     echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';

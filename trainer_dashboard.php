@@ -152,7 +152,7 @@ if (empty($mycourses)) {
     $courseids = array_keys($mycourses);
     list($insql, $params) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cid');
     $params['studentrole'] = 'student';
-    $sortSqlDir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
+    $sortsqldir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
     try {
         $students = $DB->get_records_sql(
             "SELECT DISTINCT u.id, u.firstname, u.lastname, u.email, u.idnumber
@@ -163,7 +163,7 @@ if (empty($mycourses)) {
              WHERE ctx.instanceid $insql
                AND r.shortname = :studentrole
                AND u.deleted = 0 AND u.suspended = 0
-             ORDER BY u.lastname $sortSqlDir, u.firstname $sortSqlDir
+             ORDER BY u.lastname $sortsqldir, u.firstname $sortsqldir
              LIMIT 200",
             $params
         );
@@ -175,20 +175,20 @@ if (empty($mycourses)) {
         echo '<div style="overflow-x:auto;">';
         echo '<table class="generaltable" style="width:100%;margin:0;">';
         // Sortable Name header for My Students table.
-        $dashNameNextDir = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
-        $dashNameSortUrl = (new moodle_url(
+        $dashnamenextdir = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
+        $dashnamesorturl = (new moodle_url(
             '/local/rtocompliance/trainer_dashboard.php', [
-                'sort' => 'name', 'sortdir' => $dashNameNextDir,
+                'sort' => 'name', 'sortdir' => $dashnamenextdir,
         ]))->out(false);
-        $dashNameArrow = ($sort === 'name')
+        $dashnamearrow = ($sort === 'name')
             ? ($sortdir === 'asc'
                 ? ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>'
                 : ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>')
             : '';
-        $dashNameLink = '<a href="' . htmlspecialchars($dashNameSortUrl, ENT_QUOTES) . '" style="white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold">'
-            . get_string('fullname') . $dashNameArrow . '</a>';
+        $dashnamelink = '<a href="' . htmlspecialchars($dashnamesorturl, ENT_QUOTES) . '" style="white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold">'
+            . get_string('fullname') . $dashnamearrow . '</a>';
         echo '<thead><tr>';
-        echo '<th title="Student name — click to sort">' . $dashNameLink . '</th>';
+        echo '<th title="Student name — click to sort">' . $dashnamelink . '</th>';
         echo '<th title="Student email address">' . get_string('email') . '</th>';
         echo '<th title="Unique Student Identifier (USI)">USI</th>';
         echo '<th title="Student ID number">' . get_string('idnumber') . '</th>';

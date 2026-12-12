@@ -156,9 +156,9 @@ if (empty($qualbuilderid)) {
     // Version 6.2.84 CASCADE DATA — the category tree + course list built from the courses students
     // ACTUALLY hold results in (enrolments.courseid -> course -> course_categories). Mirrors the
     // SoA-issue cascade so both pages present the same parent/sub/course picker.
-    $resCourses = [];   // courseid => ['name'=>.., 'catpath'=>.., 'catid'=>..]
-    $resSubs    = [];   // subid    => ['name'=>.., 'parent'=>..]
-    $resParents = [];   // parentid => name
+    $rescourses = [];   // courseid => ['name'=>.., 'catpath'=>.., 'catid'=>..]
+    $ressubs    = [];   // subid    => ['name'=>.., 'parent'=>..]
+    $resparents = [];   // parentid => name
     if ($DB->get_manager()->table_exists('course_categories')) {
         foreach ($DB->get_records_sql(
             "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
@@ -168,36 +168,36 @@ if (empty($qualbuilderid)) {
                               WHERE e.courseid IS NOT NULL AND e.courseid > 0)
               ORDER BY cc.path, c.fullname") as $co) {
             $catid = (int)$co->catid;
-            $resCourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath, 'catid' => $catid];
-            $resSubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
+            $rescourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath, 'catid' => $catid];
+            $ressubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
         }
-        $resParentIds = [];
-        foreach ($resSubs as $sm) { if ((int)$sm['parent'] > 0) { $resParentIds[(int)$sm['parent']] = true; } }
-        if (!empty($resParentIds)) {
-            list($pin_a, $pin_p) = $DB->get_in_or_equal(array_keys($resParentIds), SQL_PARAMS_NAMED, 'rpp');
-            foreach ($DB->get_records_select('course_categories', "id $pin_a", $pin_p, '', 'id, name') as $pc) {
-                $resParents[(int)$pc->id] = (string)$pc->name;
+        $resparentids = [];
+        foreach ($ressubs as $sm) { if ((int)$sm['parent'] > 0) { $resparentids[(int)$sm['parent']] = true; } }
+        if (!empty($resparentids)) {
+            list($pina, $pinp) = $DB->get_in_or_equal(array_keys($resparentids), SQL_PARAMS_NAMED, 'rpp');
+            foreach ($DB->get_records_select('course_categories', "id $pina", $pinp, '', 'id, name') as $pc) {
+                $resparents[(int)$pc->id] = (string)$pc->name;
             }
         }
     }
     // Given the selected parent/sub/course, resolve the concrete set of result-course ids the
     // roster must be narrowed to. Course wins over sub wins over parent (most specific first).
     // A sub/parent matches its own courses AND any in descendant categories, via the path prefix.
-    $cascadeActive = ($rcourse > 0 || $rsub > 0 || $rparent > 0);
-    $matchCourseIds = [];
+    $cascadeactive = ($rcourse > 0 || $rsub > 0 || $rparent > 0);
+    $matchcourseids = [];
     if ($rcourse > 0) {
-        if (isset($resCourses[$rcourse])) { $matchCourseIds[] = $rcourse; }
+        if (isset($rescourses[$rcourse])) { $matchcourseids[] = $rcourse; }
     } else if ($rsub > 0) {
-        foreach ($resCourses as $cid => $cm) {
+        foreach ($rescourses as $cid => $cm) {
             if ($cm['catid'] === $rsub
                     || strpos('/' . trim($cm['catpath'], '/') . '/', '/' . $rsub . '/') !== false) {
-                $matchCourseIds[] = $cid;
+                $matchcourseids[] = $cid;
             }
         }
     } else if ($rparent > 0) {
-        foreach ($resCourses as $cid => $cm) {
+        foreach ($rescourses as $cid => $cm) {
             if (strpos('/' . trim($cm['catpath'], '/') . '/', '/' . $rparent . '/') !== false) {
-                $matchCourseIds[] = $cid;
+                $matchcourseids[] = $cid;
             }
         }
     }
@@ -208,20 +208,20 @@ if (empty($qualbuilderid)) {
     //      filter set can be embedded a second time (with distinct aliases
     //      and distinct placeholders) inside a status-restricting sub-select
     //      without any placeholder being reused within one query. ----
-    $build_filters = function (string $sa, string $ua, string $ea, string $suffix)
-            use ($DB, $search, $rqual, $rcat, $rusi, $cascadeActive, $matchCourseIds) {
+    $buildfilters = function (string $sa, string $ua, string $ea, string $suffix)
+            use ($DB, $search, $rqual, $rcat, $rusi, $cascadeactive, $matchcourseids) {
         $w = [];
         $p = [];
         // Version 6.2.84 cascade: narrow to students who hold a result in a matching result-course.
         // If a cascade level is chosen but resolves to no courses, force an empty roster
         // rather than silently ignoring the filter.
-        if ($cascadeActive) {
-            if (empty($matchCourseIds)) {
+        if ($cascadeactive) {
+            if (empty($matchcourseids)) {
                 $w[] = '1 = 0';
             } else {
                 $ph = [];
                 $ci = 0;
-                foreach ($matchCourseIds as $cid) {
+                foreach ($matchcourseids as $cid) {
                     $k = 'cid' . $ci . $suffix;
                     $ph[] = ':' . $k;
                     $p[$k] = (int)$cid;
@@ -268,7 +268,7 @@ if (empty($qualbuilderid)) {
         return [empty($w) ? '' : (' WHERE ' . implode(' AND ', $w)), $p];
     };
 
-    list($rwheresql, $rparams) = $build_filters('s', 'u', 'e', '');
+    list($rwheresql, $rparams) = $buildfilters('s', 'u', 'e', '');
 
     $rosterfrom = "FROM {local_rtocompliance_students} s
                    LEFT JOIN {user} u ON u.id = s.userid AND u.deleted = 0
@@ -293,7 +293,7 @@ if (empty($qualbuilderid)) {
     $scopewhere = $rwheresql;
     $scopeparams = $rparams;
     if ($rhaving !== '') {
-        list($subwhere, $subparams) = $build_filters('s2', 'u2', 'e2', 'b');
+        list($subwhere, $subparams) = $buildfilters('s2', 'u2', 'e2', 'b');
         $rhaving2 = str_replace('e.', 'e2.', $rhaving);
         $statusrestrict = " e.studentid IN (
             SELECT s2.id
@@ -423,16 +423,16 @@ if (empty($qualbuilderid)) {
     // Pre-load each rostered student's qualification codes (one query, keyed by studentid).
     $studentprograms = [];
     if (!empty($rosterrows)) {
-        list($sidIn, $sidParams) = $DB->get_in_or_equal(array_keys($rosterrows), SQL_PARAMS_NAMED, 'sp');
-        $sidParams['spempty'] = '';
+        list($sidin, $sidparams) = $DB->get_in_or_equal(array_keys($rosterrows), SQL_PARAMS_NAMED, 'sp');
+        $sidparams['spempty'] = '';
         $progrows = $DB->get_records_sql(
             "SELECT " . $DB->sql_concat('studentid', "'-'", 'programcode') . " AS ukey,
                     studentid, programcode
                FROM {local_rtocompliance_enrolments}
-              WHERE studentid $sidIn AND programcode IS NOT NULL AND programcode <> :spempty
+              WHERE studentid $sidin AND programcode IS NOT NULL AND programcode <> :spempty
            GROUP BY studentid, programcode
            ORDER BY programcode",
-            $sidParams
+            $sidparams
         );
         foreach ($progrows as $pr) {
             $studentprograms[$pr->studentid][] = $pr->programcode;
@@ -581,11 +581,11 @@ if (empty($qualbuilderid)) {
     // off qualbuilder, populated on only a handful of products). All options are rendered with
     // data-parent / data-sub attributes; the small script below hides the ones that don't apply
     // to the current upstream selection and resets downstream picks when an upstream changes.
-    if (!empty($resCourses)) {
+    if (!empty($rescourses)) {
         // Parent category.
         echo '<select id="rtoc-rf-parent" name="rparent" class="form-control" onchange="rtocRfCascade(this,\'parent\')" style="min-width:150px;">';
         echo '<option value="0">All categories</option>';
-        foreach ($resParents as $pid => $pname) {
+        foreach ($resparents as $pid => $pname) {
             echo '<option value="' . (int)$pid . '"' . ($rparent == $pid ? ' selected' : '') . '>'
                 . s(shorten_text($pname, 30)) . '</option>';
         }
@@ -593,7 +593,7 @@ if (empty($qualbuilderid)) {
         // Sub-category.
         echo '<select id="rtoc-rf-sub" name="rsub" class="form-control" onchange="rtocRfCascade(this,\'sub\')" style="min-width:150px;">';
         echo '<option value="0" data-parent="0">All sub-categories</option>';
-        foreach ($resSubs as $sid => $sm) {
+        foreach ($ressubs as $sid => $sm) {
             echo '<option value="' . (int)$sid . '" data-parent="' . (int)$sm['parent'] . '"'
                 . ($rsub == $sid ? ' selected' : '') . '>' . s(shorten_text($sm['name'], 30)) . '</option>';
         }
@@ -601,7 +601,7 @@ if (empty($qualbuilderid)) {
         // Course.
         echo '<select id="rtoc-rf-course" name="rcourse" class="form-control" onchange="rtocRfCascade(this,\'course\')" style="min-width:170px;">';
         echo '<option value="0" data-sub="0" data-catpath="">All courses</option>';
-        foreach ($resCourses as $coid => $cm) {
+        foreach ($rescourses as $coid => $cm) {
             echo '<option value="' . (int)$coid . '" data-sub="' . (int)$cm['catid'] . '"'
                 . ' data-catpath="' . s($cm['catpath']) . '"'
                 . ($rcourse == $coid ? ' selected' : '') . '>' . s(shorten_text($cm['name'], 40)) . '</option>';
@@ -830,7 +830,7 @@ RFCASCADE;
     echo '</div>';
 
     // USI health pivot.
-    $uh_total = (int)($usihealth->total ?? 0);
+    $uhtotal = (int)($usihealth->total ?? 0);
     echo '<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:16px;">';
     echo '<div style="font-weight:700;font-size:14.5px;color:#334155;margin-bottom:8px;">USI health</div>';
     foreach ([
@@ -838,7 +838,7 @@ RFCASCADE;
         ['Unverified', (int)($usihealth->unverified ?? 0), '#f59e0b', 'unverified'],
         ['Missing', (int)($usihealth->missing ?? 0), '#ef4444', 'missing'],
     ] as $uh) {
-        $w = $uh_total > 0 ? round($uh[1] / $uh_total * 100) : 0;
+        $w = $uhtotal > 0 ? round($uh[1] / $uhtotal * 100) : 0;
         echo '<div style="margin-bottom:8px;">';
         echo '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">';
         echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['rusi' => $uh[3]]))->out()
@@ -980,11 +980,11 @@ $productcourseids = array_values(array_filter(array_map('intval', $productcourse
 // headers can show how many courses were found and whether they are QB-linked,
 // auto-discovered, or manually added.  Units with zero map entries are highlighted
 // so admins know completion falls back to raw enrolment outcome matching.
-$unitMapCounts       = [];  // Uc → ['total'=>int,'auto'=>int,'qb'=>int,'manual'=>int]
-$mapTableExistsForResults = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
-if ($mapTableExistsForResults && !empty($unitcodes)) {
-    list($ucInsql, $ucInparams) = $DB->get_in_or_equal($unitcodes, SQL_PARAMS_NAMED, 'uc');
-    $ucInparams['mapqcode'] = strtoupper(trim($product->qualificationcode));
+$unitmapcounts       = [];  // Uc → ['total'=>int,'auto'=>int,'qb'=>int,'manual'=>int]
+$maptableexistsforresults = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
+if ($maptableexistsforresults && !empty($unitcodes)) {
+    list($ucinsql, $ucinparams) = $DB->get_in_or_equal($unitcodes, SQL_PARAMS_NAMED, 'uc');
+    $ucinparams['mapqcode'] = strtoupper(trim($product->qualificationcode));
     // DUPCOL (v6.3.32): this grouped on (unitcode, source) but selected unitcode FIRST,
     // and get_records_sql() keys the returned array on the first column and silently
     // drops duplicates. A unit mapped from more than one source - the normal case, a
@@ -993,25 +993,25 @@ if ($mapTableExistsForResults && !empty($unitcodes)) {
     // and every page load emitted "Did you remember to make the first column something
     // unique in your call to get_records?". Found by loading the page, not by reading it.
     // Same defect class as v6.3.30 item (21). The concatenated key is unique per group.
-    $mapKeyExpr = $DB->sql_concat('unitcode', "'|'", 'source');
-    $mapRows = $DB->get_records_sql(
-        "SELECT $mapKeyExpr AS mapkey, unitcode, source, COUNT(*) AS cnt
+    $mapkeyexpr = $DB->sql_concat('unitcode', "'|'", 'source');
+    $maprows = $DB->get_records_sql(
+        "SELECT $mapkeyexpr AS mapkey, unitcode, source, COUNT(*) AS cnt
            FROM {local_rtocompliance_course_map}
           WHERE qualcode = :mapqcode
-            AND unitcode $ucInsql
+            AND unitcode $ucinsql
           GROUP BY unitcode, source",
-        $ucInparams
+        $ucinparams
     );
-    foreach ($mapRows as $mr) {
+    foreach ($maprows as $mr) {
         $uc = strtoupper($mr->unitcode);
-        if (!isset($unitMapCounts[$uc])) {
-            $unitMapCounts[$uc] = ['total' => 0, 'auto' => 0, 'qb' => 0, 'manual' => 0];
+        if (!isset($unitmapcounts[$uc])) {
+            $unitmapcounts[$uc] = ['total' => 0, 'auto' => 0, 'qb' => 0, 'manual' => 0];
         }
         $cnt = (int)$mr->cnt;
-        $unitMapCounts[$uc]['total'] += $cnt;
+        $unitmapcounts[$uc]['total'] += $cnt;
         $src = $mr->source ?? 'auto';
-        if (array_key_exists($src, $unitMapCounts[$uc])) {
-            $unitMapCounts[$uc][$src] += $cnt;
+        if (array_key_exists($src, $unitmapcounts[$uc])) {
+            $unitmapcounts[$uc][$src] += $cnt;
         }
     }
 }
@@ -1172,7 +1172,7 @@ if ($export === 'csv') {
             $unitclause = "UPPER(unitcode) $gucin";
             $cparams += $gucinparams;
         }
-        $enrolment_rows = $DB->get_records_sql(
+        $enrolmentrows = $DB->get_records_sql(
             "SELECT id, unitcode, outcomeidentifier, status, timemodified
                FROM {local_rtocompliance_enrolments}
               WHERE studentid = :studentid AND ($unitclause)
@@ -1187,7 +1187,7 @@ if ($export === 'csv') {
         );
         // Key by unitcode; first-wins preserves the priority ordering above.
         $enrolments = [];
-        foreach ($enrolment_rows as $er) {
+        foreach ($enrolmentrows as $er) {
             $erkey = strtoupper(trim((string)$er->unitcode));
             if (!isset($enrolments[$erkey])) {
                 $enrolments[$erkey] = $er;
@@ -1372,31 +1372,31 @@ echo html_writer::end_div();
 // TASK-72 (v5.9.356): Course discovery summary panel.
 // Shows which units have no mapped courses so admins can catch gaps before
 // they affect certificate issuance, without having to scroll through the table.
-if ($mapTableExistsForResults && !empty($units)) {
-    $zeroUnits    = [];  // Unit objects with no map entries
-    $mappedTotal  = 0;
+if ($maptableexistsforresults && !empty($units)) {
+    $zerounits    = [];  // Unit objects with no map entries
+    $mappedtotal  = 0;
     foreach ($units as $unit) {
         $uc      = strtoupper($unit->unitcode);
-        $mapInfo = $unitMapCounts[$uc] ?? null;
-        if (!$mapInfo || $mapInfo['total'] === 0) {
-            $zeroUnits[] = $unit;
+        $mapinfo = $unitmapcounts[$uc] ?? null;
+        if (!$mapinfo || $mapinfo['total'] === 0) {
+            $zerounits[] = $unit;
         } else {
-            $mappedTotal++;
+            $mappedtotal++;
         }
     }
-    $totalUnitsCount = count($units);
-    $mapUrl = new moodle_url('/local/rtocompliance/course_map.php', ['filterq' => strtoupper(trim($product->qualificationcode))]);
+    $totalunitscount = count($units);
+    $mapurl = new moodle_url('/local/rtocompliance/course_map.php', ['filterq' => strtoupper(trim($product->qualificationcode))]);
 
-    if (!empty($zeroUnits)) {
+    if (!empty($zerounits)) {
         // At least one unit has no map entry — show amber warning panel.
         echo '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:12px 16px;margin-bottom:16px;">';
         echo '<strong style="color:#92400e;">&#9888; Course Coverage Gap</strong> &nbsp;';
         echo '<span style="color:#78350f;font-size:0.9em;">'
-            . $mappedTotal . ' of ' . $totalUnitsCount . ' unit(s) have mapped courses; '
-            . count($zeroUnits) . ' unit(s) have <strong>no mapped courses</strong> — '
+            . $mappedtotal . ' of ' . $totalunitscount . ' unit(s) have mapped courses; '
+            . count($zerounits) . ' unit(s) have <strong>no mapped courses</strong> — '
             . 'completion detection for those units relies on enrolment outcome records only.</span>';
         echo '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">';
-        foreach ($zeroUnits as $zu) {
+        foreach ($zerounits as $zu) {
             echo '<span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
                 . 'padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;" '
                 . 'title="' . htmlspecialchars((string)$zu->unitname, ENT_QUOTES) . '">'
@@ -1404,7 +1404,7 @@ if ($mapTableExistsForResults && !empty($units)) {
         }
         echo '</div>';
         echo '<div style="margin-top:8px;">';
-        echo '<a href="' . $mapUrl->out(false) . '" class="btn btn-xs btn-warning btn-sm" style="font-size:12px;" title="Open the Course Map filtered to this qualification to add the missing unit-to-course mappings">'
+        echo '<a href="' . $mapurl->out(false) . '" class="btn btn-xs btn-warning btn-sm" style="font-size:12px;" title="Open the Course Map filtered to this qualification to add the missing unit-to-course mappings">'
             . '&#9654; Open Course Map for ' . htmlspecialchars(strtoupper(trim($product->qualificationcode)), ENT_QUOTES)
             . '</a>';
         echo '</div>';
@@ -1412,8 +1412,8 @@ if ($mapTableExistsForResults && !empty($units)) {
     } else {
         // All units have at least one mapped course — show a green summary.
         echo '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:10px 16px;margin-bottom:16px;font-size:0.9em;color:#166534;">';
-        echo '&#10003; All ' . $totalUnitsCount . ' unit(s) have at least one mapped course. ';
-        echo '<a href="' . $mapUrl->out(false) . '" style="color:#15803d;">Review on Course Map page &#8599;</a>';
+        echo '&#10003; All ' . $totalunitscount . ' unit(s) have at least one mapped course. ';
+        echo '<a href="' . $mapurl->out(false) . '" style="color:#15803d;">Review on Course Map page &#8599;</a>';
         echo '</div>';
     }
 }
@@ -1433,17 +1433,17 @@ if (empty($students)) {
     // Keyed as [userid][certtype] = certnumber.
     $existingcertsmap = [];
     if (!empty($students)) {
-        $pageUserids = array_column(array_values($students), 'userid');
-        list($certInsql, $certInparams) = $DB->get_in_or_equal($pageUserids, SQL_PARAMS_NAMED, 'cu');
-        $certInparams['certqcode'] = $product->qualificationcode;
+        $pageuserids = array_column(array_values($students), 'userid');
+        list($certinsql, $certinparams) = $DB->get_in_or_equal($pageuserids, SQL_PARAMS_NAMED, 'cu');
+        $certinparams['certqcode'] = $product->qualificationcode;
         $issuedcerts = $DB->get_records_sql(
             "SELECT id, userid, certtype, certnumber, issuedate
                FROM {local_rtocompliance_certs}
-              WHERE userid $certInsql
+              WHERE userid $certinsql
                 AND qualificationcode = :certqcode
                 AND status            = 'issued'
                 AND (reissued_at IS NULL OR reissued_at = 0)",
-            $certInparams
+            $certinparams
         );
         foreach ($issuedcerts as $ic) {
             $existingcertsmap[$ic->userid][$ic->certtype] = $ic;
@@ -1485,38 +1485,38 @@ if (empty($students)) {
         // TASK-72 (v5.9.356): Course discovery badge per unit header.
         // Green = courses found (shows breakdown); amber = zero map entries.
         $uc = strtoupper($unit->unitcode);
-        $mapInfo = $unitMapCounts[$uc] ?? null;
-        $discoveryHtml = '';
-        $headerExtra   = '';
-        if ($mapTableExistsForResults) {
-            if (!$mapInfo || $mapInfo['total'] === 0) {
+        $mapinfo = $unitmapcounts[$uc] ?? null;
+        $discoveryhtml = '';
+        $headerextra   = '';
+        if ($maptableexistsforresults) {
+            if (!$mapinfo || $mapinfo['total'] === 0) {
                 // No courses in the map for this unit — warn admins.
-                $discoveryHtml = '<br><span style="background:#fef3c7;color:#92400e;padding:1px 4px;'
+                $discoveryhtml = '<br><span style="background:#fef3c7;color:#92400e;padding:1px 4px;'
                     . 'border-radius:3px;font-size:9px;font-weight:600;" '
                     . 'title="No courses mapped for this unit — completion detection uses enrolment outcome records only. '
                     . 'Click Map Coverage on the Qual Builder list to add a mapping.">'
                     . '&#9888; 0 courses</span>';
-                $headerExtra = ' background:#fffbeb;';
+                $headerextra = ' background:#fffbeb;';
             } else {
                 $parts = [];
-                if ($mapInfo['qb'] > 0)     $parts[] = $mapInfo['qb']     . ' QB-linked';
-                if ($mapInfo['auto'] > 0)   $parts[] = $mapInfo['auto']   . ' auto';
-                if ($mapInfo['manual'] > 0) $parts[] = $mapInfo['manual'] . ' manual';
+                if ($mapinfo['qb'] > 0)     $parts[] = $mapinfo['qb']     . ' QB-linked';
+                if ($mapinfo['auto'] > 0)   $parts[] = $mapinfo['auto']   . ' auto';
+                if ($mapinfo['manual'] > 0) $parts[] = $mapinfo['manual'] . ' manual';
                 $breakdown = implode(', ', $parts);
-                $tipText = $mapInfo['total'] . ' course(s) found: ' . $breakdown
+                $tiptext = $mapinfo['total'] . ' course(s) found: ' . $breakdown
                     . '. QB-linked = set in Qual Builder editor; auto = detected from category tree; manual = added on Course Map page.';
-                $label = $mapInfo['total'] . ' course' . ($mapInfo['total'] !== 1 ? 's' : '');
-                $discoveryHtml = '<br><span style="background:#d1fae5;color:#065f46;padding:1px 4px;'
+                $label = $mapinfo['total'] . ' course' . ($mapinfo['total'] !== 1 ? 's' : '');
+                $discoveryhtml = '<br><span style="background:#d1fae5;color:#065f46;padding:1px 4px;'
                     . 'border-radius:3px;font-size:9px;" '
-                    . 'title="' . htmlspecialchars($tipText, ENT_QUOTES) . '">'
+                    . 'title="' . htmlspecialchars($tiptext, ENT_QUOTES) . '">'
                     . $label . '</span>';
             }
         }
 
-        echo '<th style="text-align: center; min-width: 90px; font-size: 12px;' . $headerExtra . '" title="' . s($unit->unitname) . '">'
+        echo '<th style="text-align: center; min-width: 90px; font-size: 12px;' . $headerextra . '" title="' . s($unit->unitname) . '">'
              . s($unit->unitcode) . '<br>'
              . '<span title="' . s($typetip) . '" style="background: ' . $typecolor . '; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">' . $typebadge . '</span>'
-             . $discoveryHtml
+             . $discoveryhtml
              . '</th>';
     }
     
@@ -1542,7 +1542,7 @@ if (empty($students)) {
             $unitclause = "UPPER(unitcode) $gucin";
             $cparams += $gucinparams;
         }
-        $enrolment_rows = $DB->get_records_sql(
+        $enrolmentrows = $DB->get_records_sql(
             "SELECT id, unitcode, outcomeidentifier, status, timemodified
                FROM {local_rtocompliance_enrolments}
               WHERE studentid = :studentid AND ($unitclause)
@@ -1556,7 +1556,7 @@ if (empty($students)) {
             $cparams
         );
         $enrolments = [];
-        foreach ($enrolment_rows as $er) {
+        foreach ($enrolmentrows as $er) {
             $erkey = strtoupper(trim((string)$er->unitcode));
             if (!isset($enrolments[$erkey])) {
                 $enrolments[$erkey] = $er;
@@ -1673,20 +1673,20 @@ if (empty($students)) {
         // show the cert numbers instead.
         $certhtml = '';
         if ($iscomplete) {
-            $existingForStudent = $existingcertsmap[$student->userid] ?? [];
-            $allCertsIssued = true;
+            $existingforstudent = $existingcertsmap[$student->userid] ?? [];
+            $allcertsissued = true;
             foreach ($requiredcerttypes as $ct) {
-                if (empty($existingForStudent[$ct])) {
-                    $allCertsIssued = false;
+                if (empty($existingforstudent[$ct])) {
+                    $allcertsissued = false;
                     break;
                 }
             }
 
-            if ($allCertsIssued) {
+            if ($allcertsissued) {
                 // All required certs already issued — show cert numbers.
                 $certlines = [];
                 foreach ($requiredcerttypes as $ct) {
-                    $ic = $existingForStudent[$ct];
+                    $ic = $existingforstudent[$ct];
                     $certlines[] = '<span class="badge badge-success" title="' . ucfirst($ct) . ' cert issued ' .
                         userdate($ic->issuedate, get_string('strftimedate', 'core_langconfig')) . '">' .
                         s($ic->certnumber) . '</span>';

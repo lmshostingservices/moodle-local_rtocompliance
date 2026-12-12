@@ -57,7 +57,7 @@ $PAGE->navbar->add('Send Student Declaration');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // The fixed declaration checklist items (ASQA compliance requirement)
-$declarationItems = [
+$declarationitems = [
     'The Student Handbook, including my rights and obligations',
     'Student behaviour expectations and code of conduct',
     'How to lodge complaints and appeals',
@@ -66,7 +66,7 @@ $declarationItems = [
     'My obligation to complete assessments honestly and without plagiarism',
     'Any support services and adjustments available to me',
 ];
-$declarationFootnote = 'I understand that failure to meet these obligations may affect my enrolment, '
+$declarationfootnote = 'I understand that failure to meet these obligations may affect my enrolment, '
     . 'progress, or results. I acknowledge that this information was provided to me prior to or at '
     . 'enrolment and I have had the opportunity to ask questions.';
 
@@ -104,20 +104,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     $errs    = [];
 
     // Accept either userids[] (new multi-select) or legacy single userid.
-    $raw_ids = [];
+    $rawids = [];
     $postedids = optional_param_array('userids', [], PARAM_INT);
     if (!empty($postedids)) {
         foreach ($postedids as $raw) {
             $i = (int)$raw;
             if ($i > 0) {
-                $raw_ids[] = $i;
+                $rawids[] = $i;
             }
         }
     } else if ($userid > 0) {
-        $raw_ids = [$userid];
+        $rawids = [$userid];
     }
 
-    if (empty($raw_ids)) {
+    if (empty($rawids)) {
         redirect(
             new moodle_url('/local/rtocompliance/student_declaration_send.php'),
             'No students selected.',
@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     }
 
     // Load only the selected users (validate they exist + not deleted/suspended)
-    list($insql, $inparams) = $DB->get_in_or_equal($raw_ids, SQL_PARAMS_NAMED);
+    list($insql, $inparams) = $DB->get_in_or_equal($rawids, SQL_PARAMS_NAMED);
     $users = $DB->get_records_sql(
         "SELECT u.id, u.firstname, u.lastname, u.username, u.email,
                 u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
@@ -157,14 +157,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
         $rec->timecreated = $now;
         $DB->insert_record('local_rtocompliance_declarations', $rec);
 
-        $respondUrl = (new moodle_url('/local/rtocompliance/student_declaration_respond.php', ['token' => $token]))->out(false);
-        $firstName  = $u->firstname ?: 'Student';
+        $respondurl = (new moodle_url('/local/rtocompliance/student_declaration_respond.php', ['token' => $token]))->out(false);
+        $firstname  = $u->firstname ?: 'Student';
 
         $subject = 'Student Declaration — Action Required';
-        $body = '<p>Dear ' . htmlspecialchars($firstName) . ',</p>'
+        $body = '<p>Dear ' . htmlspecialchars($firstname) . ',</p>'
             . '<p>As part of your enrolment, we require you to confirm that you have read and understood your student obligations by completing the Student Declaration below.</p>'
             . '<p><strong>Please click the link below to complete your declaration:</strong></p>'
-            . '<p><a href="' . $respondUrl . '">' . $respondUrl . '</a></p>'
+            . '<p><a href="' . $respondurl . '">' . $respondurl . '</a></p>'
             . '<p>This takes approximately 2 minutes to complete.</p>'
             . '<p>Thank you.</p>';
 
@@ -229,16 +229,16 @@ echo html_writer::tag(
         . 'and typed signature. A timestamp is recorded and the completed declaration is stored against their student record.'
 );
 echo html_writer::start_tag('ul');
-foreach ($declarationItems as $item) {
+foreach ($declarationitems as $item) {
     echo html_writer::tag('li', htmlspecialchars($item));
 }
 echo html_writer::end_tag('ul');
-echo html_writer::tag('p', '<em>' . htmlspecialchars($declarationFootnote) . '</em>');
+echo html_writer::tag('p', '<em>' . htmlspecialchars($declarationfootnote) . '</em>');
 echo html_writer::end_div();
 
 // ── Load students + declaration status ──────────────────────────────────────
 // Get latest declaration record per student.
-$declRecords = $DB->get_records_sql(
+$declrecords = $DB->get_records_sql(
     "SELECT d.userid,
             d.status,
             d.agreed,
@@ -326,7 +326,7 @@ $students = $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 // Status summary counts (for filter bar badges). The current result count
 // already includes the live search term; the other badges remain the page's
 // existing unscoped status totals.
-$countNotSent   = $DB->count_records_sql(
+$countnotsent   = $DB->count_records_sql(
     "SELECT COUNT(DISTINCT u.id)
        FROM {user} u
        LEFT JOIN (SELECT DISTINCT ra.userid FROM {role_assignments} ra JOIN {role} r ON r.id = ra.roleid
@@ -338,65 +338,65 @@ $countNotSent   = $DB->count_records_sql(
         AND staff.userid IS NULL AND rtoc_trainer.userid IS NULL
         AND u.id NOT IN (SELECT DISTINCT userid FROM {local_rtocompliance_declarations})"
 );
-$countPending   = $DB->count_records_sql(
+$countpending   = $DB->count_records_sql(
     "SELECT COUNT(DISTINCT d.userid)
        FROM {local_rtocompliance_declarations} d
        JOIN (SELECT userid, MAX(id) AS maxid FROM {local_rtocompliance_declarations} GROUP BY userid) lx
          ON lx.userid = d.userid AND lx.maxid = d.id
       WHERE d.agreed = 0"
 );
-$countCompleted = $DB->count_records_sql(
+$countcompleted = $DB->count_records_sql(
     "SELECT COUNT(DISTINCT userid) FROM {local_rtocompliance_declarations} WHERE agreed = 1"
 );
 
 // ── Filter bar ───────────────────────────────────────────────────────────────
-$baseUrl = new moodle_url('/local/rtocompliance/student_declaration_send.php');
-$filterBar = '<div class="rtoc-filter-bar" style="margin-bottom:1rem;">';
-$filterBar .= '<div class="rtoc-filter-fields">';
+$baseurl = new moodle_url('/local/rtocompliance/student_declaration_send.php');
+$filterbar = '<div class="rtoc-filter-bar" style="margin-bottom:1rem;">';
+$filterbar .= '<div class="rtoc-filter-fields">';
 
-$filterBtn = function ($label, $value, $count, $current) use ($baseUrl, $search) {
+$filterbtn = function ($label, $value, $count, $current) use ($baseurl, $search) {
     $active = ($current === $value) ? ' btn-primary' : ' btn-outline-secondary';
-    $url = clone $baseUrl;
+    $url = clone $baseurl;
     $url->param('declfilter', $value);
     if ($search) { $url->param('search', $search); }
     return '<a href="' . $url->out(false) . '" class="btn btn-sm' . $active . ' mr-1">'
         . htmlspecialchars($label) . ' <span class="badge badge-light">' . $count . '</span></a>';
 };
 
-$filterBar .= '<div class="rtoc-filter-group">';
-$filterBar .= $filterBtn('All', 'all', $totalcount, $declfilter);
-$filterBar .= $filterBtn('Not Sent', 'notsent', $countNotSent, $declfilter);
-$filterBar .= $filterBtn('Sent — Pending', 'pending', $countPending, $declfilter);
-$filterBar .= $filterBtn('Completed', 'completed', $countCompleted, $declfilter);
-$filterBar .= '</div>';
+$filterbar .= '<div class="rtoc-filter-group">';
+$filterbar .= $filterbtn('All', 'all', $totalcount, $declfilter);
+$filterbar .= $filterbtn('Not Sent', 'notsent', $countnotsent, $declfilter);
+$filterbar .= $filterbtn('Sent — Pending', 'pending', $countpending, $declfilter);
+$filterbar .= $filterbtn('Completed', 'completed', $countcompleted, $declfilter);
+$filterbar .= '</div>';
 
 // Search box
-$filterBar .= '<div class="rtoc-filter-group rtoc-filter-search" style="margin-left:auto;">';
-$searchUrl = clone $baseUrl;
-$filterBar .= '<form method="get" action="' . $searchUrl->out(false) . '" style="display:flex;gap:0.4rem;align-items:center;">';
-$filterBar .= '<input type="hidden" name="declfilter" value="' . s($declfilter) . '">';
-$filterBar .= '<label for="decl-student-search" class="sr-only">Search name, Moodle username or email</label>';
-$filterBar .= '<input type="text" id="decl-student-search" name="search" class="form-control form-control-sm" '
+$filterbar .= '<div class="rtoc-filter-group rtoc-filter-search" style="margin-left:auto;">';
+$searchurl = clone $baseurl;
+$filterbar .= '<form method="get" action="' . $searchurl->out(false) . '" style="display:flex;gap:0.4rem;align-items:center;">';
+$filterbar .= '<input type="hidden" name="declfilter" value="' . s($declfilter) . '">';
+$filterbar .= '<label for="decl-student-search" class="sr-only">Search name, Moodle username or email</label>';
+$filterbar .= '<input type="text" id="decl-student-search" name="search" class="form-control form-control-sm" '
     . 'placeholder="Search name, username or email" value="' . s($search) . '" style="width:220px;">';
-$filterBar .= '<small id="decl-student-search-help" class="text-muted">Moodle username included</small>';
-$filterBar .= '<button type="submit" class="btn btn-sm btn-secondary">Search</button>';
+$filterbar .= '<small id="decl-student-search-help" class="text-muted">Moodle username included</small>';
+$filterbar .= '<button type="submit" class="btn btn-sm btn-secondary">Search</button>';
 if ($search) {
-    $clearUrl = clone $baseUrl;
-    $clearUrl->param('declfilter', $declfilter);
-    $filterBar .= '<a href="' . $clearUrl->out(false) . '" class="btn btn-sm btn-outline-secondary">Clear</a>';
+    $clearurl = clone $baseurl;
+    $clearurl->param('declfilter', $declfilter);
+    $filterbar .= '<a href="' . $clearurl->out(false) . '" class="btn btn-sm btn-outline-secondary">Clear</a>';
 }
-$filterBar .= '</form>';
-$filterBar .= '</div>';
-$filterBar .= '</div></div>';
-echo $filterBar;
+$filterbar .= '</form>';
+$filterbar .= '</div>';
+$filterbar .= '</div></div>';
+echo $filterbar;
 
 // ── Student selection form ───────────────────────────────────────────────────
-$sendUrl = new moodle_url(
+$sendurl = new moodle_url(
     '/local/rtocompliance/student_declaration_send.php', [
         'userid'  => 0,
         'sesskey' => sesskey(),
 ]);
-echo '<form id="decl-send-form" method="post" action="' . $sendUrl->out(false) . '">';
+echo '<form id="decl-send-form" method="post" action="' . $sendurl->out(false) . '">';
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 
 // Sticky send bar
@@ -428,30 +428,30 @@ if (empty($students)) {
     echo '<tbody>';
 
     foreach ($students as $student) {
-        $decl       = $declRecords[$student->id] ?? null;
-        $statusBadge = '';
-        $sentDate    = '-';
-        $completedDate = '-';
-        $cbDisabled  = false;
+        $decl       = $declrecords[$student->id] ?? null;
+        $statusbadge = '';
+        $sentdate    = '-';
+        $completeddate = '-';
+        $cbdisabled  = false;
 
         if (!$decl) {
-            $statusBadge = '<span class="badge badge-secondary">Not Sent</span>';
+            $statusbadge = '<span class="badge badge-secondary">Not Sent</span>';
         } else if ($decl->agreed) {
-            $statusBadge  = '<span class="badge badge-success">Completed</span>';
-            $cbDisabled   = true; // Don't re-send to students who already completed
-            $completedDate = $decl->timecompleted ? userdate($decl->timecompleted, get_string('strftimedatefullshort')) : '-';
-            $sentDate      = $decl->timecreated ? userdate($decl->timecreated, get_string('strftimedatefullshort')) : '-';
+            $statusbadge  = '<span class="badge badge-success">Completed</span>';
+            $cbdisabled   = true; // Don't re-send to students who already completed
+            $completeddate = $decl->timecompleted ? userdate($decl->timecompleted, get_string('strftimedatefullshort')) : '-';
+            $sentdate      = $decl->timecreated ? userdate($decl->timecreated, get_string('strftimedatefullshort')) : '-';
         } else {
-            $statusBadge = '<span class="badge badge-warning">Sent — Pending</span>';
-            $sentDate    = $decl->timecreated ? userdate($decl->timecreated, get_string('strftimedatefullshort')) : '-';
+            $statusbadge = '<span class="badge badge-warning">Sent — Pending</span>';
+            $sentdate    = $decl->timecreated ? userdate($decl->timecreated, get_string('strftimedatefullshort')) : '-';
         }
 
-        $cbAttrs = ['class' => 'decl-student-cb', 'data-userid' => $student->id];
-        if ($cbDisabled) {
-            $cbAttrs['disabled'] = 'disabled';
-            $cbAttrs['title']    = 'Already completed — will not be re-sent';
+        $cbattrs = ['class' => 'decl-student-cb', 'data-userid' => $student->id];
+        if ($cbdisabled) {
+            $cbattrs['disabled'] = 'disabled';
+            $cbattrs['title']    = 'Already completed — will not be re-sent';
         }
-        $checkbox = html_writer::checkbox('userids[]', $student->id, false, '', $cbAttrs);
+        $checkbox = html_writer::checkbox('userids[]', $student->id, false, '', $cbattrs);
 
         $fullname  = htmlspecialchars(fullname($student));
         $username   = htmlspecialchars((string) $student->username);
@@ -460,9 +460,9 @@ if (empty($students)) {
         echo '<td>' . $fullname . '</td>';
         echo '<td>' . $username . '</td>';
         echo '<td>' . htmlspecialchars($student->email) . '</td>';
-        echo '<td>' . $statusBadge . '</td>';
-        echo '<td>' . $sentDate . '</td>';
-        echo '<td>' . $completedDate . '</td>';
+        echo '<td>' . $statusbadge . '</td>';
+        echo '<td>' . $sentdate . '</td>';
+        echo '<td>' . $completeddate . '</td>';
         echo '</tr>';
     }
 

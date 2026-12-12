@@ -170,7 +170,7 @@ function local_rtocompliance_extend_settings_navigation($settingsnav, $context) 
     }
 }
 
-function local_rtocompliance_pluginfile($course, $birecord_or_cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+function local_rtocompliance_pluginfile($course, $birecordorcm, $context, $filearea, $args, $forcedownload, array $options = []) {
     if ($context->contextlevel !== CONTEXT_SYSTEM) {
         return false;
     }
@@ -404,13 +404,13 @@ function local_rtocompliance_inject_sidebar_once(): string {
  * Render the RTO Compliance navigation header bar.
  * Provides consistent navigation across all plugin pages.
  * 
- * @param string $current_page The current page title
- * @param string|null $parent_page Optional parent page for breadcrumb
- * @param string|null $parent_url Optional parent page URL
- * @param mixed $help_anchor
+ * @param string $currentpage The current page title
+ * @param string|null $parentpage Optional parent page for breadcrumb
+ * @param string|null $parenturl Optional parent page URL
+ * @param mixed $helpanchor
  * @return string HTML for the navigation header
  */
-function local_rtocompliance_render_nav_header($current_page, $parent_page = null, $parent_url = null, $help_anchor = '') {
+function local_rtocompliance_render_nav_header($currentpage, $parentpage = null, $parenturl = null, $helpanchor = '') {
     global $PAGE;
     
     // NOTE: Do NOT call $PAGE->requires->css() here - it crashes after header output
@@ -419,7 +419,7 @@ function local_rtocompliance_render_nav_header($current_page, $parent_page = nul
     // Build the sidebar HTML directly (server-side flex layout approach v3.8.67).
     // The sidebar is rendered as a flex sibling of the content — no JS positioning needed.
     // inject_sidebar_once() is no longer called here; sidebar renders unconditionally.
-    $sidebar_html = local_rtocompliance_render_sidebar();
+    $sidebarhtml = local_rtocompliance_render_sidebar();
 
     $dashboardurl = new moodle_url('/local/rtocompliance/index.php');
     $isdashboard = ($PAGE->url->compare($dashboardurl, URL_MATCH_BASE));
@@ -427,7 +427,7 @@ function local_rtocompliance_render_nav_header($current_page, $parent_page = nul
     // Open the two-column flex layout wrapper.
     // rtoc-layout-wrap and rtoc-main-content are intentionally left UNCLOSED here.
     // The browser auto-closes them when #region-main ends — this produces valid layout.
-    $wrap = '<div class="rtoc-layout-wrap">' . $sidebar_html . '<div class="rtoc-main-content">';
+    $wrap = '<div class="rtoc-layout-wrap">' . $sidebarhtml . '<div class="rtoc-main-content">';
 
     // Dashboard: no breadcrumb header — just open the layout and return.
     if ($isdashboard) {
@@ -446,18 +446,18 @@ function local_rtocompliance_render_nav_header($current_page, $parent_page = nul
     // Breadcrumb separator and trail
     $html .= '<span class="rtoc-nav-separator">/</span>';
     
-    if ($parent_page && $parent_url) {
-        $html .= '<a href="' . $parent_url . '" class="rtoc-nav-breadcrumb-link">' . s($parent_page) . '</a>';
+    if ($parentpage && $parenturl) {
+        $html .= '<a href="' . $parenturl . '" class="rtoc-nav-breadcrumb-link">' . s($parentpage) . '</a>';
         $html .= '<span class="rtoc-nav-separator">/</span>';
     }
     
-    $html .= '<span class="rtoc-nav-current">' . s($current_page) . '</span>';
+    $html .= '<span class="rtoc-nav-current">' . s($currentpage) . '</span>';
     
     $html .= '</div>';
     
     // Right side - Help button
     $supporturl = new moodle_url('/local/rtocompliance/support.php');
-    $helplink = $supporturl->out() . ($help_anchor ? '#' . $help_anchor : '');
+    $helplink = $supporturl->out() . ($helpanchor ? '#' . $helpanchor : '');
     $html .= '<div class="rtoc-nav-right">';
     // FAQ link — on every page so users are always one click from the 100-question FAQ.
     $faqurl = (new moodle_url('/local/rtocompliance/faq.php'))->out();
@@ -4722,23 +4722,23 @@ function local_rtocompliance_get_category_subtree_ids(int $rootcatid): array {
  * returns the IDs of "ABC12345 CL1 2023 S1", "ABC12345 CL1 2024 S2", etc.
  * across ALL semester sub-categories, without any manual QB linking.
  *
- * Pass $preloadedSubtreeCatids (from get_category_subtree_ids) when calling for
+ * Pass $preloadedsubtreecatids (from get_category_subtree_ids) when calling for
  * multiple units under the same qualification to avoid repeating the BFS.
  *
  * @param int    $rootcatid               Root qualification category ID.
  * @param string $unitcode                AVETMISS unit code (e.g. 'ABC12345').
- * @param int[]  $preloadedSubtreeCatids  Pre-expanded subtree — omit to compute inline.
+ * @param int[]  $preloadedsubtreecatids  Pre-expanded subtree — omit to compute inline.
  * @return int[]  Moodle course IDs.
  */
 function local_rtocompliance_get_category_tree_courseids_for_unit(
-    int $rootcatid, string $unitcode, array $preloadedSubtreeCatids = []
+    int $rootcatid, string $unitcode, array $preloadedsubtreecatids = []
 ): array {
     global $DB;
     if ($rootcatid <= 0 || empty($unitcode)) {
         return [];
     }
-    $catids = !empty($preloadedSubtreeCatids)
-        ? $preloadedSubtreeCatids
+    $catids = !empty($preloadedsubtreecatids)
+        ? $preloadedsubtreecatids
         : local_rtocompliance_get_category_subtree_ids($rootcatid);
     if (empty($catids)) {
         return [];
@@ -4827,12 +4827,12 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
     // First call per qualcode per request: full BFS walk as normal.
     // Subsequent calls for the same qualcode: immediate no-op.
     // An empty $qualcode means "seed all quals" — tracked under the key '__all__'.
-    static $seededThisRequest = [];
-    $cacheKey = empty($qualcode) ? '__all__' : strtoupper(trim($qualcode));
-    if (isset($seededThisRequest[$cacheKey])) {
+    static $seededthisrequest = [];
+    $cachekey = empty($qualcode) ? '__all__' : strtoupper(trim($qualcode));
+    if (isset($seededthisrequest[$cachekey])) {
         return ['inserted' => 0, 'skipped' => 0, 'quals_scanned' => []];
     }
-    $seededThisRequest[$cacheKey] = true;
+    $seededthisrequest[$cachekey] = true;
 
     if (!$DB->get_manager()->table_exists('local_rtocompliance_course_map')) {
         return ['inserted' => 0, 'skipped' => 0, 'quals_scanned' => []];
@@ -4840,12 +4840,12 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
 
     $inserted     = 0;
     $skipped      = 0;
-    $qualsScanned = [];
+    $qualsscanned = [];
     $now          = time();
     $userid       = isset($USER->id) ? (int)$USER->id : 0;
 
     // ── Helper: try to insert one mapping row; skip silently on duplicate. ────
-    $tryInsert = function (
+    $tryinsert = function (
         int $cid, int $catid, string $qc, string $uc, string $source, int $confirmed
     ) use ($DB, $now, $userid, &$inserted, &$skipped) {
         if ($cid <= 0 || empty($qc) || empty($uc)) {
@@ -4875,26 +4875,26 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
     };
 
     // ── Load all active QB records (optionally filtered by qual code). ────────
-    $qbWhere  = "status != 'superseded'";
-    $qbParams = [];
+    $qbwhere  = "status != 'superseded'";
+    $qbparams = [];
     if (!empty($qualcode)) {
         // UPPER() for case-insensitive match: QB records may be stored in mixed case
         // while callers always pass an uppercased qualcode.
-        $qbWhere        .= ' AND UPPER(qualificationcode) = :qc';
-        $qbParams['qc'] = strtoupper(trim($qualcode));
+        $qbwhere        .= ' AND UPPER(qualificationcode) = :qc';
+        $qbparams['qc'] = strtoupper(trim($qualcode));
     }
     $qbs = $DB->get_records_select(
-        'local_rtocompliance_qualbuilder', $qbWhere, $qbParams, '', 'id, qualificationcode'
+        'local_rtocompliance_qualbuilder', $qbwhere, $qbparams, '', 'id, qualificationcode'
     );
 
-    $variantsTableExists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
+    $variantstableexists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
 
     foreach ($qbs as $qb) {
         $qc = strtoupper(trim((string)$qb->qualificationcode));
         if (empty($qc)) {
             continue;
         }
-        $qualsScanned[] = $qc;
+        $qualsscanned[] = $qc;
 
         // Source 1: QB primary courses. ────────────────────────────────────
         // Only seed active+selected units (mirrors runtime consumer filters).
@@ -4910,7 +4910,7 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
             ['qbid' => $qb->id]
         );
         foreach ($primaries as $p) {
-            $tryInsert((int)$p->courseid, (int)$p->catid, $qc, $p->unitcode, 'qb', 1);
+            $tryinsert((int)$p->courseid, (int)$p->catid, $qc, $p->unitcode, 'qb', 1);
         }
 
         // Source 2: QB variant courses. ────────────────────────────────────
@@ -4920,7 +4920,7 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
         // seeded into the map too (the RTO delivers units through many copied
         // courses across categories and years). The archive flag no longer
         // suppresses the mapping.
-        if ($variantsTableExists) {
+        if ($variantstableexists) {
             $variants = $DB->get_records_sql(
                 "SELECT quc.courseid, qu.unitcode, COALESCE(c.category, 0) AS catid
                    FROM {local_rtocompliance_qualunit_courses} quc
@@ -4934,7 +4934,7 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
                 ['qbid' => $qb->id]
             );
             foreach ($variants as $v) {
-                $tryInsert((int)$v->courseid, (int)$v->catid, $qc, $v->unitcode, 'qb', 1);
+                $tryinsert((int)$v->courseid, (int)$v->catid, $qc, $v->unitcode, 'qb', 1);
             }
         }
 
@@ -4960,24 +4960,24 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
         // All ACTIVE+SELECTED unit codes for this QB — used to match against course names.
         // Filters match Sources 1 and 2 so auto-detected courses are only seeded for
         // units that are currently active and selected (not deselected/inactive units).
-        $allUnitcodes = $DB->get_fieldset_sql(
+        $allunitcodes = $DB->get_fieldset_sql(
             "SELECT DISTINCT unitcode FROM {local_rtocompliance_qualunits}
               WHERE qualbuilderid = :qbid AND unitcode IS NOT NULL AND unitcode != ''
                 AND status = 'active' AND selected = 1",
             ['qbid' => $qb->id]
         );
-        $allUnitcodes = array_map('strtoupper', $allUnitcodes ?: []);
-        if (empty($allUnitcodes)) {
+        $allunitcodes = array_map('strtoupper', $allunitcodes ?: []);
+        if (empty($allunitcodes)) {
             continue;
         }
 
         foreach ($courses as $course) {
             $fn = strtoupper(trim((string)$course->fullname));
             $sn = strtoupper(trim((string)$course->shortname));
-            foreach ($allUnitcodes as $uc) {
+            foreach ($allunitcodes as $uc) {
                 $rx = '/^' . preg_quote($uc, '/') . '(?:[^A-Z0-9]|$)/u';
                 if (preg_match($rx, $fn) || preg_match($rx, $sn)) {
-                    $tryInsert((int)$course->id, (int)$course->category, $qc, $uc, 'auto', 0);
+                    $tryinsert((int)$course->id, (int)$course->category, $qc, $uc, 'auto', 0);
                     break; // One unit code per course
                 }
             }
@@ -4994,11 +4994,11 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
     // so per-enrolment resolution stays cheap; (b) only maps a unit that belongs
     // to exactly ONE active qualification (ambiguous units are left for manual
     // mapping and counted); (c) scans only courses not already mapped and relies
-    // on $tryInsert's UNIQUE-courseid guard, so it never overrides Sources 1-3.
-    $globalInserted  = 0;
-    $globalAmbiguous = 0;
+    // on $tryinsert's UNIQUE-courseid guard, so it never overrides Sources 1-3.
+    $globalinserted  = 0;
+    $globalambiguous = 0;
     if (empty($qualcode)) {
-        $unitQualRows = $DB->get_records_sql(
+        $unitqualrows = $DB->get_records_sql(
             "SELECT " . $DB->sql_concat('UPPER(qu.unitcode)', "'|'", 'qb.id') . " AS ukey,
                     UPPER(qu.unitcode) AS unitcode, UPPER(qb.qualificationcode) AS qualcode
                FROM {local_rtocompliance_qualunits} qu
@@ -5007,23 +5007,23 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
                 AND qu.status = 'active' AND qu.selected = 1
                 AND qb.status != 'superseded'"
         );
-        $unitToQuals = [];
-        foreach ($unitQualRows as $r) {
+        $unittoquals = [];
+        foreach ($unitqualrows as $r) {
             if ($r->unitcode === null || $r->unitcode === '' || $r->qualcode === null || $r->qualcode === '') {
                 continue;
             }
-            $unitToQuals[$r->unitcode][$r->qualcode] = true;
+            $unittoquals[$r->unitcode][$r->qualcode] = true;
         }
         $unambiguous = [];
-        foreach ($unitToQuals as $uc => $quals) {
+        foreach ($unittoquals as $uc => $quals) {
             if (count($quals) === 1) {
                 $unambiguous[$uc] = array_key_first($quals);
             } else {
-                $globalAmbiguous++;
+                $globalambiguous++;
             }
         }
         if (!empty($unambiguous)) {
-            $ucList  = array_keys($unambiguous);
+            $uclist  = array_keys($unambiguous);
             $courses = $DB->get_records_sql(
                 "SELECT c.id, c.fullname, c.shortname, c.category
                    FROM {course} c
@@ -5033,15 +5033,15 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
             foreach ($courses as $course) {
                 $fn = strtoupper(trim((string)$course->fullname));
                 $sn = strtoupper(trim((string)$course->shortname));
-                foreach ($ucList as $uc) {
+                foreach ($uclist as $uc) {
                     $rx = '/^' . preg_quote($uc, '/') . '(?:[^A-Z0-9]|$)/u';
                     if (preg_match($rx, $fn) || preg_match($rx, $sn)) {
                         $before = $inserted;
                         // With source='auto' and confirmed=0 the row appears as an unreviewed
                         // auto-mapping the RTO can confirm on the Course Map page.
-                        $tryInsert((int)$course->id, (int)$course->category, $unambiguous[$uc], $uc, 'auto', 0);
+                        $tryinsert((int)$course->id, (int)$course->category, $unambiguous[$uc], $uc, 'auto', 0);
                         if ($inserted > $before) {
-                            $globalInserted++;
+                            $globalinserted++;
                         }
                         break; // One unit code per course
                     }
@@ -5053,9 +5053,9 @@ function local_rtocompliance_seed_course_map(string $qualcode = ''): array {
     return [
         'inserted'       => $inserted,
         'skipped'        => $skipped,
-        'quals_scanned'  => array_values(array_unique($qualsScanned)),
-        'global_inserted' => $globalInserted,
-        'global_ambiguous' => $globalAmbiguous,
+        'quals_scanned'  => array_values(array_unique($qualsscanned)),
+        'global_inserted' => $globalinserted,
+        'global_ambiguous' => $globalambiguous,
     ];
 }
 
@@ -5121,8 +5121,8 @@ function local_rtocompliance_resolve_cert_types_for_course(int $courseid, int $u
     // an admin selected a variant course — the qualbuilder lookup returned null and the
     // code fell through to the legacy-settings path.
     if (!$qualbuilder) {
-        $dbman_rctc = $DB->get_manager();
-        if ($dbman_rctc->table_exists('local_rtocompliance_qualunit_courses')) {
+        $dbmanrctc = $DB->get_manager();
+        if ($dbmanrctc->table_exists('local_rtocompliance_qualunit_courses')) {
             $qualbuilder = $DB->get_record_sql(
                 "SELECT qb.*
                    FROM {local_rtocompliance_qualbuilder} qb
@@ -5274,14 +5274,14 @@ function local_rtocompliance_get_qualbuilder_unit_list_with_outcomes(int $qualbu
                    id DESC",
         array_merge(['studentid' => $studentid], $inparams)
     );
-    $outcomeMap = [];
-    $sourceMap  = [];
+    $outcomemap = [];
+    $sourcemap  = [];
     foreach ($enrolmentrows as $row) {
         // First-seen = best outcome (competent before continuing/fail), then most recent.
-        if (!isset($outcomeMap[$row->unitcode]) && !empty($row->outcomeidentifier)) {
-            $outcomeMap[$row->unitcode] = $row->outcomeidentifier;
+        if (!isset($outcomemap[$row->unitcode]) && !empty($row->outcomeidentifier)) {
+            $outcomemap[$row->unitcode] = $row->outcomeidentifier;
             if (!empty($row->supersededfrom)) {
-                $sourceMap[$row->unitcode] = (int) $row->supersededfrom;
+                $sourcemap[$row->unitcode] = (int) $row->supersededfrom;
             }
         }
     }
@@ -5293,15 +5293,15 @@ function local_rtocompliance_get_qualbuilder_unit_list_with_outcomes(int $qualbu
     // document: the certificate renderer resolves enrolment and completion dates by unit
     // code, so the source unit's real dates follow with it.
     $substitute = [];
-    if (!empty($sourceMap)) {
-        list($srcsql, $srcparams) = $DB->get_in_or_equal(array_values($sourceMap), SQL_PARAMS_NAMED, 'src');
+    if (!empty($sourcemap)) {
+        list($srcsql, $srcparams) = $DB->get_in_or_equal(array_values($sourcemap), SQL_PARAMS_NAMED, 'src');
         $srcrows = $DB->get_records_sql(
             "SELECT id, unitcode, unitname, outcomeidentifier
                FROM {local_rtocompliance_enrolments}
               WHERE id $srcsql",
             $srcparams
         );
-        foreach ($sourceMap as $creditedunit => $srcid) {
+        foreach ($sourcemap as $creditedunit => $srcid) {
             if (isset($srcrows[$srcid]) && !empty($srcrows[$srcid]->unitcode)) {
                 $substitute[$creditedunit] = $srcrows[$srcid];
             }
@@ -5318,7 +5318,7 @@ function local_rtocompliance_get_qualbuilder_unit_list_with_outcomes(int $qualbu
         // attempted here — the initial query is already programcode-free, so any enrolment
         // row for this student/unit (including RPL/CT rows with no programcode set) has
         // already been considered. If no row was found, the data gap is genuine.
-        if (!isset($outcomeMap[$row->unitcode])) {
+        if (!isset($outcomemap[$row->unitcode])) {
             debugging(
                 'rtocompliance get_qualbuilder_unit_list_with_outcomes: no enrolment outcome'
                 . ' found for studentid=' . $studentid . ' unitcode=' . $row->unitcode
@@ -5333,7 +5333,7 @@ function local_rtocompliance_get_qualbuilder_unit_list_with_outcomes(int $qualbu
             $units[] = [
                 'code'         => $src->unitcode,
                 'name'         => $src->unitname ?: $row->unitname,
-                'outcome'      => $src->outcomeidentifier ?: ($outcomeMap[$row->unitcode] ?? '20'),
+                'outcome'      => $src->outcomeidentifier ?: ($outcomemap[$row->unitcode] ?? '20'),
                 'creditedas'   => $row->unitcode,
                 'creditedname' => $row->unitname,
             ];
@@ -5342,7 +5342,7 @@ function local_rtocompliance_get_qualbuilder_unit_list_with_outcomes(int $qualbu
         $units[] = [
             'code'    => $row->unitcode,
             'name'    => $row->unitname,
-            'outcome' => $outcomeMap[$row->unitcode] ?? '20',
+            'outcome' => $outcomemap[$row->unitcode] ?? '20',
         ];
     }
     return $units;
@@ -5382,15 +5382,15 @@ function local_rtocompliance_check_full_qual_completion(int $qualbuilderid, int 
     // qualification (not yet seeded), the old 3-step approach (QB primary + variant
     // + category-tree BFS) is used so nothing breaks during the transition.
     $dbman          = $DB->get_manager();
-    $courseMapExists = $dbman->table_exists('local_rtocompliance_course_map');
-    $variantsExist   = $dbman->table_exists('local_rtocompliance_qualunit_courses');
+    $coursemapexists = $dbman->table_exists('local_rtocompliance_course_map');
+    $variantsexist   = $dbman->table_exists('local_rtocompliance_qualunit_courses');
 
     // SYNC-BEFORE-CHECK (v5.9.344): Run a targeted reseed for this qualification
     // before checking the map so any semester-copy courses added since the last
     // nightly sync are captured. Passing $programcode scopes the BFS walk to one
     // qual's category tree — typically < 100ms. Existing confirmed/manual entries
     // are never overwritten (INSERT-or-skip semantics, same as generate_qual_certs.php).
-    if ($courseMapExists && !empty($programcode)) {
+    if ($coursemapexists && !empty($programcode)) {
         local_rtocompliance_seed_course_map($programcode);
     }
 
@@ -5399,20 +5399,20 @@ function local_rtocompliance_check_full_qual_completion(int $qualbuilderid, int 
     // found in the category tree).
     //
     // TASK-44-BFS-GATE-FIX (v5.9.344): previously this block only ran when
-    // !$courseMapExists. A qualification that had the map table present but no rows
+    // !$coursemapexists. A qualification that had the map table present but no rows
     // for its qualcode would fall through to primary+variant only, silently skipping
     // all semester-copy courses that were never manually linked in QB. Now the gate
     // checks whether the map actually has rows for this qual, so the BFS fallback
     // fires whenever the map cannot supply a complete course set.
-    $cfqcRootCatid  = 0;
-    $cfqcSubtreeIds = [];
-    $cfqcNormCode   = !empty($programcode) ? strtoupper(trim($programcode)) : '';
-    $cfqcMapHasRows = $courseMapExists && $cfqcNormCode !== ''
-        && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $cfqcNormCode]);
-    if (!$cfqcMapHasRows && !empty($programcode)) {
-        $cfqcRootCatid  = local_rtocompliance_get_qual_root_category_id($programcode);
-        $cfqcSubtreeIds = $cfqcRootCatid > 0
-            ? local_rtocompliance_get_category_subtree_ids($cfqcRootCatid)
+    $cfqcrootcatid  = 0;
+    $cfqcsubtreeids = [];
+    $cfqcnormcode   = !empty($programcode) ? strtoupper(trim($programcode)) : '';
+    $cfqcmaphasrows = $coursemapexists && $cfqcnormcode !== ''
+        && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $cfqcnormcode]);
+    if (!$cfqcmaphasrows && !empty($programcode)) {
+        $cfqcrootcatid  = local_rtocompliance_get_qual_root_category_id($programcode);
+        $cfqcsubtreeids = $cfqcrootcatid > 0
+            ? local_rtocompliance_get_category_subtree_ids($cfqcrootcatid)
             : [];
     }
 
@@ -5435,40 +5435,40 @@ function local_rtocompliance_check_full_qual_completion(int $qualbuilderid, int 
 
         // ── Course set for this unit ──────────────────────────────────────────
         $courseids = [];
-        $mapHit    = false;
+        $maphit    = false;
 
-        if ($courseMapExists && $programcode && !empty($row->unitcode)) {
+        if ($coursemapexists && $programcode && !empty($row->unitcode)) {
             // New path: single indexed lookup — no regex, no BFS.
             $courseids = local_rtocompliance_get_courseids_for_unit_from_map(
                 $programcode, (string)$row->unitcode
             );
-            $mapHit = !empty($courseids);
+            $maphit = !empty($courseids);
         }
 
-        if (!$mapHit) {
+        if (!$maphit) {
             // Legacy fallback: QB primary + variant + category-tree BFS.
             if (!empty($row->courseid)) {
                 $courseids = [(int)$row->courseid];
             }
-            if ($variantsExist) {
-                $variantCids = $DB->get_fieldset_sql(
+            if ($variantsexist) {
+                $variantcids = $DB->get_fieldset_sql(
                     "SELECT courseid FROM {local_rtocompliance_qualunit_courses}
                       WHERE qualunitid = :quid AND courseid IS NOT NULL",
                     ['quid' => $row->id]
                 );
-                if ($variantCids) {
+                if ($variantcids) {
                     $courseids = array_values(
                         array_unique(
-                            array_merge($courseids, array_map('intval', $variantCids))
+                            array_merge($courseids, array_map('intval', $variantcids))
                     ));
                 }
             }
-            if ($cfqcSubtreeIds && !empty($row->unitcode)) {
-                $catCids = local_rtocompliance_get_category_tree_courseids_for_unit(
-                    $cfqcRootCatid, (string)$row->unitcode, $cfqcSubtreeIds
+            if ($cfqcsubtreeids && !empty($row->unitcode)) {
+                $catcids = local_rtocompliance_get_category_tree_courseids_for_unit(
+                    $cfqcrootcatid, (string)$row->unitcode, $cfqcsubtreeids
                 );
-                if ($catCids) {
-                    $courseids = array_values(array_unique(array_merge($courseids, $catCids)));
+                if ($catcids) {
+                    $courseids = array_values(array_unique(array_merge($courseids, $catcids)));
                 }
             }
         }
@@ -5542,26 +5542,26 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
     // TASK-44-BFS-GATE-FIX (v5.9.344): same two fixes applied here as in
     // check_full_qual_completion() — (1) targeted reseed before map lookup so
     // semester-copy courses added since the last nightly sync are captured; (2) BFS
-    // gate changed from !$courseMapExists to !$gcuqMapHasRows so the category-tree
+    // gate changed from !$coursemapexists to !$gcuqmaphasrows so the category-tree
     // fallback fires whenever the map has no rows for this qual, not only when the
     // table itself is absent.
     $dbman           = $DB->get_manager();
-    $courseMapExists  = $dbman->table_exists('local_rtocompliance_course_map');
-    $variantsExist    = $dbman->table_exists('local_rtocompliance_qualunit_courses');
+    $coursemapexists  = $dbman->table_exists('local_rtocompliance_course_map');
+    $variantsexist    = $dbman->table_exists('local_rtocompliance_qualunit_courses');
 
-    if ($courseMapExists && !empty($programcode)) {
+    if ($coursemapexists && !empty($programcode)) {
         local_rtocompliance_seed_course_map($programcode);
     }
 
-    $gcuqRootCatid  = 0;
-    $gcuqSubtreeIds = [];
-    $gcuqNormCode   = !empty($programcode) ? strtoupper(trim($programcode)) : '';
-    $gcuqMapHasRows = $courseMapExists && $gcuqNormCode !== ''
-        && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $gcuqNormCode]);
-    if (!$gcuqMapHasRows && !empty($programcode)) {
-        $gcuqRootCatid  = local_rtocompliance_get_qual_root_category_id($programcode);
-        $gcuqSubtreeIds = $gcuqRootCatid > 0
-            ? local_rtocompliance_get_category_subtree_ids($gcuqRootCatid)
+    $gcuqrootcatid  = 0;
+    $gcuqsubtreeids = [];
+    $gcuqnormcode   = !empty($programcode) ? strtoupper(trim($programcode)) : '';
+    $gcuqmaphasrows = $coursemapexists && $gcuqnormcode !== ''
+        && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $gcuqnormcode]);
+    if (!$gcuqmaphasrows && !empty($programcode)) {
+        $gcuqrootcatid  = local_rtocompliance_get_qual_root_category_id($programcode);
+        $gcuqsubtreeids = $gcuqrootcatid > 0
+            ? local_rtocompliance_get_category_subtree_ids($gcuqrootcatid)
             : [];
     }
 
@@ -5577,43 +5577,43 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
 
     $units = [];
     foreach ($rows as $row) {
-        $moodleDone = false;
+        $moodledone = false;
 
         // Build full course set: table lookup (fast), or legacy fallback.
         $courseids = [];
-        $mapHit    = false;
+        $maphit    = false;
 
-        if ($courseMapExists && $programcode && !empty($row->unitcode)) {
+        if ($coursemapexists && $programcode && !empty($row->unitcode)) {
             $courseids = local_rtocompliance_get_courseids_for_unit_from_map(
                 $programcode, (string)$row->unitcode
             );
-            $mapHit = !empty($courseids);
+            $maphit = !empty($courseids);
         }
 
-        if (!$mapHit) {
+        if (!$maphit) {
             // Legacy: QB primary + variant + category-tree BFS.
             if (!empty($row->courseid)) {
                 $courseids = [(int)$row->courseid];
             }
-            if ($variantsExist) {
-                $variantCids = $DB->get_fieldset_sql(
+            if ($variantsexist) {
+                $variantcids = $DB->get_fieldset_sql(
                     "SELECT courseid FROM {local_rtocompliance_qualunit_courses}
                       WHERE qualunitid = :quid AND courseid IS NOT NULL",
                     ['quid' => $row->id]
                 );
-                if ($variantCids) {
+                if ($variantcids) {
                     $courseids = array_values(
                         array_unique(
-                            array_merge($courseids, array_map('intval', $variantCids))
+                            array_merge($courseids, array_map('intval', $variantcids))
                     ));
                 }
             }
-            if ($gcuqSubtreeIds && !empty($row->unitcode)) {
-                $catCids = local_rtocompliance_get_category_tree_courseids_for_unit(
-                    $gcuqRootCatid, (string)$row->unitcode, $gcuqSubtreeIds
+            if ($gcuqsubtreeids && !empty($row->unitcode)) {
+                $catcids = local_rtocompliance_get_category_tree_courseids_for_unit(
+                    $gcuqrootcatid, (string)$row->unitcode, $gcuqsubtreeids
                 );
-                if ($catCids) {
-                    $courseids = array_values(array_unique(array_merge($courseids, $catCids)));
+                if ($catcids) {
+                    $courseids = array_values(array_unique(array_merge($courseids, $catcids)));
                 }
             }
         }
@@ -5621,7 +5621,7 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
         if (!empty($courseids)) {
             list($insql, $inparams) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'gcuq');
             $inparams['gcuquid'] = $userid;
-            $moodleDone = $DB->record_exists_sql(
+            $moodledone = $DB->record_exists_sql(
                 "SELECT 1 FROM {course_completions}
                   WHERE course $insql AND userid = :gcuquid
                     AND timecompleted IS NOT NULL AND timecompleted > 0",
@@ -5636,9 +5636,9 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
         // — competent outcomes ('20','51','60','81') sort first; ties break by timemodified DESC.
         // Previously used timemodified DESC only, so a later Continuing (70) enrolment could
         // mask an earlier Competent (20) — producing an incorrect outcome on the partial SoA.
-        $actualOutcome = null;
+        $actualoutcome = null;
         if ($programcode && !empty($row->unitcode)) {
-            $enrolRec = $DB->get_record_sql(
+            $enrolrec = $DB->get_record_sql(
                 "SELECT outcomeidentifier
                    FROM {local_rtocompliance_enrolments} e
                    JOIN {local_rtocompliance_students} s ON s.id = e.studentid
@@ -5654,14 +5654,14 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
                     'gcuq_eprogcode' => $programcode,
                 ]
             );
-            if ($enrolRec) {
-                $actualOutcome = $enrolRec->outcomeidentifier;
+            if ($enrolrec) {
+                $actualoutcome = $enrolrec->outcomeidentifier;
             }
         }
 
         // SEMESTER-COPY-OUTCOME-FIX (v5.9.345): When the category-tree or course-map
-        // detected Moodle completion ($moodleDone = true) but the programcode-constrained
-        // enrolment lookup found nothing ($actualOutcome = null), it means the student's
+        // detected Moodle completion ($moodledone = true) but the programcode-constrained
+        // enrolment lookup found nothing ($actualoutcome = null), it means the student's
         // enrolment row was created without a programcode (common for semester-copy courses
         // where the RTO enters RPL/CT outcomes directly in the enrolments table but does
         // not set programcode on those rows). Falling back to '20' in that case is wrong —
@@ -5672,8 +5672,8 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
         // apply the same competent-outcome priority ordering and take the most recent
         // qualifying row. A debugging() call fires when the fallback activates so admins
         // can identify affected enrolment records.
-        if ($moodleDone && $actualOutcome === null && !empty($row->unitcode)) {
-            $fallbackRec = $DB->get_record_sql(
+        if ($moodledone && $actualoutcome === null && !empty($row->unitcode)) {
+            $fallbackrec = $DB->get_record_sql(
                 "SELECT e.outcomeidentifier
                    FROM {local_rtocompliance_enrolments} e
                    JOIN {local_rtocompliance_students} s ON s.id = e.studentid
@@ -5687,14 +5687,14 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
                     'gcuq_fb_unitcode' => $row->unitcode,
                 ]
             );
-            if ($fallbackRec) {
-                $actualOutcome = $fallbackRec->outcomeidentifier;
+            if ($fallbackrec) {
+                $actualoutcome = $fallbackrec->outcomeidentifier;
                 debugging(
                     'rtocompliance get_completed_units_for_qual: programcode-free enrolment fallback'
                     . ' fired for userid=' . $userid
                     . ' unitcode=' . $row->unitcode
                     . ' qualbuilderid=' . $qualbuilderid
-                    . ' — resolved outcome ' . $actualOutcome
+                    . ' — resolved outcome ' . $actualoutcome
                     . '. Enrolment row has no programcode set; consider updating it to'
                     . ' programcode=' . ($programcode ?? '?') . ' for data integrity.',
                     DEBUG_DEVELOPER
@@ -5702,13 +5702,13 @@ function local_rtocompliance_get_completed_units_for_qual(int $qualbuilderid, in
             }
         }
 
-        if ($moodleDone || $actualOutcome !== null) {
+        if ($moodledone || $actualoutcome !== null) {
             // Use the actual AVETMISS outcome when known; fall back to '20' only when
             // we know Moodle says the course is done but no enrolment record exists at all.
             $units[] = [
                 'code'    => $row->unitcode,
                 'name'    => $row->unitname,
-                'outcome' => $actualOutcome ?? '20',
+                'outcome' => $actualoutcome ?? '20',
             ];
         }
     }
@@ -5789,10 +5789,10 @@ function local_rtocompliance_generate_cert_number(string $certtype): string {
     }
 
     // Continuous per-type count across all years so the start number stays meaningful.
-    $prefix_escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $prefix);
+    $prefixescaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $prefix);
     $count = (int) $DB->count_records_sql(
         "SELECT COUNT(*) FROM {local_rtocompliance_certs} WHERE certnumber LIKE ?",
-        [$prefix_escaped . '-%']
+        [$prefixescaped . '-%']
     );
     $sequence = $start + $count;
     $certnumber = sprintf('%s-%s-%04d', $prefix, $year, $sequence);
@@ -7738,10 +7738,10 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
         return '';
     }
 
-    $qualCode = $tas->qualificationcode;
-    $qualName = $tas->qualificationname ?: $qualCode;
+    $qualcodevalue = $tas->qualificationcode;
+    $qualnamevalue = $tas->qualificationname ?: $qualcodevalue;
 
-    $methodLabels = [
+    $methodlabels = [
         'meeting' => 'an industry meeting',
         'email' => 'email consultation',
         'informal' => 'informal industry discussion',
@@ -7756,59 +7756,59 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
     $lines = [];
     $lines[] = "Industry Consultation Evidence";
     $lines[] = "";
-    $lines[] = "The following industry consultations have been conducted to inform the training and assessment strategy for {$qualCode} {$qualName}:";
+    $lines[] = "The following industry consultations have been conducted to inform the training and assessment strategy for {$qualcodevalue} {$qualnamevalue}:";
     $lines[] = "";
 
-    $feedbackThemes = [];
-    $trainingImpacts = [];
-    $assessmentImpacts = [];
-    $nextMeetings = [];
+    $feedbackthemes = [];
+    $trainingimpacts = [];
+    $assessmentimpacts = [];
+    $nextmeetings = [];
 
     foreach ($consultations as $c) {
         $date = userdate($c->consultationdate, '%B %Y');
-        $method = $methodLabels[$c->consultationtype] ?? ($c->consultationtype ?: 'industry consultation');
+        $method = $methodlabels[$c->consultationtype] ?? ($c->consultationtype ?: 'industry consultation');
         $org = !empty($c->participantorg) ? $c->participantorg : 'an industry organisation';
         $role = !empty($c->participantrole) ? " ({$c->participantrole})" : '';
 
         $line = "- {$date}: {$c->participantname}{$role} from {$org} was consulted via {$method}.";
         if (!empty($c->feedback)) {
             $line .= " " . trim($c->feedback);
-            $feedbackThemes[] = trim($c->feedback);
+            $feedbackthemes[] = trim($c->feedback);
         }
         $lines[] = $line;
 
         if (!empty($c->impacttraining)) {
-            $trainingImpacts[] = trim($c->impacttraining);
+            $trainingimpacts[] = trim($c->impacttraining);
         }
         if (!empty($c->impactassessment)) {
-            $assessmentImpacts[] = trim($c->impactassessment);
+            $assessmentimpacts[] = trim($c->impactassessment);
         }
         if (!empty($c->nextmeetingdate) && $c->nextmeetingdate > 0) {
-            $nextMeetings[] = userdate($c->nextmeetingdate, '%d %B %Y') . ' with ' . $c->participantname . ' (' . $org . ')';
+            $nextmeetings[] = userdate($c->nextmeetingdate, '%d %B %Y') . ' with ' . $c->participantname . ' (' . $org . ')';
         }
     }
 
-    if ($trainingImpacts) {
+    if ($trainingimpacts) {
         $lines[] = "";
         $lines[] = "Impact on Training Delivery:";
-        foreach ($trainingImpacts as $impact) {
+        foreach ($trainingimpacts as $impact) {
             $lines[] = "- " . $impact;
         }
     }
 
-    if ($assessmentImpacts) {
+    if ($assessmentimpacts) {
         $lines[] = "";
         $lines[] = "Impact on Assessment Design:";
-        foreach ($assessmentImpacts as $impact) {
+        foreach ($assessmentimpacts as $impact) {
             $lines[] = "- " . $impact;
         }
     }
 
-    if ($feedbackThemes) {
+    if ($feedbackthemes) {
         $lines[] = "";
         $lines[] = "Key Feedback Themes:";
-        $uniqueThemes = array_unique($feedbackThemes);
-        foreach ($uniqueThemes as $theme) {
+        $uniquethemes = array_unique($feedbackthemes);
+        foreach ($uniquethemes as $theme) {
             $lines[] = "- " . $theme;
         }
     }
@@ -7818,7 +7818,7 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
     // unsupported claim into a compliance document. With nothing recorded, prompt the RTO to
     // complete it rather than fabricating a conclusion.
     $lines[] = "";
-    if ($trainingImpacts || $assessmentImpacts) {
+    if ($trainingimpacts || $assessmentimpacts) {
         $lines[] = "The recorded industry feedback has informed the training and assessment design as documented above.";
     } else {
         $lines[] = "[RTO to record how this industry feedback was incorporated into the training and assessment design.]";
@@ -7828,10 +7828,10 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
     $lines[] = "Ongoing Industry Engagement:";
     $lines[] = "Industry consultation will continue throughout the delivery of this qualification through periodic meetings with industry representatives, employer feedback from workplaces hosting learners, trainer industry engagement and networking, and review of industry trends and practices.";
 
-    if ($nextMeetings) {
+    if ($nextmeetings) {
         $lines[] = "";
         $lines[] = "Scheduled upcoming consultations:";
-        foreach ($nextMeetings as $meeting) {
+        foreach ($nextmeetings as $meeting) {
             $lines[] = "- " . $meeting;
         }
     }
@@ -7870,14 +7870,14 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
     $support = [];
     $outcome = 'suitable';
 
-    $qualLevels = [
+    $quallevels = [
         'school'     => 0, 'none' => 0,
         'cert1'      => 1, 'cert2' => 2,
         'cert3'      => 3, 'cert4' => 4,
         'diploma'    => 5, 'advdiploma' => 6,
         'bachelor'   => 7,
     ];
-    $qualLabels = [
+    $quallabels = [
         'school'     => 'schooling only', 'none' => 'no prior qualification',
         'cert1'      => 'Certificate I',  'cert2' => 'Certificate II',
         'cert3'      => 'Certificate III', 'cert4' => 'Certificate IV',
@@ -7886,42 +7886,42 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
     ];
 
     // 1. Entry-requirement (prerequisite qualification) check.
-    $reqPrereq   = $suit->req_prereq ?? 'none';
-    $studentQual = $suit->qualification ?? 'none';
-    if ($reqPrereq !== 'none' && isset($qualLevels[$reqPrereq])) {
-        $reqL = $qualLevels[$reqPrereq];
-        $stuL = $qualLevels[$studentQual] ?? 0;
-        if ($stuL < $reqL) {
+    $reqprereq   = $suit->req_prereq ?? 'none';
+    $studentqual = $suit->qualification ?? 'none';
+    if ($reqprereq !== 'none' && isset($quallevels[$reqprereq])) {
+        $reql = $quallevels[$reqprereq];
+        $stul = $quallevels[$studentqual] ?? 0;
+        if ($stul < $reql) {
             $outcome   = 'not_suitable';
             $reasons[] = 'Entry requirement not met: this course requires a minimum of ' .
-                         ($qualLabels[$reqPrereq] ?? $reqPrereq) .
-                         ' but you have indicated ' . ($qualLabels[$studentQual] ?? 'no prior qualification') . '.';
+                         ($quallabels[$reqprereq] ?? $reqprereq) .
+                         ' but you have indicated ' . ($quallabels[$studentqual] ?? 'no prior qualification') . '.';
             $support[] = 'Consider enrolling in a lower-level qualification first, or contact us about Recognition of Prior Learning (RPL) if you have equivalent industry experience.';
         }
     }
 
     // 2. LLN check.
-    $reqLLN = (float)($suit->req_lln_level ?? 3);
-    $actualLLN = (isset($suit->lln_actual_level) && $suit->lln_actual_level !== '' && $suit->lln_actual_level !== null)
+    $reqlln = (float)($suit->req_lln_level ?? 3);
+    $actuallln = (isset($suit->lln_actual_level) && $suit->lln_actual_level !== '' && $suit->lln_actual_level !== null)
         ? (float)$suit->lln_actual_level
         : null;
-    if ($actualLLN === null) {
+    if ($actuallln === null) {
         if ($outcome !== 'not_suitable') { $outcome = 'suitable_with_support'; }
-        $reasons[] = 'Your Language, Literacy and Numeracy (LLN) level has not yet been assessed. This course requires ACSF Level ' . $reqLLN . '.';
+        $reasons[] = 'Your Language, Literacy and Numeracy (LLN) level has not yet been assessed. This course requires ACSF Level ' . $reqlln . '.';
         $support[] = 'You will be invited to complete a short LLN assessment before your enrolment is confirmed, so we can plan any support you may need.';
-    } else if ($actualLLN < $reqLLN) {
+    } else if ($actuallln < $reqlln) {
         if ($outcome !== 'not_suitable') { $outcome = 'suitable_with_support'; }
-        $reasons[] = 'Your assessed LLN level (ACSF ' . $actualLLN . ') is below the level required for this course (ACSF ' . $reqLLN . ').';
+        $reasons[] = 'Your assessed LLN level (ACSF ' . $actuallln . ') is below the level required for this course (ACSF ' . $reqlln . ').';
         $support[] = 'A Foundation Skills program or one-on-one LLN support will be arranged before you commence. Your trainer will discuss the options with you.';
     }
 
     // 3. Digital literacy check (5 skills total, threshold = 3).
     $digital = !empty($suit->digital_skills) ? json_decode($suit->digital_skills, true) : [];
     if (!is_array($digital)) { $digital = []; }
-    $digitalCount = count($digital);
-    if ($digitalCount < 3) {
+    $digitalcount = count($digital);
+    if ($digitalcount < 3) {
         if ($outcome === 'suitable') { $outcome = 'suitable_with_support'; }
-        $reasons[] = 'You indicated confidence with ' . $digitalCount . ' of 5 core digital skills, which is below the level expected for self-paced online learning.';
+        $reasons[] = 'You indicated confidence with ' . $digitalcount . ' of 5 core digital skills, which is below the level expected for self-paced online learning.';
         $support[] = 'A short digital-literacy orientation will be provided before you begin (covering email, file uploads and online forms).';
     }
 
@@ -8366,27 +8366,27 @@ function local_rtocompliance_render_sidebar(): string {
     // Show the ACTUAL installed version on every page, so "did the upgrade run?" is answerable
     // at a glance. The number shown is the version Moodle has recorded in its database (i.e. the
     // version the DB has actually been upgraded to) — not merely what the files claim.
-    $rtoc_sub = 'ASQA 2025';
-    $rtoc_dbver = '';
+    $rtocsub = 'ASQA 2025';
+    $rtocdbver = '';
     try {
-        $rtoc_dbver = (string) get_config('local_rtocompliance', 'version');
-        $rtoc_rel = '';
-        $rtoc_info = \core_plugin_manager::instance()->get_plugin_info('local_rtocompliance');
-        if ($rtoc_info && isset($rtoc_info->release)) {
-            $rtoc_rel = trim((string) $rtoc_info->release);
+        $rtocdbver = (string) get_config('local_rtocompliance', 'version');
+        $rtocrel = '';
+        $rtocinfo = \core_plugin_manager::instance()->get_plugin_info('local_rtocompliance');
+        if ($rtocinfo && isset($rtocinfo->release)) {
+            $rtocrel = trim((string) $rtocinfo->release);
         }
-        if ($rtoc_rel !== '') {
-            $rtoc_sub .= ' &middot; v' . s($rtoc_rel);
-        } else if ($rtoc_dbver !== '') {
-            $rtoc_sub .= ' &middot; v' . s($rtoc_dbver);
+        if ($rtocrel !== '') {
+            $rtocsub .= ' &middot; v' . s($rtocrel);
+        } else if ($rtocdbver !== '') {
+            $rtocsub .= ' &middot; v' . s($rtocdbver);
         }
     } catch (\Throwable $e) {
-        $rtoc_sub = 'ASQA 2025';
+        $rtocsub = 'ASQA 2025';
     }
-    $rtoc_subtitleattr = $rtoc_dbver !== ''
-        ? ' title="Database version (what your Moodle has actually upgraded to): ' . s($rtoc_dbver) . '"'
+    $rtocsubtitleattr = $rtocdbver !== ''
+        ? ' title="Database version (what your Moodle has actually upgraded to): ' . s($rtocdbver) . '"'
         : '';
-    $html .= '<span class="rtoc-sb-brand-sub"' . $rtoc_subtitleattr . '>' . $rtoc_sub . '</span>';
+    $html .= '<span class="rtoc-sb-brand-sub"' . $rtocsubtitleattr . '>' . $rtocsub . '</span>';
     $html .= '</div>';
     $html .= '</a>';
     $html .= '<button class="rtoc-sb-toggle" id="rtoc-sb-toggle-btn" aria-label="Collapse sidebar" title="Collapse sidebar">';
@@ -8894,12 +8894,12 @@ CSSEND;
     // Inline <script> blocks are blocked by Moodle's Content-Security-Policy unless
     // they carry a server-issued nonce. External same-origin scripts are always allowed.
     global $CFG;
-    $_rtoc_sb_jsurl = (new moodle_url('/local/rtocompliance/js/sidebar.js'))->out();
-    $html .= '<script src="' . $_rtoc_sb_jsurl . '"></script>';
+    $rtocsbjsurl = (new moodle_url('/local/rtocompliance/js/sidebar.js'))->out();
+    $html .= '<script src="' . $rtocsbjsurl . '"></script>';
 
     // Version 4.4.40: table scroll-wrapper + full-screen expand (tables.js)
-    $_rtoc_tbl_jsurl = (new moodle_url('/local/rtocompliance/js/tables.js'))->out();
-    $html .= '<script src="' . $_rtoc_tbl_jsurl . '"></script>';
+    $rtoctbljsurl = (new moodle_url('/local/rtocompliance/js/tables.js'))->out();
+    $html .= '<script src="' . $rtoctbljsurl . '"></script>';
 
     // (Old inline <script> block moved to js/sidebar.js — see above)
     if (false) { // DEAD CODE: preserves the heredoc delimiter JSEND so PHP parses cleanly
@@ -9462,10 +9462,10 @@ function local_rtocompliance_send_certificate_email(object $cert, object $user):
  *
  * @param object $cert Row from local_rtocompliance_certs.
  * @param object $user Row from {user}.
- * @param string $orientation_override
+ * @param string $orientationoverride
  * @return string Raw PDF bytes.
  */
-function local_rtocompliance_render_certificate_pdf_string(object $cert, object $user, string $orientation_override = ''): string {
+function local_rtocompliance_render_certificate_pdf_string(object $cert, object $user, string $orientationoverride = ''): string {
     global $CFG;
     require_once($CFG->libdir . '/pdflib.php');
 
@@ -9523,7 +9523,7 @@ function local_rtocompliance_render_certificate_pdf_string(object $cert, object 
                     'cert_template overrides apply failed (non-fatal): ' . $eov->getMessage(),
                     DEBUG_DEVELOPER);
             }
-            return \local_rtocompliance\cert_template_renderer::render($activetmpl, $payload, $orientation_override);
+            return \local_rtocompliance\cert_template_renderer::render($activetmpl, $payload, $orientationoverride);
         }
     } catch (\Throwable $e) {
         // Template render failure must NEVER break certificate issuance —
@@ -9577,7 +9577,7 @@ function local_rtocompliance_render_certificate_pdf_string(object $cert, object 
         }
     }
 
-    return local_rtocompliance_render_certificate_legacy_pdf($cert, $user, $orientation_override);
+    return local_rtocompliance_render_certificate_legacy_pdf($cert, $user, $orientationoverride);
 }
 
 /**
@@ -9614,10 +9614,10 @@ function local_rtocompliance_render_certificate_pdf_string(object $cert, object 
  *
  * @param object $cert
  * @param object $user
- * @param string $orientation_override
+ * @param string $orientationoverride
  * @return string Raw PDF bytes
  */
-function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object $user, string $orientation_override = ''): string {
+function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object $user, string $orientationoverride = ''): string {
     global $CFG;
     require_once($CFG->libdir . '/pdflib.php');
 
@@ -9668,8 +9668,8 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     // Default orientation per cert type (ASQA fact sheet diagrams).
     // NRT-ORIENT-OVERRIDE (v4.4.7): caller may pass 'P' or 'L' to force orientation
     // (used by cert_test.php so admins can preview both sides of a design).
-    if ($orientation_override === 'P' || $orientation_override === 'L') {
-        $orientation = $orientation_override;
+    if ($orientationoverride === 'P' || $orientationoverride === 'L') {
+        $orientation = $orientationoverride;
     } else {
         $orientation = ($cert->certtype === 'statement' || $cert->certtype === 'record') ? 'P' : 'L';
     }
@@ -10053,22 +10053,22 @@ function local_rtocompliance_scan_categories_for_quals(): array {
         return [];
     }
 
-    $parentOf   = [];
-    $childrenOf = [];
+    $parentofvalue   = [];
+    $childrenof = [];
     $codeinfo   = [];   // catid => ['code','name']
     $catname    = [];
     foreach ($cats as $cat) {
         $cid = (int)$cat->id;
-        $parentOf[$cid] = (int)$cat->parent;
-        $childrenOf[(int)$cat->parent][] = $cid;
+        $parentofvalue[$cid] = (int)$cat->parent;
+        $childrenof[(int)$cat->parent][] = $cid;
         $codeinfo[$cid] = local_rtocompliance_extract_code_from_text((string)$cat->name);
         $catname[$cid]  = (string)$cat->name;
     }
 
     // Does this category have any descendant category that itself carries a code?
-    $hasCodedDescendant = function (int $catid) use (&$hasCodedDescendant, $childrenOf, $codeinfo): bool {
-        foreach ($childrenOf[$catid] ?? [] as $ch) {
-            if (!empty($codeinfo[$ch]['code']) || $hasCodedDescendant($ch)) {
+    $hascodeddescendant = function (int $catid) use (&$hascodeddescendant, $childrenof, $codeinfo): bool {
+        foreach ($childrenof[$catid] ?? [] as $ch) {
+            if (!empty($codeinfo[$ch]['code']) || $hascodeddescendant($ch)) {
                 return true;
             }
         }
@@ -10076,14 +10076,14 @@ function local_rtocompliance_scan_categories_for_quals(): array {
     };
 
     // Nearest ancestor category carrying a code = the qualification of a unit category.
-    $nearestCodedAncestor = function (int $catid) use ($parentOf, $codeinfo): int {
-        $p = $parentOf[$catid] ?? 0;
+    $nearestcodedancestor = function (int $catid) use ($parentofvalue, $codeinfo): int {
+        $p = $parentofvalue[$catid] ?? 0;
         $hops = 0;
         while ($p > 0 && $hops < 20) {
             if (!empty($codeinfo[$p]['code'])) {
                 return $p;
             }
-            $p = $parentOf[$p] ?? 0;
+            $p = $parentofvalue[$p] ?? 0;
             $hops++;
         }
         return 0;
@@ -10095,11 +10095,11 @@ function local_rtocompliance_scan_categories_for_quals(): array {
         if (empty($codeinfo[$cid]['code'])) {
             continue;                     // Not a coded category
         }
-        if ($hasCodedDescendant($cid)) {
+        if ($hascodeddescendant($cid)) {
             continue;                     // A container (qualification / grouping), not a unit
         }
         // $cid is the bottom-most coded category = a UNIT.
-        $qualcatid = $nearestCodedAncestor($cid);
+        $qualcatid = $nearestcodedancestor($cid);
         if ($qualcatid <= 0) {
             continue;                     // No parent qualification category — cannot place it
         }
@@ -10333,7 +10333,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
         : local_rtocompliance_scan_categories_for_quals();
     $now  = time();
     $userid = isset($USER->id) ? (int)$USER->id : 0;
-    $variantsTableExists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
+    $variantstableexists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
 
     foreach ($scan as $cand) {
         $qc = strtoupper($cand['qualcode']);
@@ -10348,31 +10348,31 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
         }
 
         // ── Optional best-effort TGA enrichment (never blocks). ──────────────────
-        $tgaName = '';
-        $tgaUnits = [];
-        $tgaTotal = 0;
-        $tgaCore = 0;
-        $tgaElective = 0;
-        $tgaAqf = null;
+        $tganame = '';
+        $tgaunits = [];
+        $tgatotal = 0;
+        $tgacore = 0;
+        $tgaelective = 0;
+        $tgaaqf = null;
         if ($usetga) {
             try {
                 $t = \local_rtocompliance\external::tga_get_builder_data($qc, (int)$cand['categoryid']);
                 if (!empty($t['success'])) {
-                    $tgaTotal    = (int)($t['totalunits'] ?? 0);
-                    $tgaCore     = (int)($t['corerequired'] ?? 0);
-                    $tgaElective = (int)($t['electiverequired'] ?? 0);
+                    $tgatotal    = (int)($t['totalunits'] ?? 0);
+                    $tgacore     = (int)($t['corerequired'] ?? 0);
+                    $tgaelective = (int)($t['electiverequired'] ?? 0);
                     $qblob = json_decode($t['qualification'] ?? '{}', true);
                     if (is_array($qblob)) {
-                        $tgaName = trim((string)($qblob['title'] ?? ($qblob['name'] ?? '')));
+                        $tganame = trim((string)($qblob['title'] ?? ($qblob['name'] ?? '')));
                         $aqfraw  = $qblob['aqfLevel'] ?? ($qblob['level'] ?? null);
                         if (is_numeric($aqfraw)) {
-                            $tgaAqf = (int)$aqfraw;
+                            $tgaaqf = (int)$aqfraw;
                         }
                     }
                     foreach ($t['units'] ?? [] as $tu) {
                         $tcode = strtoupper(trim((string)($tu['unitcode'] ?? '')));
                         if ($tcode !== '') {
-                            $tgaUnits[$tcode] = [
+                            $tgaunits[$tcode] = [
                                 'name'          => trim((string)($tu['unitname'] ?? '')),
                                 'iscore'        => !empty($tu['iscore']),
                                 'nominalhours'  => (int)($tu['nominalhours'] ?? 0),
@@ -10393,14 +10393,14 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
             $prod = new \stdClass();
             $prod->producttype       = 'qualification';
             $prod->qualificationcode = $qc;
-            $prod->qualificationname = $tgaName !== '' ? $tgaName
+            $prod->qualificationname = $tganame !== '' ? $tganame
                                         : ($cand['qualname'] !== '' ? $cand['qualname'] : $qc);
             $prod->streamname        = null;
-            $prod->aqflevel          = $tgaAqf;
+            $prod->aqflevel          = $tgaaqf;
             $prod->categoryid        = (int)$cand['categoryid'] ?: null;
-            $prod->totalunits        = $tgaTotal > 0 ? $tgaTotal : $unitcount;
-            $prod->coreunitcount     = $tgaCore;
-            $prod->electivecount     = $tgaElective;
+            $prod->totalunits        = $tgatotal > 0 ? $tgatotal : $unitcount;
+            $prod->coreunitcount     = $tgacore;
+            $prod->electivecount     = $tgaelective;
             $prod->packagingrules    = null;
             $prod->electiverules     = null;
             $prod->nominalhours      = null;
@@ -10414,7 +10414,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
             $seq = 0;
             foreach ($cand['units'] as $u) {
                 $ucode = strtoupper($u['unitcode']);
-                $enr   = $tgaUnits[$ucode] ?? null;
+                $enr   = $tgaunits[$ucode] ?? null;
                 $uname = ($enr && $enr['name'] !== '') ? $enr['name']
                         : ($u['unitname'] !== '' ? $u['unitname'] : $ucode);
                 $courseids = array_values(array_unique(array_map('intval', $u['courseids'])));
@@ -10436,7 +10436,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
                 $urec->timemodified  = $now;
                 $uid = (int)$DB->insert_record('local_rtocompliance_qualunits', $urec);
 
-                if ($variantsTableExists && count($courseids) > 1) {
+                if ($variantstableexists && count($courseids) > 1) {
                     foreach (array_slice($courseids, 1) as $vc) {
                         if ((int)$vc <= 0) {
                             continue;
@@ -10462,7 +10462,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
                 'qualname'  => $prod->qualificationname,
                 'qbid'      => $qbid,
                 'unitcount' => $unitcount,
-                'tga'       => ($tgaName !== '' || !empty($tgaUnits)),
+                'tga'       => ($tganame !== '' || !empty($tgaunits)),
             ];
         } catch (\Throwable $ex) {
             // Best-effort cleanup so no half-built product is left behind.
@@ -10471,7 +10471,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
                     $uids = $DB->get_fieldset_select(
                         'local_rtocompliance_qualunits', 'id',
                         'qualbuilderid = ?', [$qbid]);
-                    if ($variantsTableExists && !empty($uids)) {
+                    if ($variantstableexists && !empty($uids)) {
                         list($insql, $inparams) = $DB->get_in_or_equal($uids);
                         $DB->delete_records_select(
                             'local_rtocompliance_qualunit_courses',
@@ -11419,9 +11419,9 @@ function local_rtocompliance_assistant_kb(string $currentscript = '', array $pag
 function local_rtocompliance_assistant_widget_html(): string {
     global $CFG, $PAGE;
 
-    $asst_en = get_config('local_rtocompliance', 'assistant_enabled');
-    $asst_on = ($asst_en === false) || ((string) $asst_en !== '0');
-    if (!$asst_on) {
+    $assten = get_config('local_rtocompliance', 'assistant_enabled');
+    $asston = ($assten === false) || ((string) $assten !== '0');
+    if (!$asston) {
         return '';
     }
 
@@ -11440,17 +11440,17 @@ function local_rtocompliance_assistant_widget_html(): string {
         return '';
     }
 
-    $asst_endpoint = 'local_rtocompliance_assistant_ask';
+    $asstendpoint = 'local_rtocompliance_assistant_ask';
     // CACHE-BUST (v6.3.15): the script tag carried no revision, so a browser holding the
     // previous build's copy kept POSTing the old request shape after an upgrade — silently
     // losing the page context until the file happened to be refetched. Stamping the plugin
     // version means every upgrade serves a new URL.
-    $asst_js       = (new moodle_url(
+    $asstjs       = (new moodle_url(
         '/local/rtocompliance/js/rtoc_assistant.js',
         ['v' => (string) (get_config('local_rtocompliance', 'version') ?: '1')]))->out();
-    $asst_page     = ($PAGE && $PAGE->url) ? basename((string) $PAGE->url->get_path()) : '';
-    $asst_sk       = sesskey();
-                $asst_css = <<<CSS
+    $asstpage     = ($PAGE && $PAGE->url) ? basename((string) $PAGE->url->get_path()) : '';
+    $asstsk       = sesskey();
+                $asstcss = <<<CSS
 <style>
 #rtoc-asst-root{position:fixed;right:22px;bottom:22px;z-index:100060;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
 #rtoc-asst-root *{box-sizing:border-box;}
@@ -11535,11 +11535,11 @@ function local_rtocompliance_assistant_widget_html(): string {
 @media (max-width:480px){#rtoc-asst-root{right:12px;bottom:12px;}.rtoc-asst-panel{width:calc(100vw - 24px);height:calc(100vh - 90px);}}
 </style>
 CSS;
-    return $asst_css
-        . '<div id="rtoc-asst-root" data-endpoint="' . s($asst_endpoint)
-        . '" data-sesskey="' . s($asst_sk) . '" data-page="' . s($asst_page)
+    return $asstcss
+        . '<div id="rtoc-asst-root" data-endpoint="' . s($asstendpoint)
+        . '" data-sesskey="' . s($asstsk) . '" data-page="' . s($asstpage)
         . '" data-cost="1" data-credits=""></div>'
-        . '<script src="' . s($asst_js) . '"></script>';
+        . '<script src="' . s($asstjs) . '"></script>';
 }
 
 function local_rtocompliance_assistant_creds(): array {

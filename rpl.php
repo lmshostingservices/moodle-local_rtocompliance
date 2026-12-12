@@ -87,7 +87,7 @@ if ($dbman->table_exists('local_rtocompliance_rpl')) {
 }
 
 echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
-$summaryStats = [
+$summarystats = [
     ['label' => 'Total RPL Applications',   'value' => $totalrpl,         'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('bar'),      'tip' => 'Total requests for RPL (recognition of prior learning) &ndash; giving a student credit for skills and knowledge they already have.'],
     ['label' => 'Total Credit Transfers',   'value' => $totalct,          'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'),     'tip' => 'Total credit transfers &ndash; giving credit for units the student already completed and was certified for somewhere else.'],
     ['label' => 'Approved / Granted',       'value' => $totalapproved,    'color' => 'green',  'icon' => local_rtocompliance_stat_icon('check'),    'tip' => 'Applications where the credit was granted in full.'],
@@ -97,7 +97,7 @@ $summaryStats = [
     ['label' => 'Students with RPL / CT',   'value' => $totalstudentsrpl, 'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('users'),    'tip' => 'Number of separate students who have at least one RPL or credit transfer record.'],
     ['label' => 'Submitted This Year',      'value' => $rplthisyear,      'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Applications submitted since 1 January of this year.'],
 ];
-foreach ($summaryStats as $s) {
+foreach ($summarystats as $s) {
     echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
     echo html_writer::start_div('stat-info');
@@ -147,7 +147,7 @@ if ($dbman->table_exists('local_rtocompliance_rpl')) {
 // exactly like one that worked, and the first anyone knew of it was a Statement of Attainment
 // that came out short. Resolve, for every listed record, whether the competency it granted is
 // actually sitting in local_rtocompliance_enrolments, and say so in its own column.
-$postedMap = [];   // rpl record id => true when the granted outcome is in the results register.
+$postedmap = [];   // rpl record id => true when the granted outcome is in the results register.
 if ($records && $dbman->table_exists('local_rtocompliance_enrolments')) {
     $wanted = [];
     foreach ($records as $rec) {
@@ -189,7 +189,7 @@ if ($records && $dbman->table_exists('local_rtocompliance_enrolments')) {
                 $wantout = ($rec->rpltype === 'credit_transfer') ? '60' : '51';
                 $k = (int)$rec->studentid . '|' . strtoupper(trim((string)$rec->unitcode))
                    . '|' . $wantout;
-                $postedMap[(int)$rec->id] = isset($have[$k]) ? $wantout : false;
+                $postedmap[(int)$rec->id] = isset($have[$k]) ? $wantout : false;
             }
         }
     }
@@ -221,92 +221,92 @@ if ($records) {
     echo html_writer::start_tag('tbody');
 
     foreach ($records as $rec) {
-        $decisionClass = 'badge-info';
-        if ($rec->decision === 'approved')            $decisionClass = 'badge-success';
-        if ($rec->decision === 'partially_approved')  $decisionClass = 'badge-warning';
-        if ($rec->decision === 'not_approved')        $decisionClass = 'badge-danger';
-        if ($rec->decision === 'pending')             $decisionClass = 'badge-secondary';
+        $decisionclass = 'badge-info';
+        if ($rec->decision === 'approved')            $decisionclass = 'badge-success';
+        if ($rec->decision === 'partially_approved')  $decisionclass = 'badge-warning';
+        if ($rec->decision === 'not_approved')        $decisionclass = 'badge-danger';
+        if ($rec->decision === 'pending')             $decisionclass = 'badge-secondary';
 
-        $decisionLabel = ucwords(str_replace('_', ' ', $rec->decision));
+        $decisionlabel = ucwords(str_replace('_', ' ', $rec->decision));
 
-        $decisionTitle = 'The outcome of this application.';
-        if ($rec->decision === 'approved')           $decisionTitle = 'Approved: the credit was granted in full.';
-        if ($rec->decision === 'partially_approved') $decisionTitle = 'Partially approved: some units were credited, others were not.';
-        if ($rec->decision === 'not_approved')       $decisionTitle = 'Not approved: no credit was granted.';
-        if ($rec->decision === 'pending')            $decisionTitle = 'Pending: a decision has not been made yet.';
+        $decisiontitle = 'The outcome of this application.';
+        if ($rec->decision === 'approved')           $decisiontitle = 'Approved: the credit was granted in full.';
+        if ($rec->decision === 'partially_approved') $decisiontitle = 'Partially approved: some units were credited, others were not.';
+        if ($rec->decision === 'not_approved')       $decisiontitle = 'Not approved: no credit was granted.';
+        if ($rec->decision === 'pending')            $decisiontitle = 'Pending: a decision has not been made yet.';
 
-        $typeLabel = $rec->rpltype === 'rpl' ? 'RPL' : 'Credit Transfer';
-        $typeClass = $rec->rpltype === 'rpl' ? 'badge-blue' : 'badge-purple';
-        $typeTitle = $rec->rpltype === 'rpl'
+        $typelabel = $rec->rpltype === 'rpl' ? 'RPL' : 'Credit Transfer';
+        $typeclass = $rec->rpltype === 'rpl' ? 'badge-blue' : 'badge-purple';
+        $typetitle = $rec->rpltype === 'rpl'
             ? 'RPL (recognition of prior learning): credit for skills and knowledge the student already has.'
             : 'Credit transfer: credit for units the student already completed and was certified for somewhere else.';
 
-        $unitDisplay = $rec->unitcode
+        $unitdisplay = $rec->unitcode
             ? s($rec->unitcode) . ($rec->unitname ? ' ' . s(substr($rec->unitname, 0, 50)) : '')
             : ($rec->qualcode ? s($rec->qualcode) . ($rec->qualname ? ' - ' . s(substr($rec->qualname, 0, 40)) : '') : '-');
 
-        $assessorDisplay = $rec->assessorname
+        $assessordisplay = $rec->assessorname
             ? s($rec->assessorname)
             : ($rec->firstname ? s($rec->firstname . ' ' . $rec->lastname) : '-');
 
-        $evidenceSummary = $rec->evidencedescription
+        $evidencesummary = $rec->evidencedescription
             ? html_writer::tag('small', s(substr($rec->evidencedescription, 0, 60)) . (strlen($rec->evidencedescription) > 60 ? '...' : ''))
             : html_writer::tag('span', 'Not recorded', ['class' => 'text-muted']);
 
         echo html_writer::start_tag('tr');
         echo html_writer::tag('td', html_writer::tag('strong', s($rec->studentname ?: 'Unknown')));
-        echo html_writer::tag('td', $unitDisplay);
-        echo html_writer::tag('td', html_writer::tag('span', $typeLabel, ['class' => 'badge ' . $typeClass, 'title' => $typeTitle]));
-        echo html_writer::tag('td', $assessorDisplay);
-        echo html_writer::tag('td', $evidenceSummary);
-        echo html_writer::tag('td', html_writer::tag('span', $decisionLabel, ['class' => 'badge ' . $decisionClass, 'title' => $decisionTitle]));
+        echo html_writer::tag('td', $unitdisplay);
+        echo html_writer::tag('td', html_writer::tag('span', $typelabel, ['class' => 'badge ' . $typeclass, 'title' => $typetitle]));
+        echo html_writer::tag('td', $assessordisplay);
+        echo html_writer::tag('td', $evidencesummary);
+        echo html_writer::tag('td', html_writer::tag('span', $decisionlabel, ['class' => 'badge ' . $decisionclass, 'title' => $decisiontitle]));
         echo html_writer::tag('td', $rec->decisiondate ? userdate($rec->decisiondate, '%d %b %Y') : html_writer::tag('span', 'Pending', ['class' => 'text-muted']));
         // POSTED-TO-REGISTER (v6.3.30) — see the note above the table.
         if (!in_array($rec->decision, ['approved', 'partially_approved'], true)) {
-            $postedCell = html_writer::tag('span', '—', ['class' => 'text-muted',
+            $postedcell = html_writer::tag('span', '—', ['class' => 'text-muted',
                 'title' => 'No credit is granted by this decision, so nothing is expected in the results register.']);
         } else if (empty($rec->studentid) || trim((string)$rec->unitcode) === '') {
-            $postedCell = html_writer::tag(
+            $postedcell = html_writer::tag(
                 'span', 'Cannot post', ['class' => 'badge badge-danger',
                 'title' => 'This decision is approved but has no ' . (empty($rec->studentid) ? 'linked student' : 'unit code')
                          . ', so no outcome can be written to the results register. Edit the record to add it.']);
-        } else if (!empty($postedMap[(int)$rec->id])) {
-            $pout = (string)$postedMap[(int)$rec->id];
-            $postedCell = html_writer::tag(
+        } else if (!empty($postedmap[(int)$rec->id])) {
+            $pout = (string)$postedmap[(int)$rec->id];
+            $postedcell = html_writer::tag(
                 'span', 'Recorded (' . $pout . ')', ['class' => 'badge badge-success',
                 'title' => 'Outcome ' . $pout . ' is in the results register for '
                          . strtoupper(trim((string)$rec->unitcode)) . '. The unit is available on '
                          . 'Student Results, the Statement of Attainment wizard and the NAT export.']);
         } else {
-            $postedCell = html_writer::tag(
+            $postedcell = html_writer::tag(
                 'span', 'Not recorded', ['class' => 'badge badge-danger',
                 'title' => 'This decision is approved but the credit is NOT in the results register, so the unit '
                          . 'cannot be put on a Statement of Attainment. For a credit transfer this is usually the '
                          . 'Standard 1.7 source gate: attach the issuing RTO\'s certificate or tick "USI transcript '
                          . 'verified", enter the source qualification code, and save the record again.']);
         }
-        echo html_writer::tag('td', $postedCell);
+        echo html_writer::tag('td', $postedcell);
         // RPL-P2 (v5.9.421): procedural-fairness signal — has the student been told the
         // outcome? Only meaningful once a decision is finalised (not while pending).
         if ($rec->decision === 'pending') {
-            $notifiedCell = html_writer::tag('span', '—', ['class' => 'text-muted']);
+            $notifiedcell = html_writer::tag('span', '—', ['class' => 'text-muted']);
         } else if (!empty($rec->outcomecommunicated)) {
             $nlabel = 'Notified';
             if (!empty($rec->outcomecommunicateddate)) {
                 $nlabel .= ' ' . userdate($rec->outcomecommunicateddate, '%d %b %Y');
             }
-            $notifiedCell = html_writer::tag('span', $nlabel, ['class' => 'badge badge-success', 'title' => 'The student has been told the outcome in writing.']);
+            $notifiedcell = html_writer::tag('span', $nlabel, ['class' => 'badge badge-success', 'title' => 'The student has been told the outcome in writing.']);
         } else {
-            $notifiedCell = html_writer::tag('span', 'Not notified', ['class' => 'badge badge-warning', 'title' => 'The student has not yet been told the outcome in writing.']);
+            $notifiedcell = html_writer::tag('span', 'Not notified', ['class' => 'badge badge-warning', 'title' => 'The student has not yet been told the outcome in writing.']);
         }
-        echo html_writer::tag('td', $notifiedCell);
+        echo html_writer::tag('td', $notifiedcell);
         if ($tab === 'credit' || $tab === 'all') {
-            $usiClass = $rec->usitranscriptverified ? 'badge-success' : 'badge-warning';
-            $usiLabel = $rec->usitranscriptverified ? 'Verified' : 'Not Verified';
-            $usiTitle = $rec->usitranscriptverified
+            $usiclass = $rec->usitranscriptverified ? 'badge-success' : 'badge-warning';
+            $usilabel = $rec->usitranscriptverified ? 'Verified' : 'Not Verified';
+            $usititle = $rec->usitranscriptverified
                 ? 'The student USI (unique student identifier) transcript has been checked to confirm the earlier study is genuine.'
                 : 'The student USI (unique student identifier) transcript has not been checked yet.';
-            echo html_writer::tag('td', html_writer::tag('span', $usiLabel, ['class' => 'badge ' . $usiClass, 'title' => $usiTitle]));
+            echo html_writer::tag('td', html_writer::tag('span', $usilabel, ['class' => 'badge ' . $usiclass, 'title' => $usititle]));
         }
         echo html_writer::tag(
             'td',

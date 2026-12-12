@@ -57,24 +57,24 @@ if ($id) {
     // feature (the archive-linking wizard) and exposing them here would:
     //   (a) clutter the UI with every prior semester's course, and
     //   (b) corrupt is_archive back to 0 when the admin next saves the QB.
-    $variantsMap = [];
+    $variantsmap = [];
     $dbman = $DB->get_manager();
     if ($dbman->table_exists('local_rtocompliance_qualunit_courses') && !empty($qualunits)) {
-        $unitIds = array_keys($qualunits);
-        list($insql, $inparams) = $DB->get_in_or_equal($unitIds, SQL_PARAMS_NAMED, 'quid');
+        $unitids = array_keys($qualunits);
+        list($insql, $inparams) = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'quid');
         $inparams['is_archive_val'] = 0;
-        $qucRows = $DB->get_records_select(
+        $qucrows = $DB->get_records_select(
             'local_rtocompliance_qualunit_courses',
             "qualunitid $insql AND is_archive = :is_archive_val", $inparams, '', 'qualunitid, courseid');
-        foreach ($qucRows as $qr) {
-            $variantsMap[(int)$qr->qualunitid][] = (int)$qr->courseid;
+        foreach ($qucrows as $qr) {
+            $variantsmap[(int)$qr->qualunitid][] = (int)$qr->courseid;
         }
     }
 
     $units = array_values(
         array_map(
         'array_values', array_map(
-        function ($u) use ($variantsMap) {
+        function ($u) use ($variantsmap) {
                     return [
                         'id'            => (int)$u->id,
                         'unitcode'      => $u->unitcode,
@@ -84,7 +84,7 @@ if ($id) {
                         'nominalhours'  => (int)($u->nominalhours ?? 0),
                         'courseid'      => (int)($u->courseid ?? 0),
                         'creditpoints'  => (int)($u->creditpoints ?? 0),
-                        'variants'      => $variantsMap[(int)$u->id] ?? [],   // [8] extra course IDs
+                        'variants'      => $variantsmap[(int)$u->id] ?? [],   // [8] extra course IDs
                     ];
                 }, $qualunits)));
     $PAGE->set_title(get_string('edit_product', 'local_rtocompliance'));
@@ -100,17 +100,17 @@ if ($id) {
 // No LIMIT — use get_recordset_sql (streamed) to avoid silently dropping categories
 // on large sites. Results stored in an id-keyed array to match get_records() behaviour
 // so the pre-selection logic below ($catrows[(int)$product->categoryid]) still works.
-$_catRs  = $DB->get_recordset_sql(
+$catrs  = $DB->get_recordset_sql(
     "SELECT id, name, parent, idnumber FROM {course_categories} ORDER BY sortorder ASC"
 );
 $catrows = [];
-foreach ($_catRs as $_cr) { $catrows[(int)$_cr->id] = $_cr; }
-$_catRs->close();
+foreach ($catrs as $cr) { $catrows[(int)$cr->id] = $cr; }
+$catrs->close();
 
 // JS-friendly tree array (passed via qb-init-data JSON payload)
-$catTree = [];
+$cattree = [];
 foreach ($catrows as $cat) {
-    $catTree[] = [
+    $cattree[] = [
         'id'       => (int)$cat->id,
         'name'     => $cat->name,
         'parent'   => (int)$cat->parent,
@@ -120,32 +120,32 @@ foreach ($catrows as $cat) {
 
 // Step-1 picker: root categories only (parent = 0) — qualification roots live here.
 // Include all root categories so nothing is hidden; idnumber shown in brackets where set.
-$rootCatsSel = '<option value="0">' . get_string('select_category', 'local_rtocompliance') . '</option>';
+$rootcatssel = '<option value="0">' . get_string('select_category', 'local_rtocompliance') . '</option>';
 foreach ($catrows as $cat) {
     if ((int)$cat->parent === 0) {
         $idn = trim((string)($cat->idnumber ?? ''));
         $label = htmlspecialchars($cat->name, ENT_QUOTES) . ($idn !== '' ? ' [' . htmlspecialchars($idn, ENT_QUOTES) . ']' : '');
         // For an existing record: pre-select if this root IS the saved categoryid,
         // or is the parent of the saved categoryid (child/semester was saved).
-        $isRoot = $product && (int)$product->categoryid === (int)$cat->id;
-        $savedCat = ($product && isset($catrows[(int)$product->categoryid])) ? $catrows[(int)$product->categoryid] : null;
-        $isParentOfSaved = $savedCat && (int)$savedCat->parent === (int)$cat->id;
-        $sel = ($isRoot || $isParentOfSaved) ? ' selected' : '';
-        $rootCatsSel .= '<option value="' . (int)$cat->id . '"' . $sel . '>' . $label . '</option>';
+        $isroot = $product && (int)$product->categoryid === (int)$cat->id;
+        $savedcat = ($product && isset($catrows[(int)$product->categoryid])) ? $catrows[(int)$product->categoryid] : null;
+        $isparentofsaved = $savedcat && (int)$savedcat->parent === (int)$cat->id;
+        $sel = ($isroot || $isparentofsaved) ? ' selected' : '';
+        $rootcatssel .= '<option value="' . (int)$cat->id . '"' . $sel . '>' . $label . '</option>';
     }
 }
 
 // Legacy flat select kept for the hidden storage field (JS reads #qb-category-select on save).
-$categoriesSel = '<option value="0">' . get_string('select_category', 'local_rtocompliance') . '</option>';
+$categoriessel = '<option value="0">' . get_string('select_category', 'local_rtocompliance') . '</option>';
 foreach ($catrows as $cat) {
     $sel = ($product && (int)$product->categoryid === (int)$cat->id) ? ' selected' : '';
-    $categoriesSel .= '<option value="' . (int)$cat->id . '"' . $sel . '>' . htmlspecialchars($cat->name, ENT_QUOTES) . '</option>';
+    $categoriessel .= '<option value="' . (int)$cat->id . '"' . $sel . '>' . htmlspecialchars($cat->name, ENT_QUOTES) . '</option>';
 }
 
 // Prepare the JSON data payload for JavaScript
-$productData = null;
+$productdata = null;
 if ($product) {
-    $productData = [
+    $productdata = [
         'producttype'       => $product->producttype,
         'qualificationcode' => $product->qualificationcode,
         'qualificationname' => $product->qualificationname,
@@ -174,23 +174,23 @@ if ($product) {
 }
 
 // Try to parse existing group rules from electiverules JSON
-$existingGroupRules = [];
+$existinggrouprules = [];
 if ($product && !empty($product->electiverules)) {
-    $rulesParsed = json_decode($product->electiverules, true);
-    if (!empty($rulesParsed['requiredGroups'])) {
-        $existingGroupRules = $rulesParsed['requiredGroups'];
+    $rulesparsed = json_decode($product->electiverules, true);
+    if (!empty($rulesparsed['requiredGroups'])) {
+        $existinggrouprules = $rulesparsed['requiredGroups'];
     }
 }
 
 // JSON_HEX_TAG escapes < and > to \u003C/\u003E so "</script>" can never appear
 // literally inside the payload when it is embedded in a <script type="application/json">
 // DOM element.  JSON.parse() in the browser decodes the unicode escapes transparently.
-$jsPayload = json_encode(
+$jspayload = json_encode(
     [
         'qualbuilderid'    => $id,
-        'product'          => $productData,
+        'product'          => $productdata,
         'existingUnits'    => $units,
-        'existingGroupRules' => $existingGroupRules,
+        'existingGroupRules' => $existinggrouprules,
         'wwwroot'          => $CFG->wwwroot,
         'sesskey'          => sesskey(),
         // NOMINAL HOURS PHASE 2 (v5.9.421): batch endpoint used to populate authoritative
@@ -199,7 +199,7 @@ $jsPayload = json_encode(
         'nominalHoursEndpoint' => 'local_rtocompliance_nominal_hours',
         // Full category tree for the two-level picker (qual root → semester child).
         // Available immediately on page load — no TGA call required.
-        'categoryTree'     => $catTree,
+        'categoryTree'     => $cattree,
 ], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE);
 
 $PAGE->add_body_class('path-local-rtocompliance');
@@ -440,7 +440,7 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
                     Moodle Category <small class="text-muted">(qualification root)</small>
                 </label>
                 <select id="qb-qualcat-root" class="form-control form-control-sm">
-                    <?= $rootCatsSel ?>
+                    <?= $rootcatssel ?>
                 </select>
 
                 <label for="qb-semester-select" style="margin-top:6px">
@@ -456,7 +456,7 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
                 <!-- Hidden: keeps root categoryid in sync for the save payload.
                      JS always calls $('#qb-category-select').val(rootId) when root changes. -->
                 <select id="qb-category-select" class="form-control form-control-sm" style="display:none" aria-hidden="true">
-                    <?= $categoriesSel ?>
+                    <?= $categoriessel ?>
                 </select>
                 <div id="qb-category-suggestion" class="qb-suggestion-pills" style="display:none"></div>
                 <div id="qb-map-all-feedback" class="qb-map-all-feedback"></div>
@@ -569,7 +569,7 @@ echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rto
 //   never executes application/json content as JavaScript, so no RequireJS error can occur.
 //   The AMD module reads and JSON.parse()s the element at runtime.  js_call_amd() is called
 //   with an empty args array so it only boots the module with no inline data.
-echo '<script type="application/json" id="qb-init-data">' . $jsPayload . '</script>';
+echo '<script type="application/json" id="qb-init-data">' . $jspayload . '</script>';
 
 $PAGE->requires->js_call_amd('local_rtocompliance/qualbuilder_edit', 'init', []);
 ?>

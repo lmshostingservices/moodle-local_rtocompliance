@@ -207,21 +207,21 @@ if ($tab == 'schedule') {
             echo html_writer::tag('td', ($item->samplesize ?: 0) . ' samples');
             echo html_writer::tag('td', html_writer::tag('span', $item->findingscount . ' items', ['class' => 'badge ' . $findingsclass, 'title' => 'How many issues the validation found. Green is none, amber is a few, red is more than five to act on.']));
             echo html_writer::tag('td', $nextduecell);
-            $completedReportUrl = trim($item->reportdocument ?? '');
-            $completedActions = '';
-            if ($completedReportUrl && (strpos($completedReportUrl, 'http://') === 0 || strpos($completedReportUrl, 'https://') === 0)) {
-                $completedActions .= html_writer::link(
-                    $completedReportUrl,
+            $completedreporturl = trim($item->reportdocument ?? '');
+            $completedactions = '';
+            if ($completedreporturl && (strpos($completedreporturl, 'http://') === 0 || strpos($completedreporturl, 'https://') === 0)) {
+                $completedactions .= html_writer::link(
+                    $completedreporturl,
                     'View Report',
                     ['class' => 'btn btn-sm btn-primary', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'title' => 'Open the validation report in a new tab']
                 ) . '&nbsp;';
             }
-            $completedActions .= html_writer::link(
+            $completedactions .= html_writer::link(
                 new moodle_url('/local/rtocompliance/validation_edit.php', ['id' => $item->id]),
                 'Edit',
                 ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Edit this completed validation']
             );
-            echo html_writer::tag('td', $completedActions);
+            echo html_writer::tag('td', $completedactions);
             echo html_writer::end_tag('tr');
         }
 

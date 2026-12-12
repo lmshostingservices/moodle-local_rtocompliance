@@ -124,20 +124,20 @@ function local_rtocompliance_upgrade_widen_usi($dbman) {
     $field = new xmldb_field('usi', XMLDB_TYPE_CHAR, '15', null, null, null, null, 'clientid');
 
     if ($dbman->field_exists($table, $field)) {
-        $ixUsi        = new xmldb_index('usi', XMLDB_INDEX_NOTUNIQUE, ['usi']);
-        $ixUsiVerified = new xmldb_index('usi_usiverified', XMLDB_INDEX_NOTUNIQUE, ['usi', 'usiverified']);
-        if ($dbman->index_exists($table, $ixUsi)) {
-            $dbman->drop_index($table, $ixUsi);
+        $ixusi        = new xmldb_index('usi', XMLDB_INDEX_NOTUNIQUE, ['usi']);
+        $ixusiverified = new xmldb_index('usi_usiverified', XMLDB_INDEX_NOTUNIQUE, ['usi', 'usiverified']);
+        if ($dbman->index_exists($table, $ixusi)) {
+            $dbman->drop_index($table, $ixusi);
         }
-        if ($dbman->index_exists($table, $ixUsiVerified)) {
-            $dbman->drop_index($table, $ixUsiVerified);
+        if ($dbman->index_exists($table, $ixusiverified)) {
+            $dbman->drop_index($table, $ixusiverified);
         }
         $dbman->change_field_precision($table, $field);
-        if (!$dbman->index_exists($table, $ixUsi)) {
-            $dbman->add_index($table, $ixUsi);
+        if (!$dbman->index_exists($table, $ixusi)) {
+            $dbman->add_index($table, $ixusi);
         }
-        if (!$dbman->index_exists($table, $ixUsiVerified)) {
-            $dbman->add_index($table, $ixUsiVerified);
+        if (!$dbman->index_exists($table, $ixusiverified)) {
+            $dbman->add_index($table, $ixusiverified);
         }
     }
 
@@ -146,13 +146,13 @@ function local_rtocompliance_upgrade_widen_usi($dbman) {
     $field2 = new xmldb_field('usi', XMLDB_TYPE_CHAR, '15', null, XMLDB_NOTNULL, null, null, 'studentid');
 
     if ($dbman->field_exists($table2, $field2)) {
-        $ixUsi2 = new xmldb_index('usi', XMLDB_INDEX_NOTUNIQUE, ['usi']);
-        if ($dbman->index_exists($table2, $ixUsi2)) {
-            $dbman->drop_index($table2, $ixUsi2);
+        $ixusi2 = new xmldb_index('usi', XMLDB_INDEX_NOTUNIQUE, ['usi']);
+        if ($dbman->index_exists($table2, $ixusi2)) {
+            $dbman->drop_index($table2, $ixusi2);
         }
         $dbman->change_field_precision($table2, $field2);
-        if (!$dbman->index_exists($table2, $ixUsi2)) {
-            $dbman->add_index($table2, $ixUsi2);
+        if (!$dbman->index_exists($table2, $ixusi2)) {
+            $dbman->add_index($table2, $ixusi2);
         }
     }
 }
@@ -10028,14 +10028,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // method VARCHAR(50): manual|category_hierarchy|unit_fingerprint|alias.
         $table = new xmldb_table('local_rtocompliance_qualmap');
 
-        $fieldConf = new xmldb_field('confidence', XMLDB_TYPE_INTEGER, '10', null, false, null, '100', 'timemodified');
-        if (!$dbman->field_exists($table, $fieldConf)) {
-            $dbman->add_field($table, $fieldConf);
+        $fieldconf = new xmldb_field('confidence', XMLDB_TYPE_INTEGER, '10', null, false, null, '100', 'timemodified');
+        if (!$dbman->field_exists($table, $fieldconf)) {
+            $dbman->add_field($table, $fieldconf);
         }
 
-        $fieldMeth = new xmldb_field('method', XMLDB_TYPE_CHAR, '50', null, false, null, 'manual', 'confidence');
-        if (!$dbman->field_exists($table, $fieldMeth)) {
-            $dbman->add_field($table, $fieldMeth);
+        $fieldmeth = new xmldb_field('method', XMLDB_TYPE_CHAR, '50', null, false, null, 'manual', 'confidence');
+        if (!$dbman->field_exists($table, $fieldmeth)) {
+            $dbman->add_field($table, $fieldmeth);
         }
 
         // Backfill existing rows so method and confidence are never NULL.
@@ -10130,17 +10130,17 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //   the cached .php.bin files may also need clearing. In that case an
         //   admin ssh + rm -rf <opcache.file_cache>/* is the definitive fix.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            $_filesToFlush = [
+            $plugindir = realpath(__DIR__ . '/..');
+            $filestoflush = [
                 'reconcile.php',
                 'version.php',
                 'lib.php',
                 'db/upgrade.php',
             ];
-            foreach ($_filesToFlush as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            foreach ($filestoflush as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10168,11 +10168,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // qual_type_mismatch and rise above 95% threshold → moodle_upload.csv.
         // review_required MEDIUM rows reduced to 0.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10208,11 +10208,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // REVIEW table.  The REMOVE and REVIEW table cells now show a pointer to the
         // collapsed section.  Display-only change — no enrolments deleted or modified.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10227,11 +10227,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // New run-stamp panel on results page shows Generated / Plugin / Run token / MD5.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10262,11 +10262,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     unaffected — they still have a non-empty courseQualBranch.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10284,11 +10284,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // rows 2+ = real data; last row = stamp. moodle_upload.csv and debug.csv
         // remain unchanged (no stamp). No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10312,11 +10312,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (different qualmap categoryid) still trigger the -200.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10348,11 +10348,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Expected: 186 rows gain qual_branch, missing_enrolments drops 192 → ~6.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10377,11 +10377,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     Remove the error_log block once root cause confirmed in v5.9.192.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10428,11 +10428,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         }
 
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10445,11 +10445,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Version 5.9.193 QUAL-BRANCH-UNIQUE-95: New confidence tier — current + qual_branch +
         // topcount=1 → 95% (moodle_upload). No DB schema changes; opcache flush only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10468,11 +10468,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Confidence: archive+sem_match → 95–100% moodle_upload (was hardcoded 50% review).
         // No DB schema changes; opcache flush only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10492,11 +10492,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // 26S1 current course instead of correct archive. Fix: always merge normUnitAllCids
         // regardless of whether the NAT unit code needed normalisation. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10511,11 +10511,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // suspended) in the recommended course or any candidate pool course for the
         // unit. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10531,11 +10531,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // share an email with a real NAT student but have no NAT records themselves.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10570,11 +10570,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // After fix: missing HIGH count 2 → 0; [clientid-A]/[clientid-B] vanish from both files.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10587,11 +10587,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // PLAIN-ENGLISH-RESULTS (v5.9.201): Results page redesigned for plain-English
         // client presentation. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10606,11 +10606,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // This caused the run-stamp footer to always show "5.9.200" regardless of which
         // version was installed — the constant is now '5.9.204'. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10626,11 +10626,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // check updated to MATCHED + ENROLMENT_GAP_REVIEW >= KEEP. Historical quals
         // excluded from qual mapping "needs attention" count. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10647,11 +10647,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Fix: preg_match_all($_muPat, $_fn_up, $_muFnM) now runs on fullname too.
         // No DB schema changes — reconcile.php logic change only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10673,11 +10673,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $dbman->add_field($table, $field);
         }
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10691,11 +10691,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // DELETE+INSERT in Step 6). No DB schema changes in this savepoint —
         // importid column added in the next savepoint (2026070300070).
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10710,11 +10710,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // two unit codes — secondary codes stored only in shortname/idnumber were missed,
         // preventing MATCHED classification for those students. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10757,11 +10757,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         }
 
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10794,11 +10794,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //   key (raw if raw in NAT, normalised otherwise) so sem_match fires.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10829,11 +10829,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (client X). New check: $_ownIdn6 !== $_lc6 && $_ownUn6 !== $_lc6 →
         // suppress. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10861,11 +10861,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //   for correct ADD recommendations for unenrolled students. No DB schema
         //   changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10904,11 +10904,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // No DB schema changes — reconcile.php logic change only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10944,11 +10944,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // No DB schema changes — reconcile.php logic change only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -10983,11 +10983,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // "⚠ POSSIBLE DUPLICATE — use a later import" in the dropdown options.
         // No DB schema changes — reconcile.php UI change only.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11006,11 +11006,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // the table always reflects only the most recent run — no stale rows
         // from any prior importid can bleed in. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11026,11 +11026,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // slash-separated idnumber extraction (BSB226/BSB226 → correct code).
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11048,11 +11048,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // missed BSBLDR522/BSBMGT502 → false ADD rows with poolsize=0.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11067,11 +11067,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // BSBLDR522 drops out of the pipeline. Also wraps the qualdebug DELETE
         // in try/catch so a missing table no longer crashes the reconciler.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11090,11 +11090,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     to the results page.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11113,11 +11113,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (3) qualdebug deprecated notice added in the Developer Tools section.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11139,11 +11139,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // (9) System Checks "Qual mapping" badge uses corrected allMapped logic.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11161,12 +11161,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     can be active simultaneously for the same certtype+audience.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php',
-                      'classes/cert_template.php', 'classes/cert_template_renderer.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'classes/cert_template.php', 'classes/cert_template_renderer.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11194,12 +11194,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     Fix: added AND selected=1 to the DISTINCT courseid query.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['lib.php', 'version.php', 'db/upgrade.php',
-                      'generate_qual_certs.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'generate_qual_certs.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11215,11 +11215,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Fix: pre-build each category URL clone separately; call ->out() on the object.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11233,11 +11233,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // in reconcile.php to "Backup File" and updated descriptions to refer to a general
         // Moodle enrolments CSV export. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11268,11 +11268,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // is now conditional to match orange/green state. (10) ID Match Rate sub-label now shows
         // "N unlinked" or "all linked" for quick at-a-glance status. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11290,11 +11290,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Context note explains all records are categorised and pre-LMS records need no action.
         // Government file download links unchanged. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['reconcile.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11310,11 +11310,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     derived from activityenddate so Col 1 of RoR shows the correct completion semester.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['issue_certificate.php', 'classes/certificate_validator.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['issue_certificate.php', 'classes/certificate_validator.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11341,8 +11341,8 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // three separate positioned fields matching the ASQA starter layout for the
         // template's orientation (portrait or landscape).  All other fields (headers,
         // logo, signatory, etc.) are left untouched.
-        $oldRorTemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
-        foreach ($oldRorTemplates as $tmpl) {
+        $oldrortemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
+        foreach ($oldrortemplates as $tmpl) {
             if (empty($tmpl->designjson)) {
                 continue;
             }
@@ -11352,15 +11352,15 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             }
 
             // Check whether old single-col field is present and 3-col keys are absent.
-            $hasOldUnits   = false;
-            $hasNewSemCol  = false;
+            $hasoldunits   = false;
+            $hasnewsemcol  = false;
             foreach ($design['fields'] as $f) {
                 if (isset($f['dynamickey'])) {
-                    if ($f['dynamickey'] === 'qualification.units')           { $hasOldUnits  = true; }
-                    if ($f['dynamickey'] === 'qualification.units_col_names') { $hasNewSemCol = true; }
+                    if ($f['dynamickey'] === 'qualification.units')           { $hasoldunits  = true; }
+                    if ($f['dynamickey'] === 'qualification.units_col_names') { $hasnewsemcol = true; }
                 }
             }
-            if (!$hasOldUnits || $hasNewSemCol) {
+            if (!$hasoldunits || $hasnewsemcol) {
                 // Already on new layout or doesn't use the old field — skip.
                 continue;
             }
@@ -11374,14 +11374,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             // Column positions matching the current ASQA starter templates.
             if ($orientation === 'L') {
                 // Landscape: wider page (297mm).
-                $_colPos = [
+                $colpos = [
                     'semester' => ['x_mm' => 15,  'y_mm' => 92, 'w_mm' => 40,  'h_mm' => 76],
                     'names'    => ['x_mm' => 57,  'y_mm' => 92, 'w_mm' => 175, 'h_mm' => 76],
                     'results'  => ['x_mm' => 234, 'y_mm' => 92, 'w_mm' => 48,  'h_mm' => 76],
                 ];
             } else {
                 // Portrait: standard A4 (210mm).
-                $_colPos = [
+                $colpos = [
                     'semester' => ['x_mm' => 15,  'y_mm' => 102, 'w_mm' => 30,  'h_mm' => 115],
                     'names'    => ['x_mm' => 47,  'y_mm' => 102, 'w_mm' => 110, 'h_mm' => 115],
                     'results'  => ['x_mm' => 159, 'y_mm' => 102, 'w_mm' => 36,  'h_mm' => 115],
@@ -11389,61 +11389,61 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             }
 
             // Remove old qualification.units field(s); keep all others.
-            $newFields = [];
+            $newfieldsvalue = [];
             foreach ($design['fields'] as $f) {
                 if (isset($f['dynamickey']) && $f['dynamickey'] === 'qualification.units') {
                     continue; // Drop this field — replaced below.
                 }
-                $newFields[] = $f;
+                $newfieldsvalue[] = $f;
             }
 
             // Generate a unique field ID prefix not already in use.
-            $_existingIds = array_column($newFields, 'id');
-            $_idBase = 'ror3col';
-            $_idSuffix = 1;
-            while (in_array($_idBase . $_idSuffix, $_existingIds, true)) {
-                $_idSuffix++;
+            $existingids = array_column($newfieldsvalue, 'id');
+            $idbase = 'ror3col';
+            $idsuffix = 1;
+            while (in_array($idbase . $idsuffix, $existingids, true)) {
+                $idsuffix++;
             }
 
             // Append the 3 column fields.
-            $newFields[] = [
-                'id'         => $_idBase . $_idSuffix,
+            $newfieldsvalue[] = [
+                'id'         => $idbase . $idsuffix,
                 'type'       => 'dynamic',
                 'dynamickey' => 'qualification.units_col_semester',
-                'x_mm'       => (float)$_colPos['semester']['x_mm'],
-                'y_mm'       => (float)$_colPos['semester']['y_mm'],
-                'w_mm'       => (float)$_colPos['semester']['w_mm'],
-                'h_mm'       => (float)$_colPos['semester']['h_mm'],
+                'x_mm'       => (float)$colpos['semester']['x_mm'],
+                'y_mm'       => (float)$colpos['semester']['y_mm'],
+                'w_mm'       => (float)$colpos['semester']['w_mm'],
+                'h_mm'       => (float)$colpos['semester']['h_mm'],
                 'fontsize'   => 10,
                 'fontstyle'  => '',
                 'align'      => 'L',
                 'font'       => 'helvetica',
                 'color'      => '#000000',
             ];
-            $_idSuffix++;
-            $newFields[] = [
-                'id'         => $_idBase . $_idSuffix,
+            $idsuffix++;
+            $newfieldsvalue[] = [
+                'id'         => $idbase . $idsuffix,
                 'type'       => 'dynamic',
                 'dynamickey' => 'qualification.units_col_names',
-                'x_mm'       => (float)$_colPos['names']['x_mm'],
-                'y_mm'       => (float)$_colPos['names']['y_mm'],
-                'w_mm'       => (float)$_colPos['names']['w_mm'],
-                'h_mm'       => (float)$_colPos['names']['h_mm'],
+                'x_mm'       => (float)$colpos['names']['x_mm'],
+                'y_mm'       => (float)$colpos['names']['y_mm'],
+                'w_mm'       => (float)$colpos['names']['w_mm'],
+                'h_mm'       => (float)$colpos['names']['h_mm'],
                 'fontsize'   => 10,
                 'fontstyle'  => '',
                 'align'      => 'L',
                 'font'       => 'helvetica',
                 'color'      => '#000000',
             ];
-            $_idSuffix++;
-            $newFields[] = [
-                'id'         => $_idBase . $_idSuffix,
+            $idsuffix++;
+            $newfieldsvalue[] = [
+                'id'         => $idbase . $idsuffix,
                 'type'       => 'dynamic',
                 'dynamickey' => 'qualification.units_col_results',
-                'x_mm'       => (float)$_colPos['results']['x_mm'],
-                'y_mm'       => (float)$_colPos['results']['y_mm'],
-                'w_mm'       => (float)$_colPos['results']['w_mm'],
-                'h_mm'       => (float)$_colPos['results']['h_mm'],
+                'x_mm'       => (float)$colpos['results']['x_mm'],
+                'y_mm'       => (float)$colpos['results']['y_mm'],
+                'w_mm'       => (float)$colpos['results']['w_mm'],
+                'h_mm'       => (float)$colpos['results']['h_mm'],
                 'fontsize'   => 10,
                 'fontstyle'  => '',
                 'align'      => 'L',
@@ -11451,21 +11451,21 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 'color'      => '#000000',
             ];
 
-            $design['fields'] = $newFields;
+            $design['fields'] = $newfieldsvalue;
             $DB->update_record(
                 'local_rtocompliance_certtmpl', (object)[
                     'id'         => $tmpl->id,
                     'designjson' => json_encode($design, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             ]);
         }
-        unset($oldRorTemplates, $tmpl, $design, $newFields);
+        unset($oldrortemplates, $tmpl, $design, $newfieldsvalue);
 
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['classes/cert_template.php', 'classes/cert_template_renderer.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['classes/cert_template.php', 'classes/cert_template_renderer.php', 'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11494,12 +11494,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     //   Change applied to amd/src/cert_template_editor.js and both build files.
     if ($oldversion < 2026070360) {
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['styles.css', 'amd/build/cert_template_editor.js',
-                      'amd/build/cert_template_editor.min.js', 'version.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'amd/build/cert_template_editor.min.js', 'version.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11518,12 +11518,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //     respects its 1fr track; inner canvas-wrap overflow:auto scrolls correctly.
         // No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['styles.css', 'cert_templates.php', 'classes/cert_template.php',
-                      'version.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'version.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11568,20 +11568,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $fields = $design['fields'];
 
             // Detect what is already present.
-            $hasColSemester = false;
-            $hasColNames    = false;
-            $hasColResults  = false;
-            $oldUnitIdx     = false; // Index of the old qualification.units field
+            $hascolsemester = false;
+            $hascolnames    = false;
+            $hascolresults  = false;
+            $oldunitidx     = false; // Index of the old qualification.units field
             foreach ($fields as $idx => $f) {
                 $dk = $f['dynamickey'] ?? '';
-                if ($dk === 'qualification.units_col_semester') { $hasColSemester = true; }
-                if ($dk === 'qualification.units_col_names')    { $hasColNames    = true; }
-                if ($dk === 'qualification.units_col_results')  { $hasColResults  = true; }
-                if ($dk === 'qualification.units')              { $oldUnitIdx = $idx; }
+                if ($dk === 'qualification.units_col_semester') { $hascolsemester = true; }
+                if ($dk === 'qualification.units_col_names')    { $hascolnames    = true; }
+                if ($dk === 'qualification.units_col_results')  { $hascolresults  = true; }
+                if ($dk === 'qualification.units')              { $oldunitidx = $idx; }
             }
 
             // Only migrate templates that have the old flat field and none of the 3-column fields.
-            if ($oldUnitIdx === false || $hasColSemester || $hasColNames || $hasColResults) {
+            if ($oldunitidx === false || $hascolsemester || $hascolnames || $hascolresults) {
                 continue;
             }
 
@@ -11589,7 +11589,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             $orientation = $design['page']['orientation'] ?? 'L';
 
             // Build 3 replacement fields.  Positions match starter_record() / starter_record_landscape().
-            $mkfNew = function (string $dk, float $x, float $y, float $w, float $h): array {
+            $mkfnew = function (string $dk, float $x, float $y, float $w, float $h): array {
                 return [
                     'id'         => 'f_' . bin2hex(random_bytes(6)),
                     'kind'       => 'dynamic',
@@ -11607,22 +11607,22 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
             if ($orientation === 'P') {
                 // Portrait positions (from starter_record()).
-                $newFields = [
-                    $mkfNew('qualification.units_col_semester', 15,  102, 30,  115),
-                    $mkfNew('qualification.units_col_names',    47,  102, 110, 115),
-                    $mkfNew('qualification.units_col_results',  159, 102, 36,  115),
+                $newfieldsvalue = [
+                    $mkfnew('qualification.units_col_semester', 15,  102, 30,  115),
+                    $mkfnew('qualification.units_col_names',    47,  102, 110, 115),
+                    $mkfnew('qualification.units_col_results',  159, 102, 36,  115),
                 ];
             } else {
                 // Landscape positions (from starter_record_landscape()).
-                $newFields = [
-                    $mkfNew('qualification.units_col_semester', 15,  92, 40,  76),
-                    $mkfNew('qualification.units_col_names',    57,  92, 175, 76),
-                    $mkfNew('qualification.units_col_results',  234, 92, 48,  76),
+                $newfieldsvalue = [
+                    $mkfnew('qualification.units_col_semester', 15,  92, 40,  76),
+                    $mkfnew('qualification.units_col_names',    57,  92, 175, 76),
+                    $mkfnew('qualification.units_col_results',  234, 92, 48,  76),
                 ];
             }
 
             // Replace the old field with the 3 new ones at the same position.
-            array_splice($fields, $oldUnitIdx, 1, $newFields);
+            array_splice($fields, $oldunitidx, 1, $newfieldsvalue);
             $design['fields'] = $fields;
 
             $DB->update_record(
@@ -11634,12 +11634,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         }
 
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['classes/cert_template.php', 'classes/cert_template_renderer.php',
-                      'version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11654,11 +11654,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     // similar XMLDB scanners.
     if ($oldversion < 2026071500) {
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'lib.php', 'db/upgrade.php', 'db/install.xml'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['version.php', 'lib.php', 'db/upgrade.php', 'db/install.xml'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11684,12 +11684,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     // No DB schema changes.
     if ($oldversion < 2026072000) {
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'lib.php', 'db/upgrade.php',
-                      'generate_course_certs.php', 'generate_qual_certs.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'generate_course_certs.php', 'generate_qual_certs.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11703,12 +11703,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     // Source-only fix. No DB schema changes.
     if ($oldversion < 2026072300) {
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'lib.php', 'db/upgrade.php', 'usi_settings.php',
-                      'classes/usi/usi_platform_client.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+                      'classes/usi/usi_platform_client.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11722,11 +11722,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // lms-labs.com has no DNS resolution from Moodle server side; lms-labs.com is the
         // correct working domain. All ajax.php, api_client, unlock_verifier, lib.php calls updated.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) {
-                    opcache_invalidate($_full, true);
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['version.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) {
+                    opcache_invalidate($full, true);
                 }
             }
         } elseif (function_exists('opcache_reset')) {
@@ -11739,10 +11739,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // FIX-API-DOMAIN: Reverted API endpoint to lms-labs.com (correct domain).
         // essaygraderai.app was the original single-plugin domain; lms-labs.com is correct.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) { opcache_invalidate($_full, true); }
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['version.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) { opcache_invalidate($full, true); }
             }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072302, 'local', 'rtocompliance');
@@ -11751,10 +11751,10 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026072303) {
         // Domain update: lms-labs.com → lms-labs.com
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            foreach (['version.php', 'lib.php', 'db/upgrade.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) { opcache_invalidate($_full, true); }
+            $plugindir = realpath(__DIR__ . '/..');
+            foreach (['version.php', 'lib.php', 'db/upgrade.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) { opcache_invalidate($full, true); }
             }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072303, 'local', 'rtocompliance');
@@ -11764,11 +11764,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // BEST-PRACTICE-QUAL-MAPPING: reconciler idnumber match, qualbuilder auto-sync,
         // enrolment task category/course idnumber fallback. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'lib.php', 'db/upgrade.php', 'reconcile.php',
-                      'classes/external.php', 'classes/task/process_enrolment_task.php'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) { opcache_invalidate($_full, true); }
+                      'classes/external.php', 'classes/task/process_enrolment_task.php'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) { opcache_invalidate($full, true); }
             }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072700, 'local', 'rtocompliance');
@@ -11779,14 +11779,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // No DB schema changes — the categoryid column already stores the root category id,
         // which is exactly what the new picker writes. Opcache flush picks up the new AMD JS.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'classes/external.php',
                       'qualbuilder_edit.php',
                       'amd/src/qualbuilder_edit.js',
                       'amd/build/qualbuilder_edit.js',
-                      'amd/build/qualbuilder_edit.min.js'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) { opcache_invalidate($_full, true); }
+                      'amd/build/qualbuilder_edit.min.js'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) { opcache_invalidate($full, true); }
             }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072701, 'local', 'rtocompliance');
@@ -11797,13 +11797,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // Course query now scoped to qual root's category subtree when categoryid is
         // known; falls back to LIMIT 2000 for new records. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'classes/external.php',
                       'amd/src/qualbuilder_edit.js',
                       'amd/build/qualbuilder_edit.js',
-                      'amd/build/qualbuilder_edit.min.js'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) { opcache_invalidate($_full, true); }
+                      'amd/build/qualbuilder_edit.min.js'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) { opcache_invalidate($full, true); }
             }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072702, 'local', 'rtocompliance');
@@ -11814,9 +11814,9 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // single-quoted '\xe2\x80\x94' (literal escape string) to double-quoted "\xe2\x80\x94"
         // (actual UTF-8 em dash bytes). No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
-            $_full = $_pluginDir . '/classes/cert_template_renderer.php';
-            if (file_exists($_full)) { opcache_invalidate($_full, true); }
+            $plugindir = realpath(__DIR__ . '/..');
+            $full = $plugindir . '/classes/cert_template_renderer.php';
+            if (file_exists($full)) { opcache_invalidate($full, true); }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072703, 'local', 'rtocompliance');
     }
@@ -11824,12 +11824,12 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
     if ($oldversion < 2026072704) {
         // RULES-SHOW-ALL: packaging rules list no longer truncates at 15. No DB schema changes.
         if (function_exists('opcache_invalidate')) {
-            $_pluginDir = realpath(__DIR__ . '/..');
+            $plugindir = realpath(__DIR__ . '/..');
             foreach (['version.php', 'amd/src/qualbuilder_edit.js',
                       'amd/build/qualbuilder_edit.js',
-                      'amd/build/qualbuilder_edit.min.js'] as $_f) {
-                $_full = $_pluginDir . '/' . $_f;
-                if (file_exists($_full)) { opcache_invalidate($_full, true); }
+                      'amd/build/qualbuilder_edit.min.js'] as $tmpf) {
+                $full = $plugindir . '/' . $tmpf;
+                if (file_exists($full)) { opcache_invalidate($full, true); }
             }
         } elseif (function_exists('opcache_reset')) { opcache_reset(); }
         upgrade_plugin_savepoint(true, 2026072704, 'local', 'rtocompliance');
@@ -11891,30 +11891,30 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // field at the same origin and total width.  Templates that already have a
         // ror_table field (or no column fields at all) are skipped.
 
-        $rorTemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
-        foreach ($rorTemplates as $tmplRec) {
-            $design = json_decode($tmplRec->designjson ?? '{}', true);
+        $rortemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
+        foreach ($rortemplates as $tmplrec) {
+            $design = json_decode($tmplrec->designjson ?? '{}', true);
             if (!is_array($design) || empty($design['fields'])) {
                 continue;
             }
             $fields = $design['fields'];
 
             // Check what is already present.
-            $hasRorTable    = false;
-            $semIdx         = false;
-            $namesIdx       = false;
-            $resultsIdx     = false;
+            $hasrortable    = false;
+            $semidx         = false;
+            $namesidx       = false;
+            $resultsidx     = false;
             foreach ($fields as $idx => $f) {
                 $fkind = $f['kind'] ?? '';
                 $dk    = $f['dynamickey'] ?? '';
-                if ($fkind === 'ror_table')                           { $hasRorTable = true; }
-                if ($dk    === 'qualification.units_col_semester')    { $semIdx      = $idx; }
-                if ($dk    === 'qualification.units_col_names')       { $namesIdx    = $idx; }
-                if ($dk    === 'qualification.units_col_results')     { $resultsIdx  = $idx; }
+                if ($fkind === 'ror_table')                           { $hasrortable = true; }
+                if ($dk    === 'qualification.units_col_semester')    { $semidx      = $idx; }
+                if ($dk    === 'qualification.units_col_names')       { $namesidx    = $idx; }
+                if ($dk    === 'qualification.units_col_results')     { $resultsidx  = $idx; }
             }
 
             // Nothing to do if already migrated, or missing the old fields.
-            if ($hasRorTable || $semIdx === false || $namesIdx === false || $resultsIdx === false) {
+            if ($hasrortable || $semidx === false || $namesidx === false || $resultsidx === false) {
                 continue;
             }
 
@@ -11925,7 +11925,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             // Positions and dimensions match starter_record() / starter_record_landscape().
             if ($orientation === 'P') {
                 // Portrait: x=15, y=102, total_w=180, h=115
-                $rorField = [
+                $rorfield = [
                     'id'       => 'f_' . bin2hex(random_bytes(6)),
                     'kind'     => 'ror_table',
                     'x_mm'     => 15,
@@ -11939,7 +11939,7 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 ];
             } else {
                 // Landscape: x=15, y=92, total_w=267, h=76
-                $rorField = [
+                $rorfield = [
                     'id'       => 'f_' . bin2hex(random_bytes(6)),
                     'kind'     => 'ror_table',
                     'x_mm'     => 15,
@@ -11954,20 +11954,20 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
             }
 
             // Remove the three old column fields (in reverse index order to preserve indices).
-            $removeIdxs = [$semIdx, $namesIdx, $resultsIdx];
-            rsort($removeIdxs);
-            foreach ($removeIdxs as $ri) {
+            $removeidxs = [$semidx, $namesidx, $resultsidx];
+            rsort($removeidxs);
+            foreach ($removeidxs as $ri) {
                 array_splice($fields, $ri, 1);
             }
 
             // Insert the ror_table field at the position of the earliest removed field.
-            $insertAt = min($semIdx, $namesIdx, $resultsIdx);
-            array_splice($fields, $insertAt, 0, [$rorField]);
+            $insertat = min($semidx, $namesidx, $resultsidx);
+            array_splice($fields, $insertat, 0, [$rorfield]);
 
             $design['fields'] = $fields;
             $DB->update_record(
                 'local_rtocompliance_certtmpl', (object) [
-                    'id'           => (int) $tmplRec->id,
+                    'id'           => (int) $tmplrec->id,
                     'designjson'   => json_encode($design),
                     'timemodified' => time(),
             ]);
@@ -12175,55 +12175,55 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         $dbman = $DB->get_manager();
         if ($dbman->table_exists('local_rtocompliance_certtmpl')) {
-            $rorTemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
-            foreach ($rorTemplates as $tmplRec) {
-                $design = json_decode($tmplRec->designjson ?? '{}', true);
+            $rortemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
+            foreach ($rortemplates as $tmplrec) {
+                $design = json_decode($tmplrec->designjson ?? '{}', true);
                 if (!is_array($design) || empty($design['fields'])) {
                     continue;
                 }
                 $fields = $design['fields'];
 
                 // Skip templates already using ror_table.
-                $hasRorTable = false;
+                $hasrortable = false;
                 foreach ($fields as $f) {
                     if (($f['kind'] ?? '') === 'ror_table') {
-                        $hasRorTable = true;
+                        $hasrortable = true;
                         break;
                     }
                 }
-                if ($hasRorTable) {
+                if ($hasrortable) {
                     continue;
                 }
 
                 // Remove ALL unit-display fields (old flat key AND 3-column keys).
-                $removeKeys = [
+                $removekeys = [
                     'qualification.units',
                     'qualification.units_col_semester',
                     'qualification.units_col_names',
                     'qualification.units_col_results',
                 ];
-                $firstIdx  = null;
-                $newFields = [];
+                $firstidx  = null;
+                $newfieldsvalue = [];
                 foreach ($fields as $idx => $f) {
                     $dk = $f['dynamickey'] ?? '';
-                    if (in_array($dk, $removeKeys, true)) {
-                        if ($firstIdx === null) {
-                            $firstIdx = count($newFields);
+                    if (in_array($dk, $removekeys, true)) {
+                        if ($firstidx === null) {
+                            $firstidx = count($newfieldsvalue);
                         }
                     } else {
-                        $newFields[] = $f;
+                        $newfieldsvalue[] = $f;
                     }
                 }
 
                 $orientation = $design['page']['orientation'] ?? 'L';
                 if ($orientation === 'P') {
-                    $rorField = [
+                    $rorfield = [
                         'id' => 'f_' . bin2hex(random_bytes(6)), 'kind' => 'ror_table',
                         'x_mm' => 15, 'y_mm' => 102, 'w_mm' => 180, 'h_mm' => 115,
                         'fontsize' => 10, 'col1_w' => 30, 'col2_w' => 110, 'col3_w' => 36,
                     ];
                 } else {
-                    $rorField = [
+                    $rorfield = [
                         'id' => 'f_' . bin2hex(random_bytes(6)), 'kind' => 'ror_table',
                         'x_mm' => 15, 'y_mm' => 92, 'w_mm' => 267, 'h_mm' => 76,
                         'fontsize' => 10, 'col1_w' => 40, 'col2_w' => 175, 'col3_w' => 48,
@@ -12231,13 +12231,13 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 }
 
                 // Insert at the earliest removed field's position, or append if none removed.
-                $insertAt = ($firstIdx !== null) ? $firstIdx : count($newFields);
-                array_splice($newFields, $insertAt, 0, [$rorField]);
+                $insertat = ($firstidx !== null) ? $firstidx : count($newfieldsvalue);
+                array_splice($newfieldsvalue, $insertat, 0, [$rorfield]);
 
-                $design['fields'] = $newFields;
+                $design['fields'] = $newfieldsvalue;
                 $DB->update_record(
                     'local_rtocompliance_certtmpl', (object) [
-                        'id'           => (int) $tmplRec->id,
+                        'id'           => (int) $tmplrec->id,
                         'designjson'   => json_encode($design, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'timemodified' => time(),
                 ]);
@@ -12669,39 +12669,39 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
         $dbman = $DB->get_manager();
         if ($dbman->table_exists('local_rtocompliance_certtmpl')) {
-            $rorTemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
+            $rortemplates = $DB->get_records('local_rtocompliance_certtmpl', ['certtype' => 'record']);
 
-            $unitDisplayKeys = [
+            $unitdisplaykeys = [
                 'qualification.units',
                 'qualification.units_col_semester',
                 'qualification.units_col_names',
                 'qualification.units_col_results',
             ];
 
-            foreach ($rorTemplates as $tmplRec) {
-                $design = json_decode($tmplRec->designjson ?? '{}', true);
+            foreach ($rortemplates as $tmplrec) {
+                $design = json_decode($tmplrec->designjson ?? '{}', true);
                 if (!is_array($design) || empty($design['fields'])) {
                     continue;
                 }
 
                 // Determine orientation authoritatively from page width_mm.
                 // 210 mm = portrait A4, 297 mm = landscape A4.
-                $pageW      = (float)($design['page']['width_mm'] ?? 297);
-                $isPortrait = ($pageW <= 215);
+                $pagew      = (float)($design['page']['width_mm'] ?? 297);
+                $isportrait = ($pagew <= 215);
 
-                if ($isPortrait) {
-                    $rorX = 15;
-                    $rorY = 102;
-                    $rorW = 180;
-                    $rorH = 115;
+                if ($isportrait) {
+                    $rorx = 15;
+                    $rory = 102;
+                    $rorw = 180;
+                    $rorh = 115;
                     $c1w  = 30;
                     $c2w  = 110;
                     $c3w  = 36;
                 } else {
-                    $rorX = 15;
-                    $rorY = 92;
-                    $rorW = 267;
-                    $rorH = 76;
+                    $rorx = 15;
+                    $rory = 92;
+                    $rorw = 267;
+                    $rorh = 76;
                     $c1w  = 40;
                     $c2w  = 175;
                     $c3w  = 48;
@@ -12711,72 +12711,72 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
                 $changed = false;
 
                 // Find existing ror_table field (if any).
-                $rorIdx = null;
+                $roridx = null;
                 foreach ($fields as $idx => $f) {
                     if (($f['kind'] ?? '') === 'ror_table') {
-                        $rorIdx = $idx;
+                        $roridx = $idx;
                         break;
                     }
                 }
 
-                if ($rorIdx !== null) {
+                if ($roridx !== null) {
                     // (a) Fix dimensions if they don't match the expected layout.
-                    $rf        = $fields[$rorIdx];
-                    $wrongDims = (
-                        abs((float)($rf['w_mm']   ?? 0) - $rorW) > 1.0 ||
+                    $rf        = $fields[$roridx];
+                    $wrongdims = (
+                        abs((float)($rf['w_mm']   ?? 0) - $rorw) > 1.0 ||
                         abs((float)($rf['col1_w'] ?? 0) - $c1w)  > 1.0 ||
                         abs((float)($rf['col2_w'] ?? 0) - $c2w)  > 1.0 ||
                         abs((float)($rf['col3_w'] ?? 0) - $c3w)  > 1.0
                     );
-                    if ($wrongDims) {
-                        $fields[$rorIdx]['x_mm']   = $rorX;
-                        $fields[$rorIdx]['y_mm']   = $rorY;
-                        $fields[$rorIdx]['w_mm']   = $rorW;
-                        $fields[$rorIdx]['h_mm']   = $rorH;
-                        $fields[$rorIdx]['col1_w'] = $c1w;
-                        $fields[$rorIdx]['col2_w'] = $c2w;
-                        $fields[$rorIdx]['col3_w'] = $c3w;
+                    if ($wrongdims) {
+                        $fields[$roridx]['x_mm']   = $rorx;
+                        $fields[$roridx]['y_mm']   = $rory;
+                        $fields[$roridx]['w_mm']   = $rorw;
+                        $fields[$roridx]['h_mm']   = $rorh;
+                        $fields[$roridx]['col1_w'] = $c1w;
+                        $fields[$roridx]['col2_w'] = $c2w;
+                        $fields[$roridx]['col3_w'] = $c3w;
                         $changed = true;
                     }
 
                     // (b) Remove any coexisting unit-display dynamic fields.
-                    $newFields = [];
+                    $newfieldsvalue = [];
                     foreach ($fields as $f) {
                         $dk = $f['dynamickey'] ?? '';
-                        if (($f['kind'] ?? '') !== 'ror_table' && in_array($dk, $unitDisplayKeys, true)) {
+                        if (($f['kind'] ?? '') !== 'ror_table' && in_array($dk, $unitdisplaykeys, true)) {
                             $changed = true;
                             continue; // Drop it
                         }
-                        $newFields[] = $f;
+                        $newfieldsvalue[] = $f;
                     }
-                    $fields = $newFields;
+                    $fields = $newfieldsvalue;
 
                 } else {
                     // (c) No ror_table — remove old unit-display fields and add ror_table.
-                    $firstIdx  = null;
-                    $newFields = [];
+                    $firstidx  = null;
+                    $newfieldsvalue = [];
                     foreach ($fields as $f) {
                         $dk = $f['dynamickey'] ?? '';
-                        if (in_array($dk, $unitDisplayKeys, true)) {
-                            if ($firstIdx === null) {
-                                $firstIdx = count($newFields);
+                        if (in_array($dk, $unitdisplaykeys, true)) {
+                            if ($firstidx === null) {
+                                $firstidx = count($newfieldsvalue);
                             }
                             $changed = true;
                             continue; // Drop it
                         }
-                        $newFields[] = $f;
+                        $newfieldsvalue[] = $f;
                     }
-                    $rorField = [
+                    $rorfield = [
                         'id'       => 'f_' . bin2hex(random_bytes(6)),
                         'kind'     => 'ror_table',
-                        'x_mm'     => $rorX, 'y_mm'   => $rorY,
-                        'w_mm'     => $rorW, 'h_mm'   => $rorH,
+                        'x_mm'     => $rorx, 'y_mm'   => $rory,
+                        'w_mm'     => $rorw, 'h_mm'   => $rorh,
                         'fontsize' => 10,
                         'col1_w'   => $c1w, 'col2_w' => $c2w, 'col3_w' => $c3w,
                     ];
-                    $insertAt = ($firstIdx !== null) ? $firstIdx : count($newFields);
-                    array_splice($newFields, $insertAt, 0, [$rorField]);
-                    $fields  = $newFields;
+                    $insertat = ($firstidx !== null) ? $firstidx : count($newfieldsvalue);
+                    array_splice($newfieldsvalue, $insertat, 0, [$rorfield]);
+                    $fields  = $newfieldsvalue;
                     $changed = true;
                 }
 
@@ -12786,11 +12786,11 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
 
                 $design['fields']               = $fields;
                 // Write orientation authoritatively so future migrations have it.
-                $design['page']['orientation']  = $isPortrait ? 'P' : 'L';
+                $design['page']['orientation']  = $isportrait ? 'P' : 'L';
 
                 $DB->update_record(
                     'local_rtocompliance_certtmpl', (object) [
-                        'id'           => (int) $tmplRec->id,
+                        'id'           => (int) $tmplrec->id,
                         'designjson'   => json_encode($design, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'timemodified' => time(),
                 ]);
@@ -14132,14 +14132,14 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // first (idempotent); the new unique index is added only when absent.
         $table = new xmldb_table('local_rtocompliance_autocerts');
 
-        $oldIndex = new xmldb_index('studentid_qualbuilderid', XMLDB_INDEX_NOTUNIQUE, ['studentid', 'qualbuilderid']);
-        if ($dbman->index_exists($table, $oldIndex)) {
-            $dbman->drop_index($table, $oldIndex);
+        $oldindex = new xmldb_index('studentid_qualbuilderid', XMLDB_INDEX_NOTUNIQUE, ['studentid', 'qualbuilderid']);
+        if ($dbman->index_exists($table, $oldindex)) {
+            $dbman->drop_index($table, $oldindex);
         }
 
-        $newIndex = new xmldb_index('studentid_qualbuilderid', XMLDB_INDEX_UNIQUE, ['studentid', 'qualbuilderid']);
-        if (!$dbman->index_exists($table, $newIndex)) {
-            $dbman->add_index($table, $newIndex);
+        $newindex = new xmldb_index('studentid_qualbuilderid', XMLDB_INDEX_UNIQUE, ['studentid', 'qualbuilderid']);
+        if (!$dbman->index_exists($table, $newindex)) {
+            $dbman->add_index($table, $newindex);
         }
 
         upgrade_plugin_savepoint(true, 2026073024, 'local', 'rtocompliance');

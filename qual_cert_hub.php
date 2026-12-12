@@ -66,7 +66,7 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
     // Primary + variant courseids (for timestamp lookups and SOURCE 1 WHERE clause).
     $alllinkedcourseids = $linkedcourseids;
     if ($dbman->table_exists('local_rtocompliance_qualunit_courses')) {
-        $variantCourseids = $DB->get_fieldset_sql(
+        $variantcourseids = $DB->get_fieldset_sql(
             "SELECT DISTINCT quc.courseid
                FROM {local_rtocompliance_qualunit_courses} quc
                JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
@@ -74,28 +74,28 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
                 AND qu.status = 'active' AND quc.courseid IS NOT NULL",
             ['qbid' => $qbid]
         );
-        if ($variantCourseids) {
+        if ($variantcourseids) {
             $alllinkedcourseids = array_values(
                 array_unique(
-                    array_merge($alllinkedcourseids, array_map('intval', $variantCourseids))
+                    array_merge($alllinkedcourseids, array_map('intval', $variantcourseids))
             ));
         }
     }
 
     // Category-tree / course-map (quid, cid) pairs for SOURCE 1 UNION literals.
-    $catTreePairs = [];
-    $gcq_qualcode = strtoupper(trim((string)$qual->qualificationcode));
-    $mapExists    = $dbman->table_exists('local_rtocompliance_course_map');
+    $cattreepairs = [];
+    $gcqqualcode = strtoupper(trim((string)$qual->qualificationcode));
+    $mapexists    = $dbman->table_exists('local_rtocompliance_course_map');
 
     // SYNC-BEFORE-CERT: reseed to capture any semester-copies added since last nightly sync.
-    if ($mapExists && !empty($gcq_qualcode)) {
-        local_rtocompliance_seed_course_map($gcq_qualcode);
+    if ($mapexists && !empty($gcqqualcode)) {
+        local_rtocompliance_seed_course_map($gcqqualcode);
     }
-    $mapHasRows = $mapExists && !empty($gcq_qualcode)
-        && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $gcq_qualcode]);
+    $maphasrows = $mapexists && !empty($gcqqualcode)
+        && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $gcqqualcode]);
 
-    if ($mapHasRows) {
-        $mapRows = $DB->get_records_sql(
+    if ($maphasrows) {
+        $maprows = $DB->get_records_sql(
             "SELECT cm.courseid, qu.id AS qualunitid
                FROM {local_rtocompliance_course_map} cm
                JOIN {local_rtocompliance_qualunits} qu
@@ -104,18 +104,18 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
                 AND qu.selected      = 1
                 AND qu.status        = 'active'
               WHERE cm.qualcode = :qcode",
-            ['qbid' => $qbid, 'qcode' => $gcq_qualcode]
+            ['qbid' => $qbid, 'qcode' => $gcqqualcode]
         );
-        foreach ($mapRows as $mr) {
+        foreach ($maprows as $mr) {
             $cid = (int)$mr->courseid;
             if (!in_array($cid, $alllinkedcourseids)) {
                 $alllinkedcourseids[] = $cid;
             }
-            $catTreePairs[] = ['quid' => (int)$mr->qualunitid, 'cid' => $cid];
+            $cattreepairs[] = ['quid' => (int)$mr->qualunitid, 'cid' => $cid];
         }
-    } elseif (!empty($gcq_qualcode)) {
+    } elseif (!empty($gcqqualcode)) {
         // Legacy fallback: runtime category-tree regex walk.
-        $rootcatid  = local_rtocompliance_get_qual_root_category_id($gcq_qualcode);
+        $rootcatid  = local_rtocompliance_get_qual_root_category_id($gcqqualcode);
         $subtreeids = $rootcatid > 0 ? local_rtocompliance_get_category_subtree_ids($rootcatid) : [];
         if ($subtreeids) {
             $gunits = $DB->get_records_sql(
@@ -132,7 +132,7 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
                     if (!in_array($cid, $alllinkedcourseids)) {
                         $alllinkedcourseids[] = (int)$cid;
                     }
-                    $catTreePairs[] = ['quid' => (int)$gu->quid, 'cid' => (int)$cid];
+                    $cattreepairs[] = ['quid' => (int)$gu->quid, 'cid' => (int)$cid];
                 }
             }
         }
@@ -140,7 +140,7 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
 
     // Effective linked unit count: units with at least one course via any source.
     if ($dbman->table_exists('local_rtocompliance_qualunit_courses')) {
-        $effectiveQids = $DB->get_fieldset_sql(
+        $effectiveqids = $DB->get_fieldset_sql(
             "SELECT DISTINCT qu.id
                FROM {local_rtocompliance_qualunits} qu
                LEFT JOIN {local_rtocompliance_qualunit_courses} quc ON quc.qualunitid = qu.id
@@ -149,21 +149,21 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
             ['qbid' => $qbid]
         );
     } else {
-        $effectiveQids = $DB->get_fieldset_sql(
+        $effectiveqids = $DB->get_fieldset_sql(
             "SELECT DISTINCT id FROM {local_rtocompliance_qualunits}
               WHERE qualbuilderid = :qbid AND selected = 1 AND status = 'active'
                 AND courseid IS NOT NULL",
             ['qbid' => $qbid]
         );
     }
-    if (!empty($catTreePairs)) {
-        $ctQids        = array_values(array_unique(array_column($catTreePairs, 'quid')));
-        $effectiveQids = array_values(
+    if (!empty($cattreepairs)) {
+        $ctqids        = array_values(array_unique(array_column($cattreepairs, 'quid')));
+        $effectiveqids = array_values(
             array_unique(
-                array_merge($effectiveQids, array_map('intval', $ctQids))
+                array_merge($effectiveqids, array_map('intval', $ctqids))
         ));
     }
-    $effectiveLinkedUnitCount = count($effectiveQids);
+    $effectivelinkedunitcount = count($effectiveqids);
 
     // Numunits: active selected units WITH a unit code (SOURCE 2 denominator).
     $numunits = (int)$DB->count_records_sql(
@@ -177,11 +177,11 @@ function local_rtocompliance_qch_build_detection_vars(stdClass $qual): array {
         'qualid'                   => $qbid,
         'linkedcourseids'          => $linkedcourseids,
         'alllinkedcourseids'       => $alllinkedcourseids,
-        'catTreePairs'             => $catTreePairs,
-        'effectiveLinkedUnitCount' => $effectiveLinkedUnitCount,
+        'catTreePairs'             => $cattreepairs,
+        'effectiveLinkedUnitCount' => $effectivelinkedunitcount,
         'numunits'                 => $numunits,
         'dbman'                    => $dbman,
-        'gcq_qualcode'             => $gcq_qualcode,
+        'gcq_qualcode'             => $gcqqualcode,
     ];
 }
 
@@ -194,19 +194,19 @@ function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): arr
     global $DB;
     $qbid                     = $det['qualid'];
     $alllinkedcourseids       = $det['alllinkedcourseids'];
-    $catTreePairs             = $det['catTreePairs'];
-    $effectiveLinkedUnitCount = $det['effectiveLinkedUnitCount'];
+    $cattreepairs             = $det['catTreePairs'];
+    $effectivelinkedunitcount = $det['effectiveLinkedUnitCount'];
     $numunits                 = $det['numunits'];
     $dbman                    = $det['dbman'];
 
     $allcompleters = [];
 
     // SOURCE 1 — Moodle course_completions.
-    if ($effectiveLinkedUnitCount > 0) {
+    if ($effectivelinkedunitcount > 0) {
         $src1cids = empty($alllinkedcourseids) ? [0] : $alllinkedcourseids;
         list($insql, $inparams) = $DB->get_in_or_equal($src1cids, SQL_PARAMS_NAMED, 'cid');
 
-        $unitcoursesSubq = "SELECT qu.id AS quid, qu.courseid AS cid
+        $unitcoursessubq = "SELECT qu.id AS quid, qu.courseid AS cid
                               FROM {local_rtocompliance_qualunits} qu
                              WHERE qu.qualbuilderid = :src1_qbid1
                                AND qu.selected = 1 AND qu.status = 'active'
@@ -214,7 +214,7 @@ function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): arr
         $src1extra = ['src1_qbid1' => $qbid];
 
         if ($dbman->table_exists('local_rtocompliance_qualunit_courses')) {
-            $unitcoursesSubq .= "
+            $unitcoursessubq .= "
                  UNION
                  SELECT qu.id AS quid, quc.courseid AS cid
                    FROM {local_rtocompliance_qualunits} qu
@@ -225,10 +225,10 @@ function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): arr
             $src1extra['src1_qbid2'] = $qbid;
         }
 
-        foreach ($catTreePairs as $pairIdx => $pair) {
-            $qk = 'ctq' . $pairIdx;
-            $ck = 'ctc' . $pairIdx;
-            $unitcoursesSubq   .= "\n             UNION SELECT :$qk AS quid, :$ck AS cid";
+        foreach ($cattreepairs as $pairidx => $pair) {
+            $qk = 'ctq' . $pairidx;
+            $ck = 'ctc' . $pairidx;
+            $unitcoursessubq   .= "\n             UNION SELECT :$qk AS quid, :$ck AS cid";
             $src1extra[$qk]     = $pair['quid'];
             $src1extra[$ck]     = $pair['cid'];
         }
@@ -240,7 +240,7 @@ function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): arr
                     MIN(cc.timecompleted) AS timecompleted
                FROM {user} u
                JOIN {course_completions} cc ON cc.userid = u.id
-               JOIN ($unitcoursesSubq) unitcourses ON unitcourses.cid = cc.course
+               JOIN ($unitcoursessubq) unitcourses ON unitcourses.cid = cc.course
               WHERE cc.course {$insql}
                 AND cc.timecompleted IS NOT NULL
                 AND cc.timecompleted > 0
@@ -249,7 +249,7 @@ function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): arr
                        u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename, u.suspended
              HAVING COUNT(DISTINCT unitcourses.quid) >= :numcourses
               ORDER BY u.lastname, u.firstname",
-            array_merge($inparams, $src1extra, ['numcourses' => $effectiveLinkedUnitCount])
+            array_merge($inparams, $src1extra, ['numcourses' => $effectivelinkedunitcount])
         );
     }
 
@@ -303,13 +303,13 @@ function local_rtocompliance_qch_get_completers(stdClass $qual, array $det): arr
 // Cache key format: local_rtocompliance / hub_stats_{qualid}
 // Returns array keys: enrolled, complete, issued, pending, ts, from_cache.
 // ═══════════════════════════════════════════════════════════════════════════════
-function local_rtocompliance_qch_get_hub_stats(stdClass $q, $dbman_home, bool $forceRefresh = false): array {
+function local_rtocompliance_qch_get_hub_stats(stdClass $q, $dbmanhome, bool $forcerefresh = false): array {
     global $DB;
-    $cacheKey = 'hub_stats_' . (int)$q->id;
+    $cachekey = 'hub_stats_' . (int)$q->id;
     $ttl      = 15 * 60; // 15 minutes in seconds
 
-    if (!$forceRefresh) {
-        $cached = get_config('local_rtocompliance', $cacheKey);
+    if (!$forcerefresh) {
+        $cached = get_config('local_rtocompliance', $cachekey);
         if ($cached) {
             $data = json_decode($cached, true);
             if (is_array($data) && isset($data['ts']) && (time() - (int)$data['ts']) < $ttl) {
@@ -322,9 +322,9 @@ function local_rtocompliance_qch_get_hub_stats(stdClass $q, $dbman_home, bool $f
     $qcode = strtoupper(trim((string)$q->qualificationcode));
 
     // Enrolled: active enrolments in course_map courses.
-    $enrolledCount = 0;
-    if ($dbman_home->table_exists('local_rtocompliance_course_map')) {
-        $enrolledCount = (int)$DB->count_records_sql(
+    $enrolledcount = 0;
+    if ($dbmanhome->table_exists('local_rtocompliance_course_map')) {
+        $enrolledcount = (int)$DB->count_records_sql(
             "SELECT COUNT(DISTINCT ue.userid)
                FROM {user_enrolments} ue
                JOIN {enrol} en ON en.id = ue.enrolid
@@ -340,10 +340,10 @@ function local_rtocompliance_qch_get_hub_stats(stdClass $q, $dbman_home, bool $f
     // Two-source completers (the expensive part).
     $det           = local_rtocompliance_qch_build_detection_vars($q);
     $completers    = local_rtocompliance_qch_get_completers($q, $det);
-    $completeCount = count($completers);
+    $completecount = count($completers);
 
     // Issued testamur count.
-    $issuedCount = (int)$DB->count_records_sql(
+    $issuedcount = (int)$DB->count_records_sql(
         "SELECT COUNT(DISTINCT userid) FROM {local_rtocompliance_certs}
           WHERE qualificationcode = :qc AND certtype = 'testamur'
             AND status = 'issued' AND (reissued_at IS NULL OR reissued_at = 0)",
@@ -351,41 +351,41 @@ function local_rtocompliance_qch_get_hub_stats(stdClass $q, $dbman_home, bool $f
     );
 
     // Pending = completers who have no active testamur.
-    $pendingCount = 0;
+    $pendingcount = 0;
     if (!empty($completers)) {
-        $cIds = array_keys($completers);
-        list($uidsql, $uidp) = $DB->get_in_or_equal($cIds, SQL_PARAMS_NAMED, 'hcu');
-        $certedIds = $DB->get_fieldset_sql(
+        $cids = array_keys($completers);
+        list($uidsql, $uidp) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED, 'hcu');
+        $certedids = $DB->get_fieldset_sql(
             "SELECT DISTINCT userid FROM {local_rtocompliance_certs}
               WHERE qualificationcode = :hqc AND certtype = 'testamur'
                 AND status = 'issued' AND (reissued_at IS NULL OR reissued_at = 0)
                 AND userid $uidsql",
             array_merge(['hqc' => $q->qualificationcode], $uidp)
         );
-        $pendingCount = $completeCount - count($certedIds);
+        $pendingcount = $completecount - count($certedids);
     }
 
     $data = [
-        'enrolled'   => $enrolledCount,
-        'complete'   => $completeCount,
-        'issued'     => $issuedCount,
-        'pending'    => $pendingCount,
+        'enrolled'   => $enrolledcount,
+        'complete'   => $completecount,
+        'issued'     => $issuedcount,
+        'pending'    => $pendingcount,
         'ts'         => time(),
         'from_cache' => false,
     ];
-    set_config($cacheKey, json_encode($data), 'local_rtocompliance');
+    set_config($cachekey, json_encode($data), 'local_rtocompliance');
     return $data;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // HELPER: issue testamur + record for a batch of Moodle userids.
 // Faithfully mirrors generate_qual_certs.php lines 260–462.
-// Returns ['issued', 'skipped', 'failed', 'voided', 'messages', 'creditsExhausted'].
+// Returns ['issued', 'skipped', 'failed', 'voided', 'messages', 'creditsexhausted'].
 // ═══════════════════════════════════════════════════════════════════════════════
 function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, array $det, int $sendemail, int $forceregen): array {
     global $DB;
     if (empty($userids)) {
-        return ['issued' => 0, 'skipped' => 0, 'failed' => 0, 'voided' => 0, 'messages' => [], 'creditsExhausted' => false];
+        return ['issued' => 0, 'skipped' => 0, 'failed' => 0, 'voided' => 0, 'messages' => [], 'creditsexhausted' => false];
     }
 
     \core\session\manager::write_close();
@@ -401,10 +401,10 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
     $failed           = 0;
     $voided           = 0;
     $messages         = [];
-    $creditsExhausted = false;
+    $creditsexhausted = false;
 
     foreach ($userids as $userid) {
-        if ($creditsExhausted) {
+        if ($creditsexhausted) {
             $failed++;
             $uobj = core_user::get_user($userid);
             $messages[] = fullname($uobj ?: (object)['firstname' => '', 'lastname' => (string)$userid])
@@ -419,21 +419,21 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
         }
 
         $studentrec   = $DB->get_record('local_rtocompliance_students', ['userid' => $userid], 'id', IGNORE_MISSING);
-        $unitsForCert = [];
+        $unitsforcert = [];
         if ($studentrec) {
-            $unitsForCert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qual->id, $studentrec->id);
+            $unitsforcert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qual->id, $studentrec->id);
         }
-        if (empty($unitsForCert)) {
-            $unitsForCert = $allunits;
+        if (empty($unitsforcert)) {
+            $unitsforcert = $allunits;
         }
 
         // AUTOCERT-STATUS-FIX: track per-student issuance outcome so the
         // autocert queue row gets the correct terminal status. The outer
         // $issued/$failed counters are global; we need per-student values.
-        $issuedThisStudent  = 0;
-        $failedThisStudent  = 0;
-        $usiskipThisStudent = 0;
-        $lastErrThisStudent = '';
+        $issuedthisstudent  = 0;
+        $failedthisstudent  = 0;
+        $usiskipthisstudent = 0;
+        $lasterrthisstudent = '';
 
         foreach (['testamur', 'record'] as $certtype) {
             $existingcert = $DB->get_record_sql(
@@ -457,26 +457,26 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
             // to run only once the replacement actually exists.
 
             // Earliest criterion completion timestamp across all linked courses.
-            $initialTimecompleted = 0;
+            $initialtimecompleted = 0;
             if (!empty($alllinkedcourseids)) {
-                list($ltcInsql, $ltcParams) = $DB->get_in_or_equal($alllinkedcourseids, SQL_PARAMS_NAMED, 'ltc');
-                $ltcParams['ltcuid'] = $userid;
-                $ltcTs = (int)$DB->get_field_sql(
+                list($ltcinsql, $ltcparams) = $DB->get_in_or_equal($alllinkedcourseids, SQL_PARAMS_NAMED, 'ltc');
+                $ltcparams['ltcuid'] = $userid;
+                $ltcts = (int)$DB->get_field_sql(
                     "SELECT MIN(timecompleted) FROM {course_completion_crit_compl}
-                      WHERE userid = :ltcuid AND course $ltcInsql
+                      WHERE userid = :ltcuid AND course $ltcinsql
                         AND timecompleted IS NOT NULL AND timecompleted > 0",
-                    $ltcParams
+                    $ltcparams
                 );
-                if ($ltcTs > 0) {
-                    $initialTimecompleted = $ltcTs;
+                if ($ltcts > 0) {
+                    $initialtimecompleted = $ltcts;
                 } else {
-                    list($ltcInsql2, $ltcParams2) = $DB->get_in_or_equal($alllinkedcourseids, SQL_PARAMS_NAMED, 'ltcf');
-                    $ltcParams2['ltcfuid'] = $userid;
-                    $initialTimecompleted  = (int)$DB->get_field_sql(
+                    list($ltcinsql2, $ltcparams2) = $DB->get_in_or_equal($alllinkedcourseids, SQL_PARAMS_NAMED, 'ltcf');
+                    $ltcparams2['ltcfuid'] = $userid;
+                    $initialtimecompleted  = (int)$DB->get_field_sql(
                         "SELECT MIN(timecompleted) FROM {course_completions}
-                          WHERE userid = :ltcfuid AND course $ltcInsql2
+                          WHERE userid = :ltcfuid AND course $ltcinsql2
                             AND timecompleted IS NOT NULL AND timecompleted > 0",
-                        $ltcParams2
+                        $ltcparams2
                     );
                 }
             }
@@ -486,11 +486,11 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
                 $certtype,
                 $qual->qualificationcode,
                 $qual->qualificationname,
-                $unitsForCert,
+                $unitsforcert,
                 time(),
                 'default',
                 $sendemail,
-                $initialTimecompleted
+                $initialtimecompleted
             );
 
             if ($result['ok']) {
@@ -511,7 +511,7 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
                     $voided++;
                 }
                 $issued++;
-                $issuedThisStudent++;
+                $issuedthisstudent++;
                 $messages[] = fullname($user) . ' — ' . $certtype . ' issued (' . $result['certnumber'] . ')';
                 if ($forceregen && $existingcert && !empty($result['certid'])) {
                     $DB->update_record(
@@ -525,9 +525,9 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
             } elseif ($result['error'] === 'INSUFFICIENT_CREDITS') {
                 $messages[]         = fullname($user) . ' — SKIPPED: insufficient credits';
                 $failed++;
-                $failedThisStudent++;
-                $lastErrThisStudent = 'insufficient credits';
-                $creditsExhausted   = true;
+                $failedthisstudent++;
+                $lasterrthisstudent = 'insufficient credits';
+                $creditsexhausted   = true;
                 break; // Break inner cert-type loop; outer loop checks flag
             } elseif (!empty($result['skipped']) || ($result['error'] ?? '') === 'NO_USI') {
                 // Version 5.9.383: a Clause-12 USI skip is NOT a failure. Count it
@@ -536,15 +536,15 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
                 // mean automatic — no scheduled task issues certificates. An admin runs
                 // Process Queue or a generation page.
                 $usiskipped++;
-                $usiskipThisStudent++;
+                $usiskipthisstudent++;
                 $messages[] = fullname($user) . ' — SKIPPED: '
                     . ($result['reason'] ?? 'no USI recorded (Clause 12 requires a USI before issuing)');
             } else {
                 $err                = $result['error'] ?? 'unknown error';
                 $messages[]         = fullname($user) . ' — FAILED: ' . $err;
                 $failed++;
-                $failedThisStudent++;
-                $lastErrThisStudent = $err;
+                $failedthisstudent++;
+                $lasterrthisstudent = $err;
             }
         }
 
@@ -566,39 +566,39 @@ function local_rtocompliance_qch_issue_batch(stdClass $qual, array $userids, arr
                 // for want of a verified USI used to close the row as 'complete', and
                 // process_enrolment_task.php never re-queues a complete row — so the missing
                 // Record could never self-heal. Leave it pending instead.
-                if ($usiskipThisStudent > 0) {
+                if ($usiskipthisstudent > 0) {
                     $DB->update_record(
                         'local_rtocompliance_autocerts', (object)[
                             'id'           => $autocertrow->id,
                             'status'       => 'pending',
                             'timemodified' => time(),
                     ]);
-                } elseif ($issuedThisStudent > 0) {
+                } elseif ($issuedthisstudent > 0) {
                     // Every cert this student needed was issued — mark complete.
                     $DB->update_record(
                         'local_rtocompliance_autocerts', (object)[
                             'id'           => $autocertrow->id,
                             'status'       => 'complete',
                             'timemodified' => time(),
-                            'certsissued'  => ($autocertrow->certsissued ?? 0) + $issuedThisStudent,
+                            'certsissued'  => ($autocertrow->certsissued ?? 0) + $issuedthisstudent,
                     ]);
-                } elseif (!$creditsExhausted && $failedThisStudent > 0) {
+                } elseif (!$creditsexhausted && $failedthisstudent > 0) {
                     // Every cert attempt failed (non-credit reason) — mark failed
                     // so the queue shows the problem and an admin can investigate.
                     $DB->update_record(
                         'local_rtocompliance_autocerts', (object)[
                             'id'           => $autocertrow->id,
                             'status'       => 'failed',
-                            'errormessage' => 'Issuance failed: ' . $lastErrThisStudent,
+                            'errormessage' => 'Issuance failed: ' . $lasterrthisstudent,
                             'timemodified' => time(),
                     ]);
                 }
-                // If $creditsExhausted: row stays 'pending' — retry after top-up.
+                // If $creditsexhausted: row stays 'pending' — retry after top-up.
             }
         }
     }
 
-    return compact('issued', 'skipped', 'usiskipped', 'failed', 'voided', 'messages', 'creditsExhausted');
+    return compact('issued', 'skipped', 'usiskipped', 'failed', 'voided', 'messages', 'creditsexhausted');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -632,16 +632,16 @@ if ($action === 'issue' && confirm_sesskey() && $qualid > 0) {
     $det    = local_rtocompliance_qch_build_detection_vars($qual);
     $result = local_rtocompliance_qch_issue_batch($qual, $userids, $det, $sendemail, $forceregen);
 
-    $modeLabel = $forceregen ? 'Force-regenerated' : 'Issued';
+    $modelabel = $forceregen ? 'Force-regenerated' : 'Issued';
     $usinote   = !empty($result['usiskipped']) ? " Skipped (no USI): {$result['usiskipped']}." : '';
-    $summary   = "{$modeLabel}: {$result['issued']} cert(s). Voided: {$result['voided']}. Skipped: {$result['skipped']}.{$usinote} Failed: {$result['failed']}.";
+    $summary   = "{$modelabel}: {$result['issued']} cert(s). Voided: {$result['voided']}. Skipped: {$result['skipped']}.{$usinote} Failed: {$result['failed']}.";
     if (!empty($result['messages'])) {
         $summary .= ' ' . implode('; ', array_slice($result['messages'], 0, 5));
         if (count($result['messages']) > 5) {
             $summary .= ' … and ' . (count($result['messages']) - 5) . ' more.';
         }
     }
-    if ($result['creditsExhausted']) {
+    if ($result['creditsexhausted']) {
         $summary .= ' ⚠ Credits exhausted — please top up and retry remaining students.';
     }
     $ntype = ($result['failed'] > 0 || !empty($result['usiskipped']))
@@ -664,16 +664,16 @@ if ($action === 'issue_all_pending' && confirm_sesskey() && $qualid > 0) {
 
     // Build list of userids without an active testamur.
     if (!empty($completers)) {
-        $completerIds = array_keys($completers);
-        list($uidsql, $uidparams) = $DB->get_in_or_equal($completerIds, SQL_PARAMS_NAMED, 'cu');
-        $issuedIds = $DB->get_fieldset_sql(
+        $completerids = array_keys($completers);
+        list($uidsql, $uidparams) = $DB->get_in_or_equal($completerids, SQL_PARAMS_NAMED, 'cu');
+        $issuedids = $DB->get_fieldset_sql(
             "SELECT DISTINCT userid FROM {local_rtocompliance_certs}
               WHERE qualificationcode = :qc AND certtype = 'testamur'
                 AND status = 'issued' AND (reissued_at IS NULL OR reissued_at = 0)
                 AND userid $uidsql",
             array_merge(['qc' => $qual->qualificationcode], $uidparams)
         );
-        $pending = array_values(array_diff($completerIds, array_map('intval', $issuedIds)));
+        $pending = array_values(array_diff($completerids, array_map('intval', $issuedids)));
 
         // USI-PREFLIGHT (v6.3.13): this one-click action posts no form, so the disabled tick
         // boxes on the Ready tab cannot protect it. Drop students the issuance gate would
@@ -686,11 +686,11 @@ if ($action === 'issue_all_pending' && confirm_sesskey() && $qualid > 0) {
             $preheldnote = ' No certificate was attempted — required RTO details are not configured: '
                 . implode(', ', $missingsettings) . '.';
         } else {
-            $usiMapAll   = local_rtocompliance_usi_issue_status_map($pending);
+            $usimapall   = local_rtocompliance_usi_issue_status_map($pending);
             $preheld     = array_values(
                 array_filter(
-                $pending, function ($uid) use ($usiMapAll) {
-                        return empty($usiMapAll[(int)$uid]['canissue']);
+                $pending, function ($uid) use ($usimapall) {
+                        return empty($usimapall[(int)$uid]['canissue']);
                     }));
             $pending     = array_values(array_diff($pending, $preheld));
             $preheldnote = !empty($preheld)
@@ -706,7 +706,7 @@ if ($action === 'issue_all_pending' && confirm_sesskey() && $qualid > 0) {
     $result  = local_rtocompliance_qch_issue_batch($qual, $pending, $det, $sendemail, 0);
     $usinote2 = !empty($result['usiskipped']) ? " Skipped (no USI): {$result['usiskipped']}." : '';
     $summary = "Issued: {$result['issued']} cert(s). Skipped (already exists): {$result['skipped']}.{$usinote2} Failed: {$result['failed']}.{$preheldnote}";
-    if ($result['creditsExhausted']) {
+    if ($result['creditsexhausted']) {
         $summary .= ' ⚠ Credits exhausted — some students not processed.';
     }
     $ntype = ($result['failed'] > 0 || !empty($result['usiskipped']) || !empty($preheld))
@@ -721,10 +721,10 @@ if ($action === 'issue_all_pending' && confirm_sesskey() && $qualid > 0) {
 
 // ── action=scan_missed — historical catch-up scan ────────────────────────────
 if ($action === 'scan_missed' && confirm_sesskey()) {
-    $scanQualid = optional_param('scan_qualid', 0, PARAM_INT);
+    $scanqualid = optional_param('scan_qualid', 0, PARAM_INT);
     $quals      = [];
-    if ($scanQualid > 0) {
-        $q = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $scanQualid], '*', IGNORE_MISSING);
+    if ($scanqualid > 0) {
+        $q = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $scanqualid], '*', IGNORE_MISSING);
         if ($q) {
             $quals = [$q];
         }
@@ -737,43 +737,43 @@ if ($action === 'scan_missed' && confirm_sesskey()) {
     }
 
     $inserted            = 0;
-    $dbman_scan          = $DB->get_manager();
-    $studentsTableExists = $dbman_scan->table_exists('local_rtocompliance_students');
+    $dbmanscan          = $DB->get_manager();
+    $studentstableexists = $dbmanscan->table_exists('local_rtocompliance_students');
 
     foreach ($quals as $q) {
         $det        = local_rtocompliance_qch_build_detection_vars($q);
         $completers = local_rtocompliance_qch_get_completers($q, $det);
-        if (empty($completers) || !$studentsTableExists) {
+        if (empty($completers) || !$studentstableexists) {
             continue;
         }
 
         // Batch fetch already-issued testamur holders.
-        $completerIds = array_keys($completers);
-        list($uidsql2, $uidparams2) = $DB->get_in_or_equal($completerIds, SQL_PARAMS_NAMED, 'scu');
-        $certedIds = $DB->get_fieldset_sql(
+        $completerids = array_keys($completers);
+        list($uidsql2, $uidparams2) = $DB->get_in_or_equal($completerids, SQL_PARAMS_NAMED, 'scu');
+        $certedids = $DB->get_fieldset_sql(
             "SELECT DISTINCT userid FROM {local_rtocompliance_certs}
               WHERE qualificationcode = :qc2 AND certtype = 'testamur'
                 AND status = 'issued' AND (reissued_at IS NULL OR reissued_at = 0)
                 AND userid $uidsql2",
             array_merge(['qc2' => $q->qualificationcode], $uidparams2)
         );
-        $certedIds = array_map('intval', $certedIds);
+        $certedids = array_map('intval', $certedids);
 
         foreach ($completers as $uid => $comp) {
-            if (in_array((int)$uid, $certedIds)) {
+            if (in_array((int)$uid, $certedids)) {
                 continue; // Already has a cert.
             }
             $srec = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id', IGNORE_MISSING);
             if (!$srec) {
                 continue;
             }
-            $hasQueue = $DB->record_exists(
+            $hasqueue = $DB->record_exists(
                 'local_rtocompliance_autocerts', [
                     'studentid'     => $srec->id,
                     'qualbuilderid' => $q->id,
                     'status'        => 'pending',
             ]);
-            if (!$hasQueue) {
+            if (!$hasqueue) {
                 $row                = new stdClass();
                 $row->studentid     = $srec->id;
                 $row->qualbuilderid = $q->id;
@@ -793,8 +793,8 @@ if ($action === 'scan_missed' && confirm_sesskey()) {
     $summary = $inserted > 0
         ? "Scan complete — found {$inserted} more finished {$plural} waiting for a certificate. They now appear as Pending."
         : "Scan complete — no missed completions found. Everyone finished has already been issued or is already pending.";
-    $redir   = $scanQualid > 0
-        ? new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $scanQualid, 'tab' => 'queue'])
+    $redir   = $scanqualid > 0
+        ? new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $scanqualid, 'tab' => 'queue'])
         : new moodle_url('/local/rtocompliance/qual_cert_hub.php');
     redirect($redir, $summary, null, \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -825,14 +825,14 @@ if ($action === 'retry_autocert' && confirm_sesskey() && $qualid > 0) {
 
 // ── action=retry_all_failed — reset all failed autocert rows to pending ───────
 if ($action === 'retry_all_failed' && confirm_sesskey() && $qualid > 0) {
-    $failedRows = $DB->get_records(
+    $failedrows = $DB->get_records(
         'local_rtocompliance_autocerts', [
             'qualbuilderid' => $qualid,
             'status'        => 'failed',
     ]);
-    $resetCount = 0;
+    $resetcount = 0;
     $ts         = userdate(time());
-    foreach ($failedRows as $row) {
+    foreach ($failedrows as $row) {
         $DB->update_record(
             'local_rtocompliance_autocerts', (object)[
                 'id'           => $row->id,
@@ -840,12 +840,12 @@ if ($action === 'retry_all_failed' && confirm_sesskey() && $qualid > 0) {
                 'errormessage' => trim(($row->errormessage ?? '') . "\n[Bulk-retried by admin on " . $ts . ']'),
                 'timemodified' => time(),
         ]);
-        $resetCount++;
+        $resetcount++;
     }
-    $plural = $resetCount === 1 ? 'entry' : 'entries';
+    $plural = $resetcount === 1 ? 'entry' : 'entries';
     redirect(
         new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid, 'tab' => 'queue']),
-        "{$resetCount} failed {$plural} reset to pending and queued for reprocessing.",
+        "{$resetcount} failed {$plural} reset to pending and queued for reprocessing.",
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -853,9 +853,9 @@ if ($action === 'retry_all_failed' && confirm_sesskey() && $qualid > 0) {
 
 // ── action=refresh_stats — invalidate hub home stats cache ───────────────────
 if ($action === 'refresh_stats' && confirm_sesskey()) {
-    $refresh_qualid = optional_param('refresh_qualid', 0, PARAM_INT);
-    if ($refresh_qualid > 0) {
-        unset_config('hub_stats_' . $refresh_qualid, 'local_rtocompliance');
+    $refreshqualid = optional_param('refresh_qualid', 0, PARAM_INT);
+    if ($refreshqualid > 0) {
+        unset_config('hub_stats_' . $refreshqualid, 'local_rtocompliance');
         redirect(
             new moodle_url('/local/rtocompliance/qual_cert_hub.php'),
             'Numbers updated for this qualification.',
@@ -885,7 +885,7 @@ if ($action === 'process_queue' && confirm_sesskey() && $qualid > 0) {
     $sendemail = optional_param('sendemail', 1, PARAM_INT);
     $det       = local_rtocompliance_qch_build_detection_vars($qual);
 
-    $pendingRows = $DB->get_records_sql(
+    $pendingrows = $DB->get_records_sql(
         "SELECT ac.*, s.userid
            FROM {local_rtocompliance_autocerts} ac
            JOIN {local_rtocompliance_students} s ON s.id = ac.studentid
@@ -895,23 +895,23 @@ if ($action === 'process_queue' && confirm_sesskey() && $qualid > 0) {
     );
 
     $processed   = 0;
-    $notComplete = 0;
-    foreach ($pendingRows as $row) {
+    $notcomplete = 0;
+    foreach ($pendingrows as $row) {
         // Verify the student has actually completed the qualification before issuing.
         if (!local_rtocompliance_check_full_qual_completion($qual->id, (int)$row->userid)) {
-            $notComplete++;
+            $notcomplete++;
             continue;
         }
         $result = local_rtocompliance_qch_issue_batch($qual, [(int)$row->userid], $det, $sendemail, 0);
         if ($result['issued'] > 0) {
             $processed++;
         }
-        if ($result['creditsExhausted']) {
+        if ($result['creditsexhausted']) {
             break;
         }
     }
 
-    $summary = "Queue processed — {$processed} student(s) received certificates; {$notComplete} not yet fully complete.";
+    $summary = "Queue processed — {$processed} student(s) received certificates; {$notcomplete} not yet fully complete.";
     redirect(
         new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid, 'tab' => 'queue']),
         $summary, null, \core\output\notification::NOTIFY_SUCCESS
@@ -940,9 +940,9 @@ echo local_rtocompliance_render_nav_header(
 echo local_rtocompliance_page_banner($pagetitle);
 
 // GEN-SUMMARY-STASH (v6.3.13): show the result of a batch we just redirected from.
-$qchStashed = local_rtocompliance_pop_gen_summary('qualhub_' . (int)($USER->id ?? 0) . '_' . $qualid);
-if ($qchStashed !== null) {
-    echo $OUTPUT->notification($qchStashed['summary'], $qchStashed['type']);
+$qchstashed = local_rtocompliance_pop_gen_summary('qualhub_' . (int)($USER->id ?? 0) . '_' . $qualid);
+if ($qchstashed !== null) {
+    echo $OUTPUT->notification($qchstashed['summary'], $qchstashed['type']);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -950,15 +950,15 @@ if ($qchStashed !== null) {
 // ═══════════════════════════════════════════════════════════════════════════════
 if (!$qualid) {
 
-    $dbman_home = $DB->get_manager();
+    $dbmanhome = $DB->get_manager();
 
     // Global autocert pending banner.
-    if ($dbman_home->table_exists('local_rtocompliance_autocerts')) {
-        $totalPending = (int)$DB->count_records('local_rtocompliance_autocerts', ['status' => 'pending']);
-        if ($totalPending > 0) {
+    if ($dbmanhome->table_exists('local_rtocompliance_autocerts')) {
+        $totalpending = (int)$DB->count_records('local_rtocompliance_autocerts', ['status' => 'pending']);
+        if ($totalpending > 0) {
             echo '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;">';
             echo '<span style="font-size:1.4rem;">⏳</span>';
-            echo '<div><strong style="color:#92400e;">' . $totalPending . ' student' . ($totalPending === 1 ? '' : 's') . ' finished and waiting for a certificate.</strong>';
+            echo '<div><strong style="color:#92400e;">' . $totalpending . ' student' . ($totalpending === 1 ? '' : 's') . ' finished and waiting for a certificate.</strong>';
             echo ' <span style="color:#78350f;font-size:0.88rem;">Click <strong>Detail</strong> (or <strong>Issue Pending</strong>) on a qualification below to issue theirs.</span></div>';
             echo '</div>';
         }
@@ -972,7 +972,7 @@ if (!$qualid) {
     echo '</div>';
 
     // "Refresh All Stats" URL — clears the full cache.
-    $refreshAllUrl = (new moodle_url(
+    $refreshallurl = (new moodle_url(
         '/local/rtocompliance/qual_cert_hub.php', [
             'action'         => 'refresh_stats',
             'refresh_qualid' => 0,
@@ -982,7 +982,7 @@ if (!$qualid) {
     echo '<div class="certificates-container">';
     echo '<div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px;">';
     echo '<h2 style="margin:0;">Qualification Certificate Hub</h2>';
-    echo '<a href="' . s($refreshAllUrl) . '" class="btn btn-outline-secondary btn-sm"'
+    echo '<a href="' . s($refreshallurl) . '" class="btn btn-outline-secondary btn-sm"'
         . ' title="Update the numbers for every qualification now (use after recording new results or completions)">'
         . '↺ Refresh All Stats</a>';
     echo '</div>';
@@ -1026,9 +1026,9 @@ if (!$qualid) {
     // Version 6.2.84 CASCADE DATA — the category tree + course list built from the courses students
     // actually hold results in, plus a map of qualification code -> its result-course ids, so
     // the picker can narrow the qualification list to those delivered in a chosen category/course.
-    $resCourses = [];   // courseid => ['name'=>.., 'catpath'=>.., 'catid'=>..]
-    $resSubs    = [];   // subid    => ['name'=>.., 'parent'=>..]
-    $resParents = [];   // parentid => name
+    $rescourses = [];   // courseid => ['name'=>.., 'catpath'=>.., 'catid'=>..]
+    $ressubs    = [];   // subid    => ['name'=>.., 'parent'=>..]
+    $resparents = [];   // parentid => name
     if ($DB->get_manager()->table_exists('course_categories')) {
         foreach ($DB->get_records_sql(
             "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
@@ -1038,61 +1038,61 @@ if (!$qualid) {
                               WHERE e.courseid IS NOT NULL AND e.courseid > 0)
               ORDER BY cc.path, c.fullname") as $co) {
             $catid = (int)$co->catid;
-            $resCourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath, 'catid' => $catid];
-            $resSubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
+            $rescourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath, 'catid' => $catid];
+            $ressubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
         }
-        $resParentIds = [];
-        foreach ($resSubs as $sm) { if ((int)$sm['parent'] > 0) { $resParentIds[(int)$sm['parent']] = true; } }
-        if (!empty($resParentIds)) {
-            list($pin_a, $pin_p) = $DB->get_in_or_equal(array_keys($resParentIds), SQL_PARAMS_NAMED, 'rpp');
-            foreach ($DB->get_records_select('course_categories', "id $pin_a", $pin_p, '', 'id, name') as $pc) {
-                $resParents[(int)$pc->id] = (string)$pc->name;
+        $resparentids = [];
+        foreach ($ressubs as $sm) { if ((int)$sm['parent'] > 0) { $resparentids[(int)$sm['parent']] = true; } }
+        if (!empty($resparentids)) {
+            list($pina, $pinp) = $DB->get_in_or_equal(array_keys($resparentids), SQL_PARAMS_NAMED, 'rpp');
+            foreach ($DB->get_records_select('course_categories', "id $pina", $pinp, '', 'id, name') as $pc) {
+                $resparents[(int)$pc->id] = (string)$pc->name;
             }
         }
     }
     // Qualification code (upper) => set of result-course ids it is delivered in.
-    $qualCourseIds = [];
+    $qualcourseids = [];
     foreach ($DB->get_records_sql(
         "SELECT " . $DB->sql_concat('UPPER(programcode)', "'|'", 'courseid') . " AS k,
                 UPPER(programcode) AS pc, courseid
            FROM {local_rtocompliance_enrolments}
           WHERE courseid IS NOT NULL AND courseid > 0 AND programcode IS NOT NULL AND programcode <> ''
        GROUP BY UPPER(programcode), courseid") as $r) {
-        $qualCourseIds[(string)$r->pc][(int)$r->courseid] = true;
+        $qualcourseids[(string)$r->pc][(int)$r->courseid] = true;
     }
     // Resolve the chosen parent/sub/course to a concrete set of course ids (most specific first).
-    $cascadeActive = ($rcourse > 0 || $rsub > 0 || $rparent > 0);
-    $matchCourseIds = [];
+    $cascadeactive = ($rcourse > 0 || $rsub > 0 || $rparent > 0);
+    $matchcourseids = [];
     if ($rcourse > 0) {
-        if (isset($resCourses[$rcourse])) { $matchCourseIds[$rcourse] = true; }
+        if (isset($rescourses[$rcourse])) { $matchcourseids[$rcourse] = true; }
     } else if ($rsub > 0) {
-        foreach ($resCourses as $cid => $cm) {
+        foreach ($rescourses as $cid => $cm) {
             if ($cm['catid'] === $rsub || strpos('/' . trim($cm['catpath'], '/') . '/', '/' . $rsub . '/') !== false) {
-                $matchCourseIds[$cid] = true;
+                $matchcourseids[$cid] = true;
             }
         }
     } else if ($rparent > 0) {
-        foreach ($resCourses as $cid => $cm) {
+        foreach ($rescourses as $cid => $cm) {
             if (strpos('/' . trim($cm['catpath'], '/') . '/', '/' . $rparent . '/') !== false) {
-                $matchCourseIds[$cid] = true;
+                $matchcourseids[$cid] = true;
             }
         }
     }
     // Narrow the qualification list to those with a result course in the chosen scope.
-    if ($cascadeActive) {
+    if ($cascadeactive) {
         $quals = array_filter(
-            $quals, function ($q) use ($qualCourseIds, $matchCourseIds) {
-                if (empty($matchCourseIds)) { return false; }
-                $set = $qualCourseIds[strtoupper((string)$q->qualificationcode)] ?? [];
-                foreach ($set as $cid => $_) { if (isset($matchCourseIds[$cid])) { return true; } }
+            $quals, function ($q) use ($qualcourseids, $matchcourseids) {
+                if (empty($matchcourseids)) { return false; }
+                $set = $qualcourseids[strtoupper((string)$q->qualificationcode)] ?? [];
+                foreach ($set as $cid => $unused) { if (isset($matchcourseids[$cid])) { return true; } }
                 return false;
             });
     }
 
     // Filter bar.
-    $hubCats = [];
+    $hubcats = [];
     if ($DB->get_manager()->table_exists('course_categories')) {
-        $hubCats = $DB->get_records_sql(
+        $hubcats = $DB->get_records_sql(
             "SELECT DISTINCT cc.id, cc.name
                FROM {local_rtocompliance_qualbuilder} qb
                JOIN {course_categories} cc ON cc.id = qb.categoryid
@@ -1102,11 +1102,11 @@ if (!$qualid) {
     echo '<form method="get" action="' . (new moodle_url('/local/rtocompliance/qual_cert_hub.php'))->out(false)
         . '" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;">';
     echo '<input type="text" name="fq" value="' . s($fq) . '" placeholder="Search qualification code or name…" class="form-control" style="max-width:320px;">';
-    if (!empty($resCourses)) {
+    if (!empty($rescourses)) {
         // Parent category.
         echo '<select id="rtoc-hub-parent" name="rparent" class="form-control" onchange="rtocHubCascade(this,\'parent\')" style="max-width:200px;">';
         echo '<option value="0">All categories</option>';
-        foreach ($resParents as $pid => $pname) {
+        foreach ($resparents as $pid => $pname) {
             echo '<option value="' . (int)$pid . '"' . ($rparent == $pid ? ' selected' : '') . '>'
                 . s(shorten_text($pname, 30)) . '</option>';
         }
@@ -1114,7 +1114,7 @@ if (!$qualid) {
         // Sub-category.
         echo '<select id="rtoc-hub-sub" name="rsub" class="form-control" onchange="rtocHubCascade(this,\'sub\')" style="max-width:200px;">';
         echo '<option value="0" data-parent="0">All sub-categories</option>';
-        foreach ($resSubs as $sid => $sm) {
+        foreach ($ressubs as $sid => $sm) {
             echo '<option value="' . (int)$sid . '" data-parent="' . (int)$sm['parent'] . '"'
                 . ($rsub == $sid ? ' selected' : '') . '>' . s(shorten_text($sm['name'], 30)) . '</option>';
         }
@@ -1122,23 +1122,23 @@ if (!$qualid) {
         // Course.
         echo '<select id="rtoc-hub-course" name="rcourse" class="form-control" onchange="rtocHubCascade(this,\'course\')" style="max-width:220px;">';
         echo '<option value="0" data-sub="0" data-catpath="">All courses</option>';
-        foreach ($resCourses as $coid => $cm) {
+        foreach ($rescourses as $coid => $cm) {
             echo '<option value="' . (int)$coid . '" data-sub="' . (int)$cm['catid'] . '"'
                 . ' data-catpath="' . s($cm['catpath']) . '"'
                 . ($rcourse == $coid ? ' selected' : '') . '>' . s(shorten_text($cm['name'], 40)) . '</option>';
         }
         echo '</select>';
-    } else if (!empty($hubCats)) {
+    } else if (!empty($hubcats)) {
         echo '<select name="fcat" class="form-control" style="max-width:230px;">';
         echo '<option value="0">All categories</option>';
-        foreach ($hubCats as $hc) {
+        foreach ($hubcats as $hc) {
             echo '<option value="' . (int)$hc->id . '"' . ($fcat == $hc->id ? ' selected' : '') . '>'
                 . s(shorten_text($hc->name, 36)) . '</option>';
         }
         echo '</select>';
     }
     echo '<button type="submit" class="btn btn-primary">Search</button>';
-    if ($fq !== '' || $fcat > 0 || $cascadeActive) {
+    if ($fq !== '' || $fcat > 0 || $cascadeactive) {
         echo ' <a href="' . (new moodle_url('/local/rtocompliance/qual_cert_hub.php'))->out(false)
             . '" class="btn btn-outline-secondary">Clear</a>';
         echo ' <span style="align-self:center;color:#6b7280;font-size:0.85rem;">' . count($quals) . ' match(es)</span>';
@@ -1224,36 +1224,36 @@ HUBCASCADE;
         foreach ($quals as $q) {
 
             // ── Cached stats (complete, pending, issued, enrolled). ──────────
-            $stats         = local_rtocompliance_qch_get_hub_stats($q, $dbman_home);
-            $enrolledCount = (int)$stats['enrolled'];
-            $completeCount = (int)$stats['complete'];
-            $issuedCount   = (int)$stats['issued'];
-            $pendingCount  = (int)$stats['pending'];
+            $stats         = local_rtocompliance_qch_get_hub_stats($q, $dbmanhome);
+            $enrolledcount = (int)$stats['enrolled'];
+            $completecount = (int)$stats['complete'];
+            $issuedcount   = (int)$stats['issued'];
+            $pendingcount  = (int)$stats['pending'];
 
             // Cache-age label shown below the counts.
-            $cacheAgeHtml = '';
+            $cacheagehtml = '';
             if ($stats['from_cache']) {
-                $ageMin = max(0, (int)round((time() - (int)$stats['ts']) / 60));
-                $cacheAgeHtml = '<br><span style="color:#9ca3af;font-size:0.75rem;">'
-                    . 'cached ' . ($ageMin === 0 ? 'just now' : $ageMin . ' min ago')
+                $agemin = max(0, (int)round((time() - (int)$stats['ts']) / 60));
+                $cacheagehtml = '<br><span style="color:#9ca3af;font-size:0.75rem;">'
+                    . 'cached ' . ($agemin === 0 ? 'just now' : $agemin . ' min ago')
                     . '</span>';
             }
 
             // Autocert queue (always live — a single cheap count).
-            $queueCount = (int)$DB->count_records(
+            $queuecount = (int)$DB->count_records(
                 'local_rtocompliance_autocerts', [
                     'qualbuilderid' => $q->id,
                     'status'        => 'pending',
             ]);
 
             $detailurl   = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $q->id]))->out(false);
-            $issueAllUrl = (new moodle_url(
+            $issueallurl = (new moodle_url(
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'qualid'  => $q->id,
                     'action'  => 'issue_all_pending',
                     'sesskey' => sesskey(),
             ]))->out(false);
-            $refreshRowUrl = (new moodle_url(
+            $refreshrowurl = (new moodle_url(
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'action'         => 'refresh_stats',
                     'refresh_qualid' => $q->id,
@@ -1267,26 +1267,26 @@ HUBCASCADE;
             echo '<td>' . ($variant !== ''
                 ? '<span style="display:inline-block;background:#eef2ff;color:#3730a3;border:1px solid #e0e7ff;border-radius:6px;padding:2px 9px;font-size:0.82rem;font-weight:600;" title="Variant / intake: ' . s($variant) . '">' . s($variant) . '</span>'
                 : '<span style="color:#9ca3af;" title="This product has no variant/stream set — it is the base qualification">—</span>') . '</td>';
-            echo '<td style="text-align:center;">' . ($enrolledCount ?: '—') . $cacheAgeHtml . '</td>';
-            echo '<td style="text-align:center;font-weight:600;">' . $completeCount . $cacheAgeHtml . '</td>';
-            echo '<td style="text-align:center;color:#16a34a;font-weight:600;">' . $issuedCount . $cacheAgeHtml . '</td>';
+            echo '<td style="text-align:center;">' . ($enrolledcount ?: '—') . $cacheagehtml . '</td>';
+            echo '<td style="text-align:center;font-weight:600;">' . $completecount . $cacheagehtml . '</td>';
+            echo '<td style="text-align:center;color:#16a34a;font-weight:600;">' . $issuedcount . $cacheagehtml . '</td>';
 
-            $pendingStyle = $pendingCount > 0 ? 'color:#dc2626;font-weight:700;' : '';
-            echo '<td style="text-align:center;' . $pendingStyle . '">' . $pendingCount . $cacheAgeHtml . '</td>';
+            $pendingstyle = $pendingcount > 0 ? 'color:#dc2626;font-weight:700;' : '';
+            echo '<td style="text-align:center;' . $pendingstyle . '">' . $pendingcount . $cacheagehtml . '</td>';
 
-            $queueStyle = $queueCount > 0 ? 'color:#d97706;font-weight:600;' : '';
-            echo '<td style="text-align:center;' . $queueStyle . '">' . ($queueCount ?: '—') . '</td>';
+            $queuestyle = $queuecount > 0 ? 'color:#d97706;font-weight:600;' : '';
+            echo '<td style="text-align:center;' . $queuestyle . '">' . ($queuecount ?: '—') . '</td>';
 
             echo '<td style="text-align:center;white-space:nowrap;">';
             echo '<a href="' . s($detailurl) . '" class="btn btn-primary btn-sm" style="margin-right:4px;">Detail</a>';
-            if ($pendingCount > 0) {
-                echo '<a href="' . s($issueAllUrl) . '" class="btn btn-success btn-sm" style="margin-right:4px;"'
+            if ($pendingcount > 0) {
+                echo '<a href="' . s($issueallurl) . '" class="btn btn-success btn-sm" style="margin-right:4px;"'
                     // The quoted charge is an UPPER BOUND: students without a verified USI are
                     // dropped server-side before anything is issued and cost nothing.
-                    . ' onclick="return confirm(\'Issue certificates for all ' . (int)$pendingCount . ' pending student(s) of ' . s(addslashes($q->qualificationcode)) . '?\\n\\nEach certificate costs 5 credits (about A$0.50). This will charge AT MOST ' . ((int)$pendingCount * 10) . ' credits (about A$' . number_format((int)$pendingCount * 1.0, 2) . ') in total — students without a verified USI are skipped and cost nothing.\\n\\nContinue?\');"'
+                    . ' onclick="return confirm(\'Issue certificates for all ' . (int)$pendingcount . ' pending student(s) of ' . s(addslashes($q->qualificationcode)) . '?\\n\\nEach certificate costs 5 credits (about A$0.50). This will charge AT MOST ' . ((int)$pendingcount * 10) . ' credits (about A$' . number_format((int)$pendingcount * 1.0, 2) . ') in total — students without a verified USI are skipped and cost nothing.\\n\\nContinue?\');"'
                     . '>Issue Pending</a>';
             }
-            echo '<a href="' . s($refreshRowUrl) . '" class="btn btn-outline-secondary btn-sm"'
+            echo '<a href="' . s($refreshrowurl) . '" class="btn btn-outline-secondary btn-sm"'
                 . ' title="Recompute stats for this qualification now">↺</a>';
             echo '</td>';
             echo '</tr>';
@@ -1345,29 +1345,29 @@ echo '</div>';
 echo '</div>';
 
 // Crosslink to classic generator.
-$gcqDetailUrl = (new moodle_url('/local/rtocompliance/generate_qual_certs.php', ['qualid' => $qualid]))->out(false);
+$gcqdetailurl = (new moodle_url('/local/rtocompliance/generate_qual_certs.php', ['qualid' => $qualid]))->out(false);
 echo '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">';
 echo '<span style="font-size:0.85rem;color:#374151;">💡 <strong>Classic Generator</strong> for step-by-step issuance with individual student selection.</span>';
-echo '<a href="' . s($gcqDetailUrl) . '" class="btn btn-outline-secondary btn-sm">Classic Generator &rarr;</a>';
+echo '<a href="' . s($gcqdetailurl) . '" class="btn btn-outline-secondary btn-sm">Classic Generator &rarr;</a>';
 echo '</div>';
 
 // Tab navigation.
-$tabs_def  = [
+$tabsdef  = [
     'ready'   => '✅ Ready to Issue',
     'issued'  => '📄 Certs Issued',
     'partial' => '🔄 Partially Complete',
     'queue'   => '⏳ Autocert Queue',
 ];
-$activeTab = array_key_exists($tab, $tabs_def) ? $tab : 'ready';
+$activetab = array_key_exists($tab, $tabsdef) ? $tab : 'ready';
 
 echo '<div style="display:flex;gap:4px;border-bottom:2px solid #e2e8f0;margin-bottom:20px;flex-wrap:wrap;">';
-foreach ($tabs_def as $tkey => $tlabel) {
-    $isActive = $tkey === $activeTab;
+foreach ($tabsdef as $tkey => $tlabel) {
+    $isactive = $tkey === $activetab;
     $turl = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid, 'tab' => $tkey]))->out(false);
-    $style = $isActive
+    $style = $isactive
         ? 'style="border-radius:6px 6px 0 0;margin-bottom:-2px;border-bottom:2px solid #2563eb;"'
         : 'style="border-radius:6px 6px 0 0;margin-bottom:-2px;border-bottom:2px solid transparent;"';
-    $cls = $isActive ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
+    $cls = $isactive ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
     echo '<a href="' . s($turl) . '" class="' . $cls . '" ' . $style . '>' . $tlabel . '</a>';
 }
 echo '</div>';
@@ -1397,7 +1397,7 @@ echo '<div class="certificates-container">';
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 1 — Ready to Issue
 // ═══════════════════════════════════════════════════════════════════════════════
-if ($activeTab === 'ready') {
+if ($activetab === 'ready') {
 
     if (empty($allcompleters)) {
         echo '<div class="no-deadlines"><p>No students have completed all units of this qualification yet.</p>';
@@ -1407,65 +1407,65 @@ if ($activeTab === 'ready') {
         echo '<p style="color:#6b7280;font-size:0.87rem;">' . $hint . '</p></div>';
     } else {
         // Separate pending (no cert) from already-issued — batched query.
-        $cIds = array_keys($allcompleters);
-        list($batchSql, $batchParams) = $DB->get_in_or_equal($cIds, SQL_PARAMS_NAMED, 'bcu');
-        $certedUserIds = array_map(
+        $cids = array_keys($allcompleters);
+        list($batchsql, $batchparams) = $DB->get_in_or_equal($cids, SQL_PARAMS_NAMED, 'bcu');
+        $certeduserids = array_map(
             'intval', $DB->get_fieldset_sql(
                 "SELECT DISTINCT userid FROM {local_rtocompliance_certs}
               WHERE qualificationcode = :bqc AND certtype = 'testamur'
                 AND status = 'issued' AND (reissued_at IS NULL OR reissued_at = 0)
-                AND userid $batchSql",
-                array_merge(['bqc' => $qualcode], $batchParams)
+                AND userid $batchsql",
+                array_merge(['bqc' => $qualcode], $batchparams)
         ));
 
-        $pendingStudents = [];
-        $alreadyIssued   = [];
+        $pendingstudents = [];
+        $alreadyissued   = [];
         foreach ($allcompleters as $uid => $comp) {
-            if (in_array((int)$uid, $certedUserIds)) {
-                $alreadyIssued[$uid] = $comp;
+            if (in_array((int)$uid, $certeduserids)) {
+                $alreadyissued[$uid] = $comp;
             } else {
-                $pendingStudents[$uid] = $comp;
+                $pendingstudents[$uid] = $comp;
             }
         }
 
-        if (!empty($pendingStudents)) {
+        if (!empty($pendingstudents)) {
             // ── USI PREFLIGHT (v6.3.13) ──────────────────────────────────────────
             // Same hold as the two Generate pages: a Testamur / Record of Results cannot be
             // issued without a USI verified with the USI Registry, and the gate refuses it
             // before any credit is consumed. Show the status, and make an ineligible student
             // physically unselectable instead of silently refused after a charge is confirmed.
-            $qchMissingSettings = local_rtocompliance_missing_cert_settings();
-            $qchUsiMap  = local_rtocompliance_usi_issue_status_map(array_map('intval', array_keys($pendingStudents)));
-            $qchHeld    = [];
-            $qchReasons = [];
-            $qchBlocked = 0;
-            foreach ($pendingStudents as $qchUid => $qchComp) {
-                $qchReason = '';
-                if (!empty($qchMissingSettings)) {
-                    $qchReason = 'Required RTO details are not configured: '
-                        . implode(', ', $qchMissingSettings) . '. Set them in RTO Settings before issuing.';
-                } else if (empty($qchUsiMap[(int)$qchUid]['canissue'])) {
-                    $qchReason = $qchUsiMap[(int)$qchUid]['reason'] ?? 'No verified USI.';
+            $qchmissingsettings = local_rtocompliance_missing_cert_settings();
+            $qchusimap  = local_rtocompliance_usi_issue_status_map(array_map('intval', array_keys($pendingstudents)));
+            $qchheld    = [];
+            $qchreasons = [];
+            $qchblocked = 0;
+            foreach ($pendingstudents as $qchuid => $qchcomp) {
+                $qchreason = '';
+                if (!empty($qchmissingsettings)) {
+                    $qchreason = 'Required RTO details are not configured: '
+                        . implode(', ', $qchmissingsettings) . '. Set them in RTO Settings before issuing.';
+                } else if (empty($qchusimap[(int)$qchuid]['canissue'])) {
+                    $qchreason = $qchusimap[(int)$qchuid]['reason'] ?? 'No verified USI.';
                 }
-                $qchReasons[(int)$qchUid] = $qchReason;
-                $qchHeld[(int)$qchUid]    = ($qchReason !== '');
-                if ($qchReason !== '') {
-                    $qchBlocked++;
+                $qchreasons[(int)$qchuid] = $qchreason;
+                $qchheld[(int)$qchuid]    = ($qchreason !== '');
+                if ($qchreason !== '') {
+                    $qchblocked++;
                 }
             }
 
             echo '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:0.88rem;color:#166534;">';
-            echo '<strong>' . count($pendingStudents) . ' student(s)</strong> have completed this qualification but have no active Testamur yet.';
+            echo '<strong>' . count($pendingstudents) . ' student(s)</strong> have completed this qualification but have no active Testamur yet.';
             echo '</div>';
 
-            if (!empty($qchMissingSettings)) {
+            if (!empty($qchmissingsettings)) {
                 echo '<div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;'
                     . 'border-radius:8px;padding:14px 18px;margin-bottom:14px;">'
                     . '<div style="font-weight:700;color:#991b1b;margin-bottom:6px;font-size:15px;">'
                     . 'No certificate can be issued — required RTO details are missing</div>'
                     . '<div style="font-size:14px;color:#7f1d1d;line-height:1.55;">'
                     . 'These AQF-required fields are not configured: <strong>'
-                    . s(implode(', ', $qchMissingSettings)) . '</strong>. '
+                    . s(implode(', ', $qchmissingsettings)) . '</strong>. '
                     . '<a href="' . s(
                         (new moodle_url(
                         '/local/rtocompliance/plugin_settings.php',
@@ -1474,21 +1474,21 @@ if ($activeTab === 'ready') {
             }
 
             echo local_rtocompliance_usi_blocked_callout(
-                $qchBlocked,
-                count($pendingStudents),
-                !empty($qchMissingSettings)
+                $qchblocked,
+                count($pendingstudents),
+                !empty($qchmissingsettings)
                     ? 'Every student is currently held because the RTO details above are not set.'
                     : null
             );
 
-            $issuanceUrl = (new moodle_url(
+            $issuanceurl = (new moodle_url(
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'qualid'  => $qualid,
                     'action'  => 'issue',
                     'sesskey' => sesskey(),
             ]))->out(false);
 
-            echo '<form method="post" action="' . s($issuanceUrl) . '">';
+            echo '<form method="post" action="' . s($issuanceurl) . '">';
 
             // Controls bar.
             echo '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px;padding:10px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">';
@@ -1522,47 +1522,47 @@ if ($activeTab === 'ready') {
             echo '<th>Account</th>';
             echo '</tr></thead><tbody>';
 
-            foreach ($pendingStudents as $uid => $comp) {
-                $isSuspended = !empty($comp->suspended);
-                $badge       = $isSuspended
+            foreach ($pendingstudents as $uid => $comp) {
+                $issuspended = !empty($comp->suspended);
+                $badge       = $issuspended
                     ? ' <span title="This learner Moodle account is suspended. Reactivate it in Moodle user admin before issuing a certificate." style="background:#fee2e2;color:#991b1b;padding:2px 7px;border-radius:4px;font-size:0.75rem;font-weight:600;">SUSPENDED</span>'
                     : '';
                 // NO-CORE-WRITES (v5.9.411): read-only account status; the plugin no
                 // longer unsuspends Moodle accounts (activate in Moodle user admin).
-                $activateBox = $isSuspended
+                $activatebox = $issuspended
                     ? '<span title="This learner Moodle account is suspended. Reactivate it in Moodle before issuing." style="font-size:0.8rem;color:#9ca3af;">Suspended</span>'
                     : '<span title="This learner Moodle account is active and can be issued a certificate." style="font-size:0.8rem;color:#16a34a;">Active</span>';
                 $tc    = (int)($comp->timecompleted ?? 0);
-                $tcStr = $tc > 0 ? userdate($tc, get_string('strftimedatetimeshort', 'langconfig')) : 'Unknown';
+                $tcstr = $tc > 0 ? userdate($tc, get_string('strftimedatetimeshort', 'langconfig')) : 'Unknown';
 
                 // USI-PREFLIGHT (v6.3.13)
-                $uHeld   = !empty($qchHeld[(int)$uid]);
-                $uStatus = $qchUsiMap[(int)$uid] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
-                $uReason = $qchReasons[(int)$uid] ?? '';
-                $uCell   = local_rtocompliance_usi_status_badge($uStatus);
-                if ($uHeld && $uReason !== '') {
-                    $uCell .= '<div style="font-size:0.75rem;color:#92400e;margin-top:4px;max-width:300px;line-height:1.4;">'
-                        . s($uReason) . '</div>';
+                $uheld   = !empty($qchheld[(int)$uid]);
+                $ustatus = $qchusimap[(int)$uid] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
+                $ureason = $qchreasons[(int)$uid] ?? '';
+                $ucell   = local_rtocompliance_usi_status_badge($ustatus);
+                if ($uheld && $ureason !== '') {
+                    $ucell .= '<div style="font-size:0.75rem;color:#92400e;margin-top:4px;max-width:300px;line-height:1.4;">'
+                        . s($ureason) . '</div>';
                     // Only offer the USI link when the USI is what is actually wrong.
-                    if (empty($uStatus['canissue'])) {
-                        $uCell .= '<div style="margin-top:4px;">' . local_rtocompliance_usi_fix_link((int)$uid) . '</div>';
+                    if (empty($ustatus['canissue'])) {
+                        $ucell .= '<div style="margin-top:4px;">' . local_rtocompliance_usi_fix_link((int)$uid) . '</div>';
                     }
                 }
 
-                echo '<tr' . ($uHeld && !$isSuspended ? ' style="background:#fffbeb;"' : '') . '>';
+                echo '<tr' . ($uheld && !$issuspended ? ' style="background:#fffbeb;"' : '') . '>';
                 echo '<td><input type="checkbox" class="hub-student-cb" name="userids[]" value="' . (int)$uid . '"'
-                    . ($uHeld
+                    . ($uheld
                         ? ' disabled title="' . s(
                             'Cannot be issued — '
-                            . ($uReason !== '' ? $uReason : 'refused by a pre-issue check')) . '"'
+                            . ($ureason !== '' ? $ureason : 'refused by a pre-issue check')) . '"'
                         : ' checked')
                     . '></td>';
                 echo '<td>' . s(fullname($comp)) . $badge . '</td>';
                 echo '<td>' . s($comp->username ?? '') . '</td>';
                 echo '<td>' . s($comp->email ?? '') . '</td>';
-                echo '<td>' . $tcStr . '</td>';
-                echo '<td>' . $uCell . '</td>';
-                echo '<td>' . $activateBox . '</td>';
+                echo '<td>' . $tcstr . '</td>';
+                echo '<td>' . $ucell . '</td>';
+                echo '<td>' . $activatebox . '</td>';
                 echo '</tr>';
             }
 
@@ -1576,13 +1576,13 @@ if ($activeTab === 'ready') {
         }
 
         // Collapsible already-issued list.
-        if (!empty($alreadyIssued)) {
+        if (!empty($alreadyissued)) {
             echo '<details style="margin-top:16px;">';
             echo '<summary style="cursor:pointer;color:#6b7280;font-size:0.87rem;">'
-                . count($alreadyIssued) . ' student(s) already have an active Testamur — click to expand</summary>';
+                . count($alreadyissued) . ' student(s) already have an active Testamur — click to expand</summary>';
             echo '<table class="generaltable" style="margin-top:8px;">';
             echo '<thead><tr><th>Student</th><th>Username</th><th>Email</th></tr></thead><tbody>';
-            foreach ($alreadyIssued as $uid => $comp) {
+            foreach ($alreadyissued as $uid => $comp) {
                 echo '<tr><td>' . s(fullname($comp)) . '</td><td>' . s($comp->username ?? '') . '</td><td>' . s($comp->email ?? '') . '</td></tr>';
             }
             echo '</tbody></table></details>';
@@ -1602,10 +1602,10 @@ if ($activeTab === 'ready') {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 2 — Certs Issued  (searchable, paginated)
 // ═══════════════════════════════════════════════════════════════════════════════
-if ($activeTab === 'issued') {
+if ($activetab === 'issued') {
     $search    = optional_param('q',    '', PARAM_TEXT);
     $qclean    = trim($search);
-    $page_num  = optional_param('page', 0,  PARAM_INT);
+    $pagenum  = optional_param('page', 0,  PARAM_INT);
     $perpage   = 50;
 
     $likesql   = '';
@@ -1620,12 +1620,12 @@ if ($activeTab === 'issued') {
         $likeparam = ['fn' => $esc, 'ln' => $esc, 'em' => $esc, 'cn' => $esc, 'un' => $esc];
     }
 
-    $baseParams = array_merge(['qc' => $qualcode], $likeparam);
+    $baseparams = array_merge(['qc' => $qualcode], $likeparam);
     $totalcerts = (int)$DB->count_records_sql(
         "SELECT COUNT(*) FROM {local_rtocompliance_certs} c JOIN {user} u ON u.id = c.userid
           WHERE c.qualificationcode = :qc AND c.status = 'issued'
             AND (c.reissued_at IS NULL OR c.reissued_at = 0) $likesql",
-        $baseParams
+        $baseparams
     );
     $certrows   = $DB->get_records_sql(
         "SELECT c.id, c.userid, c.certtype, c.certnumber, c.timecreated,
@@ -1635,18 +1635,18 @@ if ($activeTab === 'issued') {
           WHERE c.qualificationcode = :qc AND c.status = 'issued'
             AND (c.reissued_at IS NULL OR c.reissued_at = 0) $likesql
           ORDER BY c.timecreated DESC",
-        $baseParams, $page_num * $perpage, $perpage
+        $baseparams, $pagenum * $perpage, $perpage
     );
 
     // Search bar.
-    $searchBaseUrl = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid, 'tab' => 'issued']))->out(false);
-    echo '<form method="get" action="' . s($searchBaseUrl) . '" style="display:flex;gap:8px;margin-bottom:16px;">';
+    $searchbaseurl = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid, 'tab' => 'issued']))->out(false);
+    echo '<form method="get" action="' . s($searchbaseurl) . '" style="display:flex;gap:8px;margin-bottom:16px;">';
     echo '<input type="hidden" name="qualid" value="' . (int)$qualid . '">';
     echo '<input type="hidden" name="tab" value="issued">';
     echo '<input type="text" name="q" value="' . s($qclean) . '" placeholder="Search by name, username, email, or cert number…" class="form-control" style="max-width:380px;">';
     echo '<button type="submit" class="btn btn-primary btn-sm">Search</button>';
     if ($qclean !== '') {
-        echo '<a href="' . s($searchBaseUrl) . '" class="btn btn-outline-secondary btn-sm">Clear</a>';
+        echo '<a href="' . s($searchbaseurl) . '" class="btn btn-outline-secondary btn-sm">Clear</a>';
     }
     echo '</form>';
 
@@ -1658,13 +1658,13 @@ if ($activeTab === 'issued') {
         echo '<th>Student</th><th>Username</th><th>Email</th><th>Type</th><th>Cert Number</th><th>Issued</th>';
         echo '</tr></thead><tbody>';
         foreach ($certrows as $row) {
-            $certUrl = (new moodle_url('/local/rtocompliance/certificates.php', ['view' => $row->id]))->out(false);
+            $certurl = (new moodle_url('/local/rtocompliance/certificates.php', ['view' => $row->id]))->out(false);
             echo '<tr>';
             echo '<td>' . s($row->firstname . ' ' . $row->lastname) . '</td>';
             echo '<td>' . s($row->username ?? '') . '</td>';
             echo '<td>' . s($row->email ?? '') . '</td>';
             echo '<td><span title="The kind of certificate. A Testamur is the full qualification certificate; a Statement of Attainment covers only some units." style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:4px;font-size:0.78rem;font-weight:600;">' . s(ucfirst($row->certtype ?? '')) . '</span></td>';
-            echo '<td><a href="' . s($certUrl) . '">' . s($row->certnumber ?? '') . '</a></td>';
+            echo '<td><a href="' . s($certurl) . '">' . s($row->certnumber ?? '') . '</a></td>';
             echo '<td>' . ($row->timecreated ? userdate((int)$row->timecreated, get_string('strftimedatetimeshort', 'langconfig')) : '—') . '</td>';
             echo '</tr>';
         }
@@ -1675,7 +1675,7 @@ if ($activeTab === 'issued') {
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'qualid' => $qualid, 'tab' => 'issued', 'q' => $qclean,
             ]);
-            echo $OUTPUT->paging_bar($totalcerts, $page_num, $perpage, $pagingurl);
+            echo $OUTPUT->paging_bar($totalcerts, $pagenum, $perpage, $pagingurl);
         }
     }
 }
@@ -1683,79 +1683,79 @@ if ($activeTab === 'issued') {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 3 — Partially Complete  (safety cap: 500 enrolled students)
 // ═══════════════════════════════════════════════════════════════════════════════
-if ($activeTab === 'partial') {
-    $partialCap  = 500;
+if ($activetab === 'partial') {
+    $partialcap  = 500;
     $maxmissing  = optional_param('maxmissing', 0, PARAM_INT); // 0 = no filter
     $allcids     = $det['alllinkedcourseids'];
 
     if (empty($allcids)) {
         echo '<div class="no-deadlines"><p>No linked courses found for this qualification — cannot determine partially complete students.</p></div>';
     } else {
-        list($cidInsql, $cidParams) = $DB->get_in_or_equal($allcids, SQL_PARAMS_NAMED, 'ec');
+        list($cidinsql, $cidparams) = $DB->get_in_or_equal($allcids, SQL_PARAMS_NAMED, 'ec');
         $enrolled = $DB->get_records_sql(
             "SELECT DISTINCT ue.userid FROM {user_enrolments} ue
                JOIN {enrol} en ON en.id = ue.enrolid
-              WHERE en.courseid $cidInsql AND ue.status = 0",
-            $cidParams,
+              WHERE en.courseid $cidinsql AND ue.status = 0",
+            $cidparams,
             0,
-            $partialCap + 1  // +1 so we can detect the cap was exceeded
+            $partialcap + 1  // +1 so we can detect the cap was exceeded
         );
 
-        $cappedAt = count($enrolled) > $partialCap;
-        if ($cappedAt) {
+        $cappedat = count($enrolled) > $partialcap;
+        if ($cappedat) {
             array_pop($enrolled);
             echo '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:0.85rem;color:#92400e;">';
-            echo '⚠ More than ' . $partialCap . ' students enrolled — showing first ' . $partialCap . ' only.';
+            echo '⚠ More than ' . $partialcap . ' students enrolled — showing first ' . $partialcap . ' only.';
             echo '</div>';
         }
 
         if (empty($enrolled)) {
             echo '<div class="no-deadlines"><p>No actively enrolled students found in the courses linked to this qualification.</p></div>';
         } else {
-            $completerIds = array_keys($allcompleters);
+            $completerids = array_keys($allcompleters);
             $numtotal     = max(1, $det['numunits']); // Avoid division by zero
             $partials     = [];
 
             // TASK-52 (v5.9.350): Build a full unitcode→unitname map once so we can
             // derive the missing-unit list for each student without extra DB calls.
-            $allQualUnits = local_rtocompliance_get_qualbuilder_unit_list($qual->id);
-            $allUnitMap   = []; // unitcode => unitname (preserves QB sequence order)
-            foreach ($allQualUnits as $u) {
+            $allqualunits = local_rtocompliance_get_qualbuilder_unit_list($qual->id);
+            $allunitmap   = []; // unitcode => unitname (preserves QB sequence order)
+            foreach ($allqualunits as $u) {
                 if (!empty($u['code'])) {
-                    $allUnitMap[$u['code']] = $u['name'] ?? '';
+                    $allunitmap[$u['code']] = $u['name'] ?? '';
                 }
             }
 
             foreach ($enrolled as $row) {
                 $uid = (int)$row->userid;
-                if (in_array($uid, $completerIds)) {
+                if (in_array($uid, $completerids)) {
                     continue; // Fully complete — skip (shown in Tab 1).
                 }
-                $doneUnits = local_rtocompliance_get_completed_units_for_qual($qual->id, $uid);
-                if (empty($doneUnits)) {
+                $doneunits = local_rtocompliance_get_completed_units_for_qual($qual->id, $uid);
+                if (empty($doneunits)) {
                     continue; // Zero progress — not worth showing.
                 }
                 $userobj = $DB->get_record('user', ['id' => $uid], 'id,firstname,lastname,email,username', IGNORE_MISSING);
                 if (!$userobj) {
                     continue;
                 }
-                $pct = min(100, (int)round(100 * count($doneUnits) / $numtotal));
+                $pct = min(100, (int)round(100 * count($doneunits) / $numtotal));
 
                 // Compute missing units: all qual units that are NOT in the done set.
-                $doneUnitCodes = array_column($doneUnits, 'code');
-                $missingUnits  = [];
-                foreach ($allUnitMap as $code => $name) {
-                    if (!in_array($code, $doneUnitCodes)) {
-                        $missingUnits[] = ['code' => $code, 'name' => $name];
+                $doneunitcodes = array_column($doneunits, 'code');
+                $missingunits  = [];
+                foreach ($allunitmap as $code => $name) {
+                    if (!in_array($code, $doneunitcodes)) {
+                        $missingunits[] = ['code' => $code, 'name' => $name];
                     }
                 }
 
                 $partials[] = [
                     'user'    => $userobj,
-                    'done'    => count($doneUnits),
+                    'done'    => count($doneunits),
                     'total'   => $numtotal,
                     'percent' => $pct,
-                    'missing' => $missingUnits,
+                    'missing' => $missingunits,
                 ];
             }
 
@@ -1765,7 +1765,7 @@ if ($activeTab === 'partial') {
                 });
 
             // ── Units-remaining filter ────────────────────────────────────────
-            $totalBeforeFilter = count($partials);
+            $totalbeforefilter = count($partials);
             if ($maxmissing > 0) {
                 $partials = array_values(
                     array_filter(
@@ -1775,31 +1775,31 @@ if ($activeTab === 'partial') {
             }
 
             // Filter bar (rendered before the empty-check so it always shows).
-            $filterBaseUrl = (new moodle_url(
+            $filterbaseurl = (new moodle_url(
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'qualid' => $qualid, 'tab' => 'partial',
             ]))->out(false);
             echo '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;'
                 . 'padding:10px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">';
             echo '<label style="font-size:0.88rem;font-weight:600;color:#374151;white-space:nowrap;">Filter by units remaining:</label>';
-            $filterOptions = [
+            $filteroptions = [
                 0 => 'All students',
                 1 => '≤ 1 unit away',
                 2 => '≤ 2 units away',
                 3 => '≤ 3 units away',
                 5 => '≤ 5 units away',
             ];
-            foreach ($filterOptions as $val => $label) {
+            foreach ($filteroptions as $val => $label) {
                 $active = ((int)$maxmissing === $val);
                 $furl   = $val === 0
-                    ? s($filterBaseUrl)
-                    : s($filterBaseUrl . '&maxmissing=' . $val);
+                    ? s($filterbaseurl)
+                    : s($filterbaseurl . '&maxmissing=' . $val);
                 $cls    = $active ? 'btn btn-primary btn-sm' : 'btn btn-outline-secondary btn-sm';
                 echo '<a href="' . $furl . '" class="' . $cls . '">' . $label . '</a>';
             }
             if ($maxmissing > 0) {
                 echo '<span style="font-size:0.82rem;color:#6b7280;margin-left:4px;">'
-                    . count($partials) . ' of ' . $totalBeforeFilter . ' student(s) shown</span>';
+                    . count($partials) . ' of ' . $totalbeforefilter . ' student(s) shown</span>';
             }
             echo '</div>';
 
@@ -1817,8 +1817,8 @@ if ($activeTab === 'partial') {
                 foreach ($partials as $p) {
                     $pct         = $p['percent'];
                     $col         = $pct >= 75 ? '#16a34a' : ($pct >= 50 ? '#d97706' : '#dc2626');
-                    $missingList = $p['missing'];
-                    $missingCnt  = count($missingList);
+                    $missinglist = $p['missing'];
+                    $missingcnt  = count($missinglist);
                     echo '<tr>';
                     echo '<td>' . s(fullname($p['user'])) . '</td>';
                     echo '<td>' . s($p['user']->username ?? '') . '</td>';
@@ -1832,15 +1832,15 @@ if ($activeTab === 'partial') {
                     echo '<td>' . $p['done'] . ' / ' . $p['total'] . '</td>';
                     // Missing-units column: expandable list of unit codes + names.
                     echo '<td style="min-width:200px;">';
-                    if (empty($missingList)) {
+                    if (empty($missinglist)) {
                         echo '<span style="color:#16a34a;font-size:0.82rem;">✓ All units done</span>';
                     } else {
                         echo '<details style="cursor:pointer;">';
                         echo '<summary style="font-size:0.82rem;color:#dc2626;list-style:none;cursor:pointer;">'
-                            . '&#9656; ' . $missingCnt . ' unit' . ($missingCnt === 1 ? '' : 's') . ' still needed'
+                            . '&#9656; ' . $missingcnt . ' unit' . ($missingcnt === 1 ? '' : 's') . ' still needed'
                             . '</summary>';
                         echo '<ul style="margin:6px 0 2px 0;padding:0 0 0 1.1em;font-size:0.78rem;color:#374151;">';
-                        foreach ($missingList as $mu) {
+                        foreach ($missinglist as $mu) {
                             echo '<li style="margin:2px 0;">'
                                 . '<strong>' . s($mu['code']) . '</strong>'
                                 . (!empty($mu['name']) ? ' — ' . s($mu['name']) : '')
@@ -1861,14 +1861,14 @@ if ($activeTab === 'partial') {
 // ═══════════════════════════════════════════════════════════════════════════════
 // TAB 4 — Autocert Queue
 // ═══════════════════════════════════════════════════════════════════════════════
-if ($activeTab === 'queue') {
-    $dbman_q4 = $DB->get_manager();
-    if (!$dbman_q4->table_exists('local_rtocompliance_autocerts')
-        || !$dbman_q4->table_exists('local_rtocompliance_students')
+if ($activetab === 'queue') {
+    $dbmanq4 = $DB->get_manager();
+    if (!$dbmanq4->table_exists('local_rtocompliance_autocerts')
+        || !$dbmanq4->table_exists('local_rtocompliance_students')
     ) {
         echo '<div class="no-deadlines"><p>Autocert tables are not installed — run Moodle upgrade to apply pending database changes.</p></div>';
     } else {
-        $queueRows = $DB->get_records_sql(
+        $queuerows = $DB->get_records_sql(
             "SELECT ac.id, ac.status, ac.certtypes, ac.creditcost, ac.errormessage,
                     ac.timecreated, ac.timemodified,
                     u.id AS userid, u.firstname, u.lastname, u.email, u.username
@@ -1880,31 +1880,31 @@ if ($activeTab === 'queue') {
             ['qbid' => $qualid]
         );
 
-        $pendingQueue = array_filter($queueRows, fn($r) => $r->status === 'pending');
+        $pendingqueue = array_filter($queuerows, fn($r) => $r->status === 'pending');
 
         // Process button + info.
-        if (!empty($pendingQueue)) {
-            $processUrl = (new moodle_url(
+        if (!empty($pendingqueue)) {
+            $processurl = (new moodle_url(
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'qualid'  => $qualid,
                     'action'  => 'process_queue',
                     'sesskey' => sesskey(),
             ]))->out(false);
-            $pqCount = count($pendingQueue);
+            $pqcount = count($pendingqueue);
 
             echo '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:14px 18px;margin-bottom:16px;">';
             echo '<div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">';
-            echo '<div><strong style="color:#92400e;">' . $pqCount . ' pending ' . ($pqCount === 1 ? 'entry' : 'entries') . '</strong> '
+            echo '<div><strong style="color:#92400e;">' . $pqcount . ' pending ' . ($pqcount === 1 ? 'entry' : 'entries') . '</strong> '
                 . '<span style="font-size:0.87rem;color:#78350f;">— students who triggered the autocert pipeline but have not yet received certificates.</span></div>';
             echo '<div style="display:flex;align-items:center;gap:10px;">';
             echo '<label style="font-size:0.85rem;display:flex;align-items:center;gap:6px;cursor:pointer;">';
             echo '<input type="checkbox" id="qproc-email" checked> Email on issue</label>';
             echo '<a href="javascript:void(0)" class="btn btn-warning btn-sm" id="qproc-btn"'
                 . ' onclick="'
-                . 'var url=\'' . s($processUrl) . '&sendemail=1\';'
+                . 'var url=\'' . s($processurl) . '&sendemail=1\';'
                 . 'var em=document.getElementById(\'qproc-email\');'
-                . 'if(em&&!em.checked)url=\'' . s($processUrl) . '&sendemail=0\';'
-                . 'if(confirm(\'Re-verify completion and process ' . $pqCount . ' pending queue entr' . ($pqCount === 1 ? 'y' : 'ies') . '?\\n\\nEach certificate issued costs 5 credits (about A$0.50); a full qualification issues 2 certificates per student. This will charge up to ' . ((int)$pqCount * 10) . ' credits (about A$' . number_format((int)$pqCount * 1.0, 2) . ') in total.\\n\\nContinue?\'))window.location.href=url;'
+                . 'if(em&&!em.checked)url=\'' . s($processurl) . '&sendemail=0\';'
+                . 'if(confirm(\'Re-verify completion and process ' . $pqcount . ' pending queue entr' . ($pqcount === 1 ? 'y' : 'ies') . '?\\n\\nEach certificate issued costs 5 credits (about A$0.50); a full qualification issues 2 certificates per student. This will charge up to ' . ((int)$pqcount * 10) . ' credits (about A$' . number_format((int)$pqcount * 1.0, 2) . ') in total.\\n\\nContinue?\'))window.location.href=url;'
                 . '">Process Queue</a>';
             echo '</div></div></div>';
         } else {
@@ -1914,7 +1914,7 @@ if ($activeTab === 'queue') {
         }
 
         // Per-qual catch-up scan.
-        $scanUrl = (new moodle_url(
+        $scanurlvalue = (new moodle_url(
             '/local/rtocompliance/qual_cert_hub.php', [
                 'action'      => 'scan_missed',
                 'scan_qualid' => $qualid,
@@ -1922,61 +1922,61 @@ if ($activeTab === 'queue') {
         ]))->out(false);
         echo '<div style="padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">';
         echo '<span style="font-size:0.85rem;color:#374151;">Scan for completers with no certificate and no queue entry (historical catch-up for this qualification).</span>';
-        echo '<a href="' . s($scanUrl) . '" class="btn btn-outline-secondary btn-sm"'
+        echo '<a href="' . s($scanurlvalue) . '" class="btn btn-outline-secondary btn-sm"'
             . ' onclick="return confirm(\'Scan ' . s(addslashes($qualcode)) . ' for missed completions?\');">Scan This Qual &rarr;</a>';
         echo '</div>';
 
         // Retry All Failed button (shown only when there are failed rows).
-        $failedQueue = array_filter($queueRows, fn($r) => $r->status === 'failed');
-        if (!empty($failedQueue)) {
-            $retryAllUrl = (new moodle_url(
+        $failedqueue = array_filter($queuerows, fn($r) => $r->status === 'failed');
+        if (!empty($failedqueue)) {
+            $retryallurl = (new moodle_url(
                 '/local/rtocompliance/qual_cert_hub.php', [
                     'qualid'  => $qualid,
                     'action'  => 'retry_all_failed',
                     'sesskey' => sesskey(),
             ]))->out(false);
-            $fqCount = count($failedQueue);
+            $fqcount = count($failedqueue);
             echo '<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">';
-            echo '<span style="font-size:0.88rem;color:#991b1b;"><strong>' . $fqCount . ' failed ' . ($fqCount === 1 ? 'entry' : 'entries') . '</strong> — reset to pending so the next queue run will retry them.</span>';
+            echo '<span style="font-size:0.88rem;color:#991b1b;"><strong>' . $fqcount . ' failed ' . ($fqcount === 1 ? 'entry' : 'entries') . '</strong> — reset to pending so the next queue run will retry them.</span>';
             echo '<a href="javascript:void(0)" class="btn btn-danger btn-sm"'
-                . ' onclick="if(confirm(\'Reset all ' . $fqCount . ' failed ' . ($fqCount === 1 ? 'entry' : 'entries') . ' to pending and retry?\'))window.location.href=\'' . s($retryAllUrl) . '\';">'
+                . ' onclick="if(confirm(\'Reset all ' . $fqcount . ' failed ' . ($fqcount === 1 ? 'entry' : 'entries') . ' to pending and retry?\'))window.location.href=\'' . s($retryallurl) . '\';">'
                 . 'Retry All Failed</a>';
             echo '</div>';
         }
 
         // Full queue table.
-        if (empty($queueRows)) {
+        if (empty($queuerows)) {
             echo '<div class="no-deadlines"><p>No autocert queue entries for this qualification yet.</p></div>';
         } else {
             echo '<table class="generaltable"><thead><tr>';
             echo '<th>Student</th><th>Username</th><th>Email</th><th>Cert Types</th><th>Status</th><th>Added</th><th>Notes</th><th>Actions</th>';
             echo '</tr></thead><tbody>';
-            $statusStyles = [
+            $statusstyles = [
                 'pending'  => 'background:#fffbeb;color:#92400e;',
                 'complete' => 'background:#f0fdf4;color:#166534;',
                 'failed'   => 'background:#fef2f2;color:#991b1b;',
             ];
-            $statusTips = [
+            $statustips = [
                 'pending'  => 'Waiting in the queue. Nothing issues it on its own — run Process Queue, or a generation page, to issue it.',
                 'complete' => 'The certificate was issued successfully.',
                 'failed'   => 'The last attempt could not issue this certificate. Use Retry to try again.',
             ];
-            foreach ($queueRows as $row) {
-                $ss    = $statusStyles[$row->status] ?? 'background:#f3f4f6;color:#374151;';
-                $stip  = $statusTips[$row->status] ?? 'The current state of this queued certificate.';
+            foreach ($queuerows as $row) {
+                $ss    = $statusstyles[$row->status] ?? 'background:#f3f4f6;color:#374151;';
+                $stip  = $statustips[$row->status] ?? 'The current state of this queued certificate.';
                 $badge = '<span title="' . s($stip) . '" style="' . $ss . 'padding:2px 8px;border-radius:4px;font-size:0.78rem;font-weight:600;">' . ucfirst($row->status) . '</span>';
 
                 // Per-row Retry button (only for failed rows).
-                $actionCell = '—';
+                $actioncell = '—';
                 if ($row->status === 'failed') {
-                    $retryUrl = (new moodle_url(
+                    $retryurl = (new moodle_url(
                         '/local/rtocompliance/qual_cert_hub.php', [
                             'qualid'  => $qualid,
                             'action'  => 'retry_autocert',
                             'rowid'   => $row->id,
                             'sesskey' => sesskey(),
                     ]))->out(false);
-                    $actionCell = '<a href="' . s($retryUrl) . '" class="btn btn-outline-danger btn-sm"'
+                    $actioncell = '<a href="' . s($retryurl) . '" class="btn btn-outline-danger btn-sm"'
                         . ' onclick="return confirm(\'Reset this entry to pending and retry?\');">Retry</a>';
                 }
 
@@ -1988,7 +1988,7 @@ if ($activeTab === 'queue') {
                 echo '<td>' . $badge . '</td>';
                 echo '<td>' . ($row->timecreated ? userdate((int)$row->timecreated, get_string('strftimedateshort', 'langconfig')) : '—') . '</td>';
                 echo '<td style="font-size:0.8rem;color:#6b7280;">' . s($row->errormessage ?? '') . '</td>';
-                echo '<td>' . $actionCell . '</td>';
+                echo '<td>' . $actioncell . '</td>';
                 echo '</tr>';
             }
             echo '</tbody></table>';

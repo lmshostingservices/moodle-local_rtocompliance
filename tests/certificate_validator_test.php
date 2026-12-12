@@ -147,14 +147,14 @@ class certificate_validator_test extends \advanced_testcase {
         $result = certificate_validator::can_issue_testamur($this->testuser->id, 'BSB50420');
         
         $this->assertFalse($result['can_issue']);
-        $errorFound = false;
+        $errorfound = false;
         foreach ($result['errors'] as $error) {
             if (strpos($error, 'USI') !== false || strpos($error, 'usi') !== false) {
-                $errorFound = true;
+                $errorfound = true;
                 break;
             }
         }
-        $this->assertTrue($errorFound);
+        $this->assertTrue($errorfound);
     }
     
     public function test_can_issue_testamur_fails_with_invalid_usi() {
@@ -380,30 +380,30 @@ class certificate_validator_test extends \advanced_testcase {
                 'status' => 'completed',
         ]);
         
-        $testamurResult = certificate_validator::validate_certificate_issuance(
+        $testamurresult = certificate_validator::validate_certificate_issuance(
             'testamur',
             $this->testuser->id,
             ['qualificationcode' => 'BSB50420']
         );
-        $this->assertArrayHasKey('can_issue', $testamurResult);
+        $this->assertArrayHasKey('can_issue', $testamurresult);
         
-        $statementResult = certificate_validator::validate_certificate_issuance(
+        $statementresult = certificate_validator::validate_certificate_issuance(
             'statement',
             $this->testuser->id
         );
-        $this->assertArrayHasKey('can_issue', $statementResult);
+        $this->assertArrayHasKey('can_issue', $statementresult);
         
-        $attendanceResult = certificate_validator::validate_certificate_issuance(
+        $attendanceresult = certificate_validator::validate_certificate_issuance(
             'attendance',
             $this->testuser->id
         );
-        $this->assertArrayHasKey('can_issue', $attendanceResult);
+        $this->assertArrayHasKey('can_issue', $attendanceresult);
         
-        $unknownResult = certificate_validator::validate_certificate_issuance(
+        $unknownresult = certificate_validator::validate_certificate_issuance(
             'unknown',
             $this->testuser->id
         );
-        $this->assertFalse($unknownResult['can_issue']);
+        $this->assertFalse($unknownresult['can_issue']);
     }
     
     public function test_get_student_avetmiss_status_returns_complete_profile_info() {
@@ -521,14 +521,14 @@ class certificate_validator_test extends \advanced_testcase {
         
         $result = certificate_validator::can_issue_testamur($this->testuser->id, 'BSB50420');
         
-        $usiError = false;
+        $usierror = false;
         foreach ($result['errors'] as $error) {
             if (stripos($error, 'usi') !== false && stripos($error, 'invalid') !== false) {
-                $usiError = true;
+                $usierror = true;
                 break;
             }
         }
-        $this->assertFalse($usiError);
+        $this->assertFalse($usierror);
     }
     
     public function test_multiple_rpl_outcomes_accepted() {

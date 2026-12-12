@@ -157,15 +157,15 @@ if ($summary['overall_status'] === 'critical') {
     $statusicon = 'i';
 }
 
-$statusCardColor = 'green';
-if ($summary['overall_status'] === 'critical')  { $statusCardColor = 'rose'; }
-elseif ($summary['overall_status'] === 'warning') { $statusCardColor = 'amber'; }
-elseif ($summary['overall_status'] === 'attention') { $statusCardColor = 'blue'; }
+$statuscardcolor = 'green';
+if ($summary['overall_status'] === 'critical')  { $statuscardcolor = 'rose'; }
+elseif ($summary['overall_status'] === 'warning') { $statuscardcolor = 'amber'; }
+elseif ($summary['overall_status'] === 'attention') { $statuscardcolor = 'blue'; }
 
 echo html_writer::start_div('form-card', ['style' => 'margin-bottom: 24px;']);
 echo html_writer::start_div('stats-cards');
 
-echo html_writer::start_div('stat-card stat-' . $statusCardColor);
+echo html_writer::start_div('stat-card stat-' . $statuscardcolor);
 echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('activity') . '</div>';
 echo html_writer::start_div('stat-info');
 echo html_writer::tag('div', ucfirst($summary['overall_status']), ['class' => 'stat-number']);

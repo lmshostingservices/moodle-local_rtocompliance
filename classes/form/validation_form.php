@@ -135,13 +135,13 @@ class validation_form extends \moodleform {
         if ($DB->get_manager()->table_exists('local_rtocompliance_validators')) {
             $validators = $DB->get_records('local_rtocompliance_validators', ['status' => 'active'], 'fullname ASC', 'id, fullname, roletype');
             foreach ($validators as $v) {
-                $roleLabel = '';
+                $rolelabel = '';
                 if ($v->roletype === '3a') {
-                    $roleLabel = ' (Lead Validator)';
+                    $rolelabel = ' (Lead Validator)';
                 } elseif ($v->roletype === '3b') {
-                    $roleLabel = ' (Panel Validator)';
+                    $rolelabel = ' (Panel Validator)';
                 }
-                $validatoroptions[$v->id] = $v->fullname . $roleLabel;
+                $validatoroptions[$v->id] = $v->fullname . $rolelabel;
             }
         }
         if ($DB->get_manager()->table_exists('local_rtocompliance_trainers')) {

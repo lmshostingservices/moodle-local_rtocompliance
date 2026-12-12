@@ -92,9 +92,9 @@ if (count($ids) > 200) {
 // Load all selected certs + students (joined for USI gate) in one query.
 [$insql, $inparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'cid');
 $dbman = $DB->get_manager();
-$studentsTableExists = $dbman->table_exists('local_rtocompliance_students');
+$studentstableexists = $dbman->table_exists('local_rtocompliance_students');
 
-if ($studentsTableExists) {
+if ($studentstableexists) {
     $sql = "SELECT c.*, u.firstname, u.lastname, u.email, u.middlename, u.alternatename,
                    u.firstnamephonetic, u.lastnamephonetic,
                    s.usi, s.usiverified
@@ -119,7 +119,7 @@ if (empty($rows)) {
 }
 
 // Helper: classify a cert for skip logic.
-$classify = function ($r) use ($studentsTableExists) {
+$classify = function ($r) use ($studentstableexists) {
     $reasons = [];
     if (!empty($r->reissued_at)) {
         $reasons[] = 'replaced';
@@ -128,7 +128,7 @@ $classify = function ($r) use ($studentsTableExists) {
         $reasons[] = 'status=' . $r->status;
     }
     if (in_array($r->certtype, ['testamur', 'statement'], true)
-        && $studentsTableExists
+        && $studentstableexists
         && !local_rtocompliance_usi_is_verified($r->usiverified)) {
         $reasons[] = 'usi_unverified';
     }
@@ -152,13 +152,13 @@ if ($action === 'email') {
     @ini_set('memory_limit', '512M');
 
     foreach ($rows as $r) {
-        $skipReasons = $classify($r);
-        if (!empty($skipReasons)) {
+        $skipreasons = $classify($r);
+        if (!empty($skipreasons)) {
             $results['skipped'][] = [
                 'id'         => (int)$r->id,
                 'certnumber' => $r->certnumber,
                 'student'    => fullname($r),
-                'reason'     => implode(',', $skipReasons),
+                'reason'     => implode(',', $skipreasons),
             ];
             continue;
         }
@@ -269,9 +269,9 @@ if ($action === 'download_zip') {
     $skipped = 0;
 
     foreach ($rows as $r) {
-        $skipReasons = $classify($r);
-        if (!empty($skipReasons)) {
-            $manifest .= "SKIPPED  " . $r->certnumber . " — " . fullname($r) . " — " . implode(',', $skipReasons) . "\n";
+        $skipreasons = $classify($r);
+        if (!empty($skipreasons)) {
+            $manifest .= "SKIPPED  " . $r->certnumber . " — " . fullname($r) . " — " . implode(',', $skipreasons) . "\n";
             $skipped++;
             continue;
         }
@@ -378,8 +378,8 @@ if ($action === 'export_csv') {
                 $r->qualificationname,
                 $r->issuedate ? userdate($r->issuedate, '%Y-%m-%d') : '',
                 !empty($r->expirydate) ? userdate($r->expirydate, '%Y-%m-%d') : '',
-                $studentsTableExists ? ($r->usi ?? '') : '',
-                $studentsTableExists ? (local_rtocompliance_usi_is_verified($r->usiverified) ? 'Yes' : 'No') : '',
+                $studentstableexists ? ($r->usi ?? '') : '',
+                $studentstableexists ? (local_rtocompliance_usi_is_verified($r->usiverified) ? 'Yes' : 'No') : '',
                 !empty($r->emailsent) ? 'Yes' : 'No',
                 !empty($r->emailsentdate) ? userdate($r->emailsentdate, '%Y-%m-%d %H:%M') : '',
                 $r->status,

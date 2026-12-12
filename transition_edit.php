@@ -154,18 +154,18 @@ $PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
 $PAGE->requires->js_call_amd('local_rtocompliance/transition_ai', 'init');
 echo $OUTPUT->header();
 
-$_rtoc_aicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($_rtoc_aicfglib)) {
-    require_once($_rtoc_aicfglib);
+$rtocaicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
+if (file_exists($rtocaicfglib)) {
+    require_once($rtocaicfglib);
 }
-$_rtoc_apikey = function_exists('local_aiconfig_get_apikey')
+$rtocapikey = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
     'div', '', \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
-        'data-api-base' => $_rtoc_apibase,
+        'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
 ]);

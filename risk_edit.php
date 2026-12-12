@@ -27,8 +27,8 @@ require_once(__DIR__ . '/lib.php');
 
 $id       = optional_param('id', 0, PARAM_INT);
 $category = optional_param('category', 'operational', PARAM_TEXT);
-$allowed_categories = ['operational', 'financial', 'conflict_of_interest', 'under18', 'reputational', 'safety', 'compliance', 'strategic'];
-$category = in_array($category, $allowed_categories, true) ? $category : 'operational';
+$allowedcategories = ['operational', 'financial', 'conflict_of_interest', 'under18', 'reputational', 'safety', 'compliance', 'strategic'];
+$category = in_array($category, $allowedcategories, true) ? $category : 'operational';
 
 admin_externalpage_setup('local_rtocompliance_risk');
 // ACCESS (v6.3.8): admin_externalpage_setup() above already enforces the capability this
@@ -99,18 +99,18 @@ $PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
 echo $OUTPUT->header();
 
 // Use local_aiconfig (Central Config plugin) if installed — same priority chain as external.php.
-$_rtoc_aicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($_rtoc_aicfglib)) {
-    require_once($_rtoc_aicfglib);
+$rtocaicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
+if (file_exists($rtocaicfglib)) {
+    require_once($rtocaicfglib);
 }
-$_rtoc_apikey = function_exists('local_aiconfig_get_apikey')
+$rtocapikey = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
     'div', '', \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
-        'data-api-base' => $_rtoc_apibase,
+        'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
 ]);
@@ -146,7 +146,7 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', '
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
 
-$categoryOptions = [
+$categoryoptions = [
     'operational'          => 'Operational — Delivery, staffing, process risks',
     'financial'            => 'Financial — Financial position, cashflow, fee protection',
     'compliance'           => 'Compliance — Regulatory, ASQA audit risk',
@@ -169,7 +169,7 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
 echo html_writer::tag('label', 'Category *', ['for' => 'riskcategory', 'class' => 'form-label']);
-echo html_writer::select($categoryOptions, 'riskcategory', $formdata->riskcategory ?? 'operational', null, ['id' => 'riskcategory', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($categoryoptions, 'riskcategory', $formdata->riskcategory ?? 'operational', null, ['id' => 'riskcategory', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
@@ -188,16 +188,16 @@ echo html_writer::tag('p', 'Risk Score = Likelihood × Impact. Critical (≥16),
 
 echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 20px;']);
 
-$likelihoodOptions = [1 => '1 — Rare', 2 => '2 — Unlikely', 3 => '3 — Possible', 4 => '4 — Likely', 5 => '5 — Almost Certain'];
+$likelihoodoptions = [1 => '1 — Rare', 2 => '2 — Unlikely', 3 => '3 — Possible', 4 => '4 — Likely', 5 => '5 — Almost Certain'];
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Likelihood *', ['for' => 'likelihood', 'class' => 'form-label']);
-echo html_writer::select($likelihoodOptions, 'likelihood', $formdata->likelihood ?? 3, null, ['id' => 'likelihood', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($likelihoodoptions, 'likelihood', $formdata->likelihood ?? 3, null, ['id' => 'likelihood', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 
-$impactOptions = [1 => '1 — Insignificant', 2 => '2 — Minor', 3 => '3 — Moderate', 4 => '4 — Major', 5 => '5 — Catastrophic'];
+$impactoptions = [1 => '1 — Insignificant', 2 => '2 — Minor', 3 => '3 — Moderate', 4 => '4 — Major', 5 => '5 — Catastrophic'];
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Impact *', ['for' => 'impact', 'class' => 'form-label']);
-echo html_writer::select($impactOptions, 'impact', $formdata->impact ?? 3, null, ['id' => 'impact', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($impactoptions, 'impact', $formdata->impact ?? 3, null, ['id' => 'impact', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 
 echo html_writer::end_div();
@@ -227,18 +227,18 @@ echo html_writer::start_div('', ['style' => 'display: grid; grid-template-column
 
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Review Date', ['for' => 'reviewdate', 'class' => 'form-label']);
-$revdateVal = !empty($formdata->reviewdate) ? date('Y-m-d', $formdata->reviewdate) : '';
+$revdateval = !empty($formdata->reviewdate) ? date('Y-m-d', $formdata->reviewdate) : '';
 echo html_writer::empty_tag(
     'input', [
         'type' => 'date', 'name' => 'reviewdate', 'id' => 'reviewdate',
-        'value' => $revdateVal, 'class' => 'form-control',
+        'value' => $revdateval, 'class' => 'form-control',
 ]);
 echo html_writer::end_div();
 
-$statusOptions = ['open' => 'Open — Active risk', 'mitigated' => 'Mitigated — Controls in place', 'closed' => 'Closed — No longer applicable'];
+$statusoptions = ['open' => 'Open — Active risk', 'mitigated' => 'Mitigated — Controls in place', 'closed' => 'Closed — No longer applicable'];
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Status *', ['for' => 'status', 'class' => 'form-label']);
-echo html_writer::select($statusOptions, 'status', $formdata->status ?? 'open', null, ['id' => 'status', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($statusoptions, 'status', $formdata->status ?? 'open', null, ['id' => 'status', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 
 echo html_writer::end_div();

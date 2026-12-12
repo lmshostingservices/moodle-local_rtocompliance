@@ -118,18 +118,18 @@ if ($form->is_cancelled()) {
     $record->riskrating = $data->riskrating;
     $record->staffcredentialsverified = $data->staffcredentialsverified;
     // Staff credentials verification details stored in notes if no dedicated columns
-    $credentialNote = '';
+    $credentialnote = '';
     if (!empty($data->staffcredentialsverified)) {
         if (!empty($data->staffcredentialsverifieddate)) {
-            $credentialNote .= 'Credentials verified: ' . userdate($data->staffcredentialsverifieddate, '%d/%m/%Y');
+            $credentialnote .= 'Credentials verified: ' . userdate($data->staffcredentialsverifieddate, '%d/%m/%Y');
         }
         if (!empty($data->staffcredentialsdocument)) {
-            $credentialNote .= ($credentialNote ? ', ' : 'Credentials ') . 'Document: ' . $data->staffcredentialsdocument;
+            $credentialnote .= ($credentialnote ? ', ' : 'Credentials ') . 'Document: ' . $data->staffcredentialsdocument;
         }
     }
     $record->status = $data->status;
-    if (!empty($credentialNote)) {
-        $record->notes = $credentialNote . (!empty($data->notes) ? "\n" . $data->notes : '');
+    if (!empty($credentialnote)) {
+        $record->notes = $credentialnote . (!empty($data->notes) ? "\n" . $data->notes : '');
     } else {
         $record->notes = $data->notes ?? '';
     }

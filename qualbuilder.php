@@ -215,7 +215,7 @@ $products = $DB->get_records_sql($sql, $params);
 // selected units, so it double-counted, disagreed with the "Map" column (which does
 // restrict to selected units), and could even read "15/12". It has been removed — the
 // single accurate "Course Map" column below (mapconfirmed, from the main query) is kept.
-$mapTableExists = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
+$maptableexists = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
 
 $producttypes = [
     'qualification' => ['label' => get_string('product_type_qualification', 'local_rtocompliance'), 'badge' => 'badge-primary', 'tip' => 'A full nationally recognised qualification made up of several units.'],
@@ -291,16 +291,16 @@ if (empty($products)) {
         // compliance panel shows — e.g. "6/12 linked" instead of "6/10 linked" when 2 elective
         // units are required but not yet selected/saved.  Fall back to the DB selected-unit count
         // only for old records that predate TGA loading (totalunits = 0).
-        $displayTotal = (!empty($product->totalunits) && (int)$product->totalunits > 0)
+        $displaytotal = (!empty($product->totalunits) && (int)$product->totalunits > 0)
             ? (int)$product->totalunits
             : (int)$product->unitcount;
 
         // Version 5.9.369: cap the numerator so the fraction can never read e.g. "15/12"
         // when a product has more selected/linked units than its TGA total.
-        $linkedCountDisp = min((int)$product->linkedcount, (int)$displayTotal);
-        $linkedtext = $linkedCountDisp . '/' . $displayTotal;
-        $linkedtip = 'How many of the ' . $displayTotal . ' units have a delivery course linked. Link the rest so course completions count towards this product.';
-        if ($linkedCountDisp < $displayTotal) {
+        $linkedcountdisp = min((int)$product->linkedcount, (int)$displaytotal);
+        $linkedtext = $linkedcountdisp . '/' . $displaytotal;
+        $linkedtip = 'How many of the ' . $displaytotal . ' units have a delivery course linked. Link the rest so course completions count towards this product.';
+        if ($linkedcountdisp < $displaytotal) {
             $linkedtext = html_writer::tag('span', $linkedtext, ['class' => 'text-warning', 'title' => $linkedtip]);
         } else {
             $linkedtext = html_writer::tag('span', $linkedtext, ['class' => 'text-success', 'title' => $linkedtip]);
@@ -334,21 +334,21 @@ if (empty($products)) {
         
         // TASK-50 (v5.9.349): Map coverage badge — shows how many selected units
         // have at least one confirmed entry in local_rtocompliance_course_map.
-        $mapTotal     = (int)$displayTotal;
-        $mapConfirmed = min((int)($product->mapconfirmed ?? 0), $mapTotal); // Version 5.9.369: cap ≤ total
-        if ($mapTotal === 0) {
+        $maptotal     = (int)$displaytotal;
+        $mapconfirmed = min((int)($product->mapconfirmed ?? 0), $maptotal); // Version 5.9.369: cap ≤ total
+        if ($maptotal === 0) {
             $mapbadge = html_writer::tag('span', '—', ['class' => 'text-muted', 'title' => 'No units selected']);
-        } elseif ($mapConfirmed >= $mapTotal) {
+        } elseif ($mapconfirmed >= $maptotal) {
             $mapbadge = html_writer::link(
                 new moodle_url('/local/rtocompliance/course_map.php', ['filter' => $product->qualificationcode]),
                 '&#10003; All',
-                ['class' => 'badge badge-success', 'title' => 'All ' . $mapTotal . ' units have a confirmed course map entry']
+                ['class' => 'badge badge-success', 'title' => 'All ' . $maptotal . ' units have a confirmed course map entry']
             );
-        } elseif ($mapConfirmed > 0) {
+        } elseif ($mapconfirmed > 0) {
             $mapbadge = html_writer::link(
                 new moodle_url('/local/rtocompliance/course_map.php', ['filter' => $product->qualificationcode]),
-                '&#9888; ' . $mapConfirmed . '/' . $mapTotal,
-                ['class' => 'badge badge-warning', 'title' => $mapConfirmed . ' of ' . $mapTotal . ' units confirmed in course map — click to review']
+                '&#9888; ' . $mapconfirmed . '/' . $maptotal,
+                ['class' => 'badge badge-warning', 'title' => $mapconfirmed . ' of ' . $maptotal . ' units confirmed in course map — click to review']
             );
         } else {
             $mapbadge = html_writer::link(
@@ -363,7 +363,7 @@ if (empty($products)) {
             $product->qualificationcode,
             $product->qualificationname,
             !empty($product->streamname) ? html_writer::tag('span', s($product->streamname), ['class' => 'badge badge-light text-secondary border', 'title' => 'The specific stream or variant of this training product.']) : html_writer::tag('span', '—', ['class' => 'text-muted']),
-            $displayTotal,
+            $displaytotal,
             $linkedtext,   // Linked Courses
             $mapbadge,     // Course Map (v5.9.369: adjacent to Linked Courses; Map Coverage removed)
             $statusbadge,

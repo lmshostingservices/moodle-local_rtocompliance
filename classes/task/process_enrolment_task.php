@@ -191,7 +191,7 @@ class process_enrolment_task extends \core\task\adhoc_task {
             // archived/superseded semester courses (is_archive=1) were creating live
             // AVETMISS enrolment records for students.  Only non-archived variants
             // (is_archive=0 or NULL) should produce enrolments.
-            $arcQualunits = $DB->get_records_sql(
+            $arcqualunits = $DB->get_records_sql(
                 "SELECT qu.*, qb.qualificationcode, qb.qualificationname
                    FROM {local_rtocompliance_qualunit_courses} quc
                    JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
@@ -205,10 +205,10 @@ class process_enrolment_task extends \core\task\adhoc_task {
             // Rewrite courseid on variant rows to the actual course the student is
             // enrolled in (the variant/archive course), then merge into $qualunits.
             // Skip any qu.id already present from the primary lookup.
-            foreach ($arcQualunits as $qid => $aqRow) {
+            foreach ($arcqualunits as $qid => $aqrow) {
                 if (!isset($qualunits[$qid])) {
-                    $aqRow->courseid = $courseid;
-                    $qualunits[$qid] = $aqRow;
+                    $aqrow->courseid = $courseid;
+                    $qualunits[$qid] = $aqrow;
                 }
             }
         }
@@ -231,45 +231,45 @@ class process_enrolment_task extends \core\task\adhoc_task {
         //             └── "ABC12345 CL1 2023 S1"       ← course
         //       └── "2024 S2"
         //             └── "ABC12345 CL1 2024 S2"
-        $catDetectedProgramcode = '';
-        $catDetectedUnitcode    = '';
+        $catdetectedprogramcode = '';
+        $catdetectedunitcode    = '';
         if (empty($qualunits)) {
             // Try course map table first (fast path).
             if ($dbman->table_exists('local_rtocompliance_course_map')) {
-                $mapRec = $DB->get_record(
+                $maprec = $DB->get_record(
                     'local_rtocompliance_course_map',
                     ['courseid' => $courseid],
                     'qualcode, unitcode',
                     IGNORE_MISSING
                 );
-                if ($mapRec && !empty($mapRec->qualcode)) {
-                    $catDetectedProgramcode = (string)$mapRec->qualcode;
-                    $catDetectedUnitcode    = (string)($mapRec->unitcode ?? '');
+                if ($maprec && !empty($maprec->qualcode)) {
+                    $catdetectedprogramcode = (string)$maprec->qualcode;
+                    $catdetectedunitcode    = (string)($maprec->unitcode ?? '');
                 }
             }
             // Fallback: BFS ancestor walk (map absent or no entry for this course).
-            if ($catDetectedProgramcode === '') {
-                $catDetectedProgramcode = $this->detect_qualcode_from_category_ancestors($courseid);
-                if ($catDetectedProgramcode !== '') {
-                    $courseNameRow = $DB->get_record('course', ['id' => $courseid], 'fullname, shortname');
-                    if ($courseNameRow) {
-                        $catDetectedUnitcode =
-                            $this->extract_avetmiss_code_from_name($courseNameRow->fullname)
-                            ?: $this->extract_avetmiss_code_from_name($courseNameRow->shortname);
+            if ($catdetectedprogramcode === '') {
+                $catdetectedprogramcode = $this->detect_qualcode_from_category_ancestors($courseid);
+                if ($catdetectedprogramcode !== '') {
+                    $coursenamerow = $DB->get_record('course', ['id' => $courseid], 'fullname, shortname');
+                    if ($coursenamerow) {
+                        $catdetectedunitcode =
+                            $this->extract_avetmiss_code_from_name($coursenamerow->fullname)
+                            ?: $this->extract_avetmiss_code_from_name($coursenamerow->shortname);
                     }
                     // ON-THE-FLY SEED (v5.9.337): BFS found a qual for this course but
                     // it wasn't in the map. Seed it now so the next completion event
                     // (and the next cert generation for this qual) uses the fast path.
                     // Scoped to the one qual — typically < 100ms.
                     if ($dbman->table_exists('local_rtocompliance_course_map')) {
-                        local_rtocompliance_seed_course_map($catDetectedProgramcode);
+                        local_rtocompliance_seed_course_map($catdetectedprogramcode);
                     }
                 }
             }
         }
 
         // No QB link AND category tree found no qualification → genuinely unlinked course.
-        if (empty($qualunits) && $catDetectedProgramcode === '') {
+        if (empty($qualunits) && $catdetectedprogramcode === '') {
             debugging(
                 'rtocompliance process_enrolment_task: skipping courseid=' . $courseid
                 . ' userid=' . $userid . ' — not linked to any Qual Builder unit and no '
@@ -331,11 +331,11 @@ class process_enrolment_task extends \core\task\adhoc_task {
             // '3' (Continuing) instead of '1' (Commencing) — even for a brand-new student.
             // Fix: build a per-programcode cache BEFORE any inserts so all units in the same
             // qualification share the same commencing ID resolution snapshot.
-            $commencing_by_program = [];
+            $commencingbyprogram = [];
             foreach ($qualunits as $qualunit) {
                 $pc = $qualunit->qualificationcode ?? '';
-                if (!isset($commencing_by_program[$pc])) {
-                    $commencing_by_program[$pc] = $this->resolve_commencing_id($student->id, $pc);
+                if (!isset($commencingbyprogram[$pc])) {
+                    $commencingbyprogram[$pc] = $this->resolve_commencing_id($student->id, $pc);
                 }
             }
 
@@ -370,7 +370,7 @@ class process_enrolment_task extends \core\task\adhoc_task {
                     continue;
                 }
 
-                $commencingprogramid = $commencing_by_program[$programcode] ?? '1';
+                $commencingprogramid = $commencingbyprogram[$programcode] ?? '1';
 
                 $deliverymode = '10';
                 if ($coursesettings && !empty($coursesettings->deliverymode)) {
@@ -422,9 +422,9 @@ class process_enrolment_task extends \core\task\adhoc_task {
 
             // CATEGORY-TREE-DETECTION (v5.9.329): programcode from ancestor category name,
             // unitcode from course name — both resolved by the tree walk above.
-            $programcode  = $catDetectedProgramcode;
+            $programcode  = $catdetectedprogramcode;
             $programname  = '';
-            $unitcode     = $catDetectedUnitcode;
+            $unitcode     = $catdetectedunitcode;
             $unitname     = '';
 
             $deliverymode = ($coursesettings && !empty($coursesettings->deliverymode))
@@ -792,17 +792,17 @@ class process_enrolment_task extends \core\task\adhoc_task {
             // qualification-completion / autocert check for its qualification. The
             // check itself still reads the results register, so it only issues when
             // the whole qualification is genuinely complete.
-            $variantQbids = $DB->get_fieldset_sql(
+            $variantqbids = $DB->get_fieldset_sql(
                 "SELECT DISTINCT qu.qualbuilderid
                    FROM {local_rtocompliance_qualunit_courses} quc
                    JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
                   WHERE quc.courseid = :courseid",
                 ['courseid' => $courseid]
             );
-            if ($variantQbids) {
+            if ($variantqbids) {
                 $qualbuilderids = array_values(
                     array_unique(
-                        array_merge($qualbuilderids, $variantQbids)
+                        array_merge($qualbuilderids, $variantqbids)
                 ));
             }
         }
@@ -815,33 +815,33 @@ class process_enrolment_task extends \core\task\adhoc_task {
         // Fallback: if the map table doesn't exist (pre-upgrade) or has no row for
         // this course (not yet seeded), detect_qualcode_from_category_ancestors() is
         // used so nothing breaks during the upgrade transition.
-        $mapQualcode = '';
+        $mapqualcode = '';
         if ($dbman->table_exists('local_rtocompliance_course_map')) {
-            $mapRec = $DB->get_record(
+            $maprec = $DB->get_record(
                 'local_rtocompliance_course_map',
                 ['courseid' => $courseid],
                 'qualcode',
                 IGNORE_MISSING
             );
-            if ($mapRec && !empty($mapRec->qualcode)) {
-                $mapQualcode = (string)$mapRec->qualcode;
+            if ($maprec && !empty($maprec->qualcode)) {
+                $mapqualcode = (string)$maprec->qualcode;
             }
         }
         // Fallback to ancestor walk if map had no entry for this course.
-        $catQualcode = $mapQualcode !== '' ? $mapQualcode
+        $catqualcode = $mapqualcode !== '' ? $mapqualcode
             : $this->detect_qualcode_from_category_ancestors($courseid);
 
-        if ($catQualcode !== '') {
-            $catQbids = $DB->get_fieldset_sql(
+        if ($catqualcode !== '') {
+            $catqbids = $DB->get_fieldset_sql(
                 "SELECT id FROM {local_rtocompliance_qualbuilder}
                   WHERE qualificationcode = :qcode
                     AND status != 'superseded'",
-                ['qcode' => $catQualcode]
+                ['qcode' => $catqualcode]
             );
-            if ($catQbids) {
+            if ($catqbids) {
                 $qualbuilderids = array_values(
                     array_unique(
-                        array_merge($qualbuilderids, array_map('intval', $catQbids))
+                        array_merge($qualbuilderids, array_map('intval', $catqbids))
                 ));
             }
         }
@@ -977,16 +977,16 @@ class process_enrolment_task extends \core\task\adhoc_task {
                 $fullrec = $DB->get_record(
                     'local_rtocompliance_enrolments',
                     ['id' => $latestrec->id], 'activityenddate');
-                $compYear = date('Y'); // Fallback: current year if no activityenddate
+                $compyear = date('Y'); // Fallback: current year if no activityenddate
                 if (!empty($fullrec->activityenddate)) {
                     $tz = new \DateTimeZone('Australia/Sydney');
                     $dt = new \DateTime('@' . (int)$fullrec->activityenddate);
                     $dt->setTimezone($tz);
-                    $compYear = $dt->format('Y');
+                    $compyear = $dt->format('Y');
                 }
                 $DB->set_field(
                     'local_rtocompliance_enrolments', 'programcompletedyear',
-                    $compYear, ['id' => $latestrec->id]);
+                    $compyear, ['id' => $latestrec->id]);
             }
         }
     }

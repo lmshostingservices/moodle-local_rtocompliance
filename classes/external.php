@@ -888,13 +888,13 @@ class external extends external_api {
 
         // Moodle categories — full tree, no LIMIT, streamed.
         // JS uses this to build the two-level picker (qual-root → semester-child).
-        $catRs = $DB->get_recordset_sql(
+        $catrs = $DB->get_recordset_sql(
             "SELECT id, name, parent, idnumber FROM {course_categories} ORDER BY sortorder ASC"
         );
         $moodlecats   = [];
-        $catParentMap = [];   // Catid → parent catid
-        foreach ($catRs as $cat) {
-            $catParentMap[(int)$cat->id] = (int)$cat->parent;
+        $catparentmap = [];   // Catid → parent catid
+        foreach ($catrs as $cat) {
+            $catparentmap[(int)$cat->id] = (int)$cat->parent;
             $moodlecats[] = [
                 'id'       => (int)$cat->id,
                 'name'     => $cat->name,
@@ -902,14 +902,14 @@ class external extends external_api {
                 'idnumber' => (string)($cat->idnumber ?? ''),
             ];
         }
-        $catRs->close();
+        $catrs->close();
 
         // Helper: walk parent chain to find the depth-0 (root) ancestor of a category.
         // Max 10 hops to guard against cyclic data.
-        $getRootCatId = function (int $catid) use ($catParentMap) : int {
+        $getrootcatid = function (int $catid) use ($catparentmap) : int {
             $hops = 0;
-            while (isset($catParentMap[$catid]) && $catParentMap[$catid] !== 0 && $hops < 10) {
-                $catid = $catParentMap[$catid];
+            while (isset($catparentmap[$catid]) && $catparentmap[$catid] !== 0 && $hops < 10) {
+                $catid = $catparentmap[$catid];
                 $hops++;
             }
             return $catid;
@@ -927,43 +927,43 @@ class external extends external_api {
         if ($categoryid > 0) {
             // Build the subtree rooted at $categoryid via BFS.
             //
-            // DO NOT use $getRootCatId($categoryid) as the subtree root.  For nested qual
+            // DO NOT use $getrootcatid($categoryid) as the subtree root.  For nested qual
             // roots (e.g. "Diploma a qualification" nested under "Miscellaneous"),
-            // $getRootCatId walks all the way to parent=0 and returns "Miscellaneous".
+            // $getrootcatid walks all the way to parent=0 and returns "Miscellaneous".
             // Using that as the root collects EVERY category under Miscellaneous, causing
             // the SQL to return courses from all other qualifications on the site.
             //
             // BFS from $categoryid itself is always correct:
             // - Top-level root (parent=0): collects [$categoryid, S1, S2] -- same as before.
             // - Nested root (parent>0):   collects [$categoryid, S1, S2] -- previously broke.
-            $subtreeCatIds = [(int)$categoryid];
-            $bfsQueue      = [(int)$categoryid];
-            while (!empty($bfsQueue)) {
-                $bfsCurrent = array_shift($bfsQueue);
-                foreach ($catParentMap as $_cid => $_pid) {
-                    if ((int)$_pid === $bfsCurrent && !in_array((int)$_cid, $subtreeCatIds, true)) {
-                        $subtreeCatIds[] = (int)$_cid;
-                        $bfsQueue[]      = (int)$_cid;
+            $subtreecatids = [(int)$categoryid];
+            $bfsqueue      = [(int)$categoryid];
+            while (!empty($bfsqueue)) {
+                $bfscurrent = array_shift($bfsqueue);
+                foreach ($catparentmap as $cid => $pid) {
+                    if ((int)$pid === $bfscurrent && !in_array((int)$cid, $subtreecatids, true)) {
+                        $subtreecatids[] = (int)$cid;
+                        $bfsqueue[]      = (int)$cid;
                     }
                 }
             }
-            list($inSql, $inParams) = $DB->get_in_or_equal($subtreeCatIds, SQL_PARAMS_NAMED, 'qbcat');
-            $courseRs = $DB->get_recordset_sql(
+            list($insqlvalue, $inparamsvalue) = $DB->get_in_or_equal($subtreecatids, SQL_PARAMS_NAMED, 'qbcat');
+            $coursers = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course}
-                  WHERE id > 1 AND category $inSql
+                  WHERE id > 1 AND category $insqlvalue
                   ORDER BY sortorder ASC",
-                $inParams
+                $inparamsvalue
             );
         } else {
             // No category known yet — return up to 2000 courses so the admin can search.
             // Even the largest RTO sites rarely exceed 2000 unit courses.
-            $courseRs = $DB->get_recordset_sql(
+            $coursers = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder FROM {course} WHERE id > 1 ORDER BY sortorder ASC LIMIT 2000"
             );
         }
-        $courseIdnumbers = []; // courseid => idnumber, used only for unitcodemap extraction below
-        foreach ($courseRs as $c) {
+        $courseidnumbers = []; // courseid => idnumber, used only for unitcodemap extraction below
+        foreach ($coursers as $c) {
             $moodlecourses[] = [
                 'id'        => (int)$c->id,
                 'shortname' => $c->shortname,
@@ -971,11 +971,11 @@ class external extends external_api {
                 'category'  => (int)$c->category,
                 'sortorder' => (int)$c->sortorder,
                 // Scope rootcatid to the passed qual root ($categoryid) when known.
-                'rootcatid' => $categoryid > 0 ? $categoryid : $getRootCatId((int)$c->category),
+                'rootcatid' => $categoryid > 0 ? $categoryid : $getrootcatid((int)$c->category),
             ];
-            $courseIdnumbers[(int)$c->id] = (string)($c->idnumber ?? '');
+            $courseidnumbers[(int)$c->id] = (string)($c->idnumber ?? '');
         }
-        $courseRs->close();
+        $coursers->close();
 
         // ── UNIT CODE MAP ────────────────────────────────────────────────────────
         // Pre-compute unitcode → course entries in PHP so the JS does a direct
@@ -990,14 +990,14 @@ class external extends external_api {
         // Minimum 6 characters to filter noise (HTML5, COVID19, etc.).
         // Matches: ABC12345, BSBOPS505, CPCCBC4014, HLTAID011, ABC12345, etc.
         $unitcodemap = [];
-        $ucPattern   = '/\b([A-Z]{2,7}[0-9]{3,6}[A-Z]?)\b/';
+        $ucpattern   = '/\b([A-Z]{2,7}[0-9]{3,6}[A-Z]?)\b/';
         foreach ($moodlecourses as $mc) {
-            $idn        = $courseIdnumbers[$mc['id']] ?? '';
-            $searchText = strtoupper(
+            $idn        = $courseidnumbers[$mc['id']] ?? '';
+            $searchtext = strtoupper(
                 ($idn ? $idn . ' ' : '') . $mc['shortname'] . ' ' . $mc['fullname']
             );
-            if (preg_match_all($ucPattern, $searchText, $codeMatches)) {
-                foreach (array_unique($codeMatches[1]) as $unitcode) {
+            if (preg_match_all($ucpattern, $searchtext, $codematches)) {
+                foreach (array_unique($codematches[1]) as $unitcode) {
                     if (strlen($unitcode) >= 6) {
                         $unitcodemap[] = [
                             'unitcode'  => $unitcode,
@@ -1018,24 +1018,24 @@ class external extends external_api {
         // keeps the extra payload minimal (only genuinely relevant courses added).
         // Courses added here get rootcatid=0 so the JS knows they are cross-package.
         if ($categoryid > 0 && !empty($unitdata)) {
-            $tgaUnitCodes    = array_map(
+            $tgaunitcodes    = array_map(
                 function ($u) {
                     return strtoupper($u['unitcode']);
                 }, $unitdata);
-            $subtreeCourseIds = array_column($moodlecourses, 'id');
-            $crossRs = $DB->get_recordset_sql(
+            $subtreecourseids = array_column($moodlecourses, 'id');
+            $crossrs = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course} WHERE id > 1 ORDER BY sortorder ASC LIMIT 3000"
             );
-            $crossAdded = [];
-            foreach ($crossRs as $cc) {
-                if (in_array((int)$cc->id, $subtreeCourseIds, true)) { continue; }
+            $crossadded = [];
+            foreach ($crossrs as $cc) {
+                if (in_array((int)$cc->id, $subtreecourseids, true)) { continue; }
                 $idn2       = trim((string)($cc->idnumber ?? ''));
-                $srcText    = strtoupper(($idn2 ? $idn2 . ' ' : '') . $cc->shortname . ' ' . $cc->fullname);
-                if (!preg_match_all($ucPattern, $srcText, $cm2)) { continue; }
+                $srctext    = strtoupper(($idn2 ? $idn2 . ' ' : '') . $cc->shortname . ' ' . $cc->fullname);
+                if (!preg_match_all($ucpattern, $srctext, $cm2)) { continue; }
                 $matched = [];
                 foreach (array_unique($cm2[1]) as $c2) {
-                    if (strlen($c2) >= 6 && in_array($c2, $tgaUnitCodes, true)) {
+                    if (strlen($c2) >= 6 && in_array($c2, $tgaunitcodes, true)) {
                         $matched[] = $c2;
                     }
                 }
@@ -1048,7 +1048,7 @@ class external extends external_api {
                         'shortname' => $cc->shortname,
                     ];
                 }
-                if (!in_array((int)$cc->id, $crossAdded, true)) {
+                if (!in_array((int)$cc->id, $crossadded, true)) {
                     $moodlecourses[] = [
                         'id'        => (int)$cc->id,
                         'shortname' => $cc->shortname,
@@ -1057,10 +1057,10 @@ class external extends external_api {
                         'sortorder' => (int)$cc->sortorder,
                         'rootcatid' => 0,   // 0 = cross-package; not in this qual's category tree
                     ];
-                    $crossAdded[] = (int)$cc->id;
+                    $crossadded[] = (int)$cc->id;
                 }
             }
-            $crossRs->close();
+            $crossrs->close();
         }
 
         // Derive per-section credit point thresholds from unit data when this is a points-based qual.
@@ -1253,30 +1253,30 @@ class external extends external_api {
         // Rules: never overwrite a human 'manual' qualmap entry; never overwrite an
         // idnumber that the admin has already set to something else.
         if (!empty($record->categoryid) && !empty($record->qualificationcode)) {
-            $qmExist  = $DB->get_record(
+            $qmexist  = $DB->get_record(
                 'local_rtocompliance_qualmap',
                 ['qualcode' => $record->qualificationcode], 'id,method', IGNORE_MISSING);
-            $qmCatName = $DB->get_field(
+            $qmcatname = $DB->get_field(
                 'course_categories', 'name',
                 ['id' => $record->categoryid]) ?: '';
 
-            if (!$qmExist) {
+            if (!$qmexist) {
                 $DB->insert_record(
                     'local_rtocompliance_qualmap', (object)[
                         'qualcode'     => $record->qualificationcode,
                         'categoryid'   => $record->categoryid,
-                        'catname'      => $qmCatName,
+                        'catname'      => $qmcatname,
                         'confidence'   => 100,
                         'method'       => 'qualbuilder',
                         'timecreated'  => $now,
                         'timemodified' => $now,
                 ]);
-            } elseif ($qmExist->method !== 'manual') {
+            } elseif ($qmexist->method !== 'manual') {
                 $DB->update_record(
                     'local_rtocompliance_qualmap', (object)[
-                        'id'           => $qmExist->id,
+                        'id'           => $qmexist->id,
                         'categoryid'   => $record->categoryid,
-                        'catname'      => $qmCatName,
+                        'catname'      => $qmcatname,
                         'confidence'   => 100,
                         'method'       => 'qualbuilder',
                         'timemodified' => $now,
@@ -1284,8 +1284,8 @@ class external extends external_api {
             }
 
             // Set category.idnumber if currently blank — never overwrite an existing value.
-            $catIdn = $DB->get_field('course_categories', 'idnumber', ['id' => $record->categoryid]);
-            if ($catIdn === '' || $catIdn === null) {
+            $catidn = $DB->get_field('course_categories', 'idnumber', ['id' => $record->categoryid]);
+            if ($catidn === '' || $catidn === null) {
                 $DB->set_field(
                     'course_categories', 'idnumber',
                     $record->qualificationcode, ['id' => $record->categoryid]);
@@ -1298,11 +1298,11 @@ class external extends external_api {
             // Delete variant course links before deleting units (no FK cascade in Moodle).
             $dbman = $DB->get_manager();
             if ($dbman->table_exists('local_rtocompliance_qualunit_courses')) {
-                $oldIds = $DB->get_fieldset_select(
+                $oldids = $DB->get_fieldset_select(
                     'local_rtocompliance_qualunits',
                     'id', 'qualbuilderid = :qbid', ['qbid' => $qualbuilderid]);
-                if ($oldIds) {
-                    list($insql, $inparams) = $DB->get_in_or_equal($oldIds);
+                if ($oldids) {
+                    list($insql, $inparams) = $DB->get_in_or_equal($oldids);
                     $DB->delete_records_select(
                         'local_rtocompliance_qualunit_courses',
                         "qualunitid $insql", $inparams);
@@ -1327,7 +1327,7 @@ class external extends external_api {
                 $urec->status         = 'active';
                 $urec->timecreated    = $now;
                 $urec->timemodified   = $now;
-                $newUnitId = $DB->insert_record('local_rtocompliance_qualunits', $urec);
+                $newunitid = $DB->insert_record('local_rtocompliance_qualunits', $urec);
 
                 // QB-VARIANTS: save each variant course to qualunit_courses (is_archive=0).
                 // These are additional Moodle courses that deliver the same TGA unit
@@ -1336,12 +1336,12 @@ class external extends external_api {
                 // AVETMISS enrolment recorded and their cert fires correctly.
                 if ($dbman->table_exists('local_rtocompliance_qualunit_courses') &&
                         !empty($u['variants']) && is_array($u['variants'])) {
-                    foreach ($u['variants'] as $variantCourseid) {
-                        $variantCourseid = (int)$variantCourseid;
-                        if ($variantCourseid <= 0) continue;
+                    foreach ($u['variants'] as $variantcourseid) {
+                        $variantcourseid = (int)$variantcourseid;
+                        if ($variantcourseid <= 0) continue;
                         $quc = new \stdClass();
-                        $quc->qualunitid     = $newUnitId;
-                        $quc->courseid       = $variantCourseid;
+                        $quc->qualunitid     = $newunitid;
+                        $quc->courseid       = $variantcourseid;
                         $quc->semester_label = '';
                         $quc->is_archive     = 0;
                         $quc->timecreated    = $now;
@@ -1408,53 +1408,53 @@ class external extends external_api {
         // giving the same lean, targeted payload as tga_get_builder_data.
         // When empty (page load before TGA fetch, or old JS), the supplement
         // falls back to adding any course with a recognisable unit-code pattern.
-        $filterRaw   = trim($params['unitcodes'] ?? '');
-        $filterCodes = [];
-        if ($filterRaw !== '') {
-            foreach (explode(',', $filterRaw) as $fc) {
+        $filterraw   = trim($params['unitcodes'] ?? '');
+        $filtercodes = [];
+        if ($filterraw !== '') {
+            foreach (explode(',', $filterraw) as $fc) {
                 $fc = trim(strtoupper($fc));
-                if (strlen($fc) >= 6) { $filterCodes[] = $fc; }
+                if (strlen($fc) >= 6) { $filtercodes[] = $fc; }
             }
         }
 
         // Build catParentMap for BFS traversal.
-        $catRs = $DB->get_recordset_sql("SELECT id, parent FROM {course_categories}");
-        $catParentMap = [];
-        foreach ($catRs as $cat) {
-            $catParentMap[(int)$cat->id] = (int)$cat->parent;
+        $catrs = $DB->get_recordset_sql("SELECT id, parent FROM {course_categories}");
+        $catparentmap = [];
+        foreach ($catrs as $cat) {
+            $catparentmap[(int)$cat->id] = (int)$cat->parent;
         }
-        $catRs->close();
+        $catrs->close();
 
         $moodlecourses = [];
         if ($categoryid > 0) {
             // BFS from $categoryid — identical to tga_get_builder_data.
-            $subtreeCatIds = [(int)$categoryid];
-            $bfsQueue      = [(int)$categoryid];
-            while (!empty($bfsQueue)) {
-                $bfsCurrent = array_shift($bfsQueue);
-                foreach ($catParentMap as $_cid => $_pid) {
-                    if ((int)$_pid === $bfsCurrent && !in_array((int)$_cid, $subtreeCatIds, true)) {
-                        $subtreeCatIds[] = (int)$_cid;
-                        $bfsQueue[]      = (int)$_cid;
+            $subtreecatids = [(int)$categoryid];
+            $bfsqueue      = [(int)$categoryid];
+            while (!empty($bfsqueue)) {
+                $bfscurrent = array_shift($bfsqueue);
+                foreach ($catparentmap as $cid => $pid) {
+                    if ((int)$pid === $bfscurrent && !in_array((int)$cid, $subtreecatids, true)) {
+                        $subtreecatids[] = (int)$cid;
+                        $bfsqueue[]      = (int)$cid;
                     }
                 }
             }
-            list($inSql, $inParams) = $DB->get_in_or_equal($subtreeCatIds, SQL_PARAMS_NAMED, 'qbcat');
-            $courseRs = $DB->get_recordset_sql(
+            list($insqlvalue, $inparamsvalue) = $DB->get_in_or_equal($subtreecatids, SQL_PARAMS_NAMED, 'qbcat');
+            $coursers = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course}
-                  WHERE id > 1 AND category $inSql
+                  WHERE id > 1 AND category $insqlvalue
                   ORDER BY sortorder ASC",
-                $inParams
+                $inparamsvalue
             );
         } else {
-            $courseRs = $DB->get_recordset_sql(
+            $coursers = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course} WHERE id > 1 ORDER BY sortorder ASC LIMIT 2000"
             );
         }
-        $courseIdnumbers = [];
-        foreach ($courseRs as $c) {
+        $courseidnumbers = [];
+        foreach ($coursers as $c) {
             $moodlecourses[] = [
                 'id'        => (int)$c->id,
                 'shortname' => $c->shortname,
@@ -1463,20 +1463,20 @@ class external extends external_api {
                 'sortorder' => (int)$c->sortorder,
                 'rootcatid' => $categoryid > 0 ? $categoryid : 0,
             ];
-            $courseIdnumbers[(int)$c->id] = (string)($c->idnumber ?? '');
+            $courseidnumbers[(int)$c->id] = (string)($c->idnumber ?? '');
         }
-        $courseRs->close();
+        $coursers->close();
 
         // Build unit-code map — same extraction logic as tga_get_builder_data.
         $unitcodemap = [];
-        $ucPattern   = '/\b([A-Z]{2,7}[0-9]{3,6}[A-Z]?)\b/';
+        $ucpattern   = '/\b([A-Z]{2,7}[0-9]{3,6}[A-Z]?)\b/';
         foreach ($moodlecourses as $mc) {
-            $idn        = $courseIdnumbers[$mc['id']] ?? '';
-            $searchText = strtoupper(
+            $idn        = $courseidnumbers[$mc['id']] ?? '';
+            $searchtext = strtoupper(
                 ($idn ? $idn . ' ' : '') . $mc['shortname'] . ' ' . $mc['fullname']
             );
-            if (preg_match_all($ucPattern, $searchText, $codeMatches)) {
-                foreach (array_unique($codeMatches[1]) as $unitcode) {
+            if (preg_match_all($ucpattern, $searchtext, $codematches)) {
+                foreach (array_unique($codematches[1]) as $unitcode) {
                     if (strlen($unitcode) >= 6) {
                         $unitcodemap[] = [
                             'unitcode'  => $unitcode,
@@ -1490,36 +1490,36 @@ class external extends external_api {
         }
 
         // CROSS-PACKAGE-FIX (v5.9.266 → v5.9.267): site-wide supplement scan.
-        // When $filterCodes is populated (JS passed QB.tgaUnits / QB.currentUnits),
+        // When $filtercodes is populated (JS passed QB.tgaUnits / QB.currentUnits),
         // only courses whose name/idnumber contains one of those exact unit codes are
         // added — identical to the filter in tga_get_builder_data, giving a lean
-        // targeted payload.  When $filterCodes is empty (old JS or pre-TGA page load),
+        // targeted payload.  When $filtercodes is empty (old JS or pre-TGA page load),
         // fall back to accepting any course with a recognisable unit-code pattern so
         // the supplement still works without a filter list.
         // rootcatid=0 marks all supplement courses as cross-package for the JS fallback.
         if ($categoryid > 0) {
-            $subtreeCourseIds2 = array_column($moodlecourses, 'id');
-            $crossRs2 = $DB->get_recordset_sql(
+            $subtreecourseids2 = array_column($moodlecourses, 'id');
+            $crossrs2 = $DB->get_recordset_sql(
                 "SELECT id, shortname, fullname, category, idnumber, sortorder
                    FROM {course} WHERE id > 1 ORDER BY sortorder ASC LIMIT 3000"
             );
-            $crossAdded2 = [];
-            foreach ($crossRs2 as $cc2) {
-                if (in_array((int)$cc2->id, $subtreeCourseIds2, true)) { continue; }
+            $crossadded2 = [];
+            foreach ($crossrs2 as $cc2) {
+                if (in_array((int)$cc2->id, $subtreecourseids2, true)) { continue; }
                 $idn3    = trim((string)($cc2->idnumber ?? ''));
-                $srcTxt2 = strtoupper(($idn3 ? $idn3 . ' ' : '') . $cc2->shortname . ' ' . $cc2->fullname);
-                if (!preg_match_all($ucPattern, $srcTxt2, $cm3)) { continue; }
-                $allCodes = [];
+                $srctxt2 = strtoupper(($idn3 ? $idn3 . ' ' : '') . $cc2->shortname . ' ' . $cc2->fullname);
+                if (!preg_match_all($ucpattern, $srctxt2, $cm3)) { continue; }
+                $allcodes = [];
                 foreach (array_unique($cm3[1]) as $c3) {
-                    if (strlen($c3) >= 6) { $allCodes[] = $c3; }
+                    if (strlen($c3) >= 6) { $allcodes[] = $c3; }
                 }
-                if (empty($allCodes)) { continue; }
+                if (empty($allcodes)) { continue; }
 
                 // Apply filter: if a filter list was supplied, keep only codes on it.
                 // If no filter list, keep all codes (unfiltered fallback).
-                $matched3 = empty($filterCodes)
-                    ? $allCodes
-                    : array_values(array_intersect($allCodes, $filterCodes));
+                $matched3 = empty($filtercodes)
+                    ? $allcodes
+                    : array_values(array_intersect($allcodes, $filtercodes));
                 if (empty($matched3)) { continue; }
 
                 foreach ($matched3 as $mc3) {
@@ -1530,7 +1530,7 @@ class external extends external_api {
                         'shortname' => $cc2->shortname,
                     ];
                 }
-                if (!in_array((int)$cc2->id, $crossAdded2, true)) {
+                if (!in_array((int)$cc2->id, $crossadded2, true)) {
                     $moodlecourses[] = [
                         'id'        => (int)$cc2->id,
                         'shortname' => $cc2->shortname,
@@ -1539,10 +1539,10 @@ class external extends external_api {
                         'sortorder' => (int)$cc2->sortorder,
                         'rootcatid' => 0,
                     ];
-                    $crossAdded2[] = (int)$cc2->id;
+                    $crossadded2[] = (int)$cc2->id;
                 }
             }
-            $crossRs2->close();
+            $crossrs2->close();
         }
 
         return ['courses' => $moodlecourses, 'unitcodemap' => $unitcodemap];

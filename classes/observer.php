@@ -82,11 +82,11 @@ class local_rtocompliance_observer {
             // Cache the table-exists result in a static variable so the schema check
             // happens at most once per PHP request, regardless of how many enrolment
             // events fire during that request.
-            static $qualunits_table_exists = null;
-            if ($qualunits_table_exists === null) {
-                $qualunits_table_exists = $DB->get_manager()->table_exists('local_rtocompliance_qualunits');
+            static $qualunitstableexists = null;
+            if ($qualunitstableexists === null) {
+                $qualunitstableexists = $DB->get_manager()->table_exists('local_rtocompliance_qualunits');
             }
-            if (!$qualunits_table_exists) {
+            if (!$qualunitstableexists) {
                 return;
             }
             if (!$DB->record_exists('local_rtocompliance_qualunits', ['courseid' => $event->courseid])) {
@@ -97,22 +97,22 @@ class local_rtocompliance_observer {
                 // absent the observer returned immediately, bypassing the course_map
                 // lookup entirely. Fixed: treat "table absent" and "course not in table"
                 // identically — both fall through to the course_map / BFS check.
-                static $qualunit_courses_table_exists = null;
-                if ($qualunit_courses_table_exists === null) {
-                    $qualunit_courses_table_exists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
+                static $qualunitcoursestableexists = null;
+                if ($qualunitcoursestableexists === null) {
+                    $qualunitcoursestableexists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
                 }
-                $notInVariants = !$qualunit_courses_table_exists ||
+                $notinvariants = !$qualunitcoursestableexists ||
                     !$DB->record_exists('local_rtocompliance_qualunit_courses', ['courseid' => $event->courseid]);
-                if ($notInVariants) {
+                if ($notinvariants) {
                     // Not in QB primary, not in variant links — check course_map table
                     // (single indexed lookup), then BFS ancestor walk as last resort.
-                    static $course_map_table_exists_c = null;
-                    if ($course_map_table_exists_c === null) {
-                        $course_map_table_exists_c = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
+                    static $coursemaptableexistsc = null;
+                    if ($coursemaptableexistsc === null) {
+                        $coursemaptableexistsc = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
                     }
-                    $knownToMap = $course_map_table_exists_c &&
+                    $knowntomap = $coursemaptableexistsc &&
                         $DB->record_exists('local_rtocompliance_course_map', ['courseid' => $event->courseid]);
-                    if (!$knownToMap) {
+                    if (!$knowntomap) {
                         // Map miss — fall back to BFS ancestor chain.
                         if (local_rtocompliance_detect_qualcode_from_category_ancestors($event->courseid) === '') {
                             return;
@@ -157,11 +157,11 @@ class local_rtocompliance_observer {
 
         if (!$nationallyrecognised) {
             // Same static-cache pattern as user_enrolment_created (bug 18 fix).
-            static $qualunits_del_table_exists = null;
-            if ($qualunits_del_table_exists === null) {
-                $qualunits_del_table_exists = $DB->get_manager()->table_exists('local_rtocompliance_qualunits');
+            static $qualunitsdeltableexists = null;
+            if ($qualunitsdeltableexists === null) {
+                $qualunitsdeltableexists = $DB->get_manager()->table_exists('local_rtocompliance_qualunits');
             }
-            if (!$qualunits_del_table_exists) {
+            if (!$qualunitsdeltableexists) {
                 return;
             }
             if (!$DB->record_exists('local_rtocompliance_qualunits', ['courseid' => $event->courseid])) {
@@ -170,20 +170,20 @@ class local_rtocompliance_observer {
                 // qualunit_courses table was absent — that bypassed the course_map lookup.
                 // Now: absent table is treated identically to "course not in table", so
                 // the combined condition flows straight to course_map / BFS.
-                static $qualunit_courses_del_table_exists = null;
-                if ($qualunit_courses_del_table_exists === null) {
-                    $qualunit_courses_del_table_exists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
+                static $qualunitcoursesdeltableexists = null;
+                if ($qualunitcoursesdeltableexists === null) {
+                    $qualunitcoursesdeltableexists = $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses');
                 }
-                $notInVariantsDel = !$qualunit_courses_del_table_exists ||
+                $notinvariantsdel = !$qualunitcoursesdeltableexists ||
                     !$DB->record_exists('local_rtocompliance_qualunit_courses', ['courseid' => $event->courseid]);
-                if ($notInVariantsDel) {
-                    static $course_map_table_exists_d = null;
-                    if ($course_map_table_exists_d === null) {
-                        $course_map_table_exists_d = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
+                if ($notinvariantsdel) {
+                    static $coursemaptableexistsd = null;
+                    if ($coursemaptableexistsd === null) {
+                        $coursemaptableexistsd = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
                     }
-                    $knownToMapD = $course_map_table_exists_d &&
+                    $knowntomapd = $coursemaptableexistsd &&
                         $DB->record_exists('local_rtocompliance_course_map', ['courseid' => $event->courseid]);
-                    if (!$knownToMapD) {
+                    if (!$knowntomapd) {
                         if (local_rtocompliance_detect_qualcode_from_category_ancestors($event->courseid) === '') {
                             return;
                         }

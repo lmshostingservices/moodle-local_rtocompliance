@@ -49,21 +49,21 @@ echo html_writer::start_div('compliance-container');
 echo html_writer::start_div('compliance-header');
 echo html_writer::tag('h2', 'Leadership & Accountability — Governance Register');
 
-$addBtnLabels = [
+$addbtnlabels = [
     'persons'  => 'Add Governing Person',
     'changes'  => 'Record Material Change',
     'adc'      => 'Start ADC Submission',
     'roles'    => 'Add Role',
     'minutes'  => 'Add Meeting Minutes',
 ];
-$addBtnUrls = [
+$addbtnurls = [
     'persons'  => new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'persons']),
     'changes'  => new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'changes']),
     'adc'      => new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'adc']),
     'roles'    => new moodle_url('/local/rtocompliance/governance_roles_edit.php'),
     'minutes'  => new moodle_url('/local/rtocompliance/governance_minutes_edit.php'),
 ];
-$addBtnTitles = [
+$addbtntitles = [
     'persons'  => 'Add a new governing person to the register',
     'changes'  => 'Record a material change to notify ASQA',
     'adc'      => 'Start a new Annual Declaration of Compliance submission',
@@ -71,9 +71,9 @@ $addBtnTitles = [
     'minutes'  => 'Add minutes for a governance meeting',
 ];
 echo html_writer::link(
-    $addBtnUrls[$tab] ?? $addBtnUrls['persons'],
-    $addBtnLabels[$tab] ?? 'Add Record',
-    ['class' => 'btn btn-primary', 'title' => $addBtnTitles[$tab] ?? 'Add a new record to the register']
+    $addbtnurls[$tab] ?? $addbtnurls['persons'],
+    $addbtnlabels[$tab] ?? 'Add Record',
+    ['class' => 'btn btn-primary', 'title' => $addbtntitles[$tab] ?? 'Add a new record to the register']
 );
 echo html_writer::end_div();
 
@@ -330,16 +330,16 @@ if ($tab == 'persons') {
         echo html_writer::end_tag('thead');
         echo html_writer::start_tag('tbody');
 
-        $typeLabels = ['board' => 'Board', 'management' => 'Management', 'quality' => 'Quality', 'staff' => 'Staff', 'other' => 'Other'];
-        $typeColors = ['board' => 'badge-purple', 'management' => 'badge-blue', 'quality' => 'badge-green', 'staff' => 'badge-info', 'other' => 'badge-secondary'];
+        $typelabels = ['board' => 'Board', 'management' => 'Management', 'quality' => 'Quality', 'staff' => 'Staff', 'other' => 'Other'];
+        $typecolors = ['board' => 'badge-purple', 'management' => 'badge-blue', 'quality' => 'badge-green', 'staff' => 'badge-info', 'other' => 'badge-secondary'];
 
         foreach ($minutes as $min) {
-            $typeLabel = $typeLabels[$min->meetingtype] ?? ucfirst($min->meetingtype);
-            $typeColor = $typeColors[$min->meetingtype] ?? 'badge-secondary';
+            $typelabel = $typelabels[$min->meetingtype] ?? ucfirst($min->meetingtype);
+            $typecolor = $typecolors[$min->meetingtype] ?? 'badge-secondary';
 
             echo html_writer::start_tag('tr');
             echo html_writer::tag('td', html_writer::tag('strong', format_string($min->meetingtitle)));
-            echo html_writer::tag('td', html_writer::tag('span', $typeLabel, ['class' => 'badge ' . $typeColor]));
+            echo html_writer::tag('td', html_writer::tag('span', $typelabel, ['class' => 'badge ' . $typecolor]));
             echo html_writer::tag('td', userdate($min->meetingdate, '%d %b %Y'));
             echo html_writer::tag('td', $min->location ? format_string($min->location) : '-');
             echo html_writer::tag('td', $min->attendees ? html_writer::tag('small', format_string(substr($min->attendees, 0, 60))) : '-');

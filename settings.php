@@ -657,7 +657,7 @@ if ($canviewfull) {
         ));
 
         // Cert-type option array reused by all 'applies to' multicheckbox settings.
-        $cert_type_options = [
+        $certtypeoptions = [
             'testamur'   => get_string('certtype_testamur',   'local_rtocompliance'),
             'statement'  => get_string('certtype_statement',  'local_rtocompliance'),
             'record'     => get_string('certtype_record',     'local_rtocompliance'),
@@ -712,7 +712,7 @@ if ($canviewfull) {
                 get_string('org_seal_cert_types', 'local_rtocompliance'),
                 get_string('org_seal_cert_types_desc', 'local_rtocompliance'),
                 ['testamur' => 1, 'statement' => 1],  // Default: testamur + SoA
-                $cert_type_options
+                $certtypeoptions
         ));
 
         // CERT-ORIENTATION-FILTER (v6.2.6): let the RTO choose which page orientation(s)
@@ -798,7 +798,7 @@ if ($canviewfull) {
                 get_string('cert_asset_applies_to', 'local_rtocompliance'),
                 get_string('cert_asset_applies_to_desc', 'local_rtocompliance'),
                 [],     // Default: empty = all cert types
-                $cert_type_options
+                $certtypeoptions
         ));
 
         // ── Secondary RTO Logo ────────────────────────────────────────────────
@@ -818,7 +818,7 @@ if ($canviewfull) {
                 get_string('cert_asset_applies_to', 'local_rtocompliance'),
                 get_string('cert_asset_applies_to_desc', 'local_rtocompliance'),
                 [],     // Default: empty = all cert types
-                $cert_type_options
+                $certtypeoptions
         ));
 
         // ── Certificate Background Image ─────────────────────────────────────
@@ -838,7 +838,7 @@ if ($canviewfull) {
                 get_string('cert_asset_applies_to', 'local_rtocompliance'),
                 get_string('cert_asset_applies_to_desc', 'local_rtocompliance'),
                 ['testamur' => 1],     // Default: testamur only (most common use case)
-                $cert_type_options
+                $certtypeoptions
         ));
 
         // ── Units Table Header Colour (v5.9.447) ─────────────────────────────
@@ -847,19 +847,19 @@ if ($canviewfull) {
         // / Completion Date) with white bold labels.  The fill colour defaults to
         // the Moodle site's primary brand colour so the certificate matches the
         // site theme out of the box, and can be overridden here.
-        $rtoc_default_headercolour = get_config('theme_' . $CFG->theme, 'brandcolor');
-        if (empty($rtoc_default_headercolour)) {
-            $rtoc_default_headercolour = get_config('theme_boost', 'brandcolor');
+        $rtocdefaultheadercolour = get_config('theme_' . $CFG->theme, 'brandcolor');
+        if (empty($rtocdefaultheadercolour)) {
+            $rtocdefaultheadercolour = get_config('theme_boost', 'brandcolor');
         }
-        if (empty($rtoc_default_headercolour) || $rtoc_default_headercolour[0] !== '#') {
-            $rtoc_default_headercolour = '#0f6cbf'; // Moodle Boost default primary.
+        if (empty($rtocdefaultheadercolour) || $rtocdefaultheadercolour[0] !== '#') {
+            $rtocdefaultheadercolour = '#0f6cbf'; // Moodle Boost default primary.
         }
         $settings->add(
             new admin_setting_configcolourpicker(
                 'local_rtocompliance/certheadercolour',
                 get_string('certheadercolour', 'local_rtocompliance'),
                 get_string('certheadercolour_desc', 'local_rtocompliance'),
-                $rtoc_default_headercolour
+                $rtocdefaultheadercolour
         ));
 
         // CERT-TABLE-HEADINGS (v6.3.20): the column heading wording on the certificate
@@ -873,12 +873,12 @@ if ($canviewfull) {
                 get_string('certtableheadings', 'local_rtocompliance'),
                 get_string('certtableheadings_desc', 'local_rtocompliance')
         ));
-        foreach (local_rtocompliance_cert_table_heading_defaults() as $rtoc_slot => $rtoc_default) {
+        foreach (local_rtocompliance_cert_table_heading_defaults() as $rtocslot => $rtocdefault) {
             $settings->add(
                 new admin_setting_configtext(
-                    'local_rtocompliance/certtablehead_' . $rtoc_slot,
-                    get_string('certtablehead_' . $rtoc_slot, 'local_rtocompliance'),
-                    get_string('certtablehead_desc', 'local_rtocompliance', $rtoc_default),
+                    'local_rtocompliance/certtablehead_' . $rtocslot,
+                    get_string('certtablehead_' . $rtocslot, 'local_rtocompliance'),
+                    get_string('certtablehead_desc', 'local_rtocompliance', $rtocdefault),
                     '',
                     PARAM_TEXT,
                     40
@@ -1278,11 +1278,11 @@ if ($canviewfull) {
             'statement'  => 'certstartnum_statement_label',
             'record'     => 'certstartnum_record_label',
             'completion' => 'certstartnum_completion_label',
-        ] as $_ct => $_lbl) {
+        ] as $ct => $lbl) {
             $certsettings->add(
                 new admin_setting_configtext(
-                    'local_rtocompliance/certstartnum_' . $_ct,
-                    get_string($_lbl, 'local_rtocompliance'),
+                    'local_rtocompliance/certstartnum_' . $ct,
+                    get_string($lbl, 'local_rtocompliance'),
                     get_string('certstartnum_desc', 'local_rtocompliance'),
                     '1',
                     PARAM_INT

@@ -26,7 +26,7 @@ namespace local_rtocompliance;
 defined('MOODLE_INTERNAL') || die();
 
 class cache_helper {
-    private static $table_exists_cache = [];
+    private static $tableexistscache = [];
     
     const METRICS_TTL_SECONDS = 300;
     const PROFILE_CACHE_TTL = 3600;
@@ -34,10 +34,10 @@ class cache_helper {
     private static function table_exists($tablename) {
         global $DB;
         
-        if (!isset(self::$table_exists_cache[$tablename])) {
-            self::$table_exists_cache[$tablename] = $DB->get_manager()->table_exists($tablename);
+        if (!isset(self::$tableexistscache[$tablename])) {
+            self::$tableexistscache[$tablename] = $DB->get_manager()->table_exists($tablename);
         }
-        return self::$table_exists_cache[$tablename];
+        return self::$tableexistscache[$tablename];
     }
     
     public static function get_dashboard_metrics() {
@@ -66,15 +66,15 @@ class cache_helper {
                 }
                 $metrics['cached_at'] = $oldest;
                 
-                $hasDirty = false;
+                $hasdirty = false;
                 foreach ($rows as $row) {
                     if ($row->dirty) {
-                        $hasDirty = true;
+                        $hasdirty = true;
                         break;
                     }
                 }
                 
-                if (!$hasDirty) {
+                if (!$hasdirty) {
                     $cache->set($key, $metrics);
                     return $metrics;
                 }

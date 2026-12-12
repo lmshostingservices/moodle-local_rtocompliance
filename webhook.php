@@ -44,16 +44,16 @@ header('Content-Type: application/json');
 header('X-Content-Type-Options: nosniff');
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
-$incomingKey  = $_SERVER['HTTP_X_WEBHOOK_KEY'] ?? '';
-$storedKey    = get_config('local_rtocompliance', 'webhookapikey');
+$incomingkey  = $_SERVER['HTTP_X_WEBHOOK_KEY'] ?? '';
+$storedkey    = get_config('local_rtocompliance', 'webhookapikey');
 
-if (empty($storedKey)) {
+if (empty($storedkey)) {
     http_response_code(503);
     echo json_encode(['ok' => false, 'error' => 'Platform webhook key not configured. Go to RTO Compliance → API Settings → Platform Webhook Key.']);
     exit;
 }
 
-if (!hash_equals((string) $storedKey, (string) $incomingKey)) {
+if (!hash_equals((string) $storedkey, (string) $incomingkey)) {
     http_response_code(401);
     echo json_encode(['ok' => false, 'error' => 'Unauthorized -- webhook key mismatch.']);
     exit;
@@ -63,11 +63,11 @@ if (!hash_equals((string) $storedKey, (string) $incomingKey)) {
 // Bug F fix: cap the raw body to 2 MB before reading. Without this, an attacker
 // with the webhook key can send gigabyte-scale payloads -- a valid P12 cert is
 // typically < 10 KB, and a full config push will never exceed a few KB.
-$maxBodyBytes = 2 * 1024 * 1024; // 2 MB
-$rawInput = fopen('php://input', 'r');
-$body = stream_get_contents($rawInput, $maxBodyBytes);
-fclose($rawInput);
-if (strlen($body) >= $maxBodyBytes) {
+$maxbodybytes = 2 * 1024 * 1024; // 2 MB
+$rawinput = fopen('php://input', 'r');
+$body = stream_get_contents($rawinput, $maxbodybytes);
+fclose($rawinput);
+if (strlen($body) >= $maxbodybytes) {
     http_response_code(413);
     echo json_encode(['ok' => false, 'error' => 'Payload too large (max 2 MB).']);
     exit;
@@ -91,7 +91,7 @@ if (!is_array($data) || !isset($data['configs']) || !is_array($data['configs']))
 // includes ONLY configs['usi_certificate_path'], reverting to a stale/wrong path.
 // The certificate path must ONLY ever be set by the base64 cert handler, which always
 // writes the cert to a known location. Remove it from the whitelist entirely.
-$ALLOWED_KEYS = [
+$allowedkeys = [
     // Platform connection
     'siteid', 'apikey', 'apiurl',
     // USI Registry — non-secret operational config only.
@@ -114,7 +114,7 @@ $skipped = [];
 
 foreach ($data['configs'] as $key => $value) {
     $key = (string) $key;
-    if (in_array($key, $ALLOWED_KEYS, true)) {
+    if (in_array($key, $allowedkeys, true)) {
         set_config($key, (string) $value, 'local_rtocompliance');
         $applied[] = $key;
     } else {

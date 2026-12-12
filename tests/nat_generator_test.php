@@ -218,14 +218,14 @@ class nat_generator_test extends \advanced_testcase {
 
         $result = $this->generator->validate();
 
-        $warningFound = false;
+        $warningfound = false;
         foreach ($result['warnings'] as $warning) {
             if (strpos($warning, 'incomplete AVETMISS profiles') !== false) {
-                $warningFound = true;
+                $warningfound = true;
                 break;
             }
         }
-        $this->assertTrue($warningFound, 'Expected warning about incomplete profiles');
+        $this->assertTrue($warningfound, 'Expected warning about incomplete profiles');
     }
 
     /**
@@ -378,7 +378,7 @@ class nat_generator_test extends \advanced_testcase {
 
         $files = $this->generator->generate_all();
 
-        $expectedFiles = [
+        $expectedfiles = [
             'NAT00010.txt',
             'NAT00020.txt',
             'NAT00030.txt',
@@ -391,7 +391,7 @@ class nat_generator_test extends \advanced_testcase {
             'NAT00130.txt',
         ];
 
-        foreach ($expectedFiles as $filename) {
+        foreach ($expectedfiles as $filename) {
             $this->assertArrayHasKey($filename, $files, "Missing file: $filename");
         }
     }
@@ -427,9 +427,9 @@ class nat_generator_test extends \advanced_testcase {
      */
     public function test_record_count_nat00100_counts_achievements_not_students() {
         // Student A: 2 prior achievements.
-        $userA = $this->getDataGenerator()->create_user(['firstname' => 'Ann', 'lastname' => 'Adams']);
-        $studentA = (object)[
-            'userid' => $userA->id,
+        $usera = $this->getDataGenerator()->create_user(['firstname' => 'Ann', 'lastname' => 'Adams']);
+        $studenta = (object)[
+            'userid' => $usera->id,
             'clientid' => '0000000010',
             'usi' => 'ANN2AAAAA1',
             'usiverified' => 1,
@@ -453,12 +453,12 @@ class nat_generator_test extends \advanced_testcase {
             'timemodified' => time(),
         ];
         global $DB;
-        $DB->insert_record('local_rtocompliance_students', $studentA);
+        $DB->insert_record('local_rtocompliance_students', $studenta);
 
         // Student B: 1 prior achievement.
-        $userB = $this->getDataGenerator()->create_user(['firstname' => 'Bob', 'lastname' => 'Brown']);
-        $studentB = (object)[
-            'userid' => $userB->id,
+        $userb = $this->getDataGenerator()->create_user(['firstname' => 'Bob', 'lastname' => 'Brown']);
+        $studentb = (object)[
+            'userid' => $userb->id,
             'clientid' => '0000000011',
             'usi' => 'BOB2BBBBB1',
             'usiverified' => 1,
@@ -480,7 +480,7 @@ class nat_generator_test extends \advanced_testcase {
             'timecreated' => time(),
             'timemodified' => time(),
         ];
-        $DB->insert_record('local_rtocompliance_students', $studentB);
+        $DB->insert_record('local_rtocompliance_students', $studentb);
 
         $gen = new nat_generator(date('Y'));
         $gen->validate();
@@ -751,17 +751,17 @@ class nat_generator_test extends \advanced_testcase {
 
         $reflection = new \ReflectionClass($generator);
 
-        $padMethod = $reflection->getMethod('pad');
-        $padMethod->setAccessible(true);
+        $padmethod = $reflection->getMethod('pad');
+        $padmethod->setAccessible(true);
 
-        $result = $padMethod->invoke($generator, 'Test', 10);
+        $result = $padmethod->invoke($generator, 'Test', 10);
         $this->assertEquals('Test      ', $result);
         $this->assertEquals(10, strlen($result));
 
-        $padnumMethod = $reflection->getMethod('padnum');
-        $padnumMethod->setAccessible(true);
+        $padnummethod = $reflection->getMethod('padnum');
+        $padnummethod->setAccessible(true);
 
-        $result = $padnumMethod->invoke($generator, '123', 5);
+        $result = $padnummethod->invoke($generator, '123', 5);
         $this->assertEquals('00123', $result);
         $this->assertEquals(5, strlen($result));
     }
@@ -796,10 +796,10 @@ class nat_generator_test extends \advanced_testcase {
                     'lastname' => "Test",
             ]);
 
-            $usiChars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+            $usichars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
             $usi = '';
             for ($j = 0; $j < 10; $j++) {
-                $usi .= $usiChars[rand(0, strlen($usiChars) - 1)];
+                $usi .= $usichars[rand(0, strlen($usichars) - 1)];
             }
 
             $student = (object)[
@@ -1119,10 +1119,10 @@ class nat_generator_test extends \advanced_testcase {
 
         $this->assertCount(1, $lines);
         // Tuition fee is at pos 118-122 (0-indexed: 117-121) in the full 158-char record.
-        $feeField = substr($lines[0], 117, 5);
+        $feefield = substr($lines[0], 117, 5);
         $this->assertEquals(
-            '01501', $feeField,
-            'NAT00120 tuition fee field (pos 118-122) must be zero-padded integer, got: ' . $feeField);
+            '01501', $feefield,
+            'NAT00120 tuition fee field (pos 118-122) must be zero-padded integer, got: ' . $feefield);
 
         // Total record length must still be correct.
         $this->assertEquals(
@@ -1178,10 +1178,10 @@ class nat_generator_test extends \advanced_testcase {
         $output = $gen->generate_nat00010();
 
         // Phone field is at pos 329-348 (0-indexed: 328-347) in the full 448-char record.
-        $phoneField = substr(rtrim($output, "\r\n"), 328, 20);
+        $phonefield = substr(rtrim($output, "\r\n"), 328, 20);
         $this->assertDoesNotMatchRegularExpression(
-            '/[A-Za-z\/]/', $phoneField,
-            'NAT00010 phone field must not contain letters or slashes: "' . $phoneField . '"');
+            '/[A-Za-z\/]/', $phonefield,
+            'NAT00010 phone field must not contain letters or slashes: "' . $phonefield . '"');
     }
 
     /**
@@ -1211,17 +1211,17 @@ class nat_generator_test extends \advanced_testcase {
 
         $this->assertNotEmpty($lines);
         // Nominal hours at pos 111-114 (0-indexed: 110-113).
-        $hoursField = substr($lines[0], 110, 4);
+        $hoursfield = substr($lines[0], 110, 4);
         $this->assertEquals(
-            '0060', $hoursField,
-            'NAT00030 nominal hours field must be zero-padded 4 digits, got: ' . $hoursField);
+            '0060', $hoursfield,
+            'NAT00030 nominal hours field must be zero-padded 4 digits, got: ' . $hoursfield);
     }
 
     /**
      * NAT00060 VET flag must be 'Y' for vocational education subjects.
      * Field is at pos 119 (0-indexed: 118).
      */
-    public function test_nat00060_vet_flag_is_Y() {
+    public function test_nat00060_vet_flag_is_y() {
         $student = $this->create_test_student();
         $this->create_test_enrolment($student->id);
 
@@ -1229,9 +1229,9 @@ class nat_generator_test extends \advanced_testcase {
         $lines = explode("\r\n", rtrim($output, "\r\n"));
 
         $this->assertNotEmpty($lines);
-        $vetFlag = substr($lines[0], 118, 1);
+        $vetflag = substr($lines[0], 118, 1);
         $this->assertEquals(
-            'Y', $vetFlag,
+            'Y', $vetflag,
             'NAT00060 VET flag (pos 119) must be Y for VET subjects');
     }
 
@@ -1252,9 +1252,9 @@ class nat_generator_test extends \advanced_testcase {
 
         $this->assertNotEmpty($lines);
         // Delivery location is at pos 11-20 (0-indexed: 10-19).
-        $locField = substr($lines[0], 10, 10);
+        $locfield = substr($lines[0], 10, 10);
         $this->assertEquals(
-            'MAIN      ', $locField,
+            'MAIN      ', $locfield,
             'NAT00120 delivery location must default to MAIN (space-padded to 10) when null');
     }
 
@@ -1278,9 +1278,9 @@ class nat_generator_test extends \advanced_testcase {
 
         $this->assertNotEmpty($lines);
         // Program ID is at pos 11-20 (0-indexed: 10-19).
-        $progField = substr($lines[0], 10, 10);
+        $progfield = substr($lines[0], 10, 10);
         $this->assertEquals(
-            10, strlen($progField),
+            10, strlen($progfield),
             'NAT00130 program ID field must always be exactly 10 chars');
 
         // Total record length must still be correct.
@@ -1292,7 +1292,7 @@ class nat_generator_test extends \advanced_testcase {
     /**
      * NAT00130 issued flag must be 'Y' at pos 39 (0-indexed: 38).
      */
-    public function test_nat00130_issued_flag_is_Y() {
+    public function test_nat00130_issued_flag_is_y() {
         $student = $this->create_test_student(['noenrolment' => true]);
         $this->create_test_enrolment(
             $student->id, [
@@ -1318,9 +1318,9 @@ class nat_generator_test extends \advanced_testcase {
         $lines = explode("\r\n", rtrim($output, "\r\n"));
 
         $this->assertNotEmpty($lines);
-        $issuedFlag = substr($lines[0], 38, 1);
+        $issuedflag = substr($lines[0], 38, 1);
         $this->assertEquals(
-            'Y', $issuedFlag,
+            'Y', $issuedflag,
             'NAT00130 issued flag (pos 39) must be Y');
     }
 
@@ -1353,9 +1353,9 @@ class nat_generator_test extends \advanced_testcase {
         $lines = explode("\r\n", rtrim($output, "\r\n"));
 
         $this->assertNotEmpty($lines);
-        $usiField = substr($lines[0], 149, 10);
+        $usifield = substr($lines[0], 149, 10);
         $this->assertEquals(
-            'ABC2DEF3GH', $usiField,
+            'ABC2DEF3GH', $usifield,
             'NAT00080 USI must appear at pos 150-159 exactly as provided');
     }
 }

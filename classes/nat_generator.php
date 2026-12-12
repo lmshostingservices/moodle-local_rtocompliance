@@ -58,10 +58,10 @@ class nat_generator {
         // and late-December enrolments to be incorrectly included or excluded across
         // consecutive year exports. Use DateTime with explicit timezone instead.
         $tz = new \DateTimeZone('Australia/Sydney');
-        $dtStart = new \DateTime("$year-01-01 00:00:00", $tz);
-        $dtEnd   = new \DateTime("$year-12-31 23:59:59", $tz);
-        $this->periodstart = $dtStart->getTimestamp();
-        $this->periodend   = $dtEnd->getTimestamp();
+        $dtstart = new \DateTime("$year-01-01 00:00:00", $tz);
+        $dtend   = new \DateTime("$year-12-31 23:59:59", $tz);
+        $this->periodstart = $dtstart->getTimestamp();
+        $this->periodend   = $dtend->getTimestamp();
 
         // Version 5.9.321 ORPHAN-FIX: load admin-configured defaults at construction time
         // so every generate_natXXXXX() method can use them without repeated config reads.
@@ -278,33 +278,33 @@ class nat_generator {
             $this->warnings[] = 'No enrolments found for the reporting period';
         }
 
-        $missingOutcomes = $DB->count_records_sql(
+        $missingoutcomes = $DB->count_records_sql(
             "SELECT COUNT(*) FROM {local_rtocompliance_enrolments}
              WHERE outcomeidentifier IS NULL OR outcomeidentifier = '' OR outcomeidentifier = '00'"
         );
-        if ($missingOutcomes > 0) {
-            $this->warnings[] = "$missingOutcomes enrolments have no outcome assigned";
+        if ($missingoutcomes > 0) {
+            $this->warnings[] = "$missingoutcomes enrolments have no outcome assigned";
         }
 
-        $stateFundedMissingCode = $DB->count_records_sql(
+        $statefundedmissingcode = $DB->count_records_sql(
             "SELECT COUNT(*) FROM {local_rtocompliance_enrolments}
              WHERE fundingsourcenat IN ('11','13','15')
              AND (fundingsourcestate IS NULL OR fundingsourcestate = '')"
         );
-        if ($stateFundedMissingCode > 0) {
-            $this->warnings[] = "$stateFundedMissingCode government-funded enrolments are missing state funding codes";
+        if ($statefundedmissingcode > 0) {
+            $this->warnings[] = "$statefundedmissingcode government-funded enrolments are missing state funding codes";
         }
 
         // Bug 38: Warn about prior-year ongoing activities (activitystartdate before
         // reporting period but no end date). These must be reported in the current year's
         // NAT00120 even though they started in a prior year.
-        $priorYearOngoing = $DB->count_records_sql(
+        $prioryearongoing = $DB->count_records_sql(
             "SELECT COUNT(*) FROM {local_rtocompliance_enrolments}
              WHERE activitystartdate < ? AND status = 'active'",
             [$this->periodstart]
         );
-        if ($priorYearOngoing > 0) {
-            $this->warnings[] = "$priorYearOngoing active enrolments started before the reporting period — "
+        if ($prioryearongoing > 0) {
+            $this->warnings[] = "$prioryearongoing active enrolments started before the reporting period — "
                 . "these prior-year ongoing activities must be included in this year's NAT00120 submission";
         }
 
@@ -569,14 +569,14 @@ class nat_generator {
             // Must check for null-location enrolments whose activity OVERLAPS the period,
             // otherwise the MAIN fallback entry is not emitted even though NAT00120 (after
             // bug-6 fix) will include ongoing enrolments with null deliverylocationid.
-            $hasNullLocEnrolments = $DB->record_exists_sql(
+            $hasnulllocenrolments = $DB->record_exists_sql(
                 "SELECT 1 FROM {local_rtocompliance_enrolments}
                   WHERE (deliverylocationid IS NULL OR deliverylocationid = '')
                     AND activitystartdate <= ?
                     AND (activityenddate IS NULL OR activityenddate = 0 OR activityenddate >= ?)",
                 [$this->periodend, $this->periodstart]
             );
-            if ($hasNullLocEnrolments && !in_array('MAIN', $locationids)) {
+            if ($hasnulllocenrolments && !in_array('MAIN', $locationids)) {
                 $record  = '';
                 $record .= $this->pad($rtocode, 10);   // Pos 1-10
                 $record .= $this->pad('MAIN', 10);      // Pos 11-20
@@ -1237,11 +1237,11 @@ class nat_generator {
             // treat the record as open (end date = reporting period end, set below),
             // rather than reporting a completion end date with no result. The
             // AVETMISS Validation page separately flags these records so the RTO
-            // records the real outcome. $coerced_continuing drives the end-date choice.
-            $coerced_continuing = false;
+            // records the real outcome. $coercedcontinuing drives the end-date choice.
+            $coercedcontinuing = false;
             if (empty($enrol->outcomeidentifier) || $enrol->outcomeidentifier === '00') {
                 $enrol->outcomeidentifier = '70';
-                $coerced_continuing = true;
+                $coercedcontinuing = true;
             }
 
             $clientid  = $enrol->studentclientid ?: $enrol->studentuserid;
@@ -1271,7 +1271,7 @@ class nat_generator {
             // activityenddate. An empty field (8 spaces) may fail NCVER AVETMISS validation.
             // A-P2-3 FIX (v5.9.411): a record coerced to 70 (Continuing) is reported as
             // open — use the period end, never the stray recorded completion date.
-            $enddate = ($coerced_continuing || empty($enrol->activityenddate))
+            $enddate = ($coercedcontinuing || empty($enrol->activityenddate))
                 ? $this->periodend : $enrol->activityenddate;
             $record .= $this->formatdate($enddate);                                     // Pos 61-68:  Activity end date (DDMMYYYY)
             // RELEASE 8.0 DELIVERY MODE (v6.3.34): this wrote the stored value straight
@@ -1311,17 +1311,17 @@ class nat_generator {
             // s.statecode (aliased as studentstatecode in the SELECT) to the 3-char abbreviation
             // (QLD/NSW/…) used as map keys. The enrolments table has no statecode column, so
             // the student's statecode (which reflects the student's registered state) is used.
-            $_fundingstate = $enrol->fundingsourcestate ?? '';
-            if ($_fundingstate === '' && !empty($this->statefundingcodes)) {
-                $_natcode = trim($enrol->fundingsourcenat ?? '');
-                if ($_natcode === '13' || $_natcode === '15') {
-                    $_stateabbrev = $this->normalise_statecode($enrol->studentstatecode ?? '');
-                    if ($_stateabbrev !== '' && !empty($this->statefundingcodes[$_stateabbrev] ?? '')) {
-                        $_fundingstate = $this->statefundingcodes[$_stateabbrev];
+            $fundingstate = $enrol->fundingsourcestate ?? '';
+            if ($fundingstate === '' && !empty($this->statefundingcodes)) {
+                $natcode = trim($enrol->fundingsourcenat ?? '');
+                if ($natcode === '13' || $natcode === '15') {
+                    $stateabbrev = $this->normalise_statecode($enrol->studentstatecode ?? '');
+                    if ($stateabbrev !== '' && !empty($this->statefundingcodes[$stateabbrev] ?? '')) {
+                        $fundingstate = $this->statefundingcodes[$stateabbrev];
                     }
                 }
             }
-            $record .= $this->pad($_fundingstate, 3);                                  // Pos 115-117: Funding source – state training authority
+            $record .= $this->pad($fundingstate, 3);                                  // Pos 115-117: Funding source – state training authority
             // Bug 4: Round tuitionfee to nearest integer before padnum().
             // padnum() formats as zero-padded integer; passing a float like 1500.50
             // causes padnum() to produce '1500.5' which is 6 chars and corrupts the
@@ -1330,16 +1330,16 @@ class nat_generator {
             $record .= $this->pad($enrol->feeexemption ?: '@@', 2);                    // Pos 123-124: Fee exemption/concession type identifier
             // v5.9.321 ORPHAN-FIX: use per-state contract from RTO Settings as fallback
             // when the enrolment row has no purchasing contract set.
-            $_purchcontract = $enrol->purchasingcontract1 ?? '';
-            if (empty($_purchcontract) && !empty($this->statefundingcontracts)) {
+            $purchcontract = $enrol->purchasingcontract1 ?? '';
+            if (empty($purchcontract) && !empty($this->statefundingcontracts)) {
                 // The normalise_statecode() helper maps the AVETMISS 2-char DB code (01–08) stored in
                 // s.statecode (aliased as studentstatecode) to the 3-char abbreviation (QLD/NSW/…).
-                $_contractstate = $this->normalise_statecode($enrol->studentstatecode ?? '');
-                if ($_contractstate !== '' && isset($this->statefundingcontracts[$_contractstate])) {
-                    $_purchcontract = $this->statefundingcontracts[$_contractstate];
+                $contractstate = $this->normalise_statecode($enrol->studentstatecode ?? '');
+                if ($contractstate !== '' && isset($this->statefundingcontracts[$contractstate])) {
+                    $purchcontract = $this->statefundingcontracts[$contractstate];
                 }
             }
-            $record .= $this->pad($_purchcontract, 12);                                   // Pos 125-136: Purchasing contract identifier
+            $record .= $this->pad($purchcontract, 12);                                   // Pos 125-136: Purchasing contract identifier
             $record .= $this->pad('', 3);                                               // Pos 137-139: Purchasing contract schedule identifier [no DB column]
             $record .= $this->padnum(0, 4);                                             // Pos 140-143: Hours attended [no DB column — zero]
             $record .= $this->pad($enrol->programcode ?: ($enrol->programid ?: ''), 10); // Pos 144-153: Associated course identifier (qual code)
@@ -1448,7 +1448,7 @@ class nat_generator {
         // schema queries per NAT export. Hoist the check outside the loop: the table
         // either exists or it doesn't for the entire duration of this request.
         $dbman = $DB->get_manager();
-        $certs_table_exists = $dbman->table_exists('local_rtocompliance_certs');
+        $certstableexists = $dbman->table_exists('local_rtocompliance_certs');
 
         foreach ($completions as $comp) {
             $clientid  = $comp->studentclientid ?: $comp->studentuserid;
@@ -1464,7 +1464,7 @@ class nat_generator {
             // generation. Check the certificates table for a real issued certificate.
             // Falls back to 'N' (not yet issued) if no matching cert record exists.
             $issuedflag = 'N';
-            if ($certs_table_exists) {
+            if ($certstableexists) {
                 // COLUMN NAMES (v6.3.33): this query named studentid and programcode.
                 // local_rtocompliance_certs has neither - its columns are userid and
                 // qualificationcode - so every call threw dml_read_exception and
@@ -1486,7 +1486,7 @@ class nat_generator {
             // for issued certificates as the parchment number; also record issue date.
             $parchmentnumber = '';
             $parchmentdate   = '';
-            if ($certs_table_exists && $issuedflag === 'Y') {
+            if ($certstableexists && $issuedflag === 'Y') {
                 // PORTABILITY (v5.9.395): a raw "LIMIT 1" is MySQL/Postgres-only and
                 // fails on Oracle/MSSQL (both Moodle-supported). Use get_records_sql with
                 // a limit parameter (0,1) and take the first row instead.

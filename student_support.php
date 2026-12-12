@@ -47,9 +47,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()
     }
     exit;
 }
-$rtoc_support_state = get_config('local_rtocompliance', 'support_state');
-if ($rtoc_support_state === false || $rtoc_support_state === null || $rtoc_support_state === '') {
-    $rtoc_support_state = '{}';
+$rtocsupportstate = get_config('local_rtocompliance', 'support_state');
+if ($rtocsupportstate === false || $rtocsupportstate === null || $rtocsupportstate === '') {
+    $rtocsupportstate = '{}';
 }
 
 $PAGE->set_url('/local/rtocompliance/student_support.php');
@@ -168,7 +168,7 @@ echo html_writer::end_div(); // compliance-container
     // SUPPORT-SERVER-PERSIST (v5.9.419): state is loaded from the server (injected
     // below) and saved back to the server, so it is shared and auditable rather than
     // living only in this browser. An in-memory copy avoids re-parsing on every read.
-    var SERVER_STATE = <?php echo $rtoc_support_state; ?>;
+    var SERVER_STATE = <?php echo $rtocsupportstate; ?>;
     var SUPPORT_SESSKEY = '<?php echo sesskey(); ?>';
     var SUPPORT_SAVE_URL = '<?php echo (new moodle_url('/local/rtocompliance/student_support.php'))->out(false); ?>';
     var _state = (SERVER_STATE && typeof SERVER_STATE === 'object') ? SERVER_STATE : {};

@@ -288,7 +288,7 @@ class usi_verification_service {
         
         $verified = 0;
         $failed = 0;
-        $rateLimited = 0;
+        $ratelimited = 0;
         $authhalted = false;
 
         // Process each student with rate limiting enforcement
@@ -444,11 +444,11 @@ class usi_verification_service {
         // each of which hits the DB information_schema. get_manager() itself is also
         // non-trivial to instantiate. Cache the result in a static variable so the
         // schema check happens at most once per PHP request/cron task execution.
-        static $usilog_exists = null;
-        if ($usilog_exists === null) {
-            $usilog_exists = $DB->get_manager()->table_exists('local_rtocompliance_usilog');
+        static $usilogexists = null;
+        if ($usilogexists === null) {
+            $usilogexists = $DB->get_manager()->table_exists('local_rtocompliance_usilog');
         }
-        if (!$usilog_exists) {
+        if (!$usilogexists) {
             return;
         }
         

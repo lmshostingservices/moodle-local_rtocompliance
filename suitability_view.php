@@ -55,7 +55,7 @@ $suit    = $DB->get_record('local_rtocompliance_suitability', ['id' => $id], '*'
 $student = core_user::get_user($suit->userid, '*', MUST_EXIST);
 $tas     = $DB->get_record('local_rtocompliance_tas', ['id' => $suit->tasid], '*', MUST_EXIST);
 $answers = $DB->get_records('local_rtocompliance_suitability_answers', ['suitabilityid' => $suit->id], 'displayorder ASC');
-$isLegacy = !empty($answers);
+$islegacy = !empty($answers);
 $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
 
 // ─── Handle trainer decision (v4.4.42 new form) ──────────────────────────────
@@ -64,10 +64,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
     $decision   = optional_param('trainer_decision_val', '', PARAM_ALPHANUMEXT);
     $advicetxt  = trim(optional_param('trainer_advice_text', '', PARAM_TEXT));
     $justif     = trim(optional_param('trainer_justification', '', PARAM_TEXT));
-    $decl_tick  = optional_param('trainer_declaration_tick', '', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — presence-only check; the value itself is never stored or printed
-    $validDec   = ['suitable', 'suitable_with_support', 'not_suitable'];
+    $decltick  = optional_param('trainer_declaration_tick', '', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — presence-only check; the value itself is never stored or printed
+    $validdec   = ['suitable', 'suitable_with_support', 'not_suitable'];
 
-    if (!in_array($decision, $validDec, true)) {
+    if (!in_array($decision, $validdec, true)) {
         redirect($PAGE->url, 'Please select a valid decision outcome.', null, \core\output\notification::NOTIFY_ERROR);
     }
     if (empty($advicetxt)) {
@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
     if (empty($justif)) {
         redirect($PAGE->url, 'Please provide a justification for your decision.', null, \core\output\notification::NOTIFY_ERROR);
     }
-    if (!$decl_tick) {
+    if (!$decltick) {
         redirect($PAGE->url, 'You must tick the trainer declaration before saving.', null, \core\output\notification::NOTIFY_ERROR);
     }
 
@@ -97,14 +97,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
     ]);
 
     // Email the student with the decision and advice.
-    $rtoname_n = get_config('local_rtocompliance', 'rtoname') ?: 'Your Training Provider';
-    $subj = $rtoname_n . ' — Your Eligibility Check Result';
+    $rtonamen = get_config('local_rtocompliance', 'rtoname') ?: 'Your Training Provider';
+    $subj = $rtonamen . ' — Your Eligibility Check Result';
     $bodytext = "Dear " . fullname($student) . ",\n\n"
         . "Your trainer has reviewed your Student Eligibility Check for " . $tas->qualificationcode . " " . $tas->qualificationname . ".\n\n"
         . "Decision: " . strtoupper(str_replace('_', ' ', $decision)) . "\n\n"
         . $suit->trainer_advice . "\n\n"
         . "If you have any questions, please contact your training provider.\n\n"
-        . "Regards,\n" . $rtoname_n;
+        . "Regards,\n" . $rtonamen;
     email_to_user($student, core_user::get_support_user(), $subj, $bodytext);
 
     redirect($PAGE->url, 'Trainer decision saved and student notified by email.', null, \core\output\notification::NOTIFY_SUCCESS);
@@ -112,11 +112,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()
 
 // ─── Handle legacy override submission ───────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
-    $newOutcome = required_param('override_outcome', PARAM_ALPHANUMEXT);
+    $newoutcome = required_param('override_outcome', PARAM_ALPHANUMEXT);
     $notes      = required_param('overridenotes', PARAM_TEXT);
-    $validOut   = ['suitable', 'suitable_with_support', 'not_suitable'];
+    $validout   = ['suitable', 'suitable_with_support', 'not_suitable'];
 
-    if (!in_array($newOutcome, $validOut, true)) {
+    if (!in_array($newoutcome, $validout, true)) {
         redirect($PAGE->url, 'Please choose a valid outcome.', null, \core\output\notification::NOTIFY_ERROR);
     }
     if (trim($notes) === '') {
@@ -128,8 +128,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
         'suitable_with_support' => 'override_suitable_with_support',
         'not_suitable'          => 'override_not_suitable',
     ];
-    $suit->status           = $statusmap[$newOutcome];
-    $suit->override_outcome = $newOutcome;
+    $suit->status           = $statusmap[$newoutcome];
+    $suit->override_outcome = $newoutcome;
     $suit->overridenotes    = trim($notes);
     $suit->overriddenby     = $USER->id;
     $suit->overriddentime   = time();
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     $DB->update_record('local_rtocompliance_suitability', $suit);
     local_rtocompliance_log_action(
         'suitability_overridden', 'suitability', $suit->id, [
-            'outcome' => $newOutcome,
+            'outcome' => $newoutcome,
             'notes'   => $notes,
     ]);
     redirect($PAGE->url, get_string('suitability_overridden_ok', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
@@ -202,7 +202,7 @@ if ($suit->status !== 'pending') {
 // so the trainer saw the old 3-section view with no Section 5 or signature.
 // Fix: also flag new-form when lln_evidence or declaration_name is set — those
 // columns only exist on records submitted through the v4.4.42+ form flow.
-$isNewForm = !empty($suit->digital_literacy)
+$isnewform = !empty($suit->digital_literacy)
           || !empty($suit->lln_evidence)
           || !empty($suit->declaration_name)
           || $suit->status === 'submitted';
@@ -215,19 +215,19 @@ if ($suit->status === 'pending') {
     echo $OUTPUT->notification('The student has not yet completed the Student Eligibility Checklist.', \core\output\notification::NOTIFY_INFO);
 } else {
     // ── v4.4.42 Student Eligibility Checklist view ──
-    $dlLabels = [
+    $dllabels = [
         'basic'    => 'Unable to use basic computer systems',
         'limited'  => 'Limited skills in using a computer',
         'adequate' => 'Adequate skills in using a computer',
         'strong'   => 'Strong skills in using a computer',
     ];
-    $psLabels = [
+    $pslabels = [
         'none'      => 'No skills or experience in this area',
         'limited'   => 'Limited skills or experience in this area',
         'relevant'  => 'Relevant skills or experience in this area',
         'extensive' => 'Extensive skills or experience in this area',
     ];
-    $snLabels = [
+    $snlabels = [
         'lln'       => 'LLN support',
         'digital'   => 'Digital skills support',
         'mentoring' => 'Workplace mentoring',
@@ -255,7 +255,7 @@ if ($suit->status === 'pending') {
     echo html_writer::tag('h5', 'Section 2 — Digital Literacy', ['class' => 'mt-3 mb-3']);
     echo html_writer::start_div('generalbox p-3 mb-4');
     echo html_writer::start_tag('table', ['class' => 'table table-sm mb-0', 'style' => 'max-width:720px']);
-    echo '<tr><th style="width:240px">Digital literacy level</th><td>' . s($dlLabels[$suit->digital_literacy ?? ''] ?? '—') . '</td></tr>';
+    echo '<tr><th style="width:240px">Digital literacy level</th><td>' . s($dllabels[$suit->digital_literacy ?? ''] ?? '—') . '</td></tr>';
     if (!empty(trim($suit->digital_literacy_evidence ?? ''))) {
         echo '<tr><th>Digital evidence / description</th><td><span style="white-space:pre-wrap">' . s($suit->digital_literacy_evidence) . '</span></td></tr>';
     }
@@ -265,7 +265,7 @@ if ($suit->status === 'pending') {
     echo html_writer::tag('h5', 'Section 3 — Prior Skills and Experience', ['class' => 'mt-3 mb-3']);
     echo html_writer::start_div('generalbox p-3 mb-4');
     echo html_writer::start_tag('table', ['class' => 'table table-sm mb-0', 'style' => 'max-width:720px']);
-    echo '<tr><th style="width:240px">Prior skills level</th><td>' . s($psLabels[$suit->prior_skills ?? ''] ?? '—') . '</td></tr>';
+    echo '<tr><th style="width:240px">Prior skills level</th><td>' . s($pslabels[$suit->prior_skills ?? ''] ?? '—') . '</td></tr>';
     if (!empty(trim($suit->prior_skills_evidence ?? ''))) {
         echo '<tr><th>Prior skills evidence / description</th><td><span style="white-space:pre-wrap">' . s($suit->prior_skills_evidence) . '</span></td></tr>';
     }
@@ -281,12 +281,12 @@ if ($suit->status === 'pending') {
 
     echo html_writer::tag('h5', 'Section 5 — Support Needs', ['class' => 'mt-3 mb-3']);
     echo html_writer::start_div('generalbox p-3 mb-4');
-    $snSelected = !empty($suit->support_needs) ? json_decode($suit->support_needs, true) : [];
-    if (!empty($snSelected)) {
+    $snselected = !empty($suit->support_needs) ? json_decode($suit->support_needs, true) : [];
+    if (!empty($snselected)) {
         echo '<ul class="mb-0">';
-        foreach ($snSelected as $snKey) {
-            echo '<li>' . s($snLabels[$snKey] ?? $snKey);
-            if ($snKey === 'disability' && !empty(trim($suit->disability_disclosure ?? ''))) {
+        foreach ($snselected as $snkey) {
+            echo '<li>' . s($snlabels[$snkey] ?? $snkey);
+            if ($snkey === 'disability' && !empty(trim($suit->disability_disclosure ?? ''))) {
                 echo ': <em>' . s(trim($suit->disability_disclosure)) . '</em>';
             }
             echo '</li>';
@@ -329,17 +329,17 @@ if ($suit->status !== 'pending') {
 
         if (!empty($suit->trainer_decision)) {
             // Decision already made — show read-only panel.
-            $trainerUser = $suit->trainerid ? core_user::get_user($suit->trainerid) : null;
-            $trainerName = $trainerUser ? fullname($trainerUser) : 'Unknown trainer';
-            $decLabels   = [
+            $traineruser = $suit->trainerid ? core_user::get_user($suit->trainerid) : null;
+            $trainername = $traineruser ? fullname($traineruser) : 'Unknown trainer';
+            $declabels   = [
                 'suitable'               => 'Suitable to Enrol',
                 'suitable_with_support'  => 'Suitable with Support',
                 'not_suitable'           => 'Not Currently Suitable',
             ];
             echo html_writer::start_div('alert alert-info', ['style' => 'max-width:780px']);
             echo '<strong>Decision Recorded</strong><br>';
-            echo 'Decision: <strong>' . s($decLabels[$suit->trainer_decision] ?? $suit->trainer_decision) . '</strong><br>';
-            echo 'Made by: <strong>' . s($trainerName) . '</strong>';
+            echo 'Decision: <strong>' . s($declabels[$suit->trainer_decision] ?? $suit->trainer_decision) . '</strong><br>';
+            echo 'Made by: <strong>' . s($trainername) . '</strong>';
             if (!empty($suit->trainer_declared_at)) { echo ' on ' . userdate((int)$suit->trainer_declared_at); }
             echo '<br><br>';
             if (!empty($suit->trainer_justification)) {

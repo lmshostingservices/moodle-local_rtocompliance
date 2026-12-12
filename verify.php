@@ -90,18 +90,18 @@ if ($cert) {
     // which is sufficient to confirm the certificate belongs to the right person
     // while limiting data exposure. The 128-bit random token makes brute-force
     // enumeration infeasible, but we still minimise PII shown on a public page.
-    $displayName = '';
+    $displayname = '';
     if ($user) {
-        $firstName = $user->firstname ?? '';
-        $lastName  = $user->lastname ?? '';
-        $lastInit  = $lastName !== '' ? (mb_strtoupper(mb_substr($lastName, 0, 1)) . '.') : '';
-        $displayName = trim($firstName . ' ' . $lastInit);
+        $firstname = $user->firstname ?? '';
+        $lastname  = $user->lastname ?? '';
+        $lastinit  = $lastname !== '' ? (mb_strtoupper(mb_substr($lastname, 0, 1)) . '.') : '';
+        $displayname = trim($firstname . ' ' . $lastinit);
     }
 
     $details = [
         'Certificate Number' => $cert->certnumber,
         'Certificate Type'   => $certtypes[$cert->certtype] ?? $cert->certtype,
-        'Student Name'       => $displayName,
+        'Student Name'       => $displayname,
         'Issue Date'         => userdate($cert->issuedate, '%d %B %Y'),
     ];
 
@@ -141,23 +141,23 @@ if ($cert) {
         $dbman = $DB->get_manager();
         $usi   = null;
         if ($dbman->table_exists('local_rtocompliance_students')) {
-            $studentRec = $DB->get_record('local_rtocompliance_students', ['userid' => $cert->userid]);
-            $usi = (!empty($studentRec->usi)) ? trim($studentRec->usi) : null;
+            $studentrec = $DB->get_record('local_rtocompliance_students', ['userid' => $cert->userid]);
+            $usi = (!empty($studentrec->usi)) ? trim($studentrec->usi) : null;
         }
 
-        $avetmissRecord = null;
+        $avetmissrecord = null;
         if ($usi && $cert->qualificationcode
                 && $dbman->table_exists('local_rtocompliance_avetmiss_student')
                 && $dbman->table_exists('local_rtocompliance_avetmiss_completion')) {
-            $avetmissStudent = $DB->get_record('local_rtocompliance_avetmiss_student', ['usi' => $usi]);
-            if ($avetmissStudent) {
-                $avetmissRecord = $DB->get_record_sql(
+            $avetmissstudent = $DB->get_record('local_rtocompliance_avetmiss_student', ['usi' => $usi]);
+            if ($avetmissstudent) {
+                $avetmissrecord = $DB->get_record_sql(
                     "SELECT c.*
                        FROM {local_rtocompliance_avetmiss_completion} c
                       WHERE c.clientid = :clientid
                         AND c.qualcode  = :qualcode
                    ORDER BY c.id DESC",
-                    ['clientid' => $avetmissStudent->clientid,
+                    ['clientid' => $avetmissstudent->clientid,
                      'qualcode'  => $cert->qualificationcode],
                     IGNORE_MULTIPLE
                 );
@@ -167,32 +167,32 @@ if ($cert) {
         echo '<div class="verify-avetmiss-panel">';
         echo '<div class="verify-avetmiss-heading">NCVER / AVETMISS Reporting</div>';
 
-        if ($avetmissRecord) {
-            $hasParc = !empty(trim((string)$avetmissRecord->parchmentnumber));
+        if ($avetmissrecord) {
+            $hasparc = !empty(trim((string)$avetmissrecord->parchmentnumber));
             echo '<div class="verify-avetmiss-status verify-avetmiss-found">';
             echo '<span class="verify-avetmiss-badge verify-avetmiss-badge-ok">Reported to NCVER</span>';
             echo '<div class="verify-avetmiss-rows">';
-            if ($hasParc) {
+            if ($hasparc) {
                 echo '<div class="verify-avetmiss-row">';
                 echo '<span class="verify-avetmiss-label">Parchment / Cert #</span>';
-                echo '<span class="verify-avetmiss-val"><code>' . s(trim($avetmissRecord->parchmentnumber)) . '</code></span>';
+                echo '<span class="verify-avetmiss-val"><code>' . s(trim($avetmissrecord->parchmentnumber)) . '</code></span>';
                 echo '</div>';
             }
-            if ($avetmissRecord->completiondate) {
+            if ($avetmissrecord->completiondate) {
                 echo '<div class="verify-avetmiss-row">';
                 echo '<span class="verify-avetmiss-label">Completion date</span>';
                 echo '<span class="verify-avetmiss-val">'
-                    . s(local_rtocompliance_format_ddmmyyyy($avetmissRecord->completiondate)) . '</span>';
+                    . s(local_rtocompliance_format_ddmmyyyy($avetmissrecord->completiondate)) . '</span>';
                 echo '</div>';
             }
-            if ($avetmissRecord->certificatedate) {
+            if ($avetmissrecord->certificatedate) {
                 echo '<div class="verify-avetmiss-row">';
                 echo '<span class="verify-avetmiss-label">Certificate date</span>';
                 echo '<span class="verify-avetmiss-val">'
-                    . s(local_rtocompliance_format_ddmmyyyy($avetmissRecord->certificatedate)) . '</span>';
+                    . s(local_rtocompliance_format_ddmmyyyy($avetmissrecord->certificatedate)) . '</span>';
                 echo '</div>';
             }
-            if (!$hasParc) {
+            if (!$hasparc) {
                 echo '<div class="verify-avetmiss-row">';
                 echo '<span class="verify-avetmiss-label">Parchment / Cert #</span>';
                 echo '<span class="verify-avetmiss-val text-muted"><em>not recorded in this submission</em></span>';
@@ -241,13 +241,13 @@ if ($cert) {
         // behaviour — when the USI is unverified, render Download / Email
         // as normal-looking buttons that pop a clear alert on click rather
         // than letting the user reach the server-side block page.
-        $usiRequired = in_array($cert->certtype, ['testamur', 'statement']);
-        $usiVerified = true;
-        if ($usiRequired) {
+        $usirequired = in_array($cert->certtype, ['testamur', 'statement']);
+        $usiverified = true;
+        if ($usirequired) {
             $dbman = $DB->get_manager();
             if ($dbman->table_exists('local_rtocompliance_students')) {
                 $student = $DB->get_record('local_rtocompliance_students', ['userid' => $cert->userid]);
-                $usiVerified = ($student && local_rtocompliance_usi_is_verified($student->usiverified));
+                $usiverified = ($student && local_rtocompliance_usi_is_verified($student->usiverified));
             }
         }
 
@@ -259,16 +259,16 @@ if ($cert) {
         // browser follows the link and the action completes.  The matching
         // server-side throws in download_cert.php / email_cert.php were
         // also relaxed in this release.
-        $usiWarnAttrs = [];
-        if (!$usiVerified) {
-            $usiWarnMsg = "Note: this student's USI has not yet been verified with the USI Registry.\n\nUnder Clause 12 of the Standards for RTOs 2025, a verified USI should be on file before issuing a Testamur or Statement of Attainment. You can still download or email this certificate, but please verify the student's USI on the Students register as soon as possible.";
-            $usiWarnAttrs['onclick'] = 'alert(' . json_encode($usiWarnMsg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ');';
+        $usiwarnattrs = [];
+        if (!$usiverified) {
+            $usiwarnmsg = "Note: this student's USI has not yet been verified with the USI Registry.\n\nUnder Clause 12 of the Standards for RTOs 2025, a verified USI should be on file before issuing a Testamur or Statement of Attainment. You can still download or email this certificate, but please verify the student's USI on the Students register as soon as possible.";
+            $usiwarnattrs['onclick'] = 'alert(' . json_encode($usiwarnmsg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ');';
         }
 
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
             'Download PDF',
-            array_merge(['class' => 'btn btn-primary', 'target' => '_blank', 'data-testid' => $usiVerified ? 'link-download-cert' : 'link-download-cert-warn'], $usiWarnAttrs)
+            array_merge(['class' => 'btn btn-primary', 'target' => '_blank', 'data-testid' => $usiverified ? 'link-download-cert' : 'link-download-cert-warn'], $usiwarnattrs)
         );
 
         // The email_cert.php page exposes a legacy GET path that shows a confirm
@@ -279,7 +279,7 @@ if ($cert) {
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/email_cert.php', ['id' => $cert->id]),
             'Email to Student',
-            array_merge(['class' => 'btn btn-secondary', 'data-testid' => $usiVerified ? 'link-email-cert' : 'link-email-cert-warn'], $usiWarnAttrs)
+            array_merge(['class' => 'btn btn-secondary', 'data-testid' => $usiverified ? 'link-email-cert' : 'link-email-cert-warn'], $usiwarnattrs)
         );
 
         echo html_writer::end_div();   // Close .verify-actions

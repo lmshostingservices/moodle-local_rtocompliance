@@ -38,17 +38,17 @@ class student_name_comparison {
         $moodlelastname = (string)$moodlelastname;
         $rtofirstname = $rtofirstname === null ? $moodlefirstname : (string)$rtofirstname;
         $rtolastname = $rtolastname === null ? $moodlelastname : (string)$rtolastname;
-        $firstname_matches = self::normalise($rtofirstname) === self::normalise($moodlefirstname);
-        $lastname_matches = self::normalise($rtolastname) === self::normalise($moodlelastname);
+        $firstnamematches = self::normalise($rtofirstname) === self::normalise($moodlefirstname);
+        $lastnamematches = self::normalise($rtolastname) === self::normalise($moodlelastname);
 
         return [
             'rto_firstname' => $rtofirstname,
             'rto_lastname' => $rtolastname,
             'moodle_firstname' => $moodlefirstname,
             'moodle_lastname' => $moodlelastname,
-            'firstname_matches' => $firstname_matches,
-            'lastname_matches' => $lastname_matches,
-            'mismatch' => !$firstname_matches || !$lastname_matches,
+            'firstname_matches' => $firstnamematches,
+            'lastname_matches' => $lastnamematches,
+            'mismatch' => !$firstnamematches || !$lastnamematches,
         ];
     }
 

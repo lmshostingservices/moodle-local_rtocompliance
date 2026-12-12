@@ -51,7 +51,7 @@ if ($action === 'link_to_qb' && $courseid > 0 && confirm_sesskey()) {
     $qualcode = '';
 
     // First preference: a qualunit row that directly maps this courseid.
-    $qbRow = $DB->get_record_sql(
+    $qbrow = $DB->get_record_sql(
         "SELECT qb.qualificationcode
            FROM {local_rtocompliance_qualunits} qu
            JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
@@ -61,8 +61,8 @@ if ($action === 'link_to_qb' && $courseid > 0 && confirm_sesskey()) {
           LIMIT 1",
         ['cid' => $courseid]
     );
-    if ($qbRow) {
-        $qualcode = $qbRow->qualificationcode;
+    if ($qbrow) {
+        $qualcode = $qbrow->qualificationcode;
     }
 
     // Second preference: match on unit code — find QB units whose unitcode
@@ -78,7 +78,7 @@ if ($action === 'link_to_qb' && $courseid > 0 && confirm_sesskey()) {
             ['cid' => $courseid]
         );
         foreach ($unitcodes as $uc) {
-            $qbRow2 = $DB->get_record_sql(
+            $qbrow2 = $DB->get_record_sql(
                 "SELECT qb.qualificationcode
                    FROM {local_rtocompliance_qualunits} qu
                    JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
@@ -88,8 +88,8 @@ if ($action === 'link_to_qb' && $courseid > 0 && confirm_sesskey()) {
                   LIMIT 1",
                 ['uc' => $uc]
             );
-            if ($qbRow2) {
-                $qualcode = $qbRow2->qualificationcode;
+            if ($qbrow2) {
+                $qualcode = $qbrow2->qualificationcode;
                 break;
             }
         }
@@ -174,7 +174,7 @@ $PAGE->add_body_class('path-local-rtocompliance');
 $allcats = $DB->get_records('course_categories', null, '', 'id, name, parent');
 
 // Build a human-readable ancestor path for a given Moodle course.
-$getCatPath = function (int $cid) use ($DB, $allcats): string {
+$getcatpath = function (int $cid) use ($DB, $allcats): string {
     $course = $DB->get_record('course', ['id' => $cid], 'category');
     if (!$course) {
         return '(course not found)';
@@ -225,7 +225,7 @@ foreach ($rows as $row) {
 
 // ── EXCLUDED COURSES (vetflag='N', no programcode) ────────────────────────────
 // Fetch courses that were explicitly marked as non-VET so we can offer an undo.
-$excludedRows = $DB->get_records_sql(
+$excludedrows = $DB->get_records_sql(
     "SELECT e.courseid,
             COUNT(e.id) AS enrolcount
        FROM {local_rtocompliance_enrolments} e
@@ -237,25 +237,25 @@ $excludedRows = $DB->get_records_sql(
       ORDER BY e.courseid ASC"
 );
 // Build course names for excluded courses.
-$excludedInfo = [];
-foreach ($excludedRows as $er) {
+$excludedinfo = [];
+foreach ($excludedrows as $er) {
     $cid2 = (int)$er->courseid;
     $c2   = $DB->get_record('course', ['id' => $cid2], 'id, fullname', IGNORE_MISSING);
-    $excludedInfo[$cid2] = [
+    $excludedinfo[$cid2] = [
         'name'       => $c2 ? $c2->fullname : "(Moodle course ID $cid2 — no longer exists)",
         'enrolcount' => (int)$er->enrolcount,
     ];
 }
 
 // For each course: get name + category path + QB match.
-$courseInfo = [];
+$courseinfo = [];
 foreach (array_keys($groups) as $cid) {
     $c = $DB->get_record('course', ['id' => $cid], 'id, fullname, shortname', IGNORE_MISSING);
-    $courseName = $c ? $c->fullname : "(Moodle course ID $cid — no longer exists)";
-    $catPath    = $getCatPath($cid);
+    $coursename = $c ? $c->fullname : "(Moodle course ID $cid — no longer exists)";
+    $catpath    = $getcatpath($cid);
 
     // Look for a QB unit with this courseid.
-    $qbMatch = $DB->get_record_sql(
+    $qbmatch = $DB->get_record_sql(
         "SELECT qb.qualificationcode, qb.qualificationname
            FROM {local_rtocompliance_qualunits} qu
            JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
@@ -267,10 +267,10 @@ foreach (array_keys($groups) as $cid) {
     );
 
     // If no direct course match, try by unit code.
-    if (!$qbMatch) {
+    if (!$qbmatch) {
         $unitcodes = array_filter(array_unique(array_column($groups[$cid], 'unitcode')));
         foreach ($unitcodes as $uc) {
-            $qbMatch = $DB->get_record_sql(
+            $qbmatch = $DB->get_record_sql(
                 "SELECT qb.qualificationcode, qb.qualificationname
                    FROM {local_rtocompliance_qualunits} qu
                    JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
@@ -280,36 +280,36 @@ foreach (array_keys($groups) as $cid) {
                   LIMIT 1",
                 ['uc' => $uc]
             );
-            if ($qbMatch) {
+            if ($qbmatch) {
                 break;
             }
         }
     }
 
     // Plain-English suggestion when there is no QB match.
-    $topCat = '';
-    if (!$qbMatch) {
+    $topcat = '';
+    if (!$qbmatch) {
         // Identify the top-level category name for the suggestion text.
         $course2 = $DB->get_record('course', ['id' => $cid], 'category');
         if ($course2) {
             $catid2   = (int)$course2->category;
             $visited2 = [];
-            $topCatId = $catid2;
+            $topcatid = $catid2;
             while ($catid2 > 0 && !isset($visited2[$catid2])) {
                 $visited2[$catid2] = true;
                 if (!isset($allcats[$catid2])) { break; }
-                $topCatId = $catid2;
+                $topcatid = $catid2;
                 $catid2   = (int)$allcats[$catid2]->parent;
             }
-            $topCat = isset($allcats[$topCatId]) ? trim((string)$allcats[$topCatId]->name) : '';
+            $topcat = isset($allcats[$topcatid]) ? trim((string)$allcats[$topcatid]->name) : '';
         }
     }
 
-    $courseInfo[$cid] = [
-        'name'    => $courseName,
-        'catpath' => $catPath,
-        'qbmatch' => $qbMatch ?: null,
-        'topcat'  => $topCat,
+    $courseinfo[$cid] = [
+        'name'    => $coursename,
+        'catpath' => $catpath,
+        'qbmatch' => $qbmatch ?: null,
+        'topcat'  => $topcat,
     ];
 }
 
@@ -344,12 +344,12 @@ if ($rocount > 0) {
 echo '<div style="max-width:1200px;margin:0 auto 2rem auto;">';
 
 // Back link + summary header.
-$backUrl = htmlspecialchars(
+$backurl = htmlspecialchars(
     (new moodle_url('/local/rtocompliance/students.php'))->out(false),
     ENT_QUOTES
 );
 echo '<div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">'
-    . '<a href="' . $backUrl . '" class="btn btn-sm btn-outline-secondary">'
+    . '<a href="' . $backurl . '" class="btn btn-sm btn-outline-secondary">'
     . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
     . '<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
     . '</svg>Back to Students</a>'
@@ -371,25 +371,25 @@ if (empty($groups)) {
 }
 
 if (!empty($groups)) {
-    $totalSkipped = count($rows);
-    $courseCount  = count($groups);
-    $qbMatchCount = count(array_filter($courseInfo, fn($ci) => $ci['qbmatch'] !== null));
+    $totalskipped = count($rows);
+    $coursecount  = count($groups);
+    $qbmatchcount = count(array_filter($courseinfo, fn($ci) => $ci['qbmatch'] !== null));
 
     // Show updated count if we just came from a sync.
     if ($updated > 0) {
         echo '<div class="alert alert-success" style="margin-bottom:1rem;">'
             . '<strong>' . $updated . ' enrolment record(s) were updated</strong> by the sync. '
-            . 'The ' . $totalSkipped . ' record(s) below could not be resolved automatically.'
+            . 'The ' . $totalskipped . ' record(s) below could not be resolved automatically.'
             . '</div>';
     }
 
     echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#f59e0b;margin-bottom:1.5rem;">'
         . '<span class="rtoc-dob-sync-msg">'
         . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#f59e0b" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-        . '<strong>' . $totalSkipped . ' enrolment record(s)</strong> across '
-        . '<strong>' . $courseCount . ' course(s)</strong> still have no qualification code. '
-        . ($qbMatchCount > 0
-            ? '<strong>' . $qbMatchCount . ' course(s)</strong> have a matching Qual Builder record — use <em>Link to QB</em> to resolve them instantly. '
+        . '<strong>' . $totalskipped . ' enrolment record(s)</strong> across '
+        . '<strong>' . $coursecount . ' course(s)</strong> still have no qualification code. '
+        . ($qbmatchcount > 0
+            ? '<strong>' . $qbmatchcount . ' course(s)</strong> have a matching Qual Builder record — use <em>Link to QB</em> to resolve them instantly. '
             : '')
         . 'Courses with no QB match are likely non-AVETMISS activities (e.g. orientation, LLN, professional development) — use <em>Mark as non-VET</em> to exclude them.'
         . '</span>'
@@ -398,32 +398,32 @@ if (!empty($groups)) {
 
 // Per-course groups.
 foreach ($groups as $cid => $enrolments) {
-    $info      = $courseInfo[$cid];
-    $hasQb     = $info['qbmatch'] !== null;
+    $info      = $courseinfo[$cid];
+    $hasqb     = $info['qbmatch'] !== null;
     $qb        = $info['qbmatch'];
-    $borderCol = $hasQb ? '#22c55e' : '#6b7280';
+    $bordercol = $hasqb ? '#22c55e' : '#6b7280';
 
-    $linkQbUrl = (new moodle_url(
+    $linkqburl = (new moodle_url(
         '/local/rtocompliance/skipped_programcodes.php', [
             'action'   => 'link_to_qb',
             'courseid' => $cid,
             'sesskey'  => sesskey(),
     ]))->out(false);
-    $excludeUrl = (new moodle_url(
+    $excludeurl = (new moodle_url(
         '/local/rtocompliance/skipped_programcodes.php', [
             'action'   => 'exclude_course',
             'courseid' => $cid,
             'sesskey'  => sesskey(),
     ]))->out(false);
-    $moodleCourseUrl = (new moodle_url('/course/view.php', ['id' => $cid]))->out(false);
+    $moodlecourseurl = (new moodle_url('/course/view.php', ['id' => $cid]))->out(false);
 
-    echo '<div style="border:1px solid #e5e7eb;border-left:4px solid ' . $borderCol . ';border-radius:6px;margin-bottom:1.5rem;overflow:hidden;">';
+    echo '<div style="border:1px solid #e5e7eb;border-left:4px solid ' . $bordercol . ';border-radius:6px;margin-bottom:1.5rem;overflow:hidden;">';
 
     // Course header.
     echo '<div style="background:#f9fafb;padding:.85rem 1.1rem;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">';
     echo '<div>';
     echo '<div style="font-weight:700;font-size:1rem;">'
-        . '<a href="' . htmlspecialchars($moodleCourseUrl, ENT_QUOTES) . '" target="_blank" style="color:inherit;text-decoration:none;">'
+        . '<a href="' . htmlspecialchars($moodlecourseurl, ENT_QUOTES) . '" target="_blank" style="color:inherit;text-decoration:none;">'
         . htmlspecialchars($info['name'], ENT_QUOTES)
         . ' <svg style="width:12px;height:12px;vertical-align:middle;opacity:.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
         . '</a>'
@@ -437,17 +437,17 @@ foreach ($groups as $cid => $enrolments) {
         . '</div>';
 
     // QB match indicator or suggestion.
-    if ($hasQb) {
+    if ($hasqb) {
         echo '<div style="margin-top:.35rem;font-size:.82rem;color:#16a34a;">'
             . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
             . '<strong>QB match found:</strong> '
             . htmlspecialchars($qb->qualificationcode . ' ' . $qb->qualificationname, ENT_QUOTES)
             . '</div>';
     } else {
-        $topCatName = htmlspecialchars($info['topcat'] ?: 'this category', ENT_QUOTES);
+        $topcatname = htmlspecialchars($info['topcat'] ?: 'this category', ENT_QUOTES);
         echo '<div style="margin-top:.35rem;font-size:.82rem;color:#6b7280;">'
             . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-            . 'No QB match. This course sits under <strong>' . $topCatName . '</strong>.'
+            . 'No QB match. This course sits under <strong>' . $topcatname . '</strong>.'
             . ' If it\'s part of a nationally accredited qualification, move it under the correct qualification category (e.g. <em>ABC12345 — a Diploma qualification</em>) and re-run Sync.'
             . ' If it is not AVETMISS-reportable (orientation, LLN, professional development), click <em>Mark as non-VET</em>.'
             . '</div>';
@@ -456,8 +456,8 @@ foreach ($groups as $cid => $enrolments) {
 
     // Action buttons.
     echo '<div style="display:flex;gap:.5rem;align-items:flex-start;flex-shrink:0;">';
-    if ($hasQb) {
-        echo '<a href="' . htmlspecialchars($linkQbUrl, ENT_QUOTES) . '"'
+    if ($hasqb) {
+        echo '<a href="' . htmlspecialchars($linkqburl, ENT_QUOTES) . '"'
             . ' class="btn btn-sm"'
             . ' style="background:#22c55e;color:#fff;border:none;white-space:nowrap;"'
             . ' title="Set programcode = ' . htmlspecialchars($qb->qualificationcode, ENT_QUOTES) . ' on all blank enrolments for this course"'
@@ -466,7 +466,7 @@ foreach ($groups as $cid => $enrolments) {
             . 'Link to QB (' . htmlspecialchars($qb->qualificationcode, ENT_QUOTES) . ')'
             . '</a>';
     }
-    echo '<a href="' . htmlspecialchars($excludeUrl, ENT_QUOTES) . '"'
+    echo '<a href="' . htmlspecialchars($excludeurl, ENT_QUOTES) . '"'
         . ' class="btn btn-sm btn-outline-secondary"'
         . ' style="white-space:nowrap;"'
         . ' title="Mark these enrolments as non-VET (vetflag=N) — they will be excluded from AVETMISS reporting and will no longer trigger the blank-programcode warning"'
@@ -487,13 +487,13 @@ foreach ($groups as $cid => $enrolments) {
         . '</tr></thead>';
     echo '<tbody>';
     foreach ($enrolments as $enrol) {
-        $studentName = trim($enrol->firstname . ' ' . $enrol->lastname);
-        if ($studentName === '') {
-            $studentName = '(unknown)';
+        $studentname = trim($enrol->firstname . ' ' . $enrol->lastname);
+        if ($studentname === '') {
+            $studentname = '(unknown)';
         }
         $unitcode = $enrol->unitcode ? htmlspecialchars($enrol->unitcode, ENT_QUOTES) : '<em style="color:#9ca3af">no unit code</em>';
         echo '<tr>'
-            . '<td style="padding:.45rem .75rem;">' . htmlspecialchars($studentName, ENT_QUOTES) . '</td>'
+            . '<td style="padding:.45rem .75rem;">' . htmlspecialchars($studentname, ENT_QUOTES) . '</td>'
             . '<td style="padding:.45rem .75rem;font-family:monospace;">' . $unitcode . '</td>'
             . '<td style="padding:.45rem .75rem;"><span style="background:#fef3c7;color:#92400e;padding:.1rem .45rem;border-radius:4px;font-size:.78rem;font-weight:600;">No qual code</span></td>'
             . '</tr>';
@@ -504,24 +504,24 @@ foreach ($groups as $cid => $enrolments) {
 }
 
 // ── EXCLUDED COURSES SECTION ─────────────────────────────────────────────────
-$excludedCount = count($excludedInfo);
-if ($excludedCount > 0) {
-    $toggleLabel  = $showexcluded ? 'Hide excluded courses' : 'Show excluded courses (' . $excludedCount . ')';
-    $toggleTarget = $showexcluded ? 0 : 1;
-    $toggleUrl    = (new moodle_url(
+$excludedcount = count($excludedinfo);
+if ($excludedcount > 0) {
+    $togglelabel  = $showexcluded ? 'Hide excluded courses' : 'Show excluded courses (' . $excludedcount . ')';
+    $toggletarget = $showexcluded ? 0 : 1;
+    $toggleurl    = (new moodle_url(
         '/local/rtocompliance/skipped_programcodes.php', [
-            'showexcluded' => $toggleTarget,
+            'showexcluded' => $toggletarget,
     ]))->out(false);
 
     echo '<div style="margin-top:2rem;border-top:1px solid #e5e7eb;padding-top:1.25rem;">';
     echo '<div style="display:flex;align-items:center;gap:1rem;margin-bottom:' . ($showexcluded ? '1rem' : '0') . ';">';
-    echo '<a href="' . htmlspecialchars($toggleUrl, ENT_QUOTES) . '" class="btn btn-sm btn-outline-secondary" style="white-space:nowrap;">'
+    echo '<a href="' . htmlspecialchars($toggleurl, ENT_QUOTES) . '" class="btn btn-sm btn-outline-secondary" style="white-space:nowrap;">'
         . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
         . ($showexcluded
             ? '<polyline points="18 15 12 9 6 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
             : '<polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
         . '</svg>'
-        . htmlspecialchars($toggleLabel, ENT_QUOTES)
+        . htmlspecialchars($togglelabel, ENT_QUOTES)
         . '</a>';
     if ($showexcluded) {
         echo '<span style="font-size:.85rem;color:#6b7280;">'
@@ -532,9 +532,9 @@ if ($excludedCount > 0) {
     echo '</div>';
 
     if ($showexcluded) {
-        foreach ($excludedInfo as $cid2 => $exInfo) {
-            $moodleCourseUrl2 = (new moodle_url('/course/view.php', ['id' => $cid2]))->out(false);
-            $undoUrl = (new moodle_url(
+        foreach ($excludedinfo as $cid2 => $exinfo) {
+            $moodlecourseurl2 = (new moodle_url('/course/view.php', ['id' => $cid2]))->out(false);
+            $undourl = (new moodle_url(
                 '/local/rtocompliance/skipped_programcodes.php', [
                     'action'       => 'undo_exclude',
                     'courseid'     => $cid2,
@@ -547,23 +547,23 @@ if ($excludedCount > 0) {
             // Course name + enrolment count.
             echo '<div>';
             echo '<div style="font-weight:600;font-size:.95rem;">'
-                . '<a href="' . htmlspecialchars($moodleCourseUrl2, ENT_QUOTES) . '" target="_blank" style="color:inherit;text-decoration:none;">'
-                . htmlspecialchars($exInfo['name'], ENT_QUOTES)
+                . '<a href="' . htmlspecialchars($moodlecourseurl2, ENT_QUOTES) . '" target="_blank" style="color:inherit;text-decoration:none;">'
+                . htmlspecialchars($exinfo['name'], ENT_QUOTES)
                 . ' <svg style="width:11px;height:11px;vertical-align:middle;opacity:.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
                 . '</a>'
                 . '</div>';
             echo '<div style="font-size:.81rem;color:#6b7280;margin-top:.2rem;">'
                 . '<span style="background:#f3f4f6;color:#374151;padding:.1rem .4rem;border-radius:4px;font-size:.78rem;font-weight:600;margin-right:.4rem;">non-VET</span>'
-                . $exInfo['enrolcount'] . ' enrolment(s) excluded from AVETMISS reporting'
+                . $exinfo['enrolcount'] . ' enrolment(s) excluded from AVETMISS reporting'
                 . '</div>';
             echo '</div>';
 
             // Undo button.
-            echo '<a href="' . htmlspecialchars($undoUrl, ENT_QUOTES) . '"'
+            echo '<a href="' . htmlspecialchars($undourl, ENT_QUOTES) . '"'
                 . ' class="btn btn-sm btn-outline-secondary"'
                 . ' style="white-space:nowrap;color:#dc2626;border-color:#dc2626;"'
                 . ' title="Reset vetflag to Y and clear programcode so these enrolments reappear in the main list"'
-                . ' onclick="return confirm(\'Undo the non-VET exclusion for this course? The ' . $exInfo['enrolcount'] . ' enrolment(s) will return to the main skipped-codes list.\');">'
+                . ' onclick="return confirm(\'Undo the non-VET exclusion for this course? The ' . $exinfo['enrolcount'] . ' enrolment(s) will return to the main skipped-codes list.\');">'
                 . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
                 . '<polyline points="1 4 1 10 7 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
                 . '<path d="M3.51 15a9 9 0 1 0 .49-3.47" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'

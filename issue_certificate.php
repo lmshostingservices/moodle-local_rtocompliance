@@ -162,13 +162,13 @@ class issue_certificate_form extends moodleform {
                 // Take the outcome the student actually holds in the results register; fall back
                 // to '20' only when the register has no row for the unit.
                 if (preg_match('/^([A-Z0-9]+)\s*[-–]\s*(.+)$/i', $line, $matches)) {
-                    $_ucode = trim($matches[1]);
-                    $_res = local_rtocompliance_resolve_unit_outcome_for_user(
-                        (int)($data['userid'] ?? 0), $_ucode);
+                    $ucode = trim($matches[1]);
+                    $res = local_rtocompliance_resolve_unit_outcome_for_user(
+                        (int)($data['userid'] ?? 0), $ucode);
                     $unitsarray[] = [
-                        'code' => $_ucode, 'name' => trim($matches[2]),
+                        'code' => $ucode, 'name' => trim($matches[2]),
                         // 'outcome' is what gets PRINTED — fall back to '20' as before.
-                        'outcome' => $_res ?? '20',
+                        'outcome' => $res ?? '20',
                         // VALIDATION-GATE (v6.3.30): 'outcomeidentifier' is what the compliance
                         // validator reads, and it deliberately carries '' when the register knows
                         // nothing about this unit. Letting the '20' print-fallback reach the
@@ -176,7 +176,7 @@ class issue_certificate_form extends moodleform {
                         // competent unit" gate, silently removing a check. A unit the register
                         // confirms as competent now genuinely passes it, which is the improvement;
                         // an unknown unit still needs Bypass Validation, exactly as before.
-                        'outcomeidentifier' => $_res ?? '',
+                        'outcomeidentifier' => $res ?? '',
                     ];
                 } else {
                     $unitsarray[] = [
@@ -220,12 +220,12 @@ if ($form->is_cancelled()) {
             // MANUAL-CERT-OUTCOME (v6.3.30): see the note on the validation copy above — the
             // issued document must state the outcome the student actually holds, not '20'.
             if (preg_match('/^([A-Z0-9]+)\s*[-–]\s*(.+)$/i', $line, $matches)) {
-                $_ucode = trim($matches[1]);
-                $_res = local_rtocompliance_resolve_unit_outcome_for_user((int)$data->userid, $_ucode);
+                $ucode = trim($matches[1]);
+                $res = local_rtocompliance_resolve_unit_outcome_for_user((int)$data->userid, $ucode);
                 $unitsarray[] = [
-                    'code' => $_ucode, 'name' => trim($matches[2]),
-                    'outcome' => $_res ?? '20',
-                    'outcomeidentifier' => $_res ?? '',   // see the note on the validation copy
+                    'code' => $ucode, 'name' => trim($matches[2]),
+                    'outcome' => $res ?? '20',
+                    'outcomeidentifier' => $res ?? '',   // see the note on the validation copy
                 ];
             } else {
                 $unitsarray[] = [
@@ -538,14 +538,14 @@ if (empty($rtoname) || empty($rtocode)) {
 }
 
 // ── Credit cost information panel ────────────────────────────────────────────
-$credpanel_client  = new usi_platform_client();
-$credpanel_balance = $credpanel_client->get_credit_balance();
+$credpanelclient  = new usi_platform_client();
+$credpanelbalance = $credpanelclient->get_credit_balance();
 
-$cert_cost = 5;
+$certcost = 5;
 
-if (!$credpanel_balance['configured']) {
+if (!$credpanelbalance['configured']) {
     // Platform not configured -- soft advisory only.
-    $cred_html = html_writer::tag(
+    $credhtml = html_writer::tag(
         'div',
             html_writer::tag(
             'h4',
@@ -554,59 +554,59 @@ if (!$credpanel_balance['configured']) {
             ) .
             html_writer::tag(
             'p',
-                    '<strong>Each certificate issued costs ' . $cert_cost . ' credits.</strong> ' .
+                    '<strong>Each certificate issued costs ' . $certcost . ' credits.</strong> ' .
                     'Connect your RTO Compliance Platform account in the plugin settings to manage credits.',
                     ['style' => 'margin: 0; color: #374151;']
             ),
             ['style' => 'background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 4px;']
     );
 } else {
-    $balance_val = $credpanel_balance['balance'] ?? 0;
-    $unlimited   = $credpanel_balance['unlimited'];
-    $balance_ok  = $unlimited || ($balance_val >= $cert_cost);
+    $balanceval = $credpanelbalance['balance'] ?? 0;
+    $unlimited   = $credpanelbalance['unlimited'];
+    $balanceok  = $unlimited || ($balanceval >= $certcost);
 
     if ($unlimited) {
-        $badge_html = html_writer::tag(
+        $badgehtml = html_writer::tag(
             'span', 'UNLIMITED',
             ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']);
-        $after_html = '';
-    } elseif ($balance_ok) {
-        $badge_html = html_writer::tag(
-            'span', number_format($balance_val) . ' credits',
+        $afterhtml = '';
+    } elseif ($balanceok) {
+        $badgehtml = html_writer::tag(
+            'span', number_format($balanceval) . ' credits',
             ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']);
-        $after      = $balance_val - $cert_cost;
-        $after_html = html_writer::tag(
+        $after      = $balanceval - $certcost;
+        $afterhtml = html_writer::tag(
             'span', 'After issue: ' . number_format($after) . ' remaining',
             ['style' => 'color:#4b5563;font-size:12px;']);
     } else {
-        $badge_html = html_writer::tag(
-            'span', number_format($balance_val) . ' credits (insufficient)',
+        $badgehtml = html_writer::tag(
+            'span', number_format($balanceval) . ' credits (insufficient)',
             ['style' => 'background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']);
-        $after_html = '';
+        $afterhtml = '';
     }
 
-    $buy_link = '';
+    $buylink = '';
     if (!$unlimited) {
-        $buy_url  = local_rtocompliance_credits_info_url();
-        $buy_link = '&ensp;' . html_writer::link(
-            $buy_url,
+        $buyurl  = local_rtocompliance_credits_info_url();
+        $buylink = '&ensp;' . html_writer::link(
+            $buyurl,
                 'How credits work',
                 ['target' => '_blank',
              'style'  => 'font-size:13px;color:#0369a1;text-decoration:underline;white-space:nowrap;']);
     }
 
-    $warn_html = '';
-    if (!$balance_ok) {
-        $warn_html = html_writer::tag(
+    $warnhtml = '';
+    if (!$balanceok) {
+        $warnhtml = html_writer::tag(
             'div',
                 '&#9888; You do not have enough credits to issue a certificate. Each certificate costs <strong>' .
-                $cert_cost . ' credits</strong> and your current balance is <strong>' . number_format($balance_val) .
+                $certcost . ' credits</strong> and your current balance is <strong>' . number_format($balanceval) .
                 '</strong>. Top up your LMS Labs credits before proceeding.',
                 ['style' => 'background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#7f1d1d;']
         );
     }
 
-    $cred_html = html_writer::tag(
+    $credhtml = html_writer::tag(
         'div',
             html_writer::tag(
             'div',
@@ -619,7 +619,7 @@ if (!$credpanel_balance['configured']) {
                             ) .
                             html_writer::tag(
                     'p',
-                                    'Issuing a certificate deducts <strong>' . $cert_cost . ' credits</strong> from your account balance.',
+                                    'Issuing a certificate deducts <strong>' . $certcost . ' credits</strong> from your account balance.',
                                     ['style' => 'margin:4px 0 0;color:#374151;font-size:13px;']
                             ),
                             ['style' => 'flex:1;']
@@ -629,19 +629,19 @@ if (!$credpanel_balance['configured']) {
                             html_writer::tag(
                     'div',
                                     html_writer::tag('span', 'Current balance:&nbsp;', ['style'=>'font-size:12px;color:#6b7280;']) .
-                                    $badge_html . $buy_link,
+                                    $badgehtml . $buylink,
                                     ['style'=>'display:flex;align-items:center;gap:6px;flex-wrap:wrap;']
                             ) .
-                            ($after_html ? html_writer::tag('div', $after_html, ['style'=>'margin-top:4px;text-align:right;']) : ''),
+                            ($afterhtml ? html_writer::tag('div', $afterhtml, ['style'=>'margin-top:4px;text-align:right;']) : ''),
                             ['style' => 'text-align:right;white-space:nowrap;']
                     ),
                     ['style' => 'display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;']
             ) .
-            $warn_html,
-            ['style' => 'background:#f0f9ff;border:1px solid ' . ($balance_ok ? '#bae6fd' : '#fca5a5') . ';border-radius:8px;padding:14px 16px;margin-bottom:18px;']
+            $warnhtml,
+            ['style' => 'background:#f0f9ff;border:1px solid ' . ($balanceok ? '#bae6fd' : '#fca5a5') . ';border-radius:8px;padding:14px 16px;margin-bottom:18px;']
     );
 }
-echo $cred_html;
+echo $credhtml;
 // ── /Credit cost information panel ───────────────────────────────────────────
 
 echo html_writer::tag(

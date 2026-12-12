@@ -37,15 +37,15 @@ $PAGE->add_body_class('path-local-rtocompliance');
 
 // Date range filter (days=0 = all time).
 $days = optional_param('days', 0, PARAM_INT);
-$allowed_days = [0, 7, 30, 90, 365];
-if (!in_array($days, $allowed_days)) {
+$alloweddays = [0, 7, 30, 90, 365];
+if (!in_array($days, $alloweddays)) {
     $days = 0;
 }
 
 // Resolve API base URL and API key.
-$_lib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($_lib) && !function_exists('local_aiconfig_get_apikey')) {
-    require_once($_lib);
+$lib = $CFG->dirroot . '/local/aiconfig/lib.php';
+if (file_exists($lib) && !function_exists('local_aiconfig_get_apikey')) {
+    require_once($lib);
 }
 $apikey  = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
@@ -54,7 +54,7 @@ $apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-lab
 
 // Fetch full historical usage data from /api/rto/credit-usage-history.
 $report      = null;
-$fetch_error = '';
+$fetcherror = '';
 if ($apikey) {
     $url  = $apibase . '/api/rto/credit-usage-history?apiKey=' . rawurlencode($apikey) . '&days=' . $days;
     $curl = new \curl(['ignoresecurity' => false]);
@@ -62,38 +62,38 @@ if ($apikey) {
     $raw = $curl->get($url, [], ['CURLOPT_TIMEOUT' => 10, 'CURLOPT_CONNECTTIMEOUT' => 5]);
     $err = $curl->get_errno() ? $curl->error : '';
     if ($err) {
-        $fetch_error = 'Connection error: ' . s($err);
+        $fetcherror = 'Connection error: ' . s($err);
     } else {
         $decoded = json_decode($raw, true);
         if (!empty($decoded['success'])) {
             $report = $decoded;
         } else {
-            $fetch_error = !empty($decoded['error']) ? s($decoded['error']) : 'Unexpected API response.';
+            $fetcherror = !empty($decoded['error']) ? s($decoded['error']) : 'Unexpected API response.';
         }
     }
 } else {
-    $fetch_error = 'No API key configured. Set your API key in RTO Compliance settings or via AI Grader Central Config.';
+    $fetcherror = 'No API key configured. Set your API key in RTO Compliance settings or via AI Grader Central Config.';
 }
 
 // Local DB audit log summary.
-$has_log_table = $DB->get_manager()->table_exists('local_rtocompliance_log');
-$db_breakdown  = [];
-$db_total      = 0;
-if ($has_log_table) {
-    $log_rows = $DB->get_records_sql(
+$haslogtable = $DB->get_manager()->table_exists('local_rtocompliance_log');
+$dbbreakdown  = [];
+$dbtotal      = 0;
+if ($haslogtable) {
+    $logrows = $DB->get_records_sql(
         "SELECT component, COUNT(*) AS calls
          FROM {local_rtocompliance_log}
          GROUP BY component
          ORDER BY calls DESC
          LIMIT 20"
     );
-    foreach ($log_rows as $row) {
-        $db_breakdown[] = [
+    foreach ($logrows as $row) {
+        $dbbreakdown[] = [
             'component' => $row->component,
             'label'     => ucwords(str_replace('_', ' ', $row->component)),
             'calls'     => (int)$row->calls,
         ];
-        $db_total += (int)$row->calls;
+        $dbtotal += (int)$row->calls;
     }
 }
 
@@ -112,33 +112,33 @@ echo html_writer::tag(
 echo html_writer::end_div();
 
 // ── Date range filter tabs ────────────────────────────────────────────────────
-$base_url = new moodle_url('/local/rtocompliance/ai_usage_report.php');
+$baseurl = new moodle_url('/local/rtocompliance/ai_usage_report.php');
 echo html_writer::start_div('ai-usage-datefilter');
-$range_labels = [0 => 'All Time', 7 => 'Last 7 Days', 30 => 'Last 30 Days', 90 => 'Last 90 Days', 365 => 'Last Year'];
-foreach ($range_labels as $d => $lbl) {
-    $url   = new moodle_url($base_url, ['days' => $d]);
+$rangelabels = [0 => 'All Time', 7 => 'Last 7 Days', 30 => 'Last 30 Days', 90 => 'Last 90 Days', 365 => 'Last Year'];
+foreach ($rangelabels as $d => $lbl) {
+    $url   = new moodle_url($baseurl, ['days' => $d]);
     $cls   = ($days === $d) ? 'ai-usage-tab active' : 'ai-usage-tab';
     echo html_writer::link($url, $lbl, ['class' => $cls]);
 }
 echo html_writer::end_div();
 
 // ── Stat cards ────────────────────────────────────────────────────────────────
-if ($fetch_error) {
+if ($fetcherror) {
     echo html_writer::start_div('ai-usage-section');
     echo html_writer::div(
-        html_writer::tag('strong', 'Could not load usage data: ') . $fetch_error,
+        html_writer::tag('strong', 'Could not load usage data: ') . $fetcherror,
         'ai-usage-error'
     );
     echo html_writer::end_div();
 } else {
-    $total_calls   = (int)($report['totalCalls']    ?? 0);
-    $total_credits = (int)($report['totalCredits']  ?? 0);
+    $totalcalls   = (int)($report['totalCalls']    ?? 0);
+    $totalcredits = (int)($report['totalCredits']  ?? 0);
     $remaining     = (int)($report['creditsRemaining'] ?? 0);
-    $aud_cost      = number_format(($report['estimatedAUD'] ?? $total_credits * 0.10), 2);
-    $range_label   = $days > 0 ? $range_labels[$days] : 'All Time';
+    $audcost      = number_format(($report['estimatedAUD'] ?? $totalcredits * 0.10), 2);
+    $rangelabel   = $days > 0 ? $rangelabels[$days] : 'All Time';
 
     echo html_writer::start_div('ai-usage-section');
-    echo html_writer::tag('h3', 'Credit Usage Summary — ' . s($range_label), ['class' => 'ai-usage-section-title']);
+    echo html_writer::tag('h3', 'Credit Usage Summary — ' . s($rangelabel), ['class' => 'ai-usage-section-title']);
     echo html_writer::tag(
         'p',
             'This report shows credits consumed by RTO Compliance plugin features only (TAS AI Suggest, ' .
@@ -150,10 +150,10 @@ if ($fetch_error) {
 
     echo html_writer::start_div('ai-usage-stat-grid');
     $cards = [
-        ['Total AI Calls',       $total_calls,             'stat-card', 'How many times an AI feature was run in this period. Each run is one call.'],
-        ['Credits Used',         number_format($total_credits), 'stat-card', 'Number of AI credits spent so far. Credits are the prepaid units the AI features draw on when they run.'],
+        ['Total AI Calls',       $totalcalls,             'stat-card', 'How many times an AI feature was run in this period. Each run is one call.'],
+        ['Credits Used',         number_format($totalcredits), 'stat-card', 'Number of AI credits spent so far. Credits are the prepaid units the AI features draw on when they run.'],
         ['Credits Remaining',    number_format($remaining), 'stat-card', 'AI credits still left to use. When these run out, AI features stop until more credits are added.'],
-        ['Est. Cost (AUD)',       '$' . $aud_cost,          'stat-card', 'Rough dollar value of the credits used so far, in Australian dollars. An estimate, not an exact bill.'],
+        ['Est. Cost (AUD)',       '$' . $audcost,          'stat-card', 'Rough dollar value of the credits used so far, in Australian dollars. An estimate, not an exact bill.'],
     ];
     foreach ($cards as [$label, $value, $cls, $tip]) {
         echo html_writer::start_div('ai-usage-stat-card ' . $cls, ['title' => $tip]);
@@ -179,7 +179,7 @@ if ($fetch_error) {
         foreach ($breakdown as $row) {
             $calls   = (int)($row['calls']   ?? 0);
             $credits = (int)($row['credits'] ?? 0);
-            $pct     = $total_credits > 0 ? round($credits / $total_credits * 100) : 0;
+            $pct     = $totalcredits > 0 ? round($credits / $totalcredits * 100) : 0;
             $bar     = html_writer::div(
                 html_writer::div('', 'ai-usage-bar-fill', ['style' => 'width:' . $pct . '%']),
                 'ai-usage-bar'
@@ -205,9 +205,9 @@ if ($fetch_error) {
     // ── Daily activity chart ──────────────────────────────────────────────────
     $daily = $report['daily'] ?? [];
     if (!empty($daily)) {
-        $chart_labels = json_encode(array_column($daily, 'day'));
-        $chart_calls  = json_encode(array_column($daily, 'calls'));
-        $chart_credits = json_encode(array_column($daily, 'credits'));
+        $chartlabels = json_encode(array_column($daily, 'day'));
+        $chartcalls  = json_encode(array_column($daily, 'calls'));
+        $chartcredits = json_encode(array_column($daily, 'credits'));
 
         echo html_writer::start_div('ai-usage-section');
         echo html_writer::tag('h3', 'Daily Activity', ['class' => 'ai-usage-section-title']);
@@ -220,11 +220,11 @@ require(['core/chartjs'], function (Chart) {
     new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: {$chart_labels},
+            labels: {$chartlabels},
             datasets: [
                 {
                     label: 'AI Calls',
-                    data: {$chart_calls},
+                    data: {$chartcalls},
                     backgroundColor: 'rgba(79, 110, 247, 0.7)',
                     borderColor: '#4f6ef7',
                     borderWidth: 1,
@@ -233,7 +233,7 @@ require(['core/chartjs'], function (Chart) {
                 },
                 {
                     label: 'Credits Used',
-                    data: {$chart_credits},
+                    data: {$chartcredits},
                     type: 'line',
                     borderColor: '#2563eb',
                     backgroundColor: 'rgba(37, 99, 235, 0.08)',
@@ -292,9 +292,9 @@ require(['core/chartjs'], function (Chart) {
 // ── Local audit log summary ───────────────────────────────────────────────────
 echo html_writer::start_div('ai-usage-section');
 echo html_writer::tag('h3', 'Local Moodle Audit Log', ['class' => 'ai-usage-section-title']);
-if (!$has_log_table) {
+if (!$haslogtable) {
     echo html_writer::div(html_writer::tag('p', 'Audit log table not available.'), 'ai-usage-empty');
-} elseif (empty($db_breakdown)) {
+} elseif (empty($dbbreakdown)) {
     echo html_writer::div(html_writer::tag('p', 'No entries found in the local audit log.'), 'ai-usage-empty');
 } else {
     echo html_writer::tag(
@@ -311,8 +311,8 @@ if (!$has_log_table) {
     echo html_writer::end_tag('tr');
     echo html_writer::end_tag('thead');
     echo html_writer::start_tag('tbody');
-    foreach ($db_breakdown as $row) {
-        $pct = $db_total > 0 ? round($row['calls'] / $db_total * 100) : 0;
+    foreach ($dbbreakdown as $row) {
+        $pct = $dbtotal > 0 ? round($row['calls'] / $dbtotal * 100) : 0;
         $bar = html_writer::div(
             html_writer::div('', 'ai-usage-bar-fill', ['style' => 'width:' . $pct . '%']),
             'ai-usage-bar'

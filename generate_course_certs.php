@@ -244,7 +244,7 @@ if ($action === 'generate' && confirm_sesskey()) {
     // triggered by the redirect) blocks waiting for the session file lock and Moodle
     // returns a 500. Without raise() the 30s PHP default causes a fatal on large cohorts.
     $userids          = optional_param_array('userids',          [], PARAM_INT);
-    $activate_userids = optional_param_array('activate_userids', [], PARAM_INT);
+    $activateuserids = optional_param_array('activate_userids', [], PARAM_INT);
     $forceregen       = optional_param('forceregen', 0, PARAM_INT);
     $sendemail        = optional_param('sendemail',  1, PARAM_INT);
 
@@ -265,7 +265,7 @@ if ($action === 'generate' && confirm_sesskey()) {
     // made explicitly in Moodle's user management, not implicitly by issuing a
     // certificate. Suspended students are still shown (badged) and can still be
     // issued certificates — the account is simply left untouched.
-    unset($activate_userids);
+    unset($activateuserids);
 
     $issued           = 0;
     $skipped          = 0;
@@ -276,7 +276,7 @@ if ($action === 'generate' && confirm_sesskey()) {
     // COURSE-CERT-CREDITS-BREAK-FIX (v5.9.299): break 2 on INSUFFICIENT_CREDITS
     // silently killed both loops, leaving all remaining students uncounted.
     // Use a flag instead so the outer loop can continue tallying failures.
-    $creditsExhausted = false;
+    $creditsexhausted = false;
 
     foreach ($userids as $userid) {
         $user = core_user::get_user($userid);
@@ -390,7 +390,7 @@ if ($action === 'generate' && confirm_sesskey()) {
             } elseif ($result['error'] === 'INSUFFICIENT_CREDITS') {
                 $messages[] = fullname($user) . ' — SKIPPED: insufficient credits';
                 $failed++;
-                $creditsExhausted = true;
+                $creditsexhausted = true;
                 break; // Exit inner certtype loop; outer loop will also exit via flag below
             } elseif (!empty($result['skipped']) || ($result['error'] ?? '') === 'NO_USI') {
                 // Version 5.9.383: a Clause-12 USI skip is not a failure — count it separately.
@@ -402,7 +402,7 @@ if ($action === 'generate' && confirm_sesskey()) {
                 $failed++;
             }
         }
-        if ($creditsExhausted) {
+        if ($creditsexhausted) {
             // Count all remaining students as failed so summary is accurate.
             $remaining = array_slice($userids, array_search($userid, $userids) + 1);
             $failed   += count($remaining);
@@ -413,19 +413,19 @@ if ($action === 'generate' && confirm_sesskey()) {
         }
     }
 
-    $modeLabel = $forceregen ? 'Force-regenerated' : 'Issued';
+    $modelabel = $forceregen ? 'Force-regenerated' : 'Issued';
     $usinote   = $usiskipped > 0 ? " Skipped (no USI): {$usiskipped}." : '';
-    $summary   = "{$modeLabel}: {$issued} certificate(s). Voided (superseded): {$voided}. Skipped: {$skipped}.{$usinote} Failed: {$failed}.";
+    $summary   = "{$modelabel}: {$issued} certificate(s). Voided (superseded): {$voided}. Skipped: {$skipped}.{$usinote} Failed: {$failed}.";
     $notiftype = ($failed > 0 || $usiskipped > 0)
         ? \core\output\notification::NOTIFY_WARNING
         : \core\output\notification::NOTIFY_SUCCESS;
 
     // Redirect back preserving group/student filter.
     $redirectparams = ['courseid' => $courseid];
-    $postGroupid   = optional_param('groupid',   0, PARAM_INT);
-    $postStudentid = optional_param('studentid', 0, PARAM_INT);
-    if ($postGroupid)   { $redirectparams['groupid']   = $postGroupid; }
-    if ($postStudentid) { $redirectparams['studentid'] = $postStudentid; }
+    $postgroupid   = optional_param('groupid',   0, PARAM_INT);
+    $poststudentid = optional_param('studentid', 0, PARAM_INT);
+    if ($postgroupid)   { $redirectparams['groupid']   = $postgroupid; }
+    if ($poststudentid) { $redirectparams['studentid'] = $poststudentid; }
     // GEN-SUMMARY-STASH (v6.3.13): \core\session\manager::write_close() was called at the
     // top of this handler, so redirect()'s message could never be written to the session and
     // the admin saw a bare page reload with no result. Stash it and render it on the GET.
@@ -441,10 +441,10 @@ if ($action === 'generate' && confirm_sesskey()) {
 
 // CERT-COST-POPUP: Fetch live credit balance for the total-cost preview modal.
 // Balance values: -2 = not configured, -1 = unlimited, >= 0 = actual balance.
-$_gcp_credit_client  = new usi_platform_client();
-$_gcp_credit_balance = $_gcp_credit_client->get_credit_balance();
-$_gcp_balance_val    = !$_gcp_credit_balance['configured'] ? -2
-    : ($_gcp_credit_balance['unlimited'] ? -1 : (int)($_gcp_credit_balance['balance'] ?? 0));
+$gcpcreditclient  = new usi_platform_client();
+$gcpcreditbalance = $gcpcreditclient->get_credit_balance();
+$gcpbalanceval    = !$gcpcreditbalance['configured'] ? -2
+    : ($gcpcreditbalance['unlimited'] ? -1 : (int)($gcpcreditbalance['balance'] ?? 0));
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
@@ -458,9 +458,9 @@ echo local_rtocompliance_page_banner(get_string('generate_course_certs', 'local_
 // GEN-SUMMARY-STASH (v6.3.13): show the result of the generation run we just redirected from.
 // Must live in the real display section, NOT the no-courseid picker branch above — the POST
 // handler always stashes under the real courseid, so a key built from courseid 0 never matches.
-$gccStashed = local_rtocompliance_pop_gen_summary('coursecerts_' . (int)($USER->id ?? 0) . '_' . $courseid);
-if ($gccStashed !== null) {
-    echo $OUTPUT->notification($gccStashed['summary'], $gccStashed['type']);
+$gccstashed = local_rtocompliance_pop_gen_summary('coursecerts_' . (int)($USER->id ?? 0) . '_' . $courseid);
+if ($gccstashed !== null) {
+    echo $OUTPUT->notification($gccstashed['summary'], $gccstashed['type']);
 }
 
 // ── Course summary card ───────────────────────────────────────────────────────
@@ -489,12 +489,12 @@ echo html_writer::tag('p', html_writer::tag('strong', format_string($course->ful
 echo html_writer::start_div('', ['style' => 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;']);
 
 // Nationally Recognised pill
-$nrColour = $nationally ? '#16a34a' : '#6b7280';
-$nrBg     = $nationally ? '#dcfce7' : '#f3f4f6';
+$nrcolour = $nationally ? '#16a34a' : '#6b7280';
+$nrbg     = $nationally ? '#dcfce7' : '#f3f4f6';
 echo html_writer::tag(
     'span',
         html_writer::tag('strong', 'Nationally Recognised: ') . ($nationally ? 'Yes' : 'No'),
-        ['style' => 'background:' . $nrBg . ';color:' . $nrColour . ';padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
+        ['style' => 'background:' . $nrbg . ';color:' . $nrcolour . ';padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
 );
 
 // Cert types badge
@@ -708,22 +708,22 @@ foreach ($completers as $comp) {
 }
 
 // ── Stat summary ──────────────────────────────────────────────────────────────
-$filterLabel = '';
+$filterlabel = '';
 if ($groupid > 0 && !empty($coursegroups[$groupid])) {
-    $filterLabel = ' — Group: ' . html_writer::tag('strong', format_string($coursegroups[$groupid]->name));
+    $filterlabel = ' — Group: ' . html_writer::tag('strong', format_string($coursegroups[$groupid]->name));
 } elseif ($studentid > 0 && !empty($allcompleters[$studentid])) {
     $c = $allcompleters[$studentid];
-    $filterLabel = ' — Student: ' . html_writer::tag('strong', fullname($c));
+    $filterlabel = ' — Student: ' . html_writer::tag('strong', fullname($c));
 }
 
-if ($filterLabel) {
-    echo html_writer::tag('p', 'Showing ' . count($completers) . ' student(s)' . $filterLabel, ['class' => 'text-muted mb-3']);
+if ($filterlabel) {
+    echo html_writer::tag('p', 'Showing ' . count($completers) . ' student(s)' . $filterlabel, ['class' => 'text-muted mb-3']);
 }
 
 echo html_writer::start_div('rtoc-stat-cards mb-4');
 echo html_writer::start_div('rtoc-stat-card');
 echo html_writer::tag('div', count($completers), ['class' => 'rtoc-stat-number']);
-echo html_writer::tag('div', $filterLabel ? 'Filtered Students' : 'Course Completers', ['class' => 'rtoc-stat-label']);
+echo html_writer::tag('div', $filterlabel ? 'Filtered Students' : 'Course Completers', ['class' => 'rtoc-stat-label']);
 echo html_writer::end_div();
 echo html_writer::start_div('rtoc-stat-card');
 echo html_writer::tag('div', $needscert, ['class' => 'rtoc-stat-number text-warning']);
@@ -948,61 +948,61 @@ echo html_writer::end_div();
 // this page appeared to work while Generate by Qualification did not. Resolve the cert types
 // and the USI status for every listed student up front, so an ineligible row is visibly
 // unselectable instead of silently refused after the admin confirms a charge.
-$gccMissingSettings = local_rtocompliance_missing_cert_settings();
-$gccUsiMap    = local_rtocompliance_usi_issue_status_map(
+$gccmissingsettings = local_rtocompliance_missing_cert_settings();
+$gccusimap    = local_rtocompliance_usi_issue_status_map(
     array_map(
     function ($c) {
             return (int) $c->userid;
         }, array_values($completers)));
-$gccTypes     = [];
-$gccBlockedBy = [];
-$gccReasons   = [];
-$gccBlocked   = 0;
-$gccEligible  = 0;
-foreach ($completers as $gccComp) {
-    $gccUid            = (int) $gccComp->userid;
-    $gccRes            = local_rtocompliance_resolve_cert_types_for_course($courseid, $gccUid);
-    $gccTypes[$gccUid] = $gccRes;
-    $gccGated          = local_rtocompliance_usi_certtypes_are_gated($gccRes['certtypes']);
+$gcctypes     = [];
+$gccblockedby = [];
+$gccreasons   = [];
+$gccblocked   = 0;
+$gcceligible  = 0;
+foreach ($completers as $gcccomp) {
+    $gccuid            = (int) $gcccomp->userid;
+    $gccres            = local_rtocompliance_resolve_cert_types_for_course($courseid, $gccuid);
+    $gcctypes[$gccuid] = $gccres;
+    $gccgated          = local_rtocompliance_usi_certtypes_are_gated($gccres['certtypes']);
     // The gate has THREE pre-credit refusals, not one. Model all of them, or the page keeps
     // a path where the admin confirms a charge and gets a silent no-op:
     //   NO_USI / USI_UNVERIFIED   — no verified USI
     //   MISSING_RTO_SETTINGS      — RTO legal name / provider code / signatory unset
     //   NO_UNITS                  — a statement/record with no units AND no qualification code
-    $gccEmptyDoc = !empty(array_intersect($gccRes['certtypes'], ['statement', 'record']))
-        && empty($gccRes['units'])
-        && trim((string) ($gccRes['qualificationcode'] ?? '')) === '';
+    $gccemptydoc = !empty(array_intersect($gccres['certtypes'], ['statement', 'record']))
+        && empty($gccres['units'])
+        && trim((string) ($gccres['qualificationcode'] ?? '')) === '';
 
-    $gccReason = '';
-    if ($gccGated && !empty($gccMissingSettings)) {
-        $gccReason = 'Required RTO details are not configured: ' . implode(', ', $gccMissingSettings)
+    $gccreason = '';
+    if ($gccgated && !empty($gccmissingsettings)) {
+        $gccreason = 'Required RTO details are not configured: ' . implode(', ', $gccmissingsettings)
             . '. Set them in RTO Settings before issuing.';
-    } else if ($gccGated && $gccEmptyDoc) {
-        $gccReason = 'This course has no unit list and no qualification code, so the certificate would '
+    } else if ($gccgated && $gccemptydoc) {
+        $gccreason = 'This course has no unit list and no qualification code, so the certificate would '
             . 'be an empty compliance document. Link the course to its unit in the Qualification Builder, '
             . 'or set the qualification code in the course settings.';
-    } else if ($gccGated && empty($gccUsiMap[$gccUid]['canissue'])) {
-        $gccReason = $gccUsiMap[$gccUid]['reason'] ?? 'No verified USI.';
+    } else if ($gccgated && empty($gccusimap[$gccuid]['canissue'])) {
+        $gccreason = $gccusimap[$gccuid]['reason'] ?? 'No verified USI.';
     }
 
-    $gccOk                 = ($gccReason === '');
-    $gccReasons[$gccUid]   = $gccReason;
-    $gccBlockedBy[$gccUid] = !$gccOk;
-    if ($gccOk) {
-        $gccEligible++;
+    $gccok                 = ($gccreason === '');
+    $gccreasons[$gccuid]   = $gccreason;
+    $gccblockedby[$gccuid] = !$gccok;
+    if ($gccok) {
+        $gcceligible++;
     } else {
-        $gccBlocked++;
+        $gccblocked++;
     }
 }
 
-if (!empty($gccMissingSettings)) {
+if (!empty($gccmissingsettings)) {
     echo '<div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;'
         . 'border-radius:8px;padding:14px 18px;margin-bottom:16px;">'
         . '<div style="font-weight:700;color:#991b1b;margin-bottom:6px;font-size:15px;">'
         . 'Nationally recognised certificates cannot be issued — required RTO details are missing</div>'
         . '<div style="font-size:14px;color:#7f1d1d;line-height:1.55;">'
         . 'These AQF-required fields are not configured: <strong>'
-        . s(implode(', ', $gccMissingSettings)) . '</strong>. '
+        . s(implode(', ', $gccmissingsettings)) . '</strong>. '
         . '<a href="' . s(
             (new moodle_url(
             '/local/rtocompliance/plugin_settings.php',
@@ -1011,7 +1011,7 @@ if (!empty($gccMissingSettings)) {
 }
 
 echo local_rtocompliance_usi_blocked_callout(
-    $gccBlocked,
+    $gccblocked,
     count($completers),
     'Students whose course only warrants a Completion Certificate are not affected — that is not AQF certification '
         . 'and needs no USI. The USI column gives the exact reason for each held row.'
@@ -1019,10 +1019,10 @@ echo local_rtocompliance_usi_blocked_callout(
 
 // Select all / Generate buttons
 echo html_writer::start_div('d-flex gap-2 mb-3 flex-wrap align-items-center');
-if ($gccBlocked > 0) {
+if ($gccblocked > 0) {
     echo html_writer::tag(
         'span',
-            $gccEligible . ' of ' . count($completers) . ' selectable',
+            $gcceligible . ' of ' . count($completers) . ' selectable',
         ['class' => 'text-muted mr-2', 'style' => 'font-size:0.87rem;font-weight:600;']);
 }
 echo html_writer::tag(
@@ -1055,8 +1055,8 @@ echo html_writer::end_div();
 echo html_writer::end_div();
 
 // ── Credit cost confirmation modal (CERT-COST-POPUP) ─────────────────────────
-$_gcp_balance_json = json_encode($_gcp_balance_val);
-$_gcp_credits_url = s(local_rtocompliance_credits_info_url());
+$gcpbalancejson = json_encode($gcpbalanceval);
+$gcpcreditsurl = s(local_rtocompliance_credits_info_url());
 echo <<<HTML
 <div class="modal fade" id="rtocCertCostModal" tabindex="-1" role="dialog" aria-labelledby="rtocCertCostModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
@@ -1082,7 +1082,7 @@ echo <<<HTML
   </div>
 </div>
 <script>
-var RTOC_GCP_BALANCE = {$_gcp_balance_json};
+var RTOC_GCP_BALANCE = {$gcpbalancejson};
 var RTOC_GCP_COST_PER_CERT = 5;
 var _rtocCertForm = null;
 
@@ -1177,7 +1177,7 @@ function rtocBulkCertConfirm() {
             html += '<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 14px;font-size:0.88rem;color:#7f1d1d;">';
             html += '<strong>&#9888; Insufficient credits.</strong> You need <strong>' + totalCost.toLocaleString() + '</strong> credits ';
             html += 'but only have <strong>' + balanceVal.toLocaleString() + '</strong>. ';
-            html += '<a href="{$_gcp_credits_url}" target="_blank" rel="noopener" style="color:#b91c1c;text-decoration:underline;">How credits work &rarr;</a>';
+            html += '<a href="{$gcpcreditsurl}" target="_blank" rel="noopener" style="color:#b91c1c;text-decoration:underline;">How credits work &rarr;</a>';
             html += '</div>';
             document.getElementById('rtocCertCostConfirmBtn').disabled = true;
         } else {
@@ -1261,7 +1261,7 @@ echo html_writer::start_tag('tbody');
 
 foreach ($completers as $comp) {
     // USI-PREFLIGHT (v6.3.13): resolved once in the preflight pass above.
-    $res    = $gccTypes[(int)$comp->userid] ?? local_rtocompliance_resolve_cert_types_for_course($courseid, $comp->userid);
+    $res    = $gcctypes[(int)$comp->userid] ?? local_rtocompliance_resolve_cert_types_for_course($courseid, $comp->userid);
     $types  = $res['certtypes'];
     $labels = array_map(
         function ($t) use ($certtypelabels) {
@@ -1284,44 +1284,44 @@ foreach ($completers as $comp) {
 
     // In force-regen mode all rows are selectable; in issue-missing mode only unchecked by default
     // USI-PREFLIGHT (v6.3.13): hold students whose certificate types require a verified USI.
-    $usiStatus  = $gccUsiMap[(int)$comp->userid] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
-    $usiGated   = local_rtocompliance_usi_certtypes_are_gated($types);
-    $usiHeld    = !empty($gccBlockedBy[(int)$comp->userid]);
+    $usistatus  = $gccusimap[(int)$comp->userid] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
+    $usigated   = local_rtocompliance_usi_certtypes_are_gated($types);
+    $usiheld    = !empty($gccblockedby[(int)$comp->userid]);
 
-    $holdReason = $gccReasons[(int)$comp->userid] ?? '';
+    $holdreason = $gccreasons[(int)$comp->userid] ?? '';
     $checkboxattrs = [
         'type'  => 'checkbox',
         'name'  => 'userids[]',
         'value' => $comp->userid,
         'class' => 'cert-checkbox' . ($allissued ? '' : ' needs-cert'),
-        'title' => $usiHeld
-            ? 'Cannot be issued — ' . ($holdReason !== '' ? $holdReason : 'refused by a pre-issue check')
+        'title' => $usiheld
+            ? 'Cannot be issued — ' . ($holdreason !== '' ? $holdreason : 'refused by a pre-issue check')
             : 'Select this student',
     ];
-    if ($usiHeld) {
+    if ($usiheld) {
         $checkboxattrs['disabled'] = 'disabled';
     } else if (!$allissued) {
         $checkboxattrs['checked'] = 'checked';
     }
 
-    if (!$usiGated) {
-        $usiCell = html_writer::tag(
+    if (!$usigated) {
+        $usicell = html_writer::tag(
             'span', 'Not required', [
                 'style' => 'background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:4px;'
                     . 'font-size:0.78rem;font-weight:600;white-space:nowrap;',
                 'title' => 'This course warrants a Completion Certificate, which is not AQF certification and needs no USI',
         ]);
     } else {
-        $usiCell = local_rtocompliance_usi_status_badge($usiStatus);
-        if ($usiHeld && $holdReason !== '') {
-            $usiCell .= html_writer::tag(
-                'div', s($holdReason), [
+        $usicell = local_rtocompliance_usi_status_badge($usistatus);
+        if ($usiheld && $holdreason !== '') {
+            $usicell .= html_writer::tag(
+                'div', s($holdreason), [
                     'style' => 'font-size:0.75rem;color:#92400e;margin-top:4px;max-width:300px;line-height:1.4;',
             ]);
             // Only offer the USI fix link when the USI is actually what is wrong — telling an
             // admin to fix a USI that is already verified is worse than saying nothing.
-            if (empty($usiStatus['canissue'])) {
-                $usiCell .= html_writer::tag(
+            if (empty($usistatus['canissue'])) {
+                $usicell .= html_writer::tag(
                     'div', local_rtocompliance_usi_fix_link((int)$comp->userid),
                     ['style' => 'margin-top:4px;']);
             }
@@ -1334,23 +1334,23 @@ foreach ($completers as $comp) {
     // NO-CORE-WRITES (v5.9.411): the per-row "Activate account" checkbox was removed
     // — the plugin no longer unsuspends Moodle accounts. Suspended students can still
     // be issued certificates; activate the account (if wanted) in Moodle user admin.
-    $isSuspended   = !empty($comp->suspended);
-    $suspendBadge  = $isSuspended
+    $issuspended   = !empty($comp->suspended);
+    $suspendbadge  = $issuspended
         ? ' <span style="background:#fee2e2;color:#b91c1c;padding:1px 6px;border-radius:4px;font-size:0.75rem;font-weight:600;vertical-align:middle;">SUSPENDED</span>'
         : '';
-    $activateCb    = $isSuspended
+    $activatecb    = $issuspended
         ? html_writer::tag(
             'span', 'Account suspended — activate in Moodle user admin if required.',
             ['style' => 'font-size:0.75rem;color:#9ca3af;display:block;margin-top:3px;font-weight:400;'])
         : '';
 
     // Highlight rows with existing certs differently if we might regenerate them
-    $rowclass = $isSuspended ? 'table-danger' : '';
-    if ($usiHeld && !$isSuspended) {
+    $rowclass = $issuspended ? 'table-danger' : '';
+    if ($usiheld && !$issuspended) {
         // Suspended keeps its own (stronger) tint; the USI hold is still conveyed by the
         // disabled tick box, the badge and the reason text in the USI column.
         $rowclass = 'table-warning';
-    } else if (!$isSuspended) {
+    } else if (!$issuspended) {
         if (!$allissued) {
             $rowclass = 'table-warning';
         } elseif ($alreadydone > 0) {
@@ -1368,11 +1368,11 @@ foreach ($completers as $comp) {
     }
     echo html_writer::tag(
         'td',
-        $namelink . $suspendBadge . $activateCb
+        $namelink . $suspendbadge . $activatecb
             . html_writer::tag('small', ' ' . s($studentidentifier), ['class' => 'text-muted'])
     );
     echo html_writer::tag('td', userdate($comp->timecompleted, '%d %b %Y'));
-    echo html_writer::tag('td', $usiCell);
+    echo html_writer::tag('td', $usicell);
     echo html_writer::tag('td', implode(' + ', $labels));
     echo html_writer::tag('td', $statusbadge);
     echo html_writer::tag('td', $certnums ? implode(', ', $certnums) : '—');

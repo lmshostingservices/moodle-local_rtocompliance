@@ -69,7 +69,7 @@ if ($USER->id !== $userid) {
 $user = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
 
 // Fetch the active (non-superseded) testamur + record for this student/qual.
-$findCert = function (string $certtype) use ($DB, $userid, $qualcode): ?stdClass {
+$findcert = function (string $certtype) use ($DB, $userid, $qualcode): ?stdClass {
     return $DB->get_record_sql(
         "SELECT * FROM {local_rtocompliance_certs}
           WHERE userid            = :uid
@@ -83,8 +83,8 @@ $findCert = function (string $certtype) use ($DB, $userid, $qualcode): ?stdClass
     ) ?: null;
 };
 
-$testamur = $findCert('testamur');
-$record   = $findCert('record');
+$testamur = $findcert('testamur');
+$record   = $findcert('record');
 
 if (!$testamur && !$record) {
     throw new moodle_exception('notfound', 'error', '', 'No issued certificates found for this student and qualification.');
@@ -141,9 +141,9 @@ foreach ($files as $name => $data) {
 }
 $zip->close();
 
-$qualcodeClean = preg_replace('/[^A-Za-z0-9_-]/', '_', $qualcode);
+$qualcodeclean = preg_replace('/[^A-Za-z0-9_-]/', '_', $qualcode);
 $lastname      = preg_replace('/[^A-Za-z0-9_-]/', '_', $user->lastname ?? 'Student');
-$zipname       = $qualcodeClean . '_' . $lastname . '_CertificatePack.zip';
+$zipname       = $qualcodeclean . '_' . $lastname . '_CertificatePack.zip';
 
 $zipsize = filesize($zipfile);
 $zipcontent = file_get_contents($zipfile);

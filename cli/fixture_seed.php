@@ -85,9 +85,9 @@ EOL;
 
 $verbose = $options['verbose'];
 
-function local_rtocompliance_log_message($message, $is_verbose = false) {
+function local_rtocompliance_log_message($message, $isverbose = false) {
     global $verbose;
-    if (!$is_verbose || $verbose) {
+    if (!$isverbose || $verbose) {
         cli_writeln($message);
     }
 }
@@ -235,9 +235,9 @@ $qualifications = [
 local_rtocompliance_log_message("\n--- Creating Test Courses ---");
 
 $createdcourses = [];
-$coursestoCreate = min($options['courses'], count($qualifications));
+$coursestocreate = min($options['courses'], count($qualifications));
 
-for ($i = 0; $i < $coursestoCreate; $i++) {
+for ($i = 0; $i < $coursestocreate; $i++) {
     $qual = $qualifications[$i];
     
     $coursedata = new stdClass();
@@ -397,15 +397,15 @@ for ($i = 0; $i < $options['students']; $i++) {
     }
     
     // Generate valid USI (10 chars, no 0, 1, I, O)
-    $usiChars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    $usichars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     $usi = '';
     for ($j = 0; $j < 10; $j++) {
-        $usi .= $usiChars[rand(0, strlen($usiChars) - 1)];
+        $usi .= $usichars[rand(0, strlen($usichars) - 1)];
     }
     
     $state = $states[array_rand($states)];
-    $postcodePrefix = ['01' => '2', '02' => '3', '03' => '4', '04' => '5', '05' => '6', '06' => '7', '07' => '0', '08' => '2'];
-    $postcode = ($postcodePrefix[$state] ?? '2') . str_pad(rand(0, 999), 3, '0', STR_PAD_LEFT);
+    $postcodeprefix = ['01' => '2', '02' => '3', '03' => '4', '04' => '5', '05' => '6', '06' => '7', '07' => '0', '08' => '2'];
+    $postcode = ($postcodeprefix[$state] ?? '2') . str_pad(rand(0, 999), 3, '0', STR_PAD_LEFT);
     
     // Create student AVETMISS profile
     $studentrecord = new stdClass();
@@ -462,22 +462,22 @@ local_rtocompliance_log_message("✓ Created " . count($createdstudents) . " tes
 local_rtocompliance_log_message("\n--- Creating Test Enrolments ---");
 
 $outcomes = ['00', '20', '30', '40', '51', '52', '60', '70', '81', '90'];
-$completionOutcomes = ['20', '51', '52', '60', '81', '82'];
-$deliveryModes = ['10', '20', '30', '40'];
-$fundingSources = ['11', '15', '20', '30'];
+$completionoutcomes = ['20', '51', '52', '60', '81', '82'];
+$deliverymodes = ['10', '20', '30', '40'];
+$fundingsources = ['11', '15', '20', '30'];
 
-$enrolmentCount = 0;
+$enrolmentcount = 0;
 
 foreach ($createdstudents as $student) {
     // Each student gets 1-3 course enrolments
-    $numCourses = rand(1, min(3, count($createdcourses)));
-    $shuffledCourses = $createdcourses;
-    shuffle($shuffledCourses);
+    $numcourses = rand(1, min(3, count($createdcourses)));
+    $shuffledcourses = $createdcourses;
+    shuffle($shuffledcourses);
     
-    for ($c = 0; $c < $numCourses; $c++) {
-        $courseData = $shuffledCourses[$c];
-        $qual = $courseData['qualification'];
-        $course = $courseData['course'];
+    for ($c = 0; $c < $numcourses; $c++) {
+        $coursedatavalue = $shuffledcourses[$c];
+        $qual = $coursedatavalue['qualification'];
+        $course = $coursedatavalue['course'];
         
         // Enrol in Moodle course
         $enrol = enrol_get_plugin('manual');
@@ -495,12 +495,12 @@ foreach ($createdstudents as $student) {
         }
         
         // Create enrolment records for each unit
-        $startDate = strtotime('-' . rand(30, 365) . ' days');
-        $allComplete = rand(0, 10) > 6; // 40% chance all units complete
+        $startdate = strtotime('-' . rand(30, 365) . ' days');
+        $allcomplete = rand(0, 10) > 6; // 40% chance all units complete
         
         foreach ($qual['units'] as $unit) {
-            $endDate = $startDate + (rand(14, 90) * 86400);
-            $outcome = $allComplete ? $completionOutcomes[array_rand($completionOutcomes)] : $outcomes[array_rand($outcomes)];
+            $enddate = $startdate + (rand(14, 90) * 86400);
+            $outcome = $allcomplete ? $completionoutcomes[array_rand($completionoutcomes)] : $outcomes[array_rand($outcomes)];
             
             $enrolrecord = new stdClass();
             $enrolrecord->studentid = $student['studentid'];
@@ -511,37 +511,37 @@ foreach ($createdstudents as $student) {
             $enrolrecord->subjectid = $unit['code'];
             $enrolrecord->unitcode = $unit['code'];
             $enrolrecord->unitname = $unit['name'];
-            $enrolrecord->activitystartdate = $startDate;
-            $enrolrecord->activityenddate = in_array($outcome, $completionOutcomes) ? $endDate : null;
+            $enrolrecord->activitystartdate = $startdate;
+            $enrolrecord->activityenddate = in_array($outcome, $completionoutcomes) ? $enddate : null;
             $enrolrecord->scheduledhours = $unit['hours'];
             $enrolrecord->outcomeidentifier = $outcome;
-            $enrolrecord->deliverymode = $deliveryModes[array_rand($deliveryModes)];
-            $enrolrecord->fundingsourcenat = $fundingSources[array_rand($fundingSources)];
+            $enrolrecord->deliverymode = $deliverymodes[array_rand($deliverymodes)];
+            $enrolrecord->fundingsourcenat = $fundingsources[array_rand($fundingsources)];
             $enrolrecord->deliverylocationid = 'MAIN';
             $enrolrecord->vetflag = 'Y';
             $enrolrecord->vetinschoolsflag = 'N';
             $enrolrecord->commencingprogramid = $c == 0 ? '1' : '3';
-            $enrolrecord->status = in_array($outcome, $completionOutcomes) ? 'completed' : (in_array($outcome, ['40', '30']) ? 'withdrawn' : 'active');
+            $enrolrecord->status = in_array($outcome, $completionoutcomes) ? 'completed' : (in_array($outcome, ['40', '30']) ? 'withdrawn' : 'active');
             $enrolrecord->tuitionfee = rand(50, 500);
             $enrolrecord->feecharged = 'Y';
             $enrolrecord->assessoruserid = $createdtrainers[array_rand($createdtrainers)];
-            $enrolrecord->assessmentdate = in_array($outcome, $completionOutcomes) ? $endDate : null;
+            $enrolrecord->assessmentdate = in_array($outcome, $completionoutcomes) ? $enddate : null;
             $enrolrecord->timecreated = time();
             $enrolrecord->timemodified = time();
             
             // Set program completion if all units complete
-            if ($allComplete) {
+            if ($allcomplete) {
                 $enrolrecord->programcompletedyear = date('Y');
                 $enrolrecord->programoutcome = '01';
             }
             
             $DB->insert_record('local_rtocompliance_enrolments', $enrolrecord);
-            $enrolmentCount++;
+            $enrolmentcount++;
         }
     }
 }
 
-local_rtocompliance_log_message("✓ Created $enrolmentCount test enrolments");
+local_rtocompliance_log_message("✓ Created $enrolmentcount test enrolments");
 
 // ============================================
 // CREATE SAMPLE CERTIFICATES
@@ -549,11 +549,11 @@ local_rtocompliance_log_message("✓ Created $enrolmentCount test enrolments");
 
 local_rtocompliance_log_message("\n--- Creating Sample Certificates ---");
 
-$certCount = 0;
-$certTypes = ['testamur', 'statement', 'statement', 'attendance']; // Weight towards statements
+$certcount = 0;
+$certtypes = ['testamur', 'statement', 'statement', 'attendance']; // Weight towards statements
 
 // Pick random students who have completions
-$studentsWithCompletions = $DB->get_records_sql(
+$studentswithcompletions = $DB->get_records_sql(
     "SELECT DISTINCT s.id as studentid, s.userid 
      FROM {local_rtocompliance_students} s
      JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
@@ -562,8 +562,8 @@ $studentsWithCompletions = $DB->get_records_sql(
      LIMIT 10"
 );
 
-foreach ($studentsWithCompletions as $student) {
-    $certtype = $certTypes[array_rand($certTypes)];
+foreach ($studentswithcompletions as $student) {
+    $certtype = $certtypes[array_rand($certtypes)];
     
     // Get qualification info
     $enrolment = $DB->get_record_sql(
@@ -609,10 +609,10 @@ foreach ($studentsWithCompletions as $student) {
     $certrecord->timemodified = time();
     
     $DB->insert_record('local_rtocompliance_certs', $certrecord);
-    $certCount++;
+    $certcount++;
 }
 
-local_rtocompliance_log_message("✓ Created $certCount sample certificates");
+local_rtocompliance_log_message("✓ Created $certcount sample certificates");
 
 // ============================================
 // CREATE SURVEY RESPONSES
@@ -620,7 +620,7 @@ local_rtocompliance_log_message("✓ Created $certCount sample certificates");
 
 local_rtocompliance_log_message("\n--- Creating Survey Responses ---");
 
-$surveyCount = 0;
+$surveycount = 0;
 $year = (int)date('Y');
 
 // Learner surveys
@@ -650,7 +650,7 @@ for ($i = 0; $i < 15; $i++) {
     $surveyrecord->timecompleted = $surveyrecord->timecreated + rand(300, 1800);
     
     $DB->insert_record('local_rtocompliance_surveys', $surveyrecord);
-    $surveyCount++;
+    $surveycount++;
 }
 
 // Employer surveys
@@ -674,10 +674,10 @@ for ($i = 0; $i < 5; $i++) {
     $surveyrecord->timecompleted = $surveyrecord->timecreated + rand(300, 1800);
     
     $DB->insert_record('local_rtocompliance_surveys', $surveyrecord);
-    $surveyCount++;
+    $surveycount++;
 }
 
-local_rtocompliance_log_message("✓ Created $surveyCount survey responses");
+local_rtocompliance_log_message("✓ Created $surveycount survey responses");
 
 // ============================================
 // CREATE AUDIT LOG ENTRIES
@@ -685,7 +685,7 @@ local_rtocompliance_log_message("✓ Created $surveyCount survey responses");
 
 local_rtocompliance_log_message("\n--- Creating Audit Log Entries ---");
 
-$logActions = [
+$logactions = [
     ['action' => 'student_created', 'component' => 'students'],
     ['action' => 'profile_updated', 'component' => 'students'],
     ['action' => 'enrolment_created', 'component' => 'enrolments'],
@@ -697,7 +697,7 @@ $logActions = [
 ];
 
 for ($i = 0; $i < 50; $i++) {
-    $action = $logActions[array_rand($logActions)];
+    $action = $logactions[array_rand($logactions)];
     $student = $createdstudents[array_rand($createdstudents)];
     
     $logrecord = new stdClass();
@@ -725,9 +725,9 @@ local_rtocompliance_log_message("  • RTO Code: {$rtoconfig['rtocode']}");
 local_rtocompliance_log_message("  • Courses: " . count($createdcourses));
 local_rtocompliance_log_message("  • Trainers: " . count($createdtrainers));
 local_rtocompliance_log_message("  • Students: " . count($createdstudents));
-local_rtocompliance_log_message("  • Enrolments: $enrolmentCount");
-local_rtocompliance_log_message("  • Certificates: $certCount");
-local_rtocompliance_log_message("  • Surveys: $surveyCount");
+local_rtocompliance_log_message("  • Enrolments: $enrolmentcount");
+local_rtocompliance_log_message("  • Certificates: $certcount");
+local_rtocompliance_log_message("  • Surveys: $surveycount");
 local_rtocompliance_log_message("");
 local_rtocompliance_log_message("Test user credentials:");
 local_rtocompliance_log_message("  • Username pattern: rtotest_student_N or rtotest_trainer_N");

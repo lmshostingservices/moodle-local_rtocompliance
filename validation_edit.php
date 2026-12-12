@@ -81,7 +81,7 @@ $riskfactorkeys  = ['new_product', 'new_trainer', 'high_enrolments', 'high_compl
  * Decode a stored selection field into ['keys' => [...], 'notes' => '...'].
  * Supports the new JSON format and the legacy "key1, key2\nFreeform notes" format.
  */
-$rtoc_decode_selection = function ($raw, $validkeys) {
+$rtocdecodeselection = function ($raw, $validkeys) {
     $result = ['keys' => [], 'notes' => ''];
     if (empty($raw)) {
         return $result;
@@ -126,8 +126,8 @@ $rtoc_decode_selection = function ($raw, $validkeys) {
 };
 
 if ($validation) {
-    $methodsel = $rtoc_decode_selection($validation->methodologies ?? '', $methodologykeys);
-    $risksel   = $rtoc_decode_selection($validation->riskfactors  ?? '', $riskfactorkeys);
+    $methodsel = $rtocdecodeselection($validation->methodologies ?? '', $methodologykeys);
+    $risksel   = $rtocdecodeselection($validation->riskfactors  ?? '', $riskfactorkeys);
     foreach ($methodologykeys as $k) {
         $fname = "method_{$k}";
         $validation->$fname = in_array($k, $methodsel['keys'], true) ? $k : '0';
@@ -185,8 +185,8 @@ if ($form->is_cancelled()) {
     if (!empty($data->leadvalidatorid)) {
         global $DB;
         if (strpos($data->leadvalidatorid, 'trainer_') === 0) {
-            $trainerId = str_replace('trainer_', '', $data->leadvalidatorid);
-            $record->leadvalidator = \local_rtocompliance\local\trainer_names::name((int)$trainerId);
+            $trainerid = str_replace('trainer_', '', $data->leadvalidatorid);
+            $record->leadvalidator = \local_rtocompliance\local\trainer_names::name((int)$trainerid);
         } else {
             $validator = $DB->get_record('local_rtocompliance_validators', ['id' => $data->leadvalidatorid], 'fullname');
             $record->leadvalidator = $validator ? $validator->fullname : '';
@@ -195,27 +195,27 @@ if ($form->is_cancelled()) {
         $record->leadvalidator = $data->leadvalidator ?? '';
     }
     
-    $panelNames = [];
+    $panelnames = [];
     if (!empty($data->panelmemberids)) {
-        foreach ($data->panelmemberids as $memberId) {
-            if (strpos($memberId, 'trainer_') === 0) {
-                $trainerId = str_replace('trainer_', '', $memberId);
-                $trainername = \local_rtocompliance\local\trainer_names::name((int)$trainerId);
+        foreach ($data->panelmemberids as $memberid) {
+            if (strpos($memberid, 'trainer_') === 0) {
+                $trainerid = str_replace('trainer_', '', $memberid);
+                $trainername = \local_rtocompliance\local\trainer_names::name((int)$trainerid);
                 if ($trainername !== '') {
-                    $panelNames[] = $trainername;
+                    $panelnames[] = $trainername;
                 }
             } else {
-                $validator = $DB->get_record('local_rtocompliance_validators', ['id' => $memberId], 'fullname');
+                $validator = $DB->get_record('local_rtocompliance_validators', ['id' => $memberid], 'fullname');
                 if ($validator) {
-                    $panelNames[] = $validator->fullname;
+                    $panelnames[] = $validator->fullname;
                 }
             }
         }
     }
     if (!empty($data->panelmembers)) {
-        $panelNames[] = $data->panelmembers;
+        $panelnames[] = $data->panelmembers;
     }
-    $record->panelmembers = implode("\n", $panelNames);
+    $record->panelmembers = implode("\n", $panelnames);
     
     // BUG-VALIDATION-METHODS-PERSIST: Store methodologies as JSON — same
     // rationale as risk factors above.  $methodologykeys defined in LOAD section.
@@ -279,10 +279,10 @@ if ($form->is_cancelled()) {
 }
 
 // API credentials — same resolution chain as other AI-enabled pages.
-$_rtoc_apikey  = function_exists('local_aiconfig_get_apikey')
+$rtocapikey  = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
@@ -296,7 +296,7 @@ echo $OUTPUT->heading($id ? 'Edit Validation Event' : 'New Validation Event');
 // notice when the product being validated is a TAE product. This is advisory only
 // (no schema change, no hard block) — rendered server-side for existing TAE
 // records and toggled client-side as the product code is typed for new records.
-$_rtoc_istae = $validation && strpos(strtoupper((string) ($validation->productcode ?? '')), 'TAE') === 0;
+$rtocistae = $validation && strpos(strtoupper((string) ($validation->productcode ?? '')), 'TAE') === 0;
 echo html_writer::tag(
     'div',
         html_writer::tag('strong', 'TAE independent validation reminder: ') .
@@ -308,7 +308,7 @@ echo html_writer::tag(
         [
             'id' => 'rtoc-tae-validation-advisory',
             'class' => 'alert alert-info',
-            'style' => 'margin-bottom:12px;' . ($_rtoc_istae ? '' : 'display:none;'),
+            'style' => 'margin-bottom:12px;' . ($rtocistae ? '' : 'display:none;'),
         ]
 );
 
@@ -332,7 +332,7 @@ echo '<script>
 
 // AI Suggest button — injected after the form renders so DOM is ready.
 echo '<div id="rtoc-val-ai-config"'
-    . ' data-api-base="' . s($_rtoc_apibase) . '"'
+    . ' data-api-base="' . s($rtocapibase) . '"'
     . \local_rtocompliance\byok::page_attributes_html()
     . ' style="display:none;"></div>';
 ?>

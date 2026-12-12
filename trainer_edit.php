@@ -227,7 +227,7 @@ SIS40221 - Certificate IV in Fitness (2023)']);
                 '<div class="alert alert-info" style="margin-bottom: 12px;"><strong>Evidence of Vocational Competency and Currency</strong><br>
             Select all evidence types that demonstrate this trainer\'s vocational competency relevant to the qualification being delivered and assessed. This aligns with Standard 3.3(2) of the Standards for RTOs 2025.</div>');
 
-        $vocationalEvidenceTypes = [
+        $vocationalevidencetypes = [
             'qual_level' => 'Relevant vocational qualification(s) at least to the level being delivered and assessed',
             'industry_employment' => 'Current industry employment or recent work experience in the relevant field',
             'resume_cv' => 'Detailed resume/CV outlining industry roles and responsibilities',
@@ -246,7 +246,7 @@ SIS40221 - Certificate IV in Fitness (2023)']);
         
         // FIX-RTO-TESTER-FEEDBACK-MAY1 #2/3/4: see credentialrolesgroup above.
         $evidencegroup = [];
-        foreach ($vocationalEvidenceTypes as $key => $label) {
+        foreach ($vocationalevidencetypes as $key => $label) {
             $evidencegroup[] = $mform->createElement('advcheckbox', "vocevidence_{$key}", '', $label, ['class' => 'rtoc-checkbox-list-item'], ['0', $key]);
         }
         // Version 4.2.57 #2/#3/#4: see credentialrolesgroup above for separator rationale.
@@ -638,18 +638,18 @@ $PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
 echo $OUTPUT->header();
 
 // Use local_aiconfig (Central Config plugin) if installed — same priority chain as external.php.
-$_rtoc_aicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($_rtoc_aicfglib)) {
-    require_once($_rtoc_aicfglib);
+$rtocaicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
+if (file_exists($rtocaicfglib)) {
+    require_once($rtocaicfglib);
 }
-$_rtoc_apikey = function_exists('local_aiconfig_get_apikey')
+$rtocapikey = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
     'div', '', \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
-        'data-api-base' => $_rtoc_apibase,
+        'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
 ]);
@@ -668,78 +668,78 @@ if ($trainer) {
     );
     echo html_writer::end_div();
     
-    $currencyActivities = $DB->get_records('local_rtocompliance_trainer_currency', ['trainerid' => $trainer->id], 'ongoing DESC, startdate DESC');
-    $ongoingCount = 0;
-    $totalCount = count($currencyActivities);
-    foreach ($currencyActivities as $act) {
-        if ($act->ongoing) $ongoingCount++;
+    $currencyactivities = $DB->get_records('local_rtocompliance_trainer_currency', ['trainerid' => $trainer->id], 'ongoing DESC, startdate DESC');
+    $ongoingcount = 0;
+    $totalcount = count($currencyactivities);
+    foreach ($currencyactivities as $act) {
+        if ($act->ongoing) $ongoingcount++;
     }
     
-    $currencySummaryHtml = '';
-    if ($totalCount > 0) {
-        $currencySummaryHtml = '<div class="alert alert-success" style="margin-bottom: 10px;">';
-        $currencySummaryHtml .= '<strong>' . $totalCount . ' currency activities</strong> recorded';
-        if ($ongoingCount > 0) {
-            $currencySummaryHtml .= ' (' . $ongoingCount . ' ongoing)';
+    $currencysummaryhtml = '';
+    if ($totalcount > 0) {
+        $currencysummaryhtml = '<div class="alert alert-success" style="margin-bottom: 10px;">';
+        $currencysummaryhtml .= '<strong>' . $totalcount . ' currency activities</strong> recorded';
+        if ($ongoingcount > 0) {
+            $currencysummaryhtml .= ' (' . $ongoingcount . ' ongoing)';
         }
-        $currencySummaryHtml .= '</div>';
-        foreach ($currencyActivities as $act) {
+        $currencysummaryhtml .= '</div>';
+        foreach ($currencyactivities as $act) {
             $badge = $act->ongoing ? '<span class="badge badge-success" style="background:#28a745;color:#fff;">Ongoing</span>' : '';
-            $currencySummaryHtml .= '<div style="padding:4px 0;border-bottom:1px solid #eee;">' . $badge . ' <strong>' . s($act->title) . '</strong>';
+            $currencysummaryhtml .= '<div style="padding:4px 0;border-bottom:1px solid #eee;">' . $badge . ' <strong>' . s($act->title) . '</strong>';
             if ($act->organisation) {
-                $currencySummaryHtml .= ' at ' . s($act->organisation);
+                $currencysummaryhtml .= ' at ' . s($act->organisation);
             }
-            $currencySummaryHtml .= '</div>';
+            $currencysummaryhtml .= '</div>';
         }
     } else {
-        $currencySummaryHtml = '<div class="alert alert-warning">No industry currency activities recorded yet. Click below to add activities.</div>';
+        $currencysummaryhtml = '<div class="alert alert-warning">No industry currency activities recorded yet. Click below to add activities.</div>';
     }
     
-    $voccompActivities = [];
+    $voccompactivities = [];
     if ($DB->get_manager()->table_exists('local_rtocompliance_trainer_voccomp')) {
-        $voccompActivities = $DB->get_records('local_rtocompliance_trainer_voccomp', ['trainerid' => $trainer->id], 'ongoing DESC, startdate DESC');
+        $voccompactivities = $DB->get_records('local_rtocompliance_trainer_voccomp', ['trainerid' => $trainer->id], 'ongoing DESC, startdate DESC');
     }
-    $voccompOngoing = 0;
-    $voccompTotal = count($voccompActivities);
-    foreach ($voccompActivities as $act) {
-        if ($act->ongoing) $voccompOngoing++;
+    $voccompongoing = 0;
+    $voccomptotal = count($voccompactivities);
+    foreach ($voccompactivities as $act) {
+        if ($act->ongoing) $voccompongoing++;
     }
     
-    $voccompSummaryHtml = '';
-    if ($voccompTotal > 0) {
-        $voccompSummaryHtml = '<div class="alert alert-success" style="margin-bottom: 10px;">';
-        $voccompSummaryHtml .= '<strong>' . $voccompTotal . ' vocational competency activities</strong> recorded';
-        if ($voccompOngoing > 0) {
-            $voccompSummaryHtml .= ' (' . $voccompOngoing . ' ongoing)';
+    $voccompsummaryhtml = '';
+    if ($voccomptotal > 0) {
+        $voccompsummaryhtml = '<div class="alert alert-success" style="margin-bottom: 10px;">';
+        $voccompsummaryhtml .= '<strong>' . $voccomptotal . ' vocational competency activities</strong> recorded';
+        if ($voccompongoing > 0) {
+            $voccompsummaryhtml .= ' (' . $voccompongoing . ' ongoing)';
         }
-        $voccompSummaryHtml .= '</div>';
-        foreach ($voccompActivities as $act) {
+        $voccompsummaryhtml .= '</div>';
+        foreach ($voccompactivities as $act) {
             $badge = $act->ongoing ? '<span class="badge badge-success" style="background:#28a745;color:#fff;">Ongoing</span>' : '';
-            $voccompSummaryHtml .= '<div style="padding:4px 0;border-bottom:1px solid #eee;">' . $badge . ' <strong>' . s($act->title) . '</strong>';
+            $voccompsummaryhtml .= '<div style="padding:4px 0;border-bottom:1px solid #eee;">' . $badge . ' <strong>' . s($act->title) . '</strong>';
             if ($act->qualification) {
-                $voccompSummaryHtml .= ' <code style="font-size:0.85em;">' . s($act->qualification) . '</code>';
+                $voccompsummaryhtml .= ' <code style="font-size:0.85em;">' . s($act->qualification) . '</code>';
             }
-            $voccompSummaryHtml .= '</div>';
+            $voccompsummaryhtml .= '</div>';
         }
     } else {
-        $voccompSummaryHtml = '<div class="alert alert-warning">No vocational competency activities recorded yet. Click below to add activities with evidence.</div>';
+        $voccompsummaryhtml = '<div class="alert alert-warning">No vocational competency activities recorded yet. Click below to add activities with evidence.</div>';
     }
 }
 
 $form->display();
 
 if ($trainer) {
-    $currencyUrl = (new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainer->id]))->out(false);
-    $voccompUrl = (new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainer->id]))->out(false);
+    $currencyurl = (new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainer->id]))->out(false);
+    $voccompurl = (new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainer->id]))->out(false);
     echo '<script>
     document.addEventListener("DOMContentLoaded", function () {
         var summaryDiv = document.getElementById("currency-activities-summary");
         var manageBtn = document.getElementById("manage-currency-btn");
         if (summaryDiv) {
-            summaryDiv.innerHTML = ' . json_encode($currencySummaryHtml) . ';
+            summaryDiv.innerHTML = ' . json_encode($currencysummaryhtml) . ';
         }
         if (manageBtn) {
-            manageBtn.href = ' . json_encode($currencyUrl) . ';
+            manageBtn.href = ' . json_encode($currencyurl) . ';
             manageBtn.querySelector("small")?.remove();
         }
         var helpText = manageBtn?.nextElementSibling;
@@ -750,10 +750,10 @@ if ($trainer) {
         var voccompSummaryDiv = document.getElementById("voccomp-activities-summary");
         var voccompManageBtn = document.getElementById("manage-voccomp-btn");
         if (voccompSummaryDiv) {
-            voccompSummaryDiv.innerHTML = ' . json_encode($voccompSummaryHtml) . ';
+            voccompSummaryDiv.innerHTML = ' . json_encode($voccompsummaryhtml) . ';
         }
         if (voccompManageBtn) {
-            voccompManageBtn.href = ' . json_encode($voccompUrl) . ';
+            voccompManageBtn.href = ' . json_encode($voccompurl) . ';
             voccompManageBtn.querySelector("small")?.remove();
         }
         var voccompHelpText = voccompManageBtn?.nextElementSibling;

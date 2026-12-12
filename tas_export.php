@@ -220,7 +220,7 @@ function local_rtocompliance_get_section_content($tas, $sectionnum) {
     }
 }
 
-$sectionDefinitions = [
+$sectiondefinitions = [
     1 => ['title' => 'RTO & Training Product Details'],
     2 => ['title' => 'Target Learner Cohort & Entry Requirements'],
     3 => ['title' => 'Industry Consultation'],
@@ -492,14 +492,14 @@ ob_start();
     <div class="toc">
         <h2>Table of Contents</h2>
         <ul class="toc-list">
-            <?php foreach ($sectionDefinitions as $num => $def): ?>
+            <?php foreach ($sectiondefinitions as $num => $def): ?>
                 <li><span class="num"><?php echo $num;
                 ?>.</span> <?php echo $def['title']; ?></li>
             <?php endforeach; ?>
         </ul>
     </div>
 
-    <?php foreach ($sectionDefinitions as $num => $def): ?>
+    <?php foreach ($sectiondefinitions as $num => $def): ?>
         <div class="section" id="section-<?php echo $num; ?>">
             <div class="section-header">
                 <span class="section-number">Section <?php echo $num; ?></span>
@@ -507,8 +507,8 @@ ob_start();
             </div>
             <div class="section-content">
                 <?php 
-                $sectionContent = local_rtocompliance_get_section_content($tas, $num);
-                echo local_rtocompliance_format_section_content($sectionContent);
+                $sectioncontent = local_rtocompliance_get_section_content($tas, $num);
+                echo local_rtocompliance_format_section_content($sectioncontent);
                 ?>
             </div>
         </div>

@@ -47,13 +47,13 @@ class usi_platform_client {
     private $apiurl;
     private $siteid;
     private $apikey;
-    private $is_test_mode;
-    private $last_error;
+    private $istestmode;
+    private $lasterror;
 
     public function __construct($config = []) {
         global $CFG;
 
-        $this->is_test_mode = (bool) ($config['test_mode'] ?? true);
+        $this->istestmode = (bool) ($config['test_mode'] ?? true);
 
         // Load Central Config (local_aiconfig) if installed — it takes priority over
         // plugin-specific settings. Falls back to local_rtocompliance settings automatically.
@@ -84,7 +84,7 @@ class usi_platform_client {
      * @return array ['verified'=>bool, 'status'=>string, 'message'=>string, 'details'=>array]
      */
     public function verify_usi($usi, $firstname, $lastname, $dateofbirth) {
-        $this->last_error = null;
+        $this->lasterror = null;
 
         $validation = $this->validate_input($usi, $firstname, $lastname, $dateofbirth);
         if (!$validation['valid']) {
@@ -146,7 +146,7 @@ class usi_platform_client {
         $error    = $curl->error;
 
         if ($error) {
-            $this->last_error = $error;
+            $this->lasterror = $error;
             return [
                 'verified' => false,
                 'status'   => 'NETWORK_ERROR',
@@ -201,7 +201,7 @@ class usi_platform_client {
             if ($servermsg === '') {
                 $servermsg = 'Platform returned HTTP ' . $httpcode . ' with no body.';
             }
-            $this->last_error = "HTTP $httpcode: " . $servermsg;
+            $this->lasterror = "HTTP $httpcode: " . $servermsg;
             return [
                 'verified' => false,
                 'status'   => is_array($data) && !empty($data['status']) ? (string) $data['status'] : 'PLATFORM_ERROR',
@@ -454,24 +454,24 @@ class usi_platform_client {
      * subsequent /api/usi/verify calls use this credential rather than a
      * shared platform credential.
      *
-     * @param string $cert_base64        Base64-encoded .pfx / keystore file bytes
-     * @param string $cert_password      Password for the .pfx (may be empty)
-     * @param string $org_id             RTO organisation code (TOID)
-     * @param bool   $test_mode          true = EVTE test environment, false = production
-     * @param string $notification_email Optional — where to email expiry warnings (60/30/7 day)
+     * @param string $certbase64        Base64-encoded .pfx / keystore file bytes
+     * @param string $certpassword      Password for the .pfx (may be empty)
+     * @param string $orgid             RTO organisation code (TOID)
+     * @param bool   $testmode          true = EVTE test environment, false = production
+     * @param string $notificationemail Optional — where to email expiry warnings (60/30/7 day)
      * @return array  ['ok' => bool, 'message' => string, 'certBytes' => int, 'orgId' => string, 'testMode' => bool, 'certExpiry' => string, 'certSubject' => string, 'notificationEmail' => string, 'error' => string]
      */
-    public function upload_cert($cert_base64, $cert_password, $org_id, $test_mode = true, $notification_email = '') {
+    public function upload_cert($certbase64, $certpassword, $orgid, $testmode = true, $notificationemail = '') {
         if (!$this->is_platform_configured()) {
             return [
                 'ok'    => false,
                 'error' => 'Platform connection not configured (api_url / siteid / apikey missing).',
             ];
         }
-        if (empty($cert_base64) || strlen($cert_base64) < 200) {
+        if (empty($certbase64) || strlen($certbase64) < 200) {
             return ['ok' => false, 'error' => 'cert_base64 missing or implausibly short.'];
         }
-        if (empty($org_id)) {
+        if (empty($orgid)) {
             return ['ok' => false, 'error' => 'org_id (TOID) is required.'];
         }
 
@@ -480,11 +480,11 @@ class usi_platform_client {
             [
                 'siteid'             => $this->siteid,
                 'apikey'             => $this->apikey,
-                'cert_base64'        => $cert_base64,
-                'cert_password'      => (string) $cert_password,
-                'org_id'             => $org_id,
-                'test_mode'          => $test_mode ? true : false,
-                'notification_email' => (string) $notification_email,
+                'cert_base64'        => $certbase64,
+                'cert_password'      => (string) $certpassword,
+                'org_id'             => $orgid,
+                'test_mode'          => $testmode ? true : false,
+                'notification_email' => (string) $notificationemail,
         ]);
 
         \core\session\manager::write_close();
@@ -519,8 +519,8 @@ class usi_platform_client {
             'ok'          => true,
             'message'     => $data['message']   ?? 'Credential uploaded.',
             'certBytes'   => (int) ($data['certBytes'] ?? 0),
-            'orgId'       => (string) ($data['orgId'] ?? $org_id),
-            'testMode'    => (bool) ($data['testMode'] ?? $test_mode),
+            'orgId'       => (string) ($data['orgId'] ?? $orgid),
+            'testMode'    => (bool) ($data['testMode'] ?? $testmode),
             'apikey'      => (string) ($data['apikey'] ?? $data['apiKey'] ?? $data['api_key'] ?? ''),
             'siteid'      => (string) ($data['siteid'] ?? $data['siteId'] ?? $data['site_id'] ?? ''),
             'certExpiry'  => (string) ($data['certExpiry'] ?? $data['certExpiryDate'] ?? ''),

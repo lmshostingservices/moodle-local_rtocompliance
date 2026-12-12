@@ -136,23 +136,23 @@ $employerrate  = ($employertotal > 0) ? round($employercount / $employertotal * 
 $alltimecount  = $DB->count_records('local_rtocompliance_surveys', ['status' => 'completed']);
 
 // ── Quick Statistics cards ────────────────────────────────────────────────────
-$icoSend   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
-$icoCheck  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-$icoBuild  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>';
-$icoClock  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
-$icoBar    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
-$icoAward  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
+$icosend   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
+$icocheck  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+$icobuild  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>';
+$icoclock  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+$icobar    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
+$icoaward  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
 
 echo html_writer::start_div('stats-cards');
 foreach ([
-    ['label' => 'Learner Surveys Sent ' . $currentyear,  'value' => $learnertotal,                      'color' => 'blue',                                                  'icon' => $icoSend],
-    ['label' => 'Learner Responses Received',             'value' => $learnercount,                      'color' => 'green',                                                 'icon' => $icoCheck],
-    ['label' => 'Employer Surveys Sent ' . $currentyear, 'value' => $employertotal,                     'color' => 'purple',                                                'icon' => $icoBuild],
-    ['label' => 'Employer Responses Received',            'value' => $employercount,                     'color' => 'green',                                                 'icon' => $icoCheck],
-    ['label' => 'Awaiting Response',                      'value' => $learnerpending + $employerpending, 'color' => ($learnerpending + $employerpending) > 0 ? 'amber' : 'green', 'icon' => $icoClock],
-    ['label' => 'Learner Response Rate',                  'value' => $learnerrate . '%',                 'color' => $learnerrate  >= 50 ? 'green' : 'amber',                 'icon' => $icoBar],
-    ['label' => 'Employer Response Rate',                 'value' => $employerrate . '%',                'color' => $employerrate >= 50 ? 'green' : 'amber',                 'icon' => $icoBar],
-    ['label' => 'All Time Completions',                   'value' => $alltimecount,                      'color' => 'blue',                                                  'icon' => $icoAward],
+    ['label' => 'Learner Surveys Sent ' . $currentyear,  'value' => $learnertotal,                      'color' => 'blue',                                                  'icon' => $icosend],
+    ['label' => 'Learner Responses Received',             'value' => $learnercount,                      'color' => 'green',                                                 'icon' => $icocheck],
+    ['label' => 'Employer Surveys Sent ' . $currentyear, 'value' => $employertotal,                     'color' => 'purple',                                                'icon' => $icobuild],
+    ['label' => 'Employer Responses Received',            'value' => $employercount,                     'color' => 'green',                                                 'icon' => $icocheck],
+    ['label' => 'Awaiting Response',                      'value' => $learnerpending + $employerpending, 'color' => ($learnerpending + $employerpending) > 0 ? 'amber' : 'green', 'icon' => $icoclock],
+    ['label' => 'Learner Response Rate',                  'value' => $learnerrate . '%',                 'color' => $learnerrate  >= 50 ? 'green' : 'amber',                 'icon' => $icobar],
+    ['label' => 'Employer Response Rate',                 'value' => $employerrate . '%',                'color' => $employerrate >= 50 ? 'green' : 'amber',                 'icon' => $icobar],
+    ['label' => 'All Time Completions',                   'value' => $alltimecount,                      'color' => 'blue',                                                  'icon' => $icoaward],
 ] as $s) {
     echo html_writer::start_div('stat-card stat-' . $s['color']);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';

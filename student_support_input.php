@@ -37,15 +37,15 @@ $PAGE->set_title('Trainer Support Input');
 $PAGE->set_heading('Trainer Support Input');
 
 // API credentials — same resolution chain as tas_edit.php.
-$_rtoc_apikey  = function_exists('local_aiconfig_get_apikey')
+$rtocapikey  = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 
 // =====================================================================
 // Allowed value sets (mirror the local_rtocompliance_supportnotes schema).
 // =====================================================================
-$NOTETYPES = [
+$notetypes = [
     'lln'                  => 'LLN observation & support (Standard 2.3)',
     'reasonable_adjustment'=> 'Reasonable adjustment (Standard 2.4)',
     'diversity'            => 'Diversity & inclusion (Standard 2.5)',
@@ -55,7 +55,7 @@ $NOTETYPES = [
     'support'              => 'General training support',
     'other'                => 'Other',
 ];
-$OUTCOMES = [
+$outcomes = [
     'open'       => 'Open',
     'inprogress' => 'In progress',
     'closed'     => 'Closed',
@@ -84,10 +84,10 @@ if ($action === 'save' && confirm_sesskey()) {
     $outcomestatus= optional_param('outcomestatus', '', PARAM_ALPHA);
     $confidential = optional_param('confidential', 0, PARAM_INT) ? 1 : 0;
 
-    if (!isset($NOTETYPES[$notetype])) {
+    if (!isset($notetypes[$notetype])) {
         $notetype = 'other';
     }
-    if ($outcomestatus !== '' && !isset($OUTCOMES[$outcomestatus])) {
+    if ($outcomestatus !== '' && !isset($outcomes[$outcomestatus])) {
         $outcomestatus = '';
     }
 
@@ -232,7 +232,7 @@ if ($selectedstudent) {
     // Note type.
     echo '<div><label for="notetype" style="display:block;font-weight:600;margin-bottom:0.25rem;">Record type</label>';
     echo '<select id="notetype" name="notetype" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
-    foreach ($NOTETYPES as $val => $lbl) {
+    foreach ($notetypes as $val => $lbl) {
         echo '<option value="' . s($val) . '">' . s($lbl) . '</option>';
     }
     echo '</select></div>';
@@ -245,7 +245,7 @@ if ($selectedstudent) {
     echo '<div><label for="outcomestatus" style="display:block;font-weight:600;margin-bottom:0.25rem;">Outcome status</label>';
     echo '<select id="outcomestatus" name="outcomestatus" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
     echo '<option value="">Not set</option>';
-    foreach ($OUTCOMES as $val => $lbl) {
+    foreach ($outcomes as $val => $lbl) {
         echo '<option value="' . s($val) . '">' . s($lbl) . '</option>';
     }
     echo '</select></div>';
@@ -289,7 +289,7 @@ if ($selectedstudent) {
 
     // AI Auto-Fill controls.
     echo '<div style="margin-top:1rem;" id="rtocSupportInputConfig"'
-        . ' data-api-base="' . s($_rtoc_apibase) . '"'
+        . ' data-api-base="' . s($rtocapibase) . '"'
         . ' data-student-name="' . s($selectedname) . '"'
         . \local_rtocompliance\byok::page_attributes_html() . '>';
     echo '<button type="button" id="autoFillBtn" class="btn btn-outline-primary btn-sm" style="margin-right:0.5rem;">&#9889; Auto Fill (AI)</button>';
@@ -344,9 +344,9 @@ if ($selectedstudent) {
             $rbname = $usercache[$note->recordedby]
                 ? fullname($usercache[$note->recordedby]) : 'Unknown user';
 
-            $typelabel = isset($NOTETYPES[$note->notetype]) ? $NOTETYPES[$note->notetype] : $note->notetype;
-            $outlabel  = ($note->outcomestatus !== null && isset($OUTCOMES[$note->outcomestatus]))
-                ? $OUTCOMES[$note->outcomestatus] : '—';
+            $typelabel = isset($notetypes[$note->notetype]) ? $notetypes[$note->notetype] : $note->notetype;
+            $outlabel  = ($note->outcomestatus !== null && isset($outcomes[$note->outcomestatus]))
+                ? $outcomes[$note->outcomestatus] : '—';
 
             $detailhtml = format_text($note->detail, FORMAT_PLAIN);
             if ($note->category) {

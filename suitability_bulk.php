@@ -174,7 +174,7 @@ echo local_rtocompliance_page_banner(get_string('students', 'local_rtocompliance
 echo $OUTPUT->heading(get_string('suitability_fill_gaps_title', 'local_rtocompliance'), 2);
 
 // Load approved TAS records with entry requirements
-$tas_records = $DB->get_records_sql(
+$tasrecords = $DB->get_records_sql(
     "SELECT id, qualificationcode, qualificationname, entryrequirements
        FROM {local_rtocompliance_tas}
       WHERE status IN ('approved','review')
@@ -183,7 +183,7 @@ $tas_records = $DB->get_records_sql(
     []
 );
 
-if (empty($tas_records)) {
+if (empty($tasrecords)) {
     echo $OUTPUT->notification(
         get_string('suitability_no_tas', 'local_rtocompliance'),
         \core\output\notification::NOTIFY_WARNING
@@ -192,7 +192,7 @@ if (empty($tas_records)) {
     // Pre-calculate how many students have no record per TAS
     $gapcount = [];
     $tasoptions = [];
-    foreach ($tas_records as $t) {
+    foreach ($tasrecords as $t) {
         $tasoptions[$t->id] = s($t->qualificationcode) . ': ' . s($t->qualificationname);
         $gapcount[$t->id] = (int) $DB->count_records_sql(
             "SELECT COUNT(u.id) FROM {user} u

@@ -223,34 +223,34 @@ class certificate_validator {
         }
 
         // Build a quick index of dynamickeys present on the canvas.
-        $dynamickeys_on_canvas = [];
-        $has_ror_table = false;
+        $dynamickeysoncanvas = [];
+        $hasrortable = false;
         if (!empty($design['fields']) && is_array($design['fields'])) {
             foreach ($design['fields'] as $field) {
                 if (!empty($field['kind']) && $field['kind'] === 'dynamic' && !empty($field['dynamickey'])) {
-                    $dynamickeys_on_canvas[$field['dynamickey']] = true;
+                    $dynamickeysoncanvas[$field['dynamickey']] = true;
                 }
                 // ROR-5COL (v6.2.51): the Record of Results units table is a first-class
                 // 'ror_table' field kind, not a dynamic 'qualification.units' field. The whole
                 // table (Enrolment Date | Unit Code | Unit Title | Result | Completion Date) IS
                 // the units-of-competency requirement, so treat its presence as satisfying it.
                 if (!empty($field['kind']) && $field['kind'] === 'ror_table') {
-                    $has_ror_table = true;
+                    $hasrortable = true;
                 }
             }
         }
         // ROR-5COL (v6.2.51): an ror_table on the canvas satisfies the units-of-competency
         // requirement exactly as a dynamic qualification.units field would.
-        if ($has_ror_table) {
-            $dynamickeys_on_canvas['qualification.units'] = true;
+        if ($hasrortable) {
+            $dynamickeysoncanvas['qualification.units'] = true;
         }
         // STUDENT-DETAILS-TABLE (v6.2.51): the student details table carries the student name
         // and the qualification code + title inside it, so its presence satisfies each of those
         // separate ASQA requirements without the individual fields being placed on the canvas.
-        if (!empty($dynamickeys_on_canvas['student.detailstable'])) {
-            $dynamickeys_on_canvas['student.fullname']  = true;
-            $dynamickeys_on_canvas['qualification.code'] = true;
-            $dynamickeys_on_canvas['qualification.name'] = true;
+        if (!empty($dynamickeysoncanvas['student.detailstable'])) {
+            $dynamickeysoncanvas['student.fullname']  = true;
+            $dynamickeysoncanvas['qualification.code'] = true;
+            $dynamickeysoncanvas['qualification.name'] = true;
         }
 
         $rules = self::AQF_TEMPLATE_REQUIREMENTS[$certtype];
@@ -279,11 +279,11 @@ class certificate_validator {
             // documentation" fact sheet the seal, corporate identifier, unique watermark
             // and/or document number are EXAMPLE FORMS of the single authenticity measure —
             // so a seal on the canvas satisfies it without a separate URL/QR.
-            $satisfied = !empty($dynamickeys_on_canvas[$needed]);
+            $satisfied = !empty($dynamickeysoncanvas[$needed]);
             if (!$satisfied && $rulekey === 'authenticityMeasure') {
-                $satisfied = !empty($dynamickeys_on_canvas['qrcode'])
-                          || !empty($dynamickeys_on_canvas['verify.url'])
-                          || !empty($dynamickeys_on_canvas['organisation_seal']);
+                $satisfied = !empty($dynamickeysoncanvas['qrcode'])
+                          || !empty($dynamickeysoncanvas['verify.url'])
+                          || !empty($dynamickeysoncanvas['organisation_seal']);
             }
 
             if (!$satisfied) {
@@ -307,18 +307,18 @@ class certificate_validator {
             $needed = self::REQUIREMENT_TO_DYNAMICKEY[$rulekey];
 
             // FIX-QR-AUTHENTICITY (v5.0.3): same OR-logic for recommended authenticityMeasure.
-            $satisfied = !empty($dynamickeys_on_canvas[$needed]);
+            $satisfied = !empty($dynamickeysoncanvas[$needed]);
             if (!$satisfied && $rulekey === 'authenticityMeasure') {
-                $satisfied = !empty($dynamickeys_on_canvas['qrcode'])
-                          || !empty($dynamickeys_on_canvas['verify.url'])
-                          || !empty($dynamickeys_on_canvas['organisation_seal']);
+                $satisfied = !empty($dynamickeysoncanvas['qrcode'])
+                          || !empty($dynamickeysoncanvas['verify.url'])
+                          || !empty($dynamickeysoncanvas['organisation_seal']);
             }
             // FIX-QR-AUTHENTICITY (v5.0.3): suppress the "add QR code" recommendation
             // when any authenticity measure (authenticity_measure or verify.url) is
             // already on the canvas — the template is already compliant.
             if (!$satisfied && $rulekey === 'includeQrCode') {
-                $satisfied = !empty($dynamickeys_on_canvas['authenticity_measure'])
-                          || !empty($dynamickeys_on_canvas['verify.url']);
+                $satisfied = !empty($dynamickeysoncanvas['authenticity_measure'])
+                          || !empty($dynamickeysoncanvas['verify.url']);
             }
 
             if (!$satisfied) {
@@ -332,7 +332,7 @@ class certificate_validator {
         }
 
         // Sanity: at least one of student.fullname must be present for any cert type.
-        if (empty($dynamickeys_on_canvas['student.fullname'])) {
+        if (empty($dynamickeysoncanvas['student.fullname'])) {
             $errors[] = [
                 'field' => 'student.fullname',
                 'rule' => 'AQF Mandatory Requirement',
@@ -355,7 +355,7 @@ class certificate_validator {
             if (!is_array($forbidden) || empty($forbidden)) {
                 continue;
             }
-            if (in_array($certtype, $forbidden, true) && !empty($dynamickeys_on_canvas[$dynkey])) {
+            if (in_array($certtype, $forbidden, true) && !empty($dynamickeysoncanvas[$dynkey])) {
                 $errors[] = [
                     'field' => $dynkey,
                     'rule' => 'ASQA Compliance — field forbidden on this certificate type',
@@ -374,7 +374,7 @@ class certificate_validator {
         // recorded internally only, never appear on the issued document).
         // This is a HARD ERROR that blocks Submit-for-approval.
         if (in_array($certtype, ['testamur', 'statement'], true)
-            && !empty($dynamickeys_on_canvas['student.usi'])) {
+            && !empty($dynamickeysoncanvas['student.usi'])) {
             $errors[] = [
                 'field' => 'student.usi',
                 'rule' => 'ASQA Compliance — USI must NOT appear',
@@ -449,12 +449,12 @@ class certificate_validator {
         $rendervalitem = function ($item) use ($fixlabel, $catalogue) {
             $msg = s($item['message']);
             $key = $item['field'] ?? '';
-            $hasField = is_string($key) && $key !== '' && isset($catalogue[$key]);
+            $hasfield = is_string($key) && $key !== '' && isset($catalogue[$key]);
             // Never offer a "Fix" (add-the-field) button for a "must NOT appear"
             // error — the remedy there is to REMOVE the field, not add it.
-            $isNotUsiError = !(strpos((string)($item['rule'] ?? ''), 'USI must NOT appear') !== false);
+            $isnotusierror = !(strpos((string)($item['rule'] ?? ''), 'USI must NOT appear') !== false);
             $btn = '';
-            if ($hasField && $isNotUsiError) {
+            if ($hasfield && $isnotusierror) {
                 $btn = ' ' . \html_writer::tag(
                     'button', $fixlabel, [
                         'type'        => 'button',
@@ -681,12 +681,12 @@ class certificate_validator {
         }
 
         if (!$student->profilecomplete) {
-            $profileErrors = [];
+            $profileerrors = [];
             if (!empty($student->validationerrors)) {
-                $profileErrors = json_decode($student->validationerrors, true) ?: [];
+                $profileerrors = json_decode($student->validationerrors, true) ?: [];
             }
-            if (!empty($profileErrors)) {
-                $warnings[] = get_string('profileincomplete', 'local_rtocompliance') . ' ' . implode(', ', array_column($profileErrors, 'message'));
+            if (!empty($profileerrors)) {
+                $warnings[] = get_string('profileincomplete', 'local_rtocompliance') . ' ' . implode(', ', array_column($profileerrors, 'message'));
             }
         }
 
@@ -820,7 +820,7 @@ class certificate_validator {
             }
         }
 
-        $hasContinuing = false;
+        $hascontinuing = false;
         foreach ($units as $unit) {
             // v6.3.30: read the outcome the same way the competent-unit gate above does, so both
             // loops in this method agree on the contract — the register-derived shape uses
@@ -831,12 +831,12 @@ class certificate_validator {
                 $outcome = (string)($unit->outcomeidentifier ?? $unit->outcome ?? '');
             }
             if (in_array($outcome, ['70', '90', '00'], true)) {
-                $hasContinuing = true;
+                $hascontinuing = true;
                 break;
             }
         }
         
-        if ($hasContinuing) {
+        if ($hascontinuing) {
             $warnings[] = get_string('warning_continuing_units', 'local_rtocompliance');
         }
 
@@ -880,13 +880,13 @@ class certificate_validator {
 
         $holds = [];
 
-        $enrolmentHolds = $DB->get_records_sql(
+        $enrolmentholds = $DB->get_records_sql(
             "SELECT * FROM {local_rtocompliance_enrolments} 
              WHERE studentid = ? AND status = 'hold' AND (holduntil IS NULL OR holduntil > ?)",
             [$studentid, time()]
         );
 
-        foreach ($enrolmentHolds as $hold) {
+        foreach ($enrolmentholds as $hold) {
             $holds[] = [
                 'type' => 'enrolment_hold',
                 'enrolment_id' => $hold->id,
@@ -907,12 +907,12 @@ class certificate_validator {
         // and TRIM as the primary search, then also accept an empty programcode
         // match as a secondary fallback so legacy enrolments without a programcode
         // are not invisible during certificate issuance and rendering.
-        $qualUpper = strtoupper(trim($qualificationcode));
+        $qualupper = strtoupper(trim($qualificationcode));
         $enrolments = $DB->get_records_sql(
             "SELECT * FROM {local_rtocompliance_enrolments}
               WHERE studentid = :sid
                 AND UPPER(TRIM(programcode)) = :qcode",
-            ['sid' => $studentid, 'qcode' => $qualUpper]
+            ['sid' => $studentid, 'qcode' => $qualupper]
         );
 
         if (empty($enrolments)) {
@@ -926,55 +926,55 @@ class certificate_validator {
             ];
         }
 
-        $completionOutcomes = avetmiss_codes::get_completion_outcomes();
-        $continuingOutcomes = avetmiss_codes::get_continuing_outcomes();
+        $completionoutcomes = avetmiss_codes::get_completion_outcomes();
+        $continuingoutcomes = avetmiss_codes::get_continuing_outcomes();
         
         $completed = 0;
         $continuing = 0;
         $units = [];
-        $missingUnits = [];
+        $missingunits = [];
 
         foreach ($enrolments as $enrol) {
-            if (in_array($enrol->outcomeidentifier, $completionOutcomes)) {
+            if (in_array($enrol->outcomeidentifier, $completionoutcomes)) {
                 $completed++;
                 // ROR-SEMESTER-FIX (v5.9.226): derive semester from activityenddate
                 // (when the unit was resulted) so Col 1 of the Record of Results shows
                 // the correct "Sem 1/2 YYYY" rather than falling back to the cert issue date.
                 // Falls back to activitystartdate if enddate is absent.
-                $_ts = !empty($enrol->activityenddate) ? (int)$enrol->activityenddate : 0;
-                if ($_ts <= 0 && !empty($enrol->activitystartdate)) {
-                    $_ts = (int)$enrol->activitystartdate;
+                $ts = !empty($enrol->activityenddate) ? (int)$enrol->activityenddate : 0;
+                if ($ts <= 0 && !empty($enrol->activitystartdate)) {
+                    $ts = (int)$enrol->activitystartdate;
                 }
-                $_semLabel = '';
-                if ($_ts > 0) {
-                    $_month    = (int)date('n', $_ts);
-                    $_year     = date('Y', $_ts);
-                    $_semLabel = ($_month <= 6 ? 'Sem 1 ' : 'Sem 2 ') . $_year;
+                $semlabel = '';
+                if ($ts > 0) {
+                    $month    = (int)date('n', $ts);
+                    $year     = date('Y', $ts);
+                    $semlabel = ($month <= 6 ? 'Sem 1 ' : 'Sem 2 ') . $year;
                 }
                 $units[] = [
                     'code'      => $enrol->unitcode,
                     'name'      => $enrol->unitname,
                     'outcome'   => $enrol->outcomeidentifier,
-                    'semester'  => $_semLabel,
+                    'semester'  => $semlabel,
                     // COMPLETION-DATE (v5.9.447): raw completion timestamp (unit
                     // resulted date) so the certificate Completion Date column can
                     // format it. Falls back to activitystartdate above when the
                     // end date is absent; 0 when neither is present.
-                    'date'      => $_ts,
+                    'date'      => $ts,
                     'finalized' => true,
                 ];
-            } else if (in_array($enrol->outcomeidentifier, $continuingOutcomes)) {
+            } else if (in_array($enrol->outcomeidentifier, $continuingoutcomes)) {
                 $continuing++;
-                $missingUnits[] = $enrol->unitcode . ' (' . $enrol->unitname . ')';
+                $missingunits[] = $enrol->unitcode . ' (' . $enrol->unitname . ')';
             }
         }
 
-        $allFinalized = ($continuing == 0);
+        $allfinalized = ($continuing == 0);
 
         return [
             'complete' => $completed > 0 && $continuing == 0,
-            'all_finalized' => $allFinalized,
-            'missing_units' => $missingUnits,
+            'all_finalized' => $allfinalized,
+            'missing_units' => $missingunits,
             'units_completed' => $completed,
             'units_total' => count($enrolments),
             'units' => $units,
@@ -1009,7 +1009,7 @@ class certificate_validator {
             ];
         }
 
-        $mandatoryFields = [
+        $mandatoryfields = [
             'usi' => get_string('usi', 'local_rtocompliance'),
             'dateofbirth' => get_string('dateofbirth', 'local_rtocompliance'),
             'sex' => get_string('sex', 'local_rtocompliance'),
@@ -1019,25 +1019,25 @@ class certificate_validator {
         ];
 
         $fields = [];
-        $requiredComplete = 0;
+        $requiredcomplete = 0;
 
-        foreach ($mandatoryFields as $field => $label) {
+        foreach ($mandatoryfields as $field => $label) {
             $value = $student->$field ?? '';
-            $isComplete = !empty($value) && $value !== '@' && $value !== '@@' && $value !== '@@@@';
+            $iscomplete = !empty($value) && $value !== '@' && $value !== '@@' && $value !== '@@@@';
             
             $fields[$field] = [
                 'label' => $label,
                 'value' => $value,
-                'complete' => $isComplete,
+                'complete' => $iscomplete,
                 'required' => true,
             ];
 
-            if ($isComplete) {
-                $requiredComplete++;
+            if ($iscomplete) {
+                $requiredcomplete++;
             }
         }
 
-        $optionalFields = [
+        $optionalfields = [
             'countryofbirth' => get_string('countryofbirth', 'local_rtocompliance'),
             'languageathome' => get_string('languageathome', 'local_rtocompliance'),
             'indigenousstatus' => get_string('atsi', 'local_rtocompliance'),
@@ -1045,23 +1045,23 @@ class certificate_validator {
             'highestschoollevel' => get_string('schoollevel', 'local_rtocompliance'),
         ];
 
-        foreach ($optionalFields as $field => $label) {
+        foreach ($optionalfields as $field => $label) {
             $value = $student->$field ?? '';
-            $isComplete = !empty($value) && $value !== '@' && $value !== '@@';
+            $iscomplete = !empty($value) && $value !== '@' && $value !== '@@';
             
             $fields[$field] = [
                 'label' => $label,
                 'value' => $value,
-                'complete' => $isComplete,
+                'complete' => $iscomplete,
                 'required' => false,
             ];
         }
 
-        $totalRequired = count($mandatoryFields);
-        $totalComplete = 0;
+        $totalrequired = count($mandatoryfields);
+        $totalcomplete = 0;
         foreach ($fields as $f) {
             if ($f['complete']) {
-                $totalComplete++;
+                $totalcomplete++;
             }
         }
 
@@ -1069,11 +1069,11 @@ class certificate_validator {
             'has_profile' => true,
             'fields' => $fields,
             'total' => count($fields),
-            'complete' => $totalComplete,
-            'percentage' => round(($totalComplete / count($fields)) * 100),
-            'required_complete' => $requiredComplete,
-            'total_required' => $totalRequired,
-            'ready_for_cert' => $requiredComplete >= $totalRequired,
+            'complete' => $totalcomplete,
+            'percentage' => round(($totalcomplete / count($fields)) * 100),
+            'required_complete' => $requiredcomplete,
+            'total_required' => $totalrequired,
+            'ready_for_cert' => $requiredcomplete >= $totalrequired,
             'profile_complete' => (bool) $student->profilecomplete,
             // USI-VERIFIED-ACCURACY (v6.2.8): only usiverified===1 (STATUS_VERIFIED) is truly
             // verified. (bool) cast wrongly treated usiverified===3 (pending/stuck) as verified.
@@ -1089,11 +1089,11 @@ class certificate_validator {
             return [];
         }
 
-        $completionOutcomes = avetmiss_codes::get_completion_outcomes();
+        $completionoutcomes = avetmiss_codes::get_completion_outcomes();
         $outcomes = array_map(
             function ($o) {
                 return "'$o'";
-            }, $completionOutcomes);
+            }, $completionoutcomes);
         
         // FIX-ISSUABLE-STATUS (v5.2.35): The previous filter used e.status = 'completed'
         // but enrolments default to status='active' and many never get promoted to 'completed'
@@ -1112,19 +1112,19 @@ class certificate_validator {
             [$student->id]
         );
 
-        $issuedCerts = $DB->get_records(
+        $issuedcerts = $DB->get_records(
             'local_rtocompliance_certs', [
                 'userid' => $userid,
                 'certtype' => 'statement',
                 'status' => 'issued',
         ]);
 
-        $issuedUnits = [];
-        foreach ($issuedCerts as $cert) {
+        $issuedunits = [];
+        foreach ($issuedcerts as $cert) {
             if (!empty($cert->units)) {
                 $units = json_decode($cert->units, true) ?: [];
                 foreach ($units as $unit) {
-                    $issuedUnits[$unit['code']] = $cert->certnumber;
+                    $issuedunits[$unit['code']] = $cert->certnumber;
                 }
             }
         }
@@ -1139,8 +1139,8 @@ class certificate_validator {
                 'programname' => $enrol->programname,
                 'outcome' => $enrol->outcomeidentifier,
                 'activityenddate' => $enrol->activityenddate,
-                'already_issued' => isset($issuedUnits[$enrol->unitcode]),
-                'issued_cert' => $issuedUnits[$enrol->unitcode] ?? null,
+                'already_issued' => isset($issuedunits[$enrol->unitcode]),
+                'issued_cert' => $issuedunits[$enrol->unitcode] ?? null,
             ];
         }
 
@@ -1167,7 +1167,7 @@ class certificate_validator {
         foreach ($programs as $program) {
             $completion = self::check_qualification_completion($student->id, $program->programcode);
             
-            $issuedCert = $DB->get_record(
+            $issuedcert = $DB->get_record(
                 'local_rtocompliance_certs', [
                     'userid' => $userid,
                     'qualificationcode' => $program->programcode,
@@ -1183,8 +1183,8 @@ class certificate_validator {
                 'units_total' => $completion['units_total'],
                 'all_finalized' => $completion['all_finalized'],
                 'missing_units' => $completion['missing_units'],
-                'already_issued' => !empty($issuedCert),
-                'issued_cert' => $issuedCert->certnumber ?? null,
+                'already_issued' => !empty($issuedcert),
+                'issued_cert' => $issuedcert->certnumber ?? null,
             ];
         }
 

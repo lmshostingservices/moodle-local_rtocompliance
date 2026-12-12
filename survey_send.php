@@ -203,11 +203,11 @@ if ($form->is_cancelled()) {
             );
             foreach ($contacts as $c) {
                 if (filter_var($c->contactemail, FILTER_VALIDATE_EMAIL)) {
-                    $nameParts = explode(' ', trim($c->contactname ?? ''), 2);
+                    $nameparts = explode(' ', trim($c->contactname ?? ''), 2);
                     $recipients[] = [
                         'email'     => $c->contactemail,
-                        'firstname' => $nameParts[0] ?? '',
-                        'lastname'  => $nameParts[1] ?? '',
+                        'firstname' => $nameparts[0] ?? '',
+                        'lastname'  => $nameparts[1] ?? '',
                     ];
                 }
             }

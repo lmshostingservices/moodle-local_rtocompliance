@@ -250,13 +250,13 @@ if ($submitted === 'yes' && confirm_sesskey()) {
 // Render survey form.
 echo $OUTPUT->header();
 
-$surveyLabel = ($survey->surveytype === 'employer') ? 'Employer Satisfaction Survey' : 'Learner Satisfaction Survey';
-$yearLabel   = date('Y', $survey->timecreated);
+$surveylabel = ($survey->surveytype === 'employer') ? 'Employer Satisfaction Survey' : 'Learner Satisfaction Survey';
+$yearlabel   = date('Y', $survey->timecreated);
 
 echo '<div class="compliance-container">';
 echo '<div class="compliance-header">';
-echo html_writer::tag('h2', $surveyLabel);
-echo html_writer::tag('p', 'Quality Indicator Survey — ' . $yearLabel, ['class' => 'text-muted']);
+echo html_writer::tag('h2', $surveylabel);
+echo html_writer::tag('p', 'Quality Indicator Survey — ' . $yearlabel, ['class' => 'text-muted']);
 echo '</div>';
 
 if (!empty($survey->respondentname)) {

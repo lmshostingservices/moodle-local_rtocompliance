@@ -47,15 +47,15 @@ require_login();
 require_capability('local/rtocompliance:managecerttemplates', context_system::instance());
 
 $action       = optional_param('action',      '', PARAM_ALPHA);
-$certtype_new = optional_param('certtype',    '', PARAM_ALPHA);
-$name_new     = trim(optional_param('name',   '', PARAM_TEXT));
+$certtypenew = optional_param('certtype',    '', PARAM_ALPHA);
+$namenew     = trim(optional_param('name',   '', PARAM_TEXT));
 // Version 4.3.0 CERT-TEMPLATE-AUDIENCES — optional audience pin at create time.
-$audience_new      = optional_param('audience',      'default', PARAM_ALPHANUMEXT);
-$audiencelabel_new = trim(optional_param('audiencelabel', '',   PARAM_TEXT));
+$audiencenew      = optional_param('audience',      'default', PARAM_ALPHANUMEXT);
+$audiencelabelnew = trim(optional_param('audiencelabel', '',   PARAM_TEXT));
 // Version 5.9.327 — orientation at create time.
-$orientation_new   = optional_param('orientation', '', PARAM_ALPHA);
-if ($orientation_new !== 'P' && $orientation_new !== 'L') {
-    $orientation_new = '';
+$orientationnew   = optional_param('orientation', '', PARAM_ALPHA);
+if ($orientationnew !== 'P' && $orientationnew !== 'L') {
+    $orientationnew = '';
 }
 
 // ── "Seed" action — one-click starter template seeding ─────────────────────
@@ -110,18 +110,18 @@ if ($action === 'seed' && data_submitted() && confirm_sesskey()) {
 
 // ── "Create" form submit (POST + sesskey) ──────────────────────────────────
 if ($action === 'create' && data_submitted() && confirm_sesskey()) {
-    if (!in_array($certtype_new, cert_template::CERT_TYPES, true) || $name_new === '') {
+    if (!in_array($certtypenew, cert_template::CERT_TYPES, true) || $namenew === '') {
         redirect(
             new moodle_url('/local/rtocompliance/cert_templates.php'),
                 get_string('cert_template_action_err_notallowed', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     $newid = cert_template::create(
-        $certtype_new,
-        $name_new,
-        $audience_new,
-        $audiencelabel_new !== '' ? $audiencelabel_new : null,
-        $orientation_new !== '' ? $orientation_new : null
+        $certtypenew,
+        $namenew,
+        $audiencenew,
+        $audiencelabelnew !== '' ? $audiencelabelnew : null,
+        $orientationnew !== '' ? $orientationnew : null
     );
     redirect(
         new moodle_url('/local/rtocompliance/cert_template_edit.php', ['id' => $newid]),
@@ -130,11 +130,11 @@ if ($action === 'create' && data_submitted() && confirm_sesskey()) {
 }
 
 // ── Active-template status (for seed banner + preview tabs) ───────────────
-$active_by_type = [];
+$activebytype = [];
 foreach (cert_template::CERT_TYPES as $ct) {
-    $active_by_type[$ct] = cert_template::get_active_template($ct);
+    $activebytype[$ct] = cert_template::get_active_template($ct);
 }
-$any_missing_active = in_array(null, $active_by_type, true);
+$anymissingactive = in_array(null, $activebytype, true);
 
 $PAGE->set_title(get_string('cert_templates', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('cert_templates', 'local_rtocompliance'));
@@ -150,47 +150,47 @@ echo html_writer::div(get_string('cert_templates_desc', 'local_rtocompliance'), 
 // Uses the shared helper so this check stays consistent with cert_template_edit.php.
 // Shows a single compact warning when any core branding asset is missing so the
 // admin knows to upload them before activating a template.
-$_branding_status = local_rtocompliance_get_branding_status();
-$_branding_missing = array_filter(
+$brandingstatus = local_rtocompliance_get_branding_status();
+$brandingmissing = array_filter(
     [
-        !$_branding_status['logo']         ? 'RTO logo'                    : null,
-        !$_branding_status['signature']    ? 'CEO / signatory signature'   : null,
-        !$_branding_status['seal']         ? 'Organisation seal'           : null,
-        !$_branding_status['nrt_override'] ? 'NRT logo (AQF certs)'       : null,
-        !$_branding_status['signatory']    ? 'Authorised signatory name'   : null,
+        !$brandingstatus['logo']         ? 'RTO logo'                    : null,
+        !$brandingstatus['signature']    ? 'CEO / signatory signature'   : null,
+        !$brandingstatus['seal']         ? 'Organisation seal'           : null,
+        !$brandingstatus['nrt_override'] ? 'NRT logo (AQF certs)'       : null,
+        !$brandingstatus['signatory']    ? 'Authorised signatory name'   : null,
 ]);
-if (!empty($_branding_missing)) {
-    $_settings_url = (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']))->out(false);
+if (!empty($brandingmissing)) {
+    $tmpsettingsurl = (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']))->out(false);
     echo html_writer::start_div('alert alert-warning rtoc-branding-status-notice mb-3');
     echo html_writer::tag('strong', '⚠ Some branding assets are not yet configured');
     echo html_writer::tag(
         'p',
             'Certificates will render with placeholder boxes until these are set up. ' .
-            html_writer::link($_settings_url, 'Open RTO Settings →', ['class' => 'alert-link']),
+            html_writer::link($tmpsettingsurl, 'Open RTO Settings →', ['class' => 'alert-link']),
         ['class' => 'mb-1 mt-1 small']);
     echo html_writer::tag(
         'ul',
-            implode('', array_map(fn($item) => html_writer::tag('li', s($item)), $_branding_missing)),
+            implode('', array_map(fn($item) => html_writer::tag('li', s($item)), $brandingmissing)),
         ['class' => 'mb-0 small']);
     echo html_writer::end_div();
 }
-unset($_branding_status, $_branding_missing, $_settings_url);
+unset($brandingstatus, $brandingmissing, $tmpsettingsurl);
 
 // ── QUICK-SETUP BANNER ─────────────────────────────────────────────────────
 // Show when any cert type has no active approved template. Certificates of
 // those types will fall back to the legacy TCPDF layout (still ASQA-compliant)
 // but won't use custom branding or the drag-and-drop template builder.
-if ($any_missing_active) {
-    $missing_types = [];
-    $type_labels = [
+if ($anymissingactive) {
+    $missingtypes = [];
+    $typelabels = [
         'testamur'   => get_string('cert_template_certtype_testamur',   'local_rtocompliance'),
         'statement'  => get_string('cert_template_certtype_statement',   'local_rtocompliance'),
         'record'     => get_string('cert_template_certtype_record',      'local_rtocompliance'),
         'completion' => get_string('cert_template_certtype_completion',  'local_rtocompliance'),
     ];
     foreach (cert_template::CERT_TYPES as $ct) {
-        if (!$active_by_type[$ct]) {
-            $missing_types[] = html_writer::tag('strong', $type_labels[$ct]);
+        if (!$activebytype[$ct]) {
+            $missingtypes[] = html_writer::tag('strong', $typelabels[$ct]);
         }
     }
     echo html_writer::start_div('rtoc-tmpl-seed-banner card border-warning mb-4');
@@ -202,11 +202,11 @@ if ($any_missing_active) {
     echo html_writer::tag(
         'p',
             get_string('cert_template_seed_desc', 'local_rtocompliance') . ' ' .
-            implode(', ', $missing_types) . '.',
+            implode(', ', $missingtypes) . '.',
         ['class' => 'mb-3']);
 
-    $seedform_url = new moodle_url('/local/rtocompliance/cert_templates.php');
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $seedform_url->out(false)]);
+    $seedformurl = new moodle_url('/local/rtocompliance/cert_templates.php');
+    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $seedformurl->out(false)]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',  'value' => 'seed']);
     echo html_writer::tag(
@@ -227,7 +227,7 @@ if ($any_missing_active) {
 // RTO Settings. PDFs are loaded on-demand when the admin clicks a tab — not
 // auto-loaded on page render (avoids 4× PDF renders on every page load).
 $sk = sesskey();
-$cert_type_labels = [
+$certtypelabels = [
     'testamur'   => '📜 ' . get_string('cert_template_certtype_testamur',   'local_rtocompliance'),
     'statement'  => '📄 ' . get_string('cert_template_certtype_statement',   'local_rtocompliance'),
     'record'     => '📋 ' . get_string('cert_template_certtype_record',      'local_rtocompliance'),
@@ -238,13 +238,13 @@ $cert_type_labels = [
 // CERT-ORIENTATION-FILTER (v6.2.6): when the RTO has restricted itself to a SINGLE
 // orientation in Certificate Settings, force the preview into that orientation so the
 // first thing shown on this page matches what they issue. Both allowed = '' (auto).
-$allowed_orients = local_rtocompliance_cert_allowed_orientations();
-$preview_orient  = (count($allowed_orients) === 1) ? $allowed_orients[0] : '';
-$cert_type_orientations = [
-    'testamur'   => $preview_orient,
-    'statement'  => $preview_orient,
-    'record'     => $preview_orient,
-    'completion' => $preview_orient,
+$allowedorients = local_rtocompliance_cert_allowed_orientations();
+$previeworient  = (count($allowedorients) === 1) ? $allowedorients[0] : '';
+$certtypeorientations = [
+    'testamur'   => $previeworient,
+    'statement'  => $previeworient,
+    'record'     => $previeworient,
+    'completion' => $previeworient,
 ];
 
 echo html_writer::start_div('rtoc-cert-preview-panel card mb-4');
@@ -265,7 +265,7 @@ echo html_writer::start_div('card-body p-0');
 echo html_writer::start_tag('ul', ['class' => 'nav nav-tabs px-3 pt-3', 'id' => 'rtocPreviewTabs', 'role' => 'tablist']);
 $first = true;
 foreach (cert_template::CERT_TYPES as $ct) {
-    $active = $active_by_type[$ct];
+    $active = $activebytype[$ct];
     $statusbadge = $active
         ? html_writer::span('✓ Active', 'badge bg-success ms-1 small')
         : html_writer::span('No active template', 'badge bg-warning text-dark ms-1 small');
@@ -276,11 +276,11 @@ foreach (cert_template::CERT_TYPES as $ct) {
             'id'             => 'rtoc-preview-tab-' . $ct,
             'data-certtype'  => $ct,
             'data-sesskey'   => $sk,
-            'data-orient'    => $cert_type_orientations[$ct],
+            'data-orient'    => $certtypeorientations[$ct],
             'type'           => 'button',
             'role'           => 'tab',
     ]);
-    echo s($cert_type_labels[$ct]) . ' ' . $statusbadge;
+    echo s($certtypelabels[$ct]) . ' ' . $statusbadge;
     echo html_writer::end_tag('button');
     echo html_writer::end_tag('li');
     $first = false;
@@ -539,27 +539,27 @@ if (!$showarchived) {
 // A template's orientation lives in designjson.page.orientation ('P'|'L'); default 'L' if
 // unreadable. Both orientations allowed = no filtering. We count what was hidden so we can
 // tell the admin (rather than silently dropping templates they may be looking for).
-$orient_hidden_count = 0;
-if (count($allowed_orients) < 2) {
+$orienthiddencount = 0;
+if (count($allowedorients) < 2) {
     $before = count($templates);
     $templates = array_values(
         array_filter(
-        $templates, function ($t) use ($allowed_orients) {
+        $templates, function ($t) use ($allowedorients) {
                 $d = json_decode($t->designjson ?? '', true);
                 $o = (is_array($d) && !empty($d['page']['orientation'])) ? $d['page']['orientation'] : 'L';
-                return in_array($o, $allowed_orients, true);
+                return in_array($o, $allowedorients, true);
             }));
-    $orient_hidden_count = $before - count($templates);
+    $orienthiddencount = $before - count($templates);
 }
-if ($orient_hidden_count > 0) {
-    $only = ($allowed_orients[0] === 'P')
+if ($orienthiddencount > 0) {
+    $only = ($allowedorients[0] === 'P')
         ? get_string('cert_template_page_orientation_p', 'local_rtocompliance')
         : get_string('cert_template_page_orientation_l', 'local_rtocompliance');
     $settingsurl = new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']);
     echo html_writer::div(
         get_string(
             'cert_orientation_filter_note', 'local_rtocompliance',
-            (object) ['count' => $orient_hidden_count, 'orientation' => $only])
+            (object) ['count' => $orienthiddencount, 'orientation' => $only])
         . ' ' . html_writer::link(
             $settingsurl,
             get_string('cert_orientation_filter_change', 'local_rtocompliance')),

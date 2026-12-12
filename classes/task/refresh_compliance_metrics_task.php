@@ -42,9 +42,9 @@ class refresh_compliance_metrics_task extends \core\task\scheduled_task {
             // the initial metrics, leaving the dashboard showing a permanent zero-state.
             // Fix: also compute when the table is empty (count = 0).
             $rowcount  = $DB->count_records('local_rtocompliance_metrics');
-            $hasDirty  = $DB->record_exists('local_rtocompliance_metrics', ['dirty' => 1]);
+            $hasdirty  = $DB->record_exists('local_rtocompliance_metrics', ['dirty' => 1]);
 
-            if ($rowcount === 0 || $hasDirty) {
+            if ($rowcount === 0 || $hasdirty) {
                 mtrace($rowcount === 0 ? "No metrics yet, computing initial values..." : "Dirty metrics detected, recomputing...");
                 \local_rtocompliance\cache_helper::get_dashboard_metrics();
                 mtrace("Dashboard metrics refreshed.");

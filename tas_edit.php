@@ -52,10 +52,10 @@ if ($id) {
 }
 
 if ($delete && $id && confirm_sesskey()) {
-    $consultRecords = $DB->get_records('local_rtocompliance_tas_consult', ['tasid' => $id], '', 'id');
-    if ($consultRecords) {
+    $consultrecords = $DB->get_records('local_rtocompliance_tas_consult', ['tasid' => $id], '', 'id');
+    if ($consultrecords) {
         $fs = get_file_storage();
-        foreach ($consultRecords as $cr) {
+        foreach ($consultrecords as $cr) {
             $fs->delete_area_files($context->id, 'local_rtocompliance', 'consultation_evidence', $cr->id);
         }
     }
@@ -273,14 +273,14 @@ class tas_form extends moodleform {
         $mform->addElement('header', 'section3', 'Section 3: Industry Consultation');
 
         if ($tas && !empty($tas->id)) {
-            $consultCount = $DB->count_records('local_rtocompliance_tas_consult', ['tasid' => $tas->id]);
-            $consultUrl = new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tas->id]);
+            $consultcount = $DB->count_records('local_rtocompliance_tas_consult', ['tasid' => $tas->id]);
+            $consulturl = new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tas->id]);
 
-            $statusHtml = '';
-            if ($consultCount > 0) {
-                $latestConsult = $DB->get_records('local_rtocompliance_tas_consult', ['tasid' => $tas->id], 'consultationdate DESC', '*', 0, 1);
-                $latestConsult = reset($latestConsult);
-                $age = time() - $latestConsult->consultationdate;
+            $statushtml = '';
+            if ($consultcount > 0) {
+                $latestconsult = $DB->get_records('local_rtocompliance_tas_consult', ['tasid' => $tas->id], 'consultationdate DESC', '*', 0, 1);
+                $latestconsult = reset($latestconsult);
+                $age = time() - $latestconsult->consultationdate;
                 $twelvemonths = 365 * 24 * 60 * 60;
                 if ($age <= $twelvemonths) {
                     $badge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#d4edda;color:#155724;border:1px solid #c3e6cb;">OK</span>';
@@ -289,9 +289,9 @@ class tas_form extends moodleform {
                 } else {
                     $badge = '<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#f8d7da;color:#721c24;border:1px solid #f5c6cb;">OVERDUE</span>';
                 }
-                $statusHtml = '<div style="margin: 8px 0;">' . $badge . ' <strong>' . $consultCount . '</strong> consultation record(s) on file.</div>';
+                $statushtml = '<div style="margin: 8px 0;">' . $badge . ' <strong>' . $consultcount . '</strong> consultation record(s) on file.</div>';
             } else {
-                $statusHtml = '<div style="margin: 8px 0;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#e2e3e5;color:#383d41;border:1px solid #d6d8db;">NO EVIDENCE</span> No consultation records uploaded yet.</div>';
+                $statushtml = '<div style="margin: 8px 0;"><span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:#e2e3e5;color:#383d41;border:1px solid #d6d8db;">NO EVIDENCE</span> No consultation records uploaded yet.</div>';
             }
 
             $mform->addElement(
@@ -300,8 +300,8 @@ class tas_form extends moodleform {
                     . '<strong>Industry Consultation Evidence</strong><br>'
                     . '<p style="color:#666;margin:8px 0;">Instead of entering text directly, use the Industry Consultation Manager to download a pre-filled template, '
                     . 'record consultation details, upload evidence documents, and auto-generate the TAS narrative.</p>'
-                    . $statusHtml
-                    . '<a href="' . $consultUrl->out(false) . '" class="btn btn-primary" style="margin-top:4px;">Manage Industry Consultations</a>'
+                    . $statushtml
+                    . '<a href="' . $consulturl->out(false) . '" class="btn btn-primary" style="margin-top:4px;">Manage Industry Consultations</a>'
                 . '</div>');
         } else {
             $mform->addElement(
@@ -371,7 +371,7 @@ class tas_form extends moodleform {
         $mform->setType('assessmentmethods', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         // Assessment methods checklist
-        $amCategories = [
+        $amcategories = [
             'Knowledge (Theoretical) Assessments' => [
                 'Multiple Choice Questions (MCQs)',
                 'Short Answer Questions',
@@ -456,38 +456,38 @@ class tas_form extends moodleform {
             ],
         ];
 
-        $amHtml = '<div id="rtoc-assessment-checklist" style="border:1px solid #dee2e6;border-radius:8px;padding:20px;background:#f8f9fa;margin-bottom:16px;">';
-        $amHtml .= '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">';
-        $amHtml .= '<strong style="font-size:15px;color:#333;">Select Assessment Methods for this Qualification</strong>';
-        $amHtml .= '<div style="display:flex;gap:8px;">';
-        $amHtml .= '<button type="button" onclick="rtocAmSelectAll(true)" style="font-size:12px;padding:4px 12px;border:1px solid #6c757d;border-radius:4px;background:#f8f9fa;color:#333333;cursor:pointer;">Select All</button>';
-        $amHtml .= '<button type="button" onclick="rtocAmSelectAll(false)" style="font-size:12px;padding:4px 12px;border:1px solid #6c757d;border-radius:4px;background:#f8f9fa;color:#333333;cursor:pointer;">Clear All</button>';
-        $amHtml .= '</div></div>';
-        $amHtml .= '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;">';
+        $amhtml = '<div id="rtoc-assessment-checklist" style="border:1px solid #dee2e6;border-radius:8px;padding:20px;background:#f8f9fa;margin-bottom:16px;">';
+        $amhtml .= '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px;">';
+        $amhtml .= '<strong style="font-size:15px;color:#333;">Select Assessment Methods for this Qualification</strong>';
+        $amhtml .= '<div style="display:flex;gap:8px;">';
+        $amhtml .= '<button type="button" onclick="rtocAmSelectAll(true)" style="font-size:12px;padding:4px 12px;border:1px solid #6c757d;border-radius:4px;background:#f8f9fa;color:#333333;cursor:pointer;">Select All</button>';
+        $amhtml .= '<button type="button" onclick="rtocAmSelectAll(false)" style="font-size:12px;padding:4px 12px;border:1px solid #6c757d;border-radius:4px;background:#f8f9fa;color:#333333;cursor:pointer;">Clear All</button>';
+        $amhtml .= '</div></div>';
+        $amhtml .= '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;">';
 
-        foreach ($amCategories as $catName => $items) {
-            $amHtml .= '<div style="background:#fff;border:1px solid #e9ecef;border-radius:6px;padding:14px;">';
-            $amHtml .= '<div style="font-size:12px;font-weight:700;color:#495057;padding-bottom:8px;margin-bottom:10px;border-bottom:2px solid #e9ecef;">' . htmlspecialchars($catName) . '</div>';
+        foreach ($amcategories as $catname => $items) {
+            $amhtml .= '<div style="background:#fff;border:1px solid #e9ecef;border-radius:6px;padding:14px;">';
+            $amhtml .= '<div style="font-size:12px;font-weight:700;color:#495057;padding-bottom:8px;margin-bottom:10px;border-bottom:2px solid #e9ecef;">' . htmlspecialchars($catname) . '</div>';
             foreach ($items as $item) {
-                $itemId = 'rtoc-am-' . substr(md5($item), 0, 8);
-                $itemVal = htmlspecialchars($item, ENT_QUOTES);
-                $amHtml .= '<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;">';
-                $amHtml .= '<input type="checkbox" id="' . $itemId . '" value="' . $itemVal . '" class="rtoc-am-check" style="margin-top:2px;flex-shrink:0;" onchange="rtocAmUpdate()">';
-                $amHtml .= '<label for="' . $itemId . '" style="font-size:12px;cursor:pointer;color:#495057;line-height:1.4;margin:0;">' . htmlspecialchars($item) . '</label>';
-                $amHtml .= '</div>';
+                $itemid = 'rtoc-am-' . substr(md5($item), 0, 8);
+                $itemval = htmlspecialchars($item, ENT_QUOTES);
+                $amhtml .= '<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;">';
+                $amhtml .= '<input type="checkbox" id="' . $itemid . '" value="' . $itemval . '" class="rtoc-am-check" style="margin-top:2px;flex-shrink:0;" onchange="rtocAmUpdate()">';
+                $amhtml .= '<label for="' . $itemid . '" style="font-size:12px;cursor:pointer;color:#495057;line-height:1.4;margin:0;">' . htmlspecialchars($item) . '</label>';
+                $amhtml .= '</div>';
             }
-            $amHtml .= '</div>';
+            $amhtml .= '</div>';
         }
 
-        $amHtml .= '</div>';
-        $amHtml .= '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #dee2e6;">';
-        $amHtml .= '<label style="font-size:13px;font-weight:600;color:#495057;display:block;margin-bottom:6px;">Additional Methods (not listed above):</label>';
-        $amHtml .= '<textarea id="rtoc-am-additional" rows="2" style="width:100%;padding:8px;border:1px solid #ced4da;border-radius:4px;font-size:13px;resize:vertical;" placeholder="List any additional assessment methods not covered above..." oninput="rtocAmUpdate()"></textarea>';
-        $amHtml .= '</div>';
-        $amHtml .= '<p id="rtoc-am-saved" style="color:#2e7d32;font-size:12px;margin:8px 0 0;display:none;">Selection saved</p>';
-        $amHtml .= '</div>';
+        $amhtml .= '</div>';
+        $amhtml .= '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #dee2e6;">';
+        $amhtml .= '<label style="font-size:13px;font-weight:600;color:#495057;display:block;margin-bottom:6px;">Additional Methods (not listed above):</label>';
+        $amhtml .= '<textarea id="rtoc-am-additional" rows="2" style="width:100%;padding:8px;border:1px solid #ced4da;border-radius:4px;font-size:13px;resize:vertical;" placeholder="List any additional assessment methods not covered above..." oninput="rtocAmUpdate()"></textarea>';
+        $amhtml .= '</div>';
+        $amhtml .= '<p id="rtoc-am-saved" style="color:#2e7d32;font-size:12px;margin:8px 0 0;display:none;">Selection saved</p>';
+        $amhtml .= '</div>';
 
-        $amHtml .= '<script>
+        $amhtml .= '<script>
 function rtocAmUpdate(){
     var checks = document.querySelectorAll(".rtoc-am-check:checked");
     var arr = [];
@@ -526,7 +526,7 @@ document.addEventListener("DOMContentLoaded", function (){
 });
 </script>';
 
-        $mform->addElement('static', 'assessmentmethods_checklist', '', $amHtml);
+        $mform->addElement('static', 'assessmentmethods_checklist', '', $amhtml);
 
         // Assessment Mapping Document - replaced textarea with document link
         $mform->addElement('text', 'assessmentmapping', 'Assessment Mapping Document Link', ['size' => 80, 'placeholder' => 'Paste link to mapping document (e.g. SharePoint, Google Drive, or your DMS)']);
@@ -782,8 +782,8 @@ if ($form->is_cancelled()) {
     // Section 2: Target Learner Cohort & Entry Requirements
     if (!empty($record->targetcohort) || !empty($record->entryrequirements)) $filledfields++;
     // Section 3: Industry Consultation (query consultation register, not deprecated hidden field)
-    $consultCount3 = $DB->count_records('local_rtocompliance_tas_consult', ['tasid' => !empty($data->id) ? (int)$data->id : 0]);
-    if ($consultCount3 > 0) $filledfields++;
+    $consultcount3 = $DB->count_records('local_rtocompliance_tas_consult', ['tasid' => !empty($data->id) ? (int)$data->id : 0]);
+    if ($consultcount3 > 0) $filledfields++;
     // Section 4: Delivery Structure & Volume of Learning
     if (!empty($record->deliveryschedule) || $record->nominalhours > 0 || $record->volumeoflearning > 0) $filledfields++;
     // Section 5: Assessment Plan
@@ -845,18 +845,18 @@ echo $OUTPUT->header();
 // ── AI Suggest config block ──────────────────────────────────────────────────
 // Embeds API key and base URL for the ai_suggest.js frontend module.
 // Use local_aiconfig (Central Config plugin) if installed — same priority chain as external.php.
-$_rtoc_aicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($_rtoc_aicfglib)) {
-    require_once($_rtoc_aicfglib);
+$rtocaicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
+if (file_exists($rtocaicfglib)) {
+    require_once($rtocaicfglib);
 }
-$_rtoc_apikey = function_exists('local_aiconfig_get_apikey')
+$rtocapikey = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
     'div', '', \local_rtocompliance\byok::page_attributes() + [
         'id'             => 'rtoc-ai-config',
-        'data-api-base'  => $_rtoc_apibase,
+        'data-api-base'  => $rtocapibase,
         'style'          => 'display:none',
         'aria-hidden'    => 'true',
 ]);
@@ -867,7 +867,7 @@ echo $OUTPUT->heading($id ? 'Edit Training & Assessment Strategy' : 'Create Trai
 
 // FIX-AI-NOTICE: if API key not configured, show a clear admin-only notice so
 // the user understands why the AI sparkle buttons are absent from textareas.
-$rtocnoai = empty($_rtoc_apikey) && !\local_rtocompliance\byok::uses();
+$rtocnoai = empty($rtocapikey) && !\local_rtocompliance\byok::uses();
 if ($rtocnoai && has_capability('moodle/site:config', context_system::instance())) {
     echo html_writer::tag(
         'div',

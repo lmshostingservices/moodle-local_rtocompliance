@@ -606,16 +606,16 @@ $avlabel = function ($value, array $map): array {
 };
 
 // --- Load code maps once ---------------------------------------------------
-$map_sex      = avetmiss_codes::get_sex_codes();
-$map_indig    = avetmiss_codes::get_indigenous_status_codes();
-$map_lang     = avetmiss_codes::get_language_codes();
-$map_country  = avetmiss_codes::get_country_codes();
-$map_labour   = avetmiss_codes::get_labour_force_status_codes();
-$map_school   = avetmiss_codes::get_school_level_codes();
-$map_state    = avetmiss_codes::get_state_codes();
-$map_disab    = avetmiss_codes::get_disability_codes();
-$map_atschool = avetmiss_codes::get_at_school_flag_codes();
-$map_prioredu = avetmiss_codes::get_prior_education_flag_codes();
+$mapsex      = avetmiss_codes::get_sex_codes();
+$mapindig    = avetmiss_codes::get_indigenous_status_codes();
+$maplang     = avetmiss_codes::get_language_codes();
+$mapcountry  = avetmiss_codes::get_country_codes();
+$maplabour   = avetmiss_codes::get_labour_force_status_codes();
+$mapschool   = avetmiss_codes::get_school_level_codes();
+$mapstate    = avetmiss_codes::get_state_codes();
+$mapdisab    = avetmiss_codes::get_disability_codes();
+$mapatschool = avetmiss_codes::get_at_school_flag_codes();
+$mapprioredu = avetmiss_codes::get_prior_education_flag_codes();
 
 // --- Styling ---------------------------------------------------------------
 echo '<style>
@@ -900,7 +900,7 @@ $dobval = !empty($student->dateofbirth) && (int)$student->dateofbirth !== 0
 
 $suburb    = trim((string)($student->suburb ?? ''));
 $statecode = trim((string)($student->statecode ?? ''));
-$statename = ($statecode !== '' && isset($map_state[$statecode])) ? $map_state[$statecode] : $statecode;
+$statename = ($statecode !== '' && isset($mapstate[$statecode])) ? $mapstate[$statecode] : $statecode;
 // Version 5.9.396: the full street address (building / unit / street / postcode) now
 // propagates from NAT00085, so show the whole address rather than just suburb+state.
 $street    = trim((string)($student->streetname ?? ''));
@@ -922,21 +922,21 @@ if (empty($addrparts)) {
 $cansensitive = ($userid == $USER->id)
     || has_capability('local/rtocompliance:viewsensitive', $context);
 $disabilityval = $cansensitive
-    ? $avlabel($student->disabilityflag ?? '', $map_disab)
+    ? $avlabel($student->disabilityflag ?? '', $mapdisab)
     : ['text' => 'Restricted (needs "view sensitive data" permission)', 'muted' => true];
 
 $demorows = [
     ['label' => 'Date of birth',        'val' => $dobval],
-    ['label' => 'Sex',                  'val' => $avlabel($student->sex ?? '', $map_sex)],
+    ['label' => 'Sex',                  'val' => $avlabel($student->sex ?? '', $mapsex)],
     ['label' => 'Address',              'val' => $addrval],
-    ['label' => 'Indigenous status',    'val' => $avlabel($student->indigenousstatus ?? '', $map_indig)],
-    ['label' => 'Language at home',     'val' => $avlabel($student->languageathome ?? '', $map_lang)],
-    ['label' => 'Country of birth',     'val' => $avlabel($student->countryofbirth ?? '', $map_country)],
-    ['label' => 'Labour force status',  'val' => $avlabel($student->labourforcestatus ?? '', $map_labour)],
-    ['label' => 'Highest school level', 'val' => $avlabel($student->highestschoollevel ?? '', $map_school)],
-    ['label' => 'At school',            'val' => $avlabel($student->atschoolflag ?? '', $map_atschool)],
+    ['label' => 'Indigenous status',    'val' => $avlabel($student->indigenousstatus ?? '', $mapindig)],
+    ['label' => 'Language at home',     'val' => $avlabel($student->languageathome ?? '', $maplang)],
+    ['label' => 'Country of birth',     'val' => $avlabel($student->countryofbirth ?? '', $mapcountry)],
+    ['label' => 'Labour force status',  'val' => $avlabel($student->labourforcestatus ?? '', $maplabour)],
+    ['label' => 'Highest school level', 'val' => $avlabel($student->highestschoollevel ?? '', $mapschool)],
+    ['label' => 'At school',            'val' => $avlabel($student->atschoolflag ?? '', $mapatschool)],
     ['label' => 'Disability',           'val' => $disabilityval],
-    ['label' => 'Prior education',      'val' => $avlabel($student->prioreducationflag ?? '', $map_prioredu)],
+    ['label' => 'Prior education',      'val' => $avlabel($student->prioreducationflag ?? '', $mapprioredu)],
 ];
 
 echo '<div class="card"><div class="card-header">Demographics (AVETMISS)</div><div class="card-body">';

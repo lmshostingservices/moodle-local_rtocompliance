@@ -138,7 +138,7 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('get-started-steps');
 
-$getStartedSteps = [
+$getstartedsteps = [
     [
         'number' => '1',
         'icon' => 'settings',
@@ -195,7 +195,7 @@ $getStartedSteps = [
     ],
 ];
 
-foreach ($getStartedSteps as $step) {
+foreach ($getstartedsteps as $step) {
     echo html_writer::start_div('get-started-step step-' . $step['color']);
     
     echo html_writer::start_div('step-number-wrap number-' . $step['color']);
@@ -254,7 +254,7 @@ echo html_writer::tag(
         ['class' => 'whats-new-intro']
 );
 echo html_writer::start_tag('ul', ['class' => 'whats-new-list']);
-$whatsNew = [
+$whatsnew = [
     '<strong>Guided help on every page (v5.9.425)</strong> — '
     . 'Every page now opens with a consistent, tabbed &ldquo;What it is / Why it matters / How to use it&rdquo; card directly under the breadcrumb, so a first-time user always gets the same clear orientation: what the page does, the compliance it supports, and the steps to use it.',
     '<strong>RPL evidence rigour (v5.9.424)</strong> — '
@@ -298,13 +298,13 @@ $whatsNew = [
     '<strong>Data Import simplified (v5.9.372)</strong> — '
     . 'The import is now data-only: it populates student profiles and writes unit outcomes to the results register, and sends unmatched students to a review CSV. The old auto-enrol wizard and the Backfill / Fix-Over-Enrolments / Rollback tools have been removed — import never creates Moodle accounts or enrolments.',
 ];
-foreach ($whatsNew as $item) {
+foreach ($whatsnew as $item) {
     echo html_writer::tag('li', $item);
 }
 echo html_writer::end_tag('ul');
 echo html_writer::end_div();
 
-$supportModules = [
+$supportmodules = [
 
     // ── COMPLIANCE HEALTH ──────────────────────────────────────────────────
     [
@@ -956,9 +956,9 @@ $supportModules = [
 echo html_writer::tag('h2', 'Compliance Modules', ['class' => 'section-title']);
 echo html_writer::start_div('support-grid');
 
-foreach ($supportModules as $module) {
-    $card_attrs = !empty($module['anchor']) ? ['id' => $module['anchor']] : [];
-    echo html_writer::start_div('support-card support-card-' . $module['color'], $card_attrs);
+foreach ($supportmodules as $module) {
+    $cardattrs = !empty($module['anchor']) ? ['id' => $module['anchor']] : [];
+    echo html_writer::start_div('support-card support-card-' . $module['color'], $cardattrs);
     
     echo html_writer::start_div('support-card-header');
     echo html_writer::start_div('support-card-icon icon-' . $module['color']);
@@ -1000,12 +1000,12 @@ foreach ($supportModules as $module) {
 echo html_writer::end_div();
 
 require_once(__DIR__ . '/support_content.php');
-$faq_categories = local_rtocompliance_support_faq_data();
+$faqcategories = local_rtocompliance_support_faq_data();
 
 echo html_writer::tag('h2', 'Frequently Asked Questions', ['class' => 'section-title faq-title']);
 
-$faq_index = 0;
-foreach ($faq_categories as $cat) {
+$faqindex = 0;
+foreach ($faqcategories as $cat) {
     echo html_writer::start_div('faq-category');
     echo html_writer::start_div('faq-category-heading');
     echo local_rtocompliance_support_icon($cat['icon'], 'faq-cat-icon');
@@ -1013,14 +1013,14 @@ foreach ($faq_categories as $cat) {
     echo html_writer::end_div();
     echo html_writer::start_div('faq-section');
     foreach ($cat['faqs'] as $faq) {
-        echo html_writer::start_div('faq-item', ['data-faq' => $faq_index]);
+        echo html_writer::start_div('faq-item', ['data-faq' => $faqindex]);
         echo html_writer::start_div('faq-question');
         echo html_writer::tag('span', $faq['question'], ['class' => 'faq-q-text']);
         echo local_rtocompliance_support_icon('chevron-down', 'faq-chevron');
         echo html_writer::end_div();
         echo html_writer::tag('div', $faq['answer'], ['class' => 'faq-answer']);
         echo html_writer::end_div();
-        $faq_index++;
+        $faqindex++;
     }
     echo html_writer::end_div();
     echo html_writer::end_div();

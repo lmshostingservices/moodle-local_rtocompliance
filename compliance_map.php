@@ -83,7 +83,7 @@ function local_rtocompliance_cmap_icon(string $name): string {
     return $p . ($paths[$name] ?? '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>') . '</svg>';
 }
 
-$moduleCategories = local_rtocompliance_compliance_modules();
+$modulecategories = local_rtocompliance_compliance_modules();
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('compliancemap', 'local_rtocompliance'));
@@ -114,7 +114,7 @@ echo local_rtocompliance_page_banner(get_string('compliancemap', 'local_rtocompl
 <div class="cmap-wrap">
   <p class="cmap-lead">Every feature, organised by the Standards for RTOs 2025 Quality Areas (effective 1 July 2025). Click any card to open that area.</p>
 <?php
-foreach ($moduleCategories as $category) {
+foreach ($modulecategories as $category) {
     $color = $category['color'] ?? 'slate';
     echo '<div class="cmap-section cmap-' . s($color) . '">';
     echo '<div class="cmap-section-head">' . $category['title'] . '</div>';

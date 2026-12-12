@@ -58,7 +58,7 @@ class cert_template_renderer {
      *
      * @var int
      */
-    public static $last_ror_page_count = 1;
+    public static $lastrorpagecount = 1;
 
     /**
      * SOA-COMPACT (v6.8.2): line-height ratio and vertical cell padding (mm) used by the
@@ -86,17 +86,17 @@ class cert_template_renderer {
      *
      * @param \stdClass $template      template row
      * @param array     $payload       resolved dynamic data (see resolve_payload())
-     * @param string $orientation_override
+     * @param string $orientationoverride
      * @param bool $singlepageview
      * @return string raw PDF bytes
      */
-    public static function render(\stdClass $template, array $payload, string $orientation_override = '', bool $singlepageview = false): string {
+    public static function render(\stdClass $template, array $payload, string $orientationoverride = '', bool $singlepageview = false): string {
         global $CFG;
         require_once($CFG->libdir . '/pdflib.php');
 
         // ROR-PAGE-COUNT (v5.9.350): reset before every render so the caller
         // always sees the page count for THIS certificate, not a stale value.
-        self::$last_ror_page_count = 1;
+        self::$lastrorpagecount = 1;
 
         $design = cert_template::decode_design($template);
         // Version 4.2.48 BUG-MAY2-AUDIT — hydrate image filesystem paths from
@@ -117,10 +117,10 @@ class cert_template_renderer {
         $page   = $design['page'] ?? [];
         // NRT-ORIENT-OVERRIDE (v4.4.7): allow caller (e.g. cert_test.php) to force
         // portrait or landscape regardless of what the template design says.
-        $templateOrientation = ($page['orientation'] ?? 'L') === 'P' ? 'P' : 'L';
-        $orientation = ($orientation_override === 'P' || $orientation_override === 'L')
-            ? $orientation_override
-            : $templateOrientation;
+        $templateorientation = ($page['orientation'] ?? 'L') === 'P' ? 'P' : 'L';
+        $orientation = ($orientationoverride === 'P' || $orientationoverride === 'L')
+            ? $orientationoverride
+            : $templateorientation;
         $format = $page['format'] ?? 'A4';
         $width  = (float) ($page['width_mm']  ?? 297);
         $height = (float) ($page['height_mm'] ?? 210);
@@ -138,22 +138,22 @@ class cert_template_renderer {
         // proportionally scale every field's x/y/w/h so the layout fills the
         // new page correctly.  Font sizes are unchanged (pt is absolute).  The
         // result is a proportionally rescaled layout rather than a blank page.
-        if ($orientation !== $templateOrientation) {
-            $origW  = $width;
-            $origH  = $height;
-            $width  = $origH;              // New page width  = old page height
-            $height = $origW;              // New page height = old page width
-            $scaleX = $width  / $origW;    // E.g. 210/297 ≈ 0.707  (L→P)
-            $scaleY = $height / $origH;    // E.g. 297/210 ≈ 1.414  (L→P)
-            $scaledFields = [];
+        if ($orientation !== $templateorientation) {
+            $origw  = $width;
+            $origh  = $height;
+            $width  = $origh;              // New page width  = old page height
+            $height = $origw;              // New page height = old page width
+            $scalex = $width  / $origw;    // E.g. 210/297 ≈ 0.707  (L→P)
+            $scaley = $height / $origh;    // E.g. 297/210 ≈ 1.414  (L→P)
+            $scaledfields = [];
             foreach (($design['fields'] ?? []) as $field) {
-                $field['x_mm'] = round(($field['x_mm'] ?? 0) * $scaleX, 2);
-                $field['y_mm'] = round(($field['y_mm'] ?? 0) * $scaleY, 2);
-                $field['w_mm'] = round(($field['w_mm'] ?? 0) * $scaleX, 2);
-                $field['h_mm'] = round(($field['h_mm'] ?? 0) * $scaleY, 2);
-                $scaledFields[] = $field;
+                $field['x_mm'] = round(($field['x_mm'] ?? 0) * $scalex, 2);
+                $field['y_mm'] = round(($field['y_mm'] ?? 0) * $scaley, 2);
+                $field['w_mm'] = round(($field['w_mm'] ?? 0) * $scalex, 2);
+                $field['h_mm'] = round(($field['h_mm'] ?? 0) * $scaley, 2);
+                $scaledfields[] = $field;
             }
-            $design['fields'] = $scaledFields;
+            $design['fields'] = $scaledfields;
         }
 
         $pdf = new \pdf($orientation, 'mm', $format, true, 'UTF-8', false);
@@ -177,18 +177,18 @@ class cert_template_renderer {
         // 2. v5.9.320 CERT-ASSETS system-wide background from RTO Settings (cert.background__path),
         //    applied as a fallback ONLY when the template has no own background set.  This lets
         //    admins upload a single watermark/texture that appears on e.g. testamur only.
-        $bg_to_paint = '';
+        $bgtopaint = '';
         if (!empty($page['bg_image_path']) && file_exists($page['bg_image_path'])) {
-            $bg_to_paint = $page['bg_image_path'];
+            $bgtopaint = $page['bg_image_path'];
         } elseif (!empty($payload['cert.background__path']) && file_exists($payload['cert.background__path'])) {
-            $bg_to_paint = $payload['cert.background__path'];
+            $bgtopaint = $payload['cert.background__path'];
         }
 
         // ROR-CONTINUATION-BG (v5.9.349): paint_page_background() is now the
         // single place that applies background colour + image; called here for
         // page 1 and reused by render_field() for every ror_table continuation
         // page so branded watermarks appear consistently throughout.
-        self::paint_page_background($pdf, $page, $bg_to_paint, $width, $height);
+        self::paint_page_background($pdf, $page, $bgtopaint, $width, $height);
 
         // F4 (v5.9.390): render-time compliance backstop. Approval-time validation
         // already blocks forbidden elements, but a pinned template, an override, or a
@@ -229,7 +229,7 @@ class cert_template_renderer {
             if ($blocked && in_array(($field['dynamickey'] ?? ''), $blocked, true)) {
                 continue; // Forbidden element for this cert type — never paint it.
             }
-            self::render_field($pdf, $field, $payload, $width, $height, $page, $bg_to_paint);
+            self::render_field($pdf, $field, $payload, $width, $height, $page, $bgtopaint);
         }
 
         // MULTI-PAGE-FURNITURE (v6.3.19): identify every sheet of a multi-page document.
@@ -327,18 +327,18 @@ class cert_template_renderer {
      *
      * @param \pdf   $pdf          active TCPDF instance
      * @param array  $page         $design['page'] config array
-     * @param string $bg_to_paint  resolved filesystem path for background image ('' = none)
+     * @param string $bgtopaint  resolved filesystem path for background image ('' = none)
      * @param float  $width        page width in mm
      * @param float  $height       page height in mm
      */
-    private static function paint_page_background(\pdf $pdf, array $page, string $bg_to_paint, float $width, float $height): void {
+    private static function paint_page_background(\pdf $pdf, array $page, string $bgtopaint, float $width, float $height): void {
         // Background fill colour (only paint if not pure white — TCPDF default).
         if (!empty($page['bg_color']) && strtolower($page['bg_color']) !== '#ffffff') {
             [$r, $g, $b] = self::hex_to_rgb($page['bg_color']);
             $pdf->Rect(0, 0, $width, $height, 'F', [], [$r, $g, $b]);
         }
-        if ($bg_to_paint !== '') {
-            self::paint_image($pdf, $bg_to_paint, 0, 0, $width, $height);
+        if ($bgtopaint !== '') {
+            self::paint_image($pdf, $bgtopaint, 0, 0, $width, $height);
         }
     }
 
@@ -351,9 +351,9 @@ class cert_template_renderer {
      * @param float  $pagew        page width in mm (used when adding continuation pages)
      * @param float  $pageh        page height in mm
      * @param array  $page         $design['page'] config (for continuation-page backgrounds)
-     * @param string $bg_to_paint  resolved background image path ('' = none)
+     * @param string $bgtopaint  resolved background image path ('' = none)
      */
-    private static function render_field(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page = [], string $bg_to_paint = ''): void {
+    private static function render_field(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page = [], string $bgtopaint = ''): void {
         $kind = $field['kind'] ?? 'text';
         $x    = (float) ($field['x_mm'] ?? 0);
         $y    = (float) ($field['y_mm'] ?? 0);
@@ -442,7 +442,7 @@ class cert_template_renderer {
             // Attainment (col3mode='date') keep the existing three-column layout unchanged.
             // TABLE-CAPACITY (v6.8.2): routing lives in draw_units_table_field() so the
             // editor's capacity estimate runs exactly the code that draws the PDF.
-            self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
+            self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, $page, $bgtopaint);
             return;
         }
 
@@ -464,7 +464,7 @@ class cert_template_renderer {
             $traw = $payload['qualification.units_table_rows_json'] ?? '[]';
             $trows = json_decode($traw, true);
             if (is_array($trows) && !empty($trows)) {
-                self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
+                self::draw_units_table_field($pdf, $field, $payload, $pagew, $pageh, $page, $bgtopaint);
                 return;
             }
         }
@@ -566,7 +566,7 @@ class cert_template_renderer {
      * @param float $pagew
      * @param float $pageh
      * @param array $page
-     * @param string $bg_to_paint
+     * @param string $bgtopaint
      * @return bool false when the field is not a units table
      */
     private static function draw_units_table_field(
@@ -576,18 +576,18 @@ class cert_template_renderer {
         float $pagew,
         float $pageh,
         array $page,
-        string $bg_to_paint
+        string $bgtopaint
     ): bool {
         $kind = $field['kind'] ?? '';
         if ($kind === 'ror_table') {
             if (($field['col3mode'] ?? 'date') === 'result') {
-                self::render_ror_full_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint);
+                self::render_ror_full_table($pdf, $field, $payload, $pagew, $pageh, $page, $bgtopaint);
                 return true;
             }
             $c1w = (float)($field['col1_w'] ?? 30.0);
             $c2w = (float)($field['col2_w'] ?? 110.0);
             $c3w = (float)($field['col3_w'] ?? 36.0);
-            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint, [$c1w, $c2w, $c3w]);
+            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bgtopaint, [$c1w, $c2w, $c3w]);
             return true;
         }
         if ($kind === 'dynamic' && ($field['dynamickey'] ?? '') === 'qualification.units') {
@@ -595,7 +595,7 @@ class cert_template_renderer {
             $codew = 34.0;   // Wider code column for the 12pt unit code.
             $datew = 30.0;
             $titlew = max(40.0, $w - $codew - $datew);
-            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bg_to_paint, [$codew, $titlew, $datew]);
+            self::render_units_table($pdf, $field, $payload, $pagew, $pageh, $page, $bgtopaint, [$codew, $titlew, $datew]);
             return true;
         }
         return false;
@@ -646,7 +646,7 @@ class cert_template_renderer {
                 'enroldate' => '28 Sep 2026', 'result' => 'NYC'];
         };
 
-        $savedpages = self::$last_ror_page_count;
+        $savedpages = self::$lastrorpagecount;
         $probe = function (array $rows) use (&$field, $pagew, $pageh): array {
             $pdf = new \pdf($pagew > $pageh ? 'L' : 'P', 'mm', [$pagew, $pageh], true, 'UTF-8', false);
             $pdf->setPrintHeader(false);
@@ -708,7 +708,7 @@ class cert_template_renderer {
                 $result['target_height'] = ceil($hi * 2) / 2;
             }
         }
-        self::$last_ror_page_count = $savedpages;
+        self::$lastrorpagecount = $savedpages;
         return $result;
     }
 
@@ -732,10 +732,10 @@ class cert_template_renderer {
      * @param float $pagew
      * @param float $pageh
      * @param array $page
-     * @param string $bg_to_paint
+     * @param string $bgtopaint
      * @param array $colw [code_w, title_w, date_w] in mm (scaled to fill the box).
      */
-    private static function render_units_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bg_to_paint, array $colw): void {
+    private static function render_units_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bgtopaint, array $colw): void {
         $rows = json_decode($payload['qualification.units_table_rows_json'] ?? '[]', true);
         if (!is_array($rows) || empty($rows)) {
             return;
@@ -828,28 +828,28 @@ class cert_template_renderer {
                 break;
             }
         }
-        $headH  = $headlines * $linemm($headfs) + 2 * $pady + 0.6;
+        $headh  = $headlines * $linemm($headfs) + 2 * $pady + 0.6;
 
-        $maxY = $y + $h;
-        $curY = $y;
+        $maxy = $y + $h;
+        $cury = $y;
         self::$lasttablerowsperpage = [0];
         self::$lasttablemaxtitlelines = 0;
 
         // Closure to paint the header bar at the current Y.
-        $drawHeader = function () use (&$curY, $pdf, $font, $headfs, $headH,
+        $drawheader = function () use (&$cury, $pdf, $font, $headfs, $headh,
             $hr, $hg, $hb, $border, $c1w, $c2w, $c3w, $c1x, $c2x, $c3x, $c1head, $c2head, $c3head): void {
             $pdf->SetFont($font, 'B', $headfs);
             $pdf->SetFillColor($hr, $hg, $hb);
             $pdf->SetTextColor(255, 255, 255);
             $pdf->SetDrawColor($border[0], $border[1], $border[2]);
             $pdf->SetLineWidth(0.2);
-            $pdf->MultiCell($c1w, $headH, $c1head, 1, 'L', true, 0, $c1x, $curY, true, 0, false, true, $headH, 'M', false);
-            $pdf->MultiCell($c2w, $headH, $c2head, 1, 'L', true, 0, $c2x, $curY, true, 0, false, true, $headH, 'M', false);
-            $pdf->MultiCell($c3w, $headH, $c3head, 1, 'C', true, 0, $c3x, $curY, true, 0, false, true, $headH, 'M', false);
-            $curY += $headH;
+            $pdf->MultiCell($c1w, $headh, $c1head, 1, 'L', true, 0, $c1x, $cury, true, 0, false, true, $headh, 'M', false);
+            $pdf->MultiCell($c2w, $headh, $c2head, 1, 'L', true, 0, $c2x, $cury, true, 0, false, true, $headh, 'M', false);
+            $pdf->MultiCell($c3w, $headh, $c3head, 1, 'C', true, 0, $c3x, $cury, true, 0, false, true, $headh, 'M', false);
+            $cury += $headh;
         };
 
-        $drawHeader();
+        $drawheader();
 
         $rowidx = 0;
         foreach ($rows as $row) {
@@ -864,20 +864,20 @@ class cert_template_renderer {
             $pdf->SetFont($font, '', $bodyfs);
             // The title column wraps, so it governs the row height.
             $th = $pdf->getStringHeight($c2w, $title, false, true, '', 0);
-            $rowH = max($th, $linemm($bodyfs) + 2 * $pady);
+            $rowh = max($th, $linemm($bodyfs) + 2 * $pady);
             $titlelines = (int)$pdf->getNumLines($title, $c2w);
             self::$lasttablemaxtitlelines = max(self::$lasttablemaxtitlelines, $titlelines);
 
             // Continuation page when the next row would overflow the field box.
-            if ($curY + $rowH > $maxY + 0.5) {
+            if ($cury + $rowh > $maxy + 0.5) {
                 $pdf->AddPage('', [$pagew, $pageh]);
-                self::$last_ror_page_count++;
-                self::paint_page_background($pdf, $page, $bg_to_paint, $pagew, $pageh);
+                self::$lastrorpagecount++;
+                self::paint_page_background($pdf, $page, $bgtopaint, $pagew, $pageh);
                 // CONTINUATION-TOP (v6.3.19): resume near the top of the sheet. The
-                // bottom limit ($maxY) is unchanged, so nothing can reach the footer
+                // bottom limit ($maxy) is unchanged, so nothing can reach the footer
                 // fields that paint below the table on the final page.
-                $curY = min($y, self::CONTINUATION_TOP_MM);
-                $drawHeader();
+                $cury = min($y, self::CONTINUATION_TOP_MM);
+                $drawheader();
                 self::$lasttablerowsperpage[] = 0;
             }
 
@@ -890,11 +890,11 @@ class cert_template_renderer {
             $pdf->SetLineWidth(0.15);
             $pdf->SetFont($font, '', $bodyfs);
             // Code + date/result are guaranteed to fit on one line (auto-fit); the title wraps.
-            $pdf->MultiCell($c1w, $rowH, $code,  1, 'L', $fill, 0, $c1x, $curY, true, 0, false, true, $rowH, 'M', false);
-            $pdf->MultiCell($c2w, $rowH, $title, 1, 'L', $fill, 0, $c2x, $curY, true, 0, false, true, $rowH, 'M', false);
-            $pdf->MultiCell($c3w, $rowH, $col3val, 1, 'C', $fill, 0, $c3x, $curY, true, 0, false, true, $rowH, 'M', false);
+            $pdf->MultiCell($c1w, $rowh, $code,  1, 'L', $fill, 0, $c1x, $cury, true, 0, false, true, $rowh, 'M', false);
+            $pdf->MultiCell($c2w, $rowh, $title, 1, 'L', $fill, 0, $c2x, $cury, true, 0, false, true, $rowh, 'M', false);
+            $pdf->MultiCell($c3w, $rowh, $col3val, 1, 'C', $fill, 0, $c3x, $cury, true, 0, false, true, $rowh, 'M', false);
 
-            $curY += $rowH;
+            $cury += $rowh;
             $rowidx++;
             self::$lasttablerowsperpage[count(self::$lasttablerowsperpage) - 1]++;
         }
@@ -962,9 +962,9 @@ class cert_template_renderer {
      * @param float $pagew
      * @param float $pageh
      * @param array $page
-     * @param string $bg_to_paint
+     * @param string $bgtopaint
      */
-    private static function render_ror_full_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bg_to_paint): void {
+    private static function render_ror_full_table(\pdf $pdf, array $field, array $payload, float $pagew, float $pageh, array $page, string $bgtopaint): void {
         $rows = json_decode($payload['qualification.units_table_rows_json'] ?? '[]', true);
         if (!is_array($rows) || empty($rows)) {
             return;
@@ -1051,14 +1051,14 @@ class cert_template_renderer {
             }
         }
         $headfs = self::fit_font_to_columns($pdf, $font, min($basefs, 10.0), $headwords, $padx);
-        $headH  = 2 * ($headfs * 0.3528 * 1.15) + 2.6;
+        $headh  = 2 * ($headfs * 0.3528 * 1.15) + 2.6;
 
-        $maxY = $y + $h;
-        $curY = $y;
+        $maxy = $y + $h;
+        $cury = $y;
         self::$lasttablerowsperpage = [0];
         self::$lasttablemaxtitlelines = 0;
 
-        $drawHeader = function () use (&$curY, $pdf, $font, $headfs, $headH,
+        $drawheader = function () use (&$cury, $pdf, $font, $headfs, $headh,
             $hr, $hg, $hb, $border, $colw, $colx, $colhead, $colalign): void {
             $pdf->SetFont($font, 'B', $headfs);
             $pdf->SetFillColor($hr, $hg, $hb);
@@ -1067,13 +1067,13 @@ class cert_template_renderer {
             $pdf->SetLineWidth(0.2);
             for ($i = 0; $i < 5; $i++) {
                 $pdf->MultiCell(
-                    $colw[$i], $headH, $colhead[$i], 1, $colalign[$i], true, 0,
-                    $colx[$i], $curY, true, 0, false, true, $headH, 'M', false);
+                    $colw[$i], $headh, $colhead[$i], 1, $colalign[$i], true, 0,
+                    $colx[$i], $cury, true, 0, false, true, $headh, 'M', false);
             }
-            $curY += $headH;
+            $cury += $headh;
         };
 
-        $drawHeader();
+        $drawheader();
 
         $rowidx = 0;
         foreach ($rows as $row) {
@@ -1088,19 +1088,19 @@ class cert_template_renderer {
             $pdf->SetFont($font, '', $bodyfs);
             // The title column wraps, so it governs the row height.
             $th = $pdf->getStringHeight($colw[2], $vals[2], false, true, '', 0);
-            $rowH = max($th, $bodyfs * 0.3528 * 1.15 + 2.4);
+            $rowh = max($th, $bodyfs * 0.3528 * 1.15 + 2.4);
             $titlelines = (int)$pdf->getNumLines($vals[2], $colw[2]);
             self::$lasttablemaxtitlelines = max(self::$lasttablemaxtitlelines, $titlelines);
 
-            if ($curY + $rowH > $maxY + 0.5) {
+            if ($cury + $rowh > $maxy + 0.5) {
                 $pdf->AddPage('', [$pagew, $pageh]);
-                self::$last_ror_page_count++;
-                self::paint_page_background($pdf, $page, $bg_to_paint, $pagew, $pageh);
+                self::$lastrorpagecount++;
+                self::paint_page_background($pdf, $page, $bgtopaint, $pagew, $pageh);
                 // CONTINUATION-TOP (v6.3.19): resume near the top of the sheet. The
-                // bottom limit ($maxY) is unchanged, so nothing can reach the footer
+                // bottom limit ($maxy) is unchanged, so nothing can reach the footer
                 // fields that paint below the table on the final page.
-                $curY = min($y, self::CONTINUATION_TOP_MM);
-                $drawHeader();
+                $cury = min($y, self::CONTINUATION_TOP_MM);
+                $drawheader();
                 self::$lasttablerowsperpage[] = 0;
             }
 
@@ -1116,29 +1116,29 @@ class cert_template_renderer {
                 // (by the fit above) to fit on one line; only the title may wrap.
                 $pdf->SetFont($font, ($i === 3 ? 'B' : ''), $bodyfs);
                 $pdf->MultiCell(
-                    $colw[$i], $rowH, $vals[$i], 1, $colalign[$i], $fill, 0,
-                    $colx[$i], $curY, true, 0, false, true, $rowH, 'M', false);
+                    $colw[$i], $rowh, $vals[$i], 1, $colalign[$i], $fill, 0,
+                    $colx[$i], $cury, true, 0, false, true, $rowh, 'M', false);
             }
 
-            $curY += $rowH;
+            $cury += $rowh;
             $rowidx++;
             self::$lasttablerowsperpage[count(self::$lasttablerowsperpage) - 1]++;
         }
 
         // RESULT-KEY (v6.2.51): legend printed beneath the table for student reference.
         $keyfs = max(8.0, $bodyfs - 1.5);
-        $keyH  = $keyfs * 0.3528 * 1.15 + 2.4;
-        $keyY  = $curY + 2.0;
-        // RESULT-KEY-BOUNDS (v6.3.19): the legend was printed wherever $curY landed with
+        $keyh  = $keyfs * 0.3528 * 1.15 + 2.4;
+        $keyy  = $cury + 2.0;
+        // RESULT-KEY-BOUNDS (v6.3.19): the legend was printed wherever $cury landed with
         // no bounds check. When the final page's table filled its box the legend ran to
         // roughly 230.2mm against a signature field starting at 231mm — under 1mm of
         // clearance, and any increase in body font size put the legend through the
         // signature. It now moves to a continuation page rather than overrun the box.
-        if ($keyY + $keyH > $maxY + 0.5) {
+        if ($keyy + $keyh > $maxy + 0.5) {
             $pdf->AddPage('', [$pagew, $pageh]);
-            self::$last_ror_page_count++;
-            self::paint_page_background($pdf, $page, $bg_to_paint, $pagew, $pageh);
-            $keyY = min($y, self::CONTINUATION_TOP_MM);
+            self::$lastrorpagecount++;
+            self::paint_page_background($pdf, $page, $bgtopaint, $pagew, $pageh);
+            $keyy = min($y, self::CONTINUATION_TOP_MM);
         }
         // RESULT-KEY-DERIVED (v6.3.36): the legend was a hardcoded string naming four
         // codes - C, NYC, CT, RPL - while this column can print eleven. W, CE, NA, S
@@ -1159,7 +1159,7 @@ class cert_template_renderer {
         $pdf->SetFillColor(244, 247, 251);        // Very light key band.
         $pdf->SetDrawColor($border[0], $border[1], $border[2]);
         $pdf->SetLineWidth(0.15);
-        $pdf->MultiCell($w, $keyH, $keytext, 0, 'L', true, 1, $x, $keyY, true, 0, false, true, 0, 'T', false);
+        $pdf->MultiCell($w, $keyh, $keytext, 0, 'L', true, 1, $x, $keyy, true, 0, false, true, 0, 'T', false);
 
         $pdf->setCellPaddings(0, 0, 0, 0);
     }
@@ -1254,7 +1254,7 @@ class cert_template_renderer {
             }
         }
         $hfs   = self::fit_font_to_columns($pdf, $font, min($basefs, 10.0), $headwords, $padx);
-        $headH = 2 * ($hfs * 0.3528 * 1.15) + 2.6;
+        $headh = 2 * ($hfs * 0.3528 * 1.15) + 2.6;
         $pdf->SetFont($font, 'B', $hfs);
         $pdf->SetFillColor($hr, $hg, $hb);
         $pdf->SetTextColor(255, 255, 255);
@@ -1262,18 +1262,18 @@ class cert_template_renderer {
         $pdf->SetLineWidth(0.2);
         for ($i = 0; $i < $ncols; $i++) {
             $pdf->MultiCell(
-                $colw[$i], $headH, $head[$i], 1, 'C', true, 0,
-                $colx[$i], $y, true, 0, false, true, $headH, 'M', false);
+                $colw[$i], $headh, $head[$i], 1, 'C', true, 0,
+                $colx[$i], $y, true, 0, false, true, $headh, 'M', false);
         }
 
         // Data row — height governed by the tallest wrapped cell (qualification).
-        $dataY = $y + $headH;
+        $datay = $y + $headh;
         $pdf->SetFont($font, '', $bodyfs);
-        $rowH = $bodyfs * 0.3528 * 1.15 + 2.6;
+        $rowh = $bodyfs * 0.3528 * 1.15 + 2.6;
         foreach ($vals as $i => $v) {
             $ch = $pdf->getStringHeight($colw[$i], $v, false, true, '', 0);
-            if ($ch > $rowH) {
-                $rowH = $ch;
+            if ($ch > $rowh) {
+                $rowh = $ch;
             }
         }
         $pdf->SetTextColor($bodytx[0], $bodytx[1], $bodytx[2]);
@@ -1283,8 +1283,8 @@ class cert_template_renderer {
         for ($i = 0; $i < $ncols; $i++) {
             $pdf->SetFont($font, ($i === 0 ? 'B' : ''), $bodyfs);
             $pdf->MultiCell(
-                $colw[$i], $rowH, $vals[$i], 1, 'C', false, 0,
-                $colx[$i], $dataY, true, 0, false, true, $rowH, 'M', false);
+                $colw[$i], $rowh, $vals[$i], 1, 'C', false, 0,
+                $colx[$i], $datay, true, 0, false, true, $rowh, 'M', false);
         }
 
         $pdf->setCellPaddings(0, 0, 0, 0);
@@ -1355,12 +1355,12 @@ class cert_template_renderer {
      * cert types" — this preserves backwards-compatible behaviour for existing
      * assets (org seal, signature, etc.) when an RTO first upgrades.
      *
-     * @param string $config_key  Plugin config key holding the cert-type list.
+     * @param string $configkey  Plugin config key holding the cert-type list.
      * @param string $certtype    The cert type being rendered ('testamur', etc.).
      * @return bool  True when the asset should be included in the render.
      */
-    private static function asset_applies_to_certtype(string $config_key, string $certtype): bool {
-        $raw = get_config('local_rtocompliance', $config_key);
+    private static function asset_applies_to_certtype(string $configkey, string $certtype): bool {
+        $raw = get_config('local_rtocompliance', $configkey);
         if ($raw === false || $raw === null || $raw === '') {
             // APPLIES-TO-DEFAULT-FIX (v6.2.12): a Moodle configmulticheckbox default is only
             // written to the DB when the settings page is SAVED. If the admin uploaded an asset
@@ -1373,8 +1373,8 @@ class cert_template_renderer {
                 'cert_background_cert_types' => ['testamur'],              // Default set in settings.php
                 'org_seal_cert_types'        => ['testamur', 'statement'], // Default set in settings.php
             ];
-            if (array_key_exists($config_key, $formdefaults)) {
-                return in_array($certtype, $formdefaults[$config_key], true);
+            if (array_key_exists($configkey, $formdefaults)) {
+                return in_array($certtype, $formdefaults[$configkey], true);
             }
             return true; // Unknown key — preserve the original permissive behaviour
         }
@@ -1762,11 +1762,11 @@ class cert_template_renderer {
         // If we naively build "CODE NAME" we get "MEM13014A MEM13014A Apply principles...".
         // Strip the code prefix (and any separating space/dash/em-dash) before building
         // the auto-generated statements. Only the human-readable name goes after the code.
-        $stmt_qcode = trim((string)($cert->qualificationcode ?? ''));
-        $stmt_qname = trim((string)($cert->qualificationname ?? ''));
-        if ($stmt_qcode !== '' && strpos($stmt_qname, $stmt_qcode) === 0) {
+        $stmtqcode = trim((string)($cert->qualificationcode ?? ''));
+        $stmtqname = trim((string)($cert->qualificationname ?? ''));
+        if ($stmtqcode !== '' && strpos($stmtqname, $stmtqcode) === 0) {
             // Name starts with the code — strip it (plus any separator chars).
-            $stmt_qname = ltrim(substr($stmt_qname, strlen($stmt_qcode)), " \t-\xe2\x80\x94\xe2\x80\x93"); // double-quoted: bytes not escapes
+            $stmtqname = ltrim(substr($stmtqname, strlen($stmtqcode)), " \t-\xe2\x80\x94\xe2\x80\x93"); // double-quoted: bytes not escapes
         }
 
         // QUAL-CODE-MATCH (v6.2.27): accept BOTH training-package qualification codes
@@ -1777,12 +1777,12 @@ class cert_template_renderer {
         // qualification NAME is unavailable (e.g. it equalled the code and was stripped
         // above), render the code alone instead of leaving the whole line blank — this is
         // the "inserts a blank item" defect the accredited-course RTOs were hitting.
-        $isqualcode = (bool) preg_match('/^([A-Z]{2,10}[0-9]{5,6}[A-Z]?|[0-9]{4,6}[A-Z]{2,4})$/', $stmt_qcode);
+        $isqualcode = (bool) preg_match('/^([A-Z]{2,10}[0-9]{5,6}[A-Z]?|[0-9]{4,6}[A-Z]{2,4})$/', $stmtqcode);
         $partofstmt = '';
-        if ($stmt_qcode !== '' && $isqualcode) {
-            $partofstmt = ($stmt_qname !== '')
-                ? 'These competencies form part of ' . $stmt_qcode . ' ' . $stmt_qname . '.'
-                : 'These competencies form part of ' . $stmt_qcode . '.';
+        if ($stmtqcode !== '' && $isqualcode) {
+            $partofstmt = ($stmtqname !== '')
+                ? 'These competencies form part of ' . $stmtqcode . ' ' . $stmtqname . '.'
+                : 'These competencies form part of ' . $stmtqcode . '.';
         }
 
         // Version 4.6.103 FIX-CERT-UNITS-ISSUEDATE — two column-name bugs in resolve_payload():
@@ -1794,10 +1794,10 @@ class cert_template_renderer {
         // ROR-3COL-FIX (v5.9.220): also build the 3-column payload keys for
         // Record of Results (qualification.units_col_semester / _col_names / _col_results)
         // so the starter template can render Semester/Year | Units | Results correctly.
-        $unitsText = '';
-        $unitsSemester = '';
-        $unitsNames    = '';
-        $unitsResults  = '';
+        $unitstext = '';
+        $unitssemester = '';
+        $unitsnames    = '';
+        $unitsresults  = '';
 
         // AVETMISS 8 outcome codes → human-readable labels for the Results column.
         // OUTCOME-LABEL-FIX (v5.9.334): '60' was incorrectly labelled 'RCC Granted'.
@@ -1825,7 +1825,7 @@ class cert_template_renderer {
         //    historical record, so it is labelled, not removed.
         //  - '00', '10', '53' and '54' are likewise labelled-as-legacy rather than
         //    dropped, for the same reason: these documents reprint old records.
-        $_outcomeLabels = self::outcome_labels();
+        $outcomelabels = self::outcome_labels();
 
         // RESULT-CODE-MAP (v6.2.51): the Record of Results RESULT column prints the
         // short nationally-recognised transcript code (C / NYC / CT / RPL …) rather
@@ -1849,18 +1849,18 @@ class cert_template_renderer {
         // confirm or replace - he has the audit experience, this file does not.
         // Whatever is chosen, the constraint that matters is that NO TWO CODES WITH
         // OPPOSITE MEANINGS MAY SHARE AN ABBREVIATION. The legend printed beneath
-        // the table carries the long label from $_outcomeLabels, so the abbreviation
+        // the table carries the long label from $outcomelabels, so the abbreviation
         // never has to stand alone.
-        $_outcomeCodes = self::outcome_short_codes();
+        $outcomecodes = self::outcome_short_codes();
         // Helper: map a stored outcome to its transcript code. Accepts an already-short
         // code (e.g. a legacy row storing "C"/"NYC" directly) or an AVETMISS number.
-        $_toResultCode = function ($outcome) use ($_outcomeCodes): string {
+        $toresultcode = function ($outcome) use ($outcomecodes): string {
             $o = trim((string) $outcome);
             if ($o === '') {
                 return '';
             }
-            if (isset($_outcomeCodes[$o])) {
-                return $_outcomeCodes[$o];
+            if (isset($outcomecodes[$o])) {
+                return $outcomecodes[$o];
             }
             // Already a letter code — normalise common textual results to codes.
             $upper = strtoupper($o);
@@ -1878,46 +1878,46 @@ class cert_template_renderer {
         $issuets = !empty($cert->issuedate) ? (int)$cert->issuedate : time();
 
         // Derive cert-level semester as fallback when no per-unit semester is stored.
-        $_certMonth = (int) date('n', $issuets);
-        $_certYear  = date('Y', $issuets);
-        $_certSemester = ($_certMonth <= 6 ? 'Sem 1 ' : 'Sem 2 ') . $_certYear;
+        $certmonth = (int) date('n', $issuets);
+        $certyear  = date('Y', $issuets);
+        $certsemester = ($certmonth <= 6 ? 'Sem 1 ' : 'Sem 2 ') . $certyear;
 
         // COMPLETION-DATE-MAP (v5.9.447): when the stored units JSON predates the
         // date-capture fix, backfill each unit's completion date from the register
         // in a single query keyed by unit code, so old certs still populate the
         // Completion Date column of the Style A units table.
         global $DB;
-        $_unitDateMap = [];
+        $unitdatemap = [];
         // ENROL-DATE-MAP (v6.2.51): parallel map of each unit's ENROLMENT (activity start)
         // date, keyed by unit code, so the Record of Results can populate its new
         // "Enrolment Date" column even when the stored units JSON predates date capture.
-        $_unitStartMap = [];
+        $unitstartmap = [];
         if (!empty($cert->userid)
                 && !empty($cert->certtype)
                 && in_array($cert->certtype, ['record', 'statement'], true)) {
-            $_dbman = $DB->get_manager();
-            if ($_dbman->table_exists('local_rtocompliance_students') &&
-                $_dbman->table_exists('local_rtocompliance_enrolments')) {
-                $_stud2 = $DB->get_record(
+            $tmpdbman = $DB->get_manager();
+            if ($tmpdbman->table_exists('local_rtocompliance_students') &&
+                $tmpdbman->table_exists('local_rtocompliance_enrolments')) {
+                $stud2 = $DB->get_record(
                     'local_rtocompliance_students',
                     ['userid' => (int)$cert->userid], 'id', IGNORE_MISSING);
-                if ($_stud2) {
-                    $_dateEnrols = $DB->get_records(
+                if ($stud2) {
+                    $dateenrols = $DB->get_records(
                         'local_rtocompliance_enrolments',
-                            ['studentid' => (int)$_stud2->id], '',
+                            ['studentid' => (int)$stud2->id], '',
                         'id, unitcode, activityenddate, activitystartdate');
-                    foreach ($_dateEnrols as $_de) {
-                        $_uc = strtoupper(trim((string)($_de->unitcode ?? '')));
-                        if ($_uc === '') {
+                    foreach ($dateenrols as $de) {
+                        $uc = strtoupper(trim((string)($de->unitcode ?? '')));
+                        if ($uc === '') {
                             continue;
                         }
-                        $_dts = !empty($_de->activityenddate) ? (int)$_de->activityenddate
-                              : (!empty($_de->activitystartdate) ? (int)$_de->activitystartdate : 0);
-                        if ($_dts > 0 && empty($_unitDateMap[$_uc])) {
-                            $_unitDateMap[$_uc] = $_dts;
+                        $dts = !empty($de->activityenddate) ? (int)$de->activityenddate
+                              : (!empty($de->activitystartdate) ? (int)$de->activitystartdate : 0);
+                        if ($dts > 0 && empty($unitdatemap[$uc])) {
+                            $unitdatemap[$uc] = $dts;
                         }
-                        if (!empty($_de->activitystartdate) && empty($_unitStartMap[$_uc])) {
-                            $_unitStartMap[$_uc] = (int)$_de->activitystartdate;
+                        if (!empty($de->activitystartdate) && empty($unitstartmap[$uc])) {
+                            $unitstartmap[$uc] = (int)$de->activitystartdate;
                         }
                     }
                 }
@@ -1925,14 +1925,14 @@ class cert_template_renderer {
         }
 
         if (!empty($cert->units)) {
-            $unitsArr = json_decode($cert->units, true);
-            if (is_array($unitsArr)) {
+            $unitsarr = json_decode($cert->units, true);
+            if (is_array($unitsarr)) {
                 $lines = [];
-                $_col1 = [];
-                $_col2 = [];
-                $_col3 = [];
-                $_tableRows = [];
-                foreach ($unitsArr as $u) {
+                $col1 = [];
+                $col2 = [];
+                $col3 = [];
+                $tablerows = [];
+                foreach ($unitsarr as $u) {
                     $code    = isset($u['code'])    ? trim((string)$u['code'])    : '';
                     $name    = isset($u['name'])    ? trim((string)$u['name'])    : '';
                     $outcome = isset($u['outcome']) ? trim((string)$u['outcome']) : '';
@@ -1962,22 +1962,22 @@ class cert_template_renderer {
                     // Per-unit semester is stored as 'year' or 'semester' if available;
                     // falls back to cert-level semester derived from the issue date.
                     if (!empty($u['semester'])) {
-                        $_col1[] = trim((string)$u['semester']);
+                        $col1[] = trim((string)$u['semester']);
                     } elseif (!empty($u['year'])) {
-                        $_col1[] = trim((string)$u['year']);
+                        $col1[] = trim((string)$u['year']);
                     } else {
-                        $_col1[] = $_certSemester;
+                        $col1[] = $certsemester;
                     }
 
                     if ($code !== '' && $name !== '') {
-                        $_col2[] = $code . ' ' . $name;
+                        $col2[] = $code . ' ' . $name;
                     } elseif ($code !== '') {
-                        $_col2[] = $code;
+                        $col2[] = $code;
                     } else {
-                        $_col2[] = $name;
+                        $col2[] = $name;
                     }
 
-                    $_col3[] = $_outcomeLabels[$outcome] ?? ($outcome !== '' ? $outcome : '');
+                    $col3[] = $outcomelabels[$outcome] ?? ($outcome !== '' ? $outcome : '');
 
                     // STYLE-A-TABLE (v5.9.447): per-unit row for the shaded 3-column
                     // units table — Unit Code | Unit Title | Completion Date.
@@ -1986,54 +1986,54 @@ class cert_template_renderer {
                     // backfill map, else blank. Title is the code-stripped name.
                     // v6.3.11: normalise_unit_date() instead of a bare (int) cast —
                     // stored values may be timestamps OR 'd/m/Y' strings (see helper).
-                    $_uts = 0;
+                    $uts = 0;
                     if (!empty($u['date'])) {
-                        $_uts = self::normalise_unit_date($u['date']);
+                        $uts = self::normalise_unit_date($u['date']);
                     }
-                    if ($_uts <= 0 && !empty($u['completiondate'])) {
-                        $_uts = self::normalise_unit_date($u['completiondate']);
+                    if ($uts <= 0 && !empty($u['completiondate'])) {
+                        $uts = self::normalise_unit_date($u['completiondate']);
                     }
-                    if ($_uts <= 0 && $code !== '' && isset($_unitDateMap[strtoupper($code)])) {
-                        $_uts = (int)$_unitDateMap[strtoupper($code)];
+                    if ($uts <= 0 && $code !== '' && isset($unitdatemap[strtoupper($code)])) {
+                        $uts = (int)$unitdatemap[strtoupper($code)];
                     }
                     // ENROL-DATE (v6.2.51): per-unit enrolment (activity start) date for the
                     // Record of Results "Enrolment Date" column — stored key, else start map.
-                    $_ets = 0;
+                    $ets = 0;
                     if (!empty($u['enroldate'])) {
-                        $_ets = self::normalise_unit_date($u['enroldate']);
+                        $ets = self::normalise_unit_date($u['enroldate']);
                     }
-                    if ($_ets <= 0 && !empty($u['activitystartdate'])) {
-                        $_ets = self::normalise_unit_date($u['activitystartdate']);
+                    if ($ets <= 0 && !empty($u['activitystartdate'])) {
+                        $ets = self::normalise_unit_date($u['activitystartdate']);
                     }
-                    if ($_ets <= 0 && $code !== '' && isset($_unitStartMap[strtoupper($code)])) {
-                        $_ets = (int)$_unitStartMap[strtoupper($code)];
+                    if ($ets <= 0 && $code !== '' && isset($unitstartmap[strtoupper($code)])) {
+                        $ets = (int)$unitstartmap[strtoupper($code)];
                     }
-                    $_tableRows[] = [
+                    $tablerows[] = [
                         'code'     => $code,
                         'title'    => ($name !== '' ? $name : $code),
-                        'date'     => $_uts > 0 ? date('d M Y', $_uts) : '',
+                        'date'     => $uts > 0 ? date('d M Y', $uts) : '',
                         // Version 6.2.51 Record of Results columns.
-                        'enroldate' => $_ets > 0 ? date('d M Y', $_ets) : '',
-                        'result'    => $_toResultCode($outcome),
+                        'enroldate' => $ets > 0 ? date('d M Y', $ets) : '',
+                        'result'    => $toresultcode($outcome),
                     ];
                 }
-                $unitsText     = implode("\n", $lines);
-                $unitsSemester = implode("\n", $_col1);
-                $unitsNames    = implode("\n", $_col2);
-                $unitsResults  = implode("\n", $_col3);
+                $unitstext     = implode("\n", $lines);
+                $unitssemester = implode("\n", $col1);
+                $unitsnames    = implode("\n", $col2);
+                $unitsresults  = implode("\n", $col3);
 
                 // ROR-TABLE-FIX (v5.9.246): build the structured row array for the
                 // ror_table field kind so the renderer can do row-by-row height-sync.
-                $_rorRows = [];
-                foreach ($unitsArr as $i => $u) {
-                    $_rorRows[] = [
-                        'semester' => isset($_col1[$i]) ? $_col1[$i] : '',
-                        'name'     => isset($_col2[$i]) ? $_col2[$i] : '',
-                        'result'   => isset($_col3[$i]) ? $_col3[$i] : '',
+                $rorrows = [];
+                foreach ($unitsarr as $i => $u) {
+                    $rorrows[] = [
+                        'semester' => isset($col1[$i]) ? $col1[$i] : '',
+                        'name'     => isset($col2[$i]) ? $col2[$i] : '',
+                        'result'   => isset($col3[$i]) ? $col3[$i] : '',
                     ];
                 }
-                $unitsRorRowsJson = json_encode($_rorRows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $unitsTableRowsJson = json_encode($_tableRows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $unitsrorrowsjson = json_encode($rorrows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $unitstablerowsjson = json_encode($tablerows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             }
         } elseif (!empty($cert->certtype) && in_array($cert->certtype, ['record', 'statement'], true)
                   && !empty($cert->qualificationcode) && !empty($cert->userid)) {
@@ -2048,99 +2048,99 @@ class cert_template_renderer {
             $dbman = $DB->get_manager();
             if ($dbman->table_exists('local_rtocompliance_students') &&
                 $dbman->table_exists('local_rtocompliance_enrolments')) {
-                $_stud = $DB->get_record(
+                $stud = $DB->get_record(
                     'local_rtocompliance_students',
                     ['userid' => (int)$cert->userid], 'id', IGNORE_MISSING);
-                if ($_stud) {
-                    $_comp = \local_rtocompliance\certificate_validator::check_qualification_completion(
-                        $_stud->id, $cert->qualificationcode
+                if ($stud) {
+                    $comp = \local_rtocompliance\certificate_validator::check_qualification_completion(
+                        $stud->id, $cert->qualificationcode
                     );
                     // SOA-UNITCODE-FALLBACK (v5.9.265): if qualificationcode is a single unit
                     // code (old-style single-unit SOA), check_qualification_completion() returns
                     // empty because it looks up by programcode.  Try a direct enrolment lookup
                     // by unitcode = qualificationcode so the unit appears on the cert.
-                    if (empty($_comp['units']) && $dbman->table_exists('local_rtocompliance_enrolments')) {
-                        $_unitEnrols = $DB->get_records_select(
+                    if (empty($comp['units']) && $dbman->table_exists('local_rtocompliance_enrolments')) {
+                        $unitenrols = $DB->get_records_select(
                             'local_rtocompliance_enrolments',
                             'studentid = :sid AND unitcode = :uc',
-                            ['sid' => $_stud->id, 'uc' => $cert->qualificationcode],
+                            ['sid' => $stud->id, 'uc' => $cert->qualificationcode],
                             'id ASC',
                             'unitcode, unitname, outcomeidentifier, activitystartdate'
                         );
-                        if (!empty($_unitEnrols)) {
-                            $_comp = ['units' => []];
-                            foreach ($_unitEnrols as $_ue) {
-                                $_comp['units'][] = [
-                                    'code'    => trim((string)($_ue->unitcode    ?? '')),
-                                    'name'    => trim((string)($_ue->unitname    ?? '')),
-                                    'outcome' => trim((string)($_ue->outcomeidentifier ?? '20')),
+                        if (!empty($unitenrols)) {
+                            $comp = ['units' => []];
+                            foreach ($unitenrols as $ue) {
+                                $comp['units'][] = [
+                                    'code'    => trim((string)($ue->unitcode    ?? '')),
+                                    'name'    => trim((string)($ue->unitname    ?? '')),
+                                    'outcome' => trim((string)($ue->outcomeidentifier ?? '20')),
                                 ];
                             }
                         }
                     }
 
-                    if (!empty($_comp['units'])) {
+                    if (!empty($comp['units'])) {
                         $lines  = [];
-                        $_col1 = [];
-                        $_col2 = [];
-                        $_col3 = [];
-                        $_rorRows = [];
-                        $_tableRows = [];
-                        foreach ($_comp['units'] as $_u) {
-                            $_code    = isset($_u['code'])     ? trim((string)$_u['code'])    : '';
-                            $_name    = isset($_u['name'])     ? trim((string)$_u['name'])    : '';
-                            $_outcome = isset($_u['outcome'])  ? trim((string)$_u['outcome']) : '20';
-                            $_sem     = isset($_u['semester']) ? trim((string)$_u['semester']): $_certSemester;
+                        $col1 = [];
+                        $col2 = [];
+                        $col3 = [];
+                        $rorrows = [];
+                        $tablerows = [];
+                        foreach ($comp['units'] as $tmpu) {
+                            $tmpcode    = isset($tmpu['code'])     ? trim((string)$tmpu['code'])    : '';
+                            $tmpname    = isset($tmpu['name'])     ? trim((string)$tmpu['name'])    : '';
+                            $tmpoutcome = isset($tmpu['outcome'])  ? trim((string)$tmpu['outcome']) : '20';
+                            $sem     = isset($tmpu['semester']) ? trim((string)$tmpu['semester']): $certsemester;
                             // Version 6.3.11: normalise_unit_date() — see helper; stored values
                             // may be timestamps or formatted strings.
-                            $_uts2 = !empty($_u['date']) ? self::normalise_unit_date($_u['date']) : 0;
-                            if ($_uts2 <= 0 && $_code !== '' && isset($_unitDateMap[strtoupper($_code)])) {
-                                $_uts2 = (int)$_unitDateMap[strtoupper($_code)];
+                            $uts2 = !empty($tmpu['date']) ? self::normalise_unit_date($tmpu['date']) : 0;
+                            if ($uts2 <= 0 && $tmpcode !== '' && isset($unitdatemap[strtoupper($tmpcode)])) {
+                                $uts2 = (int)$unitdatemap[strtoupper($tmpcode)];
                             }
                             // ENROL-DATE (v6.2.51): enrolment (activity start) date for this unit.
-                            $_ets2 = !empty($_u['enroldate']) ? self::normalise_unit_date($_u['enroldate']) : 0;
-                            if ($_ets2 <= 0 && !empty($_u['activitystartdate'])) {
-                                $_ets2 = self::normalise_unit_date($_u['activitystartdate']);
+                            $ets2 = !empty($tmpu['enroldate']) ? self::normalise_unit_date($tmpu['enroldate']) : 0;
+                            if ($ets2 <= 0 && !empty($tmpu['activitystartdate'])) {
+                                $ets2 = self::normalise_unit_date($tmpu['activitystartdate']);
                             }
-                            if ($_ets2 <= 0 && $_code !== '' && isset($_unitStartMap[strtoupper($_code)])) {
-                                $_ets2 = (int)$_unitStartMap[strtoupper($_code)];
+                            if ($ets2 <= 0 && $tmpcode !== '' && isset($unitstartmap[strtoupper($tmpcode)])) {
+                                $ets2 = (int)$unitstartmap[strtoupper($tmpcode)];
                             }
                             // SOA-DUPCODE-UNIT-FIX (v5.9.264): strip code prefix from name (same as primary branch).
-                            if ($_code !== '' && $_name !== '' && strpos($_name, $_code) === 0) {
-                                $_name = ltrim(substr($_name, strlen($_code)), " \t-\xe2\x80\x94\xe2\x80\x93");
+                            if ($tmpcode !== '' && $tmpname !== '' && strpos($tmpname, $tmpcode) === 0) {
+                                $tmpname = ltrim(substr($tmpname, strlen($tmpcode)), " \t-\xe2\x80\x94\xe2\x80\x93");
                             }
-                            if ($_code !== '' && $_name !== '') {
-                                $lines[] = $_code . ' ' . $_name;
-                            } elseif ($_code !== '') {
-                            $lines[] = $_code;
+                            if ($tmpcode !== '' && $tmpname !== '') {
+                                $lines[] = $tmpcode . ' ' . $tmpname;
+                            } elseif ($tmpcode !== '') {
+                            $lines[] = $tmpcode;
                         } else {
-                            $lines[] = $_name;
+                            $lines[] = $tmpname;
                         }
-                            $_col1[] = $_sem;
-                            if ($_code !== '' && $_name !== '') {
-                                $_col2[] = $_code . ' ' . $_name;
-                            } elseif ($_code !== '') {
-                            $_col2[] = $_code;
+                            $col1[] = $sem;
+                            if ($tmpcode !== '' && $tmpname !== '') {
+                                $col2[] = $tmpcode . ' ' . $tmpname;
+                            } elseif ($tmpcode !== '') {
+                            $col2[] = $tmpcode;
                         } else {
-                            $_col2[] = $_name;
+                            $col2[] = $tmpname;
                         }
-                            $_col3[]    = $_outcomeLabels[$_outcome] ?? ($_outcome !== '' ? $_outcome : '');
-                            $_rorRows[] = ['semester' => $_sem, 'name' => end($_col2), 'result' => end($_col3)];
-                            $_tableRows[] = [
-                                'code'     => $_code,
-                                'title'    => ($_name !== '' ? $_name : $_code),
-                                'date'     => $_uts2 > 0 ? date('d M Y', $_uts2) : '',
+                            $col3[]    = $outcomelabels[$tmpoutcome] ?? ($tmpoutcome !== '' ? $tmpoutcome : '');
+                            $rorrows[] = ['semester' => $sem, 'name' => end($col2), 'result' => end($col3)];
+                            $tablerows[] = [
+                                'code'     => $tmpcode,
+                                'title'    => ($tmpname !== '' ? $tmpname : $tmpcode),
+                                'date'     => $uts2 > 0 ? date('d M Y', $uts2) : '',
                                 // Version 6.2.51 Record of Results columns.
-                                'enroldate' => $_ets2 > 0 ? date('d M Y', $_ets2) : '',
-                                'result'    => $_toResultCode($_outcome),
+                                'enroldate' => $ets2 > 0 ? date('d M Y', $ets2) : '',
+                                'result'    => $toresultcode($tmpoutcome),
                             ];
                         }
-                        $unitsText        = implode("\n", $lines);
-                        $unitsSemester    = implode("\n", $_col1);
-                        $unitsNames       = implode("\n", $_col2);
-                        $unitsResults     = implode("\n", $_col3);
-                        $unitsRorRowsJson = json_encode($_rorRows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                        $unitsTableRowsJson = json_encode($_tableRows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                        $unitstext        = implode("\n", $lines);
+                        $unitssemester    = implode("\n", $col1);
+                        $unitsnames       = implode("\n", $col2);
+                        $unitsresults     = implode("\n", $col3);
+                        $unitsrorrowsjson = json_encode($rorrows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                        $unitstablerowsjson = json_encode($tablerows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
                     }
                 }
             }
@@ -2164,19 +2164,19 @@ class cert_template_renderer {
             'student.dob'                               => isset($user->profile_field_dob) ? $user->profile_field_dob : '',
             'qualification.code'                        => $cert->qualificationcode ?? '',
             'qualification.name'                        => $cert->qualificationname ?? '',
-            'qualification.units'                       => $unitsText,
+            'qualification.units'                       => $unitstext,
             // ROR-3COL-FIX (v5.9.220): 3 separate column keys for Record of Results.
             // Use these in the template design instead of qualification.units so that
             // Semester/Year, Unit name, and Result each render in their own column.
-            'qualification.units_col_semester'          => $unitsSemester,
-            'qualification.units_col_names'             => $unitsNames,
-            'qualification.units_col_results'           => $unitsResults,
+            'qualification.units_col_semester'          => $unitssemester,
+            'qualification.units_col_names'             => $unitsnames,
+            'qualification.units_col_results'           => $unitsresults,
             // ROR-TABLE-FIX (v5.9.246): structured row array for ror_table field kind.
-            'qualification.units_ror_rows_json'         => $unitsRorRowsJson ?? '[]',
+            'qualification.units_ror_rows_json'         => $unitsrorrowsjson ?? '[]',
             // STYLE-A-TABLE (v5.9.447): [{code,title,date}] rows for the shaded
             // 3-column units table (Unit Code | Unit Title | Completion Date) drawn
             // on both the Statement of Attainment and the Record of Results.
-            'qualification.units_table_rows_json'       => $unitsTableRowsJson ?? '[]',
+            'qualification.units_table_rows_json'       => $unitstablerowsjson ?? '[]',
             // Header bar fill colour (admin setting; defaults to the site brand colour).
             'cert.header_colour'                        => local_rtocompliance_cert_header_colour(),
             // CERT-TABLE-HEADINGS (v6.3.20): admin-configured column heading wording.
@@ -2187,7 +2187,7 @@ class cert_template_renderer {
             // "These competencies were attained in completion of {CODE} course in {NAME}."
             // Previously sourced from a static admin setting which meant the qual code
             // had to be typed manually and could drift out of sync with the cert record.
-            // FIX-SOA-DUPCODE (v5.2.70): use the deduped $stmt_qcode/$stmt_qname vars
+            // FIX-SOA-DUPCODE (v5.2.70): use the deduped $stmtqcode/$stmtqname vars
             // built above so the code never appears twice in this sentence either.
             // SOA-WORDING-FIX (v5.9.265): same 5-digit-suffix guard as $partofstmt above —
             // only generate for qualification codes, never for unit codes.
@@ -2204,9 +2204,9 @@ class cert_template_renderer {
             // A template normally carries either this line OR the "form part of" line, not
             // both; if the qualification name is missing, render the code alone.
             'qualification.completionofcoursestatement' => (
-                $isqualcode && $stmt_qcode !== ''
-                    ? 'These competencies were attained in completion of ' . $stmt_qcode
-                        . ($stmt_qname !== '' ? ' course in ' . $stmt_qname : ' course') . '.'
+                $isqualcode && $stmtqcode !== ''
+                    ? 'These competencies were attained in completion of ' . $stmtqcode
+                        . ($stmtqname !== '' ? ' course in ' . $stmtqname : ' course') . '.'
                     : ''
             ),
             'cert.coursetitle'                          => $coursetitle,

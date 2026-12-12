@@ -366,18 +366,18 @@ $PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
 echo $OUTPUT->header();
 
 // Use local_aiconfig (Central Config plugin) if installed — same priority chain as external.php.
-$_rtoc_aicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-if (file_exists($_rtoc_aicfglib)) {
-    require_once($_rtoc_aicfglib);
+$rtocaicfglib = $CFG->dirroot . '/local/aiconfig/lib.php';
+if (file_exists($rtocaicfglib)) {
+    require_once($rtocaicfglib);
 }
-$_rtoc_apikey = function_exists('local_aiconfig_get_apikey')
+$rtocapikey = function_exists('local_aiconfig_get_apikey')
     ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
     : (get_config('local_rtocompliance', 'apikey') ?: '');
-$_rtoc_apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
+$rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com', '/');
 echo html_writer::tag(
     'div', '', \local_rtocompliance\byok::page_attributes() + [
         'id'            => 'rtoc-ai-config',
-        'data-api-base' => $_rtoc_apibase,
+        'data-api-base' => $rtocapibase,
         'style'         => 'display:none',
         'aria-hidden'   => 'true',
 ]);
@@ -414,7 +414,7 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'tab', 'valu
 // multi-file input. Files can only be attached once the record exists (they are
 // stored against the saved record id), so on a brand-new record we show a hint to
 // save first. $id / $tab / $formdata are captured from the surrounding scope.
-$renderEvidenceUpload = function (string $filearea, string $inputname, string $heading,
+$renderevidenceupload = function (string $filearea, string $inputname, string $heading,
         string $instructions, string $emptyhint) use ($id) {
     echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
     echo html_writer::tag('label', $heading, ['class' => 'form-label', 'style' => 'font-weight:600;']);
@@ -471,15 +471,15 @@ $renderEvidenceUpload = function (string $filearea, string $inputname, string $h
     echo html_writer::end_div();
 };
 
-$currentType = $record->rpltype ?? ($tab === 'credit' ? 'credit_transfer' : 'rpl');
+$currenttype = $record->rpltype ?? ($tab === 'credit' ? 'credit_transfer' : 'rpl');
 
 echo html_writer::start_div('form-section');
 echo html_writer::tag('h4', 'Application Type & Student', ['style' => 'margin-bottom: 16px; color: #374151;']);
 
-$typeOptions = ['rpl' => 'RPL -- Recognition of Prior Learning (Standard 1.6)', 'credit_transfer' => 'Credit Transfer (Standard 1.7)'];
+$typeoptions = ['rpl' => 'RPL -- Recognition of Prior Learning (Standard 1.6)', 'credit_transfer' => 'Credit Transfer (Standard 1.7)'];
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Application Type *', ['for' => 'rpltype', 'class' => 'form-label']);
-echo html_writer::select($typeOptions, 'rpltype', $currentType, null, ['id' => 'rpltype', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($typeoptions, 'rpltype', $currenttype, null, ['id' => 'rpltype', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 
 // Version 5.9.381: link the record to a real student so an APPROVED decision writes the
@@ -612,14 +612,14 @@ echo html_writer::tag(
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Equivalence (per TGA transition table)', ['for' => 'unitequivalence', 'class' => 'form-label']);
-$equivOptions = [
+$equivoptions = [
     ''               => '-- Not applicable --',
     'equivalent'     => 'Equivalent (E) — direct credit',
     'not_equivalent' => 'Not equivalent (N) — gap assessment required',
     'not_applicable' => 'Not applicable',
 ];
 echo html_writer::select(
-    $equivOptions, 'unitequivalence', $formdata->unitequivalence ?? '', false,
+    $equivoptions, 'unitequivalence', $formdata->unitequivalence ?? '', false,
     ['id' => 'unitequivalence', 'class' => 'form-control']);
 echo html_writer::tag(
     'div',
@@ -655,14 +655,14 @@ echo html_writer::end_div();
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
-$usiChecked = !empty($formdata->usitranscriptverified) ? ['checked' => 'checked'] : [];
+$usichecked = !empty($formdata->usitranscriptverified) ? ['checked' => 'checked'] : [];
 echo html_writer::start_div('', ['style' => 'display: flex; align-items: center; gap: 8px;']);
 echo html_writer::empty_tag(
     'input', array_merge(
     [
             'type' => 'checkbox', 'name' => 'usitranscriptverified', 'id' => 'usitranscriptverified',
             'value' => '1', 'class' => 'form-check-input',
-], $usiChecked));
+], $usichecked));
 echo html_writer::tag(
     'label', 'USI Transcript Verified -- Clause 12 requirement: USI transcript sighted or verified before credit granted', [
         'for' => 'usitranscriptverified', 'class' => 'form-check-label',
@@ -672,7 +672,7 @@ echo html_writer::end_div();
 echo html_writer::end_div();
 
 // RPL-CT-EVIDENCE-UPLOAD (v5.9.410): upload the issuing RTO's certificate / transcript.
-$renderEvidenceUpload(
+$renderevidenceupload(
     'ct_sourcecert',
     'ct_sourcecert',
     'Source certificate / transcript (from the issuing RTO)',
@@ -692,8 +692,8 @@ echo html_writer::tag('h4', 'Evidence & Assessment', ['style' => 'margin-bottom:
 // an RPL/CT decision is tied to a person whose TAE competence/currency the RTO holds
 // evidence for (Standard 1.5). Falls back to the free-text name for an assessor not yet
 // registered as a trainer. A current-TAE advisory is shown for the selected trainer.
-$assessorOptions = ['' => '-- Select registered assessor (trainer) --'];
-$trainerTae = [];   // userid => [hasTae, current]
+$assessoroptions = ['' => '-- Select registered assessor (trainer) --'];
+$trainertae = [];   // userid => [hasTae, current]
 try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_trainers')) {
         $trainers = $DB->get_records_sql(
@@ -704,10 +704,10 @@ try {
            ORDER BY u.lastname, u.firstname");
         foreach ($trainers as $t) {
             $nm = trim($t->firstname . ' ' . $t->lastname);
-            $assessorOptions[$t->userid] = $nm . ($t->taecredential ? ' (' . $t->taecredential . ')' : '');
+            $assessoroptions[$t->userid] = $nm . ($t->taecredential ? ' (' . $t->taecredential . ')' : '');
             $hastae  = trim((string) $t->taecredential) !== '';
             $current = $hastae && (empty($t->taeexpirydate) || $t->taeexpirydate >= time());
-            $trainerTae[(int) $t->userid] = ['name' => $nm, 'hastae' => $hastae, 'current' => $current];
+            $trainertae[(int) $t->userid] = ['name' => $nm, 'hastae' => $hastae, 'current' => $current];
         }
     }
 } catch (\Throwable $e) {
@@ -717,11 +717,11 @@ try {
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Assessor (registered trainer)', ['for' => 'assessoruserid', 'class' => 'form-label']);
 echo html_writer::select(
-    $assessorOptions, 'assessoruserid', (int) ($formdata->assessoruserid ?? 0), false,
+    $assessoroptions, 'assessoruserid', (int) ($formdata->assessoruserid ?? 0), false,
     ['id' => 'assessoruserid', 'class' => 'form-control']);
 $selassessor = (int) ($formdata->assessoruserid ?? 0);
-if ($selassessor && isset($trainerTae[$selassessor])) {
-    $ti = $trainerTae[$selassessor];
+if ($selassessor && isset($trainertae[$selassessor])) {
+    $ti = $trainertae[$selassessor];
     if (!$ti['hastae']) {
         echo html_writer::tag(
             'div',
@@ -802,7 +802,7 @@ echo html_writer::tag(
     ['type' => 'application/json', 'id' => 'rpl-matrix-seed']);
 
 // RPL-CT-EVIDENCE-UPLOAD (v5.9.410): real RPL evidence file upload.
-$renderEvidenceUpload(
+$renderevidenceupload(
     'rpl_evidence',
     'rpl_evidence',
     'RPL evidence files',
@@ -829,7 +829,7 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-section', ['style' => 'margin-top: 20px;']);
 echo html_writer::tag('h4', 'Decision', ['style' => 'margin-bottom: 16px; color: #374151;']);
 
-$decisionOptions = [
+$decisionoptions = [
     'pending'            => 'Pending -- Application under review',
     'approved'           => 'Approved -- RPL/credit granted in full',
     'partially_approved' => 'Partially Approved -- Some units granted',
@@ -838,15 +838,15 @@ $decisionOptions = [
 echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px;']);
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Decision *', ['for' => 'decision', 'class' => 'form-label']);
-echo html_writer::select($decisionOptions, 'decision', $formdata->decision ?? 'pending', null, ['id' => 'decision', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($decisionoptions, 'decision', $formdata->decision ?? 'pending', null, ['id' => 'decision', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Decision Date', ['for' => 'decisiondate', 'class' => 'form-label']);
-$decdateVal = !empty($formdata->decisiondate) ? date('Y-m-d', $formdata->decisiondate) : '';
+$decdateval = !empty($formdata->decisiondate) ? date('Y-m-d', $formdata->decisiondate) : '';
 echo html_writer::empty_tag(
     'input', [
         'type' => 'date', 'name' => 'decisiondate', 'id' => 'decisiondate',
-        'value' => $decdateVal, 'class' => 'form-control',
+        'value' => $decdateval, 'class' => 'form-control',
 ]);
 echo html_writer::end_div();
 echo html_writer::end_div();
@@ -884,16 +884,16 @@ echo html_writer::tag(
 echo html_writer::start_div('form-row', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px;']);
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Date communicated', ['for' => 'outcomecommunicateddate', 'class' => 'form-label']);
-$occdateVal = !empty($formdata->outcomecommunicateddate) ? date('Y-m-d', $formdata->outcomecommunicateddate) : '';
+$occdateval = !empty($formdata->outcomecommunicateddate) ? date('Y-m-d', $formdata->outcomecommunicateddate) : '';
 echo html_writer::empty_tag(
     'input', [
         'type' => 'date', 'name' => 'outcomecommunicateddate', 'id' => 'outcomecommunicateddate',
-        'value' => $occdateVal, 'class' => 'form-control',
+        'value' => $occdateval, 'class' => 'form-control',
 ]);
 echo html_writer::end_div();
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Method', ['for' => 'outcomecommunicatedmethod', 'class' => 'form-label']);
-$occMethods = [
+$occmethods = [
     ''          => '-- Select --',
     'email'     => 'Email',
     'letter'    => 'Letter',
@@ -902,7 +902,7 @@ $occMethods = [
     'phone'     => 'Phone',
 ];
 echo html_writer::select(
-    $occMethods, 'outcomecommunicatedmethod', $formdata->outcomecommunicatedmethod ?? '', false,
+    $occmethods, 'outcomecommunicatedmethod', $formdata->outcomecommunicatedmethod ?? '', false,
     ['id' => 'outcomecommunicatedmethod', 'class' => 'form-control']);
 echo html_writer::end_div();
 echo html_writer::end_div();

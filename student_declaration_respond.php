@@ -55,7 +55,7 @@ $PAGE->set_pagelayout('base');
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // The fixed checklist items
-$declarationItems = [
+$declarationitems = [
     'The Student Handbook, including my rights and obligations',
     'Student behaviour expectations and code of conduct',
     'How to lodge complaints and appeals',
@@ -64,7 +64,7 @@ $declarationItems = [
     'My obligation to complete assessments honestly and without plagiarism',
     'Any support services and adjustments available to me',
 ];
-$declarationFootnote = 'I understand that failure to meet these obligations may affect my enrolment, '
+$declarationfootnote = 'I understand that failure to meet these obligations may affect my enrolment, '
     . 'progress, or results. I acknowledge that this information was provided to me prior to or at '
     . 'enrolment and I have had the opportunity to ask questions.';
 
@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$already) {
     $signature = trim(optional_param('signature', '', PARAM_TEXT));
     $agreed    = optional_param('agreed', 0, PARAM_INT);
     // All items must be checked
-    $allItems = optional_param_array('items', [], PARAM_INT);
+    $allitems = optional_param_array('items', [], PARAM_INT);
 
     if (empty($fullname)) {
         $errors[] = 'Please enter your full name.';
@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$already) {
     if (!$agreed) {
         $errors[] = 'You must tick the confirmation checkbox to proceed.';
     }
-    if (count($allItems) < count($declarationItems)) {
+    if (count($allitems) < count($declarationitems)) {
         $errors[] = 'Please tick each item in the checklist to confirm you have read and understood it.';
     }
 
@@ -161,7 +161,7 @@ echo html_writer::start_tag('form', ['method' => 'post', 'id' => 'decl-form']);
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'I confirm that I have read, understood, and agree to the following:');
 echo html_writer::start_tag('ul', ['style' => 'list-style:none;padding:0;margin:0;']);
-foreach ($declarationItems as $i => $item) {
+foreach ($declarationitems as $i => $item) {
     echo html_writer::start_tag('li', ['style' => 'display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;']);
     echo html_writer::empty_tag(
         'input', [
@@ -179,7 +179,7 @@ echo html_writer::end_tag('ul');
 
 echo html_writer::tag(
     'p',
-        '<em>' . htmlspecialchars($declarationFootnote) . '</em>',
+        '<em>' . htmlspecialchars($declarationfootnote) . '</em>',
         ['style' => 'margin-top:1rem;color:#374151;font-size:0.9rem;']
 );
 echo html_writer::end_div();

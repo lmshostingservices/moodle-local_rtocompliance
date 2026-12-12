@@ -279,8 +279,8 @@ if ($form->is_cancelled()) {
     $record->suitabilityassesseddate = $data->suitabilityassessed ? ($data->suitabilityassesseddate ?? null) : null;
     // Note: suitabilityevidencefile stored in notes if no dedicated column exists
     if (!empty($data->suitabilityevidencefile)) {
-        $evidenceNote = 'Suitability Evidence: ' . $data->suitabilityevidencefile;
-        $record->notes = !empty($data->notes) ? ($evidenceNote . "\n" . $data->notes) : $evidenceNote;
+        $evidencenote = 'Suitability Evidence: ' . $data->suitabilityevidencefile;
+        $record->notes = !empty($data->notes) ? ($evidencenote . "\n" . $data->notes) : $evidencenote;
     } else {
         $record->notes = $data->notes ?? '';
     }

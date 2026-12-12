@@ -234,12 +234,12 @@ if ($form->is_cancelled()) {
     $record->protectionmethod = $data->isprotected ? ($data->protectionmethod ?? '') : '';
     $record->thresholdalert = ($amount > 1500) ? 1 : 0;
     // Protection reference stored in notes if no dedicated column
-    $protectionNote = '';
+    $protectionnote = '';
     if (!empty($data->isprotected) && !empty($data->protectionreference)) {
-        $protectionNote = 'Protection Ref: ' . $data->protectionreference;
+        $protectionnote = 'Protection Ref: ' . $data->protectionreference;
     }
-    if (!empty($protectionNote)) {
-        $record->notes = $protectionNote . (!empty($data->notes) ? "\n" . $data->notes : '');
+    if (!empty($protectionnote)) {
+        $record->notes = $protectionnote . (!empty($data->notes) ? "\n" . $data->notes : '');
     } else {
         $record->notes = $data->notes ?? '';
     }

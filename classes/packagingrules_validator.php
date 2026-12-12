@@ -117,53 +117,53 @@ class packagingrules_validator {
         // Priority 1: live TGA API (authoritative).
         // Priority 2: values stored in the product record (may be stale).
 
-        $tgaSource = false;
-        $tgaRules  = self::fetch_tga_rules($product->qualificationcode);
+        $tgasource = false;
+        $tgarules  = self::fetch_tga_rules($product->qualificationcode);
 
-        if ($tgaRules !== null) {
-            $tgaSource       = true;
-            $totalRequired   = $tgaRules['totalUnits'];
-            $coreRequired    = $tgaRules['coreRequired'];
-            $electiveRequired = $tgaRules['electiveRequired'];
-            $groupRules      = $tgaRules['groupRequirements'];  // E.g. ['A' => ['min'=>2,'max'=>3], …]
-            $pointsSystem    = $tgaRules['pointsSystem'];
-            $pointsRequired  = $tgaRules['pointsRequired'];
-            $rulesText       = $tgaRules['rulesText'];
-            $tgaUnits        = $tgaRules['tgaUnits'];
+        if ($tgarules !== null) {
+            $tgasource       = true;
+            $totalrequired   = $tgarules['totalUnits'];
+            $corerequired    = $tgarules['coreRequired'];
+            $electiverequired = $tgarules['electiveRequired'];
+            $grouprules      = $tgarules['groupRequirements'];  // E.g. ['A' => ['min'=>2,'max'=>3], …]
+            $pointssystem    = $tgarules['pointsSystem'];
+            $pointsrequired  = $tgarules['pointsRequired'];
+            $rulestext       = $tgarules['rulesText'];
+            $tgaunits        = $tgarules['tgaUnits'];
 
             // If TGA returned no group rules (text parsing missed them), fall back to
             // the group rules stored in the product record — they were saved when the
             // qualification was last built from TGA via the qualbuilder.
-            if (empty($groupRules) && !empty($product->electiverules)) {
-                $storedRules = json_decode($product->electiverules, true);
-                if (!empty($storedRules['requiredGroups'])) {
-                    $groupRules = $storedRules['requiredGroups'];
+            if (empty($grouprules) && !empty($product->electiverules)) {
+                $storedrules = json_decode($product->electiverules, true);
+                if (!empty($storedrules['requiredGroups'])) {
+                    $grouprules = $storedrules['requiredGroups'];
                 }
             }
         } else {
             // Fallback: use DB product record.
             $warnings[] = 'Could not connect to TGA API — using stored packaging rule values (may be outdated).';
-            $totalRequired   = (int)($product->totalunits    ?? 0);
-            $coreRequired    = (int)($product->coreunitcount ?? 0);
-            $electiveRequired = (int)($product->electivecount ?? 0);
+            $totalrequired   = (int)($product->totalunits    ?? 0);
+            $corerequired    = (int)($product->coreunitcount ?? 0);
+            $electiverequired = (int)($product->electivecount ?? 0);
             // Derive electiveRequired when DB also stored 0 (the v3.8.71 bug).
-            if ($electiveRequired === 0 && $totalRequired > $coreRequired) {
-                $electiveRequired = $totalRequired - $coreRequired;
+            if ($electiverequired === 0 && $totalrequired > $corerequired) {
+                $electiverequired = $totalrequired - $corerequired;
             }
-            $groupRules     = [];
-            $pointsSystem   = false;
-            $pointsRequired = 0;
-            $rulesText      = [];
-            $tgaUnits       = [];
+            $grouprules     = [];
+            $pointssystem   = false;
+            $pointsrequired = 0;
+            $rulestext      = [];
+            $tgaunits       = [];
 
             // Pull any stored electiverules JSON for group-based / points-based quals.
             $electiverules = !empty($product->electiverules) ? json_decode($product->electiverules, true) : [];
             if (!empty($electiverules['pointsSystem'])) {
-                $pointsSystem   = true;
-                $pointsRequired = (int)($electiverules['pointsRequired'] ?? 0);
+                $pointssystem   = true;
+                $pointsrequired = (int)($electiverules['pointsRequired'] ?? 0);
             }
             if (!empty($electiverules['requiredGroups'])) {
-                $groupRules = $electiverules['requiredGroups'];
+                $grouprules = $electiverules['requiredGroups'];
             }
         }
 
@@ -171,12 +171,12 @@ class packagingrules_validator {
         // If groupRules is still empty but units have electivegroup values, infer
         // the groups from the unit data so they at least appear in the checks table.
         // Uses min:0 (optional) since we can't derive the minimum from unit data alone.
-        if (empty($groupRules)) {
+        if (empty($grouprules)) {
             foreach ($units as $u) {
                 $grp = strtoupper(trim($u->electivegroup ?? ''));
                 if ($grp !== '' && ($u->unittype === 'elective' || $u->unittype === 'imported')) {
-                    if (!isset($groupRules[$grp])) {
-                        $groupRules[$grp] = ['min' => 0, 'max' => 999];
+                    if (!isset($grouprules[$grp])) {
+                        $grouprules[$grp] = ['min' => 0, 'max' => 999];
                     }
                 }
             }
@@ -191,44 +191,44 @@ class packagingrules_validator {
         $corecount     = count($coreunits);
         $electivecount = count($electiveunits);
         $importedcount = count($importedunits);
-        $actualElectives = $electivecount + $importedcount;
+        $actualelectives = $electivecount + $importedcount;
 
         // Show data source in a header note.
-        if ($tgaSource) {
+        if ($tgasource) {
             $warnings[] = 'Packaging rules sourced live from training.gov.au (TGA).';
         }
 
         // ── Total units ──────────────────────────────────────────────────────
-        if (!$pointsSystem && $totalRequired > 0) {
-            $passed = $totalcount >= $totalRequired;
+        if (!$pointssystem && $totalrequired > 0) {
+            $passed = $totalcount >= $totalrequired;
             $checks[] = [
                 'name'     => get_string('check_total_units', 'local_rtocompliance'),
-                'expected' => '>= ' . $totalRequired,
+                'expected' => '>= ' . $totalrequired,
                 'actual'   => $totalcount,
                 'passed'   => $passed,
             ];
             if (!$passed) {
                 $errors[] = get_string(
                     'error_total_units', 'local_rtocompliance', [
-                        'expected' => $totalRequired,
+                        'expected' => $totalrequired,
                         'actual'   => $totalcount,
                 ]);
             }
         }
 
         // ── Core units ───────────────────────────────────────────────────────
-        if ($product->producttype === 'qualification' && !$pointsSystem && $coreRequired > 0) {
-            $passed = $corecount >= $coreRequired;
+        if ($product->producttype === 'qualification' && !$pointssystem && $corerequired > 0) {
+            $passed = $corecount >= $corerequired;
             $checks[] = [
                 'name'     => get_string('check_core_units', 'local_rtocompliance'),
-                'expected' => $coreRequired,
+                'expected' => $corerequired,
                 'actual'   => $corecount,
                 'passed'   => $passed,
             ];
             if (!$passed) {
                 $errors[] = get_string(
                     'error_core_units', 'local_rtocompliance', [
-                        'expected' => $coreRequired,
+                        'expected' => $corerequired,
                         'actual'   => $corecount,
                 ]);
             }
@@ -237,21 +237,21 @@ class packagingrules_validator {
         // ── Elective units ───────────────────────────────────────────────────
         // Always show this check when the qualification requires electives, even
         // if electiveRequired is 0 in the DB (that's precisely the bug this fixes).
-        if ($product->producttype === 'qualification' && !$pointsSystem) {
+        if ($product->producttype === 'qualification' && !$pointssystem) {
 
             // If we have TGA units available, also check whether the selected electives
             // actually come from the TGA elective pool (unit-level validation).
-            $tgaElecPool = [];
-            foreach ($tgaUnits as $tu) {
+            $tgaelecpool = [];
+            foreach ($tgaunits as $tu) {
                 if (empty($tu['isCore']) && !empty($tu['code'])) {
-                    $tgaElecPool[] = strtoupper(trim($tu['code']));
+                    $tgaelecpool[] = strtoupper(trim($tu['code']));
                 }
             }
-            $tgaElecPoolSize = count($tgaElecPool);
+            $tgaelecpoolsize = count($tgaelecpool);
 
             // Group-based elective requirements (e.g. MEM, UEE quals with Group A/B/C).
-            if (!empty($groupRules)) {
-                foreach ($groupRules as $grp => $rule) {
+            if (!empty($grouprules)) {
+                foreach ($grouprules as $grp => $rule) {
                     $min = (int)($rule['min'] ?? 0);
                     $max = isset($rule['max']) ? (int)$rule['max'] : 999;
 
@@ -298,46 +298,46 @@ class packagingrules_validator {
             } else {
                 // Simple elective count check (no groups).
                 // When electiveRequired > 0 OR TGA has elective units in pool but none selected.
-                $showCheck = $electiveRequired > 0 || ($tgaElecPoolSize > 0 && $actualElectives === 0);
+                $showcheck = $electiverequired > 0 || ($tgaelecpoolsize > 0 && $actualelectives === 0);
 
-                if ($showCheck) {
-                    $reqLabel = $electiveRequired > 0 ? '>= ' . $electiveRequired : '>= 1 (TGA pool: ' . $tgaElecPoolSize . ')';
-                    $minNeeded = $electiveRequired > 0 ? $electiveRequired : 1;
-                    $passed    = $actualElectives >= $minNeeded;
+                if ($showcheck) {
+                    $reqlabel = $electiverequired > 0 ? '>= ' . $electiverequired : '>= 1 (TGA pool: ' . $tgaelecpoolsize . ')';
+                    $minneeded = $electiverequired > 0 ? $electiverequired : 1;
+                    $passed    = $actualelectives >= $minneeded;
 
                     $checks[] = [
                         'name'     => get_string('check_elective_units', 'local_rtocompliance'),
-                        'expected' => $reqLabel,
-                        'actual'   => $actualElectives,
+                        'expected' => $reqlabel,
+                        'actual'   => $actualelectives,
                         'passed'   => $passed,
                     ];
                     if (!$passed) {
                         $errors[] = get_string(
                             'error_elective_units', 'local_rtocompliance', [
-                                'expected' => $electiveRequired > 0 ? $electiveRequired : 1,
-                                'actual'   => $actualElectives,
+                                'expected' => $electiverequired > 0 ? $electiverequired : 1,
+                                'actual'   => $actualelectives,
                         ]);
                     }
                 }
 
                 // Validate that selected electives are actually from the TGA elective pool
                 // (only when we have TGA data to cross-check against).
-                if ($tgaSource && !empty($tgaElecPool)) {
-                    $nonPoolUnits = [];
+                if ($tgasource && !empty($tgaelecpool)) {
+                    $nonpoolunits = [];
                     foreach ($electiveunits as $eu) {
-                        if (!in_array(strtoupper(trim($eu->unitcode)), $tgaElecPool)) {
-                            $nonPoolUnits[] = $eu->unitcode;
+                        if (!in_array(strtoupper(trim($eu->unitcode)), $tgaelecpool)) {
+                            $nonpoolunits[] = $eu->unitcode;
                         }
                     }
-                    if (!empty($nonPoolUnits)) {
+                    if (!empty($nonpoolunits)) {
                         $warnings[] = 'The following elective units are not in the TGA elective pool for ' .
-                                      $product->qualificationcode . ': ' . implode(', ', $nonPoolUnits) .
+                                      $product->qualificationcode . ': ' . implode(', ', $nonpoolunits) .
                                       '. Verify these are valid substitutions per the packaging rules.';
                     }
                 }
 
                 // If TGA has a packaging rules text, surface it as informational.
-                if ($tgaSource && !empty($rulesText)) {
+                if ($tgasource && !empty($rulestext)) {
                     // Surfaced below via warnings if useful.
                 }
             }
@@ -345,19 +345,19 @@ class packagingrules_validator {
             // ── Imported unit limit ──────────────────────────────────────────
             // Typically max 2 imported (non-TGA-pool) units are permitted.
             // Only apply this when TGA gives us a pool to compare against.
-            if ($tgaSource && !empty($tgaElecPool) && $importedcount > 0) {
-                $maxImported = 2; // Standard ASQA rule — max 2 units from outside the listed pool.
-                $passed      = $importedcount <= $maxImported;
+            if ($tgasource && !empty($tgaelecpool) && $importedcount > 0) {
+                $maximported = 2; // Standard ASQA rule — max 2 units from outside the listed pool.
+                $passed      = $importedcount <= $maximported;
                 $checks[] = [
                     'name'     => get_string('check_imported_limit', 'local_rtocompliance'),
-                    'expected' => '<= ' . $maxImported,
+                    'expected' => '<= ' . $maximported,
                     'actual'   => $importedcount,
                     'passed'   => $passed,
                 ];
                 if (!$passed) {
                     $errors[] = get_string(
                         'error_imported_limit', 'local_rtocompliance', [
-                            'maximum' => $maxImported,
+                            'maximum' => $maximported,
                             'actual'  => $importedcount,
                     ]);
                 }
@@ -365,10 +365,10 @@ class packagingrules_validator {
         }
 
         // ── Credit points (MEM/UEE points-based qualifications) ──────────────
-        if ($pointsSystem && $pointsRequired > 0) {
+        if ($pointssystem && $pointsrequired > 0) {
             $corepointsrequired = 0;
             $elecpointsrequired = 0;
-            if (!$tgaSource) {
+            if (!$tgasource) {
                 // Pull from stored electiverules JSON.
                 $electiverules = !empty($product->electiverules) ? json_decode($product->electiverules, true) : [];
                 $corepointsrequired = (int)($electiverules['corePointsRequired']     ?? 0);
@@ -379,15 +379,15 @@ class packagingrules_validator {
             $corepoints  = array_sum(array_map(fn($u) => (int)($u->creditpoints ?? 0), $coreunits));
             $elecpoints  = $totalpoints - $corepoints;
 
-            $passed = $totalpoints >= $pointsRequired;
+            $passed = $totalpoints >= $pointsrequired;
             $checks[] = [
                 'name'     => 'Total credit points',
-                'expected' => $pointsRequired . ' pts',
+                'expected' => $pointsrequired . ' pts',
                 'actual'   => $totalpoints . ' pts',
                 'passed'   => $passed,
             ];
             if (!$passed) {
-                $errors[] = 'Total credit points too low: ' . $totalpoints . ' / ' . $pointsRequired . ' required.';
+                $errors[] = 'Total credit points too low: ' . $totalpoints . ' / ' . $pointsrequired . ' required.';
             }
 
             if ($corepointsrequired > 0) {
@@ -418,7 +418,7 @@ class packagingrules_validator {
         }
 
         // ── Moodle course link check ─────────────────────────────────────────
-        $totalcount_selected = count($units);
+        $totalcountselected = count($units);
         $linkedcount   = 0;
         $unlinkedunits = [];
         foreach ($units as $unit) {
@@ -431,11 +431,11 @@ class packagingrules_validator {
 
         $checks[] = [
             'name'     => get_string('check_courses_linked', 'local_rtocompliance'),
-            'expected' => $totalcount_selected,
+            'expected' => $totalcountselected,
             'actual'   => $linkedcount,
-            'passed'   => $linkedcount === $totalcount_selected,
+            'passed'   => $linkedcount === $totalcountselected,
         ];
-        if ($linkedcount < $totalcount_selected) {
+        if ($linkedcount < $totalcountselected) {
             $warnings[] = get_string(
                 'warning_unlinked_units', 'local_rtocompliance', [
                     'count' => count($unlinkedunits),

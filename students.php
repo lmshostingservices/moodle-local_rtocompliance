@@ -108,7 +108,7 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
     require_capability('moodle/site:config', context_system::instance());
 
     // Step 1: Load all (clientid → DOB) pairs from every uploaded NAT00080.
-    $dobRs = $DB->get_recordset_select(
+    $dobrs = $DB->get_recordset_select(
         'local_rtocompliance_avetmiss_student',
         $DB->sql_isnotempty('local_rtocompliance_avetmiss_student', 'dob', false, false)
         . ' AND ' . $DB->sql_isnotempty('local_rtocompliance_avetmiss_student', 'clientid', false, false),
@@ -116,20 +116,20 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
         '',
         'clientid, dob'
     );
-    $clientToDob = [];
-    foreach ($dobRs as $dr) {
-        if (!isset($clientToDob[$dr->clientid]) && strlen($dr->dob) === 8 && ctype_digit($dr->dob)) {
-            $clientToDob[$dr->clientid] = $dr->dob;
+    $clienttodob = [];
+    foreach ($dobrs as $dr) {
+        if (!isset($clienttodob[$dr->clientid]) && strlen($dr->dob) === 8 && ctype_digit($dr->dob)) {
+            $clienttodob[$dr->clientid] = $dr->dob;
         }
     }
-    $dobRs->close();
+    $dobrs->close();
 
     // Helper: DDMMYYYY -> validated noon-UTC Unix timestamp (0 if invalid).
-    $dobToTs = function ($dobStr) {
-        if (strlen((string)$dobStr) !== 8 || !ctype_digit((string)$dobStr)) return 0;
-        $dd = (int)substr($dobStr, 0, 2);
-        $mm = (int)substr($dobStr, 2, 2);
-        $yy = (int)substr($dobStr, 4, 4);
+    $dobtots = function ($dobstr) {
+        if (strlen((string)$dobstr) !== 8 || !ctype_digit((string)$dobstr)) return 0;
+        $dd = (int)substr($dobstr, 0, 2);
+        $mm = (int)substr($dobstr, 2, 2);
+        $yy = (int)substr($dobstr, 4, 4);
         if ($dd < 1 || $dd > 31 || $mm < 1 || $mm > 12 || $yy < 1900 || $yy > 2100) return 0;
         $ts = gmmktime(12, 0, 0, $mm, $dd, $yy);
         // Version 6.3.10: pre-1970 DOBs are NEGATIVE timestamps and valid — the
@@ -138,30 +138,30 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
     };
 
     // Step 2: Build clientid -> timestamp map (validate + convert DDMMYYYY -> Unix).
-    $clientToTs = [];
-    foreach ($clientToDob as $clientid => $dobStr) {
-        $ts = $dobToTs($dobStr);
-        if ($ts !== 0) $clientToTs[$clientid] = $ts;
+    $clienttots = [];
+    foreach ($clienttodob as $clientid => $dobstr) {
+        $ts = $dobtots($dobstr);
+        if ($ts !== 0) $clienttots[$clientid] = $ts;
     }
 
-    $filledById = 0;        // Path A: local_rtocompliance_students.clientid
-    $filledByIdnumber = 0;  // Path B: mdl_user.idnumber
-    if (!empty($clientToTs)) {
-        $clientids = array_values(array_keys($clientToTs));
+    $filledbyid = 0;        // Path A: local_rtocompliance_students.clientid
+    $filledbyidnumber = 0;  // Path B: mdl_user.idnumber
+    if (!empty($clienttots)) {
+        $clientids = array_values(array_keys($clienttots));
         $chunks    = array_chunk($clientids, 200); // Keep IN() params well under DB limits
 
         foreach ($chunks as $chunk) {
             // Path A: match directly by local_rtocompliance_students.clientid.
-            list($inSql, $inParams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cida');
-            $rowsA = $DB->get_records_select(
+            list($insql, $inparams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cida');
+            $rowsa = $DB->get_records_select(
                 'local_rtocompliance_students',
-                "clientid $inSql AND (dateofbirth IS NULL OR dateofbirth = 0)",
-                $inParams,
+                "clientid $insql AND (dateofbirth IS NULL OR dateofbirth = 0)",
+                $inparams,
                 '',
                 'id, clientid'
             );
-            foreach ($rowsA as $row) {
-                $ts = $clientToTs[$row->clientid] ?? 0;
+            foreach ($rowsa as $row) {
+                $ts = $clienttots[$row->clientid] ?? 0;
                 if ($ts === 0) continue;
                 $DB->update_record(
                     'local_rtocompliance_students', (object)[
@@ -169,23 +169,23 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
                         'dateofbirth'  => $ts,
                         'timemodified' => time(),
                 ]);
-                $filledById++;
+                $filledbyid++;
             }
 
             // Path B: match via mdl_user.idnumber = clientid.
             // Catches students whose local_rtocompliance_students.clientid is '' because
             // their profile was created by the retroactive-profiles fix, not by doenrol.
             // doenrol sets mdl_user.idnumber = clientid when it creates the Moodle account.
-            list($inSql2, $inParams2) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cidb');
-            $userRows = $DB->get_records_sql(
+            list($insql2, $inparams2) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cidb');
+            $userrows = $DB->get_records_sql(
                 "SELECT u.id AS userid, u.idnumber
                    FROM {user} u
-                  WHERE u.idnumber $inSql2
+                  WHERE u.idnumber $insql2
                     AND u.deleted = 0",
-                $inParams2
+                $inparams2
             );
-            foreach ($userRows as $ur) {
-                $ts = $clientToTs[trim($ur->idnumber)] ?? 0;
+            foreach ($userrows as $ur) {
+                $ts = $clienttots[trim($ur->idnumber)] ?? 0;
                 if ($ts === 0) continue;
                 $stud = $DB->get_record(
                     'local_rtocompliance_students',
@@ -198,7 +198,7 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
                     $upd->clientid = trim($ur->idnumber);
                 }
                 $DB->update_record('local_rtocompliance_students', $upd);
-                $filledByIdnumber++;
+                $filledbyidnumber++;
             }
         }
     }
@@ -209,7 +209,7 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
     // firstname+familyname, case- and word-order-insensitive. ONLY accept a name that
     // maps to exactly ONE date of birth in the NAT data; if a name has conflicting DOBs,
     // skip it and never guess. Also skip when two students share the same name.
-    $normName = function ($first, $last) {
+    $normname = function ($first, $last) {
         $toks = preg_split('/[^a-z]+/', strtolower(trim((string)$first . ' ' . (string)$last)), -1, PREG_SPLIT_NO_EMPTY);
         if (empty($toks)) return '';
         sort($toks);
@@ -217,14 +217,14 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
     };
 
     // Build normalized-name -> set of distinct DOB timestamps from the NAT staging data.
-    $nameRs = $DB->get_recordset_select(
+    $namers = $DB->get_recordset_select(
         'local_rtocompliance_avetmiss_student',
         $DB->sql_isnotempty('local_rtocompliance_avetmiss_student', 'dob', false, false),
         [], '', 'firstname, familyname, name, dob'
     );
-    $nameToTsSet = [];
-    foreach ($nameRs as $nr) {
-        $ts = $dobToTs($nr->dob);
+    $nametotsset = [];
+    foreach ($namers as $nr) {
+        $ts = $dobtots($nr->dob);
         if ($ts === 0) continue;
         $first = (string)($nr->firstname ?? '');
         $last  = (string)($nr->familyname ?? '');
@@ -233,24 +233,24 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
             $last  = (string)$nr->name;
             $first = '';
         }
-        $key = $normName($first, $last);
+        $key = $normname($first, $last);
         if ($key === '') continue;
-        if (!isset($nameToTsSet[$key])) $nameToTsSet[$key] = [];
-        $nameToTsSet[$key][$ts] = true;
+        if (!isset($nametotsset[$key])) $nametotsset[$key] = [];
+        $nametotsset[$key][$ts] = true;
     }
-    $nameRs->close();
+    $namers->close();
 
     // Reduce to unambiguous name -> single timestamp; remember ambiguous names.
-    $nameToTs = [];
-    $ambiguousNames = [];
-    foreach ($nameToTsSet as $key => $tsset) {
+    $nametots = [];
+    $ambiguousnames = [];
+    foreach ($nametotsset as $key => $tsset) {
         if (count($tsset) === 1) {
-            $nameToTs[$key] = (int)array_key_first($tsset);
+            $nametots[$key] = (int)array_key_first($tsset);
         } else {
-            $ambiguousNames[$key] = true;
+            $ambiguousnames[$key] = true;
         }
     }
-    unset($nameToTsSet);
+    unset($nametotsset);
 
     // Students still missing a DOB after the two ID paths.
     $missing = $DB->get_records_sql(
@@ -262,39 +262,39 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
     );
     // Guard against student-side name collisions: if two students share a normalized
     // name, we cannot safely assign either, so skip both.
-    $missingNameCount = [];
+    $missingnamecount = [];
     foreach ($missing as $ms) {
-        $k = $normName($ms->firstname ?? '', $ms->lastname ?? '');
+        $k = $normname($ms->firstname ?? '', $ms->lastname ?? '');
         if ($k === '') continue;
-        $missingNameCount[$k] = ($missingNameCount[$k] ?? 0) + 1;
+        $missingnamecount[$k] = ($missingnamecount[$k] ?? 0) + 1;
     }
 
-    $filledByName = 0;
-    $skippedAmbiguous = 0;
-    $stillUnmatched = 0;
+    $filledbyname = 0;
+    $skippedambiguous = 0;
+    $stillunmatched = 0;
     foreach ($missing as $ms) {
-        $key = $normName($ms->firstname ?? '', $ms->lastname ?? '');
-        if ($key !== '' && isset($nameToTs[$key]) && ($missingNameCount[$key] ?? 0) === 1) {
+        $key = $normname($ms->firstname ?? '', $ms->lastname ?? '');
+        if ($key !== '' && isset($nametots[$key]) && ($missingnamecount[$key] ?? 0) === 1) {
             $DB->update_record(
                 'local_rtocompliance_students', (object)[
                     'id'           => $ms->id,
-                    'dateofbirth'  => $nameToTs[$key],
+                    'dateofbirth'  => $nametots[$key],
                     'timemodified' => time(),
             ]);
-            $filledByName++;
-        } else if ($key !== '' && (isset($ambiguousNames[$key]) || ($missingNameCount[$key] ?? 0) > 1)) {
-            $skippedAmbiguous++;
+            $filledbyname++;
+        } else if ($key !== '' && (isset($ambiguousnames[$key]) || ($missingnamecount[$key] ?? 0) > 1)) {
+            $skippedambiguous++;
         } else {
-            $stillUnmatched++;
+            $stillunmatched++;
         }
     }
 
-    $totalFilled = $filledById + $filledByIdnumber + $filledByName;
-    $msg = 'DOB backfill complete: ' . $totalFilled . ' student record(s) updated. '
-         . 'Matched by client ID: ' . $filledById . '; by ID number: ' . $filledByIdnumber
-         . '; by unique name: ' . $filledByName . '. '
-         . 'Skipped (name maps to conflicting DOBs, or shared by two students): ' . $skippedAmbiguous . '. '
-         . 'Still unmatched (no DOB found in NAT data): ' . $stillUnmatched . '.';
+    $totalfilled = $filledbyid + $filledbyidnumber + $filledbyname;
+    $msg = 'DOB backfill complete: ' . $totalfilled . ' student record(s) updated. '
+         . 'Matched by client ID: ' . $filledbyid . '; by ID number: ' . $filledbyidnumber
+         . '; by unique name: ' . $filledbyname . '. '
+         . 'Skipped (name maps to conflicting DOBs, or shared by two students): ' . $skippedambiguous . '. '
+         . 'Still unmatched (no DOB found in NAT data): ' . $stillunmatched . '.';
     redirect(
         new moodle_url('/local/rtocompliance/students.php', ['filter' => 'usimissingdob']),
         $msg,
@@ -335,9 +335,9 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     //   0–9   : Client identifier (10 chars)
     //   73–80 : Date of birth (8 chars, DDMMYYYY)
     $lines       = @file($upload['tmp_name'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    $parsedRows  = 0;
-    $skippedRows = 0;
-    $clientToDob = [];
+    $parsedrows  = 0;
+    $skippedrows = 0;
+    $clienttodob = [];
 
     if ($lines === false || count($lines) === 0) {
         redirect(
@@ -348,56 +348,56 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     foreach ($lines as $line) {
         // Need at least 81 chars to read the DOB field (positions 73-80 inclusive).
         if (strlen($line) < 81) {
-            $skippedRows++;
+            $skippedrows++;
             continue;
         }
         $clientid = trim(substr($line, 0, 10));
-        $dobStr   = trim(substr($line, 73, 8));
-        if ($clientid === '' || strlen($dobStr) !== 8 || !ctype_digit($dobStr)) {
-            $skippedRows++;
+        $dobstr   = trim(substr($line, 73, 8));
+        if ($clientid === '' || strlen($dobstr) !== 8 || !ctype_digit($dobstr)) {
+            $skippedrows++;
             continue;
         }
         // First DOB seen for this client ID wins (same policy as sync_dobs_from_nat).
-        if (!isset($clientToDob[$clientid])) {
-            $clientToDob[$clientid] = $dobStr; // DDMMYYYY
+        if (!isset($clienttodob[$clientid])) {
+            $clienttodob[$clientid] = $dobstr; // DDMMYYYY
         }
-        $parsedRows++;
+        $parsedrows++;
     }
 
-    if (empty($clientToDob)) {
+    if (empty($clienttodob)) {
         redirect(
             new moodle_url('/local/rtocompliance/students.php'),
-                "No valid DOB records found in the uploaded file ($parsedRows rows parsed, $skippedRows skipped). "
+                "No valid DOB records found in the uploaded file ($parsedrows rows parsed, $skippedrows skipped). "
                 . "This parser expects a standard fixed-width NAT00080 file (AVETMISS 8.0). "
                 . "For tab-delimited or variant formats, use the Data Import page.",
             null, \core\output\notification::NOTIFY_WARNING);
     }
 
     // Convert DDMMYYYY → Unix timestamps (same validation as sync_dobs_from_nat).
-    $clientToTs = [];
-    foreach ($clientToDob as $clientid => $dobStr) {
-        $dd = (int)substr($dobStr, 0, 2);
-        $mm = (int)substr($dobStr, 2, 2);
-        $yy = (int)substr($dobStr, 4, 4);
+    $clienttots = [];
+    foreach ($clienttodob as $clientid => $dobstr) {
+        $dd = (int)substr($dobstr, 0, 2);
+        $mm = (int)substr($dobstr, 2, 2);
+        $yy = (int)substr($dobstr, 4, 4);
         if ($dd < 1 || $dd > 31 || $mm < 1 || $mm > 12 || $yy < 1900 || $yy > 2100) continue;
         $ts = gmmktime(12, 0, 0, $mm, $dd, $yy);
         if ($ts === false) continue; // Version 6.3.10: negative (pre-1970) is valid.
-        $clientToTs[$clientid] = (int)$ts;
+        $clienttots[$clientid] = (int)$ts;
     }
 
     $updated = 0;
-    if (!empty($clientToTs)) {
-        $chunks = array_chunk(array_values(array_keys($clientToTs)), 200);
+    if (!empty($clienttots)) {
+        $chunks = array_chunk(array_values(array_keys($clienttots)), 200);
         foreach ($chunks as $chunk) {
             // Path A: match directly by local_rtocompliance_students.clientid.
-            list($inSql, $inParams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cida');
-            $rowsA = $DB->get_records_select(
+            list($insql, $inparams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cida');
+            $rowsa = $DB->get_records_select(
                 'local_rtocompliance_students',
-                "clientid $inSql AND (dateofbirth IS NULL OR dateofbirth = 0)",
-                $inParams, '', 'id, clientid'
+                "clientid $insql AND (dateofbirth IS NULL OR dateofbirth = 0)",
+                $inparams, '', 'id, clientid'
             );
-            foreach ($rowsA as $row) {
-                $ts = $clientToTs[$row->clientid] ?? 0;
+            foreach ($rowsa as $row) {
+                $ts = $clienttots[$row->clientid] ?? 0;
                 if ($ts === 0) continue;
                 $DB->update_record(
                     'local_rtocompliance_students', (object)[
@@ -408,13 +408,13 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
             // Path B: match via mdl_user.idnumber = clientid (catches students whose
             // local_rtocompliance_students.clientid is '' — created by retroactive-profiles
             // fix; doenrol sets mdl_user.idnumber when it creates the Moodle account).
-            list($inSql2, $inParams2) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cidb');
-            $userRows = $DB->get_records_sql(
-                "SELECT u.id AS userid, u.idnumber FROM {user} u WHERE u.idnumber $inSql2 AND u.deleted = 0",
-                $inParams2
+            list($insql2, $inparams2) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'cidb');
+            $userrows = $DB->get_records_sql(
+                "SELECT u.id AS userid, u.idnumber FROM {user} u WHERE u.idnumber $insql2 AND u.deleted = 0",
+                $inparams2
             );
-            foreach ($userRows as $ur) {
-                $ts = $clientToTs[trim($ur->idnumber)] ?? 0;
+            foreach ($userrows as $ur) {
+                $ts = $clienttots[trim($ur->idnumber)] ?? 0;
                 if ($ts === 0) continue;
                 $stud = $DB->get_record(
                     'local_rtocompliance_students',
@@ -433,7 +433,7 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     $fname = s(basename($upload['name']));
     redirect(
         new moodle_url('/local/rtocompliance/students.php', ['filter' => 'usimissingdob']),
-        "DOB sync complete: $updated student record(s) updated from $parsedRows NAT00080 rows in '$fname'.",
+        "DOB sync complete: $updated student record(s) updated from $parsedrows NAT00080 rows in '$fname'.",
         null,
         $updated > 0 ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
     );
@@ -520,12 +520,12 @@ if ($action === 'upload_dob_csv' && confirm_sesskey()) {
     if (isset($header[0])) { $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]); }
     $idx = [];
     foreach ($header as $i => $col) { $idx[strtolower(trim((string) $col))] = $i; }
-    $col_client = $idx['client identifier'] ?? $idx['clientid'] ?? $idx['client id'] ?? null;
-    $col_usi    = $idx['usi'] ?? null;
-    $col_email  = $idx['email'] ?? null;
-    $col_dob    = $idx['date of birth'] ?? $idx['dob'] ?? $idx['dateofbirth'] ?? null;
+    $colclient = $idx['client identifier'] ?? $idx['clientid'] ?? $idx['client id'] ?? null;
+    $colusi    = $idx['usi'] ?? null;
+    $colemail  = $idx['email'] ?? null;
+    $coldob    = $idx['date of birth'] ?? $idx['dob'] ?? $idx['dateofbirth'] ?? null;
 
-    if ($col_dob === null || ($col_client === null && $col_usi === null && $col_email === null)) {
+    if ($coldob === null || ($colclient === null && $colusi === null && $colemail === null)) {
         fclose($handle);
         redirect(
             $redirurl,
@@ -540,25 +540,25 @@ if ($action === 'upload_dob_csv' && confirm_sesskey()) {
     $baddate = 0;
     while (($row = fgetcsv($handle)) !== false) {
         if (count(array_filter($row, fn($v) => trim((string) $v) !== '')) === 0) { continue; }
-        $ts = $parsedob($col_dob !== null ? ($row[$col_dob] ?? '') : '');
+        $ts = $parsedob($coldob !== null ? ($row[$coldob] ?? '') : '');
         if ($ts === 0) {
             $baddate++;
             continue;
         } // Version 6.3.10: negative (pre-1970) is valid.
 
         $stud = null;
-        if ($col_client !== null && trim((string) ($row[$col_client] ?? '')) !== '') {
+        if ($colclient !== null && trim((string) ($row[$colclient] ?? '')) !== '') {
             $stud = $DB->get_record(
                 'local_rtocompliance_students',
-                ['clientid' => trim((string) $row[$col_client])], 'id, dateofbirth', IGNORE_MULTIPLE);
+                ['clientid' => trim((string) $row[$colclient])], 'id, dateofbirth', IGNORE_MULTIPLE);
         }
-        if (!$stud && $col_usi !== null && trim((string) ($row[$col_usi] ?? '')) !== '') {
+        if (!$stud && $colusi !== null && trim((string) ($row[$colusi] ?? '')) !== '') {
             $stud = $DB->get_record(
                 'local_rtocompliance_students',
-                ['usi' => trim((string) $row[$col_usi])], 'id, dateofbirth', IGNORE_MULTIPLE);
+                ['usi' => trim((string) $row[$colusi])], 'id, dateofbirth', IGNORE_MULTIPLE);
         }
-        if (!$stud && $col_email !== null && trim((string) ($row[$col_email] ?? '')) !== '') {
-            $u = $DB->get_record('user', ['email' => trim((string) $row[$col_email]), 'deleted' => 0], 'id', IGNORE_MULTIPLE);
+        if (!$stud && $colemail !== null && trim((string) ($row[$colemail] ?? '')) !== '') {
+            $u = $DB->get_record('user', ['email' => trim((string) $row[$colemail]), 'deleted' => 0], 'id', IGNORE_MULTIPLE);
             if ($u) {
                 $stud = $DB->get_record(
                     'local_rtocompliance_students',
@@ -601,7 +601,7 @@ if ($action === 'sync_avetmiss_fields' && confirm_sesskey()) {
     require_capability('moodle/site:config', context_system::instance());
 
     // Load the most-recent staging row per clientid (latest importid wins).
-    $stagingRs = $DB->get_recordset_sql(
+    $stagingrs = $DB->get_recordset_sql(
         "SELECT s.clientid, s.sex, s.suburb, s.state,
                 s.indigenousstatus, s.labourforcestatus, s.highestschoollevel,
                 s.languageathome, s.countryofbirth, s.disabilityflag, s.prioreducationflag, s.atschoolflag
@@ -616,7 +616,7 @@ if ($action === 'sync_avetmiss_fields' && confirm_sesskey()) {
     );
 
     $updated = 0;
-    foreach ($stagingRs as $stg) {
+    foreach ($stagingrs as $stg) {
         // Find the matching student record.
         $stud = $DB->get_record(
             'local_rtocompliance_students',
@@ -629,68 +629,68 @@ if ($action === 'sync_avetmiss_fields' && confirm_sesskey()) {
         $changed = false;
 
         // Sex: update only if currently '@' (not stated) and staging has M/F/X.
-        $sexRaw = strtoupper(trim((string)($stg->sex ?? '')));
-        if (in_array($sexRaw, ['M','F','X'], true) && (empty($stud->sex) || $stud->sex === '@')) {
-            $upd->sex = $sexRaw;
+        $sexraw = strtoupper(trim((string)($stg->sex ?? '')));
+        if (in_array($sexraw, ['M','F','X'], true) && (empty($stud->sex) || $stud->sex === '@')) {
+            $upd->sex = $sexraw;
             $changed  = true;
         }
         // Indigenous status: update if currently '@' and staging has a real code.
-        $indRaw = trim((string)($stg->indigenousstatus ?? ''));
-        if ($indRaw !== '' && $indRaw !== '@' && (empty($stud->indigenousstatus) || $stud->indigenousstatus === '@')) {
-            $upd->indigenousstatus = $indRaw;
+        $indraw = trim((string)($stg->indigenousstatus ?? ''));
+        if ($indraw !== '' && $indraw !== '@' && (empty($stud->indigenousstatus) || $stud->indigenousstatus === '@')) {
+            $upd->indigenousstatus = $indraw;
             $changed = true;
         }
         // Labour force: update if currently '@@' and staging has a real code.
-        $labRaw = trim((string)($stg->labourforcestatus ?? ''));
-        if ($labRaw !== '' && $labRaw !== '@@' && (empty($stud->labourforcestatus) || $stud->labourforcestatus === '@@')) {
-            $upd->labourforcestatus = $labRaw;
+        $labraw = trim((string)($stg->labourforcestatus ?? ''));
+        if ($labraw !== '' && $labraw !== '@@' && (empty($stud->labourforcestatus) || $stud->labourforcestatus === '@@')) {
+            $upd->labourforcestatus = $labraw;
             $changed = true;
         }
         // Highest school level: update if currently '@@' and staging has a real code.
-        $schlRaw = trim((string)($stg->highestschoollevel ?? ''));
-        if ($schlRaw !== '' && $schlRaw !== '@@' && (empty($stud->highestschoollevel) || $stud->highestschoollevel === '@@')) {
-            $upd->highestschoollevel = $schlRaw;
+        $schlraw = trim((string)($stg->highestschoollevel ?? ''));
+        if ($schlraw !== '' && $schlraw !== '@@' && (empty($stud->highestschoollevel) || $stud->highestschoollevel === '@@')) {
+            $upd->highestschoollevel = $schlraw;
             $changed = true;
         }
         // Suburb: update if currently blank and staging has a value.
-        $suburbRaw = trim((string)($stg->suburb ?? ''));
-        if ($suburbRaw !== '' && empty($stud->suburb)) {
-            $upd->suburb = $suburbRaw;
+        $suburbraw = trim((string)($stg->suburb ?? ''));
+        if ($suburbraw !== '' && empty($stud->suburb)) {
+            $upd->suburb = $suburbraw;
             $changed = true;
         }
         // State code: update if currently blank and staging has a value.
-        $stateRaw = trim((string)($stg->state ?? ''));
-        if ($stateRaw !== '' && empty($stud->statecode)) {
-            $upd->statecode = $stateRaw;
+        $stateraw = trim((string)($stg->state ?? ''));
+        if ($stateraw !== '' && empty($stud->statecode)) {
+            $upd->statecode = $stateraw;
             $changed = true;
         }
         // Language at home: update if currently '1201' (default English) and staging has a different real code.
-        $langRaw = trim((string)($stg->languageathome ?? ''));
-        if ($langRaw !== '' && !preg_match('/^[@\s]+$/', $langRaw) && (empty($stud->languageathome) || $stud->languageathome === '1201')) {
-            $upd->languageathome = $langRaw;
+        $langraw = trim((string)($stg->languageathome ?? ''));
+        if ($langraw !== '' && !preg_match('/^[@\s]+$/', $langraw) && (empty($stud->languageathome) || $stud->languageathome === '1201')) {
+            $upd->languageathome = $langraw;
             $changed = true;
         }
         // Country of birth: update if currently '1101' (default Australia) and staging has a different real code.
-        $cntryRaw = trim((string)($stg->countryofbirth ?? ''));
-        if ($cntryRaw !== '' && $cntryRaw !== '@@@@' && !preg_match('/^[@\s]+$/', $cntryRaw) && (empty($stud->countryofbirth) || $stud->countryofbirth === '1101')) {
-            $upd->countryofbirth = $cntryRaw;
+        $cntryraw = trim((string)($stg->countryofbirth ?? ''));
+        if ($cntryraw !== '' && $cntryraw !== '@@@@' && !preg_match('/^[@\s]+$/', $cntryraw) && (empty($stud->countryofbirth) || $stud->countryofbirth === '1101')) {
+            $upd->countryofbirth = $cntryraw;
             $changed = true;
         }
         // Disability flag: update if currently 'N' (default) and staging has 'Y'.
-        $disRaw = trim((string)($stg->disabilityflag ?? ''));
-        if ($disRaw === 'Y' && (empty($stud->disabilityflag) || $stud->disabilityflag === 'N')) {
+        $disraw = trim((string)($stg->disabilityflag ?? ''));
+        if ($disraw === 'Y' && (empty($stud->disabilityflag) || $stud->disabilityflag === 'N')) {
             $upd->disabilityflag = 'Y';
             $changed = true;
         }
         // Prior educational achievement flag: update if currently '@' and staging has a real value.
-        $priorRaw = trim((string)($stg->prioreducationflag ?? ''));
-        if ($priorRaw !== '' && $priorRaw !== '@' && (empty($stud->prioreducationflag) || $stud->prioreducationflag === '@')) {
-            $upd->prioreducationflag = $priorRaw;
+        $priorraw = trim((string)($stg->prioreducationflag ?? ''));
+        if ($priorraw !== '' && $priorraw !== '@' && (empty($stud->prioreducationflag) || $stud->prioreducationflag === '@')) {
+            $upd->prioreducationflag = $priorraw;
             $changed = true;
         }
         // At school flag: update only if staging says 'Y' (default is 'N', no reason to overwrite a real 'N').
-        $atschRaw = trim((string)($stg->atschoolflag ?? ''));
-        if ($atschRaw === 'Y' && (empty($stud->atschoolflag) || $stud->atschoolflag !== 'Y')) {
+        $atschraw = trim((string)($stg->atschoolflag ?? ''));
+        if ($atschraw === 'Y' && (empty($stud->atschoolflag) || $stud->atschoolflag !== 'Y')) {
             $upd->atschoolflag = 'Y';
             $changed = true;
         }
@@ -701,7 +701,7 @@ if ($action === 'sync_avetmiss_fields' && confirm_sesskey()) {
             $updated++;
         }
     }
-    $stagingRs->close();
+    $stagingrs->close();
 
     redirect(
         new moodle_url('/local/rtocompliance/students.php'),
@@ -734,9 +734,9 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
     $allcats = $DB->get_records('course_categories', null, '', 'id, name, parent');
 
     // AVETMISS qual code at start of category name.
-    $pcRx = '/^([A-Z]{2,8}[0-9]{3,6}[A-Z]{0,2})(?:\s|$|-|—|:)/u';
+    $pcrx = '/^([A-Z]{2,8}[0-9]{3,6}[A-Z]{0,2})(?:\s|$|-|—|:)/u';
 
-    $detectQualcode = function (int $courseid) use ($DB, $allcats, $pcRx): string {
+    $detectqualcode = function (int $courseid) use ($DB, $allcats, $pcrx): string {
         $course = $DB->get_record('course', ['id' => $courseid], 'category');
         if (!$course) {
             return '';
@@ -749,7 +749,7 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
                 break;
             }
             $cat = $allcats[$catid];
-            if (preg_match($pcRx, strtoupper(trim((string)$cat->name)), $m)) {
+            if (preg_match($pcrx, strtoupper(trim((string)$cat->name)), $m)) {
                 return $m[1];
             }
             $catid = (int)$cat->parent;
@@ -758,7 +758,7 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
     };
 
     // Stream all enrolments with blank programcode — use recordset to avoid OOM on large sites.
-    $blankRs = $DB->get_recordset_sql(
+    $blankrs = $DB->get_recordset_sql(
         "SELECT id, courseid
            FROM {local_rtocompliance_enrolments}
           WHERE programcode IS NULL OR programcode = ''
@@ -767,14 +767,14 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
 
     $updated     = 0;
     $skipped     = 0;
-    $courseCache = [];   // Courseid → detected qual code (avoid duplicate walks)
+    $coursecache = [];   // Courseid → detected qual code (avoid duplicate walks)
 
-    foreach ($blankRs as $row) {
+    foreach ($blankrs as $row) {
         $cid = (int)$row->courseid;
-        if (!array_key_exists($cid, $courseCache)) {
-            $courseCache[$cid] = $detectQualcode($cid);
+        if (!array_key_exists($cid, $coursecache)) {
+            $coursecache[$cid] = $detectqualcode($cid);
         }
-        $qualcode = $courseCache[$cid];
+        $qualcode = $coursecache[$cid];
         if ($qualcode === '') {
             $skipped++;
             continue;
@@ -782,7 +782,7 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
         $DB->set_field('local_rtocompliance_enrolments', 'programcode', $qualcode, ['id' => $row->id]);
         $updated++;
     }
-    $blankRs->close();
+    $blankrs->close();
 
     // TASK-46 (v5.9.346): When records were skipped, redirect to the detailed
     // skipped-programcodes report so admins can see which students/courses were
@@ -824,22 +824,22 @@ $PAGE->add_body_class("path-local-rtocompliance");
 // ── USI Verification setup check ─────────────────────────────────────────────
 // Read same config keys used by usi_settings.php so we can detect if
 // the API connection (and cert upload) has been done.
-$_usi_apiurl = trim((string) get_config('local_rtocompliance', 'apiurl'));
-$_usi_siteid = trim((string) get_config('local_rtocompliance', 'siteid'));
-$_usi_apikey = trim((string) get_config('local_rtocompliance', 'apikey'));
-$_usi_api_configured = ($_usi_apiurl !== '' && $_usi_siteid !== '' && $_usi_apikey !== '');
+$usiapiurl = trim((string) get_config('local_rtocompliance', 'apiurl'));
+$usisiteid = trim((string) get_config('local_rtocompliance', 'siteid'));
+$usiapikey = trim((string) get_config('local_rtocompliance', 'apikey'));
+$usiapiconfigured = ($usiapiurl !== '' && $usisiteid !== '' && $usiapikey !== '');
 
 // Check for a stored cert status flag (set by usi_settings.php on successful upload).
 // Falls back to a lightweight /api/usi/status ping when API is connected.
-$_usi_cert_ok = false;
-if ($_usi_api_configured) {
+$usicertok = false;
+if ($usiapiconfigured) {
     // Quick status ping — short timeout so it doesn't slow the page.
     $curl = new \curl();
     $curl->setHeader([
-        'X-Site-Id: ' . $_usi_siteid,
-        'X-Api-Key: ' . $_usi_apikey,
+        'X-Site-Id: ' . $usisiteid,
+        'X-Api-Key: ' . $usiapikey,
     ]);
-    $resp = $curl->get(rtrim($_usi_apiurl, '/') . '/api/usi/status', [],
+    $resp = $curl->get(rtrim($usiapiurl, '/') . '/api/usi/status', [],
         ['CURLOPT_TIMEOUT' => 5, 'CURLOPT_CONNECTTIMEOUT' => 3]);
     $code = (int)($curl->get_info()['http_code'] ?? 0);
     if ($code === 200 && $resp) {
@@ -848,24 +848,24 @@ if ($_usi_api_configured) {
         // caused the banner to show as "not uploaded" even after a successful
         // credential upload). Fixed v5.9.315.
         if (is_array($decoded) && !empty($decoded['certReady'])) {
-            $_usi_cert_ok = true;
+            $usicertok = true;
             // Cache locally so a transient ping timeout doesn't re-show the banner.
             set_config('usi_cert_uploaded', 1, 'local_rtocompliance');
         }
     }
     // Fallback: trust the locally-cached flag set on last successful upload or ping.
-    if (!$_usi_cert_ok && get_config('local_rtocompliance', 'usi_cert_uploaded')) {
-        $_usi_cert_ok = true;
+    if (!$usicertok && get_config('local_rtocompliance', 'usi_cert_uploaded')) {
+        $usicertok = true;
     }
 }
 
-$_usi_settings_url = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
+$usisettingsurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('student_records', 'local_rtocompliance'), null, null, 'students');
 
 // ── USI setup popup / banner ──────────────────────────────────────────────────
-if (!$_usi_api_configured) {
+if (!$usiapiconfigured) {
     // Hard gate: API not connected at all — show auto-opening modal.
     // DECLUTTER (v5.9.419): converted the auto-opening full-screen USI modal into an
     // inline banner (matching the softer one below). The modal popped up on every
@@ -878,9 +878,9 @@ if (!$_usi_api_configured) {
     <strong style="font-size:14px;color:#991b1b;">USI verification not configured</strong>
     <span style="font-size:13px;color:#7f1d1d;margin-left:8px;">Your site isn\'t connected yet, so USI verification will fail. Connect the site + upload your machine credential.</span>
   </div>
-  <a href="' . s($_usi_settings_url) . '" class="btn btn-primary btn-sm" style="white-space:nowrap;flex-shrink:0;" title="Open USI verification settings to connect your site and upload your machine credential">Set Up USI Verification</a>
+  <a href="' . s($usisettingsurl) . '" class="btn btn-primary btn-sm" style="white-space:nowrap;flex-shrink:0;" title="Open USI verification settings to connect your site and upload your machine credential">Set Up USI Verification</a>
 </div>';
-} else if (!$_usi_cert_ok) {
+} else if (!$usicertok) {
     // API connected but no cert uploaded — show a softer inline banner.
     echo '
 <div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
@@ -889,7 +889,7 @@ if (!$_usi_api_configured) {
     <strong style="font-size:14px;color:#92400e;">USI Machine Credential not uploaded</strong>
     <span style="font-size:13px;color:#78350f;margin-left:8px;">USI verification will fail until you upload your myID certificate.</span>
   </div>
-  <a href="' . s($_usi_settings_url) . '" class="btn btn-warning btn-sm" style="white-space:nowrap;flex-shrink:0;" title="Open USI verification settings to upload your myID machine credential">
+  <a href="' . s($usisettingsurl) . '" class="btn btn-warning btn-sm" style="white-space:nowrap;flex-shrink:0;" title="Open USI verification settings to upload your myID machine credential">
     <svg style="width:13px;height:13px;vertical-align:middle;margin-right:5px;margin-top:-2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
     Set Up USI Verification
   </a>
@@ -1023,30 +1023,30 @@ $stats['certs_issued']    = $DB->count_records('local_rtocompliance_certs', ['st
 $stats['competent_units'] = $DB->count_records_sql(
     "SELECT COUNT(*) FROM {local_rtocompliance_enrolments} WHERE outcomeidentifier IN ('20','51','60','81')");
 
-$iconUsers   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
-$iconDoc     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
-$iconCheck   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-$iconKey     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>';
-$iconAlert   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
-$iconBook    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
-$iconAward   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
-$iconBar     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
+$iconusers   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+$icondoc     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>';
+$iconcheck   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+$iconkey     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>';
+$iconalert   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+$iconbook    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+$iconaward   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
+$iconbar     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
 
 echo html_writer::start_div('stats-cards');
-$summaryStats = [
-    ['label' => get_string('total_students', 'local_rtocompliance'),                      'value' => $stats['total'],           'color' => 'blue',   'icon' => $iconUsers, 'tip' => 'Every learner on record here, current and past.'],
-    ['label' => 'Students with AVETMISS Profile',                                        'value' => $stats['withprofile'],     'color' => 'purple', 'icon' => $iconDoc, 'tip' => 'Learners who have a national VET data profile started. AVETMISS is the student data every training organisation must report to government.'],
-    ['label' => get_string('complete', 'local_rtocompliance') . ' Profiles',              'value' => $stats['complete'],        'color' => 'green',  'icon' => $iconCheck, 'tip' => 'Profiles with every mandatory reporting field filled in. Only these can go into your national data submission.'],
-    ['label' => get_string('usi', 'local_rtocompliance') . ' Recorded',                   'value' => $stats['withusi'],         'color' => 'amber',  'icon' => $iconKey, 'tip' => 'Learners who have a USI on file. The USI is the national student ID number needed before a certificate can be issued.'],
-    ['label' => 'Programs unclassified',                                                   'value' => \local_rtocompliance\local\recognition::count_by_state()[\local_rtocompliance\local\recognition::STATE_UNKNOWN], 'color' => 'amber', 'icon' => $iconAlert, 'tip' => 'Program codes nobody has classified yet. Their activity IS still reported in NAT files - nothing is held back - and their students are counted as needing a USI. Classifying them is what makes the USI count and the certificate type correct. Unclassified programs are also listed in AVETMISS Validation.'],
-    ['label' => 'USI not required',                                                        'value' => $stats['usi_notrequired'], 'color' => 'slate', 'icon' => $iconAlert, 'tip' => 'Learners with no USI who do not need one, because every program they are enrolled in has been explicitly classified as not nationally recognised. Deliberately excluded from the USI Missing count.'],
-    ['label' => 'USI Missing',                                                             'value' => $stats['missing_usi'],     'color' => $stats['missing_usi'] > 0 ? 'rose' : 'green', 'icon' => $iconAlert, 'tip' => 'Learners with no USI who need one. A student is excluded only when every program they are enrolled in has been explicitly classified as NOT nationally recognised - an unclassified program still counts, because failing to collect a required USI is a breach while collecting an unnecessary one is only wasted effort. See Reports > Program recognition.'],
-    ['label' => 'USI Has No DOB (can\'t verify)',                                          'value' => $stats['usi_missing_dob'], 'color' => $stats['usi_missing_dob'] > 0 ? 'rose' : 'green', 'icon' => $iconAlert, 'tip' => 'Learners who have a USI but no date of birth, so it cannot be checked against usi.gov.au. Add their date of birth to verify.'],
-    ['label' => 'Total Enrolments',                                                        'value' => $stats['enrolments'],      'color' => 'blue',   'icon' => $iconBook, 'tip' => 'Count of every enrolment record (one learner in one course). A single learner can have several.'],
-    ['label' => 'Certificates Issued',                                                     'value' => $stats['certs_issued'],    'color' => 'green',  'icon' => $iconAward, 'tip' => 'Testamurs and statements already issued to learners.'],
-    ['label' => 'Competency Achieved (Units)',                                             'value' => $stats['competent_units'], 'color' => 'amber',  'icon' => $iconBar, 'tip' => 'Number of individual units learners have been marked competent in, including recognition of prior learning.'],
+$summarystats = [
+    ['label' => get_string('total_students', 'local_rtocompliance'),                      'value' => $stats['total'],           'color' => 'blue',   'icon' => $iconusers, 'tip' => 'Every learner on record here, current and past.'],
+    ['label' => 'Students with AVETMISS Profile',                                        'value' => $stats['withprofile'],     'color' => 'purple', 'icon' => $icondoc, 'tip' => 'Learners who have a national VET data profile started. AVETMISS is the student data every training organisation must report to government.'],
+    ['label' => get_string('complete', 'local_rtocompliance') . ' Profiles',              'value' => $stats['complete'],        'color' => 'green',  'icon' => $iconcheck, 'tip' => 'Profiles with every mandatory reporting field filled in. Only these can go into your national data submission.'],
+    ['label' => get_string('usi', 'local_rtocompliance') . ' Recorded',                   'value' => $stats['withusi'],         'color' => 'amber',  'icon' => $iconkey, 'tip' => 'Learners who have a USI on file. The USI is the national student ID number needed before a certificate can be issued.'],
+    ['label' => 'Programs unclassified',                                                   'value' => \local_rtocompliance\local\recognition::count_by_state()[\local_rtocompliance\local\recognition::STATE_UNKNOWN], 'color' => 'amber', 'icon' => $iconalert, 'tip' => 'Program codes nobody has classified yet. Their activity IS still reported in NAT files - nothing is held back - and their students are counted as needing a USI. Classifying them is what makes the USI count and the certificate type correct. Unclassified programs are also listed in AVETMISS Validation.'],
+    ['label' => 'USI not required',                                                        'value' => $stats['usi_notrequired'], 'color' => 'slate', 'icon' => $iconalert, 'tip' => 'Learners with no USI who do not need one, because every program they are enrolled in has been explicitly classified as not nationally recognised. Deliberately excluded from the USI Missing count.'],
+    ['label' => 'USI Missing',                                                             'value' => $stats['missing_usi'],     'color' => $stats['missing_usi'] > 0 ? 'rose' : 'green', 'icon' => $iconalert, 'tip' => 'Learners with no USI who need one. A student is excluded only when every program they are enrolled in has been explicitly classified as NOT nationally recognised - an unclassified program still counts, because failing to collect a required USI is a breach while collecting an unnecessary one is only wasted effort. See Reports > Program recognition.'],
+    ['label' => 'USI Has No DOB (can\'t verify)',                                          'value' => $stats['usi_missing_dob'], 'color' => $stats['usi_missing_dob'] > 0 ? 'rose' : 'green', 'icon' => $iconalert, 'tip' => 'Learners who have a USI but no date of birth, so it cannot be checked against usi.gov.au. Add their date of birth to verify.'],
+    ['label' => 'Total Enrolments',                                                        'value' => $stats['enrolments'],      'color' => 'blue',   'icon' => $iconbook, 'tip' => 'Count of every enrolment record (one learner in one course). A single learner can have several.'],
+    ['label' => 'Certificates Issued',                                                     'value' => $stats['certs_issued'],    'color' => 'green',  'icon' => $iconaward, 'tip' => 'Testamurs and statements already issued to learners.'],
+    ['label' => 'Competency Achieved (Units)',                                             'value' => $stats['competent_units'], 'color' => 'amber',  'icon' => $iconbar, 'tip' => 'Number of individual units learners have been marked competent in, including recognition of prior learning.'],
 ];
-foreach ($summaryStats as $s) {
+foreach ($summarystats as $s) {
     echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
     echo html_writer::start_div('stat-info');
@@ -1117,8 +1117,8 @@ if ($stats['usi_missing_dob'] > 0) {
     // Check whether any NAT00080 data has been previously uploaded so we can
     // tailor the message: if there is no NAT data yet, the Sync button is useless
     // and we should lead with the Upload link instead.
-    $hasNatData = $DB->record_exists('local_rtocompliance_avetmiss_student', []);
-    if ($hasNatData) {
+    $hasnatdata = $DB->record_exists('local_rtocompliance_avetmiss_student', []);
+    if ($hasnatdata) {
         $dobmsg = $stats['usi_missing_dob'] . ' student(s) have a USI but no date of birth — USI verification will be skipped. '
             . 'Click <strong>Sync DOBs</strong> to fill from your uploaded NAT00080 data, '
             . 'or <strong>Upload NAT00080</strong> if you have a newer export.';
@@ -1129,18 +1129,18 @@ if ($stats['usi_missing_dob'] > 0) {
     // INLINE-NAT-UPLOAD (v5.9.307): Build the DOB-sync bar with an inline file
     // upload form so the admin can pick a NAT00080 file right here without
     // navigating to the full Data Import wizard first.
-    $uploadActionUrl = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
-    $svgWarn  = '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-    $svgSync  = '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    $uploadactionurl = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
+    $svgwarn  = '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    $svgsync  = '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     echo '<div class="rtoc-dob-sync-bar" style="flex-wrap:wrap;gap:8px;">'
         // ── Warning message ───────────────────────────────────────────────
-        . '<span class="rtoc-dob-sync-msg" style="flex:1 1 100%">' . $svgWarn . $dobmsg . '</span>'
+        . '<span class="rtoc-dob-sync-msg" style="flex:1 1 100%">' . $svgwarn . $dobmsg . '</span>'
         // ── Inline file upload form ───────────────────────────────────────
         // Uses multipart/form-data to POST the NAT00080 file directly to
         // students.php?action=upload_nat_dobs, which parses it and syncs DOBs
         // in the same request — no redirect to the Data Import wizard needed.
-        . '<form method="post" action="' . htmlspecialchars($uploadActionUrl, ENT_QUOTES) . '"'
+        . '<form method="post" action="' . htmlspecialchars($uploadactionurl, ENT_QUOTES) . '"'
         .       ' enctype="multipart/form-data"'
         .       ' style="display:inline-flex;align-items:center;gap:6px;margin:0"'
         .       ' id="rtoc-nat-upload-form">'
@@ -1158,14 +1158,14 @@ if ($stats['usi_missing_dob'] > 0) {
         .           'document.getElementById(\'rtoc-nat-submit\').style.display=\'inline-block\';'
         .         '">'
         .   '<button type="submit" id="rtoc-nat-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="Upload the chosen NAT00080 file and fill in missing dates of birth from it">'
-        .     $svgSync . 'Upload &amp; Sync DOBs'
+        .     $svgsync . 'Upload &amp; Sync DOBs'
         .   '</button>'
         . '</form>'
         // ── Sync from previously-uploaded NAT data (if any exists) ────────
-        . ($hasNatData
+        . ($hasnatdata
             ? '<a href="' . htmlspecialchars($syncurl->out(false), ENT_QUOTES) . '" class="btn btn-outline-warning btn-sm rtoc-dob-sync-btn"'
                 . ' title="Re-sync from NAT00080 data already imported via the Data Import page">'
-                . $svgSync . 'Sync from imported data'
+                . $svgsync . 'Sync from imported data'
               . '</a>'
             : '')
         // ── SIMPLE DOB CSV round-trip (v6.2.21): download a template of the
@@ -1179,7 +1179,7 @@ if ($stats['usi_missing_dob'] > 0) {
             . ' class="btn btn-outline-secondary btn-sm rtoc-dob-sync-btn"'
             . ' title="Download a CSV of the students missing a DOB, ready to fill in and re-upload">'
             . 'Download DOB template (CSV)</a>'
-        . '<form method="post" action="' . htmlspecialchars($uploadActionUrl, ENT_QUOTES) . '"'
+        . '<form method="post" action="' . htmlspecialchars($uploadactionurl, ENT_QUOTES) . '"'
             . ' enctype="multipart/form-data" style="display:inline-flex;align-items:center;gap:6px;margin:0">'
             . '<input type="hidden" name="action" value="upload_dob_csv">'
             . '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
@@ -1189,7 +1189,7 @@ if ($stats['usi_missing_dob'] > 0) {
             .   ' style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"'
             .   ' onchange="document.getElementById(\'rtoc-dobcsv-submit\').style.display=\'inline-block\';">'
             . '<button type="submit" id="rtoc-dobcsv-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="Upload the CSV and fill in missing dates of birth">'
-            .   $svgSync . 'Upload DOB CSV</button>'
+            .   $svgsync . 'Upload DOB CSV</button>'
           . '</form>'
         . '</div>';
 }
@@ -1205,10 +1205,10 @@ if ($stats['usi_missing_dob'] > 0) {
 // database" and crashed the entire students.php page.  Wrap both queries in
 // a try-catch so the page degrades gracefully — the sync banner is simply
 // hidden until after the admin visits Site Administration → Notifications.
-$_hasNatWithDemo   = false;
-$_needsAvetmissSync = false;
+$hasnatwithdemo   = false;
+$needsavetmisssync = false;
 try {
-    $_hasNatWithDemo = $DB->record_exists_sql(
+    $hasnatwithdemo = $DB->record_exists_sql(
         "SELECT 1 FROM {local_rtocompliance_avetmiss_student}
           WHERE (indigenousstatus IS NOT NULL AND indigenousstatus <> '')
              OR (labourforcestatus IS NOT NULL AND labourforcestatus <> '')
@@ -1216,8 +1216,8 @@ try {
              OR (sex IS NOT NULL AND sex <> '' AND sex <> '@')
          LIMIT 1"
     );
-    if ($_hasNatWithDemo) {
-        $_needsAvetmissSync = $DB->record_exists_sql(
+    if ($hasnatwithdemo) {
+        $needsavetmisssync = $DB->record_exists_sql(
             "SELECT 1 FROM {local_rtocompliance_students}
               WHERE (indigenousstatus = '@' OR indigenousstatus IS NULL)
                 AND clientid IS NOT NULL AND clientid <> ''
@@ -1226,26 +1226,26 @@ try {
     }
 } catch (\dml_exception $e) {
     // Columns not yet added (upgrade pending) — skip the sync banner silently.
-    $_hasNatWithDemo   = false;
-    $_needsAvetmissSync = false;
+    $hasnatwithdemo   = false;
+    $needsavetmisssync = false;
 }
-if ($_needsAvetmissSync) {
-    $_syncAvetmissUrl = new moodle_url(
+if ($needsavetmisssync) {
+    $syncavetmissurl = new moodle_url(
         '/local/rtocompliance/students.php', [
             'action'  => 'sync_avetmiss_fields',
             'sesskey' => sesskey(),
     ]);
-    $_svgSync = '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    $tmpsvgsync = '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#8b5cf6;">'
         . '<span class="rtoc-dob-sync-msg">'
         . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#8b5cf6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
         . 'Student AVETMISS profiles have blank fields (sex, indigenous status, labour force, school level) even though NAT data has been imported. '
         . 'Click <strong>Sync AVETMISS Fields</strong> to back-fill these from your imported NAT00080 data.'
         . '</span>'
-        . ' <a href="' . htmlspecialchars($_syncAvetmissUrl->out(false), ENT_QUOTES) . '"'
+        . ' <a href="' . htmlspecialchars($syncavetmissurl->out(false), ENT_QUOTES) . '"'
         .   ' class="btn btn-sm rtoc-dob-sync-btn" style="background:#7c3aed;color:#fff !important;border:none"'
         .   ' title="Read staged NAT00080 data and fill in blank AVETMISS fields for all matched students">'
-        . $_svgSync . 'Sync AVETMISS Fields'
+        . $tmpsvgsync . 'Sync AVETMISS Fields'
         . '</a>'
         . '</div>';
 }
@@ -1254,13 +1254,13 @@ if ($_needsAvetmissSync) {
 // if the table is empty. When the table is not seeded, completion detection falls back
 // to the old runtime regex walk — correct but slower. Once seeded, all paths are fast.
 try {
-    $_courseMapEmpty = $DB->get_manager()->table_exists('local_rtocompliance_course_map')
+    $coursemapempty = $DB->get_manager()->table_exists('local_rtocompliance_course_map')
         && !$DB->record_exists('local_rtocompliance_course_map', []);
 } catch (\Throwable $e) {
-    $_courseMapEmpty = false;
+    $coursemapempty = false;
 }
-if ($_courseMapEmpty) {
-    $_rebuildUrl = new moodle_url(
+if ($coursemapempty) {
+    $rebuildurl = new moodle_url(
         '/local/rtocompliance/students.php', [
             'action'  => 'rebuild_course_map',
             'sesskey' => sesskey(),
@@ -1272,7 +1272,7 @@ if ($_courseMapEmpty) {
         . 'Completion detection is currently using the slower regex fallback. '
         . 'Click <strong>Seed Course Map</strong> to build the permanent mapping from your Qual Builder records and Moodle category tree — takes seconds, runs once.'
         . '</span>'
-        . ' <a href="' . htmlspecialchars($_rebuildUrl->out(false), ENT_QUOTES) . '"'
+        . ' <a href="' . htmlspecialchars($rebuildurl->out(false), ENT_QUOTES) . '"'
         .   ' class="btn btn-sm rtoc-dob-sync-btn" style="background:#4f46e5;color:#fff !important;border:none">'
         . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
         . 'Seed Course Map</a>'
@@ -1286,9 +1286,9 @@ if ($_courseMapEmpty) {
 // TASK-46 (v5.9.346): exclude vetflag='N' enrolments — those have been explicitly
 // marked non-VET by the admin via the skipped-programcodes report and do not need
 // a qualification code.
-$_hasBlankProgramcodes = false;
+$hasblankprogramcodes = false;
 try {
-    $_hasBlankProgramcodes = $DB->record_exists_sql(
+    $hasblankprogramcodes = $DB->record_exists_sql(
         "SELECT 1 FROM {local_rtocompliance_enrolments}
           WHERE (programcode IS NULL OR programcode = '')
             AND courseid IS NOT NULL AND courseid > 0
@@ -1296,15 +1296,15 @@ try {
          LIMIT 1"
     );
 } catch (\dml_exception $e) {
-    $_hasBlankProgramcodes = false;
+    $hasblankprogramcodes = false;
 }
-if ($_hasBlankProgramcodes) {
-    $_syncPcUrl     = new moodle_url(
+if ($hasblankprogramcodes) {
+    $syncpcurl     = new moodle_url(
         '/local/rtocompliance/students.php', [
             'action'  => 'sync_programcodes',
             'sesskey' => sesskey(),
     ]);
-    $_skippedRptUrl = new moodle_url('/local/rtocompliance/skipped_programcodes.php');
+    $skippedrpturl = new moodle_url('/local/rtocompliance/skipped_programcodes.php');
     echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#f59e0b;">'
         . '<span class="rtoc-dob-sync-msg">'
         . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#f59e0b" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
@@ -1312,13 +1312,13 @@ if ($_hasBlankProgramcodes) {
         . 'Click <strong>Sync Qualification Codes</strong> to auto-detect from the Moodle category tree, '
         . 'or <strong>View report</strong> to see which courses are affected and why.'
         . '</span>'
-        . ' <a href="' . htmlspecialchars($_syncPcUrl->out(false), ENT_QUOTES) . '"'
+        . ' <a href="' . htmlspecialchars($syncpcurl->out(false), ENT_QUOTES) . '"'
         .   ' class="btn btn-sm rtoc-dob-sync-btn" style="background:#b45309;color:#fff !important;border:none"'
         .   ' title="Walk the Moodle category ancestor tree to fill in the blank qualification code on enrolment records">'
         . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
         . 'Sync Qualification Codes'
         . '</a>'
-        . ' <a href="' . htmlspecialchars($_skippedRptUrl->out(false), ENT_QUOTES) . '"'
+        . ' <a href="' . htmlspecialchars($skippedrpturl->out(false), ENT_QUOTES) . '"'
         .   ' class="btn btn-sm btn-outline-secondary" style="margin-left:4px">'
         . 'View report</a>'
         . ' <a href="' . htmlspecialchars(
@@ -1399,8 +1399,8 @@ $params = ['suspendedfilter' => $suspendedfilter];
 if (!empty($search)) {
     // FIX-SEARCH-FULLNAME (v5.9.80): also match "Firstname Lastname" and "Lastname Firstname"
     // so full-name searches return results (previously only single-field searches worked).
-    $fullNameFwd = $DB->sql_concat('u.firstname', "' '", 'u.lastname');
-    $fullNameRev = $DB->sql_concat('u.lastname',  "' '", 'u.firstname');
+    $fullnamefwd = $DB->sql_concat('u.firstname', "' '", 'u.lastname');
+    $fullnamerev = $DB->sql_concat('u.lastname',  "' '", 'u.firstname');
     // Escape LIKE wildcards so a search for "%" or "_" remains a literal search
     // term rather than broadening the existing name/email/USI search.
     $searchlike = '%' . $DB->sql_like_escape($search) . '%';
@@ -1408,8 +1408,8 @@ if (!empty($search)) {
     $searchsql .= ' OR ' . $DB->sql_like('u.lastname',   ':search2', false, false);
     $searchsql .= ' OR ' . $DB->sql_like('u.email',      ':search3', false, false);
     $searchsql .= ' OR ' . $DB->sql_like('s.usi',        ':search4', false, false);
-    $searchsql .= ' OR ' . $DB->sql_like($fullNameFwd,   ':search5', false, false);
-    $searchsql .= ' OR ' . $DB->sql_like($fullNameRev,   ':search6', false, false);
+    $searchsql .= ' OR ' . $DB->sql_like($fullnamefwd,   ':search5', false, false);
+    $searchsql .= ' OR ' . $DB->sql_like($fullnamerev,   ':search6', false, false);
     $searchsql .= ' OR ' . $DB->sql_like('u.username',  ':search7', false, false);
     $sql .= " AND ($searchsql)";
     $params['search1'] = $searchlike;
@@ -1454,9 +1454,9 @@ $countsql   = "SELECT COUNT(DISTINCT u.id) " . substr($sql, strpos($sql, 'FROM')
 $totalcount = $DB->count_records_sql($countsql, $params);
 
 // SORT: build ORDER BY from user-selected column + direction.
-$sortSqlDir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
+$sortsqldir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
 if ($sort === 'name') {
-    $sql .= " ORDER BY u.lastname $sortSqlDir, u.firstname $sortSqlDir";
+    $sql .= " ORDER BY u.lastname $sortsqldir, u.firstname $sortsqldir";
 } else {
     $sql .= " ORDER BY u.lastname ASC, u.firstname ASC";
 }
@@ -1464,7 +1464,7 @@ if ($sort === 'name') {
 $students = $DB->get_records_sql($sql, $params, $page * $perpage, $perpage);
 
 // Load TAS options for the bulk-send bar
-$tas_records = $DB->get_records_sql(
+$tasrecords = $DB->get_records_sql(
     "SELECT id, qualificationcode, qualificationname
        FROM {local_rtocompliance_tas}
       WHERE status IN ('approved','review')
@@ -1472,9 +1472,9 @@ $tas_records = $DB->get_records_sql(
       ORDER BY qualificationcode",
     []
 );
-$tasoptions_bulk = [];
-foreach ($tas_records as $t) {
-    $tasoptions_bulk[$t->id] = s($t->qualificationcode) . ': ' . s($t->qualificationname);
+$tasoptionsbulk = [];
+foreach ($tasrecords as $t) {
+    $tasoptionsbulk[$t->id] = s($t->qualificationcode) . ': ' . s($t->qualificationname);
 }
 
 // ── Bulk action bar ────────────────────────────────────────────────────────────
@@ -1492,10 +1492,10 @@ $fillgapsurl = (new moodle_url(
 echo '<div class="rto-bulk-bar">';
 echo '<span class="rto-bulk-bar__label">' . get_string('suitability_bulk_heading', 'local_rtocompliance') . '</span>';
 
-if (!empty($tasoptions_bulk)) {
+if (!empty($tasoptionsbulk)) {
     echo '<select id="bulk-tasid" class="form-control form-control-sm mr-2">';
     echo '<option value="">' . get_string('suitability_bulk_select_tas', 'local_rtocompliance') . '</option>';
-    foreach ($tasoptions_bulk as $tid => $tlabel) {
+    foreach ($tasoptionsbulk as $tid => $tlabel) {
         echo '<option value="' . $tid . '">' . $tlabel . '</option>';
     }
     echo '</select>';
@@ -1531,30 +1531,30 @@ echo '<input type="hidden" name="action"  value="bulk_unsuspend">';
 
 // ── Student table ─────────────────────────────────────────────────────────────
 // Build sortable "Name" column header.
-$nameNextDir   = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
-$nameSortUrl   = new moodle_url(
+$namenextdir   = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
+$namesorturl   = new moodle_url(
     '/local/rtocompliance/students.php', [
         'filter'  => $filter,
         'state'   => $state,
         'search'  => $search,
         'sort'    => 'name',
-        'sortdir' => $nameNextDir,
+        'sortdir' => $namenextdir,
         'page'    => 0,
 ]);
-$nameSortArrow = '';
+$namesortarrow = '';
 if ($sort === 'name') {
-    $nameSortArrow = $sortdir === 'asc'
+    $namesortarrow = $sortdir === 'asc'
         ? ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>'
         : ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>';
 }
-$nameHeader = html_writer::link(
-    $nameSortUrl, get_string('name') . $nameSortArrow,
+$nameheader = html_writer::link(
+    $namesorturl, get_string('name') . $namesortarrow,
     ['style' => 'white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold']);
 
 $table = new html_table();
 $table->head = [
     html_writer::checkbox('selectall', '1', false, '', ['id' => 'selectall-cb', 'title' => get_string('suitability_selectall', 'local_rtocompliance')]),
-    $nameHeader,
+    $nameheader,
     html_writer::tag('span', 'Username', ['title' => 'Current username on the learner Moodle account']),
     html_writer::tag('span', get_string('email'), ['title' => 'Email address on the learner Moodle account']),
     html_writer::tag('span', get_string('usi', 'local_rtocompliance'), ['title' => 'Unique Student Identifier and its verification status against usi.gov.au']),
@@ -1571,13 +1571,13 @@ foreach ($students as $student) {
     $fullname = s(trim($student->lastname)) . ', ' . s(trim($student->firstname));
 
     // Pre-build URLs here so the USI cell (DOB-missing branch) can use $editurl.
-    $editurl_pre  = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->id]);
+    $editurlpre  = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->id]);
 
     // WORLD-CLASS-PROFILE: the student name is now a one-click link straight to the
     // full student profile page. Keeps the "Surname, Firstname" text; any future
     // badges can be appended to $namecell after the link.
     $namecell = html_writer::link(
-        $editurl_pre,
+        $editurlpre,
         $fullname,
         ['class' => 'rtoc-student-name-link', 'title' => get_string('studentprofile', 'local_rtocompliance')]
     );
@@ -1740,7 +1740,7 @@ foreach ($students as $student) {
 
     // Suitability column + checkbox logic
     $suitcell    = '';
-    $cbDisabled  = false;
+    $cbdisabled  = false;
 
     // BUG-MAY1-AUDIT #8 (v4.2.44): tester clicked Send Checklist on the
     // Guest user row and got the email_to_user error "User 1 (Guest user)
@@ -1749,12 +1749,12 @@ foreach ($students as $student) {
     // button entirely on the list when the student row obviously cannot
     // receive email (no address, root@localhost, or guest user id 1) so
     // the admin never reaches the broken state in the first place.
-    $cannotEmail = empty($student->email)
+    $cannotemail = empty($student->email)
         || strpos($student->email, '@') === false
         || $student->email === 'root@localhost'
         || (int)$student->id === 1;
 
-    if ($cannotEmail) {
+    if ($cannotemail) {
         $suitcell = '<span class="badge badge-secondary" title="No valid email address">No email</span>';
     } else if (empty($student->suitabilityid)) {
         $sendurl  = new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => $student->id]);
@@ -1774,14 +1774,14 @@ foreach ($students as $student) {
             ]);
             $suitcell .= html_writer::link($resendurl, get_string('suitability_resend', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-secondary mt-1', 'title' => 'Resend the suitability checklist to this learner']);
         } else if ($ststatus === 'suitable') {
-            $cbDisabled = true;
+            $cbdisabled = true;
             $suitcell   = '<span class="badge badge-success" title="The learner completed the pre-enrolment check and was found suitable for the course.">' . get_string('suitability_status_suitable', 'local_rtocompliance') . '</span><br>';
             $suitcell  .= html_writer::link($viewurl, get_string('view'), ['class' => 'btn btn-sm btn-outline-success mt-1', 'title' => 'View this completed suitability check']);
         } else if ($ststatus === 'not_suitable') {
             $suitcell  = '<span class="badge badge-danger" title="The pre-enrolment check flagged the learner as not suitable. Review the result and override it if appropriate.">' . get_string('suitability_status_not_suitable', 'local_rtocompliance') . '</span><br>';
             $suitcell .= html_writer::link($viewurl, get_string('suitability_view_override', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-danger mt-1', 'title' => 'View the not-suitable result and override it if needed']);
         } else if ($ststatus === 'override_suitable') {
-            $cbDisabled = true;
+            $cbdisabled = true;
             $suitcell   = '<span class="badge badge-warning" title="A staff member manually marked this learner suitable, overriding the checklist result.">' . get_string('suitability_status_override', 'local_rtocompliance') . '</span><br>';
             $suitcell  .= html_writer::link($viewurl, get_string('view'), ['class' => 'btn btn-sm btn-outline-warning mt-1', 'title' => 'View this overridden suitability check']);
         } else {
@@ -1789,12 +1789,12 @@ foreach ($students as $student) {
         }
     }
 
-    $cbAttrs = ['class' => 'student-cb', 'data-userid' => $student->id];
-    if ($cbDisabled) {
-        $cbAttrs['disabled'] = 'disabled';
-        $cbAttrs['title']    = get_string('suitability_cb_already_suitable', 'local_rtocompliance');
+    $cbattrs = ['class' => 'student-cb', 'data-userid' => $student->id];
+    if ($cbdisabled) {
+        $cbattrs['disabled'] = 'disabled';
+        $cbattrs['title']    = get_string('suitability_cb_already_suitable', 'local_rtocompliance');
     }
-    $checkbox = html_writer::checkbox('students[]', $student->id, false, '', $cbAttrs);
+    $checkbox = html_writer::checkbox('students[]', $student->id, false, '', $cbattrs);
 
     $table->data[] = [
         $checkbox,

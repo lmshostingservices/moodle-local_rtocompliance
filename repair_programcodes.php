@@ -96,24 +96,24 @@ if ($action === 'bulk_apply' && $qualbuilderid > 0 && confirm_sesskey()) {
     }
 
     // Update all blank enrolments for those courses.
-    list($inSql, $inParams) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cid');
-    $inParams['qcode'] = $qualcode;
+    list($insql, $inparams) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cid');
+    $inparams['qcode'] = $qualcode;
     $updated = 0;
 
     // Chunk the course IDs to avoid hitting DB IN() limits on large sites.
     $chunks = array_chunk($courseids, 200);
     foreach ($chunks as $chunk) {
-        list($chunkSql, $chunkParams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'chk');
+        list($chunksql, $chunkparams) = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'chk');
         // Count before (for this chunk).
-        $chunkCount = (int)$DB->count_records_sql(
+        $chunkcount = (int)$DB->count_records_sql(
             "SELECT COUNT(*)
                FROM {local_rtocompliance_enrolments}
-              WHERE courseid $chunkSql
+              WHERE courseid $chunksql
                 AND (programcode IS NULL OR programcode = '')
                 AND (vetflag IS NULL OR vetflag != 'N')",
-            $chunkParams
+            $chunkparams
         );
-        if ($chunkCount === 0) {
+        if ($chunkcount === 0) {
             continue;
         }
         // Update.
@@ -121,12 +121,12 @@ if ($action === 'bulk_apply' && $qualbuilderid > 0 && confirm_sesskey()) {
             "UPDATE {local_rtocompliance_enrolments}
                 SET programcode   = :qcode,
                     timemodified  = :tmod
-              WHERE courseid $chunkSql
+              WHERE courseid $chunksql
                 AND (programcode IS NULL OR programcode = '')
                 AND (vetflag IS NULL OR vetflag != 'N')",
-            array_merge(['qcode' => $qualcode, 'tmod' => time()], $chunkParams)
+            array_merge(['qcode' => $qualcode, 'tmod' => time()], $chunkparams)
         );
-        $updated += $chunkCount;
+        $updated += $chunkcount;
     }
 
     // Log the repair action.
@@ -272,14 +272,14 @@ if (empty($rows)) {
     echo html_writer::start_tag('tbody');
 
     foreach ($rows as $row) {
-        $applyUrl = (new moodle_url(
+        $applyurl = (new moodle_url(
             '/local/rtocompliance/repair_programcodes.php', [
                 'action'        => 'bulk_apply',
                 'qualbuilderid' => $row->id,
                 'sesskey'       => sesskey(),
         ]))->out(false);
 
-        $confirmMsg = addslashes(
+        $confirmmsg = addslashes(
             get_string(
                 'repair_programcodes_confirm', 'local_rtocompliance', [
                     'count'    => $row->blankcount,
@@ -287,9 +287,9 @@ if (empty($rows)) {
             ])
         );
 
-        $statusBadge = '';
+        $statusbadge = '';
         if ($row->status === 'draft') {
-            $statusBadge = ' <span style="font-size:.72rem;background:#fef9c3;color:#854d0e;'
+            $statusbadge = ' <span style="font-size:.72rem;background:#fef9c3;color:#854d0e;'
                 . 'padding:.1rem .45rem;border-radius:4px;font-weight:600;vertical-align:middle;">'
                 . 'draft</span>';
         }
@@ -305,7 +305,7 @@ if (empty($rows)) {
                     'span',
                                 s($row->qualificationcode),
                                 ['style' => 'font-weight:700;font-family:monospace;font-size:.9rem;']
-                        ) . $statusBadge,
+                        ) . $statusbadge,
                         ['style' => 'margin-bottom:.2rem;']
                 ) .
                 html_writer::tag(
@@ -331,12 +331,12 @@ if (empty($rows)) {
         echo html_writer::tag(
             'td',
                 html_writer::link(
-                    $applyUrl,
+                    $applyurl,
                     get_string('repair_programcodes_apply_btn', 'local_rtocompliance'),
                     [
                         'class'   => 'btn btn-sm btn-warning',
                         'style'   => 'white-space:nowrap;',
-                        'onclick' => "return confirm('" . $confirmMsg . "');",
+                        'onclick' => "return confirm('" . $confirmmsg . "');",
                     ]
                 ),
                 ['style' => 'padding:12px 14px;text-align:right;vertical-align:middle;']

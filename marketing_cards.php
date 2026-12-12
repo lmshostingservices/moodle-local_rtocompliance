@@ -47,25 +47,25 @@ echo local_rtocompliance_render_nav_header('Standard 2.1 — Pre-Enrolment Infor
 // =====================================================================
 global $DB;
 
-$courseRow = null;
+$courserow = null;
 try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_courses')) {
-        $courseRow = $DB->get_record_sql(
+        $courserow = $DB->get_record_sql(
             'SELECT * FROM {local_rtocompliance_courses} ORDER BY id DESC',
             null, IGNORE_MULTIPLE
         );
     }
-} catch (Throwable $e) { $courseRow = null; }
+} catch (Throwable $e) { $courserow = null; }
 
-$feeRow = null;
+$feerow = null;
 try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_feeprotection')) {
-        $feeRow = $DB->get_record_sql(
+        $feerow = $DB->get_record_sql(
             'SELECT * FROM {local_rtocompliance_feeprotection} ORDER BY id DESC',
             null, IGNORE_MULTIPLE
         );
     }
-} catch (Throwable $e) { $feeRow = null; }
+} catch (Throwable $e) { $feerow = null; }
 
 $transitions = [];
 try {
@@ -78,80 +78,80 @@ try {
 } catch (Throwable $e) { $transitions = []; }
 
 // Build the auto-content payload for the JS card renderer / self-check.
-$courseData = [
-    'code'       => $courseRow->coursecode ?? ($courseRow->code ?? ''),
-    'title'      => $courseRow->coursename ?? ($courseRow->title ?? ($courseRow->name ?? '')),
-    'duration'   => $courseRow->duration ?? '',
-    'mode'       => $courseRow->deliverymode ?? ($courseRow->mode ?? ''),
-    'location'   => $courseRow->location ?? '',
-    'startDates' => $courseRow->startdates ?? ($courseRow->startdate ?? ''),
+$coursedata = [
+    'code'       => $courserow->coursecode ?? ($courserow->code ?? ''),
+    'title'      => $courserow->coursename ?? ($courserow->title ?? ($courserow->name ?? '')),
+    'duration'   => $courserow->duration ?? '',
+    'mode'       => $courserow->deliverymode ?? ($courserow->mode ?? ''),
+    'location'   => $courserow->location ?? '',
+    'startDates' => $courserow->startdates ?? ($courserow->startdate ?? ''),
 ];
-$feeData = [
-    'total'   => $feeRow->totalfees ?? ($feeRow->total ?? ''),
-    'payment' => $feeRow->paymentterms ?? ($feeRow->payment ?? ''),
-    'refund'  => $feeRow->refundpolicy ?? ($feeRow->refund ?? ''),
+$feedata = [
+    'total'   => $feerow->totalfees ?? ($feerow->total ?? ''),
+    'payment' => $feerow->paymentterms ?? ($feerow->payment ?? ''),
+    'refund'  => $feerow->refundpolicy ?? ($feerow->refund ?? ''),
 ];
-$changesData = [];
+$changesdata = [];
 foreach ($transitions as $t) {
-    $changesData[] = [
+    $changesdata[] = [
         'date'    => isset($t->effectivedate) ? userdate($t->effectivedate, '%d %b %Y') : (isset($t->timecreated) ? userdate($t->timecreated, '%d %b %Y') : ''),
         'message' => $t->summary ?? ($t->description ?? ($t->title ?? '')),
     ];
 }
 
-$studentSupportUrl    = (new moodle_url('/local/rtocompliance/student_support.php'))->out(false);
-$tasUrl               = (new moodle_url('/local/rtocompliance/tas.php'))->out(false);
-$feeUrl               = (new moodle_url('/local/rtocompliance/feeprotection.php'))->out(false);
-$transitionsUrl       = (new moodle_url('/local/rtocompliance/transitions.php'))->out(false);
-$practiceUrl          = (new moodle_url('/local/rtocompliance/practice_guides.php'))->out(false);
-$studentsUrl          = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
-$declarationSendUrl   = (new moodle_url('/local/rtocompliance/student_declaration_send.php'))->out(false);
+$studentsupporturl    = (new moodle_url('/local/rtocompliance/student_support.php'))->out(false);
+$tasurl               = (new moodle_url('/local/rtocompliance/tas.php'))->out(false);
+$feeurl               = (new moodle_url('/local/rtocompliance/feeprotection.php'))->out(false);
+$transitionsurl       = (new moodle_url('/local/rtocompliance/transitions.php'))->out(false);
+$practiceurl          = (new moodle_url('/local/rtocompliance/practice_guides.php'))->out(false);
+$studentsurl          = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
+$declarationsendurl   = (new moodle_url('/local/rtocompliance/student_declaration_send.php'))->out(false);
 
 // PROBLEM 3 FIX: "Show Evidence" for Training Product Information must link to RTO's PUBLIC website,
 // NOT the TAS (which requires Moodle login and is irrelevant to pre-enrolment auditing).
 // Fallback: a clearly-labelled notice page rather than silently linking to TAS.
-$rtoWebsiteUrl     = trim(get_config('local_rtocompliance', 'website') ?: '');
+$rtowebsiteurl     = trim(get_config('local_rtocompliance', 'website') ?: '');
 // Guard: if the admin saved the URL without any scheme (e.g. "nct.edu.au" instead of
 // "https://nct.edu.au"), browsers treat it as a relative path on the Moodle server
 // which returns a 404. Prefix with https:// automatically.
 // Uses #://#  (not #^https?://#) to avoid prepending https:// to ftp://, mailto:, etc.
-if (!empty($rtoWebsiteUrl) && !preg_match('#://#', $rtoWebsiteUrl)) {
-    $rtoWebsiteUrl = 'https://' . $rtoWebsiteUrl;
+if (!empty($rtowebsiteurl) && !preg_match('#://#', $rtowebsiteurl)) {
+    $rtowebsiteurl = 'https://' . $rtowebsiteurl;
 }
-$rtoWebsiteNotSet  = empty($rtoWebsiteUrl);
+$rtowebsitenotset  = empty($rtowebsiteurl);
 
 // Student Handbook URL — used as "Show Evidence" link on the Student Obligations card.
 // Configured separately from the main website URL so the link goes directly to the
 // handbook page (e.g. https://yourrto.edu.au/student-handbook) rather than the home page.
 // Falls back to the Student Declaration send page when not configured.
-$studentHandbookUrl = trim(get_config('local_rtocompliance', 'student_handbook_url') ?: '');
-if (!empty($studentHandbookUrl) && !preg_match('#://#', $studentHandbookUrl)) {
-    $studentHandbookUrl = 'https://' . $studentHandbookUrl;
+$studenthandbookurl = trim(get_config('local_rtocompliance', 'student_handbook_url') ?: '');
+if (!empty($studenthandbookurl) && !preg_match('#://#', $studenthandbookurl)) {
+    $studenthandbookurl = 'https://' . $studenthandbookurl;
 }
-$studentHandbookNotSet = empty($studentHandbookUrl);
+$studenthandbooknotset = empty($studenthandbookurl);
 // When not configured, point to a settings reminder page rather than TAS
-$rtoWebsiteUrl     = $rtoWebsiteUrl ?: (new moodle_url('/local/rtocompliance/marketing_info.php'))->out(false);
+$rtowebsiteurl     = $rtowebsiteurl ?: (new moodle_url('/local/rtocompliance/marketing_info.php'))->out(false);
 
 // PROBLEM 5 FIX: policy URLs come from admin-configurable settings; when blank, the
 // card renders a "not configured" notice with a link to set them up rather than a dead link.
 // Pull policy records from DB table (created via upgrade.php if table exists)
-$policyDocs = [];
+$policydocs = [];
 try {
     if ($DB->get_manager()->table_exists('local_rtocompliance_policies')) {
-        $policyRows = $DB->get_records_sql(
+        $policyrows = $DB->get_records_sql(
             "SELECT name, fileurl, externalurl, visibility FROM {local_rtocompliance_policies}
               WHERE visibility IN ('public','student') ORDER BY sortorder, id", []
         );
-        foreach ($policyRows as $pr) {
+        foreach ($policyrows as $pr) {
             $link = !empty($pr->externalurl) ? $pr->externalurl : (!empty($pr->fileurl) ? $pr->fileurl : '');
-            $policyDocs[] = ['name' => $pr->name, 'link' => $link];
+            $policydocs[] = ['name' => $pr->name, 'link' => $link];
         }
     }
-} catch (Throwable $e) { $policyDocs = []; }
+} catch (Throwable $e) { $policydocs = []; }
 
 // Fallback to admin config settings when policy table has no rows
-if (empty($policyDocs)) {
-    $policyDocs = [
+if (empty($policydocs)) {
+    $policydocs = [
         ['name' => 'Safe & Inclusive Learning Policy', 'link' => get_config('local_rtocompliance', 'policy_safe_learning_url') ?: ''],
         ['name' => 'Equity & Diversity Policy',        'link' => get_config('local_rtocompliance', 'policy_equity_url') ?: ''],
         ['name' => 'Cultural Safety Policy',           'link' => get_config('local_rtocompliance', 'policy_cultural_url') ?: ''],
@@ -179,9 +179,9 @@ echo html_writer::start_div('', ['style' => 'margin-top:2rem;padding:1.5rem;back
 echo html_writer::tag('h4', 'Related pages', ['style' => 'margin:0 0 0.75rem;color:#0369a1;']);
 echo '<div style="display:flex;flex-wrap:wrap;gap:0.75rem;">';
 echo '<a href="' . (new moodle_url('/local/rtocompliance/marketing_info.php'))->out() . '" class="btn btn-outline-primary btn-sm">Marketing Information</a>';
-echo '<a href="' . $studentSupportUrl . '" class="btn btn-outline-primary btn-sm">Student Support</a>';
-echo '<a href="' . $feeUrl . '" class="btn btn-outline-primary btn-sm">Fee Protection</a>';
-echo '<a href="' . $transitionsUrl . '" class="btn btn-outline-primary btn-sm">Training Product Transitions</a>';
+echo '<a href="' . $studentsupporturl . '" class="btn btn-outline-primary btn-sm">Student Support</a>';
+echo '<a href="' . $feeurl . '" class="btn btn-outline-primary btn-sm">Fee Protection</a>';
+echo '<a href="' . $transitionsurl . '" class="btn btn-outline-primary btn-sm">Training Product Transitions</a>';
 echo '</div>';
 echo html_writer::end_div();
 
@@ -191,23 +191,23 @@ echo html_writer::end_div(); // compliance-container
 // Pass server data into JS payload safely.
 // =====================================================================
 $payload = [
-    'course'              => $courseData,
-    'fees'                => $feeData,
+    'course'              => $coursedata,
+    'fees'                => $feedata,
     'support'             => [],
-    'policies'            => $policyDocs,
-    'changes'             => $changesData,
-    'rtoWebsiteNotSet'      => $rtoWebsiteNotSet,
-    'studentHandbookNotSet' => $studentHandbookNotSet,
+    'policies'            => $policydocs,
+    'changes'             => $changesdata,
+    'rtoWebsiteNotSet'      => $rtowebsitenotset,
+    'studentHandbookNotSet' => $studenthandbooknotset,
     'routes'              => [
-        'tas'             => $tasUrl,
-        'rtowebsite'      => $rtoWebsiteUrl,
-        'support'         => $studentSupportUrl,
-        'fees'            => $feeUrl,
-        'transitions'     => $transitionsUrl,
-        'practice'        => $practiceUrl,
-        'students'        => $studentsUrl,
-        'declarationsend' => $declarationSendUrl,
-        'studenthandbook' => $studentHandbookUrl,
+        'tas'             => $tasurl,
+        'rtowebsite'      => $rtowebsiteurl,
+        'support'         => $studentsupporturl,
+        'fees'            => $feeurl,
+        'transitions'     => $transitionsurl,
+        'practice'        => $practiceurl,
+        'students'        => $studentsurl,
+        'declarationsend' => $declarationsendurl,
+        'studenthandbook' => $studenthandbookurl,
     ],
 ];
 ?>

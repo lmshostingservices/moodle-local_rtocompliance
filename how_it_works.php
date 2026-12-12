@@ -51,8 +51,8 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('howitworks_title', 'local_rtocompliance'));
 
 // Prominent link to the quick-answer FAQ.
-$faq_url = (new moodle_url('/local/rtocompliance/faq.php'))->out();
-echo '<a href="' . $faq_url . '" style="display:flex;align-items:center;gap:14px;text-decoration:none;'
+$faqurl = (new moodle_url('/local/rtocompliance/faq.php'))->out();
+echo '<a href="' . $faqurl . '" style="display:flex;align-items:center;gap:14px;text-decoration:none;'
     . 'background:linear-gradient(135deg,#eef2ff,#faf5ff);border:1px solid #e0e7ff;border-radius:12px;'
     . 'padding:16px 20px;margin:0 0 20px;max-width:900px;">'
     . '<span style="flex:0 0 auto;width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#7c3aed);'

@@ -69,7 +69,7 @@ $dbman = $DB->get_manager();
  * @param callable $fn     Closure returning an integer count.
  * @return int
  */
-$chc_count = function (array $tables, callable $fn) use ($dbman): int {
+$chccount = function (array $tables, callable $fn) use ($dbman): int {
     try {
         foreach ($tables as $t) {
             if (!$dbman->table_exists($t)) {
@@ -90,13 +90,13 @@ $currentyear = (int) date('Y');
 // == QA1 — Training & Assessment =====================================
 
 // Validations overdue (nextduedate in the past) and due-soon (within 90 days).
-$val_overdue = $chc_count(
+$valoverdue = $chccount(
     ['local_rtocompliance_validations'], function () use ($DB, $now) {
         return $DB->count_records_select(
         'local_rtocompliance_validations',
             'nextduedate IS NOT NULL AND nextduedate > 0 AND nextduedate < ?', [$now]);
     });
-$val_duesoon = $chc_count(
+$valduesoon = $chccount(
     ['local_rtocompliance_validations'], function () use ($DB, $now, $d90) {
         return $DB->count_records_select(
         'local_rtocompliance_validations',
@@ -104,7 +104,7 @@ $val_duesoon = $chc_count(
     });
 
 // Active training products on scope with NO completed validation ever (advisory).
-$quals_novalidation = $chc_count(
+$qualsnovalidation = $chccount(
     ['local_rtocompliance_qualbuilder', 'local_rtocompliance_validations'],
         function () use ($DB) {
             $sql = "SELECT COUNT(q.id)
@@ -120,18 +120,18 @@ $quals_novalidation = $chc_count(
 // == QA2 — Student Support ===========================================
 
 // Incomplete AVETMISS student profiles.
-$students_incomplete = $chc_count(
+$studentsincomplete = $chccount(
     ['local_rtocompliance_students'], function () use ($DB) {
         return $DB->count_records('local_rtocompliance_students', ['profilecomplete' => 0]);
     });
 
 // Open complaints (not resolved/closed/withdrawn) and those past their target resolution date.
-$complaints_open = $chc_count(
+$complaintsopen = $chccount(
     ['local_rtocompliance_complaints'], function () use ($DB) {
         list($insql, $params) = $DB->get_in_or_equal(['resolved', 'closed', 'withdrawn'], SQL_PARAMS_QM, 'param', false);
         return $DB->count_records_select('local_rtocompliance_complaints', "status $insql", $params);
     });
-$complaints_overdue = $chc_count(
+$complaintsoverdue = $chccount(
     ['local_rtocompliance_complaints'], function () use ($DB, $now) {
         list($insql, $params) = $DB->get_in_or_equal(['resolved', 'closed', 'withdrawn'], SQL_PARAMS_QM, 'param', false);
         $params[] = $now;
@@ -141,7 +141,7 @@ $complaints_overdue = $chc_count(
     });
 
 // Open appeals (not decided/closed).
-$appeals_open = $chc_count(
+$appealsopen = $chccount(
     ['local_rtocompliance_appeals'], function () use ($DB) {
         list($insql, $params) = $DB->get_in_or_equal(['decided', 'closed'], SQL_PARAMS_QM, 'param', false);
         return $DB->count_records_select('local_rtocompliance_appeals', "status $insql", $params);
@@ -150,7 +150,7 @@ $appeals_open = $chc_count(
 // == QA3 — Workforce =================================================
 
 // Working-towards trainers past their 2-year TAE deadline (Std 3.2).
-$trainers_wtoverdue = $chc_count(
+$trainerswtoverdue = $chccount(
     ['local_rtocompliance_trainers'], function () use ($DB, $now) {
         return $DB->count_records_select(
         'local_rtocompliance_trainers',
@@ -159,7 +159,7 @@ $trainers_wtoverdue = $chc_count(
     });
 
 // Trainers with stale (or missing) industry currency — older than ~12 months.
-$trainers_stalecurrency = $chc_count(
+$trainersstalecurrency = $chccount(
     ['local_rtocompliance_trainers'], function () use ($DB, $now, $d365) {
         return $DB->count_records_select(
         'local_rtocompliance_trainers',
@@ -170,22 +170,22 @@ $trainers_stalecurrency = $chc_count(
 // == QA4 — Governance & Quality ======================================
 
 // Quality Indicator survey response rate for the current year.
-$survey_total = $chc_count(
+$surveytotal = $chccount(
     ['local_rtocompliance_surveys'], function () use ($DB, $currentyear) {
         return $DB->count_records('local_rtocompliance_surveys', ['year' => $currentyear]);
     });
-$survey_completed = $chc_count(
+$surveycompleted = $chccount(
     ['local_rtocompliance_surveys'], function () use ($DB, $currentyear) {
         return $DB->count_records('local_rtocompliance_surveys', ['year' => $currentyear, 'status' => 'completed']);
     });
-$survey_rate = $survey_total > 0 ? (int) round($survey_completed / $survey_total * 100) : 0;
+$surveyrate = $surveytotal > 0 ? (int) round($surveycompleted / $surveytotal * 100) : 0;
 
 // Open risks, and open risks that are high-severity (likelihood x impact >= 15).
-$risks_open = $chc_count(
+$risksopen = $chccount(
     ['local_rtocompliance_risks'], function () use ($DB) {
         return $DB->count_records('local_rtocompliance_risks', ['status' => 'open']);
     });
-$risks_high = $chc_count(
+$riskshigh = $chccount(
     ['local_rtocompliance_risks'], function () use ($DB) {
         return $DB->count_records_select(
         'local_rtocompliance_risks',
@@ -195,7 +195,7 @@ $risks_high = $chc_count(
 // == Certification & Data ============================================
 
 // Students with recorded results (an enrolment) but an UNVERIFIED USI — blocked from cert issuance.
-$usi_blocked = $chc_count(
+$usiblocked = $chccount(
     ['local_rtocompliance_students', 'local_rtocompliance_enrolments'],
         function () use ($DB) {
             $sql = "SELECT COUNT(DISTINCT s.id)
@@ -206,13 +206,13 @@ $usi_blocked = $chc_count(
         });
 
 // Certificates issued (informational, always green).
-$certs_issued = $chc_count(
+$certsissued = $chccount(
     ['local_rtocompliance_certs'], function () use ($DB) {
         return $DB->count_records('local_rtocompliance_certs', ['status' => 'issued']);
     });
 
 // Students with recorded results but no issued certificate (informational).
-$students_nocert = $chc_count(
+$studentsnocert = $chccount(
     ['local_rtocompliance_students', 'local_rtocompliance_enrolments', 'local_rtocompliance_certs'],
         function () use ($DB) {
             $sql = "SELECT COUNT(DISTINCT s.id)
@@ -227,7 +227,7 @@ $students_nocert = $chc_count(
 // PRE-ENROLMENT READINESS (v5.9.423): students with recorded results (training under
 // way) for whom no completed suitability review exists — i.e. the Standard 2 pre-enrolment
 // suitability assessment was not evidenced before training began.
-$preenrol_gap = $chc_count(
+$preenrolgap = $chccount(
     ['local_rtocompliance_students', 'local_rtocompliance_enrolments', 'local_rtocompliance_suitability'],
         function () use ($DB) {
             $sql = "SELECT COUNT(DISTINCT s.id)
@@ -258,12 +258,12 @@ $areas[] = [
     'rows' => [
         [
             'label' => 'Validations overdue',
-            'value' => $val_overdue,
-            'status' => $val_overdue > 0 ? 'alert' : ($val_duesoon > 0 ? 'warn' : 'good'),
-            'meaning' => $val_overdue > 0
+            'value' => $valoverdue,
+            'status' => $valoverdue > 0 ? 'alert' : ($valduesoon > 0 ? 'warn' : 'good'),
+            'meaning' => $valoverdue > 0
                 ? 'Assessment validation is past its scheduled due date — a direct Std 1.5 finding.'
-                : ($val_duesoon > 0
-                    ? $val_duesoon . ' validation(s) fall due within the next 90 days — schedule them now.'
+                : ($valduesoon > 0
+                    ? $valduesoon . ' validation(s) fall due within the next 90 days — schedule them now.'
                     : 'Every training product is inside its validation cycle.'),
             'fix' => $url('validation.php'),
             'fixlabel' => 'Open validation schedule',
@@ -271,10 +271,10 @@ $areas[] = [
         ],
         [
             'label' => 'Products never validated',
-            'value' => $quals_novalidation,
-            'status' => $quals_novalidation > 0 ? 'warn' : 'good',
-            'meaning' => $quals_novalidation > 0
-                ? $quals_novalidation . ' active product(s) on scope have no completed validation on record (advisory).'
+            'value' => $qualsnovalidation,
+            'status' => $qualsnovalidation > 0 ? 'warn' : 'good',
+            'meaning' => $qualsnovalidation > 0
+                ? $qualsnovalidation . ' active product(s) on scope have no completed validation on record (advisory).'
                 : 'Every active product on scope has at least one completed validation.',
             'fix' => $url('validation.php'),
             'fixlabel' => 'Plan a validation',
@@ -291,10 +291,10 @@ $areas[] = [
     'rows' => [
         [
             'label' => 'Incomplete AVETMISS profiles',
-            'value' => $students_incomplete,
-            'status' => $students_incomplete > 0 ? 'warn' : 'good',
-            'meaning' => $students_incomplete > 0
-                ? $students_incomplete . ' student profile(s) are missing mandatory AVETMISS fields — they will fail NAT submission.'
+            'value' => $studentsincomplete,
+            'status' => $studentsincomplete > 0 ? 'warn' : 'good',
+            'meaning' => $studentsincomplete > 0
+                ? $studentsincomplete . ' student profile(s) are missing mandatory AVETMISS fields — they will fail NAT submission.'
                 : 'All student profiles have their mandatory AVETMISS fields completed.',
             'fix' => $url('students.php'),
             'fixlabel' => 'Complete student profiles',
@@ -302,10 +302,10 @@ $areas[] = [
         ],
         [
             'label' => 'Pre-enrolment suitability not evidenced',
-            'value' => $preenrol_gap,
-            'status' => $preenrol_gap > 0 ? 'warn' : 'good',
-            'meaning' => $preenrol_gap > 0
-                ? $preenrol_gap . ' student(s) with recorded results have no completed suitability review — the Standard 2 pre-enrolment assessment was not evidenced before training. Each student profile shows a pre-enrolment readiness panel.'
+            'value' => $preenrolgap,
+            'status' => $preenrolgap > 0 ? 'warn' : 'good',
+            'meaning' => $preenrolgap > 0
+                ? $preenrolgap . ' student(s) with recorded results have no completed suitability review — the Standard 2 pre-enrolment assessment was not evidenced before training. Each student profile shows a pre-enrolment readiness panel.'
                 : 'Every student with results has a completed pre-enrolment suitability review on file.',
             'fix' => $url('suitability_bulk.php'),
             'fixlabel' => 'Send suitability reviews',
@@ -313,12 +313,12 @@ $areas[] = [
         ],
         [
             'label' => 'Open complaints',
-            'value' => $complaints_open,
-            'status' => $complaints_overdue > 0 ? 'alert' : ($complaints_open > 0 ? 'warn' : 'good'),
-            'meaning' => $complaints_overdue > 0
-                ? $complaints_overdue . ' open complaint(s) are past their target resolution date — a Std 2.7 breach.'
-                : ($complaints_open > 0
-                    ? $complaints_open . ' complaint(s) are still open and within timeframe — keep them moving.'
+            'value' => $complaintsopen,
+            'status' => $complaintsoverdue > 0 ? 'alert' : ($complaintsopen > 0 ? 'warn' : 'good'),
+            'meaning' => $complaintsoverdue > 0
+                ? $complaintsoverdue . ' open complaint(s) are past their target resolution date — a Std 2.7 breach.'
+                : ($complaintsopen > 0
+                    ? $complaintsopen . ' complaint(s) are still open and within timeframe — keep them moving.'
                     : 'No open complaints on the register.'),
             'fix' => $url('complaints.php'),
             'fixlabel' => 'Open complaints register',
@@ -326,10 +326,10 @@ $areas[] = [
         ],
         [
             'label' => 'Open appeals',
-            'value' => $appeals_open,
-            'status' => $appeals_open > 0 ? 'warn' : 'good',
-            'meaning' => $appeals_open > 0
-                ? $appeals_open . ' appeal(s) are lodged and not yet decided or closed.'
+            'value' => $appealsopen,
+            'status' => $appealsopen > 0 ? 'warn' : 'good',
+            'meaning' => $appealsopen > 0
+                ? $appealsopen . ' appeal(s) are lodged and not yet decided or closed.'
                 : 'No appeals are currently awaiting a decision.',
             'fix' => $url('complaints.php'),
             'fixlabel' => 'Open appeals register',
@@ -346,10 +346,10 @@ $areas[] = [
     'rows' => [
         [
             'label' => 'Working-towards past TAE deadline',
-            'value' => $trainers_wtoverdue,
-            'status' => $trainers_wtoverdue > 0 ? 'alert' : 'good',
-            'meaning' => $trainers_wtoverdue > 0
-                ? $trainers_wtoverdue . ' trainer(s) working towards their TAE have passed the 2-year deadline (Std 3.2).'
+            'value' => $trainerswtoverdue,
+            'status' => $trainerswtoverdue > 0 ? 'alert' : 'good',
+            'meaning' => $trainerswtoverdue > 0
+                ? $trainerswtoverdue . ' trainer(s) working towards their TAE have passed the 2-year deadline (Std 3.2).'
                 : 'No working-towards trainer has exceeded the 2-year TAE deadline.',
             'fix' => $url('supervision.php'),
             'fixlabel' => 'Review supervision & TAE',
@@ -357,10 +357,10 @@ $areas[] = [
         ],
         [
             'label' => 'Stale industry currency',
-            'value' => $trainers_stalecurrency,
-            'status' => $trainers_stalecurrency > 0 ? 'warn' : 'good',
-            'meaning' => $trainers_stalecurrency > 0
-                ? $trainers_stalecurrency . ' active trainer(s) have industry currency older than 12 months or none recorded.'
+            'value' => $trainersstalecurrency,
+            'status' => $trainersstalecurrency > 0 ? 'warn' : 'good',
+            'meaning' => $trainersstalecurrency > 0
+                ? $trainersstalecurrency . ' active trainer(s) have industry currency older than 12 months or none recorded.'
                 : 'All active trainers have industry currency evidence within the last 12 months.',
             'fix' => $url('trainers.php'),
             'fixlabel' => 'Update trainer currency',
@@ -377,11 +377,11 @@ $areas[] = [
     'rows' => [
         [
             'label' => 'QI survey response rate (' . $currentyear . ')',
-            'value' => $survey_rate . '%',
-            'status' => $survey_total > 0 ? ($survey_rate >= 30 ? 'good' : 'warn') : 'warn',
-            'meaning' => $survey_total > 0
-                ? $survey_completed . ' of ' . $survey_total . ' invited responses completed this year' .
-                    ($survey_rate < 30 ? ' — below the 30% guide.' : ' — healthy engagement.')
+            'value' => $surveyrate . '%',
+            'status' => $surveytotal > 0 ? ($surveyrate >= 30 ? 'good' : 'warn') : 'warn',
+            'meaning' => $surveytotal > 0
+                ? $surveycompleted . ' of ' . $surveytotal . ' invited responses completed this year' .
+                    ($surveyrate < 30 ? ' — below the 30% guide.' : ' — healthy engagement.')
                 : 'No Quality Indicator surveys recorded for this year yet.',
             'fix' => $url('qi_report.php'),
             'fixlabel' => 'Open QI report',
@@ -389,12 +389,12 @@ $areas[] = [
         ],
         [
             'label' => 'Open risks',
-            'value' => $risks_open,
-            'status' => $risks_high > 0 ? 'alert' : ($risks_open > 0 ? 'warn' : 'good'),
-            'meaning' => $risks_high > 0
-                ? $risks_high . ' of ' . $risks_open . ' open risk(s) are high-severity (likelihood x impact >= 15).'
-                : ($risks_open > 0
-                    ? $risks_open . ' risk(s) are open on the register and being managed.'
+            'value' => $risksopen,
+            'status' => $riskshigh > 0 ? 'alert' : ($risksopen > 0 ? 'warn' : 'good'),
+            'meaning' => $riskshigh > 0
+                ? $riskshigh . ' of ' . $risksopen . ' open risk(s) are high-severity (likelihood x impact >= 15).'
+                : ($risksopen > 0
+                    ? $risksopen . ' risk(s) are open on the register and being managed.'
                     : 'No open risks on the register.'),
             'fix' => $url('risk.php'),
             'fixlabel' => 'Open risk register',
@@ -411,10 +411,10 @@ $areas[] = [
     'rows' => [
         [
             'label' => 'Certs blocked by unverified USI',
-            'value' => $usi_blocked,
-            'status' => $usi_blocked > 0 ? 'alert' : 'good',
-            'meaning' => $usi_blocked > 0
-                ? $usi_blocked . ' student(s) with results have a USI that is not yet verified — you cannot issue their certificate.'
+            'value' => $usiblocked,
+            'status' => $usiblocked > 0 ? 'alert' : 'good',
+            'meaning' => $usiblocked > 0
+                ? $usiblocked . ' student(s) with results have a USI that is not yet verified — you cannot issue their certificate.'
                 : 'No student with results is blocked by an unverified USI.',
             'fix' => $url('students.php'),
             'fixlabel' => 'Verify student USIs',
@@ -422,10 +422,10 @@ $areas[] = [
         ],
         [
             'label' => 'Awaiting certificate',
-            'value' => $students_nocert,
+            'value' => $studentsnocert,
             'status' => 'info',
-            'meaning' => $students_nocert > 0
-                ? $students_nocert . ' student(s) with recorded results do not yet have an issued certificate (informational).'
+            'meaning' => $studentsnocert > 0
+                ? $studentsnocert . ' student(s) with recorded results do not yet have an issued certificate (informational).'
                 : 'Every student with results has an issued certificate.',
             'fix' => $url('certificates.php'),
             'fixlabel' => 'Open certificates',
@@ -433,7 +433,7 @@ $areas[] = [
         ],
         [
             'label' => 'Certificates issued',
-            'value' => $certs_issued,
+            'value' => $certsissued,
             'status' => 'info',
             'meaning' => 'Total testamurs, statements and records currently issued and active.',
             'fix' => $url('certificates.php'),

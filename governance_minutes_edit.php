@@ -136,10 +136,10 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 12px;']);
 
-$typeOptions = ['board' => 'Board Meeting', 'management' => 'Management Meeting', 'quality' => 'Quality Meeting', 'staff' => 'Staff Meeting', 'other' => 'Other'];
+$typeoptions = ['board' => 'Board Meeting', 'management' => 'Management Meeting', 'quality' => 'Quality Meeting', 'staff' => 'Staff Meeting', 'other' => 'Other'];
 echo html_writer::start_div('form-group');
 echo html_writer::tag('label', 'Meeting Type *', ['for' => 'meetingtype', 'class' => 'form-label']);
-echo html_writer::select($typeOptions, 'meetingtype', $f->meetingtype ?? 'board', null, ['id' => 'meetingtype', 'class' => 'form-control', 'required' => 'required']);
+echo html_writer::select($typeoptions, 'meetingtype', $f->meetingtype ?? 'board', null, ['id' => 'meetingtype', 'class' => 'form-control', 'required' => 'required']);
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group');

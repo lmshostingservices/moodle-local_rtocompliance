@@ -44,22 +44,22 @@ $tas     = $DB->get_record('local_rtocompliance_tas', ['id' => $suit->tasid], '*
 $rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
 $rtocode = get_config('local_rtocompliance', 'rtocode') ?: '';
 
-$qualLabels = [
+$quallabels = [
     'school' => 'Schooling only', 'none' => 'None / not stated',
     'cert1' => 'Certificate I', 'cert2' => 'Certificate II',
     'cert3' => 'Certificate III', 'cert4' => 'Certificate IV',
     'diploma' => 'Diploma', 'advdiploma' => 'Advanced Diploma',
     'bachelor' => 'Bachelor degree or higher',
 ];
-$schoolLabels = [
+$schoollabels = [
     'year9' => 'Year 9 or below', 'year10' => 'Year 10', 'year11' => 'Year 11',
     'year12' => 'Year 12', 'other' => 'Other / overseas equivalent',
 ];
-$digitalLabels = [
+$digitallabels = [
     'email' => 'Email', 'upload' => 'File upload', 'forms' => 'Online forms',
     'video' => 'Video calls', 'browse' => 'Internet research',
 ];
-$outcomeLabels = [
+$outcomelabels = [
     'pending'                          => 'Pending Student Response',
     'submitted'                        => 'Submitted — Awaiting Trainer Review',
     'suitable'                         => 'SUITABLE',
@@ -120,29 +120,29 @@ $pdf->Ln(4);
 // where digital_literacy is empty but other new-form columns (lln_evidence,
 // prior_skills, declaration_name) are set, or where the trainer has already
 // moved the status beyond 'submitted' (suitable, not_suitable, etc.).
-$newFormStatuses = ['submitted', 'suitable', 'suitable_with_support', 'not_suitable',
+$newformstatuses = ['submitted', 'suitable', 'suitable_with_support', 'not_suitable',
                     'override_suitable', 'override_suitable_with_support', 'override_not_suitable'];
-$isNewFormPdf = !empty($suit->digital_literacy)
+$isnewformpdf = !empty($suit->digital_literacy)
              || !empty($suit->lln_evidence)
              || !empty($suit->prior_skills)
              || !empty($suit->declaration_name)
-             || in_array($suit->status, $newFormStatuses, true);
+             || in_array($suit->status, $newformstatuses, true);
 
-if ($isNewFormPdf) {
+if ($isnewformpdf) {
     // ── v4.4.42 Student Eligibility Checklist sections ──
-    $dlLabelsPdf = [
+    $dllabelspdf = [
         'basic'    => 'Unable to use basic computer systems',
         'limited'  => 'Limited skills in using a computer',
         'adequate' => 'Adequate skills in using a computer',
         'strong'   => 'Strong skills in using a computer',
     ];
-    $psLabelsPdf = [
+    $pslabelspdf = [
         'none'      => 'No skills or experience in this area',
         'limited'   => 'Limited skills or experience in this area',
         'relevant'  => 'Relevant skills or experience in this area',
         'extensive' => 'Extensive skills or experience in this area',
     ];
-    $snLabelsPdf = [
+    $snlabelspdf = [
         'lln'       => 'LLN support',
         'digital'   => 'Digital skills support',
         'mentoring' => 'Workplace mentoring',
@@ -167,7 +167,7 @@ if ($isNewFormPdf) {
     $pdf->SetFont('helvetica', 'B', 11);
     $pdf->Cell(0, 6, 'Section 2 - Digital Literacy', 0, 1, 'L');
     $pdf->Ln(1);
-    $row('Digital literacy level:', $dlLabelsPdf[$suit->digital_literacy ?? ''] ?? '-');
+    $row('Digital literacy level:', $dllabelspdf[$suit->digital_literacy ?? ''] ?? '-');
     if (!empty(trim($suit->digital_literacy_evidence ?? ''))) {
         $row('Digital evidence:', $suit->digital_literacy_evidence);
     }
@@ -176,7 +176,7 @@ if ($isNewFormPdf) {
     $pdf->SetFont('helvetica', 'B', 11);
     $pdf->Cell(0, 6, 'Section 3 - Prior Skills and Experience', 0, 1, 'L');
     $pdf->Ln(1);
-    $row('Prior skills level:', $psLabelsPdf[$suit->prior_skills ?? ''] ?? '-');
+    $row('Prior skills level:', $pslabelspdf[$suit->prior_skills ?? ''] ?? '-');
     if (!empty(trim($suit->prior_skills_evidence ?? ''))) {
         $row('Prior skills evidence:', $suit->prior_skills_evidence);
     }
@@ -194,17 +194,17 @@ if ($isNewFormPdf) {
     $pdf->SetFont('helvetica', 'B', 11);
     $pdf->Cell(0, 6, 'Section 5 - Learning Support Needs', 0, 1, 'L');
     $pdf->Ln(1);
-    $snSelected = !empty($suit->support_needs) ? json_decode($suit->support_needs, true) : [];
-    if (!empty($snSelected)) {
-        $snNames = [];
-        foreach ($snSelected as $snKey) {
-            $snLabel = $snLabelsPdf[$snKey] ?? $snKey;
-            if ($snKey === 'disability' && !empty(trim($suit->disability_disclosure ?? ''))) {
-                $snLabel .= ': ' . trim($suit->disability_disclosure);
+    $snselected = !empty($suit->support_needs) ? json_decode($suit->support_needs, true) : [];
+    if (!empty($snselected)) {
+        $snnames = [];
+        foreach ($snselected as $snkey) {
+            $snlabel = $snlabelspdf[$snkey] ?? $snkey;
+            if ($snkey === 'disability' && !empty(trim($suit->disability_disclosure ?? ''))) {
+                $snlabel .= ': ' . trim($suit->disability_disclosure);
             }
-            $snNames[] = $snLabel;
+            $snnames[] = $snlabel;
         }
-        $row('Support needs disclosed:', implode('; ', $snNames));
+        $row('Support needs disclosed:', implode('; ', $snnames));
     } else {
         $row('Support needs:', 'None disclosed');
     }
@@ -247,11 +247,11 @@ if ($isNewFormPdf) {
     $pdf->SetFont('helvetica', 'B', 11);
     $pdf->Cell(0, 6, 'Section 1 - Evidence Provided by Student', 0, 1, 'L');
     $pdf->Ln(1);
-    $row('Highest qualification:', $qualLabels[$suit->qualification ?? ''] ?? '-');
+    $row('Highest qualification:', $quallabels[$suit->qualification ?? ''] ?? '-');
     if (!empty(trim($suit->qualification_evidence ?? ''))) {
         $row('Qualification evidence:', $suit->qualification_evidence);
     }
-    $row('Highest school level:',  $schoolLabels[$suit->school_level ?? ''] ?? '-');
+    $row('Highest school level:',  $schoollabels[$suit->school_level ?? ''] ?? '-');
     if (!empty(trim($suit->school_evidence ?? ''))) {
         $row('School evidence:', $suit->school_evidence);
     }
@@ -261,11 +261,11 @@ if ($isNewFormPdf) {
         $row('Industry experience:', 'No');
     }
     $skills = !empty($suit->digital_skills) ? json_decode($suit->digital_skills, true) : [];
-    $skillNames = [];
-    foreach ($digitalLabels as $k => $l) {
-        if (in_array($k, (array)$skills, true)) { $skillNames[] = $l; }
+    $skillnames = [];
+    foreach ($digitallabels as $k => $l) {
+        if (in_array($k, (array)$skills, true)) { $skillnames[] = $l; }
     }
-    $row('Digital skills:', empty($skillNames) ? 'None ticked' : implode(', ', $skillNames) . ' (' . count($skillNames) . ' of 5)');
+    $row('Digital skills:', empty($skillnames) ? 'None ticked' : implode(', ', $skillnames) . ' (' . count($skillnames) . ' of 5)');
     if (!empty(trim($suit->disability_disclosure ?? ''))) {
         $row('Reasonable adjustment:', $suit->disability_disclosure);
     } else {
@@ -278,13 +278,13 @@ if ($isNewFormPdf) {
     $pdf->Ln(1);
     $row('Required for course:',   'ACSF Level ' . ($suit->req_lln_level ?? '3'));
     $row('Student assessed level:', !empty($suit->lln_actual_level) ? 'ACSF Level ' . $suit->lln_actual_level : 'Not yet assessed');
-    $row('Required prerequisite:', $qualLabels[$suit->req_prereq ?? 'none'] ?? 'None');
+    $row('Required prerequisite:', $quallabels[$suit->req_prereq ?? 'none'] ?? 'None');
     $pdf->Ln(4);
 }
 
 // Section 3 (new) / Section 3 (old) — Outcome/Decision
 $pdf->SetFont('helvetica', 'B', 11);
-$pdf->Cell(0, 6, ($isNewFormPdf ? 'Trainer Decision' : 'Section 3 - System Decision'), 0, 1, 'L');
+$pdf->Cell(0, 6, ($isnewformpdf ? 'Trainer Decision' : 'Section 3 - System Decision'), 0, 1, 'L');
 $pdf->Ln(1);
 $pdf->SetFont('helvetica', 'B', 12);
 $colour = [200, 200, 200];
@@ -292,21 +292,21 @@ if (in_array($suit->status, ['suitable', 'override_suitable'])) { $colour = [212
 else if (in_array($suit->status, ['suitable_with_support', 'override_suitable_with_support'])) { $colour = [255, 243, 205]; }
 else if (in_array($suit->status, ['not_suitable', 'override_not_suitable'])) { $colour = [248, 215, 218]; }
 $pdf->SetFillColor($colour[0], $colour[1], $colour[2]);
-$pdf->Cell(0, 9, '  ' . ($outcomeLabels[$suit->status] ?? strtoupper($suit->status)), 0, 1, 'L', true);
+$pdf->Cell(0, 9, '  ' . ($outcomelabels[$suit->status] ?? strtoupper($suit->status)), 0, 1, 'L', true);
 $pdf->Ln(2);
 
-if ($isNewFormPdf) {
+if ($isnewformpdf) {
     // New form: show trainer decision details.
     if (!empty($suit->trainer_decision)) {
-        $decLabelsPdf = [
+        $declabelspdf = [
             'suitable'              => 'Suitable to Enrol',
             'suitable_with_support' => 'Suitable with Support',
             'not_suitable'          => 'Not Currently Suitable',
         ];
-        $row('Decision:', $decLabelsPdf[$suit->trainer_decision] ?? $suit->trainer_decision);
+        $row('Decision:', $declabelspdf[$suit->trainer_decision] ?? $suit->trainer_decision);
         if (!empty($suit->trainerid)) {
-            $trainerUserPdf = core_user::get_user($suit->trainerid);
-            $row('Decided by:', $trainerUserPdf ? fullname($trainerUserPdf) : 'Unknown trainer');
+            $traineruserpdf = core_user::get_user($suit->trainerid);
+            $row('Decided by:', $traineruserpdf ? fullname($traineruserpdf) : 'Unknown trainer');
         }
         if (!empty($suit->trainer_declared_at)) {
             $row('Decision date:', userdate((int)$suit->trainer_declared_at));

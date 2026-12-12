@@ -196,7 +196,7 @@ class complaint_form extends \moodleform {
 
         // FIX-COMPLAINT-PHP-ERROR: Use NOWDOC to avoid PHP single-quoted string parse errors
         // caused by JavaScript regex patterns containing single-quoted empty strings ('').
-        $_rtoc_ai_html = <<<'RTOCAIBLOCK'
+        $rtocaihtml = <<<'RTOCAIBLOCK'
 <div class="rtoc-ai-assist-bar" style="margin:-0.25rem 0 0.75rem 0;">
     <button type="button" id="rtoc-resolution-ai-btn" class="btn btn-sm btn-outline-secondary"
             style="display:inline-flex;align-items:center;gap:5px;font-size:0.82em;">
@@ -270,7 +270,7 @@ class complaint_form extends \moodleform {
 })();
 </script>
 RTOCAIBLOCK;
-        $mform->addElement('html', $_rtoc_ai_html);
+        $mform->addElement('html', $rtocaihtml);
 
         $satisfactoryoptions = [
             '' => get_string('choosedots'),

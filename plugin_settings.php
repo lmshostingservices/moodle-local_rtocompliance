@@ -34,7 +34,7 @@ require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
 
 // Allowed section identifiers — prevents open-redirect / section injection.
-$allowed_sections = [
+$allowedsections = [
     'local_rtocompliance_settings',
     'local_rtocompliance_api',
     'local_rtocompliance_certs',
@@ -47,7 +47,7 @@ $allowed_sections = [
 ];
 
 $section = optional_param('section', 'local_rtocompliance_settings', PARAM_ALPHANUMEXT);
-if (!in_array($section, $allowed_sections)) {
+if (!in_array($section, $allowedsections)) {
     $section = 'local_rtocompliance_settings';
 }
 

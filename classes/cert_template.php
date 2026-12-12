@@ -1824,8 +1824,8 @@ class cert_template {
         // certtype + audience, so activating a landscape RoR template silently
         // deactivated the portrait one (and vice versa) — the Activate button then
         // had no visible effect for whichever orientation was activated second.
-        $targetDesign = self::decode_design($template);
-        $targetOrientation = $targetDesign['page']['orientation'] ?? 'L';
+        $targetdesign = self::decode_design($template);
+        $targetorientation = $targetdesign['page']['orientation'] ?? 'L';
 
         $transaction = $DB->start_delegated_transaction();
         try {
@@ -1837,7 +1837,7 @@ class cert_template {
             // target audience is 'default', also match empty-string and NULL rows
             // so all legacy templates are correctly demoted.
             if ($audience === 'default') {
-                $currentlyActive = $DB->get_records_sql(
+                $currentlyactive = $DB->get_records_sql(
                     "SELECT * FROM {local_rtocompliance_certtmpl}
                      WHERE certtype = :certtype
                        AND (audience = 'default' OR audience = '' OR audience IS NULL)
@@ -1845,15 +1845,15 @@ class cert_template {
                     ['certtype' => $template->certtype]
                 );
             } else {
-                $currentlyActive = $DB->get_records(
+                $currentlyactive = $DB->get_records(
                     'local_rtocompliance_certtmpl', [
                         'certtype' => $template->certtype,
                         'audience' => $audience,
                         'isactive' => 1,
                 ]);
             }
-            foreach ($currentlyActive as $_existing) {
-                if ((int) $_existing->id === $id) {
+            foreach ($currentlyactive as $existing) {
+                if ((int) $existing->id === $id) {
                     continue; // Skip the target template itself.
                 }
                 // Version 5.9.365 ACTIVATE-SINGLE-FIX: demote EVERY other active template for this
@@ -1861,7 +1861,7 @@ class cert_template {
                 // else get_active_template()/pick_for_audience() throw dml_multiple_records.
                 $DB->update_record(
                     'local_rtocompliance_certtmpl', (object) [
-                        'id'           => (int) $_existing->id,
+                        'id'           => (int) $existing->id,
                         'isactive'     => 0,
                         'timemodified' => time(),
                 ]);
@@ -1940,9 +1940,9 @@ class cert_template {
         }
         // Allow deleting: (a) draft templates that were never approved, OR
         // (b) archived templates (safe to remove — they can no longer be activated).
-        $isDraftNeverApproved = ($template->status === 'draft' && empty($template->timeapproved));
-        $isArchived = ($template->status === 'archived');
-        if (!$isDraftNeverApproved && !$isArchived) {
+        $isdraftneverapproved = ($template->status === 'draft' && empty($template->timeapproved));
+        $isarchived = ($template->status === 'archived');
+        if (!$isdraftneverapproved && !$isarchived) {
             return false;
         }
         // Version 4.2.49 BUG-MAY2-AUDIT2 — clean up uploaded files (background +

@@ -97,21 +97,21 @@ class enrolment_form extends \moodleform {
         // info toast — easy to mistake for a save that didn't take effect.
         // Belt-and-braces fix: carry userid+action+enrolid in the POST BODY as
         // hidden inputs so optional_param() picks them up regardless of URL.
-        $userid_default  = (int) ($this->_customdata['userid']  ?? 0);
-        $action_default  =       ($this->_customdata['action']  ?? 'edit');
-        $enrolid_default = (int) ($this->_customdata['enrolid'] ?? 0);
+        $useriddefault  = (int) ($this->_customdata['userid']  ?? 0);
+        $actiondefault  =       ($this->_customdata['action']  ?? 'edit');
+        $enroliddefault = (int) ($this->_customdata['enrolid'] ?? 0);
 
         $mform->addElement('hidden', 'userid');
         $mform->setType('userid', PARAM_INT);
-        $mform->setDefault('userid', $userid_default);
+        $mform->setDefault('userid', $useriddefault);
 
         $mform->addElement('hidden', 'action');
         $mform->setType('action', PARAM_ALPHA);
-        $mform->setDefault('action', $action_default);
+        $mform->setDefault('action', $actiondefault);
 
         $mform->addElement('hidden', 'enrolid');
         $mform->setType('enrolid', PARAM_INT);
-        $mform->setDefault('enrolid', $enrolid_default);
+        $mform->setDefault('enrolid', $enroliddefault);
 
         $mform->addElement('header', 'programdetails', get_string('program', 'local_rtocompliance'));
         $mform->addHelpButton('programdetails', 'program_header', 'local_rtocompliance');
@@ -122,32 +122,32 @@ class enrolment_form extends \moodleform {
         // large Moodle installations. Falls back to all visible courses if no
         // linked courses exist (covers fresh installs / legacy configurations).
         $dbman = $DB->get_manager();
-        $qualunits_exists = $dbman->table_exists('local_rtocompliance_qualunits');
-        $settings_exists  = $dbman->table_exists('local_rtocompliance_coursesettings');
+        $qualunitsexists = $dbman->table_exists('local_rtocompliance_qualunits');
+        $settingsexists  = $dbman->table_exists('local_rtocompliance_coursesettings');
 
-        $linked_courses = [];
-        if ($qualunits_exists || $settings_exists) {
+        $linkedcourses = [];
+        if ($qualunitsexists || $settingsexists) {
             $parts = [];
-            if ($qualunits_exists) {
+            if ($qualunitsexists) {
                 $parts[] = "SELECT DISTINCT c.id, c.fullname
                               FROM {course} c
                               JOIN {local_rtocompliance_qualunits} qu ON qu.courseid = c.id
                              WHERE c.visible = 1 AND c.id > 1";
             }
-            if ($settings_exists) {
+            if ($settingsexists) {
                 $parts[] = "SELECT DISTINCT c.id, c.fullname
                               FROM {course} c
                               JOIN {local_rtocompliance_coursesettings} cs ON cs.courseid = c.id
                              WHERE c.visible = 1 AND c.id > 1
                                AND cs.nationallyrecognised = 1";
             }
-            $union_sql = implode(' UNION ', $parts) . ' ORDER BY fullname';
-            $linked_courses = $DB->get_records_sql($union_sql);
+            $unionsql = implode(' UNION ', $parts) . ' ORDER BY fullname';
+            $linkedcourses = $DB->get_records_sql($unionsql);
         }
 
-        if (!empty($linked_courses)) {
+        if (!empty($linkedcourses)) {
             $courses = ['' => get_string('choosedots')];
-            foreach ($linked_courses as $c) {
+            foreach ($linkedcourses as $c) {
                 $courses[$c->id] = $c->fullname;
             }
         } else {
@@ -157,7 +157,7 @@ class enrolment_form extends \moodleform {
         }
 
         // BUG-SR-OUTCOME-SAVE-4 (v4.2.32): when EDITING an existing enrolment, the
-        // saved courseid may not be in $linked_courses (e.g. the qual builder
+        // saved courseid may not be in $linkedcourses (e.g. the qual builder
         // linkage was deleted, the course was unflagged as nationally recognised,
         // or the course was hidden/deleted).  When that happens the <select>
         // silently defaults to '' (Choose...) on render, and on save the form
@@ -270,24 +270,24 @@ class enrolment_form extends \moodleform {
         // in purchasingcontract1 at save time (see student_enrolments.php save block).
         // Only shown when the enrolment is state/government funded (fundingsourcenat
         // is not '20' domestic fee-for-service or '30' international fee).
-        $qld_c1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
-        $qld_c2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
-        $qld_c3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
+        $qldc1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
+        $qldc2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
+        $qldc3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
 
         // Only render the slot selector when at least one QLD contract code is configured.
         // An RTO with no QLD contracts should not see this UI at all.
-        if ($qld_c1 !== '' || $qld_c2 !== '' || $qld_c3 !== '') {
+        if ($qldc1 !== '' || $qldc2 !== '' || $qldc3 !== '') {
             // Build slot options — always include Auto and Contract 1; add 2/3 only when configured.
             $contractslots = [
                 'auto' => get_string('purchasingcontract_slot_auto', 'local_rtocompliance'),
             ];
-            $slot1label = $qld_c1 ?: get_string('purchasingcontract_slot_notset', 'local_rtocompliance');
+            $slot1label = $qldc1 ?: get_string('purchasingcontract_slot_notset', 'local_rtocompliance');
             $contractslots['contract1'] = get_string('purchasingcontract_slot_1', 'local_rtocompliance', $slot1label);
-            if ($qld_c2 !== '') {
-                $contractslots['contract2'] = get_string('purchasingcontract_slot_2', 'local_rtocompliance', $qld_c2);
+            if ($qldc2 !== '') {
+                $contractslots['contract2'] = get_string('purchasingcontract_slot_2', 'local_rtocompliance', $qldc2);
             }
-            if ($qld_c3 !== '') {
-                $contractslots['contract3'] = get_string('purchasingcontract_slot_3', 'local_rtocompliance', $qld_c3);
+            if ($qldc3 !== '') {
+                $contractslots['contract3'] = get_string('purchasingcontract_slot_3', 'local_rtocompliance', $qldc3);
             }
 
             $mform->addElement(

@@ -67,8 +67,8 @@ if (data_submitted() && confirm_sesskey()) {
     // template's audience from the editor at any time. Empty string means
     // "leave audience unchanged" (the field was not rendered, e.g. on an
     // older browser cached page).
-    $audience_in      = optional_param('audience',      '', PARAM_ALPHANUMEXT);
-    $audiencelabel_in = trim(optional_param('audiencelabel', '', PARAM_TEXT));
+    $audiencein      = optional_param('audience',      '', PARAM_ALPHANUMEXT);
+    $audiencelabelin = trim(optional_param('audiencelabel', '', PARAM_TEXT));
 
     $design = json_decode($designjson, true);
     if (!is_array($design)) {
@@ -214,10 +214,10 @@ if (data_submitted() && confirm_sesskey()) {
     // set_audience() coerces unknown codes to 'default' and is a no-op
     // on isactive (admins must re-activate via the list page so the
     // swap is visible and audited).
-    if ($audience_in !== '') {
+    if ($audiencein !== '') {
         cert_template::set_audience(
-            $id, $audience_in,
-            $audiencelabel_in !== '' ? $audiencelabel_in : null);
+            $id, $audiencein,
+            $audiencelabelin !== '' ? $audiencelabelin : null);
     }
 
     $msg = get_string('cert_template_action_ok_saved', 'local_rtocompliance');
@@ -281,7 +281,7 @@ $brandingsigurl     = cert_template::get_branding_signature_url();
 $brandingstaurl     = cert_template::get_branding_sta_logo_url();
 $brandingsealsaveurl = cert_template::get_branding_org_seal_url();
 // CERT-EDITOR-BRANDING-GAPS (v5.9.339) — use the shared helper for type-specific gap check.
-$_branding_status   = local_rtocompliance_get_branding_status();
+$brandingstatus   = local_rtocompliance_get_branding_status();
 
 $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
@@ -311,42 +311,42 @@ echo html_writer::end_div();
 // can fix the gap without leaving their workflow.
 // Uses the shared local_rtocompliance_get_branding_status() helper so the gap
 // check stays in sync with cert_templates.php and any future certificate pages.
-$_rtoc_settings_base = (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']))->out(false);
-$_is_aqf_type = in_array($template->certtype, ['testamur', 'statement'], true);
-$_rtoc_missing_items = [];
-if (!$_branding_status['logo']) {
-    $_rtoc_missing_items[] = html_writer::tag(
+$rtocsettingsbase = (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']))->out(false);
+$isaqftype = in_array($template->certtype, ['testamur', 'statement'], true);
+$rtocmissingitems = [];
+if (!$brandingstatus['logo']) {
+    $rtocmissingitems[] = html_writer::tag(
         'li',
             html_writer::tag('strong', 'RTO logo') . ' — ' .
             html_writer::link(
-            $_rtoc_settings_base . '#adminsetting-local_rtocompliance_logo',
+            $rtocsettingsbase . '#adminsetting-local_rtocompliance_logo',
             'Upload in RTO Settings →', ['class' => 'alert-link']));
 }
-if (!$_branding_status['signature']) {
-    $_rtoc_missing_items[] = html_writer::tag(
+if (!$brandingstatus['signature']) {
+    $rtocmissingitems[] = html_writer::tag(
         'li',
             html_writer::tag('strong', 'CEO / authorised signatory signature') . ' — ' .
             html_writer::link(
-            $_rtoc_settings_base . '#adminsetting-local_rtocompliance_ceo_signature_file',
+            $rtocsettingsbase . '#adminsetting-local_rtocompliance_ceo_signature_file',
             'Upload in RTO Settings →', ['class' => 'alert-link']));
 }
-if ($_is_aqf_type && !$_branding_status['nrt_override']) {
-    $_rtoc_missing_items[] = html_writer::tag(
+if ($isaqftype && !$brandingstatus['nrt_override']) {
+    $rtocmissingitems[] = html_writer::tag(
         'li',
             html_writer::tag('strong', 'NRT logo (required for AQF certificates)') . ' — ' .
             html_writer::link(
-            $_rtoc_settings_base . '#adminsetting-local_rtocompliance_nrt_logo_file',
+            $rtocsettingsbase . '#adminsetting-local_rtocompliance_nrt_logo_file',
             'Upload in RTO Settings →', ['class' => 'alert-link']));
 }
-if ($_is_aqf_type && !$_branding_status['seal']) {
-    $_rtoc_missing_items[] = html_writer::tag(
+if ($isaqftype && !$brandingstatus['seal']) {
+    $rtocmissingitems[] = html_writer::tag(
         'li',
             html_writer::tag('strong', 'Organisation seal') . ' — ' .
             html_writer::link(
-            $_rtoc_settings_base . '#adminsetting-local_rtocompliance_organisation_seal_file',
+            $rtocsettingsbase . '#adminsetting-local_rtocompliance_organisation_seal_file',
             'Upload in RTO Settings →', ['class' => 'alert-link']));
 }
-if (!empty($_rtoc_missing_items)) {
+if (!empty($rtocmissingitems)) {
     echo html_writer::start_div('alert alert-warning rtoc-branding-gap-notice mb-3 py-2 px-3');
     echo html_writer::tag('strong', '⚠ Missing branding assets for this certificate type');
     echo html_writer::tag(
@@ -354,10 +354,10 @@ if (!empty($_rtoc_missing_items)) {
             'The canvas preview will show blank boxes until these assets are uploaded.',
             ['class' => 'mb-1 mt-1 small']
     );
-    echo html_writer::tag('ul', implode('', $_rtoc_missing_items), ['class' => 'mb-0 pl-4 small']);
+    echo html_writer::tag('ul', implode('', $rtocmissingitems), ['class' => 'mb-0 pl-4 small']);
     echo html_writer::end_div();
 }
-unset($_rtoc_settings_base, $_is_aqf_type, $_rtoc_missing_items);
+unset($rtocsettingsbase, $isaqftype, $rtocmissingitems);
 
 // Main 3-column grid.
 echo html_writer::start_tag(
@@ -690,7 +690,7 @@ echo html_writer::end_div(); // panel-body page
 echo html_writer::end_div(); // panel-section page
 
 // ── SECTION 3: BRANDING ───────────────────────────────────────────────────────
-$missingBranding = !$_branding_status['logo'] || !$_branding_status['signature'];
+$missingbranding = !$brandingstatus['logo'] || !$brandingstatus['signature'];
 
 echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-branding']);
 echo html_writer::tag('div', 'Branding', ['class' => 'rtoc-panel-heading']);
@@ -782,7 +782,7 @@ foreach ([
     echo html_writer::end_div(); // brand-row
 }
 
-if ($missingBranding) {
+if ($missingbranding) {
     echo html_writer::div(
         get_string('cert_template_branding_missing', 'local_rtocompliance'),
         'alert alert-info small mt-2 mb-0 p-2');
@@ -1236,8 +1236,8 @@ echo html_writer::end_div();
 // terminology differs — "COMPETENCY CODE" for UNIT CODE, "OUTCOME" for RESULT, and so on.
 // The two blocks are toggled by cert_template_editor.js: the units-table headings show for
 // a ror_table / qualification.units field, the identity headings for student.detailstable.
-$rtoc_headdefaults = local_rtocompliance_cert_table_headings();
-$rtoc_headinput = function (string $slot, string $stringkey) use ($rtoc_headdefaults) {
+$rtocheaddefaults = local_rtocompliance_cert_table_headings();
+$rtocheadinput = function (string $slot, string $stringkey) use ($rtocheaddefaults) {
     echo html_writer::start_div('form-group form-row mb-1', ['id' => 'p-head-' . $slot . '-row']);
     echo html_writer::tag(
         'label', get_string($stringkey, 'local_rtocompliance'),
@@ -1246,7 +1246,7 @@ $rtoc_headinput = function (string $slot, string $stringkey) use ($rtoc_headdefa
     echo html_writer::empty_tag(
         'input', [
             'type' => 'text', 'id' => 'p-head-' . $slot, 'class' => 'form-control form-control-sm',
-            'maxlength' => 60, 'placeholder' => $rtoc_headdefaults[$slot] ?? '',
+            'maxlength' => 60, 'placeholder' => $rtocheaddefaults[$slot] ?? '',
     ]);
     echo html_writer::end_div();
     echo html_writer::end_div();
@@ -1259,12 +1259,12 @@ echo html_writer::tag(
 echo html_writer::div(
     get_string('cert_template_prop_headings_help', 'local_rtocompliance'),
     'text-muted small mb-1');
-$rtoc_headinput('code', 'cert_template_prop_head_code');
-$rtoc_headinput('title', 'cert_template_prop_head_title');
-$rtoc_headinput('date', 'cert_template_prop_head_date');
-$rtoc_headinput('result', 'cert_template_prop_head_result');
-$rtoc_headinput('enroldate', 'cert_template_prop_head_enroldate');
-$rtoc_headinput('completiondate', 'cert_template_prop_head_completiondate');
+$rtocheadinput('code', 'cert_template_prop_head_code');
+$rtocheadinput('title', 'cert_template_prop_head_title');
+$rtocheadinput('date', 'cert_template_prop_head_date');
+$rtocheadinput('result', 'cert_template_prop_head_result');
+$rtocheadinput('enroldate', 'cert_template_prop_head_enroldate');
+$rtocheadinput('completiondate', 'cert_template_prop_head_completiondate');
 echo html_writer::end_div();
 
 echo html_writer::start_div('form-group mb-1', ['id' => 'p-idheads-wrap', 'style' => 'display:none;']);
@@ -1274,9 +1274,9 @@ echo html_writer::tag(
 echo html_writer::div(
     get_string('cert_template_prop_headings_help', 'local_rtocompliance'),
     'text-muted small mb-1');
-$rtoc_headinput('student', 'cert_template_prop_head_student');
-$rtoc_headinput('usi', 'cert_template_prop_head_usi');
-$rtoc_headinput('qual', 'cert_template_prop_head_qual');
+$rtocheadinput('student', 'cert_template_prop_head_student');
+$rtocheadinput('usi', 'cert_template_prop_head_usi');
+$rtocheadinput('qual', 'cert_template_prop_head_qual');
 echo html_writer::end_div();
 
 echo html_writer::end_div(); // Appearance group body
@@ -1310,11 +1310,11 @@ echo html_writer::div('', 'rtoc-tmpl-validation', ['id' => 'rtoc-tmpl-validation
 // certificate_validator::render_validation_panel_html() so the initial state and
 // the live AJAX re-validation (cert_template_validate.php) render identically —
 // meaning a recommendation clears the instant its field is added, no reload.
-$initialValidationHtml = \local_rtocompliance\certificate_validator::render_validation_panel_html(
+$initialvalidationhtml = \local_rtocompliance\certificate_validator::render_validation_panel_html(
     $validation, $catalogue);
 // CERT-EDITOR-XSS (v5.9.406): JSON_HEX_* flags neutralise </script>, quotes and
 // ampersands so template text fields can never break out of this inline <script>.
-echo html_writer::tag('script', 'document.getElementById("rtoc-tmpl-validation").innerHTML = ' . json_encode($initialValidationHtml, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';');
+echo html_writer::tag('script', 'document.getElementById("rtoc-tmpl-validation").innerHTML = ' . json_encode($initialvalidationhtml, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';');
 echo html_writer::end_div(); // Validator section
 
 
@@ -1492,8 +1492,8 @@ $brandingaqfurl     = cert_template::get_branding_aqf_logo_url() ?: '';
 // results) by stretching their fields into the wrong aspect ratio in the
 // editor. Use the saved design's actual page dimensions, falling back to
 // the orientation-aware A4 default.
-$pageW = (float) ($design['page']['width_mm']  ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 210 : 297));
-$pageH = (float) ($design['page']['height_mm'] ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 297 : 210));
+$pagew = (float) ($design['page']['width_mm']  ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 210 : 297));
+$pageh = (float) ($design['page']['height_mm'] ?? (($design['page']['orientation'] ?? 'L') === 'P' ? 297 : 210));
 
 // CERT-FIELD-IMAGE-UPLOAD (v5.9.366) — display-only hydration: give every saved
 // per-field image field a pluginfile URL in imageurl so the canvas shows it after
@@ -1501,33 +1501,33 @@ $pageH = (float) ($design['page']['height_mm'] ?? (($design['page']['orientation
 // stored file resolved by imageitemid is the source of truth for rendering).
 if (!empty($design['fields']) && is_array($design['fields'])) {
     $imgfs = get_file_storage();
-    foreach ($design['fields'] as &$_imgfld) {
-        if (($_imgfld['kind'] ?? '') !== 'image' || empty($_imgfld['imageitemid'])) {
+    foreach ($design['fields'] as &$imgfld) {
+        if (($imgfld['kind'] ?? '') !== 'image' || empty($imgfld['imageitemid'])) {
             continue;
         }
-        $_imgfiles = $imgfs->get_area_files(
+        $imgfiles = $imgfs->get_area_files(
             $context->id, 'local_rtocompliance',
-            cert_template::FA_IMAGE, (int) $_imgfld['imageitemid'], 'sortorder, filename', false);
-        foreach ($_imgfiles as $_imgf) {
-            if ($_imgf->is_directory()) {
+            cert_template::FA_IMAGE, (int) $imgfld['imageitemid'], 'sortorder, filename', false);
+        foreach ($imgfiles as $imgf) {
+            if ($imgf->is_directory()) {
                 continue;
             }
-            $_imgfld['imageurl'] = moodle_url::make_pluginfile_url(
-                $_imgf->get_contextid(), $_imgf->get_component(), $_imgf->get_filearea(),
-                $_imgf->get_itemid(), $_imgf->get_filepath(), $_imgf->get_filename()
+            $imgfld['imageurl'] = moodle_url::make_pluginfile_url(
+                $imgf->get_contextid(), $imgf->get_component(), $imgf->get_filearea(),
+                $imgf->get_itemid(), $imgf->get_filepath(), $imgf->get_filename()
             )->out(false);
             break;
         }
     }
-    unset($_imgfld);
+    unset($imgfld);
 }
 
 $jsdata = [
     'design'         => $design,
     'catalogue'      => $catalogue,
     'certtype'       => $template->certtype,
-    'pageW'          => $pageW,
-    'pageH'          => $pageH,
+    'pageW'          => $pagew,
+    'pageH'          => $pageh,
     'starterindex'   => $starterindex,
     'samplepayload'  => $samplepayload,
     'brandinglogourl'    => $brandinglogourl    ?: '',

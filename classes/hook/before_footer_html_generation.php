@@ -143,18 +143,18 @@ class before_footer_html_generation {
         //   /enrol/index.php?id=N   — Moodle 3.x / 4.x enrolment management
         //   /user/index.php?id=N    — Participants page (older Moodle / some themes)
         // Pagetype is the most reliable signal regardless of URL rewriting.
-        $isEnrolPage = (
+        $isenrolpage = (
             strpos($path, '/enrol/index.php') !== false ||
             strpos($path, '/user/index.php')  !== false ||
             ($PAGE->pagetype ?? '') === 'enrol-index' ||
             ($PAGE->pagetype ?? '') === 'user-index'
         );
-        if ($isEnrolPage) {
+        if ($isenrolpage) {
             $courseid = (int)($PAGE->url->get_param('id') ?? 0);
             if ($courseid > 0) {
                 // Count placeholder accounts enrolled in this course.
                 // Uses indexed columns — fast even on large sites.
-                $placeholderCount = (int)$DB->count_records_sql(
+                $placeholdercount = (int)$DB->count_records_sql(
                     "SELECT COUNT(u.id)
                        FROM {user} u
                        JOIN {user_enrolments} ue ON ue.userid = u.id
@@ -165,10 +165,10 @@ class before_footer_html_generation {
                     ['courseid' => $courseid]
                 );
 
-                if ($placeholderCount > 0) {
-                    $repairUrl = new \moodle_url('/local/rtocompliance/data_import.php');
+                if ($placeholdercount > 0) {
+                    $repairurl = new \moodle_url('/local/rtocompliance/data_import.php');
                     $sesskey   = sesskey();
-                    $noun      = $placeholderCount === 1 ? 'account' : 'accounts';
+                    $noun      = $placeholdercount === 1 ? 'account' : 'accounts';
                     $hook->add_html(
                         '
 <style>
@@ -192,9 +192,9 @@ class before_footer_html_generation {
 </style>
 <div id="rtoc-repairnames-banner">
   <button class="rtoc-dismiss" onclick="document.getElementById(\'rtoc-repairnames-banner\').remove()" title="Dismiss">&times;</button>
-  <p><strong>' . $placeholderCount . ' placeholder student ' . s($noun) . ' found</strong><br>
+  <p><strong>' . $placeholdercount . ' placeholder student ' . s($noun) . ' found</strong><br>
   Names show as &ldquo;Student 0000005776&rdquo; because the NAT00080 file was not included in the original import.</p>
-  <form method="post" action="' . s($repairUrl->out(false)) . '">
+  <form method="post" action="' . s($repairurl->out(false)) . '">
     <input type="hidden" name="sesskey" value="' . s($sesskey) . '">
     <input type="hidden" name="action"  value="repairnames">
     <button type="submit">Fix Student Names Now</button>
@@ -220,16 +220,16 @@ class before_footer_html_generation {
         // silently blocked by the browser, making the page appear blank.
         // Fix: the JS is now served from js/tablesorter.js (same-origin, always
         // allowed by 'self'). We output a plain <script src="..."> tag instead.
-        $tablesorter_url = (new \moodle_url('/local/rtocompliance/js/tablesorter.js'))->out();
-        $hook->add_html('<script src="' . s($tablesorter_url) . '"></script>');
+        $tablesorterurl = (new \moodle_url('/local/rtocompliance/js/tablesorter.js'))->out();
+        $hook->add_html('<script src="' . s($tablesorterurl) . '"></script>');
 
         // Version 4.4.40 TABLES-FOOTER: tables.js must load on every plugin page, including
         // trainer_dashboard.php which uses $OUTPUT->header() directly and never calls
         // render_nav_header(). init() in tables.js is fully idempotent — the
         // closestScrollContainer + addToolbar duplicate-guard make a second run a no-op
         // on pages that already received tables.js via render_nav_header().
-        $tables_url = (new \moodle_url('/local/rtocompliance/js/tables.js'))->out();
-        $hook->add_html('<script src="' . s($tables_url) . '"></script>');
+        $tablesurl = (new \moodle_url('/local/rtocompliance/js/tables.js'))->out();
+        $hook->add_html('<script src="' . s($tablesurl) . '"></script>');
 
         // ── SAVED OPERATIONAL TABLE VIEWS ────────────────────────────────────
         // The registry is deliberately the source of truth. Do not expose

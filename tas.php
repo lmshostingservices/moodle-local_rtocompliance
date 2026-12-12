@@ -81,18 +81,18 @@ $sections = [
     ['num' => 9, 'title' => 'TAS Approval & Review', 'desc' => 'Version history, approval signatures'],
 ];
 
-$module_colours = ['teal', 'blue', 'amber', 'green', 'rose', 'purple'];
+$modulecolours = ['teal', 'blue', 'amber', 'green', 'rose', 'purple'];
 echo html_writer::start_div('modules-grid', ['style' => 'margin-bottom: 2rem;']);
 foreach ($sections as $i => $section) {
-    $colour = $module_colours[$i % count($module_colours)];
-    $anchorAttrs = [
+    $colour = $modulecolours[$i % count($modulecolours)];
+    $anchorattrs = [
         'href' => (new moodle_url('/local/rtocompliance/tas_edit.php'))->out(false) . '#tas-section-' . $section['num'],
         'class' => 'module-card module-' . $colour,
     ];
     if ($section['num'] === 7) {
-        $anchorAttrs['id'] = 'tas-section-7';
+        $anchorattrs['id'] = 'tas-section-7';
     }
-    echo html_writer::start_tag('a', $anchorAttrs);
+    echo html_writer::start_tag('a', $anchorattrs);
     echo html_writer::start_div('');
     echo html_writer::tag('div', 'Section ' . $section['num'], ['class' => 'tas-section-badge']);
     echo html_writer::tag('div', $section['title'], ['class' => 'module-title']);
@@ -149,14 +149,14 @@ if ($documents) {
         echo html_writer::tag('td', html_writer::tag('span', $completeness . '%', ['class' => 'badge ' . $completenessclass, 'title' => $completenesstitle]));
         echo html_writer::tag('td', userdate($doc->timemodified, '%d %b %Y'));
         echo html_writer::tag('td', html_writer::tag('span', ucfirst($doc->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-        $canDelete = has_capability('moodle/site:config', context_system::instance());
-        $deleteUrl = new moodle_url('/local/rtocompliance/tas.php', ['delete' => $doc->id, 'sesskey' => sesskey()]);
+        $candelete = has_capability('moodle/site:config', context_system::instance());
+        $deleteurl = new moodle_url('/local/rtocompliance/tas.php', ['delete' => $doc->id, 'sesskey' => sesskey()]);
         echo html_writer::tag(
             'td',
                 html_writer::link(new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $doc->id]), 'Edit', ['class' => 'btn btn-sm btn-secondary', 'title' => 'Open this TAS to edit its sections']) . ' ' .
                 html_writer::link(new moodle_url('/local/rtocompliance/tas_export.php', ['id' => $doc->id]), 'Export', ['class' => 'btn btn-sm btn-outline-primary', 'title' => 'Export this TAS document to a file']) .
-                ($canDelete ? ' ' . html_writer::link(
-                $deleteUrl, 'Delete', [
+                ($candelete ? ' ' . html_writer::link(
+                $deleteurl, 'Delete', [
                         'class'   => 'btn btn-sm btn-danger',
                         'title'   => 'Permanently delete this TAS document',
                         'onclick' => "return confirm('Delete this TAS document? This cannot be undone.')",

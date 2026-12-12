@@ -147,27 +147,27 @@ class ajax_actions {
         // Derive total nominal hours and AQF level to pass to the frontend.
         // NominalHours is the sum of per-unit training hours from TGA.
         // AQFLevel is inferred from the qualification title (e.g. "Certificate IV" → 4).
-        $totalNominalHours = array_sum(array_column($units, 'NominalHours'));
-        $qualTitle = $data['qualification']['Title'] ?? $data['qualification']['title'] ?? '';
-        $aqfLevel = 0;
-        $combined = strtolower($qualTitle);
-        if      (preg_match('/cert(?:ificate)?\s+iv\b/i',      $combined)) $aqfLevel = 4;
-        elseif  (preg_match('/cert(?:ificate)?\s+iii\b/i',     $combined)) $aqfLevel = 3;
-        elseif  (preg_match('/cert(?:ificate)?\s+ii\b/i',      $combined)) $aqfLevel = 2;
-        elseif  (preg_match('/cert(?:ificate)?\s+i\b/i',       $combined)) $aqfLevel = 1;
-        elseif  (preg_match('/advanced\s+diploma/i',           $combined)) $aqfLevel = 6;
-        elseif  (preg_match('/diploma/i',                      $combined)) $aqfLevel = 5;
-        elseif  (preg_match('/graduate\s+cert(?:ificate)?/i',  $combined)) $aqfLevel = 8;
-        elseif  (preg_match('/graduate\s+dipl(?:oma)?/i',      $combined)) $aqfLevel = 8;
+        $totalnominalhours = array_sum(array_column($units, 'NominalHours'));
+        $qualtitle = $data['qualification']['Title'] ?? $data['qualification']['title'] ?? '';
+        $aqflevel = 0;
+        $combined = strtolower($qualtitle);
+        if      (preg_match('/cert(?:ificate)?\s+iv\b/i',      $combined)) $aqflevel = 4;
+        elseif  (preg_match('/cert(?:ificate)?\s+iii\b/i',     $combined)) $aqflevel = 3;
+        elseif  (preg_match('/cert(?:ificate)?\s+ii\b/i',      $combined)) $aqflevel = 2;
+        elseif  (preg_match('/cert(?:ificate)?\s+i\b/i',       $combined)) $aqflevel = 1;
+        elseif  (preg_match('/advanced\s+diploma/i',           $combined)) $aqflevel = 6;
+        elseif  (preg_match('/diploma/i',                      $combined)) $aqflevel = 5;
+        elseif  (preg_match('/graduate\s+cert(?:ificate)?/i',  $combined)) $aqflevel = 8;
+        elseif  (preg_match('/graduate\s+dipl(?:oma)?/i',      $combined)) $aqflevel = 8;
 
         return (
             [
                 'success' => true,
                 'qualification' => [
                     'Code'         => $data['qualification']['Code'] ?? $data['qualification']['code'] ?? $code,
-                    'Title'        => $qualTitle,
-                    'NominalHours' => $totalNominalHours,
-                    'AQFLevel'     => $aqfLevel,
+                    'Title'        => $qualtitle,
+                    'NominalHours' => $totalnominalhours,
+                    'AQFLevel'     => $aqflevel,
                 ],
                 'units' => $units,
         ]);
@@ -308,38 +308,38 @@ class ajax_actions {
         \core\session\manager::write_close();
 
         if ($contexttype === 'grounds_for_appeal') {
-            $fieldKey = 'appeal_grounds';
-            $kwParts  = [];
-            if (!empty($appealtype))       { $kwParts[] = 'Appeal Type: '      . $appealtype; }
-            if (!empty($reference))        { $kwParts[] = 'Reference: '        . $reference; }
-            if (!empty($originaldecision)) { $kwParts[] = 'Original Decision: '. $originaldecision; }
+            $fieldkey = 'appeal_grounds';
+            $kwparts  = [];
+            if (!empty($appealtype))       { $kwparts[] = 'Appeal Type: '      . $appealtype; }
+            if (!empty($reference))        { $kwparts[] = 'Reference: '        . $reference; }
+            if (!empty($originaldecision)) { $kwparts[] = 'Original Decision: '. $originaldecision; }
         } else if ($contexttype === 'appeal') {
-            $fieldKey = 'appeal_resolution';
-            $kwParts  = [];
-            if (!empty($appealtype))       { $kwParts[] = 'Appeal Type: '    . $appealtype; }
-            if (!empty($groundsforappeal)) { $kwParts[] = 'Grounds: '        . $groundsforappeal; }
-            if (!empty($originaldecision)) { $kwParts[] = 'Original Decision: ' . $originaldecision; }
-            if (!empty($status))           { $kwParts[] = 'Outcome: '        . $status; }
+            $fieldkey = 'appeal_resolution';
+            $kwparts  = [];
+            if (!empty($appealtype))       { $kwparts[] = 'Appeal Type: '    . $appealtype; }
+            if (!empty($groundsforappeal)) { $kwparts[] = 'Grounds: '        . $groundsforappeal; }
+            if (!empty($originaldecision)) { $kwparts[] = 'Original Decision: ' . $originaldecision; }
+            if (!empty($status))           { $kwparts[] = 'Outcome: '        . $status; }
         } else {
-            $fieldKey = 'complaint_resolution';
-            $kwParts  = [];
-            if (!empty($category))    { $kwParts[] = 'Category: '  . $category . (!empty($subcategory) ? ' / ' . $subcategory : ''); }
-            if (!empty($subject))     { $kwParts[] = 'Subject: '   . $subject; }
-            if (!empty($priority))    { $kwParts[] = 'Priority: '  . $priority; }
-            if (!empty($status))      { $kwParts[] = 'Status: '    . $status; }
-            if (!empty($description)) { $kwParts[] = 'Description: '. $description; }
+            $fieldkey = 'complaint_resolution';
+            $kwparts  = [];
+            if (!empty($category))    { $kwparts[] = 'Category: '  . $category . (!empty($subcategory) ? ' / ' . $subcategory : ''); }
+            if (!empty($subject))     { $kwparts[] = 'Subject: '   . $subject; }
+            if (!empty($priority))    { $kwparts[] = 'Priority: '  . $priority; }
+            if (!empty($status))      { $kwparts[] = 'Status: '    . $status; }
+            if (!empty($description)) { $kwparts[] = 'Description: '. $description; }
         }
-        $keyword = implode("\n", $kwParts);
+        $keyword = implode("\n", $kwparts);
 
-        $suggestPayload = json_encode(
+        $suggestpayload = json_encode(
             [
                 'apiKey'   => $apikey,
-                'field'    => $fieldKey,
+                'field'    => $fieldkey,
                 'qualName' => '',
                 'keyword'  => $keyword,
                 'count'    => 1,
         ]);
-        $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
+        $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestpayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
         if ($sr['error']) {
             return (['success' => false, 'error' => 'Network error: ' . $sr['error']]);
         }
@@ -504,33 +504,33 @@ class ajax_actions {
         // session file lock, which can cause the entire AJAX call to time out.
         \core\session\manager::write_close();
         if (in_array($contexttype, ['voccomp_description', 'consult_feedback', 'consult_impact_training', 'consult_impact_assessment', 'transitionplan'])) {
-            $kwParts = [];
+            $kwparts = [];
             if ($contexttype === 'voccomp_description') {
-                if (!empty($clean['activitytype']))  $kwParts[] = 'Activity Type: '  . $clean['activitytype'];
-                if (!empty($clean['title']))         $kwParts[] = 'Title: '           . $clean['title'];
-                if (!empty($clean['organisation']))  $kwParts[] = 'Organisation: '    . $clean['organisation'];
-                if (!empty($clean['startdate']))     $kwParts[] = 'Start Date: '      . $clean['startdate'];
-                if (!empty($clean['enddate']))       $kwParts[] = 'End Date: '        . $clean['enddate'];
-                if (!empty($clean['totalhours']))    $kwParts[] = 'Total Hours: '     . $clean['totalhours'];
+                if (!empty($clean['activitytype']))  $kwparts[] = 'Activity Type: '  . $clean['activitytype'];
+                if (!empty($clean['title']))         $kwparts[] = 'Title: '           . $clean['title'];
+                if (!empty($clean['organisation']))  $kwparts[] = 'Organisation: '    . $clean['organisation'];
+                if (!empty($clean['startdate']))     $kwparts[] = 'Start Date: '      . $clean['startdate'];
+                if (!empty($clean['enddate']))       $kwparts[] = 'End Date: '        . $clean['enddate'];
+                if (!empty($clean['totalhours']))    $kwparts[] = 'Total Hours: '     . $clean['totalhours'];
             } else if ($contexttype === 'transitionplan') {
-                if (!empty($clean['oldproductcode']))    $kwParts[] = 'Superseded Code: '    . $clean['oldproductcode'];
-                if (!empty($clean['oldproductname']))    $kwParts[] = 'Superseded Name: '    . $clean['oldproductname'];
-                if (!empty($clean['transitiontype']))    $kwParts[] = 'Transition Type: '    . $clean['transitiontype'];
-                if (!empty($clean['newproductcode']))    $kwParts[] = 'Replacement Code: '   . $clean['newproductcode'];
-                if (!empty($clean['newproductname']))    $kwParts[] = 'Replacement Name: '   . $clean['newproductname'];
-                if (!empty($clean['teachoutdeadline']))  $kwParts[] = 'Teach-Out Deadline: ' . $clean['teachoutdeadline'];
-                if (!empty($clean['studentsaffected']))  $kwParts[] = 'Students Affected: '  . $clean['studentsaffected'];
+                if (!empty($clean['oldproductcode']))    $kwparts[] = 'Superseded Code: '    . $clean['oldproductcode'];
+                if (!empty($clean['oldproductname']))    $kwparts[] = 'Superseded Name: '    . $clean['oldproductname'];
+                if (!empty($clean['transitiontype']))    $kwparts[] = 'Transition Type: '    . $clean['transitiontype'];
+                if (!empty($clean['newproductcode']))    $kwparts[] = 'Replacement Code: '   . $clean['newproductcode'];
+                if (!empty($clean['newproductname']))    $kwparts[] = 'Replacement Name: '   . $clean['newproductname'];
+                if (!empty($clean['teachoutdeadline']))  $kwparts[] = 'Teach-Out Deadline: ' . $clean['teachoutdeadline'];
+                if (!empty($clean['studentsaffected']))  $kwparts[] = 'Students Affected: '  . $clean['studentsaffected'];
             } else {
-                if (!empty($clean['participantname']))     $kwParts[] = 'Industry Representative: '  . $clean['participantname'];
-                if (!empty($clean['participantorg']))      $kwParts[] = 'Organisation: '              . $clean['participantorg'];
-                if (!empty($clean['participantrole']))     $kwParts[] = 'Role: '                      . $clean['participantrole'];
-                if (!empty($clean['consultationmethod']))  $kwParts[] = 'Consultation Method: '       . $clean['consultationmethod'];
-                if (!empty($clean['categories']))          $kwParts[] = 'Themes / Strategies: '       . $clean['categories'];
-                if (!empty($clean['feedback']))            $kwParts[] = 'Feedback Received: '         . $clean['feedback'];
+                if (!empty($clean['participantname']))     $kwparts[] = 'Industry Representative: '  . $clean['participantname'];
+                if (!empty($clean['participantorg']))      $kwparts[] = 'Organisation: '              . $clean['participantorg'];
+                if (!empty($clean['participantrole']))     $kwparts[] = 'Role: '                      . $clean['participantrole'];
+                if (!empty($clean['consultationmethod']))  $kwparts[] = 'Consultation Method: '       . $clean['consultationmethod'];
+                if (!empty($clean['categories']))          $kwparts[] = 'Themes / Strategies: '       . $clean['categories'];
+                if (!empty($clean['feedback']))            $kwparts[] = 'Feedback Received: '         . $clean['feedback'];
             }
-            $keyword = implode("\n", $kwParts);
+            $keyword = implode("\n", $kwparts);
 
-            $suggestPayload = json_encode(
+            $suggestpayload = json_encode(
                 [
                     'apiKey'   => $apikey,
                     'field'    => $contexttype,
@@ -538,7 +538,7 @@ class ajax_actions {
                     'keyword'  => $keyword,
                     'count'    => 1,
             ]);
-            $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
+            $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestpayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
             if ($sr['error']) {
                 return (['success' => false, 'error' => 'Network error: ' . $sr['error']]);
             }
@@ -552,11 +552,11 @@ class ajax_actions {
             }
             $rd = json_decode($sr['response'], true);
             if ($rd && !empty($rd['success']) && isset($rd['suggestions'][0])) {
-                $sugText = trim($rd['suggestions'][0]);
-                if ($sugText === '') {
+                $sugtext = trim($rd['suggestions'][0]);
+                if ($sugtext === '') {
                     return (['success' => false, 'error' => 'AI returned an empty response. Please try again.']);
                 } else {
-                    return (['success' => true, 'text' => $sugText]);
+                    return (['success' => true, 'text' => $sugtext]);
                 }
             } else {
                 return (['success' => false, 'error' => ($rd['error'] ?: 'AI generation failed — please try again.')]);
@@ -566,8 +566,8 @@ class ajax_actions {
         // FIX-AI-COURSENAME (v4.4.50): The course-assistant endpoint requires courseName and
         // courseContext fields — omitting them returns HTTP 400 "Invalid request parameters".
         // Use the qualification name from $clean if available, otherwise a generic fallback.
-        $aiCourseName    = !empty($clean['qualification']) ? $clean['qualification'] : 'RTO Compliance';
-        $aiCourseContext = 'Australian vocational training and RTO compliance management system (ASQA Standards 2025)';
+        $aicoursename    = !empty($clean['qualification']) ? $clean['qualification'] : 'RTO Compliance';
+        $aicoursecontext = 'Australian vocational training and RTO compliance management system (ASQA Standards 2025)';
 
         $postdata = [
             'siteUrl'        => $siteid,
@@ -576,8 +576,8 @@ class ajax_actions {
             'question'       => $prompt,
             'userId'         => $USER->id,
             'courseId'       => 0,
-            'courseName'     => $aiCourseName,
-            'courseContext'  => $aiCourseContext,
+            'courseName'     => $aicoursename,
+            'courseContext'  => $aicoursecontext,
             'isFirstMessage' => true,
             'studentName'    => fullname($USER),
         ];
@@ -655,7 +655,7 @@ class ajax_actions {
             'local_rtocompliance_qualunits', [
             'qualbuilderid' => $qualbuilderid, 'selected' => 1], 'unittype ASC, unitcode ASC');
         if (!empty($allunits)) {
-            $isComplete = $DB->record_exists_sql(
+            $iscomplete = $DB->record_exists_sql(
                 "SELECT 1 FROM {local_rtocompliance_qualunits} qu
                   WHERE qu.qualbuilderid = :qbid
                     AND qu.selected = 1
@@ -668,20 +668,20 @@ class ajax_actions {
                 ['qbid' => $qualbuilderid, 'studentid' => $studentrec ? $studentrec->id : -1]
             );
             // EXISTS returns true = there IS a unit without a final outcome → not complete.
-            if ($isComplete) {
+            if ($iscomplete) {
                 return (['success' => false, 'error' => 'Student has not yet completed all units']);
             }
         }
 
         // Build unit list with per-student outcomes for the cert.
-        $unitsForCert = [];
+        $unitsforcert = [];
         if ($studentrec) {
-            $unitsForCert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qualbuilderid, $studentrec->id);
+            $unitsforcert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qualbuilderid, $studentrec->id);
         }
-        if (empty($unitsForCert)) {
+        if (empty($unitsforcert)) {
             // Fallback: plain unit list with outcome '20'.
             foreach ($allunits as $u) {
-                $unitsForCert[] = ['code' => $u->unitcode, 'name' => $u->unitname, 'outcome' => '20'];
+                $unitsforcert[] = ['code' => $u->unitcode, 'name' => $u->unitname, 'outcome' => '20'];
             }
         }
 
@@ -721,7 +721,7 @@ class ajax_actions {
                 $certtype,
                 $qual->qualificationcode,
                 $qual->qualificationname,
-                $unitsForCert,
+                $unitsforcert,
                 time(),
                 'default',
                 1,  // Send email
