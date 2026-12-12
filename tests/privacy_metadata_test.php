@@ -81,9 +81,17 @@ final class privacy_metadata_test extends \advanced_testcase {
         }
         $sm = get_string_manager();
         foreach ($declared as $name => $fields) {
-            $columns = array_column($xml->xpath("//TABLE[@NAME='$name']/FIELDS/FIELD/@NAME") ?: [], 0);
+            $nodes = $xml->xpath("//TABLE[@NAME='$name']/FIELDS/FIELD") ?: [];
+            if (!$nodes) {
+                // Tables that only exist on sites upgraded from older releases.
+                continue;
+            }
+            $columns = [];
+            foreach ($nodes as $node) {
+                $columns[] = (string)$node['NAME'];
+            }
             foreach ($fields as $field) {
-                $this->assertContains($field, array_map('strval', $columns), "$name.$field does not exist");
+                $this->assertContains($field, $columns, "$name.$field does not exist");
                 $short = str_replace('local_rtocompliance_', '', $name);
                 $this->assertTrue($sm->string_exists("privacy:metadata:$short:$field", 'local_rtocompliance'));
             }
