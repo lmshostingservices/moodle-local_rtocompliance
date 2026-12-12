@@ -45,8 +45,6 @@ require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
 admin_externalpage_setup('local_rtocompliance_usi_pertenant');
 $systemcontext = context_system::instance();
 
-require_once(__DIR__ . '/classes/usi/usi_verification_service.php');
-require_once(__DIR__ . '/classes/usi/student_scope.php');
 
 // ── USI STUDENT DASHBOARD (v6.2.17) ──────────────────────────────────────────
 // A dedicated, filterable/searchable/paginated USI student table lives on this
@@ -250,7 +248,6 @@ $conntestmsg = '';
 $conntestok = false;
 if ($usiaction === 'conntest' && confirm_sesskey()) {
     require_capability('moodle/site:config', $systemcontext);
-    require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
     try {
         $client = new \local_rtocompliance\usi\usi_platform_client([]);
         $res = $client->verify_usi('AAAAAAAAAA', 'Connection', 'Test', '2000-01-01');
@@ -848,7 +845,6 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
 // Moodle" security posture while removing the manual-onboarding bottleneck.
 if ($usiaction === 'uploadcert' && confirm_sesskey()) {
     require_capability('moodle/site:config', $systemcontext);
-    require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
     $redir = new moodle_url('/local/rtocompliance/usi_settings.php');
 
     $orgid = trim((string) optional_param('certorgid', '', PARAM_ALPHANUMEXT));

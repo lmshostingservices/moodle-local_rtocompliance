@@ -53,7 +53,6 @@ class verify_usi_batch_task extends \core\task\scheduled_task {
             return;
         }
         
-        require_once(__DIR__ . '/../usi/usi_verification_service.php');
         
         $service = new \local_rtocompliance\usi\usi_verification_service();
         

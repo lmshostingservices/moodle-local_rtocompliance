@@ -43,19 +43,7 @@ global $CFG;
 if (!function_exists('local_rtocompliance_extend_navigation_frontpage')) {
     require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
 }
-// FIX-SETTINGS-REDECLARE (v5.9.51): Guard the explicit avetmiss_codes load with
-// class_exists to prevent "Cannot redeclare class local_rtocompliance\avetmiss_codes"
-// fatal on Moodle instances with symlinked directories (same root cause as
-// FIX-SOA-ISSUE-500). settings.php is processed by the admin tree builder on EVERY
-// admin_externalpage_setup() call. On symlinked installs, Moodle's PSR-4 autoloader
-// may already have loaded the class via the real (resolved) path, then the
-// unconditional require_once below tries to load it via the $CFG->dirroot path
-// (a different string) → PHP fatal "Cannot redeclare class" → HTTP 500 on all
-// plugin admin pages (soa_issue.php, data_import.php, support.php, etc.).
-// Fix: only require_once if the class has not yet been loaded by any mechanism.
-if (!class_exists('\\local_rtocompliance\\avetmiss_codes', false)) {
-    require_once($CFG->dirroot . '/local/rtocompliance/classes/avetmiss_codes.php');
-}
+// The avetmiss_codes class is loaded by Moodle's class autoloader.
 
 // BUG-MGR-DASHBOARD-INVISIBLE (v4.2.28, 30 Apr 2026): Site Administration tree
 // previously gated entirely on $hassiteconfig — meaning ONLY site admins (users

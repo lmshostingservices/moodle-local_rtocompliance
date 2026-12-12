@@ -255,7 +255,6 @@ class soa {
                     $certnumber = local_rtocompliance_generate_cert_number('statement');
 
                     // Resolve cert template
-                    require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
                     $certtmplid = null;
                     try {
                         $picked = \local_rtocompliance\cert_template::pick_for_audience('statement', $audience);

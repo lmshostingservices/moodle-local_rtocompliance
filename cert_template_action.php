@@ -30,7 +30,6 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/cert_template.php');
 
 use local_rtocompliance\cert_template;
 

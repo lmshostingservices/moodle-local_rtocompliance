@@ -24,7 +24,6 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/ai/survey_analyzer.php');
 
 use local_rtocompliance\ai\survey_analyzer;
 

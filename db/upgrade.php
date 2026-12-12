@@ -5744,7 +5744,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //
         // No schema change — savepoint marker only, plus seed call.
         try {
-            require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
             \local_rtocompliance\cert_template::seed_default_templates_if_empty();
         } catch (\Throwable $e) {
             // Seed failure must NEVER block the upgrade — admins can
@@ -5811,7 +5810,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // templates after install are NEVER touched (timecreated !=
         // timemodified guard).
         try {
-            require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
             $now = time();
             foreach (['testamur', 'statement', 'record', 'completion'] as $certtype) {
                 $defaultorientation = \local_rtocompliance\cert_template::default_orientation($certtype);
@@ -5888,7 +5886,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // timecreated==timemodified). All other v4.2.59 starters are
         // unchanged so we leave them alone.
         try {
-            require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
             $name = 'Default Testamur (Portrait)';
             $existing = $DB->get_record(
                 'local_rtocompliance_certtmpl', [
@@ -5962,7 +5959,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         // automatically. Custom templates and any starter an admin has
         // edited are NEVER touched.
         try {
-            require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
             $stockstarters = [
                 ['Default Testamur (Landscape)',                'testamur',  'L'],
                 ['Default Testamur (Portrait)',                 'testamur',  'P'],
@@ -6013,7 +6009,6 @@ function xmldb_local_rtocompliance_upgrade($oldversion) {
         //   - sites that hit the bug (the actual recovery case — stock
         //     starters get the v4.2.61 design they never received)
         try {
-            require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
             $stockstarters = [
                 ['Default Testamur (Landscape)',                'testamur',  'L'],
                 ['Default Testamur (Portrait)',                 'testamur',  'P'],

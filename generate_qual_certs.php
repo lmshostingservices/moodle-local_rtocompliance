@@ -41,9 +41,6 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/cert_template.php');
-require_once(__DIR__ . '/classes/cert_template_renderer.php');
-require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
 
 admin_externalpage_setup('local_rtocompliance_generate_qual_certs');
 require_login();

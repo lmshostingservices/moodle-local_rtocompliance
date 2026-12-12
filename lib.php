@@ -6740,8 +6740,6 @@ function local_rtocompliance_programmatic_issue_cert(
 ): array {
     global $DB, $USER;
 
-    require_once(__DIR__ . '/classes/cert_template.php');
-    require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
 
     // ── Generate cert number (type-aware: ABC-<TYPE>-YYYY-NNNNN) ──────────────
     $certnumber = local_rtocompliance_generate_cert_number($certtype);
@@ -7613,7 +7611,6 @@ function local_rtocompliance_repair_stranded_version() {
     purge_all_caches();
 
     try {
-        require_once(__DIR__ . '/classes/audit_logger.php');
         \local_rtocompliance\audit_logger::log_update(
             'system', 0,
             'Repaired stranded plugin version: ' . $state['stored'] . ' -> ' . $state['target'],
@@ -9478,8 +9475,6 @@ function local_rtocompliance_render_certificate_pdf_string(object $cert, object 
     // for all four cert types on a fresh install, so the legacy fallback
     // below is only ever hit when an admin explicitly deactivates every
     // template.  Even so, the fallback is now also ASQA-compliant.
-    require_once(__DIR__ . '/classes/cert_template.php');
-    require_once(__DIR__ . '/classes/cert_template_renderer.php');
     try {
         // Version 4.3.0 CERT-TEMPLATE-AUDIENCES — pick_for_cert() honours
         // (1) the cert's saved certtmplid (set at issue time on every
@@ -9625,7 +9620,6 @@ function local_rtocompliance_render_certificate_pdf_string(object $cert, object 
 function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object $user, string $orientation_override = ''): string {
     global $CFG;
     require_once($CFG->libdir . '/pdflib.php');
-    require_once(__DIR__ . '/classes/cert_template.php');
 
     $rtoname        = get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation';
     $rtocode        = get_config('local_rtocompliance', 'rtocode') ?: '';

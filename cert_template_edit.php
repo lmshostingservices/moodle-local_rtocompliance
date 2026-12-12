@@ -37,9 +37,6 @@ require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/filelib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/cert_template.php');
-require_once(__DIR__ . '/classes/certificate_validator.php');
-require_once(__DIR__ . '/classes/cert_template_renderer.php');
 
 use local_rtocompliance\cert_template;
 use local_rtocompliance\certificate_validator;

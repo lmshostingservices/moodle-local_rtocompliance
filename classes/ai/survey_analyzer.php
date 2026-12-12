@@ -36,10 +36,11 @@ class survey_analyzer {
     private $apibase;
 
     public function __construct() {
+        global $CFG;
         // Use the same platform API key the rest of the plugin uses (not a direct OpenAI key).
-        if (file_exists(__DIR__ . '/../../../../../../local/aiconfig/lib.php')
+        if (file_exists($CFG->dirroot . '/local/aiconfig/lib.php')
                 && !function_exists('local_aiconfig_get_apikey')) {
-            require_once(__DIR__ . '/../../../../../../local/aiconfig/lib.php');
+            require_once($CFG->dirroot . '/local/aiconfig/lib.php');
         }
         $this->apikey  = function_exists('local_aiconfig_get_apikey')
             ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')

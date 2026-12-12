@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 require_once(__DIR__ . '/../../config.php');
-require_once(__DIR__ . '/classes/nat_generator.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\nat_generator;
 use local_rtocompliance\audit_logger;

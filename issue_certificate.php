@@ -25,9 +25,6 @@ require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/avetmiss_codes.php');
-require_once(__DIR__ . '/classes/certificate_validator.php');
-require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
 
 use local_rtocompliance\avetmiss_codes;
 use local_rtocompliance\certificate_validator;
@@ -87,7 +84,6 @@ class issue_certificate_form extends moodleform {
         // The active template for (certtype + audience) is resolved at
         // save time and pinned onto the cert row via certtmplid so any
         // later reissue uses the same design.
-        require_once(__DIR__ . '/classes/cert_template.php');
         $audienceopts = [];
         foreach (\local_rtocompliance\cert_template::AUDIENCES as $aud) {
             $audienceopts[$aud] = get_string('cert_template_audience_' . $aud, 'local_rtocompliance');
@@ -330,7 +326,6 @@ if ($form->is_cancelled()) {
     // if no audience-specific template exists, certtmplid stays NULL
     // and the render dispatcher (lib.php) re-picks at render time
     // using the same precedence rules.
-    require_once(__DIR__ . '/classes/cert_template.php');
     $cert->certtmplid = null;
     $auddata = !empty($data->audience) ? $data->audience : 'default';
     if (!in_array($auddata, \local_rtocompliance\cert_template::AUDIENCES, true)) {

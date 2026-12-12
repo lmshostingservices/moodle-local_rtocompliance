@@ -26,8 +26,6 @@ namespace local_rtocompliance;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-require_once($CFG->dirroot . '/local/rtocompliance/classes/certificate_validator.php');
-require_once($CFG->dirroot . '/local/rtocompliance/classes/avetmiss_codes.php');
 
 class certificate_validator_test extends \advanced_testcase {
     private $testuser;

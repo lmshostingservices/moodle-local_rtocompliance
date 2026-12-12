@@ -90,7 +90,6 @@ if ($action === 'bulk_unsuspend' && confirm_sesskey()) {
 // already tried (and set everyone to STATUS_PENDING=3 due to CERT_PENDING/503 responses).
 if ($action === 'retry_pending_usi' && confirm_sesskey()) {
     require_capability('moodle/site:config', context_system::instance());
-    require_once(__DIR__ . '/classes/usi/usi_verification_service.php');
     $usiservice = new \local_rtocompliance\usi\usi_verification_service();
     $resetcount = $usiservice->reset_stuck_pending();
     redirect(

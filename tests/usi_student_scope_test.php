@@ -18,7 +18,6 @@ namespace local_rtocompliance;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-require_once($CFG->dirroot . '/local/rtocompliance/classes/usi/student_scope.php');
 
 /**
  * Covers classified, unclassified and mixed Moodle enrolments.

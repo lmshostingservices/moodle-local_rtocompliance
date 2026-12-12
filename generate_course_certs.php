@@ -48,8 +48,6 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/cert_template.php');
-require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
 
 // USI-NAMESPACE-FIX (v5.9.246): class lives in local_rtocompliance\usi namespace;
 // require_once alone does not import it into the global namespace.

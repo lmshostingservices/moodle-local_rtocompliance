@@ -24,7 +24,6 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\form\student_profile_form;
 use local_rtocompliance\avetmiss_codes;
@@ -418,7 +417,6 @@ if ($form->is_cancelled()) {
     if (!empty($data->usi) && !empty($data->dateofbirth)
         && get_config('local_rtocompliance', 'usi_verification_enabled')) {
         try {
-            require_once(__DIR__ . '/classes/usi/usi_verification_service.php');
             $usiservice = new \local_rtocompliance\usi\usi_verification_service();
             $vstatus = $usiservice->is_service_available();
             if ($vstatus['available']) {

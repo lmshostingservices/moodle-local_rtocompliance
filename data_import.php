@@ -6372,7 +6372,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'finalizenat' && confir
     // for students already in the system. This writes ONLY plugin tables — it creates
     // and deletes NO Moodle accounts, enrolments or completions. Students with no
     // matching record are surfaced via the "review unmatched" export on the detail view.
-    require_once(__DIR__ . '/classes/results_importer.php');
     $regsummary = '';
     try {
         $reg = \local_rtocompliance\results_importer::populate_from_import((int) $result['lastid']);
@@ -7867,7 +7866,6 @@ if ($action === 'export_quality_csv' && $importid) {
 if ($action === 'export_unmatched' && $importid) {
     require_login();
     require_capability('local/rtocompliance:manage', context_system::instance());
-    require_once(__DIR__ . '/classes/results_importer.php');
     $unmatched = \local_rtocompliance\results_importer::unmatched_students((int) $importid);
     $dlfilename = 'nat_students_not_in_system_import_' . $importid . '.csv';
     header('Content-Type: text/csv; charset=UTF-8');

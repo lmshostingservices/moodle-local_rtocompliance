@@ -40,7 +40,6 @@ require_once($CFG->libdir . '/clilib.php');
 require_once($CFG->libdir . '/datalib.php');
 require_once($CFG->dirroot . '/user/lib.php');
 require_once($CFG->dirroot . '/course/lib.php');
-require_once(__DIR__ . '/../classes/avetmiss_codes.php');
 
 use local_rtocompliance\avetmiss_codes;
 

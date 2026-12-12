@@ -26,8 +26,6 @@ namespace local_rtocompliance;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-require_once($CFG->dirroot . '/local/rtocompliance/classes/nat_generator.php');
-require_once($CFG->dirroot . '/local/rtocompliance/classes/avetmiss_codes.php');
 
 class nat_generator_test extends \advanced_testcase {
     private $generator;

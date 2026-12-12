@@ -27,7 +27,6 @@ defined('MOODLE_INTERNAL') || die();
 
 use local_rtocompliance\local\student_name_comparison;
 
-require_once(__DIR__ . '/usi_platform_client.php');
 
 /**
  * USI Verification Service

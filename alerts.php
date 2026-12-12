@@ -24,8 +24,6 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/ai/compliance_predictor.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\ai\compliance_predictor;
 use local_rtocompliance\audit_logger;

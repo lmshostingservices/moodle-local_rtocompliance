@@ -128,6 +128,10 @@ class provider implements
             'local_rtocompliance_cricos_events' => ['reportedby'],
             'local_rtocompliance_deadlines' => ['completedby'],
             'local_rtocompliance_course_map' => ['usermodified'],
+            // MMRT-166 round 3: requestedby records which staff member ran an AI survey
+            // analysis. The analysis describes the whole RTO, not the person, so it is
+            // exported and retained like any other authorship stamp.
+            'local_rtocompliance_ai_survey' => ['requestedby'],
         ];
     }
 
@@ -169,19 +173,30 @@ class provider implements
      */
     protected static function metadata_only_columns(): array {
         return [
-            'local_rtocompliance_tas' => ['approvedby'],
             'local_rtocompliance_students' => ['usiexemptby'],
             'local_rtocompliance_certs' => ['issuedby'],
             'local_rtocompliance_soa_snapshot' => ['issuedby'],
-            'local_rtocompliance_complaints' => ['assignedto', 'createdby', 'modifiedby'],
-            'local_rtocompliance_appeals' => ['createdby'],
+            'local_rtocompliance_complaints' => ['assignedto', 'createdby', 'modifiedby', 'acknowledgedby',
+                'relatedtrainerid'],
             'local_rtocompliance_adc' => ['submittedby'],
             'local_rtocompliance_fees' => ['createdby'],
             'local_rtocompliance_validators' => ['createdby'],
             'local_rtocompliance_trainer_currency' => ['verifiedby'],
             'local_rtocompliance_trainer_voccomp' => ['verifiedby'],
-            'local_rtocompliance_supervision' => ['trainerid'],
-            'local_rtocompliance_suitability' => ['trainerid'],
+            'local_rtocompliance_supervision' => ['trainerid', 'managervalidatedby'],
+            'local_rtocompliance_suitability' => ['trainerid', 'overriddenby', 'lln_assessor'],
+            // MMRT-166 round 3: staff stamps and named people on records that belong to
+            // someone else. Declared so the registry lists every field naming a person.
+            'local_rtocompliance_enrolments' => ['assessoruserid'],
+            'local_rtocompliance_trainers' => ['managersignoffby'],
+            'local_rtocompliance_ai_alerts' => ['acknowledgedby', 'resolvedby'],
+            'local_rtocompliance_appeals' => ['createdby', 'revieweruserid', 'appellantname', 'appellantemail',
+                'appellantphone'],
+            'local_rtocompliance_improvements' => ['responsibleuserid'],
+            'local_rtocompliance_supportnotes' => ['recordedby'],
+            'local_rtocompliance_tas' => ['approvedby', 'aireviewedby'],
+            'local_rtocompliance_rpl' => ['assessoruserid', 'assessorname'],
+            'local_rtocompliance_student_docs' => ['uploaderid'],
         ];
     }
 
@@ -329,27 +344,207 @@ class provider implements
             'privacy:metadata:byok_ai'
         );
 
-        foreach (self::subject_tables() as $table => $columns) {
-            $collection->add_database_table(
-                $table, self::field_map($table, $columns), self::summary_key($table));
-        }
-        foreach (self::authorship_tables() as $table => $columns) {
-            $collection->add_database_table(
-                $table, self::field_map($table, $columns), self::summary_key($table));
-        }
-        foreach (self::foreignkey_tables() as $table => $link) {
-            $collection->add_database_table(
-                $table, self::field_map($table, [$link['column']]), self::summary_key($table));
-        }
-        // CRICOS child tables already declared as authorship tables carry their link
-        // column through field_map(); the rest are declared here.
-        foreach (self::cricos_child_tables() as $table => $link) {
-            if (isset(self::authorship_tables()[$table])) {
-                continue;
-            }
-            $collection->add_database_table(
-                $table, self::field_map($table, [$link['column']]), self::summary_key($table));
-        }
+        // Every plugin table holding personal data, written out in full so the declaration
+        // can be read without running the code. tests/privacy_metadata_test.php checks
+        // that this list still matches the tables used for export and erasure below.
+        $collection->add_database_table('local_rtocompliance_students', [
+            'userid' => 'privacy:metadata:students:userid',
+            'usiexemptby' => 'privacy:metadata:students:usiexemptby',
+        ], 'privacy:metadata:students');
+        $collection->add_database_table('local_rtocompliance_trainers', [
+            'userid' => 'privacy:metadata:trainers:userid',
+            'managersignoffby' => 'privacy:metadata:trainers:managersignoffby',
+        ], 'privacy:metadata:trainers');
+        $collection->add_database_table('local_rtocompliance_certs', [
+            'userid' => 'privacy:metadata:certs:userid',
+            'issuedby' => 'privacy:metadata:certs:issuedby',
+        ], 'privacy:metadata:certs');
+        $collection->add_database_table('local_rtocompliance_surveys', [
+            'respondentid' => 'privacy:metadata:surveys:respondentid',
+        ], 'privacy:metadata:surveys');
+        $collection->add_database_table('local_rtocompliance_log', [
+            'userid' => 'privacy:metadata:log:userid',
+            'targetuserid' => 'privacy:metadata:log:targetuserid',
+        ], 'privacy:metadata:log');
+        $collection->add_database_table('local_rtocompliance_audit', [
+            'userid' => 'privacy:metadata:audit:userid',
+        ], 'privacy:metadata:audit');
+        $collection->add_database_table('local_rtocompliance_ai_alerts', [
+            'targetuserid' => 'privacy:metadata:ai_alerts:targetuserid',
+            'acknowledgedby' => 'privacy:metadata:ai_alerts:acknowledgedby',
+            'resolvedby' => 'privacy:metadata:ai_alerts:resolvedby',
+        ], 'privacy:metadata:ai_alerts');
+        $collection->add_database_table('local_rtocompliance_cricos_students', [
+            'userid' => 'privacy:metadata:cricos_students:userid',
+            'studentid' => 'privacy:metadata:cricos_students:studentid',
+        ], 'privacy:metadata:cricos_students');
+        $collection->add_database_table('local_rtocompliance_complaints', [
+            'complainantuserid' => 'privacy:metadata:complaints:complainantuserid',
+            'assignedto' => 'privacy:metadata:complaints:assignedto',
+            'createdby' => 'privacy:metadata:complaints:createdby',
+            'modifiedby' => 'privacy:metadata:complaints:modifiedby',
+            'acknowledgedby' => 'privacy:metadata:complaints:acknowledgedby',
+            'relatedtrainerid' => 'privacy:metadata:complaints:relatedtrainerid',
+        ], 'privacy:metadata:complaints');
+        $collection->add_database_table('local_rtocompliance_appeals', [
+            'appellantuserid' => 'privacy:metadata:appeals:appellantuserid',
+            'createdby' => 'privacy:metadata:appeals:createdby',
+            'revieweruserid' => 'privacy:metadata:appeals:revieweruserid',
+            'appellantname' => 'privacy:metadata:appeals:appellantname',
+            'appellantemail' => 'privacy:metadata:appeals:appellantemail',
+            'appellantphone' => 'privacy:metadata:appeals:appellantphone',
+        ], 'privacy:metadata:appeals');
+        $collection->add_database_table('local_rtocompliance_fees', [
+            'userid' => 'privacy:metadata:fees:userid',
+            'createdby' => 'privacy:metadata:fees:createdby',
+            'studentid' => 'privacy:metadata:fees:studentid',
+        ], 'privacy:metadata:fees');
+        $collection->add_database_table('local_rtocompliance_supportnotes', [
+            'userid' => 'privacy:metadata:supportnotes:userid',
+            'recordedby' => 'privacy:metadata:supportnotes:recordedby',
+            'studentid' => 'privacy:metadata:supportnotes:studentid',
+        ], 'privacy:metadata:supportnotes');
+        $collection->add_database_table('local_rtocompliance_validators', [
+            'userid' => 'privacy:metadata:validators:userid',
+            'createdby' => 'privacy:metadata:validators:createdby',
+        ], 'privacy:metadata:validators');
+        $collection->add_database_table('local_rtocompliance_suitability', [
+            'userid' => 'privacy:metadata:suitability:userid',
+            'trainerid' => 'privacy:metadata:suitability:trainerid',
+            'overriddenby' => 'privacy:metadata:suitability:overriddenby',
+            'lln_assessor' => 'privacy:metadata:suitability:lln_assessor',
+        ], 'privacy:metadata:suitability');
+        $collection->add_database_table('local_rtocompliance_declarations', [
+            'userid' => 'privacy:metadata:declarations:userid',
+        ], 'privacy:metadata:declarations');
+        $collection->add_database_table('local_rtocompliance_soa_snapshot', [
+            'userid' => 'privacy:metadata:soa_snapshot:userid',
+            'issuedby' => 'privacy:metadata:soa_snapshot:issuedby',
+        ], 'privacy:metadata:soa_snapshot');
+        $collection->add_database_table('local_rtocompliance_student_docs', [
+            'userid' => 'privacy:metadata:student_docs:userid',
+            'uploaderid' => 'privacy:metadata:student_docs:uploaderid',
+        ], 'privacy:metadata:student_docs');
+        $collection->add_database_table('local_rtocompliance_enrol_rollback', [
+            'userid' => 'privacy:metadata:enrol_rollback:userid',
+        ], 'privacy:metadata:enrol_rollback');
+        $collection->add_database_table('local_rtocompliance_foe_pending', [
+            'userid' => 'privacy:metadata:foe_pending:userid',
+        ], 'privacy:metadata:foe_pending');
+        $collection->add_database_table('local_rtocompliance_recov_candidate', [
+            'userid' => 'privacy:metadata:recov_candidate:userid',
+        ], 'privacy:metadata:recov_candidate');
+        $collection->add_database_table('local_rtocompliance_recov_action', [
+            'userid' => 'privacy:metadata:recov_action:userid',
+        ], 'privacy:metadata:recov_action');
+        $collection->add_database_table('local_rtocompliance_supervision', [
+            'createdby' => 'privacy:metadata:supervision:createdby',
+            'trainerid' => 'privacy:metadata:supervision:trainerid',
+            'managervalidatedby' => 'privacy:metadata:supervision:managervalidatedby',
+        ], 'privacy:metadata:supervision');
+        $collection->add_database_table('local_rtocompliance_cricos_scv', [
+            'approvedby' => 'privacy:metadata:cricos_scv:approvedby',
+            'coeid' => 'privacy:metadata:cricos_scv:coeid',
+        ], 'privacy:metadata:cricos_scv');
+        $collection->add_database_table('local_rtocompliance_cricos_progress', [
+            'reviewedby' => 'privacy:metadata:cricos_progress:reviewedby',
+            'cricosstudentid' => 'privacy:metadata:cricos_progress:cricosstudentid',
+        ], 'privacy:metadata:cricos_progress');
+        $collection->add_database_table('local_rtocompliance_improvements', [
+            'createdby' => 'privacy:metadata:improvements:createdby',
+            'responsibleuserid' => 'privacy:metadata:improvements:responsibleuserid',
+        ], 'privacy:metadata:improvements');
+        $collection->add_database_table('local_rtocompliance_thirdparty', [
+            'createdby' => 'privacy:metadata:thirdparty:createdby',
+        ], 'privacy:metadata:thirdparty');
+        $collection->add_database_table('local_rtocompliance_govpersons', [
+            'createdby' => 'privacy:metadata:govpersons:createdby',
+        ], 'privacy:metadata:govpersons');
+        $collection->add_database_table('local_rtocompliance_materialchanges', [
+            'createdby' => 'privacy:metadata:materialchanges:createdby',
+        ], 'privacy:metadata:materialchanges');
+        $collection->add_database_table('local_rtocompliance_adc', [
+            'createdby' => 'privacy:metadata:adc:createdby',
+            'submittedby' => 'privacy:metadata:adc:submittedby',
+        ], 'privacy:metadata:adc');
+        $collection->add_database_table('local_rtocompliance_insurance', [
+            'createdby' => 'privacy:metadata:insurance:createdby',
+        ], 'privacy:metadata:insurance');
+        $collection->add_database_table('local_rtocompliance_transitions', [
+            'createdby' => 'privacy:metadata:transitions:createdby',
+        ], 'privacy:metadata:transitions');
+        $collection->add_database_table('local_rtocompliance_validations', [
+            'createdby' => 'privacy:metadata:validations:createdby',
+        ], 'privacy:metadata:validations');
+        $collection->add_database_table('local_rtocompliance_tas', [
+            'createdby' => 'privacy:metadata:tas:createdby',
+            'approvedby' => 'privacy:metadata:tas:approvedby',
+            'aireviewedby' => 'privacy:metadata:tas:aireviewedby',
+        ], 'privacy:metadata:tas');
+        $collection->add_database_table('local_rtocompliance_tas_consult', [
+            'createdby' => 'privacy:metadata:tas_consult:createdby',
+        ], 'privacy:metadata:tas_consult');
+        $collection->add_database_table('local_rtocompliance_qualbuilder', [
+            'createdby' => 'privacy:metadata:qualbuilder:createdby',
+        ], 'privacy:metadata:qualbuilder');
+        $collection->add_database_table('local_rtocompliance_recognition', [
+            'setby' => 'privacy:metadata:recognition:setby',
+        ], 'privacy:metadata:recognition');
+        $collection->add_database_table('local_rtocompliance_certtmpl', [
+            'createdby' => 'privacy:metadata:certtmpl:createdby',
+            'approvedby' => 'privacy:metadata:certtmpl:approvedby',
+        ], 'privacy:metadata:certtmpl');
+        $collection->add_database_table('local_rtocompliance_exports', [
+            'exportedby' => 'privacy:metadata:exports:exportedby',
+        ], 'privacy:metadata:exports');
+        $collection->add_database_table('local_rtocompliance_cricos_events', [
+            'reportedby' => 'privacy:metadata:cricos_events:reportedby',
+            'cricosstudentid' => 'privacy:metadata:cricos_events:cricosstudentid',
+        ], 'privacy:metadata:cricos_events');
+        $collection->add_database_table('local_rtocompliance_deadlines', [
+            'completedby' => 'privacy:metadata:deadlines:completedby',
+        ], 'privacy:metadata:deadlines');
+        $collection->add_database_table('local_rtocompliance_course_map', [
+            'usermodified' => 'privacy:metadata:course_map:usermodified',
+        ], 'privacy:metadata:course_map');
+        $collection->add_database_table('local_rtocompliance_ai_survey', [
+            'requestedby' => 'privacy:metadata:ai_survey:requestedby',
+        ], 'privacy:metadata:ai_survey');
+        $collection->add_database_table('local_rtocompliance_enrolments', [
+            'studentid' => 'privacy:metadata:enrolments:studentid',
+            'assessoruserid' => 'privacy:metadata:enrolments:assessoruserid',
+        ], 'privacy:metadata:enrolments');
+        $collection->add_database_table('local_rtocompliance_usilog', [
+            'studentid' => 'privacy:metadata:usilog:studentid',
+        ], 'privacy:metadata:usilog');
+        $collection->add_database_table('local_rtocompliance_autocerts', [
+            'studentid' => 'privacy:metadata:autocerts:studentid',
+        ], 'privacy:metadata:autocerts');
+        $collection->add_database_table('local_rtocompliance_rpl', [
+            'studentid' => 'privacy:metadata:rpl:studentid',
+            'assessoruserid' => 'privacy:metadata:rpl:assessoruserid',
+            'assessorname' => 'privacy:metadata:rpl:assessorname',
+        ], 'privacy:metadata:rpl');
+        $collection->add_database_table('local_rtocompliance_trainer_currency', [
+            'trainerid' => 'privacy:metadata:trainer_currency:trainerid',
+            'verifiedby' => 'privacy:metadata:trainer_currency:verifiedby',
+        ], 'privacy:metadata:trainer_currency');
+        $collection->add_database_table('local_rtocompliance_trainer_voccomp', [
+            'trainerid' => 'privacy:metadata:trainer_voccomp:trainerid',
+            'verifiedby' => 'privacy:metadata:trainer_voccomp:verifiedby',
+        ], 'privacy:metadata:trainer_voccomp');
+        $collection->add_database_table('local_rtocompliance_tas_trainers', [
+            'trainerid' => 'privacy:metadata:tas_trainers:trainerid',
+        ], 'privacy:metadata:tas_trainers');
+        $collection->add_database_table('local_rtocompliance_suitability_answers', [
+            'suitabilityid' => 'privacy:metadata:suitability_answers:suitabilityid',
+        ], 'privacy:metadata:suitability_answers');
+        $collection->add_database_table('local_rtocompliance_cricos_coe', [
+            'cricosstudentid' => 'privacy:metadata:cricos_coe:cricosstudentid',
+        ], 'privacy:metadata:cricos_coe');
+        $collection->add_database_table('local_rtocompliance_cricos_attendance', [
+            'cricosstudentid' => 'privacy:metadata:cricos_attendance:cricosstudentid',
+        ], 'privacy:metadata:cricos_attendance');
 
         // AVETMISS import staging: student details read from an uploaded NAT file before
         // they are matched to Moodle users. Rows are not linked to a user id, so they are

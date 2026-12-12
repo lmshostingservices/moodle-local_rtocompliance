@@ -2052,7 +2052,6 @@ class cert_template_renderer {
                     'local_rtocompliance_students',
                     ['userid' => (int)$cert->userid], 'id', IGNORE_MISSING);
                 if ($_stud) {
-                    require_once(__DIR__ . '/certificate_validator.php');
                     $_comp = \local_rtocompliance\certificate_validator::check_qualification_completion(
                         $_stud->id, $cert->qualificationcode
                     );

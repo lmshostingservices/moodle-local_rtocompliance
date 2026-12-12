@@ -26,7 +26,6 @@ namespace local_rtocompliance;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-require_once($CFG->dirroot . '/local/rtocompliance/classes/avetmiss_codes.php');
 
 class avetmiss_codes_test extends \advanced_testcase {
     protected function setUp(): void {
