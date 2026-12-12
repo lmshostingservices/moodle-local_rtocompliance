@@ -307,68 +307,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ─── Render: stylesheet + page chrome ────────────────────────────────────────
-echo '
-<style>
-.rtoc-suit-container { max-width: 780px; margin: 32px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #222; }
-.rtoc-suit-card { background: #fff; border: 1px solid #d0d4d9; border-radius: 6px; padding: 28px 32px; margin-bottom: 24px; }
-.rtoc-suit-header { border-bottom: 2px solid #0069d9; padding-bottom: 16px; margin-bottom: 22px; }
-.rtoc-suit-header h1 { font-size: 1.35rem; color: #1a1a2e; margin: 0 0 4px; }
-.rtoc-suit-header p { color: #555; font-size: 0.9rem; margin: 0 0 2px; }
-.rtoc-suit-header .rtoc-suit-qual { font-weight: 600; color: #0069d9; }
-.rtoc-suit-intro { background: #eef5ff; border-left: 4px solid #0069d9; padding: 14px 18px; border-radius: 4px; margin-bottom: 22px; font-size: 0.92rem; line-height: 1.55; }
-.rtoc-suit-intro p:last-child { margin-bottom: 0; }
-.rtoc-suit-section { margin-bottom: 22px; padding: 18px 20px; background: #fcfcfd; border: 1px solid #e2e6ea; border-radius: 6px; }
-.rtoc-suit-section h3 { margin: 0 0 4px; font-size: 1.05rem; color: #1a1a2e; }
-.rtoc-suit-section .rtoc-suit-stage-tag { display: inline-block; background: #0069d9; color: #fff; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 3px; margin-right: 8px; vertical-align: middle; text-transform: uppercase; }
-.rtoc-suit-section .rtoc-suit-section-desc { margin: 6px 0 14px; color: #555; font-size: 0.85rem; }
-.rtoc-suit-field { margin-bottom: 14px; }
-.rtoc-suit-field label.rtoc-suit-field-label { display: block; font-size: 0.92rem; font-weight: 600; color: #222; margin-bottom: 4px; }
-.rtoc-suit-field select, .rtoc-suit-field input[type=text], .rtoc-suit-field textarea {
-    width: 100%; border: 1px solid #ced4da; border-radius: 4px; padding: 8px 10px; font: inherit; font-size: 0.95rem; box-sizing: border-box;
-}
-.rtoc-suit-field textarea { min-height: 72px; resize: vertical; }
-.rtoc-suit-field .rtoc-suit-help { font-size: 0.82rem; color: #666; margin-top: 4px; }
-.rtoc-suit-checklist { display: flex; flex-direction: column; gap: 8px; }
-.rtoc-suit-checklist label { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #dee2e6; border-radius: 4px; cursor: pointer; font-size: 0.92rem; background: #fff; }
-.rtoc-suit-checklist label:has(input:checked) { border-color: #28a745; background: #f0fdf4; }
-.rtoc-suit-checklist input[type=checkbox] { flex-shrink: 0; width: 16px; height: 16px; margin: 0; }
-.rtoc-suit-confirm { margin: 0 0 12px; padding: 14px 18px; background: #f7f9fc; border-radius: 4px; }
-.rtoc-suit-confirm label { display: flex; align-items: flex-start; gap: 10px; font-size: 0.92rem; line-height: 1.4; cursor: pointer; }
-.rtoc-suit-signature { margin-top: 12px; }
-.rtoc-suit-signature label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 4px; }
-.rtoc-suit-signature input { width: 100%; border: 1px solid #ced4da; border-radius: 4px; padding: 8px 10px; font: inherit; font-size: 0.95rem; box-sizing: border-box; }
-.rtoc-suit-submit { text-align: right; margin-top: 8px; }
-.rtoc-suit-error-msg { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 4px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.9rem; }
-.rtoc-suit-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: bold; margin: 0 auto 18px; }
-.rtoc-suit-icon-success { background: #d4edda; color: #155724; }
-.rtoc-suit-icon-error   { background: #f8d7da; color: #721c24; }
-.rtoc-suit-icon-review  { background: #fff3cd; color: #856404; }
-.rtoc-suit-success, .rtoc-suit-review, .rtoc-suit-error { text-align: center; }
-.rtoc-suit-title { font-size: 1.4rem; margin-bottom: 12px; }
-.rtoc-suit-desc { color: #555; line-height: 1.55; text-align: left; }
-.rtoc-suit-rto-footer { text-align: center; color: #888; font-size: 0.82rem; margin-top: 18px; }
-.rtoc-suit-outcome { padding: 18px 22px; border-radius: 6px; margin: 18px 0; }
-.rtoc-suit-outcome.suitable                       { background: #d4edda; border: 1px solid #b8dcbe; color: #155724; }
-.rtoc-suit-outcome.suitable_with_support          { background: #fff3cd; border: 1px solid #ffe7a3; color: #856404; }
-.rtoc-suit-outcome.not_suitable                   { background: #f8d7da; border: 1px solid #f1b0b7; color: #721c24; }
-.rtoc-suit-outcome.override_suitable              { background: #fff3cd; border: 1px solid #ffe7a3; color: #856404; }
-.rtoc-suit-outcome.override_suitable_with_support { background: #fff3cd; border: 1px solid #ffe7a3; color: #856404; }
-.rtoc-suit-outcome.override_not_suitable          { background: #e2e3e5; border: 1px solid #c6c8ca; color: #383d41; }
-.rtoc-suit-outcome h2 { margin: 0 0 6px; font-size: 1.2rem; }
-.rtoc-suit-outcome .rtoc-suit-outcome-sub { font-size: 0.92rem; opacity: 0.85; margin-bottom: 10px; }
-.rtoc-suit-outcome ul { margin: 8px 0 4px 18px; padding: 0; }
-.rtoc-suit-outcome li { margin-bottom: 4px; }
-.rtoc-suit-advice { background: #fff; border: 1px solid #dee2e6; border-radius: 4px; padding: 14px 18px; margin-top: 12px; white-space: pre-wrap; font-size: 0.92rem; color: #222; line-height: 1.55; }
-@media print {
-    @page { size: A4 portrait; margin: 14mm 12mm 14mm 12mm; }
-    body.rtoc-suitability-form  { background: #fff !important; }
-    .rtoc-suit-container { max-width: 100%; margin: 0; padding: 0; }
-    .rtoc-suit-card { border: none; padding: 0; box-shadow: none; }
-    .rtoc-suit-section { background: #fff !important; border: 1px solid #aaa !important; }
-    .rtoc-suit-submit, .rtoc-suit-confirm { display: none; }
-}
-</style>
-';
 
 echo html_writer::start_div('rtoc-suit-container');
 echo html_writer::start_div('rtoc-suit-card');

@@ -127,7 +127,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cls = $allcriticalyes ? 'rtoc-suit-success' : 'rtoc-suit-review';
         $iconcls = $allcriticalyes ? 'Y' : '!';
         $title = $allcriticalyes ? 'You are Suitable for Enrolment' : 'Checklist Requires Review';
-        echo html_writer::start_div('rtoc-suit-container');
+        echo html_writer::start_div('rtoc-suit-container rtoc-suit-legacy');
         echo html_writer::start_div('rtoc-suit-card ' . $cls);
         echo html_writer::tag('div', $iconcls, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . ($allcriticalyes ? 'success' : 'review')]);
         echo html_writer::tag('h2', $title, ['class' => 'rtoc-suit-title']);
@@ -138,31 +138,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-echo '
-<style>
-.rtoc-suit-container { max-width: 720px; margin: 32px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #222; }
-.rtoc-suit-card { background: #fff; border: 1px solid #d0d4d9; border-radius: 6px; padding: 32px 36px; margin-bottom: 24px; }
-.rtoc-suit-header { border-bottom: 2px solid #0069d9; padding-bottom: 18px; margin-bottom: 24px; }
-.rtoc-suit-header h1 { font-size: 1.35rem; color: #1a1a2e; margin: 0 0 4px; }
-.rtoc-suit-header p { color: #555; font-size: 0.9rem; margin: 0; }
-.rtoc-suit-intro { background: #eef5ff; border-left: 4px solid #0069d9; padding: 12px 16px; border-radius: 4px; margin-bottom: 22px; font-size: 0.92rem; line-height: 1.5; }
-.rtoc-suit-question { border: 1px solid #e2e6ea; border-radius: 6px; padding: 14px 18px; margin-bottom: 12px; background: #fcfcfd; }
-.rtoc-suit-question-num { font-size: 0.72rem; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
-.rtoc-suit-question-text { font-size: 0.95rem; color: #222; font-weight: 500; margin-bottom: 10px; }
-.rtoc-suit-radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
-.rtoc-suit-radio-label { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border: 2px solid #dee2e6; border-radius: 4px; cursor: pointer; font-size: 0.9rem; min-width: 72px; justify-content: center; }
-.rtoc-suit-evidence { display: none; margin-top: 10px; }
-.rtoc-suit-question[data-show-evidence="1"] .rtoc-suit-evidence { display: block; }
-.rtoc-suit-evidence textarea { width: 100%; min-height: 64px; border: 1px solid #ced4da; border-radius: 4px; padding: 8px 10px; font: inherit; }
-.rtoc-suit-confirm { margin: 22px 0 12px; padding: 14px 18px; background: #f7f9fc; border-radius: 4px; }
-.rtoc-suit-confirm label { display: flex; align-items: flex-start; gap: 10px; font-size: 0.92rem; cursor: pointer; }
-.rtoc-suit-submit { text-align: right; }
-.rtoc-suit-submit button { background: #0069d9; color: #fff; border: none; padding: 11px 28px; border-radius: 4px; font-size: 0.98rem; font-weight: 600; cursor: pointer; }
-.rtoc-suit-error-msg { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 4px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.9rem; }
-</style>
-';
 
-echo html_writer::start_div('rtoc-suit-container');
+echo html_writer::start_div('rtoc-suit-container rtoc-suit-legacy');
 echo html_writer::start_div('rtoc-suit-card');
 echo html_writer::start_div('rtoc-suit-header');
 echo html_writer::tag('h1', 'Pre-Enrolment Suitability Checklist (legacy)');

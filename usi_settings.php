@@ -1222,62 +1222,6 @@ $usiurl = function (array $overrides = []) use ($usifilter, $usisearch, $usicat,
 };
 
 // ── Page-scoped styles for the dashboard (kept here so the block is portable) ─
-echo '<style>
-.rtoc-usi-wrap{--usi-line:#e5e7eb;--usi-ink:#0f172a;--usi-mute:#64748b;}
-.rtoc-usi-card{background:#fff;border:1px solid var(--usi-line);border-radius:10px;}
-/* FOUR ACROSS, then wrap. auto-fit previously laid every card out on one line on a wide
-   screen, which made them narrow, and because a grid item stretches to its row height one
-   long label made the entire row tall. Four fixed columns and align-items:start fix both. */
-.rtoc-usi-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;
-  gap:12px;margin:0 0 14px;}
-@media (max-width:1100px){.rtoc-usi-cards{grid-template-columns:repeat(3,minmax(0,1fr));}}
-@media (max-width:820px){.rtoc-usi-cards{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media (max-width:520px){.rtoc-usi-cards{grid-template-columns:minmax(0,1fr);}}
-.rtoc-usi-stat{display:block;text-decoration:none;background:#fff;border:1px solid var(--usi-line);
-  border-left:4px solid #cbd5e1;border-radius:10px;padding:12px 14px;min-height:74px;
-  transition:box-shadow .15s,transform .15s,border-color .15s;}
-.rtoc-usi-stat:hover{box-shadow:0 4px 14px rgba(15,23,42,.10);transform:translateY(-1px);text-decoration:none;}
-.rtoc-usi-stat .n{font-size:23px;font-weight:700;line-height:1.1;}
-.rtoc-usi-stat .l{font-size:12.5px;color:#475569;margin-top:2px;}
-.rtoc-usi-stat.is-active{box-shadow:0 0 0 2px rgba(37,99,235,.35);background:#f8fbff;}
-.rtoc-usi-stat.is-active .l{font-weight:600;color:#1d4ed8;}
-/* Exemption views — a slim chip row under the eight cards. */
-.rtoc-usi-exempts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 14px;}
-.rtoc-usi-exempts-lead{font-size:12.5px;font-weight:600;color:#475569;}
-.rtoc-usi-chip{display:inline-block;text-decoration:none;font-size:12.5px;color:#0f766e;
-  background:#f0fdfa;border:1px solid #99f6e4;border-radius:999px;padding:4px 11px;line-height:1.35;}
-.rtoc-usi-chip b{font-weight:700;}
-.rtoc-usi-chip:hover{background:#ccfbf1;text-decoration:none;color:#0f766e;}
-.rtoc-usi-chip.is-active{background:#0d9488;border-color:#0d9488;color:#fff;}
-.rtoc-usi-chip.is-active:hover{background:#0f766e;color:#fff;}
-.rtoc-usi-toolbar{padding:14px 16px;margin-bottom:14px;}
-.rtoc-usi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end;}
-.rtoc-usi-grid label{display:block;font-weight:600;font-size:12px;color:#334155;margin:0 0 4px;
-  text-transform:uppercase;letter-spacing:.03em;}
-.rtoc-usi-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;
-  padding-top:12px;border-top:1px dashed var(--usi-line);}
-.rtoc-usi-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px;}
-.rtoc-usi-chip{display:inline-flex;align-items:center;gap:6px;background:#eff6ff;border:1px solid #bfdbfe;
-  color:#1e40af;border-radius:999px;padding:3px 10px;font-size:12px;text-decoration:none;}
-.rtoc-usi-chip b{font-weight:600;}
-.rtoc-usi-chip .x{font-weight:700;opacity:.65;}
-.rtoc-usi-chip:hover{background:#dbeafe;text-decoration:none;color:#1e3a8a;}
-.rtoc-usi-tablewrap{overflow:auto;max-height:70vh;border:1px solid var(--usi-line);border-radius:10px;background:#fff;}
-.rtoc-usi-table{width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:13.5px;}
-.rtoc-usi-table thead th{position:sticky;top:0;z-index:2;background:#f8fafc;text-align:left;
-  padding:10px 12px;border-bottom:1px solid var(--usi-line);white-space:nowrap;font-size:12px;
-  text-transform:uppercase;letter-spacing:.03em;color:#475569;}
-.rtoc-usi-table thead th a{color:#334155;text-decoration:none;display:inline-flex;gap:4px;align-items:center;}
-.rtoc-usi-table thead th a:hover{color:#1d4ed8;}
-.rtoc-usi-table tbody td{padding:10px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle;}
-.rtoc-usi-table tbody tr:nth-child(even){background:#fcfdff;}
-.rtoc-usi-table tbody tr:hover{background:#f1f7ff;}
-.rtoc-usi-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;}
-.rtoc-usi-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.5px;}
-.rtoc-usi-empty{text-align:center;padding:44px 20px;color:#475569;}
-.rtoc-usi-empty h4{margin:0 0 6px;font-size:16px;color:#0f172a;}
-.rtoc-usi-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px;}
-</style>';
 
 echo '<div class="rtoc-usi-wrap">';
 

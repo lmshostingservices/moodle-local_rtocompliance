@@ -82,7 +82,6 @@ function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
     // identical @keyframes blocks.
     static $styleinjected = false;
     if (!$styleinjected) {
-        echo '<style>@keyframes rtoc-spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}</style>';
         $styleinjected = true;
     }
 }

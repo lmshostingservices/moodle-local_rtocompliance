@@ -576,25 +576,6 @@ $sesskeyjs  = json_encode($sesskey);
 echo '<script>var _SOA_AJAX=' . $ajaxurljs . ';var _SOA_SESSKEY=' . $sesskeyjs . ';</script>' . "\n";
 
 echo <<<'HTML'
-<style>
-#rtoc-unit-table thead th[data-sort]:hover { background:#eef2ff; }
-#rtoc-unit-table tbody tr:hover { background:#f8fafc; }
-#rtoc-unit-table tbody tr { border-bottom:1px solid #f3f4f6; }
-#rtoc-unit-table tbody td { padding:7px 10px; vertical-align:top; }
-.rtoc-comp-badge { display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap; }
-.rtoc-comp-ok   { background:#d1fae5;color:#065f46; }
-.rtoc-comp-warn { background:#fef3c7;color:#92400e; }
-.rtoc-comp-err  { background:#fee2e2;color:#991b1b; }
-.rtoc-group-chip { display:inline-block;padding:4px 12px;border-radius:999px;font-size:0.8rem;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;cursor:pointer;transition:background .15s; }
-.rtoc-group-chip:hover { background:#dbeafe; }
-.rtoc-group-card { border:1px solid #e5e7eb;border-radius:6px;margin-bottom:8px;overflow:hidden; }
-.rtoc-group-card-head { display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;cursor:pointer;user-select:none; }
-.rtoc-group-card-head:hover { background:#eef2ff; }
-.rtoc-group-card-body { padding:10px 14px;border-top:1px solid #e5e7eb;display:none; }
-.rtoc-group-card-body.open { display:block; }
-#rtoc-soa-loading { display:none!important; }
-#rtoc-soa-loading.active { display:flex!important; }
-</style>
 <script>
 (function (){
   var AJAX     = _SOA_AJAX;

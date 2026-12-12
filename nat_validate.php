@@ -488,63 +488,10 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header($strtitle);
 echo local_rtocompliance_page_banner($strtitle);
 ?>
-<style>
-.natval-wrap { max-width: 1180px; margin: 0 auto; font-size: 0.95rem; }
-.natval-hero {
-    border-radius: 16px; padding: 26px 30px; margin: 8px 0 26px;
-    color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.12);
-    background: <?php echo $ready ? 'linear-gradient(135deg,#0f9d58,#087f43)' : 'linear-gradient(135deg,#d93025,#a5150c)'; ?>;
-}
-.natval-hero h2 { margin: 0 0 4px; font-size: 1.9rem; font-weight: 700; color:#fff; }
-.natval-hero .verdict { font-size: 1.15rem; opacity: .95; }
-.natval-stats { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; }
-.natval-stat {
-    background: rgba(255,255,255,.16); border-radius: 12px; padding: 14px 20px;
-    min-width: 120px; backdrop-filter: blur(2px);
-}
-.natval-stat .n { font-size: 1.7rem; font-weight: 700; line-height: 1; }
-.natval-stat .l { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; opacity: .9; margin-top: 6px; }
-.natval-toolbar { margin: 0 0 22px; display: flex; gap: 10px; flex-wrap: wrap; align-items:center; }
-.natval-btn {
-    display: inline-block; padding: 9px 18px; border-radius: 8px; text-decoration: none;
-    font-weight: 600; font-size: .9rem; border: 1px solid transparent;
-}
-.natval-btn-primary { background: #1a73e8; color: #fff; }
-.natval-btn-ghost { background: #fff; color: #1a73e8; border-color: #d2e3fc; }
-.natval-note { color:#5f6368; font-size:.86rem; }
-.natval-card {
-    border: 1px solid #e3e6ea; border-radius: 12px; margin: 0 0 18px;
-    overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05);
-}
-.natval-card-head {
-    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
-    background: #f8f9fb; border-bottom: 1px solid #e3e6ea; cursor: pointer;
-}
-.natval-card-head h3 { margin: 0; font-size: 1.05rem; flex: 1; font-weight: 600; }
-.natval-pill {
-    display: inline-block; padding: 3px 11px; border-radius: 999px;
-    font-size: .78rem; font-weight: 700; white-space: nowrap;
-}
-.pill-error { background: #fce8e6; color: #c5221f; }
-.pill-warn  { background: #fef7e0; color: #b06000; }
-.pill-ok    { background: #e6f4ea; color: #137333; }
-.natval-table { width: 100%; border-collapse: collapse; font-size: .87rem; }
-.natval-table th, .natval-table td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #eef0f2; vertical-align: top; }
-.natval-table th { background: #fbfbfc; font-weight: 600; color: #3c4043; }
-.natval-table tr:last-child td { border-bottom: none; }
-.sev-tag { font-weight: 700; font-size: .74rem; padding: 2px 8px; border-radius: 6px; }
-.sev-ERROR { background: #fce8e6; color: #c5221f; }
-.sev-WARNING { background: #fef7e0; color: #b06000; }
-.natval-more { padding: 10px 18px; background: #fbfbfc; color: #5f6368; font-size: .84rem; }
-.natval-empty { padding: 30px; text-align: center; color: #5f6368; }
-.natval-alert { background:#fef7e0; border:1px solid #f0d78a; color:#7a5b00; padding:10px 14px; border-radius:8px; margin-bottom:16px; font-size:.86rem; }
-details.natval-card > summary { list-style: none; }
-details.natval-card > summary::-webkit-details-marker { display: none; }
-</style>
 
 <div class="natval-wrap">
 
-  <div class="natval-hero">
+  <div class="natval-hero<?php echo $ready ? ' is-ready' : ''; ?>">
     <h2><?php echo $ready ? 'Ready to submit' : ($errorcount . ' error' . ($errorcount === 1 ? '' : 's') . ' to fix'); ?></h2>
     <div class="verdict">
       <?php

@@ -72,24 +72,6 @@ echo html_writer::start_div('info-card', ['style' => 'margin-top:1.5rem;']);
 echo html_writer::tag('h4', 'Comprehensive Workforce Check System');
 echo html_writer::tag('p', 'Enter your current workforce data to generate a trainer-load analysis and a workforce-planning summary you can use as a starting point for your own evidence. <strong>The ratios below are indicative planning figures, not ASQA-mandated ratios</strong> — ASQA does not set a single mandated ratio and instead expects each RTO to demonstrate <strong>sufficient</strong> staffing for the load it carries. Adjust the benchmarks to whatever your own TAS and workforce plan justify. This tool does not verify trainer credentials or vocational competency; that verification is done in the Trainer &amp; Assessor Register.');
 echo <<<'HTML'
-<style>
-.wfm-section { background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:1.25rem; margin-top:1rem; }
-.wfm-section h5 { margin:0 0 0.75rem; font-size:1rem; color:#374151; font-weight:700; }
-.wfm-input-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:0.75rem; }
-.wfm-input-row label { display:block; font-size:0.88rem; font-weight:600; color:#374151; margin-bottom:3px; }
-.wfm-input { width:100%; padding:7px 10px; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem; box-sizing:border-box; }
-.wfm-result-card { border-radius:8px; padding:1.25rem; margin-top:1rem; }
-.wfm-alert { padding:0.75rem 1rem; border-radius:6px; margin-top:0.5rem; font-size:0.9rem; }
-.wfm-alert.danger { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
-.wfm-alert.warn  { background:#fef9c3; color:#854d0e; border:1px solid #fde047; }
-.wfm-alert.ok    { background:#d1fae5; color:#065f46; border:1px solid #6ee7b7; }
-.wfm-mapping-table { width:100%; border-collapse:collapse; font-size:0.88rem; margin-top:0.75rem; }
-.wfm-mapping-table th { background:#f3f4f6; padding:8px 10px; text-align:left; font-weight:700; border:1px solid #e5e7eb; }
-.wfm-mapping-table td { padding:7px 10px; border:1px solid #e5e7eb; }
-.wfm-mapping-table tr.gap-row td { background:#fef2f2; color:#991b1b; }
-.wfm-mapping-table tr.ok-row  td { background:#f0fdf4; color:#166534; }
-.wfm-compliance-text { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:1.25rem; margin-top:1rem; font-size:0.9rem; line-height:1.7; white-space:pre-wrap; }
-</style>
 
 <div class="wfm-section">
   <h5>Step 1 — Core Workforce Inputs</h5>

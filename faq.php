@@ -50,50 +50,6 @@ echo local_rtocompliance_page_banner(
     'Plain-English answers to the ' . $totalq . ' most common questions, grouped into ' . count($faq) . ' topics. New here? Start at the top — or jump to a topic below.'
 );
 
-// Self-contained styles (inline <style> is CSP-safe; inline <script> is not, so this page uses none).
-echo <<<'CSS'
-<style>
-.rtoc-faq-wrap { max-width: 100%; }
-.rtoc-faq-jump { display:flex; flex-wrap:wrap; gap:9px; margin:4px 0 26px; }
-.rtoc-faq-jump a {
-    display:inline-flex; align-items:center; gap:7px; text-decoration:none;
-    background:#fff; border:1px solid #e2e8f0; border-radius:999px; padding:7px 14px;
-    font-size:13.5px; font-weight:600; color:#334155; box-shadow:0 1px 2px rgba(15,23,42,.04);
-    transition:all .15s ease;
-}
-.rtoc-faq-jump a:hover { border-color:#6366f1; color:#4338ca; background:#eef2ff; transform:translateY(-1px); }
-.rtoc-faq-jump a .n { display:inline-flex;align-items:center;justify-content:center; width:20px;height:20px;border-radius:50%;
-    background:#eef2ff;color:#4338ca;font-size:11px;font-weight:800; }
-.rtoc-faq-cat { margin-bottom:30px; scroll-margin-top:80px; }
-.rtoc-faq-cat-head { display:flex; align-items:center; gap:12px; margin:0 0 14px; }
-.rtoc-faq-cat-num { flex:0 0 auto; width:34px;height:34px;border-radius:10px; display:flex;align-items:center;justify-content:center;
-    background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; font-weight:800; font-size:15px; box-shadow:0 4px 10px -3px rgba(79,70,229,.5); }
-.rtoc-faq-cat-title { font-size:20px; font-weight:800; color:#0f172a; margin:0; letter-spacing:-.01em; }
-.rtoc-faq-cat-count { font-size:12.5px; color:#94a3b8; font-weight:600; margin-left:2px; }
-.rtoc-faq-item { background:#fff; border:1px solid #e6e9ef; border-radius:12px; margin-bottom:10px; overflow:hidden;
-    box-shadow:0 1px 2px rgba(15,23,42,.04); transition:border-color .15s ease, box-shadow .15s ease; }
-.rtoc-faq-item[open] { border-color:#c7d2fe; box-shadow:0 6px 18px -8px rgba(79,70,229,.28); }
-.rtoc-faq-q { cursor:pointer; list-style:none; padding:15px 18px; display:flex; align-items:center; gap:12px;
-    font-size:15.5px; font-weight:650; color:#1e293b; line-height:1.4; }
-.rtoc-faq-q::-webkit-details-marker { display:none; }
-.rtoc-faq-q:hover { background:#f8fafc; }
-.rtoc-faq-q .chev { flex:0 0 auto; margin-left:auto; width:22px;height:22px; color:#94a3b8; transition:transform .2s ease; }
-.rtoc-faq-item[open] .rtoc-faq-q .chev { transform:rotate(180deg); color:#6366f1; }
-.rtoc-faq-q .qmark { flex:0 0 auto; width:24px;height:24px;border-radius:7px; background:#eef2ff;color:#4338ca;
-    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px; }
-.rtoc-faq-a { padding:2px 18px 18px 54px; }
-.rtoc-faq-a p { margin:0 0 12px; color:#475569; font-size:15px; line-height:1.68; }
-.rtoc-faq-a a.rtoc-faq-golink { display:inline-flex; align-items:center; gap:6px; text-decoration:none; font-size:13.5px;
-    font-weight:700; color:#4338ca; background:#eef2ff; border:1px solid #e0e7ff; border-radius:8px; padding:6px 12px; }
-.rtoc-faq-a a.rtoc-faq-golink:hover { background:#e0e7ff; }
-.rtoc-faq-top { display:inline-block; margin-top:6px; font-size:12.5px; color:#94a3b8; text-decoration:none; }
-.rtoc-faq-top:hover { color:#6366f1; }
-.rtoc-faq-help { margin:30px 0 6px; background:linear-gradient(135deg,#eef2ff,#faf5ff); border:1px solid #e0e7ff;
-    border-radius:14px; padding:20px 24px; }
-.rtoc-faq-help h3 { margin:0 0 6px; font-size:17px; color:#3730a3; font-weight:800; }
-.rtoc-faq-help p { margin:0; color:#475569; font-size:14.5px; line-height:1.6; }
-</style>
-CSS;
 
 echo '<div class="rtoc-faq-wrap" id="rtoc-faq-top">';
 

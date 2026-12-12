@@ -494,62 +494,6 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header($healthtitle);
 echo local_rtocompliance_page_banner($healthtitle);
 ?>
-<style>
-.chc-wrap{max-width:1200px;margin:0 auto;padding:4px 2px 48px;color:#0f172a;}
-.chc-lead{color:#64748b;font-size:14px;margin:0 0 22px;}
-
-/* Hero */
-.chc-hero{display:flex;flex-wrap:wrap;gap:28px;align-items:center;background:linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#334155 100%);border-radius:18px;padding:28px 32px;color:#fff;margin-bottom:26px;box-shadow:0 18px 40px -18px rgba(15,23,42,.6);}
-.chc-ring{position:relative;flex:0 0 200px;width:200px;height:200px;}
-.chc-ring svg{transform:rotate(-90deg);}
-.chc-ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-.chc-ring-num b{font-size:52px;line-height:1;font-weight:800;letter-spacing:-1px;}
-.chc-ring-num span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-top:6px;}
-.chc-hero-body{flex:1;min-width:260px;}
-.chc-hero-body h2{margin:0 0 4px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#94a3b8;font-weight:700;}
-.chc-verdict{display:inline-flex;align-items:center;gap:9px;font-size:27px;font-weight:800;margin:2px 0 10px;letter-spacing:-.3px;}
-.chc-dot{width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 5px rgba(255,255,255,.12);}
-.chc-verdict.good .chc-dot{background:#34d399;}.chc-verdict.warn .chc-dot{background:#fbbf24;}.chc-verdict.alert .chc-dot{background:#fb7185;}
-.chc-blurb{color:#cbd5e1;font-size:14.5px;max-width:560px;line-height:1.5;margin:0 0 16px;}
-.chc-chips{display:flex;flex-wrap:wrap;gap:10px;}
-.chc-chip{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600;color:#e2e8f0;}
-.chc-chip b{font-weight:800;}
-.chc-chip .cdot{width:9px;height:9px;border-radius:50%;}
-.cdot.good{background:#34d399;}.cdot.warn{background:#fbbf24;}.cdot.alert{background:#fb7185;}
-
-/* Grid of Quality-Area cards */
-.chc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:18px;}
-.chc-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(15,23,42,.04);}
-.chc-card-head{padding:14px 18px;color:#fff;display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
-.chc-card-head .ct{font-weight:700;font-size:14.5px;line-height:1.25;}
-.chc-card-head .cr{font-size:11.5px;font-weight:600;opacity:.85;white-space:nowrap;}
-.chc-blue .chc-card-head{background:#2563eb;}
-.chc-teal .chc-card-head{background:#0d9488;}
-.chc-purple .chc-card-head{background:#7c3aed;}
-.chc-amber .chc-card-head{background:#d97706;}
-.chc-rose .chc-card-head{background:#e11d48;}
-.chc-rows{padding:6px 4px 10px;}
-.chc-row{display:flex;gap:14px;align-items:flex-start;padding:13px 15px;border-top:1px solid #f1f5f9;}
-.chc-row:first-child{border-top:none;}
-.chc-num{flex:0 0 62px;text-align:center;}
-.chc-num b{display:block;font-size:26px;font-weight:800;line-height:1;letter-spacing:-.5px;color:#0f172a;}
-.chc-num.good b{color:#059669;}.chc-num.warn b{color:#d97706;}.chc-num.alert b{color:#e11d48;}.chc-num.info b{color:#475569;}
-.chc-body{min-width:0;flex:1;}
-.chc-rowtop{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px;}
-.chc-label{font-weight:700;font-size:13.5px;color:#111827;}
-.chc-pill{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 9px;border-radius:999px;}
-.chc-pill.good{background:#d1fae5;color:#065f46;}
-.chc-pill.warn{background:#fef3c7;color:#92400e;}
-.chc-pill.alert{background:#ffe4e6;color:#9f1239;}
-.chc-pill.info{background:#e2e8f0;color:#334155;}
-.chc-mean{font-size:12.5px;color:#64748b;line-height:1.45;margin:0 0 7px;}
-.chc-fix{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#4338ca;text-decoration:none;}
-.chc-fix:hover{text-decoration:underline;color:#3730a3;}
-.chc-fix svg{width:13px;height:13px;}
-.chc-foot{color:#94a3b8;font-size:11.5px;margin-top:22px;text-align:center;}
-.chc-accent{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;margin-left:1px;}
-@media (max-width:640px){.chc-hero{padding:22px;}.chc-ring{flex-basis:160px;width:160px;height:160px;}}
-</style>
 <div class="chc-wrap">
   <p class="chc-lead">A live, read-only snapshot of your audit readiness across the Standards for RTOs 2025 Quality Areas. Every red item is something an auditor could raise today &mdash; click any fix link to resolve it.</p>
 

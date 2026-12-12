@@ -430,7 +430,6 @@ if ($analyzer->is_configured() && $responsecount > 0) {
             ]
     );
     // Inject keyframes for the inline spinner once per page render.
-    echo '<style>@keyframes rtoc-spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}</style>';
     echo html_writer::end_tag('form');
 } else {
     // BUG-SURVEY-AI-NORESP (v4.2.32): the previous disabled <span> rendered as a
