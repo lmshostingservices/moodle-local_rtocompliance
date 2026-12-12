@@ -21,11 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/packagingrules_validator.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\packagingrules_validator;
 use local_rtocompliance\audit_logger;
@@ -86,14 +85,14 @@ echo html_writer::end_div();
 echo html_writer::tag('p', $product->qualificationcode . ' ' . $product->qualificationname, ['class' => 'text-muted', 'style' => 'margin-bottom: 1.5rem;']);
 
 // Source badge: is the data fresh from TGA or stored?
-$tgaSourced = false;
+$tgasourced = false;
 foreach ($result['warnings'] as $w) {
     if (strpos($w, 'training.gov.au') !== false) {
-        $tgaSourced = true;
+        $tgasourced = true;
         break;
     }
 }
-$sourcebadge = $tgaSourced
+$sourcebadge = $tgasourced
     ? '<span style="background:#e0f2fe;color:#0369a1;border-radius:4px;padding:2px 10px;font-size:0.85em;margin-left:10px;">Rules sourced live from TGA</span>'
     : '<span style="background:#fef9c3;color:#92400e;border-radius:4px;padding:2px 10px;font-size:0.85em;margin-left:10px;">Using stored rules (TGA unavailable)</span>';
 
@@ -121,10 +120,10 @@ $table->head = [
 $table->attributes['class'] = 'generaltable validation-table';
 
 foreach ($result['checks'] as $check) {
-    $statusicon = $check['passed'] ? 
+    $statusicon = $check['passed'] ?
         html_writer::tag('span', '&#10003;', ['class' => 'text-success', 'style' => 'font-size: 1.2em;']) :
         html_writer::tag('span', '&#10007;', ['class' => 'text-danger', 'style' => 'font-size: 1.2em;']);
-    
+
     $table->data[] = [
         $check['name'],
         $check['expected'],
@@ -143,31 +142,35 @@ if (!empty($result['errors'])) {
 }
 
 // Filter out source-annotation notes — they are already shown in the banner badge.
-$displayWarnings = array_values(
+$displaywarnings = array_values(
     array_filter(
-    $result['warnings'], function ($w) {
+        $result['warnings'],
+        function ($w) {
             return strpos($w, 'training.gov.au') === false
                 && strpos($w, 'Could not connect to TGA API') === false;
-        }));
-if (!empty($displayWarnings)) {
+        }
+    )
+);
+if (!empty($displaywarnings)) {
     echo html_writer::tag('h4', get_string('warnings', 'local_rtocompliance'), ['style' => 'margin-top: 20px;']);
     echo html_writer::start_div('alert alert-info');
-    echo html_writer::alist($displayWarnings);
+    echo html_writer::alist($displaywarnings);
     echo html_writer::end_div();
 }
 // Show API unavailable notice as a distinct amber box so it stands out.
-$tgaUnavailable = false;
+$tgaunavailable = false;
 foreach ($result['warnings'] as $w) {
     if (strpos($w, 'Could not connect to TGA API') !== false) {
-        $tgaUnavailable = true;
+        $tgaunavailable = true;
         break;
     }
 }
-if ($tgaUnavailable) {
+if ($tgaunavailable) {
     echo html_writer::div(
         '&#9888; Could not reach training.gov.au — packaging rules are based on stored values and may not reflect the latest TGA requirements. ' .
         'Click <em>Check Packaging Rules</em> again when connectivity is restored for an authoritative validation.',
-        'alert alert-warning', ['style' => 'margin-top: 16px;']
+        'alert alert-warning',
+        ['style' => 'margin-top: 16px;']
     );
 }
 

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // PLUGIN-SETTINGS-WRAPPER (v5.2.87): Custom settings page that shows the RTO Compliance
 // sidebar nav. Renders Moodle admin settings using the existing admin_settingpage objects
 // so saves still go through admin_write_settings() — no duplicate config logic needed.
@@ -34,7 +35,7 @@ require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
 
 // Allowed section identifiers — prevents open-redirect / section injection.
-$allowed_sections = [
+$allowedsections = [
     'local_rtocompliance_settings',
     'local_rtocompliance_api',
     'local_rtocompliance_certs',
@@ -47,7 +48,7 @@ $allowed_sections = [
 ];
 
 $section = optional_param('section', 'local_rtocompliance_settings', PARAM_ALPHANUMEXT);
-if (!in_array($section, $allowed_sections)) {
+if (!in_array($section, $allowedsections)) {
     $section = 'local_rtocompliance_settings';
 }
 
@@ -117,7 +118,7 @@ if (!$settingspage instanceof admin_settingpage) {
         'Settings section "' . s($section) . '" not found. The plugin may need to be reinstalled.',
         'error'
     );
-} elseif (empty($settingspage->settings)) {
+} else if (empty($settingspage->settings)) {
     echo $OUTPUT->notification(
         'No settings are available for this section.',
         'info'

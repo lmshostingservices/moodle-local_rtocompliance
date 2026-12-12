@@ -172,7 +172,8 @@ class saved_view_pages_test extends \advanced_testcase {
         // request; natexport.php and qi_export.php are export endpoints; mydocs.php and
         // student_support.php authorise a target user inside the page, so one registry
         // capability would state an access rule the page does not have.
-        foreach ([
+        foreach (
+            [
             'ai_analysis.php',
             'marketing_info.php',
             'mydocs.php',
@@ -180,7 +181,8 @@ class saved_view_pages_test extends \advanced_testcase {
             'qi_export.php',
             'student_support.php',
             'tas_consultation.php',
-        ] as $page) {
+            ] as $page
+        ) {
             $this->assertFalse(saved_view_pages::supported($page), $page);
             $this->assertSame([], saved_view_pages::fields($page), $page);
         }

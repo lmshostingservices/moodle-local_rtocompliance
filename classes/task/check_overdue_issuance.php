@@ -13,6 +13,7 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * v4.4.0 NRT-LOGO-COMPLIANCE — scheduled task that flags certificates
  * marked complete more than 30 days ago that have not yet been issued.
@@ -48,8 +49,8 @@ class check_overdue_issuance extends \core\task\scheduled_task {
         global $DB, $CFG;
 
         // ASQA SLA: 30 calendar days from completion to issuance.
-        $sla_seconds = 30 * 24 * 60 * 60;
-        $cutoff      = time() - $sla_seconds;
+        $slaseconds = 30 * 24 * 60 * 60;
+        $cutoff      = time() - $slaseconds;
 
         // Find certs with timecompleted older than the cutoff that have
         // not been issued (timeissued NULL or 0). Defensive: bail early
@@ -91,14 +92,14 @@ class check_overdue_issuance extends \core\task\scheduled_task {
             require_once($libfile);
         }
         foreach ($overdue as $cert) {
-            $days_overdue = (int) floor((time() - (int) $cert->timecompleted) / 86400) - 30;
+            $daysoverdue = (int) floor((time() - (int) $cert->timecompleted) / 86400) - 30;
             $msg = sprintf(
                 'Cert %s (qual %s "%s", user %d) is %d day(s) past the ASQA 30-day issuance SLA.',
                 $cert->certnumber ?? ('id:' . $cert->id),
                 $cert->qualificationcode ?? '?',
                 $cert->qualificationname ?? '?',
                 (int) $cert->userid,
-                $days_overdue
+                $daysoverdue
             );
             mtrace('    - ' . $msg);
             if (function_exists('local_rtocompliance_audit_log')) {
@@ -107,7 +108,7 @@ class check_overdue_issuance extends \core\task\scheduled_task {
                         'certid'        => (int) $cert->id,
                         'certnumber'    => $cert->certnumber,
                         'userid'        => (int) $cert->userid,
-                        'days_overdue'  => $days_overdue,
+                        'days_overdue'  => $daysoverdue,
                         'sla_days'      => 30,
                     ]);
                 } catch (\Throwable $e) {

@@ -21,10 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/nat_generator.php');
 
 use local_rtocompliance\nat_generator;
 
@@ -43,7 +43,7 @@ $navheader = local_rtocompliance_render_nav_header(get_string('natexport', 'loca
 if ($action === 'validate' && confirm_sesskey()) {
     $generator = new nat_generator($year);
     $result = $generator->validate();
-    
+
     $SESSION->nat_validation = $result;
     redirect(new moodle_url('/local/rtocompliance/natexport.php', ['year' => $year]));
 }
@@ -51,7 +51,7 @@ if ($action === 'validate' && confirm_sesskey()) {
 if ($action === 'generate' && confirm_sesskey()) {
     $generator = new nat_generator($year);
     $result = $generator->validate();
-    
+
     if (!empty($result['errors'])) {
         // Bug 30: Validation errors may contain student names/USIs from the DB.
         // Sanitise before passing to redirect() which renders them in the notification.
@@ -63,25 +63,25 @@ if ($action === 'generate' && confirm_sesskey()) {
             \core\output\notification::NOTIFY_ERROR
         );
     }
-    
+
     $files = $generator->generate_all();
-    
+
     $zipfilename = 'AVETMISS_' . $year . '_' . date('Ymd_His') . '.zip';
     $tempdir = make_temp_directory('natexport');
     $zippath = $tempdir . '/' . $zipfilename;
-    
+
     $zip = new ZipArchive();
     if ($zip->open($zippath, ZipArchive::CREATE) === true) {
         foreach ($files as $filename => $content) {
             $zip->addFromString($filename, $content);
         }
         $zip->close();
-        
+
         $totalrecords = 0;
         foreach ($result['record_counts'] as $count) {
             $totalrecords += $count;
         }
-        
+
         $export = new stdClass();
         $export->exporttype = 'nat';
         $export->exportedby = $USER->id;
@@ -94,7 +94,7 @@ if ($action === 'generate' && confirm_sesskey()) {
         $export->status = 'generated';
         $export->timecreated = time();
         $export->id = $DB->insert_record('local_rtocompliance_exports', $export);
-        
+
         $log = new stdClass();
         $log->action = 'generate';
         $log->component = 'natexport';
@@ -106,11 +106,12 @@ if ($action === 'generate' && confirm_sesskey()) {
                 'year' => $year,
                 'files' => array_keys($files),
                 'record_counts' => $result['record_counts'],
-        ]);
+            ]
+        );
         $log->ipaddress = getremoteaddr();
         $log->timecreated = time();
         $DB->insert_record('local_rtocompliance_log', $log);
-        
+
         header('Content-Type: application/zip');
         header('Content-Disposition: attachment; filename="' . $zipfilename . '"');
         header('Content-Length: ' . filesize($zippath));
@@ -128,7 +129,7 @@ if ($action === 'generate' && confirm_sesskey()) {
 }
 
 // TASK-77 (v5.9.357): Count VET enrolments with no qualification code — warn before export.
-$_blank_programcode_count = (int)$DB->count_records_sql(
+$blankprogramcodecount = (int)$DB->count_records_sql(
     "SELECT COUNT(*)
        FROM {local_rtocompliance_enrolments}
       WHERE (programcode IS NULL OR programcode = '')
@@ -153,17 +154,17 @@ echo html_writer::tag('p', get_string('nat_export_desc', 'local_rtocompliance'),
 // state portals (QLD RAPT, NSW Smart & Skilled, VIC SVTS, etc.) when uploading their AVETMISS
 // files. Showing them here saves navigating away to RTO Settings mid-export.
 // TASK-30 (v5.9.325): Each configured row now also shows a "Go to portal →" link.
-$_portal_urls = [
+$portalurls = [
     'qld_dtet_rtoid'    => 'https://rapt.training.qld.gov.au/',
     'nsw_commitment_id' => 'https://smartandskilled.nsw.gov.au/',
     'vic_contract_id'   => 'https://www.svts.vic.gov.au/',
     'sa_contract_ref'   => 'https://starr.sa.gov.au/',
-    'wa_contract_number'=> 'https://rapt.dtwd.wa.gov.au/',
+    'wa_contract_number' => 'https://rapt.dtwd.wa.gov.au/',
     'tas_contract_ref'  => 'https://www.skills.tas.gov.au/',
     'nt_contract_ref'   => 'https://training.nt.gov.au/',
     'act_avetars_ref'   => 'https://www.avetars.act.gov.au/',
 ];
-$_portal_ids = [
+$portalids = [
     'qld_dtet_rtoid'   => get_config('local_rtocompliance', 'qld_dtet_rtoid'),
     'nsw_commitment_id' => get_config('local_rtocompliance', 'nsw_commitment_id'),
     'vic_contract_id'  => get_config('local_rtocompliance', 'vic_contract_id'),
@@ -173,14 +174,14 @@ $_portal_ids = [
     'nt_contract_ref'  => get_config('local_rtocompliance', 'nt_contract_ref'),
     'act_avetars_ref'  => get_config('local_rtocompliance', 'act_avetars_ref'),
 ];
-$_configured_ids = array_filter($_portal_ids);
+$configuredids = array_filter($portalids);
 
-$_statefundingurl = new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_statefunding']);
-$_codeStyle = 'background:#e0f2fe;padding:2px 8px;border-radius:4px;font-size:0.875rem;letter-spacing:0.04em;';
-$_labelStyle = 'padding:4px 16px 4px 0;font-size:0.875rem;color:#374151;white-space:nowrap;font-weight:600;';
-$_valueStyle = 'padding:4px 0;';
+$statefundingurl = new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_statefunding']);
+$codestyle = 'background:#e0f2fe;padding:2px 8px;border-radius:4px;font-size:0.875rem;letter-spacing:0.04em;';
+$labelstyle = 'padding:4px 16px 4px 0;font-size:0.875rem;color:#374151;white-space:nowrap;font-weight:600;';
+$valuestyle = 'padding:4px 0;';
 
-if (!empty($_configured_ids)) {
+if (!empty($configuredids)) {
     // One or more portal IDs are configured — show collapsible panel.
     echo '<details style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:0;margin-bottom:24px;" open>';
     echo '<summary style="padding:14px 20px;cursor:pointer;font-size:0.95rem;font-weight:600;color:#0c4a6e;list-style:none;display:flex;align-items:center;gap:8px;">';
@@ -189,35 +190,37 @@ if (!empty($_configured_ids)) {
     echo '<div style="padding:0 20px 16px 20px;">';
     echo html_writer::tag(
         'p',
-            get_string('portal_reference_ids_desc', 'local_rtocompliance') . ' ' .
+        get_string('portal_reference_ids_desc', 'local_rtocompliance') . ' ' .
             html_writer::link(
-            $_statefundingurl, get_string('portal_reference_ids_edit_link', 'local_rtocompliance'),
-                ['style' => 'font-size:0.85rem;']),
-            ['style' => 'font-size:0.85rem;color:#0369a1;margin:0 0 12px 0;']
+                $statefundingurl,
+                get_string('portal_reference_ids_edit_link', 'local_rtocompliance'),
+                ['style' => 'font-size:0.85rem;']
+            ),
+        ['style' => 'font-size:0.85rem;color:#0369a1;margin:0 0 12px 0;']
     );
     echo html_writer::start_tag('table', ['style' => 'border-collapse:collapse;width:100%;max-width:700px;']);
-    foreach ($_configured_ids as $_key => $_val) {
+    foreach ($configuredids as $key => $val) {
         echo html_writer::start_tag('tr');
         echo html_writer::tag(
             'td',
-                get_string($_key, 'local_rtocompliance') . ':',
-                ['style' => $_labelStyle]
+            get_string($key, 'local_rtocompliance') . ':',
+            ['style' => $labelstyle]
         );
         echo html_writer::tag(
             'td',
-                html_writer::tag('code', s($_val), ['style' => $_codeStyle]),
-                ['style' => $_valueStyle]
+            html_writer::tag('code', s($val), ['style' => $codestyle]),
+            ['style' => $valuestyle]
         );
-        $_portalLink = '';
-        if (!empty($_portal_urls[$_key])) {
-            $_portalLink = html_writer::link(
-                $_portal_urls[$_key],
+        $portallink = '';
+        if (!empty($portalurls[$key])) {
+            $portallink = html_writer::link(
+                $portalurls[$key],
                 get_string('portal_go_to_portal', 'local_rtocompliance') . ' →',
                 ['target' => '_blank', 'rel' => 'noopener noreferrer',
                  'style' => 'font-size:0.8rem;white-space:nowrap;margin-left:8px;']
             );
         }
-        echo html_writer::tag('td', $_portalLink, ['style' => 'padding:4px 0 4px 8px;']);
+        echo html_writer::tag('td', $portallink, ['style' => 'padding:4px 0 4px 8px;']);
         echo html_writer::end_tag('tr');
     }
     echo html_writer::end_tag('table');
@@ -226,12 +229,16 @@ if (!empty($_configured_ids)) {
 } else {
     // None configured — show a subtle prompt so admins know the feature exists.
     echo html_writer::start_div(
-        '', [
+        '',
+        [
             'style' => 'background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 16px;margin-bottom:24px;font-size:0.85rem;color:#6b7280;',
-    ]);
+        ]
+    );
     echo get_string(
-        'portal_reference_ids_unconfigured', 'local_rtocompliance',
-        html_writer::link($_statefundingurl, get_string('statefunding_settings', 'local_rtocompliance')));
+        'portal_reference_ids_unconfigured',
+        'local_rtocompliance',
+        html_writer::link($statefundingurl, get_string('statefunding_settings', 'local_rtocompliance'))
+    );
     echo html_writer::end_div();
 }
 
@@ -257,35 +264,35 @@ echo html_writer::end_tag('form');
 if (!empty($SESSION->nat_validation)) {
     $validation = $SESSION->nat_validation;
     unset($SESSION->nat_validation);
-    
+
     echo html_writer::start_div('', ['style' => 'margin-bottom: 24px;']);
-    
+
     if (!empty($validation['errors'])) {
         echo html_writer::tag(
             'div',
-                html_writer::tag('h4', 'Validation Errors') .
+            html_writer::tag('h4', 'Validation Errors') .
                 html_writer::alist($validation['errors']),
-                ['style' => 'background: #fef2f2; border: 1px solid #ef4444; border-radius: 8px; padding: 16px; margin-bottom: 12px; color: #991b1b;']
+            ['style' => 'background: #fef2f2; border: 1px solid #ef4444; border-radius: 8px; padding: 16px; margin-bottom: 12px; color: #991b1b;']
         );
     }
-    
+
     if (!empty($validation['warnings'])) {
         echo html_writer::tag(
             'div',
-                html_writer::tag('h4', 'Validation Warnings') .
+            html_writer::tag('h4', 'Validation Warnings') .
                 html_writer::alist($validation['warnings']),
-                ['style' => 'background: #fffbeb; border: 1px solid #f59e0b; border-radius: 8px; padding: 16px; margin-bottom: 12px; color: #92400e;']
+            ['style' => 'background: #fffbeb; border: 1px solid #f59e0b; border-radius: 8px; padding: 16px; margin-bottom: 12px; color: #92400e;']
         );
     }
-    
+
     if (empty($validation['errors']) && empty($validation['warnings'])) {
         echo html_writer::tag(
             'div',
-                html_writer::tag('strong', 'Validation Passed') . ' - Data is ready for AVETMISS export.',
-                ['style' => 'background: #f0fdf4; border: 1px solid #22c55e; border-radius: 8px; padding: 16px; color: #166534;']
+            html_writer::tag('strong', 'Validation Passed') . ' - Data is ready for AVETMISS export.',
+            ['style' => 'background: #f0fdf4; border: 1px solid #22c55e; border-radius: 8px; padding: 16px; color: #166534;']
         );
     }
-    
+
     if (!empty($validation['record_counts'])) {
         echo html_writer::tag('h4', 'Record Counts', ['style' => 'margin-top: 16px;']);
         $countlist = [];
@@ -294,7 +301,7 @@ if (!empty($SESSION->nat_validation)) {
         }
         echo html_writer::alist($countlist);
     }
-    
+
     echo html_writer::end_div();
 }
 
@@ -326,27 +333,28 @@ foreach ($natfiles as $code => $file) {
 echo html_writer::end_div();
 
 // TASK-77 (v5.9.357): Warn if any VET enrolments still have no qualification code.
-if ($_blank_programcode_count > 0) {
-    $_skipped_url = new moodle_url('/local/rtocompliance/skipped_programcodes.php');
+if ($blankprogramcodecount > 0) {
+    $skippedurl = new moodle_url('/local/rtocompliance/skipped_programcodes.php');
     echo html_writer::tag(
         'div',
         html_writer::tag(
             'strong',
-                html_writer::tag(
-                'svg', '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-                        ['xmlns' => 'http://www.w3.org/2000/svg', 'viewBox' => '0 0 24 24', 'fill' => 'none', 'style' => 'width:16px;height:16px;vertical-align:middle;margin-right:6px;flex-shrink:0;']
-                ) .
-                get_string('nat_warn_blank_programcode_heading', 'local_rtocompliance', $_blank_programcode_count)
+            html_writer::tag(
+                'svg',
+                '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+                ['xmlns' => 'http://www.w3.org/2000/svg', 'viewBox' => '0 0 24 24', 'fill' => 'none', 'style' => 'width:16px;height:16px;vertical-align:middle;margin-right:6px;flex-shrink:0;']
+            ) .
+                get_string('nat_warn_blank_programcode_heading', 'local_rtocompliance', $blankprogramcodecount)
         ) .
         html_writer::tag(
             'p',
-                get_string('nat_warn_blank_programcode_body', 'local_rtocompliance') . ' ' .
+            get_string('nat_warn_blank_programcode_body', 'local_rtocompliance') . ' ' .
                 html_writer::link(
-                $_skipped_url,
-                        get_string('nat_warn_blank_programcode_link', 'local_rtocompliance'),
-                        ['style' => 'color:#92400e;font-weight:600;text-decoration:underline;']
+                    $skippedurl,
+                    get_string('nat_warn_blank_programcode_link', 'local_rtocompliance'),
+                    ['style' => 'color:#92400e;font-weight:600;text-decoration:underline;']
                 ),
-                ['style' => 'margin:6px 0 0 22px;font-size:0.9rem;']
+            ['style' => 'margin:6px 0 0 22px;font-size:0.9rem;']
         ),
         ['style' => 'background:#fffbeb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:8px;padding:14px 18px;margin-bottom:20px;color:#92400e;']
     );
@@ -403,11 +411,11 @@ if ($exports) {
 
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/download_nat.php', ['id' => $export->id, 'sesskey' => sesskey()]),
-                    get_string('nat_download', 'local_rtocompliance'),
-                    ['class' => 'btn btn-sm btn-primary', 'title' => 'Download the ZIP of NAT files for this export']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/download_nat.php', ['id' => $export->id, 'sesskey' => sesskey()]),
+                get_string('nat_download', 'local_rtocompliance'),
+                ['class' => 'btn btn-sm btn-primary', 'title' => 'Download the ZIP of NAT files for this export']
+            )
         );
         echo html_writer::end_tag('tr');
     }

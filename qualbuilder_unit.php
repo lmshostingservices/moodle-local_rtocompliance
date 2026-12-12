@@ -21,11 +21,11 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\audit_logger;
 
@@ -52,7 +52,11 @@ $context = context_system::instance();
 // making the admin work out which one it belongs to.
 if (!$qualbuilderid && $id) {
     $qualbuilderid = (int) $DB->get_field(
-        'local_rtocompliance_qualunits', 'qualbuilderid', ['id' => $id], IGNORE_MISSING);
+        'local_rtocompliance_qualunits',
+        'qualbuilderid',
+        ['id' => $id],
+        IGNORE_MISSING
+    );
 }
 
 if (!$qualbuilderid) {
@@ -62,8 +66,11 @@ if (!$qualbuilderid) {
     $PAGE->set_heading(get_string('add_unit', 'local_rtocompliance'));
     $PAGE->add_body_class('path-local-rtocompliance');
     $products = $DB->get_records(
-        'local_rtocompliance_qualbuilder', ['status' => 'active'],
-        'qualificationcode ASC', 'id, qualificationcode, qualificationname');
+        'local_rtocompliance_qualbuilder',
+        ['status' => 'active'],
+        'qualificationcode ASC',
+        'id, qualificationcode, qualificationname'
+    );
     echo $OUTPUT->header();
     echo local_rtocompliance_render_nav_header(
         get_string('add_unit', 'local_rtocompliance'),
@@ -76,23 +83,30 @@ if (!$qualbuilderid) {
     if (optional_param('submitted', 0, PARAM_INT)) {
         echo $OUTPUT->notification(
             'Choose a training product from the list before continuing.',
-            \core\output\notification::NOTIFY_WARNING);
+            \core\output\notification::NOTIFY_WARNING
+        );
     }
     if (empty($products)) {
         echo $OUTPUT->notification(
             'There are no active training products yet. Build a qualification first, then add units to it.',
-            \core\output\notification::NOTIFY_INFO);
+            \core\output\notification::NOTIFY_INFO
+        );
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/qualbuilder.php'),
-            'Go to Qualification Builder', ['class' => 'btn btn-primary']);
+            'Go to Qualification Builder',
+            ['class' => 'btn btn-primary']
+        );
     } else {
         echo html_writer::tag(
             'p',
             'Choose the training product this unit belongs to. Units are always added to a '
             . 'qualification, skill set or single-unit product — that is what tells the plugin '
-            . 'which Statement of Attainment and AVETMISS program the unit reports against.');
+            . 'which Statement of Attainment and AVETMISS program the unit reports against.'
+        );
         echo html_writer::start_tag(
-            'form', ['method' => 'get', 'action' => (new moodle_url('/local/rtocompliance/qualbuilder_unit.php'))->out(false)]);
+            'form',
+            ['method' => 'get', 'action' => (new moodle_url('/local/rtocompliance/qualbuilder_unit.php'))->out(false)]
+        );
         $opts = [];
         foreach ($products as $prod) {
             $opts[$prod->id] = $prod->qualificationcode . ' — ' . $prod->qualificationname;
@@ -105,7 +119,9 @@ if (!$qualbuilderid) {
             echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => (string)$id]);
         }
         echo html_writer::empty_tag(
-            'input', ['type' => 'submit', 'value' => 'Continue', 'class' => 'btn btn-primary', 'style' => 'margin-top:10px;']);
+            'input',
+            ['type' => 'submit', 'value' => 'Continue', 'class' => 'btn btn-primary', 'style' => 'margin-top:10px;']
+        );
         echo html_writer::end_tag('form');
     }
     echo html_writer::end_div();
@@ -124,23 +140,23 @@ $PAGE->navbar->add($product->qualificationcode, new moodle_url('/local/rtocompli
 
 if ($action === 'delete' && $id) {
     $unit = $DB->get_record('local_rtocompliance_qualunits', ['id' => $id], '*', MUST_EXIST);
-    
+
     if ($confirm) {
         // Bug P fix: validate sesskey before any destructive DB operation.
         // Without this, an attacker can forge a GET request with confirm=1 to delete
         // any qual unit by tricking an authenticated admin into visiting a crafted URL.
         require_sesskey();
         $DB->delete_records('local_rtocompliance_qualunits', ['id' => $id]);
-        
+
         audit_logger::log_delete(
             'qualunit',
             $id,
             'Unit deleted from product: ' . $unit->unitcode,
             ['unit_code' => $unit->unitcode, 'product_id' => $qualbuilderid]
         );
-        
+
         $DB->set_field('local_rtocompliance_qualbuilder', 'validationpassed', 0, ['id' => $qualbuilderid]);
-        
+
         redirect(
             new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]),
             get_string('unit_deleted', 'local_rtocompliance'),
@@ -177,7 +193,8 @@ if ($id) {
             new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]),
             'That unit does not belong to ' . s($product->qualificationcode) . '. It may have been '
             . 'deleted, or moved to another training product.',
-            null, \core\output\notification::NOTIFY_ERROR
+            null,
+            \core\output\notification::NOTIFY_ERROR
         );
     }
     $PAGE->set_title(get_string('edit_unit', 'local_rtocompliance'));
@@ -195,24 +212,24 @@ class qualunit_form extends moodleform {
         $mform = $this->_form;
         $qualbuilderid = $this->_customdata['qualbuilderid'];
         $product = $this->_customdata['product'];
-        
+
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
-        
+
         $mform->addElement('hidden', 'qualbuilderid');
         $mform->setType('qualbuilderid', PARAM_INT);
-        
+
         $mform->addElement('header', 'general', get_string('unit_details', 'local_rtocompliance'));
-        
+
         $mform->addElement('text', 'unitcode', get_string('unit_code', 'local_rtocompliance'), ['size' => 12, 'maxlength' => 12]);
         $mform->setType('unitcode', PARAM_ALPHANUMEXT);
         $mform->addRule('unitcode', null, 'required', null, 'client');
         $mform->addHelpButton('unitcode', 'unit_code', 'local_rtocompliance');
-        
+
         $mform->addElement('text', 'unitname', get_string('unit_name', 'local_rtocompliance'), ['size' => 60, 'maxlength' => 150]);
         $mform->setType('unitname', PARAM_TEXT);
         $mform->addRule('unitname', null, 'required', null, 'client');
-        
+
         $unittypes = [
             'core' => get_string('unit_type_core', 'local_rtocompliance'),
             'elective' => get_string('unit_type_elective', 'local_rtocompliance'),
@@ -220,12 +237,12 @@ class qualunit_form extends moodleform {
         ];
         $mform->addElement('select', 'unittype', get_string('unit_type', 'local_rtocompliance'), $unittypes);
         $mform->setDefault('unittype', $product->producttype === 'singleunit' ? 'core' : 'elective');
-        
+
         $groups = ['' => get_string('none'), 'A' => 'Group A', 'B' => 'Group B', 'C' => 'Group C', 'D' => 'Group D'];
         $mform->addElement('select', 'electivegroup', get_string('elective_group', 'local_rtocompliance'), $groups);
         $mform->hideIf('electivegroup', 'unittype', 'eq', 'core');
         $mform->addHelpButton('electivegroup', 'elective_group', 'local_rtocompliance');
-        
+
         $mform->addElement('text', 'nominalhours', get_string('nominal_hours', 'local_rtocompliance'), ['size' => 6]);
         $mform->setType('nominalhours', PARAM_INT);
 
@@ -237,9 +254,9 @@ class qualunit_form extends moodleform {
         $mform->addElement('text', 'sequenceorder', get_string('sequence_order', 'local_rtocompliance'), ['size' => 4]);
         $mform->setType('sequenceorder', PARAM_INT);
         $mform->setDefault('sequenceorder', 0);
-        
+
         $mform->addElement('header', 'linkingheader', get_string('course_linking', 'local_rtocompliance'));
-        
+
         if ($product->categoryid) {
             $courses = $DB->get_records_sql(
                 "SELECT c.id, c.shortname, c.fullname 
@@ -257,14 +274,14 @@ class qualunit_form extends moodleform {
                  LIMIT 500"
             );
         }
-        
+
         $courseoptions = ['' => get_string('select_course', 'local_rtocompliance')];
         foreach ($courses as $course) {
             $courseoptions[$course->id] = $course->shortname . ' - ' . $course->fullname;
         }
         $mform->addElement('select', 'courseid', get_string('linked_course', 'local_rtocompliance'), $courseoptions);
         $mform->addHelpButton('courseid', 'linked_course', 'local_rtocompliance');
-        
+
         $this->add_action_buttons(true);
     }
 }
@@ -281,7 +298,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->qualbuilderid = $qualbuilderid;
     $record->unitcode = strtoupper(trim($data->unitcode));
@@ -295,11 +312,11 @@ if ($form->is_cancelled()) {
     $record->selected = 1;
     $record->status = 'active';
     $record->timemodified = $now;
-    
+
     if (!empty($data->id)) {
         $record->id = $data->id;
         $DB->update_record('local_rtocompliance_qualunits', $record);
-        
+
         audit_logger::log_update(
             'qualunit',
             $record->id,
@@ -307,25 +324,25 @@ if ($form->is_cancelled()) {
             null,
             ['unit_code' => $record->unitcode, 'unit_type' => $record->unittype]
         );
-        
+
         $message = get_string('unit_updated', 'local_rtocompliance');
     } else {
         $record->timecreated = $now;
         $record->id = $DB->insert_record('local_rtocompliance_qualunits', $record);
-        
+
         audit_logger::log_create(
             'qualunit',
             $record->id,
             'Unit added: ' . $record->unitcode,
             ['unit_code' => $record->unitcode, 'product_id' => $qualbuilderid]
         );
-        
+
         $message = get_string('unit_added', 'local_rtocompliance');
     }
-    
+
     $DB->set_field('local_rtocompliance_qualbuilder', 'validationpassed', 0, ['id' => $qualbuilderid]);
     $DB->set_field('local_rtocompliance_qualbuilder', 'timemodified', $now, ['id' => $qualbuilderid]);
-    
+
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]),
         $message,
@@ -340,9 +357,12 @@ $PAGE->add_body_class("path-local-rtocompliance");
 // authoritative reference table (local_rtocompliance_nominal_hours web service).
 $nhendpoint = 'local_rtocompliance_nominal_hours';
 $PAGE->requires->js_call_amd(
-    'local_rtocompliance/nominalhours_autofill', 'init', [
+    'local_rtocompliance/nominalhours_autofill',
+    'init',
+    [
         'id_unitcode', 'id_unitname', 'id_nominalhours', $nhendpoint,
-]);
+    ]
+);
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header($id ? get_string('edit_unit', 'local_rtocompliance') : get_string('add_unit', 'local_rtocompliance'), get_string('qualificationbuilder', 'local_rtocompliance'), '/local/rtocompliance/qualbuilder.php', 'qualbuilder');

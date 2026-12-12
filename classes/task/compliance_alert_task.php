@@ -73,7 +73,9 @@ class compliance_alert_task extends \core\task\scheduled_task {
         // QA1 — validations overdue.
         $n = $count(
             'local_rtocompliance_validations',
-            'nextduedate IS NOT NULL AND nextduedate > 0 AND nextduedate < :now', ['now' => $now]);
+            'nextduedate IS NOT NULL AND nextduedate > 0 AND nextduedate < :now',
+            ['now' => $now]
+        );
         if ($n > 0) {
             $alerts[] = [$n, 'assessment validation(s) overdue for their five-year cycle',
                 '/local/rtocompliance/validation.php'];
@@ -82,8 +84,9 @@ class compliance_alert_task extends \core\task\scheduled_task {
         // QA3 — working-towards trainers past their 2-year TAE deadline.
         $n = $count(
             'local_rtocompliance_trainers',
-                "taecredential = :wt AND wtdeadline IS NOT NULL AND wtdeadline > 0 AND wtdeadline < :now",
-            ['wt' => 'Working Towards', 'now' => $now]);
+            "taecredential = :wt AND wtdeadline IS NOT NULL AND wtdeadline > 0 AND wtdeadline < :now",
+            ['wt' => 'Working Towards', 'now' => $now]
+        );
         if ($n > 0) {
             $alerts[] = [$n, 'working-towards trainer(s) past their 2-year TAE completion deadline',
                 '/local/rtocompliance/supervision.php'];
@@ -92,8 +95,9 @@ class compliance_alert_task extends \core\task\scheduled_task {
         // QA3 — stale industry currency (older than 365 days).
         $n = $count(
             'local_rtocompliance_trainers',
-                "(industrycurrencydate IS NULL OR industrycurrencydate < :cut) AND (status IS NULL OR status <> :inactive)",
-            ['cut' => $now - (365 * 86400), 'inactive' => 'inactive']);
+            "(industrycurrencydate IS NULL OR industrycurrencydate < :cut) AND (status IS NULL OR status <> :inactive)",
+            ['cut' => $now - (365 * 86400), 'inactive' => 'inactive']
+        );
         if ($n > 0) {
             $alerts[] = [$n, 'trainer(s) whose industry currency is stale or unrecorded (>12 months)',
                 '/local/rtocompliance/trainers.php'];
@@ -101,13 +105,16 @@ class compliance_alert_task extends \core\task\scheduled_task {
 
         // Certification — students with recorded results but an unverified USI (cert-blocking).
         try {
-            if ($dbman->table_exists('local_rtocompliance_students')
-                && $dbman->table_exists('local_rtocompliance_enrolments')) {
+            if (
+                $dbman->table_exists('local_rtocompliance_students')
+                && $dbman->table_exists('local_rtocompliance_enrolments')
+            ) {
                 $blocked = (int) $DB->count_records_sql(
                     "SELECT COUNT(DISTINCT s.id)
                        FROM {local_rtocompliance_students} s
                        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
-                      WHERE s.usi IS NOT NULL AND s.usi <> '' AND s.usiverified = 0");
+                      WHERE s.usi IS NOT NULL AND s.usi <> '' AND s.usiverified = 0"
+                );
                 if ($blocked > 0) {
                     $alerts[] = [$blocked, 'student(s) with results but an UNVERIFIED USI — their certificates cannot be issued',
                         '/local/rtocompliance/students.php'];
@@ -120,8 +127,9 @@ class compliance_alert_task extends \core\task\scheduled_task {
         // Certification — certs past the 30-day issuance SLA.
         $n = $count(
             'local_rtocompliance_certs',
-                'timecompleted IS NOT NULL AND timecompleted > 0 AND timecompleted < :cut AND (timeissued IS NULL OR timeissued = 0)',
-            ['cut' => $now - (30 * 86400)]);
+            'timecompleted IS NOT NULL AND timecompleted > 0 AND timecompleted < :cut AND (timeissued IS NULL OR timeissued = 0)',
+            ['cut' => $now - (30 * 86400)]
+        );
         if ($n > 0) {
             $alerts[] = [$n, 'certificate(s) past the ASQA 30-day issuance rule',
                 '/local/rtocompliance/certificates.php'];

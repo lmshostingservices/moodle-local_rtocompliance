@@ -35,57 +35,61 @@ require_login();
 require_capability('moodle/site:config', context_system::instance());
 admin_externalpage_setup('local_rtocompliance_course_map');
 
-$action  = optional_param('action',  '',  PARAM_ALPHA);
-$mapid   = optional_param('mapid',   0,   PARAM_INT);
-$filterq = optional_param('filterq', '',  PARAM_ALPHANUMEXT);
+$action  = optional_param('action', '', PARAM_ALPHA);
+$mapid   = optional_param('mapid', 0, PARAM_INT);
+$filterq = optional_param('filterq', '', PARAM_ALPHANUMEXT);
 
 $PAGE->set_url('/local/rtocompliance/course_map.php');
 $PAGE->set_title('Moodle Course Map');
 $PAGE->set_heading('Moodle → AVETMISS Course Map');
 $PAGE->add_body_class('path-local-rtocompliance');
 
-$tableExists = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
+$tableexists = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
 
 // ── POST ACTIONS ──────────────────────────────────────────────────────────────
 
-$seedResult = null;
+$seedresult = null;
 if ($action === 'seed' && confirm_sesskey()) {
-    $seedQual   = optional_param('seedqual', '', PARAM_ALPHANUMEXT);
-    $seedResult = local_rtocompliance_seed_course_map($seedQual);
+    $seedqual   = optional_param('seedqual', '', PARAM_ALPHANUMEXT);
+    $seedresult = local_rtocompliance_seed_course_map($seedqual);
     redirect(
         new moodle_url(
-        '/local/rtocompliance/course_map.php', [
+            '/local/rtocompliance/course_map.php',
+            [
                 'seeded'    => 1,
-                'inserted'  => $seedResult['inserted'],
-                'skipped'   => $seedResult['skipped'],
-                'nscanned'  => count($seedResult['quals_scanned']),
-    ]));
+                'inserted'  => $seedresult['inserted'],
+                'skipped'   => $seedresult['skipped'],
+                'nscanned'  => count($seedresult['quals_scanned']),
+            ]
+        )
+    );
 }
 
-if ($action === 'delete' && confirm_sesskey() && $mapid > 0 && $tableExists) {
+if ($action === 'delete' && confirm_sesskey() && $mapid > 0 && $tableexists) {
     $DB->delete_records('local_rtocompliance_course_map', ['id' => $mapid]);
     redirect(new moodle_url('/local/rtocompliance/course_map.php', ['filterq' => $filterq]));
 }
 
-if ($action === 'confirm' && confirm_sesskey() && $mapid > 0 && $tableExists) {
-    $DB->set_field('local_rtocompliance_course_map', 'confirmed',    1,    ['id' => $mapid]);
+if ($action === 'confirm' && confirm_sesskey() && $mapid > 0 && $tableexists) {
+    $DB->set_field('local_rtocompliance_course_map', 'confirmed', 1, ['id' => $mapid]);
     $DB->set_field('local_rtocompliance_course_map', 'timemodified', time(), ['id' => $mapid]);
     redirect(new moodle_url('/local/rtocompliance/course_map.php', ['filterq' => $filterq]));
 }
 
-if ($action === 'add' && confirm_sesskey() && $tableExists) {
-    $newcourseid = optional_param('newcourseid', 0,  PARAM_INT);
+if ($action === 'add' && confirm_sesskey() && $tableexists) {
+    $newcourseid = optional_param('newcourseid', 0, PARAM_INT);
     $newqualcode = optional_param('newqualcode', '', PARAM_ALPHANUMEXT);
     $newunitcode = optional_param('newunitcode', '', PARAM_ALPHANUMEXT);
     if ($newcourseid > 0 && !empty($newqualcode) && !empty($newunitcode)) {
         // Validate the course actually exists in Moodle before inserting.
         if (!$DB->record_exists('course', ['id' => $newcourseid])) {
             \core\notification::error('Moodle course ID ' . $newcourseid . ' does not exist — mapping not added.');
-        } elseif ($DB->record_exists('local_rtocompliance_course_map', ['courseid' => $newcourseid])) {
+        } else if ($DB->record_exists('local_rtocompliance_course_map', ['courseid' => $newcourseid])) {
             // Duplicate: show a friendly message instead of a silent no-op or DB exception.
             \core\notification::warning(
                 'Course ID ' . $newcourseid . ' already has a mapping. '
-                . 'Delete the existing entry first if you need to remap it to a different qual/unit.');
+                . 'Delete the existing entry first if you need to remap it to a different qual/unit.'
+            );
         } else {
             try {
                 $course           = $DB->get_record('course', ['id' => $newcourseid], 'category');
@@ -102,7 +106,8 @@ if ($action === 'add' && confirm_sesskey() && $tableExists) {
                 $DB->insert_record('local_rtocompliance_course_map', $row);
                 \core\notification::success(
                     'Manual mapping added: course ' . $newcourseid
-                    . ' → ' . strtoupper(trim($newqualcode)) . ' / ' . strtoupper(trim($newunitcode)));
+                    . ' → ' . strtoupper(trim($newqualcode)) . ' / ' . strtoupper(trim($newunitcode))
+                );
             } catch (\dml_exception $e) {
                 // Concurrent add raced us to the unique key.
                 \core\notification::warning('Course ID ' . $newcourseid . ' was mapped by a concurrent update — no change made.');
@@ -119,10 +124,10 @@ echo local_rtocompliance_render_nav_header('Moodle Course Map');
 echo local_rtocompliance_page_banner('Moodle Course Map');
 
 // Seed result flash.
-$seededFlash = optional_param('seeded', 0, PARAM_INT);
-if ($seededFlash) {
+$seededflash = optional_param('seeded', 0, PARAM_INT);
+if ($seededflash) {
     $ins  = optional_param('inserted', 0, PARAM_INT);
-    $skip = optional_param('skipped',  0, PARAM_INT);
+    $skip = optional_param('skipped', 0, PARAM_INT);
     $ns   = optional_param('nscanned', 0, PARAM_INT);
     echo '<div class="alert alert-success" style="margin-bottom:16px;">'
         . '✅ Scan complete — <strong>' . $ins . '</strong> new mapping(s) added, '
@@ -131,7 +136,7 @@ if ($seededFlash) {
         . '</div>';
 }
 
-if (!$tableExists) {
+if (!$tableexists) {
     echo '<div class="alert alert-danger">The <code>local_rtocompliance_course_map</code> table does not exist. '
         . 'Please upgrade the plugin to v5.9.335 or later via the Moodle admin notifications page.</div>';
     echo $OUTPUT->footer();
@@ -141,10 +146,10 @@ if (!$tableExists) {
 // Stats.
 $total     = $DB->count_records('local_rtocompliance_course_map');
 $confirmed = $DB->count_records('local_rtocompliance_course_map', ['confirmed' => 1]);
-$nAuto     = $DB->count_records('local_rtocompliance_course_map', ['source'    => 'auto']);
-$nQb       = $DB->count_records('local_rtocompliance_course_map', ['source'    => 'qb']);
-$nManual   = $DB->count_records('local_rtocompliance_course_map', ['source'    => 'manual']);
-$nUnconf   = $total - $confirmed;
+$nauto     = $DB->count_records('local_rtocompliance_course_map', ['source'    => 'auto']);
+$nqb       = $DB->count_records('local_rtocompliance_course_map', ['source'    => 'qb']);
+$nmanual   = $DB->count_records('local_rtocompliance_course_map', ['source'    => 'manual']);
+$nunconf   = $total - $confirmed;
 
 // ── HEADER / SEED CONTROLS ────────────────────────────────────────────────────
 echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#6366f1;margin-bottom:20px;">';
@@ -158,8 +163,8 @@ echo '</div>';
 echo '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">';
 
 // Seed button.
-$seedUrl = new moodle_url('/local/rtocompliance/course_map.php', ['action' => 'seed', 'sesskey' => sesskey()]);
-echo '<a href="' . $seedUrl->out(false) . '" class="btn btn-primary btn-sm" '
+$seedurl = new moodle_url('/local/rtocompliance/course_map.php', ['action' => 'seed', 'sesskey' => sesskey()]);
+echo '<a href="' . $seedurl->out(false) . '" class="btn btn-primary btn-sm" '
     . 'onclick="this.textContent=\'Scanning…\';this.style.opacity=0.6;">'
     . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
     . '<path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -180,20 +185,20 @@ echo '</div></div>';
 echo '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">';
 echo '<span class="badge badge-secondary" style="font-size:0.85em;" title="Total number of course-to-unit links in the map (every row below).">Total: ' . $total . '</span>';
 echo '<span class="badge badge-success"   style="font-size:0.85em;" title="Links a person has reviewed and accepted. Only confirmed links are trusted for certificates and reporting.">Confirmed: ' . $confirmed . '</span>';
-if ($nUnconf > 0) {
-    echo '<span class="badge badge-warning" style="font-size:0.85em;" title="Links the system found automatically that still need you to check them. Click the green tick on a row to confirm it.">⚠ Unconfirmed: ' . $nUnconf . '</span>';
+if ($nunconf > 0) {
+    echo '<span class="badge badge-warning" style="font-size:0.85em;" title="Links the system found automatically that still need you to check them. Click the green tick on a row to confirm it.">⚠ Unconfirmed: ' . $nunconf . '</span>';
 }
-echo '<span class="badge badge-primary"   style="font-size:0.85em;" title="Links that came from the courses you attached to units in the Qualification Builder.">QB-linked: ' . $nQb . '</span>';
-echo '<span class="badge badge-info"      style="font-size:0.85em;" title="Links the system worked out by reading your Moodle category tree and course names.">Auto-detected: ' . $nAuto . '</span>';
-echo '<span class="badge badge-dark"      style="font-size:0.85em;" title="Links you added by hand using the Add Manual Mapping form.">Manual: ' . $nManual . '</span>';
+echo '<span class="badge badge-primary"   style="font-size:0.85em;" title="Links that came from the courses you attached to units in the Qualification Builder.">QB-linked: ' . $nqb . '</span>';
+echo '<span class="badge badge-info"      style="font-size:0.85em;" title="Links the system worked out by reading your Moodle category tree and course names.">Auto-detected: ' . $nauto . '</span>';
+echo '<span class="badge badge-dark"      style="font-size:0.85em;" title="Links you added by hand using the Add Manual Mapping form.">Manual: ' . $nmanual . '</span>';
 echo '</div></div>'; // Close bar
 
 // ── MAPPING TABLE ─────────────────────────────────────────────────────────────
-$filterWhere  = '';
-$filterParams = [];
+$filterwhere  = '';
+$filterparams = [];
 if (!empty($filterq)) {
-    $filterWhere        = ' WHERE cm.qualcode = :fq';
-    $filterParams['fq'] = strtoupper(trim($filterq));
+    $filterwhere        = ' WHERE cm.qualcode = :fq';
+    $filterparams['fq'] = strtoupper(trim($filterq));
 }
 
 $maps = $DB->get_records_sql(
@@ -201,9 +206,9 @@ $maps = $DB->get_records_sql(
             c.fullname AS coursename
        FROM {local_rtocompliance_course_map} cm
        LEFT JOIN {course} c ON c.id = cm.courseid
-      $filterWhere
+      $filterwhere
       ORDER BY cm.qualcode ASC, cm.unitcode ASC, cm.courseid ASC",
-    $filterParams
+    $filterparams
 );
 
 if (empty($maps)) {
@@ -215,7 +220,7 @@ if (empty($maps)) {
     }
     echo '</div>';
 } else {
-    $sourceLabels = [
+    $sourcelabels = [
         'qb'     => '<span class="badge badge-primary" title="Linked directly in Qual Builder">QB</span>',
         'auto'   => '<span class="badge badge-info"    title="Detected from Moodle category tree / course name">Auto</span>',
         'manual' => '<span class="badge badge-dark"    title="Added manually by admin">Manual</span>',
@@ -227,39 +232,43 @@ if (empty($maps)) {
         . '</tr></thead><tbody>';
 
     foreach ($maps as $m) {
-        $courseName = $m->coursename
+        $coursename = $m->coursename
             ? htmlspecialchars($m->coursename, ENT_QUOTES)
             : '<em style="color:#999">(deleted course)</em>';
-        $courseLink = $m->coursename
-            ? '<a href="' . (new moodle_url('/course/view.php', ['id' => $m->courseid]))->out(false) . '" target="_blank">' . $courseName . '</a>'
-            : $courseName;
-        $sourceHtml = $sourceLabels[$m->source] ?? '<span class="badge badge-secondary">' . htmlspecialchars($m->source) . '</span>';
-        $statusHtml = $m->confirmed
+        $courselink = $m->coursename
+            ? '<a href="' . (new moodle_url('/course/view.php', ['id' => $m->courseid]))->out(false) . '" target="_blank">' . $coursename . '</a>'
+            : $coursename;
+        $sourcehtml = $sourcelabels[$m->source] ?? '<span class="badge badge-secondary">' . htmlspecialchars($m->source) . '</span>';
+        $statushtml = $m->confirmed
             ? '<span class="badge badge-success">✓ Confirmed</span>'
             : '<span class="badge badge-warning">Unconfirmed</span>';
 
-        $confirmBtn = '';
+        $confirmbtn = '';
         if (!$m->confirmed) {
-            $confirmUrl = new moodle_url(
-                '/local/rtocompliance/course_map.php', [
+            $confirmurl = new moodle_url(
+                '/local/rtocompliance/course_map.php',
+                [
                     'action' => 'confirm', 'mapid' => $m->id, 'sesskey' => sesskey(), 'filterq' => $filterq,
-            ]);
-            $confirmBtn = '<a href="' . $confirmUrl->out(false) . '" class="btn btn-xs btn-success" style="margin-right:3px;" title="Mark as confirmed">✓</a>';
+                ]
+            );
+            $confirmbtn = '<a href="' . $confirmurl->out(false) . '" class="btn btn-xs btn-success" style="margin-right:3px;" title="Mark as confirmed">✓</a>';
         }
-        $deleteUrl = new moodle_url(
-            '/local/rtocompliance/course_map.php', [
+        $deleteurl = new moodle_url(
+            '/local/rtocompliance/course_map.php',
+            [
                 'action' => 'delete', 'mapid' => $m->id, 'sesskey' => sesskey(), 'filterq' => $filterq,
-        ]);
-        $deleteBtn = '<a href="' . $deleteUrl->out(false) . '" class="btn btn-xs btn-danger" '
+            ]
+        );
+        $deletebtn = '<a href="' . $deleteurl->out(false) . '" class="btn btn-xs btn-danger" '
             . 'onclick="return confirm(\'Remove this mapping? The course will be excluded from completion detection until re-added.\')" title="Remove mapping">✕</a>';
 
         echo '<tr>';
         echo '<td><code>' . htmlspecialchars($m->qualcode) . '</code></td>';
         echo '<td><code>' . htmlspecialchars($m->unitcode) . '</code></td>';
-        echo '<td>' . $courseLink . ' <small style="color:#aaa">#' . (int)$m->courseid . '</small></td>';
-        echo '<td>' . $sourceHtml . '</td>';
-        echo '<td>' . $statusHtml . '</td>';
-        echo '<td>' . $confirmBtn . $deleteBtn . '</td>';
+        echo '<td>' . $courselink . ' <small style="color:#aaa">#' . (int)$m->courseid . '</small></td>';
+        echo '<td>' . $sourcehtml . '</td>';
+        echo '<td>' . $statushtml . '</td>';
+        echo '<td>' . $confirmbtn . $deletebtn . '</td>';
         echo '</tr>';
     }
     echo '</tbody></table>';

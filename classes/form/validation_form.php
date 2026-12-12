@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -80,9 +81,12 @@ class validation_form extends \moodleform {
         $mform->addHelpButton('risklevel', 'validation_risklevel', 'local_rtocompliance');
 
         $mform->addElement(
-            'static', 'riskfactorshelp', '', 
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Select all risk factors that apply. These help determine validation priority and frequency.</div>');
-        
+            'static',
+            'riskfactorshelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">Select all risk factors that apply. These help determine validation priority and frequency.</div>'
+        );
+
         $riskfactors = [
             'new_product' => 'New training product (not delivered before)',
             'new_trainer' => 'New trainer/assessor delivering this product',
@@ -135,13 +139,13 @@ class validation_form extends \moodleform {
         if ($DB->get_manager()->table_exists('local_rtocompliance_validators')) {
             $validators = $DB->get_records('local_rtocompliance_validators', ['status' => 'active'], 'fullname ASC', 'id, fullname, roletype');
             foreach ($validators as $v) {
-                $roleLabel = '';
+                $rolelabel = '';
                 if ($v->roletype === '3a') {
-                    $roleLabel = ' (Lead Validator)';
-                } elseif ($v->roletype === '3b') {
-                    $roleLabel = ' (Panel Validator)';
+                    $rolelabel = ' (Lead Validator)';
+                } else if ($v->roletype === '3b') {
+                    $rolelabel = ' (Panel Validator)';
                 }
-                $validatoroptions[$v->id] = $v->fullname . $roleLabel;
+                $validatoroptions[$v->id] = $v->fullname . $rolelabel;
             }
         }
         if ($DB->get_manager()->table_exists('local_rtocompliance_trainers')) {
@@ -172,8 +176,11 @@ class validation_form extends \moodleform {
         $mform->addHelpButton('methodology', 'methodology_header', 'local_rtocompliance');
 
         $mform->addElement(
-            'static', 'methodologyhelp', '', 
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Select validation methodologies used. A combination of methods provides stronger validation evidence.</div>');
+            'static',
+            'methodologyhelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">Select validation methodologies used. A combination of methods provides stronger validation evidence.</div>'
+        );
 
         $methodologies = [
             'tool_review' => 'Assessment Tool Review (check tools against TAS/competency requirements)',
@@ -218,31 +225,42 @@ class validation_form extends \moodleform {
         $mform->addElement('header', 'independence', 'Independence (Standard 1.5)');
 
         $mform->addElement(
-            'static', 'independencehelp', '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Standard 1.5 requires that the validation outcome is not solely determined by a person who designed or delivered the assessment being validated. Confirm independence before marking a validation as <strong>Completed</strong>.</div>');
+            'static',
+            'independencehelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">Standard 1.5 requires that the validation outcome is not solely determined by a person who designed or delivered the assessment being validated. Confirm independence before marking a validation as <strong>Completed</strong>.</div>'
+        );
 
         $mform->addElement(
-            'advcheckbox', 'independenceconfirmed',
-                'Validator independence',
-                'I confirm the validation outcome was NOT solely determined by a person who designed or delivered the assessment being validated (Standard 1.5)',
-            [], ['0', '1']);
+            'advcheckbox',
+            'independenceconfirmed',
+            'Validator independence',
+            'I confirm the validation outcome was NOT solely determined by a person who designed or delivered the assessment being validated (Standard 1.5)',
+            [],
+            ['0', '1']
+        );
         $mform->setDefault('independenceconfirmed', 0);
 
         $mform->addElement(
-            'textarea', 'independencedeclaration',
-                'Independence declaration',
-            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Describe how independence was assured — who validated, and who made the final judgement']);
+            'textarea',
+            'independencedeclaration',
+            'Independence declaration',
+            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Describe how independence was assured — who validated, and who made the final judgement']
+        );
         $mform->setType('independencedeclaration', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         $mform->addElement('header', 'outcomes', 'Outcomes');
         $mform->addHelpButton('outcomes', 'outcomes_header', 'local_rtocompliance');
 
         $mform->addElement(
-            'static', 'outcomeshelp', '', 
-                '<div class="alert alert-info" style="margin-bottom: 12px;">
+            'static',
+            'outcomeshelp',
+            '',
+            '<div class="alert alert-info" style="margin-bottom: 12px;">
             <strong>Findings Count:</strong> Total number of issues/improvements identified during validation.<br>
             <strong>Report Document URL:</strong> Paste the full URL to the validation report (Google Drive, SharePoint, OneDrive, or any accessible link). The URL will appear as a "View Report" button in the Validation Schedule and Completed Events lists.<br>
-            <strong>ADC Linked:</strong> Check if validation evidence is attached to Annual Declaration of Compliance documentation.</div>');
+            <strong>ADC Linked:</strong> Check if validation evidence is attached to Annual Declaration of Compliance documentation.</div>'
+        );
 
         // Standard 1.5 (P2-2): Validation outcome and rectification actions.
         $outcomeoptions = [
@@ -254,8 +272,11 @@ class validation_form extends \moodleform {
         $mform->addElement('select', 'outcome', 'Validation Outcome', $outcomeoptions);
 
         $mform->addElement(
-            'textarea', 'improvements', 'Improvements / Rectification Actions',
-            ['rows' => 4, 'cols' => 80, 'placeholder' => 'Document improvements required and rectification actions arising from this validation (what, who, by when).']);
+            'textarea',
+            'improvements',
+            'Improvements / Rectification Actions',
+            ['rows' => 4, 'cols' => 80, 'placeholder' => 'Document improvements required and rectification actions arising from this validation (what, who, by when).']
+        );
         $mform->setType('improvements', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         $mform->addElement('text', 'findingscount', 'Number of Findings', ['size' => 10]);
@@ -264,12 +285,16 @@ class validation_form extends \moodleform {
         $mform->addHelpButton('findingscount', 'findings_count', 'local_rtocompliance');
 
         $mform->addElement(
-            'textarea', 'findings', 'Findings & Recommendations', ['rows' => 5, 'cols' => 80, 'placeholder' => 'Document each finding with:
+            'textarea',
+            'findings',
+            'Findings & Recommendations',
+            ['rows' => 5, 'cols' => 80, 'placeholder' => 'Document each finding with:
 - Issue identified
 - Severity (minor/major/critical)
 - Recommended action
 - Responsible person
-- Due date for action']);
+- Due date for action']
+        );
         $mform->setType('findings', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('findings', 'findings', 'local_rtocompliance');
 

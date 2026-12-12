@@ -21,10 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\audit_logger;
 
@@ -42,14 +42,17 @@ $page = optional_param('page', 0, PARAM_INT);
 
 $PAGE->set_url(
     new moodle_url(
-    '/local/rtocompliance/audit.php', [
+        '/local/rtocompliance/audit.php',
+        [
             'entitytype' => $entitytype,
             'action' => $action,
             'userid' => $userid,
             'from' => $from,
             'to' => $to,
             'page' => $page,
-]));
+        ]
+    )
+);
 $PAGE->set_title('Audit Log');
 
 $PAGE->add_body_class("path-local-rtocompliance");
@@ -133,14 +136,16 @@ echo html_writer::end_div();
 echo html_writer::start_div('rtoc-filter-field');
 echo html_writer::tag('label', 'User ID', ['for' => 'userid']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'number',
         'name' => 'userid',
         'id' => 'userid',
         'value' => $userid ?: '',
         'class' => 'form-control',
         'placeholder' => 'User ID',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::tag('button', 'Filter', ['type' => 'submit', 'class' => 'btn btn-primary', 'title' => 'Apply the selected filters to the audit log']);
@@ -179,11 +184,11 @@ if ($logs) {
         $actionclass = 'badge-info';
         if ($log->action === 'create') {
             $actionclass = 'badge-success';
-        } elseif ($log->action === 'delete') {
+        } else if ($log->action === 'delete') {
             $actionclass = 'badge-danger';
-        } elseif ($log->action === 'update') {
+        } else if ($log->action === 'update') {
             $actionclass = 'badge-warning';
-        } elseif ($log->action === 'export') {
+        } else if ($log->action === 'export') {
             $actionclass = 'badge-purple';
         }
 

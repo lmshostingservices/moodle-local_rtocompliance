@@ -33,6 +33,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\usi;
 
 defined('MOODLE_INTERNAL') || die();
@@ -79,12 +80,14 @@ class student_scope {
      * @return string
      */
     public static function normalise_classification(string $classification): string {
-        if (in_array($classification, [
+        if (
+            in_array($classification, [
             self::CLASS_ALL,
             self::CLASS_RECOGNISED,
             self::CLASS_NONRECOGNISED,
             self::CLASS_UNCLASSIFIED,
-        ], true)) {
+            ], true)
+        ) {
             return $classification;
         }
         return self::CLASS_ALL;
@@ -119,8 +122,10 @@ class student_scope {
     private function recognised_course_sql(string $coursefield): string {
         $dbman = $this->db->get_manager();
         $parts = [];
-        if ($dbman->table_exists('local_rtocompliance_qualunits')
-                && $dbman->table_exists('local_rtocompliance_qualbuilder')) {
+        if (
+            $dbman->table_exists('local_rtocompliance_qualunits')
+                && $dbman->table_exists('local_rtocompliance_qualbuilder')
+        ) {
             $parts[] = "EXISTS (
                 SELECT 1
                   FROM {local_rtocompliance_qualunits} qu
@@ -132,9 +137,11 @@ class student_scope {
                    AND qb.status <> 'superseded'
             )";
         }
-        if ($dbman->table_exists('local_rtocompliance_qualunit_courses')
+        if (
+            $dbman->table_exists('local_rtocompliance_qualunit_courses')
                 && $dbman->table_exists('local_rtocompliance_qualunits')
-                && $dbman->table_exists('local_rtocompliance_qualbuilder')) {
+                && $dbman->table_exists('local_rtocompliance_qualbuilder')
+        ) {
             $parts[] = "EXISTS (
                 SELECT 1
                   FROM {local_rtocompliance_qualunit_courses} quc
@@ -148,9 +155,11 @@ class student_scope {
                    AND qb.status <> 'superseded'
             )";
         }
-        if ($dbman->table_exists('local_rtocompliance_course_map')
+        if (
+            $dbman->table_exists('local_rtocompliance_course_map')
                 && $dbman->table_exists('local_rtocompliance_qualunits')
-                && $dbman->table_exists('local_rtocompliance_qualbuilder')) {
+                && $dbman->table_exists('local_rtocompliance_qualbuilder')
+        ) {
             $maplink = 'qu.courseid = cm.courseid';
             if ($dbman->table_exists('local_rtocompliance_qualunit_courses')) {
                 $maplink .= " OR EXISTS (
@@ -246,9 +255,9 @@ class student_scope {
                 // own test is that the client has an overseas address, studies at an
                 // offshore location and is not an Australian resident, and it provides a
                 // specific code for the identifier field in that case.
-                //   1. the exemption is recorded with the offshore code
-                //   2. the residential country is recorded and is not Australia
-                //   3. the postcode is the collection standard's overseas value
+                // 1. the exemption is recorded with the offshore code
+                // 2. the residential country is recorded and is not Australia
+                // 3. the postcode is the collection standard's overseas value
                 $where .= " AND (s.usi IS NULL OR s.usi = '')"
                         . " AND ("
                         . "   (COALESCE(s.usiexempt, 0) = 1 AND UPPER(TRIM(COALESCE(s.usiexemptcode, ''))) = 'INTOFF')"

@@ -21,10 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\audit_logger;
 
@@ -59,19 +59,21 @@ if ($action === 'autodetect') {
         if (!empty($unit->courseid)) {
             continue;
         }
-        
+
         $sql = "SELECT c.id FROM {course} c
                 JOIN {local_rtocompliance_courses} lrc ON lrc.courseid = c.id
                 WHERE (c.shortname LIKE :code1 OR c.shortname LIKE :code2 OR lrc.qualificationcode LIKE :code3)
                 LIMIT 1";
-        
+
         $course = $DB->get_record_sql(
-            $sql, [
+            $sql,
+            [
                 'code1' => $unit->unitcode . '%',
                 'code2' => '%' . $unit->unitcode . '%',
                 'code3' => '%' . $unit->unitcode . '%',
-        ]);
-        
+            ]
+        );
+
         if (!$course && $product->categoryid) {
             $course = $DB->get_record_sql(
                 "SELECT c.id FROM {course} c 
@@ -80,13 +82,13 @@ if ($action === 'autodetect') {
                 ['catid' => $product->categoryid, 'code1' => $unit->unitcode . '%', 'code2' => '%' . $unit->unitcode . '%']
             );
         }
-        
+
         if ($course) {
             $DB->set_field('local_rtocompliance_qualunits', 'courseid', $course->id, ['id' => $unit->id]);
             $linked++;
         }
     }
-    
+
     if ($linked > 0) {
         audit_logger::log_update(
             'qualbuilder',
@@ -96,7 +98,7 @@ if ($action === 'autodetect') {
             ['linked_count' => $linked]
         );
     }
-    
+
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder_courses.php', ['id' => $id]),
         get_string('autodetect_complete', 'local_rtocompliance', $linked),
@@ -107,10 +109,10 @@ if ($action === 'autodetect') {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save') {
     require_sesskey();
-    
+
     $courselinks = optional_param_array('courseid', [], PARAM_INT);
     $updated = 0;
-    
+
     foreach ($courselinks as $unitid => $courseid) {
         $unit = $DB->get_record('local_rtocompliance_qualunits', ['id' => $unitid, 'qualbuilderid' => $id]);
         if ($unit) {
@@ -122,11 +124,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save') {
             }
         }
     }
-    
+
     if ($updated > 0) {
         $DB->set_field('local_rtocompliance_qualbuilder', 'validationpassed', 0, ['id' => $id]);
         $DB->set_field('local_rtocompliance_qualbuilder', 'timemodified', time(), ['id' => $id]);
-        
+
         audit_logger::log_update(
             'qualbuilder',
             $id,
@@ -135,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save') {
             ['updated_count' => $updated]
         );
     }
-    
+
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder_courses.php', ['id' => $id]),
         get_string('links_saved', 'local_rtocompliance', $updated),
@@ -147,9 +149,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'save') {
 // ─── Add archive course link ──────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'add_archive') {
     require_sesskey();
-    $unitid          = required_param('unitid',          PARAM_INT);
+    $unitid          = required_param('unitid', PARAM_INT);
     $archivecourseid = required_param('archivecourseid', PARAM_INT);
-    $semesterlabel   = optional_param('semester_label',  '', PARAM_TEXT);
+    $semesterlabel   = optional_param('semester_label', '', PARAM_TEXT);
 
     $unit = $DB->get_record('local_rtocompliance_qualunits', ['id' => $unitid, 'qualbuilderid' => $id], '*', MUST_EXIST);
 
@@ -157,13 +159,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'add_archive') {
     if ($archivecourseid > 0 && $DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses')) {
         if (!$DB->record_exists('local_rtocompliance_qualunit_courses', ['qualunitid' => $unitid, 'courseid' => $archivecourseid])) {
             $DB->insert_record(
-                'local_rtocompliance_qualunit_courses', (object)[
+                'local_rtocompliance_qualunit_courses',
+                (object)[
                     'qualunitid'     => $unitid,
                     'courseid'       => $archivecourseid,
                     'semester_label' => substr(trim($semesterlabel), 0, 100),
                     'is_archive'     => 1,
                     'timecreated'    => time(),
-            ]);
+                ]
+            );
             audit_logger::log_update('qualbuilder', $id, "Archive course linked: unit={$unitid} course={$archivecourseid} label={$semesterlabel}", null, ['unitid' => $unitid, 'courseid' => $archivecourseid]);
             $added = true;
         }
@@ -210,11 +214,13 @@ echo html_writer::tag('h2', get_string('link_courses', 'local_rtocompliance'));
 // above can validate the request and prevent CSRF.
 echo html_writer::link(
     new moodle_url(
-        '/local/rtocompliance/qualbuilder_courses.php', [
+        '/local/rtocompliance/qualbuilder_courses.php',
+        [
             'id'      => $id,
             'action'  => 'autodetect',
             'sesskey' => sesskey(),
-    ]),
+        ]
+    ),
     get_string('autodetect_courses', 'local_rtocompliance'),
     ['class' => 'btn btn-secondary', 'title' => get_string('autodetect_courses_tip', 'local_rtocompliance')]
 );
@@ -257,10 +263,10 @@ foreach ($units as $unit) {
 $totalcount = count($units);
 $progressclass = $linkedcount === $totalcount ? 'text-success' : ($linkedcount > 0 ? 'text-warning' : 'text-danger');
 echo html_writer::tag(
-    'p', 
-        html_writer::tag('strong', get_string('linked_status', 'local_rtocompliance') . ': ') .
+    'p',
+    html_writer::tag('strong', get_string('linked_status', 'local_rtocompliance') . ': ') .
         html_writer::tag('span', "$linkedcount / $totalcount " . get_string('units_linked', 'local_rtocompliance'), ['class' => $progressclass]),
-        ['style' => 'margin-bottom: 20px;']
+    ['style' => 'margin-bottom: 20px;']
 );
 
 if ($product->categoryid) {
@@ -305,9 +311,9 @@ foreach ($units as $unit) {
         'imported' => 'badge-secondary',
     ];
     $typebadge = html_writer::tag('span', ucfirst($unit->unittype), ['class' => 'badge ' . ($typebadges[$unit->unittype] ?? 'badge-secondary')]);
-    
+
     $select = html_writer::select($courseoptions, "courseid[{$unit->id}]", $unit->courseid ?: 0, null, ['class' => 'form-control']);
-    
+
     $table->data[] = [
         $typebadge,
         $unit->unitcode,
@@ -332,12 +338,11 @@ echo html_writer::end_tag('form');
 // ─── Archive Courses section ──────────────────────────────────────────────────
 // Only shown when the junction table exists (i.e. after the v5.2.37 DB upgrade).
 if ($DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses')) {
-
     // Fetch all archive links for units in this qual, keyed by qualunitid.
     $archivelinks = [];
     $unitids = array_keys((array) $units);
     if (!empty($unitids)) {
-        list($insql, $inparams) = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'uid');
+        [$insql, $inparams] = $DB->get_in_or_equal($unitids, SQL_PARAMS_NAMED, 'uid');
         $rawlinks = $DB->get_records_sql(
             "SELECT quc.id, quc.qualunitid, quc.courseid, quc.semester_label,
                     c.fullname AS coursefullname, c.shortname AS courseshortname
@@ -406,12 +411,14 @@ if ($DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses')) {
             $linkedcell = '<ul class="list-unstyled mb-0">';
             foreach ($links as $link) {
                 $removeurl = new moodle_url(
-                    '/local/rtocompliance/qualbuilder_courses.php', [
+                    '/local/rtocompliance/qualbuilder_courses.php',
+                    [
                         'id'        => $id,
                         'action'    => 'remove_archive',
                         'archiveid' => $link->id,
                         'sesskey'   => sesskey(),
-                ]);
+                    ]
+                );
                 $label = htmlspecialchars($link->courseshortname, ENT_QUOTES);
                 if (!empty($link->semester_label)) {
                     $label .= ' <span class="badge badge-secondary" style="font-size:0.75em;">' . htmlspecialchars($link->semester_label, ENT_QUOTES) . '</span>';

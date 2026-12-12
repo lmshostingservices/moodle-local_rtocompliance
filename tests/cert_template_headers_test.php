@@ -31,7 +31,6 @@ namespace local_rtocompliance;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-require_once($CFG->dirroot . '/local/rtocompliance/classes/cert_template.php');
 require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
 
 /**

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Export the AQTF Quality Indicator Annual Summary as CSV (qi_export.php).
 //
 // PRIVACY FIX (audit S-P1-2): this export previously dumped identifiable
@@ -245,9 +246,11 @@ $data = [];
 foreach (['learner' => 'Learner Questionnaire (LQ)', 'employer' => 'Employer Questionnaire (EQ)'] as $type => $label) {
     $bank = local_rtocompliance_qi_item_bank($type);
     $completedrecs = $DB->get_records(
-        'local_rtocompliance_surveys', [
+        'local_rtocompliance_surveys',
+        [
             'surveytype' => $type, 'year' => $year, 'status' => 'completed',
-    ]);
+        ]
+    );
     $stats = local_rtocompliance_qi_compute($completedrecs, $bank);
     $completed = count($completedrecs);
     $invited = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => $type, 'year' => $year]);
@@ -303,7 +306,8 @@ foreach ($data as $d) {
         $ind = $stats['indicators'][$ik];
         // Indicator overall row.
         fputcsv(
-            $out, [
+            $out,
+            [
                 $d['label'],
                 $ilabel,
                 'INDICATOR OVERALL',
@@ -311,14 +315,19 @@ foreach ($data as $d) {
                 '',
                 '',
                 $d['completed'],
-        ], ',', '"', '\\');
+            ],
+            ',',
+            '"',
+            '\\'
+        );
         // Constituent scale rows.
         foreach ($stats['scales'] as $sc) {
             if ($sc['indicator'] !== $ik) {
                 continue;
             }
             fputcsv(
-                $out, [
+                $out,
+                [
                     $d['label'],
                     $ilabel,
                     $sc['label'],
@@ -326,7 +335,11 @@ foreach ($data as $d) {
                     $sc['items'],
                     $sc['responses'],
                     $d['completed'],
-            ], ',', '"', '\\');
+                ],
+                ',',
+                '"',
+                '\\'
+            );
         }
     }
 }

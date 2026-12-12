@@ -44,7 +44,8 @@ $PAGE->set_heading('Recover Unmapped Completions');
 $PAGE->add_body_class('path-local-rtocompliance');
 $PAGE->navbar->add(
     get_string('qualbuilder', 'local_rtocompliance'),
-    new moodle_url('/local/rtocompliance/qualbuilder.php'));
+    new moodle_url('/local/rtocompliance/qualbuilder.php')
+);
 $PAGE->navbar->add('Recover Unmapped Completions');
 
 // ── APPLY (POST) ──────────────────────────────────────────────────────────────
@@ -64,7 +65,10 @@ if ($action === 'apply' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sess
         : 'No new mappings were added (they may already exist).';
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder_recover.php'),
-        $msg, null, \core\output\notification::NOTIFY_SUCCESS);
+        $msg,
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── SCAN (GET) ────────────────────────────────────────────────────────────────
@@ -78,7 +82,8 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header('Recover Unmapped Completions', null, null, 'qualbuilder');
 echo local_rtocompliance_page_banner(
     'Recover Unmapped Completions',
-    'Map superseded / renumbered unit codes from archived courses to your current units.');
+    'Map superseded / renumbered unit codes from archived courses to your current units.'
+);
 
 echo html_writer::start_div('', ['style' => 'max-width:1100px;']);
 
@@ -133,8 +138,9 @@ if (!empty($proposals)) {
     echo '<button type="submit" class="btn btn-primary" style="margin-top:6px;">Add selected mappings</button> ';
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-            'Then go to Student Results to Sync',
-        ['class' => 'btn btn-outline-primary', 'style' => 'margin-top:6px;']);
+        'Then go to Student Results to Sync',
+        ['class' => 'btn btn-outline-primary', 'style' => 'margin-top:6px;']
+    );
     echo '</form>';
 
     echo '<script>(function () {var a=document.getElementById("rtoc-rc-all");if(!a){return;}'
@@ -148,9 +154,12 @@ if (!empty($proposals)) {
 if (!empty($unresolved)) {
     $totalcompl = array_sum(
         array_map(
-        function ($u) {
-                return (int)$u['completions'];
-            }, $unresolved));
+            function ($u) {
+                    return (int)$u['completions'];
+            },
+            $unresolved
+        )
+    );
     echo '<hr style="margin:26px 0 16px;">';
     echo '<h5 style="color:#b45309;">' . count($unresolved) . ' code(s) have no current unit to map to ('
         . $totalcompl . ' completions)</h5>';

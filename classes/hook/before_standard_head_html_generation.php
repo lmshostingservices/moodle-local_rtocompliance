@@ -58,14 +58,14 @@ class before_standard_head_html_generation {
         // itself is idempotent — a static guard makes the second call a no-op.
         //
         // Two conditions before it may run here:
-        //  - nothing has been sent to the browser yet, and
-        //  - no debugging output has been printed. Once DEBUGGING_PRINTED is defined,
-        //    Moodle's redirect() refuses the fast 303 path and instead renders a
-        //    "continue" page, which calls $OUTPUT->header() — and we are already
-        //    inside header generation, so moodle_page::set_state() would throw. On a
-        //    developer site that would turn every page into a fatal error for a
-        //    gated student. Skipping here is harmless: the navigation callback
-        //    catches them on the next request.
+        // - nothing has been sent to the browser yet, and
+        // - no debugging output has been printed. Once DEBUGGING_PRINTED is defined,
+        // Moodle's redirect() refuses the fast 303 path and instead renders a
+        // "continue" page, which calls $OUTPUT->header() — and we are already
+        // inside header generation, so moodle_page::set_state() would throw. On a
+        // developer site that would turn every page into a fatal error for a
+        // gated student. Skipping here is harmless: the navigation callback
+        // catches them on the next request.
         if (!headers_sent() && !defined('DEBUGGING_PRINTED')) {
             require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
             local_rtocompliance_profile_gate_check();

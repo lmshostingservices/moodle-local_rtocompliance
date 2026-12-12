@@ -5,6 +5,14 @@
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Compare the Moodle account name with the name RTO Compliance will submit.
@@ -13,6 +21,7 @@
  * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\local;
 
 defined('MOODLE_INTERNAL') || die();
@@ -38,17 +47,17 @@ class student_name_comparison {
         $moodlelastname = (string)$moodlelastname;
         $rtofirstname = $rtofirstname === null ? $moodlefirstname : (string)$rtofirstname;
         $rtolastname = $rtolastname === null ? $moodlelastname : (string)$rtolastname;
-        $firstname_matches = self::normalise($rtofirstname) === self::normalise($moodlefirstname);
-        $lastname_matches = self::normalise($rtolastname) === self::normalise($moodlelastname);
+        $firstnamematches = self::normalise($rtofirstname) === self::normalise($moodlefirstname);
+        $lastnamematches = self::normalise($rtolastname) === self::normalise($moodlelastname);
 
         return [
             'rto_firstname' => $rtofirstname,
             'rto_lastname' => $rtolastname,
             'moodle_firstname' => $moodlefirstname,
             'moodle_lastname' => $moodlelastname,
-            'firstname_matches' => $firstname_matches,
-            'lastname_matches' => $lastname_matches,
-            'mismatch' => !$firstname_matches || !$lastname_matches,
+            'firstname_matches' => $firstnamematches,
+            'lastname_matches' => $lastnamematches,
+            'mismatch' => !$firstnamematches || !$lastnamematches,
         ];
     }
 

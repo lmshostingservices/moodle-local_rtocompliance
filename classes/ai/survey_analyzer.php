@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\ai;
 
 defined('MOODLE_INTERNAL') || die();
@@ -36,10 +37,13 @@ class survey_analyzer {
     private $apibase;
 
     public function __construct() {
+        global $CFG;
         // Use the same platform API key the rest of the plugin uses (not a direct OpenAI key).
-        if (file_exists(__DIR__ . '/../../../../../../local/aiconfig/lib.php')
-                && !function_exists('local_aiconfig_get_apikey')) {
-            require_once(__DIR__ . '/../../../../../../local/aiconfig/lib.php');
+        if (
+            file_exists($CFG->dirroot . '/local/aiconfig/lib.php')
+                && !function_exists('local_aiconfig_get_apikey')
+        ) {
+            require_once($CFG->dirroot . '/local/aiconfig/lib.php');
         }
         $this->apikey  = function_exists('local_aiconfig_get_apikey')
             ? (local_aiconfig_get_apikey('local_rtocompliance') ?: get_config('local_rtocompliance', 'apikey') ?: '')
@@ -130,7 +134,6 @@ class survey_analyzer {
                 'credits_used'       => $record->creditscost,
                 'credits_remaining'  => $platformresult['creditsRemaining'] ?? null,
             ];
-
         } catch (\Throwable $e) {
             // Non-fatal attempt to log the error record.
             try {
@@ -251,7 +254,8 @@ class survey_analyzer {
                 'apiKey'        => $this->apikey,
                 'surveyType'    => $surveytype,
                 'responsesText' => $responsestext,
-        ]);
+            ]
+        );
 
         // Release session lock before long-running API call.
         \core\session\manager::write_close();
@@ -273,12 +277,14 @@ class survey_analyzer {
                 [
                     'CURLOPT_TIMEOUT'        => 120,
                     'CURLOPT_RETURNTRANSFER' => true,
-            ]);
+                ]
+            );
             $c->setHeader(
                 [
                     'Content-Type: application/json',
                     'X-API-Key: ' . $this->apikey,
-            ]);
+                ]
+            );
 
             $response = $c->post($this->apibase . '/api/rto/ai-survey-analyze', $payload);
             $httpcode = $c->get_info(CURLINFO_HTTP_CODE);
@@ -327,10 +333,10 @@ class survey_analyzer {
             // BUG-SURVEY-AI-MSG: surface the real server-side error message (and the
             // HTTP code) instead of a generic "Error communicating with AI service".
             // Common root causes that previously hid behind the generic toast:
-            //   - OpenAI rate-limit / 429              → "AI analysis failed: Rate limit reached..."
-            //   - OpenAI key invalid on the platform   → "AI analysis failed: Incorrect API key provided..."
-            //   - Model unavailable / timeout          → "AI analysis failed: Connection error..."
-            //   - JSON parse failure of OpenAI reply   → "AI analysis failed: ..."
+            // - OpenAI rate-limit / 429              → "AI analysis failed: Rate limit reached..."
+            // - OpenAI key invalid on the platform   → "AI analysis failed: Incorrect API key provided..."
+            // - Model unavailable / timeout          → "AI analysis failed: Connection error..."
+            // - JSON parse failure of OpenAI reply   → "AI analysis failed: ..."
             // If the response body wasn't valid JSON at all (e.g. an Express HTML error
             // page on a deploy hiccup), include a 200-char snippet so admins can still
             // diagnose the issue without server-log access.
@@ -358,7 +364,7 @@ class survey_analyzer {
         if (strpos($response, '```json') !== false) {
             preg_match('/```json\s*(.*?)\s*```/s', $response, $matches);
             $response = $matches[1] ?? $response;
-        } elseif (strpos($response, '```') !== false) {
+        } else if (strpos($response, '```') !== false) {
             preg_match('/```\s*(.*?)\s*```/s', $response, $matches);
             $response = $matches[1] ?? $response;
         }
@@ -377,7 +383,7 @@ class survey_analyzer {
 
         if ($days <= 31) {
             return 'monthly';
-        } elseif ($days <= 92) {
+        } else if ($days <= 92) {
             return 'quarterly';
         } else {
             return 'yearly';

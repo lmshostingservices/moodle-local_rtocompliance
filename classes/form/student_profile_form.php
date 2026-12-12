@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -109,11 +110,15 @@ class student_profile_form extends \moodleform {
         $mform->addHelpButton('usi', 'usi', 'local_rtocompliance');
 
         $mform->addElement(
-            'date_selector', 'dateofbirth', get_string('dateofbirth', 'local_rtocompliance'), [
+            'date_selector',
+            'dateofbirth',
+            get_string('dateofbirth', 'local_rtocompliance'),
+            [
                 'startyear' => 1920,
                 'stopyear' => date('Y') - 14,
                 'optional' => true,
-        ]);
+            ]
+        );
         $mform->addHelpButton('dateofbirth', 'dateofbirth', 'local_rtocompliance');
 
         $this->add_code_select('sex', get_string('sex', 'local_rtocompliance'));
@@ -163,8 +168,10 @@ class student_profile_form extends \moodleform {
         // an identifier, and this is what establishes that status, so without an input
         // the exemption could not be evidenced and those students were reported as
         // missing an identifier instead.
-        $this->add_code_select('residentialcountry',
-            get_string('residentialcountry', 'local_rtocompliance'));
+        $this->add_code_select(
+            'residentialcountry',
+            get_string('residentialcountry', 'local_rtocompliance')
+        );
         $mform->addHelpButton('residentialcountry', 'residentialcountry', 'local_rtocompliance');
         $mform->setDefault('residentialcountry', '1101');
 
@@ -307,8 +314,10 @@ class student_profile_form extends \moodleform {
                 $value = $data[$field] ?? null;
                 if (local_rtocompliance_avetmiss_value_missing($field, $value)) {
                     $errors[$field] = get_string(
-                        'avetmiss_field_required', 'local_rtocompliance',
-                        $labels[$field] ?? $field);
+                        'avetmiss_field_required',
+                        'local_rtocompliance',
+                        $labels[$field] ?? $field
+                    );
                 }
             }
         }

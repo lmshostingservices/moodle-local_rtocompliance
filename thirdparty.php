@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -84,13 +85,23 @@ if ($arrangements) {
 
     foreach ($arrangements as $arr) {
         $statusclass = 'badge-success';
-        if ($arr->status == 'inactive') $statusclass = 'badge-warning';
-        if ($arr->status == 'expired' || $arr->status == 'terminated') $statusclass = 'badge-danger';
+        if ($arr->status == 'inactive') {
+            $statusclass = 'badge-warning';
+        }
+        if ($arr->status == 'expired' || $arr->status == 'terminated') {
+            $statusclass = 'badge-danger';
+        }
 
         $statustitle = 'Active: this arrangement is current and in effect.';
-        if ($arr->status == 'inactive') $statustitle = 'Inactive: this arrangement is paused or not currently in use.';
-        if ($arr->status == 'expired') $statustitle = 'Expired: the agreement end date has passed.';
-        if ($arr->status == 'terminated') $statustitle = 'Terminated: this arrangement has been ended.';
+        if ($arr->status == 'inactive') {
+            $statustitle = 'Inactive: this arrangement is paused or not currently in use.';
+        }
+        if ($arr->status == 'expired') {
+            $statustitle = 'Expired: the agreement end date has passed.';
+        }
+        if ($arr->status == 'terminated') {
+            $statustitle = 'Terminated: this arrangement has been ended.';
+        }
 
         $notified = $arr->asqanotified ? 'Yes' : 'No';
         $notifiedclass = $arr->asqanotified ? 'badge-success' : 'badge-danger';
@@ -111,11 +122,11 @@ if ($arrangements) {
         echo html_writer::tag('td', html_writer::tag('span', ucfirst($arr->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/thirdparty_edit.php', ['id' => $arr->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this third-party arrangement']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/thirdparty_edit.php', ['id' => $arr->id]),
+                'Edit',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this third-party arrangement']
+            )
         );
         echo html_writer::end_tag('tr');
     }

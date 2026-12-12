@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/stat_cards
+
+    A row of headline statistic cards.
+
+    Context variables required for this template:
+    * wrapperclass - Class of the row.
+    * cards - The cards: color, icon (trusted SVG markup), value, label, tip (optional).
+
+    Example context (json):
+    {
+        "wrapperclass": "stats-cards",
+        "cards": [
+            {"color": "blue", "icon": "<svg></svg>", "value": "12", "label": "Completed responses", "tip": "Surveys returned"},
+            {"color": "green", "icon": "<svg></svg>", "value": "80%", "label": "Response rate"}
+        ]
+    }
+}}
+<div class="{{wrapperclass}}">
+    {{#cards}}
+    <div class="stat-card stat-{{color}}"{{#tip}} title="{{tip}}"{{/tip}}>
+        <div class="stat-icon-wrap">{{{icon}}}</div>
+        <div class="stat-info">
+            <span class="stat-number">{{value}}</span>
+            <span class="stat-label">{{label}}</span>
+        </div>
+    </div>
+    {{/cards}}
+</div>

@@ -21,10 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/formslib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\form\student_profile_form;
 use local_rtocompliance\avetmiss_codes;
@@ -69,7 +69,7 @@ if (!$student) {
     $student->atschoolflag = 'N';
     $student->surveycontactstatus = 'N';
     $student->profilecomplete = 0;
-    
+
     // POSTCODE-PREFILL-FIX (v6.3.0): $USER->city is a suburb NAME, so copying it into
     // postcode pre-filled an invalid value into a 4-digit column — with the postcode
     // now gate-mandatory that produced a "must be 4 digits" error on a field the
@@ -87,12 +87,14 @@ $gatemissing = local_rtocompliance_get_missing_avetmiss_fields($userid, $student
 $gatelocked  = (local_rtocompliance_profile_gate_applies($userid) !== false);
 
 $form = new student_profile_form(
-    null, [
+    null,
+    [
         'student'       => $student,
         'selfservice'   => true,
         'lockmode'      => $gatelocked,
         'requiredfields' => $gatelocked ? local_rtocompliance_avetmiss_mandatory_fields() : [],
-]);
+    ]
+);
 $form->set_data($student);
 
 if ($form->is_cancelled()) {
@@ -100,10 +102,10 @@ if ($form->is_cancelled()) {
 } else if ($data = $form->get_submitted_data_with_disability_types()) {
     $now = time();
     $iscreate = empty($student->id);
-    
+
     $data->userid = $userid;
     $data->timemodified = $now;
-    
+
     // BUG-5 FIX: Expanded mandatory fields to include all AVETMISS-required fields.
     // Checking only 6 of 11 required fields caused students to be incorrectly marked
     // "complete" by self-service while still failing admin AVETMISS validation.
@@ -186,7 +188,7 @@ if ($form->is_cancelled()) {
     if (!$iscreate) {
         $data->id = $student->id;
         $DB->update_record('local_rtocompliance_students', $data);
-        
+
         audit_logger::log_update(
             audit_logger::ENTITY_STUDENT,
             $data->id,
@@ -197,7 +199,7 @@ if ($form->is_cancelled()) {
     } else {
         $data->timecreated = $now;
         $data->id = $DB->insert_record('local_rtocompliance_students', $data);
-        
+
         audit_logger::log_create(
             audit_logger::ENTITY_STUDENT,
             $data->id,
@@ -205,7 +207,7 @@ if ($form->is_cancelled()) {
             ['profile_complete' => $data->profilecomplete]
         );
     }
-    
+
     // GATE-RELEASE (v6.3.0): if this save completed the profile, let the student
     // straight through to wherever they were originally headed when the gate
     // caught them (or their dashboard), with a clear "you're done" message —
@@ -269,20 +271,20 @@ if ($gatelocked) {
     echo html_writer::start_div('alert alert-danger', ['style' => 'margin-bottom: 24px;', 'role' => 'alert']);
     echo html_writer::tag(
         'h4',
-            '&#128274; ' . get_string('avetmiss_profile_locked_title', 'local_rtocompliance'),
-            ['style' => 'margin: 0 0 10px 0; font-size: 1.15em;']
+        '&#128274; ' . get_string('avetmiss_profile_locked_title', 'local_rtocompliance'),
+        ['style' => 'margin: 0 0 10px 0; font-size: 1.15em;']
     );
     echo html_writer::tag(
         'p',
-            get_string('avetmiss_profile_locked_body', 'local_rtocompliance'),
-            ['style' => 'margin: 0 0 12px 0;']
+        get_string('avetmiss_profile_locked_body', 'local_rtocompliance'),
+        ['style' => 'margin: 0 0 12px 0;']
     );
 
     if (!empty($gatemissing)) {
         echo html_writer::tag(
             'p',
-                html_writer::tag('strong', get_string('avetmiss_still_needed', 'local_rtocompliance')),
-                ['style' => 'margin: 0 0 6px 0;']
+            html_writer::tag('strong', get_string('avetmiss_still_needed', 'local_rtocompliance')),
+            ['style' => 'margin: 0 0 6px 0;']
         );
         echo '<ul style="margin: 0 0 12px 0; padding-left: 22px;">';
         foreach ($gatemissing as $label) {
@@ -293,8 +295,8 @@ if ($gatelocked) {
 
     echo html_writer::tag(
         'p',
-            get_string('avetmiss_profile_locked_footer', 'local_rtocompliance'),
-            ['style' => 'margin: 0; font-size: 0.95em; opacity: .9;']
+        get_string('avetmiss_profile_locked_footer', 'local_rtocompliance'),
+        ['style' => 'margin: 0; font-size: 0.95em; opacity: .9;']
     );
     echo html_writer::end_div();
 } else if ($isprompt && !$student->profilecomplete) {
@@ -303,14 +305,14 @@ if ($gatelocked) {
     echo html_writer::start_div('alert alert-danger', ['style' => 'margin-bottom: 24px;', 'role' => 'alert']);
     echo html_writer::tag(
         'h4',
-            html_writer::tag('span', '&#9888; ', []) .
+        html_writer::tag('span', '&#9888; ', []) .
             get_string('avetmiss_profile_prompt_title', 'local_rtocompliance'),
-            ['style' => 'margin: 0 0 10px 0; font-size: 1.1em;']
+        ['style' => 'margin: 0 0 10px 0; font-size: 1.1em;']
     );
     echo html_writer::tag(
         'p',
-            get_string('avetmiss_profile_prompt_body', 'local_rtocompliance'),
-            ['style' => 'margin: 0;']
+        get_string('avetmiss_profile_prompt_body', 'local_rtocompliance'),
+        ['style' => 'margin: 0;']
     );
     echo html_writer::end_div();
 } else if (!$student->profilecomplete) {

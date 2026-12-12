@@ -51,13 +51,15 @@ final class usi_preflight_test extends \advanced_testcase {
         $user = $this->getDataGenerator()->create_user();
         if ($usi !== null) {
             $DB->insert_record(
-                'local_rtocompliance_students', (object) [
+                'local_rtocompliance_students',
+                (object) [
                     'userid'       => $user->id,
                     'usi'          => $usi,
                     'usiverified'  => $usiverified,
                     'timecreated'  => time(),
                     'timemodified' => time(),
-            ]);
+                ]
+            );
         }
         return (int) $user->id;
     }
@@ -185,12 +187,14 @@ final class usi_preflight_test extends \advanced_testcase {
      */
     public function test_status_badge_reflects_status(): void {
         $verified = local_rtocompliance_usi_status_badge(
-            ['status' => 'verified', 'usi' => 'AB12CD34EF', 'canissue' => true, 'reason' => '']);
+            ['status' => 'verified', 'usi' => 'AB12CD34EF', 'canissue' => true, 'reason' => '']
+        );
         $this->assertStringContainsString('Verified', $verified);
         $this->assertStringContainsString('AB12CD34EF', $verified);
 
         $missing = local_rtocompliance_usi_status_badge(
-            ['status' => 'missing', 'usi' => '', 'canissue' => false, 'reason' => '']);
+            ['status' => 'missing', 'usi' => '', 'canissue' => false, 'reason' => '']
+        );
         $this->assertStringContainsString('Missing', $missing);
 
         // An unknown status must degrade to a held-looking badge, never to "Verified".

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\local;
 
 defined('MOODLE_INTERNAL') || die();
@@ -204,8 +205,11 @@ class register_lookup {
      * @param callable|null $progress Called with each result array.
      * @return array Counts keyed found|notfound|error|skipped, plus 'recognised'.
      */
-    public static function classify_all(bool $includeall = false, int $limit = 0,
-                                        ?callable $progress = null): array {
+    public static function classify_all(
+        bool $includeall = false,
+        int $limit = 0,
+        ?callable $progress = null
+    ): array {
         global $DB;
 
         $counts = ['found' => 0, 'notfound' => 0, 'error' => 0, 'recognised' => 0, 'total' => 0];
@@ -214,7 +218,11 @@ class register_lookup {
         $params = $includeall ? [] : ['unknown' => recognition::STATE_UNKNOWN];
         $rows = $DB->get_records_sql(
             "SELECT id, qualificationcode FROM {local_rtocompliance_recognition}
-              $where ORDER BY qualificationcode", $params, 0, $limit > 0 ? $limit : 0);
+              $where ORDER BY qualificationcode",
+            $params,
+            0,
+            $limit > 0 ? $limit : 0
+        );
 
         foreach ($rows as $row) {
             $res = self::classify($row->qualificationcode);
@@ -258,7 +266,9 @@ class register_lookup {
                    FROM {local_rtocompliance_qualbuilder}
                   WHERE UPPER(TRIM(qualificationcode)) = :code
                ORDER BY timemodified DESC",
-                ['code' => $code], IGNORE_MULTIPLE);
+                ['code' => $code],
+                IGNORE_MULTIPLE
+            );
         } catch (\Throwable $e) {
             return null;
         }
@@ -282,8 +292,11 @@ class register_lookup {
      * @param callable|null $progress Called with each result array.
      * @return array ['total','found','notfound','error','recognised']
      */
-    public static function classify_batch(int $runstart, int $limit = 5,
-                                          ?callable $progress = null): array {
+    public static function classify_batch(
+        int $runstart,
+        int $limit = 5,
+        ?callable $progress = null
+    ): array {
         global $DB;
 
         $counts = ['total' => 0, 'found' => 0, 'notfound' => 0, 'error' => 0,
@@ -296,7 +309,9 @@ class register_lookup {
                 AND (registerchecked IS NULL OR registerchecked < :runstart)
            ORDER BY qualificationcode",
             ['unknown' => recognition::STATE_UNKNOWN, 'runstart' => $runstart],
-            0, max(1, $limit));
+            0,
+            max(1, $limit)
+        );
 
         foreach ($rows as $row) {
             $res = self::classify($row->qualificationcode);
@@ -328,9 +343,11 @@ class register_lookup {
     public static function count_pending(int $runstart): int {
         global $DB;
 
-        return (int)$DB->count_records_select('local_rtocompliance_recognition',
+        return (int)$DB->count_records_select(
+            'local_rtocompliance_recognition',
             'state = :unknown AND (registerchecked IS NULL OR registerchecked < :runstart)',
-            ['unknown' => recognition::STATE_UNKNOWN, 'runstart' => $runstart]);
+            ['unknown' => recognition::STATE_UNKNOWN, 'runstart' => $runstart]
+        );
     }
 
     /**
@@ -374,8 +391,12 @@ class register_lookup {
                     if ($code === '') {
                         continue;
                     }
-                    if (!$DB->record_exists('local_rtocompliance_recognition',
-                            ['qualificationcode' => $code])) {
+                    if (
+                        !$DB->record_exists(
+                            'local_rtocompliance_recognition',
+                            ['qualificationcode' => $code]
+                        )
+                    ) {
                         recognition::ensure_known($code);
                         $created++;
                     }

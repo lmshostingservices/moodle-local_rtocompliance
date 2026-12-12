@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // SUPPORT-DIAG-REMOVED (v5.9.415): the v5.9.50 step-by-step breadcrumb block that
 // wrote a /tmp file, spammed error_log, registered a shutdown handler and wrote the
 // Moodle config table four times on EVERY Help-page load has been removed — the past
@@ -43,8 +44,8 @@ $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
 // if this file is somehow loaded twice under different path contexts (same root cause as
 // FIX-SOA-ISSUE-500 — PSR-4 autoloader + explicit require path conflict).
 if (!function_exists('local_rtocompliance_support_icon')) {
-function local_rtocompliance_support_icon($name, $class = '') {
-    $icons = [
+    function local_rtocompliance_support_icon($name, $class = '') {
+        $icons = [
         'layout-dashboard' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
         'user-check' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>',
         'users' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -75,13 +76,13 @@ function local_rtocompliance_support_icon($name, $class = '') {
         'file-text' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>',
         'target' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
         'star' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-    ];
-    
-    $svg = $icons[$name] ?? $icons['help-circle'];
-    $svg = preg_replace('/<svg /', '<svg width="20" height="20" ', $svg);
-    $classes = 'support-icon' . ($class ? ' ' . $class : '');
-    return '<span class="' . $classes . '">' . $svg . '</span>';
-}
+        ];
+
+        $svg = $icons[$name] ?? $icons['help-circle'];
+        $svg = preg_replace('/<svg /', '<svg width="20" height="20" ', $svg);
+        $classes = 'support-icon' . ($class ? ' ' . $class : '');
+        return '<span class="' . $classes . '">' . $svg . '</span>';
+    }
 } // End if (!function_exists('support_icon'))
 
 $PAGE->add_body_class("path-local-rtocompliance");
@@ -112,11 +113,11 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('support-intro');
 echo html_writer::tag(
-    'p', 
-        "Welcome to the RTO Compliance Support Centre. Whether you're new to the Standards for RTOs 2025 " .
+    'p',
+    "Welcome to the RTO Compliance Support Centre. Whether you're new to the Standards for RTOs 2025 " .
         "or preparing for an ASQA audit, these guides explain the <strong>what</strong>, <strong>why</strong>, " .
-        "and <strong>how</strong> of each compliance area in plain English.", 
-        ['class' => 'intro-text']
+        "and <strong>how</strong> of each compliance area in plain English.",
+    ['class' => 'intro-text']
 );
 echo html_writer::start_div('intro-badges');
 echo html_writer::tag('span', 'ASQA 2025 Aligned', ['class' => 'intro-badge badge-rose']);
@@ -138,7 +139,7 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('get-started-steps');
 
-$getStartedSteps = [
+$getstartedsteps = [
     [
         'number' => '1',
         'icon' => 'settings',
@@ -195,13 +196,13 @@ $getStartedSteps = [
     ],
 ];
 
-foreach ($getStartedSteps as $step) {
+foreach ($getstartedsteps as $step) {
     echo html_writer::start_div('get-started-step step-' . $step['color']);
-    
+
     echo html_writer::start_div('step-number-wrap number-' . $step['color']);
     echo html_writer::tag('span', $step['number'], ['class' => 'step-number']);
     echo html_writer::end_div();
-    
+
     echo html_writer::start_div('step-content');
     echo html_writer::start_div('step-header');
     echo html_writer::start_div('step-icon-small icon-' . $step['color']);
@@ -211,12 +212,15 @@ foreach ($getStartedSteps as $step) {
     echo html_writer::end_div();
     echo html_writer::tag('p', $step['description'], ['class' => 'step-description']);
     echo html_writer::tag(
-        'a', $step['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'), [
+        'a',
+        $step['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'),
+        [
             'href' => $step['link'],
-            'class' => 'step-link link-' . $step['color']
-    ]);
+            'class' => 'step-link link-' . $step['color'],
+        ]
+    );
     echo html_writer::end_div();
-    
+
     echo html_writer::end_div();
 }
 
@@ -226,9 +230,9 @@ echo html_writer::start_div('get-started-tip');
 echo local_rtocompliance_support_icon('lightbulb', 'tip-icon');
 echo html_writer::tag(
     'p',
-        '<strong>Pro Tip:</strong> New here? Open <a href="' . (new moodle_url('/local/rtocompliance/how_it_works.php'))->out() . '"><strong>How It Works</strong></a> (top of the left menu) for a plain-English overview of the whole system first. ' .
+    '<strong>Pro Tip:</strong> New here? Open <a href="' . (new moodle_url('/local/rtocompliance/how_it_works.php'))->out() . '"><strong>How It Works</strong></a> (top of the left menu) for a plain-English overview of the whole system first. ' .
         'Then start with steps 1-3 to get your basic setup running — you can add trainers and configure advanced features as you go.',
-        ['class' => 'tip-text']
+    ['class' => 'tip-text']
 );
 echo html_writer::end_div();
 
@@ -242,7 +246,7 @@ echo html_writer::tag('h2', "What's New — v5.9.425", ['class' => 'whats-new-ti
 echo html_writer::end_div();
 echo html_writer::tag(
     'p',
-        'The latest releases (v5.9.420–425) sharpen the compliance depth and make the whole system easier to learn. '
+    'The latest releases (v5.9.420–425) sharpen the compliance depth and make the whole system easier to learn. '
         . 'Highlights: every page now opens with a consistent <strong>What&nbsp;/&nbsp;Why&nbsp;/&nbsp;How</strong> orientation card; '
         . '<strong>nominal hours</strong> are wired end-to-end (a real qualification total in the Qualification Builder and the TAS volume of learning, '
         . 'sourced from the plugin&rsquo;s own authoritative reference table because training.gov.au does not publish them); '
@@ -251,10 +255,10 @@ echo html_writer::tag(
         . 'surface the four pre-enrolment gates; and a declutter pass removed duplicated on-page noise. '
         . 'These build on the v5.9.399 integrity foundation — the plugin still creates and deletes <strong>nothing</strong> in Moodle core; it only reads it. '
         . 'The full list is below.',
-        ['class' => 'whats-new-intro']
+    ['class' => 'whats-new-intro']
 );
 echo html_writer::start_tag('ul', ['class' => 'whats-new-list']);
-$whatsNew = [
+$whatsnew = [
     '<strong>Guided help on every page (v5.9.425)</strong> — '
     . 'Every page now opens with a consistent, tabbed &ldquo;What it is / Why it matters / How to use it&rdquo; card directly under the breadcrumb, so a first-time user always gets the same clear orientation: what the page does, the compliance it supports, and the steps to use it.',
     '<strong>RPL evidence rigour (v5.9.424)</strong> — '
@@ -298,13 +302,13 @@ $whatsNew = [
     '<strong>Data Import simplified (v5.9.372)</strong> — '
     . 'The import is now data-only: it populates student profiles and writes unit outcomes to the results register, and sends unmatched students to a review CSV. The old auto-enrol wizard and the Backfill / Fix-Over-Enrolments / Rollback tools have been removed — import never creates Moodle accounts or enrolments.',
 ];
-foreach ($whatsNew as $item) {
+foreach ($whatsnew as $item) {
     echo html_writer::tag('li', $item);
 }
 echo html_writer::end_tag('ul');
 echo html_writer::end_div();
 
-$supportModules = [
+$supportmodules = [
 
     // ── COMPLIANCE HEALTH ──────────────────────────────────────────────────
     [
@@ -956,10 +960,10 @@ $supportModules = [
 echo html_writer::tag('h2', 'Compliance Modules', ['class' => 'section-title']);
 echo html_writer::start_div('support-grid');
 
-foreach ($supportModules as $module) {
-    $card_attrs = !empty($module['anchor']) ? ['id' => $module['anchor']] : [];
-    echo html_writer::start_div('support-card support-card-' . $module['color'], $card_attrs);
-    
+foreach ($supportmodules as $module) {
+    $cardattrs = !empty($module['anchor']) ? ['id' => $module['anchor']] : [];
+    echo html_writer::start_div('support-card support-card-' . $module['color'], $cardattrs);
+
     echo html_writer::start_div('support-card-header');
     echo html_writer::start_div('support-card-icon icon-' . $module['color']);
     echo local_rtocompliance_support_icon($module['icon']);
@@ -969,14 +973,14 @@ foreach ($supportModules as $module) {
     echo html_writer::tag('p', $module['subtitle'], ['class' => 'support-card-subtitle']);
     echo html_writer::end_div();
     echo html_writer::end_div();
-    
+
     echo html_writer::tag('p', $module['description'], ['class' => 'support-card-desc']);
-    
+
     echo html_writer::start_div('support-clause-box clause-box-' . $module['color']);
     echo html_writer::tag('span', 'ASQA Standard Reference', ['class' => 'clause-label']);
     echo html_writer::tag('p', '<strong>' . $module['clause_ref'] . ':</strong> ' . $module['clause_text'], ['class' => 'clause-text']);
     echo html_writer::end_div();
-    
+
     if (!empty($module['how_to'])) {
         echo html_writer::start_div('support-how-to');
         echo html_writer::tag('h4', local_rtocompliance_support_icon('lightbulb') . ' How to Use', ['class' => 'how-to-title']);
@@ -987,25 +991,28 @@ foreach ($supportModules as $module) {
         echo html_writer::end_tag('ol');
         echo html_writer::end_div();
     }
-    
+
     echo html_writer::tag(
-        'a', $module['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'), [
+        'a',
+        $module['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'),
+        [
             'href' => $module['url'],
-            'class' => 'support-card-link link-' . $module['color']
-    ]);
-    
+            'class' => 'support-card-link link-' . $module['color'],
+        ]
+    );
+
     echo html_writer::end_div();
 }
 
 echo html_writer::end_div();
 
 require_once(__DIR__ . '/support_content.php');
-$faq_categories = local_rtocompliance_support_faq_data();
+$faqcategories = local_rtocompliance_support_faq_data();
 
 echo html_writer::tag('h2', 'Frequently Asked Questions', ['class' => 'section-title faq-title']);
 
-$faq_index = 0;
-foreach ($faq_categories as $cat) {
+$faqindex = 0;
+foreach ($faqcategories as $cat) {
     echo html_writer::start_div('faq-category');
     echo html_writer::start_div('faq-category-heading');
     echo local_rtocompliance_support_icon($cat['icon'], 'faq-cat-icon');
@@ -1013,14 +1020,14 @@ foreach ($faq_categories as $cat) {
     echo html_writer::end_div();
     echo html_writer::start_div('faq-section');
     foreach ($cat['faqs'] as $faq) {
-        echo html_writer::start_div('faq-item', ['data-faq' => $faq_index]);
+        echo html_writer::start_div('faq-item', ['data-faq' => $faqindex]);
         echo html_writer::start_div('faq-question');
         echo html_writer::tag('span', $faq['question'], ['class' => 'faq-q-text']);
         echo local_rtocompliance_support_icon('chevron-down', 'faq-chevron');
         echo html_writer::end_div();
         echo html_writer::tag('div', $faq['answer'], ['class' => 'faq-answer']);
         echo html_writer::end_div();
-        $faq_index++;
+        $faqindex++;
     }
     echo html_writer::end_div();
     echo html_writer::end_div();
@@ -1028,536 +1035,6 @@ foreach ($faq_categories as $cat) {
 
 echo html_writer::end_div();
 
-echo '<style>
-.support-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 20px;
-    font-size: 16px;
-}
-
-.support-header {
-    text-align: center;
-    margin-bottom: 32px;
-    position: relative;
-}
-
-.support-back-link {
-    position: absolute;
-    left: 0;
-    top: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #6b7280;
-    text-decoration: none;
-    font-size: 14px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    transition: all 0.2s;
-}
-
-.support-back-link:hover {
-    background: #f3f4f6;
-    color: #111827;
-}
-
-.support-back-link .support-icon {
-    width: 16px;
-    height: 16px;
-}
-
-.support-title {
-    font-size: 32px;
-    font-weight: 700;
-    color: #111827;
-    margin: 0 0 8px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-}
-
-.support-title .header-icon {
-    width: 36px;
-    height: 36px;
-    color: #0284c7;
-}
-
-.support-subtitle {
-    font-size: 18px;
-    color: #6b7280;
-    margin: 0;
-}
-
-.support-intro {
-    background: #f9fafb;
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 40px;
-    text-align: center;
-}
-
-.intro-text {
-    font-size: 16px;
-    color: #4b5563;
-    margin: 0 0 16px 0;
-    line-height: 1.6;
-}
-
-.intro-badges {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.intro-badge {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 600;
-    color: white;
-}
-
-.badge-rose { background: #e11d48; }
-.badge-sky { background: #0284c7; }
-.badge-green { background: #16a34a; }
-
-.section-title {
-    font-size: 24px;
-    font-weight: 700;
-    color: #111827;
-    margin: 0 0 24px 0;
-}
-
-.support-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    gap: 24px;
-    margin-bottom: 48px;
-}
-
-.support-card {
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    padding: 24px;
-    transition: all 0.3s ease;
-}
-
-.support-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
-}
-
-.support-card-sky:hover { border-color: #0ea5e9; }
-.support-card-amber:hover { border-color: #f59e0b; }
-.support-card-purple:hover { border-color: #a855f7; }
-.support-card-green:hover { border-color: #22c55e; }
-.support-card-blue:hover { border-color: #3b82f6; }
-.support-card-rose:hover { border-color: #f43f5e; }
-.support-card-teal:hover { border-color: #14b8a6; }
-.support-card-emerald:hover { border-color: #10b981; }
-
-.support-card-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 16px;
-}
-
-.support-card-icon {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: all 0.2s;
-}
-
-.support-card-icon .support-icon {
-    width: 26px;
-    height: 26px;
-}
-
-.icon-sky { background: #e0f2fe; color: #0284c7; }
-.icon-amber { background: #fef3c7; color: #d97706; }
-.icon-purple { background: #f3e8ff; color: #9333ea; }
-.icon-green { background: #dcfce7; color: #16a34a; }
-.icon-blue { background: #dbeafe; color: #2563eb; }
-.icon-rose { background: #ffe4e6; color: #e11d48; }
-.icon-teal { background: #ccfbf1; color: #0d9488; }
-.icon-emerald { background: #d1fae5; color: #059669; }
-
-.support-card:hover .icon-sky { background: #0284c7; color: white; }
-.support-card:hover .icon-amber { background: #d97706; color: white; }
-.support-card:hover .icon-purple { background: #9333ea; color: white; }
-.support-card:hover .icon-green { background: #16a34a; color: white; }
-.support-card:hover .icon-blue { background: #2563eb; color: white; }
-.support-card:hover .icon-rose { background: #e11d48; color: white; }
-.support-card:hover .icon-teal { background: #0d9488; color: white; }
-.support-card:hover .icon-emerald { background: #059669; color: white; }
-
-.support-card-titles {
-    flex: 1;
-}
-
-.support-card-title {
-    font-size: 20px;
-    font-weight: 600;
-    color: #111827;
-    margin: 0 0 4px 0;
-}
-
-.support-card-subtitle {
-    font-size: 14px;
-    color: #6b7280;
-    margin: 0;
-}
-
-.support-card-desc {
-    font-size: 15px;
-    color: #4b5563;
-    line-height: 1.6;
-    margin: 0 0 16px 0;
-}
-
-.support-clause-box {
-    border-radius: 10px;
-    padding: 14px;
-    margin-bottom: 16px;
-}
-
-.clause-box-sky { background: #f0f9ff; border: 1px solid #bae6fd; }
-.clause-box-amber { background: #fffbeb; border: 1px solid #fde68a; }
-.clause-box-purple { background: #faf5ff; border: 1px solid #e9d5ff; }
-.clause-box-green { background: #f0fdf4; border: 1px solid #bbf7d0; }
-.clause-box-blue { background: #eff6ff; border: 1px solid #bfdbfe; }
-.clause-box-rose { background: #fff1f2; border: 1px solid #fecdd3; }
-.clause-box-teal { background: #f0fdfa; border: 1px solid #99f6e4; }
-
-.clause-label {
-    display: block;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 6px;
-}
-
-.clause-box-sky .clause-label { color: #0369a1; }
-.clause-box-amber .clause-label { color: #b45309; }
-.clause-box-purple .clause-label { color: #7e22ce; }
-.clause-box-green .clause-label { color: #15803d; }
-.clause-box-blue .clause-label { color: #1d4ed8; }
-.clause-box-rose .clause-label { color: #be123c; }
-.clause-box-teal .clause-label { color: #0f766e; }
-
-.clause-text {
-    font-size: 13px;
-    margin: 0;
-    line-height: 1.5;
-}
-
-.clause-box-sky .clause-text { color: #0c4a6e; }
-.clause-box-amber .clause-text { color: #78350f; }
-.clause-box-purple .clause-text { color: #581c87; }
-.clause-box-green .clause-text { color: #14532d; }
-.clause-box-blue .clause-text { color: #1e3a8a; }
-.clause-box-rose .clause-text { color: #881337; }
-.clause-box-teal .clause-text { color: #134e4a; }
-.clause-box-emerald { background: #ecfdf5; border: 1px solid #a7f3d0; }
-.clause-box-emerald .clause-label { color: #065f46; }
-.clause-box-emerald .clause-text { color: #064e3b; }
-
-.support-how-to {
-    background: #f9fafb;
-    border-radius: 10px;
-    padding: 16px;
-    margin-bottom: 16px;
-}
-
-.how-to-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: #374151;
-    margin: 0 0 12px 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.how-to-title .support-icon {
-    width: 18px;
-    height: 18px;
-    color: #f59e0b;
-}
-
-.how-to-list {
-    margin: 0;
-    padding: 0 0 0 24px;
-    font-size: 14px;
-    color: #4b5563;
-    line-height: 1.7;
-}
-
-.how-to-list li {
-    margin-bottom: 4px;
-}
-
-.support-card-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    font-weight: 500;
-    text-decoration: none;
-    transition: all 0.2s;
-}
-
-.support-card-link .support-icon {
-    width: 16px;
-    height: 16px;
-    transition: transform 0.2s;
-}
-
-.support-card-link:hover .support-icon {
-    transform: translateX(4px);
-}
-
-.link-sky { color: #0284c7; }
-.link-amber { color: #d97706; }
-.link-purple { color: #9333ea; }
-.link-green { color: #16a34a; }
-.link-blue { color: #2563eb; }
-.link-rose { color: #e11d48; }
-.link-teal { color: #0d9488; }
-
-.link-sky:hover { color: #0369a1; }
-.link-amber:hover { color: #b45309; }
-.link-purple:hover { color: #7e22ce; }
-.link-green:hover { color: #15803d; }
-.link-blue:hover { color: #1d4ed8; }
-.link-rose:hover { color: #be123c; }
-.link-teal:hover { color: #0f766e; }
-
-.faq-title {
-    margin-top: 56px;
-    margin-bottom: 32px;
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #0f172a;
-    letter-spacing: -0.02em;
-}
-
-.faq-category {
-    margin-bottom: 40px;
-}
-
-.faq-category-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #e2e8f0;
-}
-
-.faq-cat-icon {
-    width: 22px;
-    height: 22px;
-    color: #0284c7;
-    flex-shrink: 0;
-}
-
-.faq-cat-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #1e293b;
-    margin: 0;
-    letter-spacing: -0.01em;
-}
-
-.faq-section {
-    max-width: 800px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.faq-item {
-    border: 1px solid #e2e8f0;
-    border-left: 4px solid #3b82f6;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.faq-item:hover {
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
-    border-left-color: #2563eb;
-}
-
-.faq-item.open {
-    border-left-color: #1d4ed8;
-    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.12);
-}
-
-.faq-question {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px 24px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-    gap: 16px;
-}
-
-.faq-question:hover {
-    background: #f8fafc;
-}
-
-.faq-q-text {
-    font-size: 1rem;
-    font-weight: 500;
-    color: #1e293b;
-    line-height: 1.5;
-}
-
-.faq-chevron {
-    width: 20px;
-    height: 20px;
-    color: #3b82f6;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    flex-shrink: 0;
-}
-
-.faq-item.open .faq-chevron {
-    transform: rotate(180deg);
-    color: #1d4ed8;
-}
-
-.faq-answer {
-    display: none;
-    padding: 0 24px 24px 24px;
-    font-size: 1rem;
-    color: #475569;
-    line-height: 1.7;
-    border-top: 1px solid #f1f5f9;
-    margin-top: -4px;
-    padding-top: 20px;
-}
-
-.faq-item.open .faq-answer {
-    display: block;
-}
-
-.support-icon {
-    display: inline-flex;
-    width: 20px;
-    height: 20px;
-}
-
-.support-icon svg {
-    width: 100%;
-    height: 100%;
-}
-
-.whats-new-panel {
-    background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
-    border: 1px solid #bfdbfe;
-    border-radius: 16px;
-    padding: 28px 32px;
-    margin-bottom: 40px;
-}
-
-.whats-new-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.whats-new-icon {
-    width: 24px;
-    height: 24px;
-    color: #f59e0b;
-}
-
-.whats-new-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #1e3a5f;
-    margin: 0;
-}
-
-.whats-new-intro {
-    font-size: 15px;
-    color: #374151;
-    margin: 0 0 16px 0;
-}
-
-.whats-new-list {
-    margin: 0;
-    padding-left: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.whats-new-list li {
-    font-size: 14px;
-    color: #374151;
-    line-height: 1.6;
-}
-
-.whats-new-list code {
-    background: #e0f2fe;
-    color: #0369a1;
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-family: monospace;
-    font-size: 12px;
-}
-
-@media (max-width: 768px) {
-    .support-container {
-        padding: 16px;
-    }
-    
-    .support-back-link {
-        position: static;
-        margin-bottom: 16px;
-        display: inline-flex;
-    }
-    
-    .support-title {
-        font-size: 26px;
-    }
-    
-    .support-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .support-card {
-        padding: 20px;
-    }
-    
-    .support-card-title {
-        font-size: 18px;
-    }
-
-    .whats-new-panel {
-        padding: 20px;
-    }
-}
-</style>';
 
 echo '<script>
 document.querySelectorAll(".faq-question").forEach(function (question) {

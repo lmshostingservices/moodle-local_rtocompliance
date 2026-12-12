@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -63,14 +64,14 @@ function local_rtocompliance_pg_icon($name, $class = '') {
         'arrow-right' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
         'download' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
     ];
-    
+
     $svg = $icons[$name] ?? $icons['file-text'];
     $svg = preg_replace('/<svg /', '<svg width="20" height="20" ', $svg);
     $classes = 'rtoc-icon' . ($class ? ' ' . $class : '');
     return '<span class="' . $classes . '">' . $svg . '</span>';
 }
 
-$practiceGuides = [
+$practiceguides = [
     'training' => [
         'title' => 'Training',
         'standards' => '1.1, 1.2',
@@ -87,7 +88,7 @@ $practiceGuides = [
             ['q' => 'How do you ensure trainers are appropriately skilled, qualified and resourced to deliver training in an effective and engaging way?', 'mapping' => 'Trainer Credentials module tracks TAE qualifications, industry currency, and professional development.', 'link' => '/local/rtocompliance/trainers.php'],
             ['q' => 'How do you collect industry, employer and/or community representatives and student feedback and use this to inform improvements to training design and delivery?', 'mapping' => 'Quality Indicator Surveys collect learner and employer feedback with automated analysis.', 'link' => '/local/rtocompliance/surveys.php'],
             ['q' => 'How do you evaluate whether work placements provide students with sufficient opportunity to gain the necessary industry-relevant skills and knowledge?', 'mapping' => 'Third Party Arrangements register tracks work placement agreements and outcomes.', 'link' => '/local/rtocompliance/thirdparty.php'],
-        ]
+        ],
     ],
     'assessment' => [
         'title' => 'Assessment',
@@ -105,7 +106,7 @@ $practiceGuides = [
             ['q' => 'How do you determine the components of your assessment system and the sample of assessments that should be validated?', 'mapping' => 'Validation Schedule uses risk-based approach with documented rationale for sampling.', 'link' => '/local/rtocompliance/validation.php'],
             ['q' => 'What outcomes has validation identified and how have these informed improvements to your assessment practices?', 'mapping' => 'Validation Events track findings, required actions, and evidence of implementation.', 'link' => '/local/rtocompliance/validation.php'],
             ['q' => 'How do you ensure persons involved in validation have the skills and knowledge to undertake validation effectively?', 'mapping' => 'Trainer credentials track validation experience and relevant qualifications.', 'link' => '/local/rtocompliance/trainers.php'],
-        ]
+        ],
     ],
     'rpl-credit' => [
         'title' => 'Recognition of Prior Learning and Credit Transfer',
@@ -120,7 +121,7 @@ $practiceGuides = [
             ['q' => 'How do you offer recognition of prior learning to all students and support them through the process?', 'mapping' => 'RPL Register tracks all RPL applications with documented evidence, assessor judgements, and outcomes.', 'link' => '/local/rtocompliance/rpl.php'],
             ['q' => 'How do you ensure that assessors make consistent RPL judgements?', 'mapping' => 'Validation includes RPL assessment samples and moderation outcomes.', 'link' => '/local/rtocompliance/validation.php'],
             ['q' => 'How do you offer credit transfer to students and verify the authenticity of qualifications or statements of attainment?', 'mapping' => 'Certificate register validates credentials and maintains 30-year records.', 'link' => '/local/rtocompliance/certificates.php'],
-        ]
+        ],
     ],
     'facilities' => [
         'title' => 'Facilities, Resources and Equipment',
@@ -134,7 +135,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you ensure that the facilities, equipment and learning resources you use are fit-for-purpose?', 'mapping' => 'TAS Builder documents resources required for each training product with adequacy evidence.', 'link' => '/local/rtocompliance/tas.php'],
             ['q' => 'How do you ensure facilities, equipment and resources are maintained and remain current?', 'mapping' => 'TAS Builder documents resource maintenance schedules, review cycles, and currency evidence for each training product.', 'link' => '/local/rtocompliance/tas.php'],
-        ]
+        ],
     ],
     'information' => [
         'title' => 'Information',
@@ -149,7 +150,7 @@ $practiceGuides = [
             ['q' => 'How do you ensure marketing and advertising information is accurate and not misleading?', 'mapping' => 'Marketing Information module tracks marketing approvals, compliance reviews and pre-enrolment materials.', 'link' => '/local/rtocompliance/marketing_info.php'],
             ['q' => 'How do you ensure students receive all required pre-enrolment information?', 'mapping' => 'Marketing Information module tracks pre-enrolment checklist completion with dated evidence.', 'link' => '/local/rtocompliance/marketing_info.php'],
             ['q' => 'How do you know that students understand the information provided to them?', 'mapping' => 'Marketing Information module includes signed acknowledgements and enrolment terms records.', 'link' => '/local/rtocompliance/marketing_info.php'],
-        ]
+        ],
     ],
     'training-support' => [
         'title' => 'Training Support',
@@ -164,7 +165,7 @@ $practiceGuides = [
             ['q' => 'How do you identify each student\'s training support needs?', 'mapping' => 'Student Support module captures LLN screening results, identified needs and reasonable adjustments.', 'link' => '/local/rtocompliance/student_support.php'],
             ['q' => 'How do you provide support to students throughout their training?', 'mapping' => 'Student Support module tracks support interventions, referrals and progress monitoring.', 'link' => '/local/rtocompliance/student_support.php'],
             ['q' => 'How do you evaluate whether the support provided to students is effective?', 'mapping' => 'Quality Indicator Surveys capture student satisfaction with support services.', 'link' => '/local/rtocompliance/surveys.php'],
-        ]
+        ],
     ],
     'diversity' => [
         'title' => 'Diversity and Inclusion',
@@ -178,7 +179,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you ensure training and assessment is inclusive and accessible to all students?', 'mapping' => 'Student Support module tracks reasonable adjustments, accessibility accommodations and diversity records.', 'link' => '/local/rtocompliance/student_support.php'],
             ['q' => 'How do you identify and respond to barriers that may prevent students from participating?', 'mapping' => 'Complaints register captures accessibility feedback and improvement actions.', 'link' => '/local/rtocompliance/complaints.php'],
-        ]
+        ],
     ],
     'wellbeing' => [
         'title' => 'Wellbeing',
@@ -192,7 +193,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you create an environment that supports student wellbeing?', 'mapping' => 'Student Support module documents wellbeing policies, support procedures and at-risk identification.', 'link' => '/local/rtocompliance/student_support.php'],
             ['q' => 'How do you identify and respond to students who may be at risk?', 'mapping' => 'Student Support module tracks welfare concerns, intervention records and support outcomes.', 'link' => '/local/rtocompliance/student_support.php'],
-        ]
+        ],
     ],
     'feedback-complaints' => [
         'title' => 'Feedback, Complaints and Appeals',
@@ -207,7 +208,7 @@ $practiceGuides = [
             ['q' => 'How do you collect and use feedback to improve training and services?', 'mapping' => 'Quality Indicator Surveys automate feedback collection with trend analysis.', 'link' => '/local/rtocompliance/surveys.php'],
             ['q' => 'How do you ensure your complaints and appeals process is accessible and fair?', 'mapping' => 'Complaints & Appeals Register tracks all cases with required timeframes and outcomes.', 'link' => '/local/rtocompliance/complaints.php'],
             ['q' => 'How do you use complaints and appeals to inform improvements?', 'mapping' => 'Continuous Improvement register links complaint outcomes to systemic changes.', 'link' => '/local/rtocompliance/complaints.php?tab=improvement'],
-        ]
+        ],
     ],
     'workforce-management' => [
         'title' => 'VET Workforce Management',
@@ -221,7 +222,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you ensure you have sufficient trainers and assessors to deliver quality training?', 'mapping' => 'VET Workforce Management module tracks staffing levels, student ratios and workforce capacity by scope area.', 'link' => '/local/rtocompliance/workforce_management.php'],
             ['q' => 'How do you plan for workforce changes and maintain capacity?', 'mapping' => 'VET Workforce Management module documents workforce planning, succession arrangements and gap mitigation.', 'link' => '/local/rtocompliance/workforce_management.php'],
-        ]
+        ],
     ],
     'trainer-competencies' => [
         'title' => 'Trainer and Assessor Competencies',
@@ -240,7 +241,7 @@ $practiceGuides = [
             ['q' => 'How do you identify the types of industry competencies, skills and knowledge relevant to each training product on your scope of registration?', 'mapping' => 'TAS Builder maps trainer requirements to training products with scope coverage.', 'link' => '/local/rtocompliance/tas.php'],
             ['q' => 'How do you identify and address gaps in your trainers and assessors\' industry competencies, skills and knowledge?', 'mapping' => 'Trainer credentials identify scope gaps with action plans and review dates.', 'link' => '/local/rtocompliance/trainers.php'],
             ['q' => 'How do you ensure your use of industry experts adds value to training and assessment outcomes?', 'mapping' => 'Supervision Logs track industry expert contributions with outcome evaluation.', 'link' => '/local/rtocompliance/supervision.php'],
-        ]
+        ],
     ],
     'leadership' => [
         'title' => 'Leadership and Accountability',
@@ -261,7 +262,7 @@ $practiceGuides = [
             ['q' => 'How do you ensure staff remain familiar with the Standards and any changes to regulatory requirements?', 'mapping' => 'Governance tracks staff training and regulatory update acknowledgements.', 'link' => '/local/rtocompliance/governance.php'],
             ['q' => 'How do you support staff to voluntarily report compliance and integrity risks?', 'mapping' => 'Complaints register accepts internal reports with whistleblower protections.', 'link' => '/local/rtocompliance/complaints.php'],
             ['q' => 'What systems, processes and monitoring activities do you have in place to oversee and ensure third party compliance with the Standards?', 'mapping' => 'Third Party Arrangements register tracks agreements, monitoring and compliance audits.', 'link' => '/local/rtocompliance/thirdparty.php'],
-        ]
+        ],
     ],
     'risk-management' => [
         'title' => 'Risk Management',
@@ -275,7 +276,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you identify and assess risks to training quality and student outcomes?', 'mapping' => 'Governance tracks risk registers with assessment and mitigation strategies.', 'link' => '/local/rtocompliance/governance.php?tab=changes'],
             ['q' => 'How do you notify ASQA of material changes that may affect your compliance?', 'mapping' => 'Material Changes register tracks notifications with evidence and ASQA responses.', 'link' => '/local/rtocompliance/governance.php?tab=changes'],
-        ]
+        ],
     ],
     'continuous-improvement' => [
         'title' => 'Continuous Improvement',
@@ -289,7 +290,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you systematically evaluate and improve your training and assessment strategies and practices?', 'mapping' => 'Continuous Improvement register tracks all improvement initiatives with outcomes.', 'link' => '/local/rtocompliance/complaints.php?tab=improvement'],
             ['q' => 'How do you use data and evidence to drive continuous improvement?', 'mapping' => 'Dashboard provides real-time metrics on compliance indicators and trends.', 'link' => '/local/rtocompliance/index.php'],
-        ]
+        ],
     ],
     'information-transparency' => [
         'title' => 'Information and Transparency',
@@ -303,7 +304,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you ensure your marketing is accurate and complies with Australian Consumer Law?', 'mapping' => 'Governance tracks marketing review and approval processes.', 'link' => '/local/rtocompliance/governance.php'],
             ['q' => 'How do you ensure fee information is clear and transparent to students?', 'mapping' => 'Fee Protection register documents all fee schedules and refund policies.', 'link' => '/local/rtocompliance/feeprotection.php'],
-        ]
+        ],
     ],
     'integrity' => [
         'title' => 'Integrity of Nationally Recognised Training',
@@ -318,7 +319,7 @@ $practiceGuides = [
             ['q' => 'How do you ensure qualifications and statements of attainment are only issued to students who have been assessed as competent?', 'mapping' => 'Certificate Register links issuance to verified competency records with audit trail.', 'link' => '/local/rtocompliance/certificates.php'],
             ['q' => 'How do you issue credentials within the required 30-day timeframe?', 'mapping' => 'Dashboard alerts track pending certificates with 30-day compliance monitoring.', 'link' => '/local/rtocompliance/certificates.php'],
             ['q' => 'How do you maintain records for the required 30-year retention period?', 'mapping' => 'Certificate Register maintains perpetual records with secure backup.', 'link' => '/local/rtocompliance/certificates.php'],
-        ]
+        ],
     ],
     'accountability' => [
         'title' => 'Accountability',
@@ -332,7 +333,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you protect prepaid fees over $1,500?', 'mapping' => 'Fee Protection register tracks all prepaid fees with protection evidence.', 'link' => '/local/rtocompliance/feeprotection.php'],
             ['q' => 'How do you ensure adequate insurance coverage is maintained?', 'mapping' => 'Insurance Register tracks all policies with expiry alerts and coverage verification.', 'link' => '/local/rtocompliance/insurance.php'],
-        ]
+        ],
     ],
     'fit-proper' => [
         'title' => 'Fit and Proper Person Requirements',
@@ -346,7 +347,7 @@ $practiceGuides = [
         'questions' => [
             ['q' => 'How do you ensure your organisation and governing persons meet the Fit and Proper Person Requirements?', 'mapping' => 'Governance tracks ADC declarations with evidence of ongoing compliance.', 'link' => '/local/rtocompliance/governance.php?tab=adc'],
             ['q' => 'How do you monitor for changes that may affect fit and proper person status?', 'mapping' => 'Governance alerts track declaration renewals and material change notifications.', 'link' => '/local/rtocompliance/governance.php?tab=adc'],
-        ]
+        ],
     ],
     'credential-policy' => [
         'title' => 'Credential Policy',
@@ -361,18 +362,18 @@ $practiceGuides = [
             ['q' => 'How do you ensure all trainers and assessors hold the required credentials under the Credential Policy?', 'mapping' => 'Trainer Credentials module validates against all Credential Policy sections (1A-1D, 2A-2C, 3A-3B) with 14-type evidence checklist.', 'link' => '/local/rtocompliance/trainers.php'],
             ['q' => 'How do you manage trainers working under direction?', 'mapping' => 'Supervision Logs track all directed work with qualified supervisor assignments.', 'link' => '/local/rtocompliance/supervision.php'],
             ['q' => 'How do you ensure professional development maintains trainer currency?', 'mapping' => 'Trainer credentials track CPD hours with evidence and review schedules.', 'link' => '/local/rtocompliance/trainers.php'],
-        ]
+        ],
     ],
 ];
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 
-if ($guideid && isset($practiceGuides[$guideid])) {
-    $guide = $practiceGuides[$guideid];
-    
+if ($guideid && isset($practiceguides[$guideid])) {
+    $guide = $practiceguides[$guideid];
+
     echo local_rtocompliance_render_nav_header($guide['title'], 'Practice Guides', '/local/rtocompliance/practice_guides.php');
-    
+
     echo html_writer::start_div('compliance-container');
 
     echo html_writer::start_div('compliance-header');
@@ -395,13 +396,13 @@ if ($guideid && isset($practiceGuides[$guideid])) {
     echo html_writer::start_div('self-assurance-section');
     echo html_writer::tag('h3', 'Self-Assurance Questions & RTO Compliance Mapping', ['class' => 'section-heading']);
     echo html_writer::tag('p', 'Use these questions to evaluate your compliance. The right column shows how RTO Compliance helps you address each requirement.', ['class' => 'section-subtitle', 'style' => 'color: #6b7280; margin-bottom: 24px;']);
-    
+
     echo '<div class="self-assurance-table">';
     echo '<div class="sa-header">';
     echo '<div class="sa-col-question">Self-Assurance Question</div>';
     echo '<div class="sa-col-mapping">How RTO Compliance Helps</div>';
     echo '</div>';
-    
+
     foreach ($guide['questions'] as $index => $q) {
         echo '<div class="sa-row">';
         echo '<div class="sa-col-question">';
@@ -418,15 +419,14 @@ if ($guideid && isset($practiceGuides[$guideid])) {
         echo '</div>';
         echo '</div>';
     }
-    
+
     echo '</div>';
     echo html_writer::end_div(); // self-assurance-section
 
     echo html_writer::end_div(); // compliance-container
-
 } else {
     echo local_rtocompliance_render_nav_header('Practice Guides');
-    
+
     echo html_writer::start_div('compliance-container');
 
     echo html_writer::start_div('compliance-header');
@@ -434,8 +434,8 @@ if ($guideid && isset($practiceGuides[$guideid])) {
     echo html_writer::end_div();
 
     echo html_writer::tag('p', 'Self-Assurance for Standards for RTOs 2025 — ASQA Practice Guides help you understand regulatory expectations under the 2025 Standards. Each guide includes self-assurance questions - use them to evaluate your compliance and see how RTO Compliance addresses each requirement.', ['class' => 'text-muted', 'style' => 'margin-bottom:1.5rem;']);
-    
-    $qualityAreas = [
+
+    $qualityareas = [
         1 => ['title' => 'Quality Area 1: Training & Assessment', 'color' => 'amber', 'standards' => 'Standards 1.1-1.8'],
         2 => ['title' => 'Quality Area 2: VET Student Support', 'color' => 'blue', 'standards' => 'Standards 2.1-2.8'],
         3 => ['title' => 'Quality Area 3: VET Workforce', 'color' => 'green', 'standards' => 'Standards 3.1-3.3'],
@@ -446,44 +446,52 @@ if ($guideid && isset($practiceGuides[$guideid])) {
         8 => ['title' => 'Compliance Standards', 'color' => 'rose', 'standards' => ''],
         0 => ['title' => 'Credential Policy', 'color' => 'teal', 'standards' => 'Trainer & Assessor Credentials'],
     ];
-    
-    $groupedGuides = [];
-    foreach ($practiceGuides as $id => $guide) {
+
+    $groupedguides = [];
+    foreach ($practiceguides as $id => $guide) {
         $qa = $guide['quality_area'];
-        if ($qa >= 5 && $qa <= 8) $qa = 5;
-        if (!isset($groupedGuides[$qa])) $groupedGuides[$qa] = [];
-        $groupedGuides[$qa][$id] = $guide;
+        if ($qa >= 5 && $qa <= 8) {
+            $qa = 5;
+        }
+        if (!isset($groupedguides[$qa])) {
+            $groupedguides[$qa] = [];
+        }
+        $groupedguides[$qa][$id] = $guide;
     }
-    
-    ksort($groupedGuides);
-    if (isset($groupedGuides[0])) {
-        $credential = $groupedGuides[0];
-        unset($groupedGuides[0]);
-        $groupedGuides[0] = $credential;
+
+    ksort($groupedguides);
+    if (isset($groupedguides[0])) {
+        $credential = $groupedguides[0];
+        unset($groupedguides[0]);
+        $groupedguides[0] = $credential;
     }
-    
+
     echo html_writer::start_div('practice-guides-grid');
-    
-    foreach ($groupedGuides as $qa => $guides) {
-        if (empty($guides)) continue;
-        
-        $areaInfo = $qualityAreas[$qa] ?? ['title' => 'Other', 'color' => 'slate', 'standards' => ''];
-        
-        echo html_writer::start_div('practice-guide-category category-' . $areaInfo['color']);
-        echo '<h4 class="category-title">' . $areaInfo['title'];
-        if ($areaInfo['standards']) {
-            echo '<br><span class="clause-ref">(' . $areaInfo['standards'] . ')</span>';
+
+    foreach ($groupedguides as $qa => $guides) {
+        if (empty($guides)) {
+            continue;
+        }
+
+        $areainfo = $qualityareas[$qa] ?? ['title' => 'Other', 'color' => 'slate', 'standards' => ''];
+
+        echo html_writer::start_div('practice-guide-category category-' . $areainfo['color']);
+        echo '<h4 class="category-title">' . $areainfo['title'];
+        if ($areainfo['standards']) {
+            echo '<br><span class="clause-ref">(' . $areainfo['standards'] . ')</span>';
         }
         echo '</h4>';
-        
+
         echo html_writer::start_div('practice-guide-cards');
-        
+
         foreach ($guides as $id => $guide) {
             echo html_writer::start_tag(
-                'a', [
+                'a',
+                [
                     'href' => new moodle_url('/local/rtocompliance/practice_guides.php', ['guide' => $id]),
-                    'class' => 'practice-guide-card'
-            ]);
+                    'class' => 'practice-guide-card',
+                ]
+            );
             echo '<div class="pg-card-icon">' . local_rtocompliance_pg_icon($guide['icon']) . '</div>';
             echo '<div class="pg-card-content">';
             echo '<h5 class="pg-card-title">' . $guide['title'] . '</h5>';
@@ -494,11 +502,11 @@ if ($guideid && isset($practiceGuides[$guideid])) {
             echo '<div class="pg-card-arrow">' . local_rtocompliance_pg_icon('arrow-right') . '</div>';
             echo html_writer::end_tag('a');
         }
-        
+
         echo html_writer::end_div();
         echo html_writer::end_div();
     }
-    
+
     echo html_writer::end_div(); // practice-guides-grid
 
     echo html_writer::end_div(); // compliance-container

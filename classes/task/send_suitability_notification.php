@@ -13,6 +13,7 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * ASYNC-EMAIL (v4.4.52): Adhoc task that delivers the admin notification email
  * for a completed Student Eligibility Checklist submission.
@@ -63,13 +64,13 @@ class send_suitability_notification extends \core\task\adhoc_task {
             return;
         }
 
-        $rtoname_n = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
+        $rtonamen = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
         $viewurl   = (new \moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $suit->id]))->out(false);
 
-        $admins_nfy = get_admins();
+        $adminsnfy = get_admins();
         $sent = 0;
-        foreach ($admins_nfy as $adm) {
-            $subj = '[' . $rtoname_n . '] Eligibility Check awaiting review — ' . fullname($student);
+        foreach ($adminsnfy as $adm) {
+            $subj = '[' . $rtonamen . '] Eligibility Check awaiting review — ' . fullname($student);
             $body = "A student has completed their Pre-Enrolment Eligibility Check and is awaiting your review.\n\n"
                 . "Student: " . fullname($student) . " <" . $student->email . ">\n"
                 . "Qualification: " . $tas->qualificationcode . " " . $tas->qualificationname . "\n"
@@ -83,6 +84,6 @@ class send_suitability_notification extends \core\task\adhoc_task {
                 mtrace('[send_suitability_notification] email_to_user() returned false for ' . $adm->email);
             }
         }
-        mtrace('[send_suitability_notification] Done — ' . $sent . '/' . count($admins_nfy) . ' admin(s) notified.');
+        mtrace('[send_suitability_notification] Done — ' . $sent . '/' . count($adminsnfy) . ' admin(s) notified.');
     }
 }

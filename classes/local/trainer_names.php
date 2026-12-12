@@ -42,7 +42,10 @@ class trainer_names {
                JOIN {user} u ON u.id = t.userid AND u.deleted = 0
               WHERE t.status <> :inactive
            ORDER BY u.lastname, u.firstname, t.id",
-            ['inactive' => 'inactive'], 0, $limit);
+            ['inactive' => 'inactive'],
+            0,
+            $limit
+        );
         $names = [];
         foreach ($records as $record) {
             $names[(int)$record->trainerid] = fullname($record);
@@ -64,7 +67,8 @@ class trainer_names {
                FROM {local_rtocompliance_trainers} t
                JOIN {user} u ON u.id = t.userid
               WHERE t.id = :id",
-            ['id' => $trainerid]);
+            ['id' => $trainerid]
+        );
         return $record ? fullname($record) : '';
     }
 }

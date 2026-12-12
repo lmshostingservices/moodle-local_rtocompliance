@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -59,31 +60,33 @@ echo html_writer::end_div();
 
 // ── Quick Statistics cards ────────────────────────────────────────────────────
 // Complaints and appeals live in separate tables — no 'type' discriminator column.
-$_c_total    = $DB->count_records('local_rtocompliance_complaints');
-$_c_open     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE status NOT IN ('resolved','closed','withdrawn')");
-$_a_total    = $DB->count_records('local_rtocompliance_appeals');
-$_a_open     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_appeals} WHERE status NOT IN ('resolved','closed','withdrawn','decided')");
-$_ci_total   = $DB->count_records('local_rtocompliance_improvements');
-$_ci_open    = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_improvements} WHERE status NOT IN ('completed','closed')");
-$_c_highpri  = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE priority IN ('high','critical')");
-$_c_thisyear = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE datereceived >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
+$ctotal    = $DB->count_records('local_rtocompliance_complaints');
+$copen     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE status NOT IN ('resolved','closed','withdrawn')");
+$atotal    = $DB->count_records('local_rtocompliance_appeals');
+$aopen     = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_appeals} WHERE status NOT IN ('resolved','closed','withdrawn','decided')");
+$citotal   = $DB->count_records('local_rtocompliance_improvements');
+$ciopen    = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_improvements} WHERE status NOT IN ('completed','closed')");
+$chighpri  = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE priority IN ('high','critical')");
+$cthisyear = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE datereceived >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
 
 echo html_writer::start_div('stats-cards');
-foreach ([
-    ['label' => 'Total Complaints',          'value' => $_c_total,   'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('list'),     'tip' => 'Every complaint ever logged in this register, whether still open or already finished.'],
-    ['label' => 'Open Complaints',           'value' => $_c_open,    'color' => $_c_open     > 0 ? 'rose'  : 'green', 'icon' => local_rtocompliance_stat_icon('alert'),    'tip' => 'Complaints still being handled &ndash; not yet resolved, closed or withdrawn.'],
-    ['label' => 'Total Appeals',             'value' => $_a_total,   'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'),     'tip' => 'Every appeal ever lodged. An appeal is a request to review a decision the person disagrees with.'],
-    ['label' => 'Open Appeals',              'value' => $_a_open,    'color' => $_a_open     > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Appeals still in progress &ndash; not yet decided or closed.'],
-    ['label' => 'Improvement Actions Open',  'value' => $_ci_open,   'color' => $_ci_open    > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Improvement tasks still under way &ndash; not yet completed or closed.'],
-    ['label' => 'Total Improvement Actions', 'value' => $_ci_total,  'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('check'),    'tip' => 'Every improvement task ever recorded, finished or not. These are fixes made so problems do not happen again.'],
-    ['label' => 'High / Critical Priority',  'value' => $_c_highpri, 'color' => $_c_highpri  > 0 ? 'rose'  : 'green', 'icon' => local_rtocompliance_stat_icon('alert'),    'tip' => 'Complaints marked high or critical urgency that need faster attention.'],
-    ['label' => 'Logged This Year',          'value' => $_c_thisyear,'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Complaints received since 1 January of this year.'],
-] as $s) {
+foreach (
+    [
+    ['label' => 'Total Complaints', 'value' => $ctotal, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('list'), 'tip' => 'Every complaint ever logged in this register, whether still open or already finished.'],
+    ['label' => 'Open Complaints', 'value' => $copen, 'color' => $copen > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Complaints still being handled &ndash; not yet resolved, closed or withdrawn.'],
+    ['label' => 'Total Appeals', 'value' => $atotal, 'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'), 'tip' => 'Every appeal ever lodged. An appeal is a request to review a decision the person disagrees with.'],
+    ['label' => 'Open Appeals', 'value' => $aopen, 'color' => $aopen > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'), 'tip' => 'Appeals still in progress &ndash; not yet decided or closed.'],
+    ['label' => 'Improvement Actions Open', 'value' => $ciopen, 'color' => $ciopen > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'), 'tip' => 'Improvement tasks still under way &ndash; not yet completed or closed.'],
+    ['label' => 'Total Improvement Actions', 'value' => $citotal, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('check'), 'tip' => 'Every improvement task ever recorded, finished or not. These are fixes made so problems do not happen again.'],
+    ['label' => 'High / Critical Priority', 'value' => $chighpri, 'color' => $chighpri > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Complaints marked high or critical urgency that need faster attention.'],
+    ['label' => 'Logged This Year', 'value' => $cthisyear, 'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Complaints received since 1 January of this year.'],
+    ] as $s
+) {
     echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
     echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
     echo html_writer::start_div('stat-info');
     echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'],  ['class' => 'stat-label']);
+    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
     echo html_writer::end_div();
     echo html_writer::end_div();
 }
@@ -136,14 +139,26 @@ if ($tab == 'complaints') {
 
         foreach ($complaints as $complaint) {
             $statusclass = 'badge-info';
-            if ($complaint->status == 'resolved') $statusclass = 'badge-success';
-            if ($complaint->status == 'investigating') $statusclass = 'badge-warning';
+            if ($complaint->status == 'resolved') {
+                $statusclass = 'badge-success';
+            }
+            if ($complaint->status == 'investigating') {
+                $statusclass = 'badge-warning';
+            }
 
             $statustitle = 'Open: this complaint has been logged and is still being handled.';
-            if ($complaint->status == 'investigating') $statustitle = 'Investigating: this complaint is being looked into to find out what happened.';
-            if ($complaint->status == 'resolved') $statustitle = 'Resolved: this complaint has been dealt with and finished.';
-            if ($complaint->status == 'closed') $statustitle = 'Closed: this complaint is finished and needs no more action.';
-            if ($complaint->status == 'withdrawn') $statustitle = 'Withdrawn: the person has taken this complaint back.';
+            if ($complaint->status == 'investigating') {
+                $statustitle = 'Investigating: this complaint is being looked into to find out what happened.';
+            }
+            if ($complaint->status == 'resolved') {
+                $statustitle = 'Resolved: this complaint has been dealt with and finished.';
+            }
+            if ($complaint->status == 'closed') {
+                $statustitle = 'Closed: this complaint is finished and needs no more action.';
+            }
+            if ($complaint->status == 'withdrawn') {
+                $statustitle = 'Withdrawn: the person has taken this complaint back.';
+            }
 
             echo html_writer::start_tag('tr');
             echo html_writer::tag('td', html_writer::tag('code', $complaint->reference));
@@ -154,11 +169,11 @@ if ($tab == 'complaints') {
             echo html_writer::tag('td', $complaint->assignedto ?: '-');
             echo html_writer::tag(
                 'td',
-                    html_writer::link(
-                        new moodle_url('/local/rtocompliance/complaint_edit.php', ['id' => $complaint->id]),
-                        'View',
-                        ['class' => 'btn btn-sm btn-secondary', 'title' => 'View the full complaint record']
-                    )
+                html_writer::link(
+                    new moodle_url('/local/rtocompliance/complaint_edit.php', ['id' => $complaint->id]),
+                    'View',
+                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View the full complaint record']
+                )
             );
             echo html_writer::end_tag('tr');
         }
@@ -178,7 +193,7 @@ if ($tab == 'complaints') {
         );
         echo html_writer::end_div();
     }
-} elseif ($tab == 'appeals') {
+} else if ($tab == 'appeals') {
     echo html_writer::start_div('tab-header');
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/appeal_edit.php'),
@@ -209,13 +224,23 @@ if ($tab == 'complaints') {
 
         foreach ($appeals as $appeal) {
             $statusclass = 'badge-info';
-            if ($appeal->status == 'decided') $statusclass = 'badge-success';
-            if ($appeal->outcome == 'not_upheld') $statusclass = 'badge-warning';
+            if ($appeal->status == 'decided') {
+                $statusclass = 'badge-success';
+            }
+            if ($appeal->outcome == 'not_upheld') {
+                $statusclass = 'badge-warning';
+            }
 
             $statustitle = 'Open: this appeal is still being considered.';
-            if ($appeal->status == 'decided') $statustitle = 'Decided: a final decision has been made on this appeal.';
-            if ($appeal->status == 'closed') $statustitle = 'Closed: this appeal is finished and needs no more action.';
-            if ($appeal->status == 'withdrawn') $statustitle = 'Withdrawn: the person has taken this appeal back.';
+            if ($appeal->status == 'decided') {
+                $statustitle = 'Decided: a final decision has been made on this appeal.';
+            }
+            if ($appeal->status == 'closed') {
+                $statustitle = 'Closed: this appeal is finished and needs no more action.';
+            }
+            if ($appeal->status == 'withdrawn') {
+                $statustitle = 'Withdrawn: the person has taken this appeal back.';
+            }
 
             echo html_writer::start_tag('tr');
             echo html_writer::tag('td', html_writer::tag('code', $appeal->reference));
@@ -225,11 +250,11 @@ if ($tab == 'complaints') {
             echo html_writer::tag('td', $appeal->outcome ? ucfirst(str_replace('_', ' ', $appeal->outcome)) : '-');
             echo html_writer::tag(
                 'td',
-                    html_writer::link(
-                        new moodle_url('/local/rtocompliance/appeal_edit.php', ['id' => $appeal->id]),
-                        'View',
-                        ['class' => 'btn btn-sm btn-secondary', 'title' => 'View the full appeal record']
-                    )
+                html_writer::link(
+                    new moodle_url('/local/rtocompliance/appeal_edit.php', ['id' => $appeal->id]),
+                    'View',
+                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View the full appeal record']
+                )
             );
             echo html_writer::end_tag('tr');
         }
@@ -281,13 +306,23 @@ if ($tab == 'complaints') {
 
         foreach ($improvements as $item) {
             $statusclass = 'badge-info';
-            if ($item->status == 'completed' || $item->status == 'verified') $statusclass = 'badge-success';
-            if ($item->status == 'inprogress') $statusclass = 'badge-warning';
+            if ($item->status == 'completed' || $item->status == 'verified') {
+                $statusclass = 'badge-success';
+            }
+            if ($item->status == 'inprogress') {
+                $statusclass = 'badge-warning';
+            }
 
             $statustitle = 'Open: this improvement action has been identified but not started yet.';
-            if ($item->status == 'inprogress') $statustitle = 'In progress: work on this improvement action is under way.';
-            if ($item->status == 'completed') $statustitle = 'Completed: this improvement action has been done.';
-            if ($item->status == 'verified') $statustitle = 'Verified: the action is done and has been checked to confirm it worked.';
+            if ($item->status == 'inprogress') {
+                $statustitle = 'In progress: work on this improvement action is under way.';
+            }
+            if ($item->status == 'completed') {
+                $statustitle = 'Completed: this improvement action has been done.';
+            }
+            if ($item->status == 'verified') {
+                $statustitle = 'Verified: the action is done and has been checked to confirm it worked.';
+            }
 
             echo html_writer::start_tag('tr');
             echo html_writer::tag('td', html_writer::tag('code', $item->reference));
@@ -298,11 +333,11 @@ if ($tab == 'complaints') {
             echo html_writer::tag('td', html_writer::tag('span', ucfirst($item->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
             echo html_writer::tag(
                 'td',
-                    html_writer::link(
-                        new moodle_url('/local/rtocompliance/improvement_edit.php', ['id' => $item->id]),
-                        'Edit',
-                        ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this improvement action']
-                    )
+                html_writer::link(
+                    new moodle_url('/local/rtocompliance/improvement_edit.php', ['id' => $item->id]),
+                    'Edit',
+                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this improvement action']
+                )
             );
             echo html_writer::end_tag('tr');
         }

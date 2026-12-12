@@ -43,9 +43,11 @@ class before_standard_top_of_body_html_generation {
 
         // Never on CLI, AJAX or web service requests — there is nobody to read it and
         // injecting HTML into a JSON response would corrupt it.
-        if ((defined('CLI_SCRIPT') && CLI_SCRIPT)
+        if (
+            (defined('CLI_SCRIPT') && CLI_SCRIPT)
             || (defined('AJAX_SCRIPT') && AJAX_SCRIPT)
-            || (defined('WS_SERVER') && WS_SERVER)) {
+            || (defined('WS_SERVER') && WS_SERVER)
+        ) {
             return;
         }
         if (!isloggedin() || isguestuser()) {

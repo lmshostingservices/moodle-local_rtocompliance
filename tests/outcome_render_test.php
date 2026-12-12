@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -37,14 +38,14 @@ defined('MOODLE_INTERNAL') || die();
  */
 final class outcome_render_test extends \advanced_testcase {
     /** All twelve codes in DED 2.3 p107, CLASSIFICATION SCHEME. */
-    private const CURRENT = ['20','30','40','41','51','52','60','61','70','81','82','85'];
+    private const CURRENT = ['20', '30', '40', '41', '51', '52', '60', '61', '70', '81', '82', '85'];
 
     /**
      * Pairs whose meanings are OPPOSITE. Sharing an abbreviation between any of
      * these is the defect that shipped: '52' printed 'RPL' exactly like '51', so
      * a refused recognition read as a granted one.
      */
-    private const OPPOSITES = [['51','52'], ['81','82'], ['20','30'], ['60','61']];
+    private const OPPOSITES = [['51', '52'], ['81', '82'], ['20', '30'], ['60', '61']];
 
     /**
      * Build a Record of Results payload holding every supplied outcome code.
@@ -96,11 +97,17 @@ final class outcome_render_test extends \advanced_testcase {
         $short = $this->short_codes(self::CURRENT);
         foreach (self::CURRENT as $code) {
             $this->assertArrayHasKey($code, $short);
-            $this->assertNotSame($code, $short[$code],
+            $this->assertNotSame(
+                $code,
+                $short[$code],
                 "Outcome '$code' prints as its own bare number on the Record of "
-                . 'Results, which means it has no entry in the result-code map.');
-            $this->assertNotSame('', $short[$code],
-                "Outcome '$code' prints as an empty RESULT cell.");
+                . 'Results, which means it has no entry in the result-code map.'
+            );
+            $this->assertNotSame(
+                '',
+                $short[$code],
+                "Outcome '$code' prints as an empty RESULT cell."
+            );
         }
     }
 
@@ -109,9 +116,12 @@ final class outcome_render_test extends \advanced_testcase {
         $this->resetAfterTest();
         $short = $this->short_codes(self::CURRENT);
         foreach (self::OPPOSITES as [$a, $b]) {
-            $this->assertNotSame($short[$a], $short[$b],
+            $this->assertNotSame(
+                $short[$a],
+                $short[$b],
                 "Outcomes '$a' and '$b' have opposite meanings but both print as "
-                . "'{$short[$a]}'. On the RESULT column they are indistinguishable.");
+                . "'{$short[$a]}'. On the RESULT column they are indistinguishable."
+            );
         }
     }
 
@@ -123,10 +133,16 @@ final class outcome_render_test extends \advanced_testcase {
     public function test_61_is_superseded_subject_not_credit_transfer(): void {
         $this->resetAfterTest();
         $labels = $this->render(['61'])['qualification.units_col_results'] ?? '';
-        $this->assertStringContainsStringIgnoringCase('superseded', $labels,
-            "Outcome '61' must render as Superseded subject.");
-        $this->assertStringNotContainsStringIgnoringCase('credit transfer', $labels,
-            "Outcome '61' must not render as any kind of credit transfer - that is '60'.");
+        $this->assertStringContainsStringIgnoringCase(
+            'superseded',
+            $labels,
+            "Outcome '61' must render as Superseded subject."
+        );
+        $this->assertStringNotContainsStringIgnoringCase(
+            'credit transfer',
+            $labels,
+            "Outcome '61' must not render as any kind of credit transfer - that is '60'."
+        );
     }
 
     /**
@@ -138,9 +154,12 @@ final class outcome_render_test extends \advanced_testcase {
         $legacy = ['90', '53', '54', '10', '00'];
         $short = $this->short_codes($legacy);
         foreach ($legacy as $code) {
-            $this->assertNotSame($code, $short[$code],
+            $this->assertNotSame(
+                $code,
+                $short[$code],
                 "Superseded outcome '$code' prints as its own bare number. A dead "
-                . 'code still appears on historical records and needs a label.');
+                . 'code still appears on historical records and needs a label.'
+            );
         }
     }
 }

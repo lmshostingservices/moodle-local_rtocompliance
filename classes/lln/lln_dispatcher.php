@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // LLN DISPATCHER (v4.2.50) — picks the active adapter and fetches the
 // student's ACSF level.  Always falls back to the manual adapter if the
 // configured one fails or returns null, so trainer-entered levels are
@@ -70,7 +71,7 @@ class lln_dispatcher {
      */
     public static function available_adapters(): array {
         return [
-            'manual'  => get_string('lln_adapter_manual',  'local_rtocompliance'),
+            'manual'  => get_string('lln_adapter_manual', 'local_rtocompliance'),
             'webhook' => get_string('lln_adapter_webhook', 'local_rtocompliance'),
         ];
     }

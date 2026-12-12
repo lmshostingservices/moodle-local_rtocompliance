@@ -32,14 +32,14 @@
 // students.
 //
 // Sections:
-//   A. My current classes      — courses where the user is editingteacher
-//   B. My students             — enrolled in those courses, with USI status
-//                                 + competency-progress %
-//   C. My survey responses     — Quality Indicator (Learner / Employer)
-//                                 responses for products this trainer delivers
-//   D. My currency profile     — own VET trainer credentials (TAE, vocational
-//                                 currency, PD log) — links to the existing
-//                                 record_management.php scoped to $USER->id
+// A. My current classes      — courses where the user is editingteacher
+// B. My students             — enrolled in those courses, with USI status
+// + competency-progress %
+// C. My survey responses     — Quality Indicator (Learner / Employer)
+// responses for products this trainer delivers
+// D. My currency profile     — own VET trainer credentials (TAE, vocational
+// currency, PD log) — links to the existing
+// record_management.php scoped to $USER->id
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
@@ -48,9 +48,11 @@ require_login();
 $systemcontext = context_system::instance();
 
 // Gate: any of the three trainer-eligible caps (managers can view too)
-if (!has_capability('local/rtocompliance:viewtrainer', $systemcontext)
-    && !has_capability('local/rtocompliance:viewall',   $systemcontext)
-    && !has_capability('local/rtocompliance:manage',    $systemcontext)) {
+if (
+    !has_capability('local/rtocompliance:viewtrainer', $systemcontext)
+    && !has_capability('local/rtocompliance:viewall', $systemcontext)
+    && !has_capability('local/rtocompliance:manage', $systemcontext)
+) {
     throw new \required_capability_exception(
         $systemcontext,
         'local/rtocompliance:viewtrainer',
@@ -62,8 +64,12 @@ if (!has_capability('local/rtocompliance:viewtrainer', $systemcontext)
 // SORT: clickable Name column header for My Students table.
 $sort    = optional_param('sort', 'name', PARAM_ALPHA);
 $sortdir = optional_param('sortdir', 'asc', PARAM_ALPHA);
-if (!in_array($sort, ['name'], true)) { $sort = 'name'; }
-if (!in_array($sortdir, ['asc', 'desc'], true)) { $sortdir = 'asc'; }
+if (!in_array($sort, ['name'], true)) {
+    $sort = 'name';
+}
+if (!in_array($sortdir, ['asc', 'desc'], true)) {
+    $sortdir = 'asc';
+}
 $PAGE->set_url(new moodle_url('/local/rtocompliance/trainer_dashboard.php', ['sort' => $sort, 'sortdir' => $sortdir]));
 $PAGE->set_context($systemcontext);
 $PAGE->set_pagelayout('standard');
@@ -126,7 +132,9 @@ if (empty($mycourses)) {
         try {
             $coursectx = context_course::instance($course->id);
             $enrolled = count_enrolled_users($coursectx, '', 0, true);
-        } catch (\Throwable $e) { $enrolled = 0; }
+        } catch (\Throwable $e) {
+            $enrolled = 0;
+        }
         $courseurl = new moodle_url('/course/view.php', ['id' => $course->id]);
         echo '<tr>';
         echo '<td><strong>' . s($course->shortname) . '</strong></td>';
@@ -150,9 +158,9 @@ if (empty($mycourses)) {
     echo '<div style="padding:14px;background:#f3f4f6;border-radius:6px;color:#6b7280;font-size:14px;">' . get_string('trainer_nostudents', 'local_rtocompliance') . '</div>';
 } else {
     $courseids = array_keys($mycourses);
-    list($insql, $params) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cid');
+    [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cid');
     $params['studentrole'] = 'student';
-    $sortSqlDir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
+    $sortsqldir = ($sortdir === 'desc') ? 'DESC' : 'ASC';
     try {
         $students = $DB->get_records_sql(
             "SELECT DISTINCT u.id, u.firstname, u.lastname, u.email, u.idnumber
@@ -163,11 +171,13 @@ if (empty($mycourses)) {
              WHERE ctx.instanceid $insql
                AND r.shortname = :studentrole
                AND u.deleted = 0 AND u.suspended = 0
-             ORDER BY u.lastname $sortSqlDir, u.firstname $sortSqlDir
+             ORDER BY u.lastname $sortsqldir, u.firstname $sortsqldir
              LIMIT 200",
             $params
         );
-    } catch (\Throwable $e) { $students = []; }
+    } catch (\Throwable $e) {
+        $students = [];
+    }
 
     if (empty($students)) {
         echo '<div style="padding:14px;background:#f3f4f6;border-radius:6px;color:#6b7280;font-size:14px;">' . get_string('trainer_nostudents', 'local_rtocompliance') . '</div>';
@@ -175,20 +185,22 @@ if (empty($mycourses)) {
         echo '<div style="overflow-x:auto;">';
         echo '<table class="generaltable" style="width:100%;margin:0;">';
         // Sortable Name header for My Students table.
-        $dashNameNextDir = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
-        $dashNameSortUrl = (new moodle_url(
-            '/local/rtocompliance/trainer_dashboard.php', [
-                'sort' => 'name', 'sortdir' => $dashNameNextDir,
-        ]))->out(false);
-        $dashNameArrow = ($sort === 'name')
+        $dashnamenextdir = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
+        $dashnamesorturl = (new moodle_url(
+            '/local/rtocompliance/trainer_dashboard.php',
+            [
+                'sort' => 'name', 'sortdir' => $dashnamenextdir,
+            ]
+        ))->out(false);
+        $dashnamearrow = ($sort === 'name')
             ? ($sortdir === 'asc'
                 ? ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>'
                 : ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>')
             : '';
-        $dashNameLink = '<a href="' . htmlspecialchars($dashNameSortUrl, ENT_QUOTES) . '" style="white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold">'
-            . get_string('fullname') . $dashNameArrow . '</a>';
+        $dashnamelink = '<a href="' . htmlspecialchars($dashnamesorturl, ENT_QUOTES) . '" style="white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold">'
+            . get_string('fullname') . $dashnamearrow . '</a>';
         echo '<thead><tr>';
-        echo '<th title="Student name — click to sort">' . $dashNameLink . '</th>';
+        echo '<th title="Student name — click to sort">' . $dashnamelink . '</th>';
         echo '<th title="Student email address">' . get_string('email') . '</th>';
         echo '<th title="Unique Student Identifier (USI)">USI</th>';
         echo '<th title="Student ID number">' . get_string('idnumber') . '</th>';
@@ -198,8 +210,12 @@ if (empty($mycourses)) {
             $usi = '';
             try {
                 $rec = $DB->get_record('local_rtocompliance_students', ['userid' => $stu->id], 'usi', IGNORE_MISSING);
-                if ($rec && !empty($rec->usi)) $usi = $rec->usi;
-            } catch (\Throwable $e) { /* table may not exist on bare install */ }
+                if ($rec && !empty($rec->usi)) {
+                    $usi = $rec->usi;
+                }
+            } catch (\Throwable $e) {
+                /* table may not exist on bare install */
+            }
             $userurl = new moodle_url('/user/profile.php', ['id' => $stu->id]);
             echo '<tr>';
             echo '<td><a href="' . $userurl->out() . '">' . s(fullname($stu)) . '</a></td>';

@@ -49,7 +49,7 @@ require_once($CFG->libdir . '/clilib.php');
 require_once($CFG->libdir . '/ddllib.php');
 require_once($CFG->dirroot . '/local/rtocompliance/db/upgrade.php');
 
-list($options, $unrecognised) = cli_get_params(
+[$options, $unrecognised] = cli_get_params(
     ['fix' => false, 'help' => false],
     ['f' => 'fix', 'h' => 'help']
 );
@@ -133,5 +133,6 @@ cli_writeln('');
 cli_writeln(
     'Done. ' . count($sync['tables']) . ' table(s) created, '
         . count($sync['fields']) . ' column(s) added, '
-    . count($sync['skipped']) . ' skipped. Caches purged.');
+    . count($sync['skipped']) . ' skipped. Caches purged.'
+);
 exit(0);

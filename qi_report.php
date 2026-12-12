@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -247,27 +248,35 @@ function local_rtocompliance_qi_compute($surveys, $bank) {
 }
 
 $learnercount = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'learner',
         'year' => $year,
         'status' => 'completed',
-]);
+    ]
+);
 
 $employercount = $DB->count_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'employer',
         'year' => $year,
         'status' => 'completed',
-]);
+    ]
+);
 
 $learnersurveys = $DB->get_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'learner', 'year' => $year, 'status' => 'completed',
-]);
+    ]
+);
 $employersurveys = $DB->get_records(
-    'local_rtocompliance_surveys', [
+    'local_rtocompliance_surveys',
+    [
         'surveytype' => 'employer', 'year' => $year, 'status' => 'completed',
-]);
+    ]
+);
 
 $learnerbank   = local_rtocompliance_qi_item_bank('learner');
 $employerbank  = local_rtocompliance_qi_item_bank('employer');
@@ -275,9 +284,9 @@ $learnerstats  = local_rtocompliance_qi_compute($learnersurveys, $learnerbank);
 $employerstats = local_rtocompliance_qi_compute($employersurveys, $employerbank);
 
 // Response-rate denominators: all invited surveys for the year (any status).
-$learnertotal  = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => 'learner',  'year' => $year]);
+$learnertotal  = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => 'learner', 'year' => $year]);
 $employertotal = $DB->count_records('local_rtocompliance_surveys', ['surveytype' => 'employer', 'year' => $year]);
-$learnerrate   = $learnertotal  > 0 ? round(($learnercount  / $learnertotal)  * 100) : 0;
+$learnerrate   = $learnertotal > 0 ? round(($learnercount / $learnertotal) * 100) : 0;
 $employerrate  = $employertotal > 0 ? round(($employercount / $employertotal) * 100) : 0;
 
 /**
@@ -291,46 +300,46 @@ $employerrate  = $employertotal > 0 ? round(($employercount / $employertotal) * 
  */
 function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $total, $rate) {
     $fmt = function ($v) {
-        return $v === null ? 'N/A' : number_format($v, 2) . ' / 4';
+        return $v === null ? get_string('qi_notapplicable', 'local_rtocompliance')
+            : get_string('qi_score_outof4', 'local_rtocompliance', number_format($v, 2));
     };
 
-    echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 16px;']);
-
-    echo html_writer::start_div('stat-card stat-blue');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('check') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', $completed, ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Completed Responses', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-amber');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('star') . '</div>';
-    echo html_writer::start_div('stat-info');
     // Headline: first indicator score (Learner Engagement / Employer Satisfaction).
     $first = reset($stats['indicators']);
-    echo html_writer::tag('div', $first ? $fmt($first['avg']) : 'N/A', ['class' => 'stat-number']);
-    echo html_writer::tag('div', $first ? $first['label'] . ' (avg)' : 'Indicator', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-green');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('percent') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', $rate . '%', ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Response Rate (' . $completed . '/' . $total . ' invited)', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::end_div();
+    echo local_rtocompliance_render_stat_cards([
+        [
+            'color' => 'blue',
+            'icon' => 'check',
+            'value' => $completed,
+            'label' => get_string('qi_completed_responses', 'local_rtocompliance'),
+        ],
+        [
+            'color' => 'amber',
+            'icon' => 'star',
+            'value' => $first ? $fmt($first['avg']) : get_string('qi_notapplicable', 'local_rtocompliance'),
+            'label' => $first ? get_string('qi_indicator_avg', 'local_rtocompliance', $first['label'])
+                : get_string('qi_indicator', 'local_rtocompliance'),
+        ],
+        [
+            'color' => 'green',
+            'icon' => 'percent',
+            'value' => $rate . '%',
+            'label' => get_string(
+                'qi_response_rate',
+                'local_rtocompliance',
+                (object)['completed' => $completed, 'total' => $total]
+            ),
+        ],
+    ], 'stats-cards mb-3');
 
     // Per-indicator scale tables.
     foreach ($bank['indicators'] as $ik => $ilabel) {
         $ind = $stats['indicators'][$ik];
         echo html_writer::tag(
             'h4',
-                $ilabel . ' — indicator score: ' . $fmt($ind['avg']),
-            ['style' => 'margin:1rem 0 0.5rem;']);
+            $ilabel . ' — indicator score: ' . $fmt($ind['avg']),
+            ['style' => 'margin:1rem 0 0.5rem;']
+        );
 
         $rows = '';
         foreach ($stats['scales'] as $sc) {
@@ -352,8 +361,9 @@ function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $to
             . html_writer::end_tag('tr');
         echo html_writer::tag(
             'table',
-                html_writer::tag('thead', $head) . html_writer::tag('tbody', $rows),
-            ['class' => 'generaltable', 'style' => 'width:100%;margin-bottom:0.5rem;']);
+            html_writer::tag('thead', $head) . html_writer::tag('tbody', $rows),
+            ['class' => 'generaltable', 'style' => 'width:100%;margin-bottom:0.5rem;']
+        );
     }
 }
 
@@ -386,9 +396,11 @@ if ($learnercount > 0) {
     local_rtocompliance_qi_render_indicators($learnerbank, $learnerstats, $learnercount, $learnertotal, $learnerrate);
 } else {
     echo html_writer::tag(
-        'p', 'No completed learner questionnaires for ' . $year . ' yet. Response rate: '
+        'p',
+        'No completed learner questionnaires for ' . $year . ' yet. Response rate: '
             . $learnerrate . '% (' . $learnercount . ' of ' . $learnertotal . ' invited).',
-        ['class' => 'text-muted']);
+        ['class' => 'text-muted']
+    );
 }
 echo html_writer::start_div('rtoc-card-actions');
 echo html_writer::link(
@@ -406,9 +418,11 @@ if ($employercount > 0) {
     local_rtocompliance_qi_render_indicators($employerbank, $employerstats, $employercount, $employertotal, $employerrate);
 } else {
     echo html_writer::tag(
-        'p', 'No completed employer questionnaires for ' . $year . ' yet. Response rate: '
+        'p',
+        'No completed employer questionnaires for ' . $year . ' yet. Response rate: '
             . $employerrate . '% (' . $employercount . ' of ' . $employertotal . ' invited).',
-        ['class' => 'text-muted']);
+        ['class' => 'text-muted']
+    );
 }
 echo html_writer::start_div('rtoc-card-actions');
 echo html_writer::link(

@@ -21,28 +21,29 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.2.37 BULK-CERT-ACTIONS — POST endpoint for bulk operations on certificates.
 //
 // Three actions exposed via the certificates.php floating action bar after the
 // admin selects N rows via checkboxes:
 //
-//   action=email
-//     Loops the selected cert ids, calls the shared
-//     local_rtocompliance_send_certificate_email() helper for each. Smart skip
-//     logic: skips already-emailed, skips USI-blocked (Clause 12), skips
-//     replaced originals. Returns JSON with per-cert results + counts.
+// action=email
+// Loops the selected cert ids, calls the shared
+// local_rtocompliance_send_certificate_email() helper for each. Smart skip
+// logic: skips already-emailed, skips USI-blocked (Clause 12), skips
+// replaced originals. Returns JSON with per-cert results + counts.
 //
-//   action=download_zip
-//     Streams a ZipArchive of the selected cert PDFs as a binary download.
-//     Filenames inside the ZIP follow the pattern:
-//       certificate_<certnumber>_<lastname>.pdf
-//     USI-blocked certs are excluded with a note in a manifest.txt file.
+// action=download_zip
+// Streams a ZipArchive of the selected cert PDFs as a binary download.
+// Filenames inside the ZIP follow the pattern:
+// certificate_<certnumber>_<lastname>.pdf
+// USI-blocked certs are excluded with a note in a manifest.txt file.
 //
-//   action=export_csv
-//     Streams a CSV of the selected cert metadata (cert#, student name+email,
-//     type, qualification, issue date, USI status, email status, status,
-//     replacement_of) for ASQA / AVETMISS evidence. No PDF generation —
-//     fast, no credit cost. Single-row certs get a single-row CSV.
+// action=export_csv
+// Streams a CSV of the selected cert metadata (cert#, student name+email,
+// type, qualification, issue date, USI status, email status, status,
+// replacement_of) for ASQA / AVETMISS evidence. No PDF generation —
+// fast, no credit cost. Single-row certs get a single-row CSV.
 //
 // Sesskey + capability protected. POST only. Cert ids are clamped to 200/req
 // to keep PHP/Apache request times safe.
@@ -92,9 +93,9 @@ if (count($ids) > 200) {
 // Load all selected certs + students (joined for USI gate) in one query.
 [$insql, $inparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'cid');
 $dbman = $DB->get_manager();
-$studentsTableExists = $dbman->table_exists('local_rtocompliance_students');
+$studentstableexists = $dbman->table_exists('local_rtocompliance_students');
 
-if ($studentsTableExists) {
+if ($studentstableexists) {
     $sql = "SELECT c.*, u.firstname, u.lastname, u.email, u.middlename, u.alternatename,
                    u.firstnamephonetic, u.lastnamephonetic,
                    s.usi, s.usiverified
@@ -119,7 +120,7 @@ if (empty($rows)) {
 }
 
 // Helper: classify a cert for skip logic.
-$classify = function ($r) use ($studentsTableExists) {
+$classify = function ($r) use ($studentstableexists) {
     $reasons = [];
     if (!empty($r->reissued_at)) {
         $reasons[] = 'replaced';
@@ -127,9 +128,11 @@ $classify = function ($r) use ($studentsTableExists) {
     if ($r->status !== 'issued') {
         $reasons[] = 'status=' . $r->status;
     }
-    if (in_array($r->certtype, ['testamur', 'statement'], true)
-        && $studentsTableExists
-        && !local_rtocompliance_usi_is_verified($r->usiverified)) {
+    if (
+        in_array($r->certtype, ['testamur', 'statement'], true)
+        && $studentstableexists
+        && !local_rtocompliance_usi_is_verified($r->usiverified)
+    ) {
         $reasons[] = 'usi_unverified';
     }
     return $reasons;
@@ -152,13 +155,13 @@ if ($action === 'email') {
     @ini_set('memory_limit', '512M');
 
     foreach ($rows as $r) {
-        $skipReasons = $classify($r);
-        if (!empty($skipReasons)) {
+        $skipreasons = $classify($r);
+        if (!empty($skipreasons)) {
             $results['skipped'][] = [
                 'id'         => (int)$r->id,
                 'certnumber' => $r->certnumber,
                 'student'    => fullname($r),
-                'reason'     => implode(',', $skipReasons),
+                'reason'     => implode(',', $skipreasons),
             ];
             continue;
         }
@@ -213,22 +216,25 @@ if ($action === 'email') {
 
     // Aggregate log entry.
     $DB->insert_record(
-        'local_rtocompliance_log', [
+        'local_rtocompliance_log',
+        [
             'action'      => 'bulk_email_certificates',
             'component'   => 'certificates',
             'itemid'      => 0,
             'userid'      => $USER->id,
-            'targetuserid'=> 0,
+            'targetuserid' => 0,
             'details'     => json_encode(
-            [
+                [
                     'requested'    => count($rows),
                     'sent_count'   => count($results['sent']),
-                    'skipped_count'=> count($results['skipped']),
+                    'skipped_count' => count($results['skipped']),
                     'failed_count' => count($results['failed']),
-            ]),
+                ]
+            ),
             'ipaddress'   => getremoteaddr(),
             'timecreated' => time(),
-    ]);
+        ]
+    );
 
     echo json_encode(
         [
@@ -241,7 +247,8 @@ if ($action === 'email') {
                 'failed'    => count($results['failed']),
             ],
             'results'  => $results,
-    ]);
+        ]
+    );
     exit;
 }
 
@@ -269,9 +276,9 @@ if ($action === 'download_zip') {
     $skipped = 0;
 
     foreach ($rows as $r) {
-        $skipReasons = $classify($r);
-        if (!empty($skipReasons)) {
-            $manifest .= "SKIPPED  " . $r->certnumber . " — " . fullname($r) . " — " . implode(',', $skipReasons) . "\n";
+        $skipreasons = $classify($r);
+        if (!empty($skipreasons)) {
+            $manifest .= "SKIPPED  " . $r->certnumber . " — " . fullname($r) . " — " . implode(',', $skipreasons) . "\n";
             $skipped++;
             continue;
         }
@@ -304,21 +311,24 @@ if ($action === 'download_zip') {
     $zip->close();
 
     $DB->insert_record(
-        'local_rtocompliance_log', [
+        'local_rtocompliance_log',
+        [
             'action'      => 'bulk_download_certificates',
             'component'   => 'certificates',
             'itemid'      => 0,
             'userid'      => $USER->id,
-            'targetuserid'=> 0,
+            'targetuserid' => 0,
             'details'     => json_encode(
-            [
+                [
                     'requested' => count($rows),
                     'included'  => $included,
                     'skipped'   => $skipped,
-            ]),
+                ]
+            ),
             'ipaddress'   => getremoteaddr(),
             'timecreated' => time(),
-    ]);
+        ]
+    );
 
     $bundlename = 'certificates_' . date('Y-m-d_His') . '.zip';
     header('Content-Type: application/zip');
@@ -346,7 +356,8 @@ if ($action === 'export_csv') {
     fwrite($out, "\xEF\xBB\xBF");
 
     fputcsv(
-        $out, [
+        $out,
+        [
             'Certificate Number',
             'Student First Name',
             'Student Last Name',
@@ -364,11 +375,16 @@ if ($action === 'export_csv') {
             'Replacement Of (Original Cert ID)',
             'Reissued At',
             'Notes',
-    ], ',', '"', '\\');
+        ],
+        ',',
+        '"',
+        '\\'
+    );
 
     foreach ($rows as $r) {
         fputcsv(
-            $out, [
+            $out,
+            [
                 $r->certnumber,
                 $r->firstname,
                 $r->lastname,
@@ -378,29 +394,35 @@ if ($action === 'export_csv') {
                 $r->qualificationname,
                 $r->issuedate ? userdate($r->issuedate, '%Y-%m-%d') : '',
                 !empty($r->expirydate) ? userdate($r->expirydate, '%Y-%m-%d') : '',
-                $studentsTableExists ? ($r->usi ?? '') : '',
-                $studentsTableExists ? (local_rtocompliance_usi_is_verified($r->usiverified) ? 'Yes' : 'No') : '',
+                $studentstableexists ? ($r->usi ?? '') : '',
+                $studentstableexists ? (local_rtocompliance_usi_is_verified($r->usiverified) ? 'Yes' : 'No') : '',
                 !empty($r->emailsent) ? 'Yes' : 'No',
                 !empty($r->emailsentdate) ? userdate($r->emailsentdate, '%Y-%m-%d %H:%M') : '',
                 $r->status,
                 $r->replacement_of ?? '',
                 !empty($r->reissued_at) ? userdate($r->reissued_at, '%Y-%m-%d %H:%M') : '',
                 $r->notes,
-        ], ',', '"', '\\');
+            ],
+            ',',
+            '"',
+            '\\'
+        );
     }
     fclose($out);
 
     $DB->insert_record(
-        'local_rtocompliance_log', [
+        'local_rtocompliance_log',
+        [
             'action'      => 'bulk_export_certificates_csv',
             'component'   => 'certificates',
             'itemid'      => 0,
             'userid'      => $USER->id,
-            'targetuserid'=> 0,
+            'targetuserid' => 0,
             'details'     => json_encode(['exported' => count($rows)]),
             'ipaddress'   => getremoteaddr(),
             'timecreated' => time(),
-    ]);
+        ]
+    );
 
     exit;
 }

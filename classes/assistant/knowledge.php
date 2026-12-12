@@ -246,8 +246,10 @@ final class knowledge {
 
         $cachekey = 'sitefacts';
         $cached   = self::cache_get($cachekey);
-        if (is_array($cached) && isset($cached['facts'], $cached['expires'])
-                && is_array($cached['facts']) && $cached['expires'] > time()) {
+        if (
+            is_array($cached) && isset($cached['facts'], $cached['expires'])
+                && is_array($cached['facts']) && $cached['expires'] > time()
+        ) {
             return $cached['facts'];
         }
 
@@ -273,7 +275,8 @@ final class knowledge {
             if ($total > 0) {
                 $verified = (int) $DB->count_records(
                     'local_rtocompliance_students',
-                    ['usiverified' => \local_rtocompliance\usi\usi_verification_service::STATUS_VERIFIED]);
+                    ['usiverified' => \local_rtocompliance\usi\usi_verification_service::STATUS_VERIFIED]
+                );
                 $noidentifier = '(' . $DB->sql_isempty('local_rtocompliance_students', 'usi', true, true)
                     . ' OR usi IS NULL)';
                 // The raw blank count, and the count the USI Verification page actually shows.
@@ -281,10 +284,13 @@ final class knowledge {
                 // "No USI recorded", so quoting the raw figure here would contradict the number
                 // the admin is looking at while they ask the question.
                 $blankall = (int) $DB->count_records_select(
-                    'local_rtocompliance_students', $noidentifier);
+                    'local_rtocompliance_students',
+                    $noidentifier
+                );
                 $exempt = (int) $DB->count_records_select(
                     'local_rtocompliance_students',
-                    $noidentifier . ' AND COALESCE(usiexempt, 0) = 1');
+                    $noidentifier . ' AND COALESCE(usiexempt, 0) = 1'
+                );
                 $blank = max(0, $blankall - $exempt);
                 $facts[] = 'Students on this site: ' . $total . '. USI verified with the Registry: ' . $verified
                     . '. No USI recorded and NOT exempt: ' . $blank . ' — this is the figure the USI '
@@ -307,10 +313,12 @@ final class knowledge {
                     // wrongly, which is the exact fault this fact exists to stop.
                     $intoff = (int) $DB->count_records_select(
                         'local_rtocompliance_students',
-                        $noidentifier . " AND COALESCE(usiexempt, 0) = 1 AND UPPER(TRIM(COALESCE(usiexemptcode, ''))) = 'INTOFF'");
+                        $noidentifier . " AND COALESCE(usiexempt, 0) = 1 AND UPPER(TRIM(COALESCE(usiexemptcode, ''))) = 'INTOFF'"
+                    );
                     $indiv = (int) $DB->count_records_select(
                         'local_rtocompliance_students',
-                        $noidentifier . " AND COALESCE(usiexempt, 0) = 1 AND UPPER(TRIM(COALESCE(usiexemptcode, ''))) = 'INDIV'");
+                        $noidentifier . " AND COALESCE(usiexempt, 0) = 1 AND UPPER(TRIM(COALESCE(usiexemptcode, ''))) = 'INDIV'"
+                    );
                     $facts[] = 'Of those exempt students with no identifier, by exemption type — INTOFF '
                         . '(offshore international, studying wholly outside Australia): ' . $intoff . '; INDIV '
                         . '(individual exemption granted by the Registrar): ' . $indiv . '; no type recorded: '
@@ -421,8 +429,11 @@ final class knowledge {
         try {
             if ($qualid > 0 && in_array($script, ['generate_qual_certs.php', 'qual_cert_hub.php'], true)) {
                 $qual = $DB->get_record(
-                    'local_rtocompliance_qualbuilder', ['id' => $qualid],
-                    'id, qualificationcode, qualificationname', IGNORE_MISSING);
+                    'local_rtocompliance_qualbuilder',
+                    ['id' => $qualid],
+                    'id, qualificationcode, qualificationname',
+                    IGNORE_MISSING
+                );
                 if ($qual) {
                     $facts[] = 'The admin is looking at qualification ' . $qual->qualificationcode
                         . ' — ' . $qual->qualificationname . '.';
@@ -433,9 +444,11 @@ final class knowledge {
             // this the assistant can explain what classification means but cannot
             // answer "how many of mine are unclassified?", which is the actual
             // question somebody standing on that page is asking.
-            if (in_array($script, ['program_recognition.php', 'nat_validate.php',
+            if (
+                in_array($script, ['program_recognition.php', 'nat_validate.php',
                     'natexport.php'], true)
-                    && \local_rtocompliance\local\recognition::table_ready()) {
+                    && \local_rtocompliance\local\recognition::table_ready()
+            ) {
                 $c = \local_rtocompliance\local\recognition::count_by_state();
                 $unknown = (int) $c[\local_rtocompliance\local\recognition::STATE_UNKNOWN];
                 $facts[] = 'Program recognition on this site: '
@@ -454,7 +467,8 @@ final class knowledge {
                            JOIN {local_rtocompliance_enrolments} e
                              ON UPPER(TRIM(e.programcode)) = r.qualificationcode
                           WHERE r.state = :unknown",
-                        ['unknown' => \local_rtocompliance\local\recognition::STATE_UNKNOWN]);
+                        ['unknown' => \local_rtocompliance\local\recognition::STATE_UNKNOWN]
+                    );
                     $facts[] = $withactivity . ' of the unclassified codes have student '
                         . 'activity against them. Their activity IS still reported in NAT '
                         . 'files - nothing is held back - and they are listed as warnings '
@@ -462,7 +476,8 @@ final class knowledge {
                 }
                 $noprogram = (int) $DB->count_records_select(
                     'local_rtocompliance_enrolments',
-                    "programcode IS NULL OR TRIM(programcode) = ''");
+                    "programcode IS NULL OR TRIM(programcode) = ''"
+                );
                 if ($noprogram > 0) {
                     $facts[] = $noprogram . ' enrolment(s) on this site have NO program code '
                         . 'at all, so they cannot be classified and are lodged in NAT00120 '
@@ -475,8 +490,11 @@ final class knowledge {
                 // so the assistant could report "verified, can be issued" while the generation
                 // page shows the row disabled as a duplicate. Detect it instead.
                 $sturows = $DB->get_records(
-                    'local_rtocompliance_students', ['userid' => $userid],
-                    'id ASC', 'id, usi, usiverified, usiexempt');
+                    'local_rtocompliance_students',
+                    ['userid' => $userid],
+                    'id ASC',
+                    'id, usi, usiverified, usiexempt'
+                );
                 $stu     = empty($sturows) ? false : reset($sturows);
                 // The fullname() call must get a COMPLETE user object: called with a partial one it
                 // emits a debugging notice per alternate-name field on developer-mode sites.
@@ -615,7 +633,9 @@ final class knowledge {
      * @return void
      */
     private static function debug(string $context, \Throwable $e): void {
-        \debugging('local_rtocompliance assistant knowledge — ' . $context . ': ' . $e->getMessage(),
-            DEBUG_DEVELOPER);
+        \debugging(
+            'local_rtocompliance assistant knowledge — ' . $context . ': ' . $e->getMessage(),
+            DEBUG_DEVELOPER
+        );
     }
 }

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // LLN ADAPTER (v4.2.50) — generic HTTP webhook adapter.
 //
 // POSTs student + qualification context as JSON to a configured URL
@@ -28,25 +29,25 @@
 // the configured secret so the receiving system can verify the call.
 //
 // Request:
-//   POST <lln_webhook_url>
-//   Content-Type: application/json
-//   X-RTO-Signature: sha256=<hmac_sha256(body, secret)>
-//   X-RTO-Provider:  local_rtocompliance
-//   Body: {
-//     "userid":     1234,
-//     "email":      "student@example.com",
-//     "fullname":   "Jane Smith",
-//     "qualcode":   "BSB30120",
-//     "qualname":   "Certificate III in Business",
-//     "rto":        "Acme RTO"
-//   }
+// POST <lln_webhook_url>
+// Content-Type: application/json
+// X-RTO-Signature: sha256=<hmac_sha256(body, secret)>
+// X-RTO-Provider:  local_rtocompliance
+// Body: {
+// "userid":     1234,
+// "email":      "student@example.com",
+// "fullname":   "Jane Smith",
+// "qualcode":   "BSB30120",
+// "qualname":   "Certificate III in Business",
+// "rto":        "Acme RTO"
+// }
 //
 // Response (HTTP 200):
-//   {
-//     "level":        "3",                       // required, "1".."5"
-//     "assessed_at":  1735689600,                // optional unix ts
-//     "assessor":     "Acme LLN Online v2.4"     // optional
-//   }
+// {
+// "level":        "3",                       // required, "1".."5"
+// "assessed_at":  1735689600,                // optional unix ts
+// "assessor":     "Acme LLN Online v2.4"     // optional
+// }
 //
 // Any non-200, JSON error, missing/invalid level, or transport timeout
 // returns null — the suitability flow then proceeds without an

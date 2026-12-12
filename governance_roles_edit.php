@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -45,7 +46,9 @@ if ($id && $dbman->table_exists('local_rtocompliance_roles')) {
     if (!$record) {
         redirect(
             new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']),
-            'Role not found.', null, \core\output\notification::NOTIFY_ERROR
+            'Role not found.',
+            null,
+            \core\output\notification::NOTIFY_ERROR
         );
     }
 }
@@ -113,11 +116,13 @@ echo html_writer::end_div();
 $f = $record ?: new stdClass();
 
 echo html_writer::start_tag(
-    'form', [
+    'form',
+    [
         'method' => 'post',
         'action' => $PAGE->url->out_omit_querystring(),
         'style'  => 'max-width: 720px;',
-]);
+    ]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
@@ -133,34 +138,43 @@ foreach ($fields as [$name, $type, $label, $placeholder, $req]) {
     echo html_writer::start_div('form-group', ['style' => 'margin-bottom: 14px;']);
     echo html_writer::tag('label', $label, ['for' => $name, 'class' => 'form-label']);
     $attrs = ['type' => $type, 'name' => $name, 'id' => $name, 'class' => 'form-control', 'placeholder' => $placeholder, 'value' => s($f->$name ?? '')];
-    if ($req) $attrs['required'] = 'required';
+    if ($req) {
+        $attrs['required'] = 'required';
+    }
     echo html_writer::empty_tag('input', $attrs);
     echo html_writer::end_div();
 }
 
-foreach ([
+foreach (
+    [
     ['responsibilities', 'Key Responsibilities', 'List the key responsibilities and regulatory obligations of this role. Include how they contribute to ASQA compliance.', 5],
     ['regulatoryobligations', 'How Holder is Kept Informed of Regulatory Changes (Standard 4.2 evidence)', 'Describe the process: e.g. ASQA newsletter subscriptions, internal briefings, QMS update reviews, training.gov.au alerts, staff meetings.', 4],
     ['notes', 'Additional Notes', 'Any other relevant information', 3],
-] as [$name, $label, $placeholder, $rows]) {
+    ] as [$name, $label, $placeholder, $rows]
+) {
     echo html_writer::start_div('form-group', ['style' => 'margin-bottom: 14px;']);
     echo html_writer::tag('label', $label, ['for' => $name, 'class' => 'form-label']);
     echo html_writer::tag(
-        'textarea', s($f->$name ?? ''), [
+        'textarea',
+        s($f->$name ?? ''),
+        [
             'name' => $name, 'id' => $name, 'class' => 'form-control',
             'rows' => $rows, 'placeholder' => $placeholder,
-    ]);
+        ]
+    );
     echo html_writer::end_div();
 }
 
 echo html_writer::start_div('form-group', ['style' => 'margin-bottom: 14px;']);
 echo html_writer::tag('label', 'Review Date', ['for' => 'reviewdate', 'class' => 'form-label']);
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type' => 'date', 'name' => 'reviewdate', 'id' => 'reviewdate',
         'value' => !empty($f->reviewdate) ? date('Y-m-d', $f->reviewdate) : '',
         'class' => 'form-control',
-]);
+    ]
+);
 echo html_writer::end_div();
 
 echo html_writer::start_div('', ['style' => 'display: flex; gap: 12px; margin-top: 20px;']);

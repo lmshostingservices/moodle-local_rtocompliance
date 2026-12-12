@@ -46,8 +46,11 @@ require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
 class sync_course_map_task extends \core\task\scheduled_task {
     public function get_name(): string {
         return get_string(
-            'task_sync_course_map', 'local_rtocompliance',
-            null, true) ?: 'Sync RTO Compliance Moodle Course Map';
+            'task_sync_course_map',
+            'local_rtocompliance',
+            null,
+            true
+        ) ?: 'Sync RTO Compliance Moodle Course Map';
     }
 
     public function execute(): void {
@@ -62,7 +65,7 @@ class sync_course_map_task extends \core\task\scheduled_task {
         // ── Step 1: Prune unconfirmed auto-detected entries for deleted courses ──
         // We only prune source='auto', confirmed=0 rows. 'qb' rows are re-synced
         // from Qual Builder below, and 'manual' rows are admin-owned.
-        $staleRecs = $DB->get_records_sql(
+        $stalerecs = $DB->get_records_sql(
             "SELECT cm.id, cm.courseid
                FROM {local_rtocompliance_course_map} cm
           LEFT JOIN {course} c ON c.id = cm.courseid
@@ -70,13 +73,14 @@ class sync_course_map_task extends \core\task\scheduled_task {
                 AND cm.confirmed = 0
                 AND cm.source    = 'auto'"
         );
-        if ($staleRecs) {
-            $staleIds = array_column((array) $staleRecs, 'id', 'id');
-            list($insql, $params) = $DB->get_in_or_equal(array_keys($staleIds), SQL_PARAMS_NAMED);
+        if ($stalerecs) {
+            $staleids = array_column((array) $stalerecs, 'id', 'id');
+            [$insql, $params] = $DB->get_in_or_equal(array_keys($staleids), SQL_PARAMS_NAMED);
             $DB->execute("DELETE FROM {local_rtocompliance_course_map} WHERE id $insql", $params);
             mtrace(
-                'local_rtocompliance course map: pruned ' . count($staleIds)
-                . ' stale auto-entry/entries (Moodle course deleted).');
+                'local_rtocompliance course map: pruned ' . count($staleids)
+                . ' stale auto-entry/entries (Moodle course deleted).'
+            );
         }
 
         // Also prune stale 'qb' entries: QB no longer links these courses.
@@ -86,7 +90,7 @@ class sync_course_map_task extends \core\task\scheduled_task {
         // NOT EXISTS is used instead of NOT IN to avoid SQL three-valued logic issues
         // when subquery rows contain NULLs — NOT IN with any NULL in the subquery
         // returns UNKNOWN for every outer row, silently skipping all pruning.
-        $staleQb = $DB->get_records_sql(
+        $staleqb = $DB->get_records_sql(
             "SELECT cm.id
                FROM {local_rtocompliance_course_map} cm
               WHERE cm.source    = 'qb'
@@ -104,13 +108,14 @@ class sync_course_map_task extends \core\task\scheduled_task {
                        AND quc.courseid IS NOT NULL
                 )"
         );
-        if ($staleQb) {
-            $staleQbIds = array_column((array) $staleQb, 'id', 'id');
-            list($insql2, $params2) = $DB->get_in_or_equal(array_keys($staleQbIds), SQL_PARAMS_NAMED);
+        if ($staleqb) {
+            $staleqbids = array_column((array) $staleqb, 'id', 'id');
+            [$insql2, $params2] = $DB->get_in_or_equal(array_keys($staleqbids), SQL_PARAMS_NAMED);
             $DB->execute("DELETE FROM {local_rtocompliance_course_map} WHERE id $insql2", $params2);
             mtrace(
-                'local_rtocompliance course map: pruned ' . count($staleQbIds)
-                . ' stale qb-entry/entries (no longer in Qual Builder).');
+                'local_rtocompliance course map: pruned ' . count($staleqbids)
+                . ' stale qb-entry/entries (no longer in Qual Builder).'
+            );
         }
 
         // ── Step 2: Full reseed — new QB links + new category-tree courses ────
@@ -120,6 +125,7 @@ class sync_course_map_task extends \core\task\scheduled_task {
                 . ' inserted='      . $result['inserted']
                 . ', skipped='      . $result['skipped']
                 . ', quals_scanned=' . count($result['quals_scanned'])
-            . ' (' . implode(', ', $result['quals_scanned']) . ')');
+            . ' (' . implode(', ', $result['quals_scanned']) . ')'
+        );
     }
 }

@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\form;
 
 defined('MOODLE_INTERNAL') || die();
@@ -82,7 +83,8 @@ class appeal_form extends \moodleform {
         $mform->addHelpButton('groundsforappeal', 'grounds_for_appeal', 'local_rtocompliance');
 
         $mform->addElement(
-            'html', '
+            'html',
+            '
 <div class="rtoc-ai-assist-bar" style="margin:-0.25rem 0 0.75rem 0;">
     <button type="button" id="rtoc-grounds-ai-btn" class="btn btn-sm btn-outline-secondary"
             style="display:inline-flex;align-items:center;gap:5px;font-size:0.82em;">
@@ -148,7 +150,8 @@ class appeal_form extends \moodleform {
         rtocGroundsAiInit();
     }
 })();
-</script>');
+</script>'
+        );
 
         $mform->addElement('textarea', 'originaldecision', get_string('original_decision', 'local_rtocompliance'), ['rows' => 4, 'cols' => 80]);
         $mform->setType('originaldecision', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
@@ -209,7 +212,8 @@ class appeal_form extends \moodleform {
         $mform->addHelpButton('outcomereason', 'outcome_reason', 'local_rtocompliance');
 
         $mform->addElement(
-            'html', '
+            'html',
+            '
 <div class="rtoc-ai-assist-bar" style="margin:-0.25rem 0 0.75rem 0;">
     <button type="button" id="rtoc-outcomereason-ai-btn" class="btn btn-sm btn-outline-secondary"
             style="display:inline-flex;align-items:center;gap:5px;font-size:0.82em;">
@@ -277,7 +281,8 @@ class appeal_form extends \moodleform {
         rtocOutcomeReasonAiInit();
     }
 })();
-</script>');
+</script>'
+        );
 
         $mform->addElement('date_selector', 'decisiondate', get_string('decision_date', 'local_rtocompliance'), ['optional' => true]);
         $mform->addHelpButton('decisiondate', 'decision_date', 'local_rtocompliance');

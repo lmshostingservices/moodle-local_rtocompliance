@@ -1,3 +1,34 @@
+## [v6.8.4] - 2026-12-12
+
+**Moodle Marketplace review fixes (MMRT-166, round 3): coding style, JavaScript modules, stylesheets, templates and privacy.**
+
+### Changed
+
+- Every PHP variable now follows Moodle's naming rule (lower case, no underscores). About 14,600
+  uses were renamed; pages render exactly as before.
+- The nine scripts in the old `js/` folder are now AMD modules in `amd/src` (sidebar, tables,
+  table sorting, saved views, AI suggestions, assistant, AVETMISS prompt, program recognition
+  progress and the trainer register menus), loaded with `js_call_amd`. The `js/` folder is gone.
+- Page stylesheets that were printed inline in `<style>` blocks now live in `styles.css`. The two
+  standalone documents (TAS export, test certificate status) link their own files in `styles/`.
+- Headline statistic cards render from a new Mustache template (`stat_cards`) on the quality
+  indicator, student results, certificates, students, RPL and risk pages, with language strings.
+- The Fee Protection page renders from a template with language strings, and the suitability
+  declaration (student form and staff view) is a shared template with language strings.
+- The certificate template editor builds its canvas previews from DOM nodes instead of HTML strings.
+- Plugin classes are loaded by Moodle's autoloader instead of manual `require_once` calls.
+- Boilerplate headers added to three AMD sources.
+- Data import preloads archive courses, their enrolment instances and enrolments in three queries
+  per category instead of three per archive course.
+
+### Fixed
+
+- Privacy: `local_rtocompliance_ai_survey.requestedby` is declared, exported and kept like other
+  staff stamps, and the metadata now lists every field that names a person, written out in full.
+  New test `tests/privacy_metadata_test.php` checks this against `install.xml`.
+
+Nothing to do after upgrading.
+
 ## [v6.8.3] - 2026-12-11
 
 **The units-per-page hint only warns when something actually does not fit.**

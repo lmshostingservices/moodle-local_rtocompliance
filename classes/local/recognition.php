@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\local;
 
 defined('MOODLE_INTERNAL') || die();
@@ -160,8 +161,12 @@ class recognition {
         if ($code === '' || !self::table_ready()) {
             return self::STATE_UNKNOWN;
         }
-        $state = $DB->get_field('local_rtocompliance_recognition', 'state',
-            ['qualificationcode' => $code], IGNORE_MISSING);
+        $state = $DB->get_field(
+            'local_rtocompliance_recognition',
+            'state',
+            ['qualificationcode' => $code],
+            IGNORE_MISSING
+        );
 
         // An unrecognised stored value is treated as unknown rather than
         // trusted. The column is constrained by this class, but a hand-edited
@@ -216,8 +221,12 @@ class recognition {
         if ($code === '' || !self::table_ready()) {
             return null;
         }
-        $r = $DB->get_record('local_rtocompliance_recognition',
-            ['qualificationcode' => $code], '*', IGNORE_MISSING);
+        $r = $DB->get_record(
+            'local_rtocompliance_recognition',
+            ['qualificationcode' => $code],
+            '*',
+            IGNORE_MISSING
+        );
         return $r ?: null;
     }
 
@@ -235,13 +244,19 @@ class recognition {
      * @param int|null $userid Defaults to the current user.
      * @return bool True on success.
      */
-    public static function set_manual(string $code, string $state,
-                                      string $notes = '', ?int $userid = null): bool {
+    public static function set_manual(
+        string $code,
+        string $state,
+        string $notes = '',
+        ?int $userid = null
+    ): bool {
         global $DB, $USER;
 
         $code = self::normalise_code($code);
-        if ($code === '' || !in_array($state, self::get_states(), true)
-                || !self::table_ready()) {
+        if (
+            $code === '' || !in_array($state, self::get_states(), true)
+                || !self::table_ready()
+        ) {
             return false;
         }
         $now = time();
@@ -277,8 +292,11 @@ class recognition {
      * @param string|null $title Register title, when found.
      * @return string The state after recording.
      */
-    public static function record_register_result(string $code, string $result,
-                                                   ?string $title = null): string {
+    public static function record_register_result(
+        string $code,
+        string $result,
+        ?string $title = null
+    ): string {
         global $DB;
 
         $code = self::normalise_code($code);
@@ -378,8 +396,10 @@ class recognition {
         if (!self::table_ready()) {
             return false;
         }
-        return $DB->record_exists('local_rtocompliance_recognition',
-            ['state' => self::STATE_RECOGNISED]);
+        return $DB->record_exists(
+            'local_rtocompliance_recognition',
+            ['state' => self::STATE_RECOGNISED]
+        );
     }
 
     /**
@@ -493,7 +513,8 @@ class recognition {
                       ON r.qualificationcode = UPPER(TRIM(e.programcode))
               WHERE e.studentid = :sid
                 AND (r.state IS NULL OR r.state <> :no)",
-            ['sid' => $studentid, 'no' => self::STATE_NOT_RECOGNISED]);
+            ['sid' => $studentid, 'no' => self::STATE_NOT_RECOGNISED]
+        );
     }
 
     /**
@@ -510,7 +531,8 @@ class recognition {
             return $out;
         }
         $rows = $DB->get_records_sql(
-            'SELECT state, COUNT(*) AS n FROM {local_rtocompliance_recognition} GROUP BY state');
+            'SELECT state, COUNT(*) AS n FROM {local_rtocompliance_recognition} GROUP BY state'
+        );
         foreach ($rows as $row) {
             if (isset($out[$row->state])) {
                 $out[$row->state] = (int)$row->n;

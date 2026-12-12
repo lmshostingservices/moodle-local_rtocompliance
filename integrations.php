@@ -114,7 +114,10 @@ if ($action === 'save' && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/integrations.php'),
-        'Integration settings saved.', null, \core\output\notification::NOTIFY_SUCCESS);
+        'Integration settings saved.',
+        null,
+        \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── Live test: Microsoft Teams incoming webhook ──────────────────────────────
@@ -129,7 +132,8 @@ if ($action === 'testteams' && confirm_sesskey()) {
         [
             'text' => 'RTO Compliance test message — your Microsoft Teams integration is connected. '
                 . 'Sent ' . userdate(time()) . '.',
-    ]);
+        ]
+    );
     $curl = new \curl();
     $curl->setopt(['CURLOPT_TIMEOUT' => 15, 'CURLOPT_SSL_VERIFYPEER' => true]);
     $curl->setHeader(['Content-Type: application/json']);
@@ -139,8 +143,11 @@ if ($action === 'testteams' && confirm_sesskey()) {
         redirect($redir, 'Test message sent to Teams — check your channel.', null, \core\output\notification::NOTIFY_SUCCESS);
     }
     redirect(
-        $redir, 'Teams webhook test failed (HTTP ' . $code . '): ' . s(substr((string) $resp, 0, 200)),
-        null, \core\output\notification::NOTIFY_ERROR);
+        $redir,
+        'Teams webhook test failed (HTTP ' . $code . '): ' . s(substr((string) $resp, 0, 200)),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
 }
 
 echo $OUTPUT->header();
@@ -149,14 +156,18 @@ if (function_exists('local_rtocompliance_render_nav_header')) {
 }
 
 echo html_writer::tag(
-    'p', 'Connect RTO Compliance to your business systems. Credentials are '
+    'p',
+    'Connect RTO Compliance to your business systems. Credentials are '
         . 'stored in Moodle configuration and used only to push your RTO\'s own data to these services.',
-    ['class' => 'text-muted']);
+    ['class' => 'text-muted']
+);
 
 $sk = sesskey();
 echo html_writer::start_tag(
-    'form', ['method' => 'post',
-    'action' => new moodle_url('/local/rtocompliance/integrations.php')]);
+    'form',
+    ['method' => 'post',
+    'action' => new moodle_url('/local/rtocompliance/integrations.php')]
+);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => $sk]);
 
@@ -184,8 +195,11 @@ foreach ($integrations as $svckey => $svc) {
         echo html_writer::start_div('form-group');
         if ($type === 'checkbox') {
             echo html_writer::empty_tag(
-                'input', ['type' => 'checkbox', 'name' => $key, 'value' => 1,
-                'id' => $key, 'class' => 'mr-2'] + ($cfg($key) === '1' ? ['checked' => 'checked'] : []));
+                'input',
+                ['type' => 'checkbox', 'name' => $key, 'value' => 1,
+                'id' => $key,
+                'class' => 'mr-2'] + ($cfg($key) === '1' ? ['checked' => 'checked'] : [])
+            );
             echo html_writer::tag('label', ' ' . s($label), ['for' => $key]);
         } else {
             echo html_writer::tag('label', s($label), ['for' => $key, 'class' => 'd-block small font-weight-bold']);
@@ -194,8 +208,13 @@ foreach ($integrations as $svckey => $svc) {
             $value = ($type === 'secret') ? '' : $cfg($key);
             $ph = ($type === 'secret' && $cfg($key) !== '') ? '(unchanged — enter a new value to replace)' : '';
             echo html_writer::empty_tag(
-                'input', ['type' => $inputtype, 'name' => $key, 'id' => $key,
-                'class' => 'form-control', 'value' => $value, 'placeholder' => $ph, 'style' => 'max-width:640px;']);
+                'input',
+                ['type' => $inputtype, 'name' => $key, 'id' => $key,
+                'class' => 'form-control',
+                'value' => $value,
+                'placeholder' => $ph,
+                'style' => 'max-width:640px;']
+            );
         }
         echo html_writer::end_div();
     }

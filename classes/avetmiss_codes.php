@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
@@ -1316,10 +1317,10 @@ class avetmiss_codes {
         }
 
         $map = [
-            '10' => 'YNN',   // Classroom-based  -> internal only
-            '20' => 'NYN',   // Electronic-based -> external only
-            '30' => 'NNY',   // Employment-based -> workplace-based only
-            '90' => 'NNN',   // Not applicable   -> RPL / credit transfer
+            '10' => 'YNN', // Classroom-based  -> internal only
+            '20' => 'NYN', // Electronic-based -> external only
+            '30' => 'NNY', // Employment-based -> workplace-based only
+            '90' => 'NNN', // Not applicable   -> RPL / credit transfer
         ];
         if (isset($map[$v])) {
             return $map[$v];
@@ -1415,27 +1416,27 @@ class avetmiss_codes {
         if (empty($usi)) {
             return ['valid' => false, 'error' => 'USI is required'];
         }
-        
+
         $usi = strtoupper(trim($usi));
-        
+
         if (strlen($usi) != 10) {
             return ['valid' => false, 'error' => 'USI must be exactly 10 characters'];
         }
-        
+
         if (!preg_match('/^[2-9A-HJ-NP-Z]{10}$/', $usi)) {
             return ['valid' => false, 'error' => 'USI contains invalid characters (no 0, 1, I, or O allowed)'];
         }
-        
+
         return ['valid' => true, 'usi' => $usi];
     }
 
     public static function validate_postcode($postcode, $state) {
         $postcode = trim($postcode);
-        
+
         if (!preg_match('/^\d{4}$/', $postcode)) {
             return ['valid' => false, 'error' => 'Postcode must be 4 digits'];
         }
-        
+
         $firstdigit = substr($postcode, 0, 1);
         $stateranges = [
             '01' => ['2'],
@@ -1447,13 +1448,13 @@ class avetmiss_codes {
             '07' => ['0', '8'],
             '08' => ['0', '2'],
         ];
-        
+
         if (isset($stateranges[$state])) {
             if (!in_array($firstdigit, $stateranges[$state])) {
                 return ['valid' => false, 'error' => 'Postcode does not match state'];
             }
         }
-        
+
         return ['valid' => true, 'postcode' => $postcode];
     }
 

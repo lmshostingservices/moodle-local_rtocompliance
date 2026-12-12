@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // CERT-TEMPLATE-BUILDER (v4.2.40) — preview endpoint.
 //
 // Streams a TCPDF render of the current saved design using sample payload
@@ -30,8 +31,6 @@
 
 require_once(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/cert_template.php');
-require_once(__DIR__ . '/classes/cert_template_renderer.php');
 
 use local_rtocompliance\cert_template;
 use local_rtocompliance\cert_template_renderer;

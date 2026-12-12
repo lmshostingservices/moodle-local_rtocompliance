@@ -147,7 +147,7 @@ class completion_reconciler {
             // course named "ABC12345 & ABC12345 ..."). Credit every unit it
             // resolves to — one register row per (student, unit).
             foreach ($units as $u) {
-                list($unitcode, $qualcode, $unitname, $programname) = $u;
+                [$unitcode, $qualcode, $unitname, $programname] = $u;
                 $programcode = $qualcode; // May be '' if the qualification is unknown.
 
                 // UNIT-scoped lookup so a unit already recorded (with or without a
@@ -159,11 +159,13 @@ class completion_reconciler {
                         // Never touch a manual outcome — but safe to fill a blank program.
                         if (!$dryrun && empty($existing->programcode) && $programcode !== '') {
                             $DB->update_record(
-                                'local_rtocompliance_enrolments', (object)[
+                                'local_rtocompliance_enrolments',
+                                (object)[
                                     'id' => $existing->id, 'programcode' => $programcode,
                                     'programname' => ($programname !== '' ? $programname : $existing->programname),
                                     'timemodified' => $now,
-                            ]);
+                                ]
+                            );
                         }
                         $summary['manual_preserved']++;
                         continue;
@@ -175,9 +177,15 @@ class completion_reconciler {
                     if (in_array($existing->outcomeidentifier, self::COMPETENT, true)) {
                         if (!$dryrun && $needsbackfill) {
                             $upd = (object)['id' => $existing->id, 'timemodified' => $now];
-                            if (empty($existing->programcode) && $programcode !== '') { $upd->programcode = $programcode; }
-                            if (empty($existing->programname) && $programname !== '') { $upd->programname = $programname; }
-                            if (empty($existing->unitname) && $unitname !== '')       { $upd->unitname = $unitname; }
+                            if (empty($existing->programcode) && $programcode !== '') {
+                                $upd->programcode = $programcode;
+                            }
+                            if (empty($existing->programname) && $programname !== '') {
+                                $upd->programname = $programname;
+                            }
+                            if (empty($existing->unitname) && $unitname !== '') {
+                                $upd->unitname = $unitname;
+                            }
                             $DB->update_record('local_rtocompliance_enrolments', $upd);
                         }
                         $summary['already_competent']++;
@@ -205,9 +213,15 @@ class completion_reconciler {
                         $upd->activityenddate   = (int)$cc->timecompleted;
                         $upd->assessmentdate    = (int)$cc->timecompleted;
                         $upd->timemodified      = $now;
-                        if (empty($existing->unitname) && $unitname !== '')       { $upd->unitname = $unitname; }
-                        if (empty($existing->programname) && $programname !== '') { $upd->programname = $programname; }
-                        if (empty($existing->programcode) && $programcode !== '') { $upd->programcode = $programcode; }
+                        if (empty($existing->unitname) && $unitname !== '') {
+                            $upd->unitname = $unitname;
+                        }
+                        if (empty($existing->programname) && $programname !== '') {
+                            $upd->programname = $programname;
+                        }
+                        if (empty($existing->programcode) && $programcode !== '') {
+                            $upd->programcode = $programcode;
+                        }
                         $DB->update_record('local_rtocompliance_enrolments', $upd);
                     }
                     $summary['updated']++;
@@ -290,7 +304,9 @@ class completion_reconciler {
                FROM {course_completions} cc
               WHERE cc.timecompleted IS NOT NULL AND cc.timecompleted > 0
            ORDER BY cc.course ASC, cc.id ASC",
-            [], 0, $limit ?: 0
+            [],
+            0,
+            $limit ?: 0
         );
         foreach ($rs as $cc) {
             $courseid = (int)$cc->courseid;
@@ -321,19 +337,27 @@ class completion_reconciler {
         }
 
         // Enrich with course + category names.
-        list($insql, $inparams) = $DB->get_in_or_equal(array_keys($unmapped), SQL_PARAMS_NAMED, 'uc');
+        [$insql, $inparams] = $DB->get_in_or_equal(array_keys($unmapped), SQL_PARAMS_NAMED, 'uc');
         $courses = $DB->get_records_select(
-            'course', "id $insql", $inparams, '',
-            'id, shortname, fullname, category');
+            'course',
+            "id $insql",
+            $inparams,
+            '',
+            'id, shortname, fullname, category'
+        );
         $catnames = [];
         $catids = array_values(
             array_unique(
-            array_map(
-            function ($c) {
-                        return (int)$c->category;
-                    }, $courses)));
+                array_map(
+                    function ($c) {
+                                return (int)$c->category;
+                    },
+                    $courses
+                )
+            )
+        );
         if (!empty($catids) && $DB->get_manager()->table_exists('course_categories')) {
-            list($cin, $cinp) = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED, 'cc');
+            [$cin, $cinp] = $DB->get_in_or_equal($catids, SQL_PARAMS_NAMED, 'cc');
             foreach ($DB->get_records_select('course_categories', "id $cin", $cinp, '', 'id, name') as $cat) {
                 $catnames[(int)$cat->id] = $cat->name;
             }
@@ -353,9 +377,11 @@ class completion_reconciler {
         }
         // Most impactful first: courses blocking the most students, then completions.
         usort(
-            $out, function ($a, $b) {
+            $out,
+            function ($a, $b) {
                 return ($b->students <=> $a->students) ?: ($b->completions <=> $a->completions);
-            });
+            }
+        );
         return $out;
     }
 
@@ -393,15 +419,27 @@ class completion_reconciler {
             }
             // Fill qualification / names from the unit index when the source did
             // not supply them (name-matched or map-only units).
-            if ($qc === '' && isset($index[$cur]['qualcode']))    { $qc = $index[$cur]['qualcode']; }
-            if ($pn === '' && isset($index[$cur]['programname'])) { $pn = $index[$cur]['programname']; }
-            if ($un === '' && isset($index[$cur]['unitname']))    { $un = $index[$cur]['unitname']; }
+            if ($qc === '' && isset($index[$cur]['qualcode'])) {
+                $qc = $index[$cur]['qualcode'];
+            }
+            if ($pn === '' && isset($index[$cur]['programname'])) {
+                $pn = $index[$cur]['programname'];
+            }
+            if ($un === '' && isset($index[$cur]['unitname'])) {
+                $un = $index[$cur]['unitname'];
+            }
             if (!isset($found[$cur])) {
                 $found[$cur] = [$cur, $qc, $un, $pn];
             } else {
-                if ($found[$cur][1] === '' && $qc !== '') { $found[$cur][1] = $qc; }
-                if ($found[$cur][2] === '' && $un !== '') { $found[$cur][2] = $un; }
-                if ($found[$cur][3] === '' && $pn !== '') { $found[$cur][3] = $pn; }
+                if ($found[$cur][1] === '' && $qc !== '') {
+                    $found[$cur][1] = $qc;
+                }
+                if ($found[$cur][2] === '' && $un !== '') {
+                    $found[$cur][2] = $un;
+                }
+                if ($found[$cur][3] === '' && $pn !== '') {
+                    $found[$cur][3] = $pn;
+                }
             }
         };
 
@@ -411,30 +449,38 @@ class completion_reconciler {
                FROM {local_rtocompliance_qualunits} qu
                JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
               WHERE qu.courseid = :courseid AND qu.selected = 1 AND qb.status <> 'superseded'",
-            ['courseid' => $courseid]);
+            ['courseid' => $courseid]
+        );
         foreach ($prims as $p) {
             if (!empty($p->unitcode)) {
                 $add(
-                    strtoupper(trim($p->unitcode)), strtoupper(trim((string)$p->qualificationcode)),
-                     (string)$p->unitname, (string)$p->qualificationname);
+                    strtoupper(trim($p->unitcode)),
+                    strtoupper(trim((string)$p->qualificationcode)),
+                    (string)$p->unitname,
+                    (string)$p->qualificationname
+                );
             }
         }
 
         // 2) QB variant links — ALL units this course is linked to (incl.
-        //    archived intakes). Multiple rows here is the explicit way to declare
-        //    a genuine double-unit course.
+        // archived intakes). Multiple rows here is the explicit way to declare
+        // a genuine double-unit course.
         $vars = $DB->get_records_sql(
             "SELECT quc.id, qu.unitcode, qu.unitname, qb.qualificationcode, qb.qualificationname
                FROM {local_rtocompliance_qualunit_courses} quc
                JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
                JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
               WHERE quc.courseid = :courseid AND qb.status <> 'superseded'",
-            ['courseid' => $courseid]);
+            ['courseid' => $courseid]
+        );
         foreach ($vars as $v) {
             if (!empty($v->unitcode)) {
                 $add(
-                    strtoupper(trim($v->unitcode)), strtoupper(trim((string)$v->qualificationcode)),
-                     (string)$v->unitname, (string)$v->qualificationname);
+                    strtoupper(trim($v->unitcode)),
+                    strtoupper(trim((string)$v->qualificationcode)),
+                    (string)$v->unitname,
+                    (string)$v->qualificationname
+                );
             }
         }
 
@@ -445,9 +491,9 @@ class completion_reconciler {
         }
 
         // 4) Course NAME — every AVETMISS code present, so a genuine double-unit
-        //    course credits BOTH units. Only codes that resolve (after superseded
-        //    translation) to a real selected unit are kept; mnemonics/semester
-        //    tags (20S2, CP1) never match the code pattern.
+        // course credits BOTH units. Only codes that resolve (after superseded
+        // translation) to a real selected unit are kept; mnemonics/semester
+        // tags (20S2, CP1) never match the code pattern.
         $course = $DB->get_record('course', ['id' => $courseid], 'id, shortname, fullname, idnumber');
         if ($course) {
             $codes = array_merge(
@@ -483,7 +529,8 @@ class completion_reconciler {
                FROM {local_rtocompliance_qualunits} qu
                JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
               WHERE qu.unitcode IS NOT NULL AND qu.unitcode <> ''
-                AND qu.selected = 1 AND qb.status <> 'superseded'");
+                AND qu.selected = 1 AND qb.status <> 'superseded'"
+        );
         foreach ($rows as $r) {
             $uc = $r->uc;
             if (!isset($tmp[$uc])) {
@@ -581,12 +628,15 @@ class completion_reconciler {
         global $DB;
         $rows = $DB->get_records_select(
             'local_rtocompliance_enrolments',
-                "studentid = :sid AND UPPER(unitcode) = :uc",
-                ['sid' => $studentid, 'uc' => strtoupper($unitcode)],
-                "CASE WHEN programcode IS NOT NULL AND programcode <> '' THEN 0 ELSE 1 END ASC,
+            "studentid = :sid AND UPPER(unitcode) = :uc",
+            ['sid' => $studentid, 'uc' => strtoupper($unitcode)],
+            "CASE WHEN programcode IS NOT NULL AND programcode <> '' THEN 0 ELSE 1 END ASC,
              CASE status WHEN 'active' THEN 1 WHEN 'completed' THEN 2 WHEN 'hold' THEN 3 WHEN 'withdrawn' THEN 4 ELSE 5 END ASC,
              timemodified DESC",
-            'id, outcomeidentifier, manualoutcome, status, unitname, programname, programcode', 0, 1);
+            'id, outcomeidentifier, manualoutcome, status, unitname, programname, programcode',
+            0,
+            1
+        );
         return $rows ? reset($rows) : null;
     }
 

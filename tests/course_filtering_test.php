@@ -13,6 +13,7 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * PHPUnit tests for course-level AVETMISS filtering
  *
@@ -37,8 +38,8 @@ class course_filtering_test extends \advanced_testcase {
     private $student2;
     private $teacher;
     private $admin;
-    private $course_recognised;
-    private $course_nonrecognised;
+    private $courserecognised;
+    private $coursenonrecognised;
 
     protected function setUp(): void {
         parent::setUp();
@@ -49,40 +50,46 @@ class course_filtering_test extends \advanced_testcase {
                 'firstname' => 'Student',
                 'lastname' => 'One',
                 'email' => 'student1@test.com',
-        ]);
+            ]
+        );
 
         $this->student2 = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Student',
                 'lastname' => 'Two',
                 'email' => 'student2@test.com',
-        ]);
+            ]
+        );
 
         $this->teacher = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Teacher',
                 'lastname' => 'Test',
                 'email' => 'teacher@test.com',
-        ]);
+            ]
+        );
 
         $this->admin = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Admin',
                 'lastname' => 'Test',
                 'email' => 'admin@test.com',
-        ]);
+            ]
+        );
 
-        $this->course_recognised = $this->getDataGenerator()->create_course(
+        $this->courserecognised = $this->getDataGenerator()->create_course(
             [
                 'fullname' => 'BSB50420 Diploma of Leadership and Management',
                 'shortname' => 'BSB50420',
-        ]);
+            ]
+        );
 
-        $this->course_nonrecognised = $this->getDataGenerator()->create_course(
+        $this->coursenonrecognised = $this->getDataGenerator()->create_course(
             [
                 'fullname' => 'Internal Training Course',
                 'shortname' => 'INTERNAL001',
-        ]);
+            ]
+        );
     }
 
     protected function tearDown(): void {
@@ -90,8 +97,8 @@ class course_filtering_test extends \advanced_testcase {
         $this->student2 = null;
         $this->teacher = null;
         $this->admin = null;
-        $this->course_recognised = null;
-        $this->course_nonrecognised = null;
+        $this->courserecognised = null;
+        $this->coursenonrecognised = null;
         parent::tearDown();
     }
 
@@ -137,7 +144,7 @@ class course_filtering_test extends \advanced_testcase {
      * Test: User enrolled only in non-recognised course does not require AVETMISS
      */
     public function test_user_in_nonrecognised_course_does_not_require_avetmiss() {
-        $this->enrol_user_in_course($this->student1->id, $this->course_nonrecognised->id);
+        $this->enrol_user_in_course($this->student1->id, $this->coursenonrecognised->id);
 
         $result = local_rtocompliance_user_requires_avetmiss($this->student1->id);
         $this->assertFalse($result, 'User in non-recognised course should not require AVETMISS');
@@ -147,8 +154,8 @@ class course_filtering_test extends \advanced_testcase {
      * Test: User enrolled in recognised course requires AVETMISS
      */
     public function test_user_in_recognised_course_requires_avetmiss() {
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
-        $this->enrol_user_in_course($this->student1->id, $this->course_recognised->id);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
+        $this->enrol_user_in_course($this->student1->id, $this->courserecognised->id);
 
         $result = local_rtocompliance_user_requires_avetmiss($this->student1->id);
         $this->assertTrue($result, 'User in nationally recognised course should require AVETMISS');
@@ -158,9 +165,9 @@ class course_filtering_test extends \advanced_testcase {
      * Test: User enrolled in both recognised and non-recognised courses requires AVETMISS
      */
     public function test_user_in_mixed_courses_requires_avetmiss() {
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
-        $this->enrol_user_in_course($this->student1->id, $this->course_recognised->id);
-        $this->enrol_user_in_course($this->student1->id, $this->course_nonrecognised->id);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
+        $this->enrol_user_in_course($this->student1->id, $this->courserecognised->id);
+        $this->enrol_user_in_course($this->student1->id, $this->coursenonrecognised->id);
 
         $result = local_rtocompliance_user_requires_avetmiss($this->student1->id);
         $this->assertTrue($result, 'User enrolled in at least one recognised course should require AVETMISS');
@@ -171,8 +178,8 @@ class course_filtering_test extends \advanced_testcase {
      * Note: Role-based filtering should be handled at the UI/page level, not in this function
      */
     public function test_teacher_in_recognised_course() {
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
-        $this->enrol_user_in_course($this->teacher->id, $this->course_recognised->id, 'editingteacher');
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
+        $this->enrol_user_in_course($this->teacher->id, $this->courserecognised->id, 'editingteacher');
 
         $result = local_rtocompliance_user_requires_avetmiss($this->teacher->id);
         $this->assertTrue($result, 'Function returns true for any user enrolled in recognised course - role filtering is UI responsibility');
@@ -182,10 +189,10 @@ class course_filtering_test extends \advanced_testcase {
      * Test: Multiple students with different enrolments
      */
     public function test_multiple_students_different_requirements() {
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
 
-        $this->enrol_user_in_course($this->student1->id, $this->course_recognised->id);
-        $this->enrol_user_in_course($this->student2->id, $this->course_nonrecognised->id);
+        $this->enrol_user_in_course($this->student1->id, $this->courserecognised->id);
+        $this->enrol_user_in_course($this->student2->id, $this->coursenonrecognised->id);
 
         $result1 = local_rtocompliance_user_requires_avetmiss($this->student1->id);
         $result2 = local_rtocompliance_user_requires_avetmiss($this->student2->id);
@@ -198,31 +205,31 @@ class course_filtering_test extends \advanced_testcase {
      * Test: Course marked as not nationally recognised after being recognised
      */
     public function test_course_unmarked_as_recognised() {
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
-        $this->enrol_user_in_course($this->student1->id, $this->course_recognised->id);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
+        $this->enrol_user_in_course($this->student1->id, $this->courserecognised->id);
 
-        $result_before = local_rtocompliance_user_requires_avetmiss($this->student1->id);
-        $this->assertTrue($result_before, 'Should require AVETMISS when course is recognised');
+        $resultbefore = local_rtocompliance_user_requires_avetmiss($this->student1->id);
+        $this->assertTrue($resultbefore, 'Should require AVETMISS when course is recognised');
 
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 0);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 0);
 
-        $result_after = local_rtocompliance_user_requires_avetmiss($this->student1->id);
-        $this->assertFalse($result_after, 'Should not require AVETMISS after course is unmarked');
+        $resultafter = local_rtocompliance_user_requires_avetmiss($this->student1->id);
+        $this->assertFalse($resultafter, 'Should not require AVETMISS after course is unmarked');
     }
 
     /**
      * Test: Get nationally recognised courses for user
      */
     public function test_get_user_nationally_recognised_courses() {
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
-        $this->enrol_user_in_course($this->student1->id, $this->course_recognised->id);
-        $this->enrol_user_in_course($this->student1->id, $this->course_nonrecognised->id);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
+        $this->enrol_user_in_course($this->student1->id, $this->courserecognised->id);
+        $this->enrol_user_in_course($this->student1->id, $this->coursenonrecognised->id);
 
         $courses = local_rtocompliance_get_user_nationally_recognised_courses($this->student1->id);
 
         $this->assertCount(1, $courses, 'Should return only 1 nationally recognised course');
         $course = reset($courses);
-        $this->assertEquals($this->course_recognised->id, $course->id);
+        $this->assertEquals($this->courserecognised->id, $course->id);
         $this->assertEquals('BSB50420', $course->qualificationcode);
     }
 
@@ -230,7 +237,7 @@ class course_filtering_test extends \advanced_testcase {
      * Test: User with no nationally recognised courses returns empty array
      */
     public function test_get_user_nationally_recognised_courses_empty() {
-        $this->enrol_user_in_course($this->student1->id, $this->course_nonrecognised->id);
+        $this->enrol_user_in_course($this->student1->id, $this->coursenonrecognised->id);
 
         $courses = local_rtocompliance_get_user_nationally_recognised_courses($this->student1->id);
 
@@ -243,18 +250,18 @@ class course_filtering_test extends \advanced_testcase {
     public function test_suspended_enrolment_does_not_require_avetmiss() {
         global $DB;
 
-        $this->mark_course_nationally_recognised($this->course_recognised->id, 1);
-        $this->enrol_user_in_course($this->student1->id, $this->course_recognised->id);
+        $this->mark_course_nationally_recognised($this->courserecognised->id, 1);
+        $this->enrol_user_in_course($this->student1->id, $this->courserecognised->id);
 
-        $result_active = local_rtocompliance_user_requires_avetmiss($this->student1->id);
-        $this->assertTrue($result_active, 'Active enrolment should require AVETMISS');
+        $resultactive = local_rtocompliance_user_requires_avetmiss($this->student1->id);
+        $this->assertTrue($resultactive, 'Active enrolment should require AVETMISS');
 
-        $enrol = $DB->get_record('enrol', ['courseid' => $this->course_recognised->id, 'enrol' => 'manual']);
+        $enrol = $DB->get_record('enrol', ['courseid' => $this->courserecognised->id, 'enrol' => 'manual']);
         $ue = $DB->get_record('user_enrolments', ['enrolid' => $enrol->id, 'userid' => $this->student1->id]);
         $ue->status = 1;
         $DB->update_record('user_enrolments', $ue);
 
-        $result_suspended = local_rtocompliance_user_requires_avetmiss($this->student1->id);
-        $this->assertFalse($result_suspended, 'Suspended enrolment should not require AVETMISS');
+        $resultsuspended = local_rtocompliance_user_requires_avetmiss($this->student1->id);
+        $this->assertFalse($resultsuspended, 'Suspended enrolment should not require AVETMISS');
     }
 }

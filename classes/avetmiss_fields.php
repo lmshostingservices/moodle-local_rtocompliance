@@ -21,31 +21,32 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance;
 
 defined('MOODLE_INTERNAL') || die();
 
 class avetmiss_fields {
     private static $fields = null;
-    
+
     public static function get_all() {
         if (self::$fields !== null) {
             return self::$fields;
         }
-        
+
         $cache = \cache::make('local_rtocompliance', 'avetmiss_codes');
         $cached = $cache->get('fields');
-        
+
         if ($cached !== false) {
             self::$fields = $cached;
             return self::$fields;
         }
-        
+
         self::$fields = self::build_fields();
         $cache->set('fields', self::$fields);
         return self::$fields;
     }
-    
+
     private static function build_fields() {
         return [
             'usi' => [

@@ -144,7 +144,11 @@ $areas = [
 
 // Tally.
 $counts = ['covered' => 0, 'partial' => 0, 'gap' => 0];
-foreach ($areas as $a) { foreach ($a['rows'] as $r) { $counts[$r[4]]++; } }
+foreach ($areas as $a) {
+    foreach ($a['rows'] as $r) {
+        $counts[$r[4]]++;
+    }
+}
 $total = array_sum($counts);
 
 echo $OUTPUT->header();
@@ -155,35 +159,13 @@ $badge = function ($status) {
     $map = [
         'covered' => ['Covered', '#059669', '#d1fae5', '#065f46'],
         'partial' => ['Partial', '#d97706', '#fef3c7', '#92400e'],
-        'gap'     => ['Gap',     '#e11d48', '#ffe4e6', '#9f1239'],
+        'gap'     => ['Gap', '#e11d48', '#ffe4e6', '#9f1239'],
     ];
     $m = $map[$status] ?? $map['gap'];
     return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:' . $m[2] . ';color:' . $m[3] . ';border:1px solid ' . $m[1] . '33;white-space:nowrap;">' . $m[0] . '</span>';
 };
 $headcolor = ['blue' => '#2563eb', 'teal' => '#0d9488', 'purple' => '#7c3aed', 'slate' => '#475569', 'green' => '#059669'];
 ?>
-<style>
-.amap-wrap{max-width:1180px;margin:0 auto;padding:4px 2px 48px;}
-.amap-lead{color:#475569;font-size:14px;line-height:1.55;margin:0 0 18px;}
-.amap-summary{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 26px;}
-.amap-stat{flex:1 1 150px;border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;background:#fff;}
-.amap-stat .n{font-size:26px;font-weight:800;line-height:1;}
-.amap-stat .l{font-size:12px;color:#64748b;margin-top:5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
-.amap-section{margin-bottom:22px;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.03);}
-.amap-head{padding:13px 20px;font-weight:700;font-size:15.5px;color:#fff;display:flex;align-items:center;gap:10px;}
-.amap-head .tag{background:rgba(255,255,255,.22);font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;}
-.amap-row{display:grid;grid-template-columns:64px 1fr 108px;gap:14px;padding:14px 20px;border-top:1px solid #f1f5f9;align-items:start;}
-.amap-row:first-child{border-top:none;}
-.amap-ref{font-weight:800;color:#0f172a;font-size:13.5px;}
-.amap-oblig{font-size:13.5px;color:#0f172a;font-weight:600;line-height:1.4;}
-.amap-feat{font-size:12.5px;color:#334155;margin-top:4px;line-height:1.45;}
-.amap-feat a{color:#2563eb;font-weight:600;text-decoration:none;}
-.amap-feat a:hover{text-decoration:underline;}
-.amap-note{font-size:11.5px;color:#94a3b8;margin-top:4px;font-style:italic;line-height:1.4;}
-.amap-status{text-align:right;padding-top:2px;}
-.amap-foot{font-size:11.5px;color:#94a3b8;margin-top:8px;line-height:1.5;}
-@media(max-width:640px){.amap-row{grid-template-columns:52px 1fr;}.amap-status{grid-column:2;text-align:left;margin-top:2px;}}
-</style>
 <div class="amap-wrap">
   <p class="amap-lead">How each outcome of the <strong>Standards for RTOs 2025</strong> (in force 1 July 2025) is supported by RTO Compliance. Statuses are honest self-assurance signals — <strong>Covered</strong>, <strong>Partial</strong> (supported, with a named improvement in progress), or <strong>Gap</strong> — so this page doubles as Standard 4.3/4.4 self-assurance evidence rather than a marketing sheet.</p>
   <div class="amap-summary">
@@ -198,7 +180,7 @@ foreach ($areas as $area) {
     echo '<div class="amap-section">';
     echo '<div class="amap-head" style="background:' . $hc . ';"><span class="tag">' . s($area['code']) . '</span>' . s($area['title']) . '</div>';
     foreach ($area['rows'] as $r) {
-        list($ref, $oblig, $feat, $page, $status, $note) = $r;
+        [$ref, $oblig, $feat, $page, $status, $note] = $r;
         echo '<div class="amap-row">';
         echo '<div class="amap-ref">' . s($ref) . '</div>';
         echo '<div>';

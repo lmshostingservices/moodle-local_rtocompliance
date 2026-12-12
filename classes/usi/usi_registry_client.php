@@ -21,16 +21,17 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\usi;
 
 defined('MOODLE_INTERNAL') || die();
 
 /**
  * USI Registry API Client
- * 
+ *
  * Implements the Machine Authentication Service - Security Token Service (MAS-ST)
  * for verifying Unique Student Identifiers against the Australian Government USI Registry.
- * 
+ *
  * Based on MAS-ST Service Definition v1.1 (June 2024)
  * https://softwareauthorisations.ato.gov.au/R3.0/S007v1.3/service.svc
  */
@@ -39,13 +40,13 @@ class usi_registry_client {
     const ENDPOINT_EVTE_SHA256 = 'https://softwareauthorisations.evte.ato.gov.au/R3.0/S007v1.3/service.svc';
     const ENDPOINT_PRODUCTION_SHA1 = 'https://softwareauthorisations.ato.gov.au/R3.0/S007v1.2/service.svc';
     const ENDPOINT_EVTE_SHA1 = 'https://softwareauthorisations.evte.ato.gov.au/R3.0/S007v1.2/service.svc';
-    
+
     const USI_REGISTRY_ENDPOINT = 'https://3pt.portal.usi.gov.au/Service/UsiService.svc';
     const USI_REGISTRY_EVTE = 'https://3pt.evte.usi.gov.au/Service/UsiService.svc';
-    
+
     const TOKEN_LIFETIME_MINUTES = 30;
     const REQUEST_TIMEOUT_SECONDS = 30;
-    
+
     const NS_SOAP12 = 'http://www.w3.org/2003/05/soap-envelope';
     const NS_WSTRUST = 'http://docs.oasis-open.org/ws-sx/ws-trust/200512';
     const NS_WSSE = 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd';
@@ -54,31 +55,31 @@ class usi_registry_client {
     const NS_XMLDSIG = 'http://www.w3.org/2000/09/xmldsig#';
     const NS_SAML = 'urn:oasis:names:tc:SAML:2.0:assertion';
     const NS_WSPOLICY = 'http://schemas.xmlsoap.org/ws/2004/09/policy';
-    
+
     private $endpoint;
-    private $certificate_path;
-    private $certificate_password;
-    private $organization_id;
-    private $is_test_mode;
-    private $last_error;
-    private $debug_mode;
-    
+    private $certificatepath;
+    private $certificatepassword;
+    private $organizationid;
+    private $istestmode;
+    private $lasterror;
+    private $debugmode;
+
     public function __construct($config = []) {
-        $this->is_test_mode = $config['test_mode'] ?? true;
-        $this->debug_mode = $config['debug_mode'] ?? false;
-        
-        $this->endpoint = $this->is_test_mode 
-            ? self::ENDPOINT_EVTE_SHA256 
+        $this->istestmode = $config['test_mode'] ?? true;
+        $this->debugmode = $config['debug_mode'] ?? false;
+
+        $this->endpoint = $this->istestmode
+            ? self::ENDPOINT_EVTE_SHA256
             : self::ENDPOINT_PRODUCTION_SHA256;
-            
-        $this->certificate_path = $config['certificate_path'] ?? '';
-        $this->certificate_password = $config['certificate_password'] ?? '';
-        $this->organization_id = $config['organization_id'] ?? '';
+
+        $this->certificatepath = $config['certificate_path'] ?? '';
+        $this->certificatepassword = $config['certificate_password'] ?? '';
+        $this->organizationid = $config['organization_id'] ?? '';
     }
-    
+
     /**
      * Verify a single USI against the registry
-     * 
+     *
      * @param string $usi The 10-character USI to verify
      * @param string $firstname Student's first name
      * @param string $lastname Student's last name
@@ -86,8 +87,8 @@ class usi_registry_client {
      * @return array ['verified' => bool, 'status' => string, 'message' => string, 'details' => array]
      */
     public function verify_usi($usi, $firstname, $lastname, $dateofbirth) {
-        $this->last_error = null;
-        
+        $this->lasterror = null;
+
         $validation = $this->validate_input($usi, $firstname, $lastname, $dateofbirth);
         if (!$validation['valid']) {
             return [
@@ -97,7 +98,7 @@ class usi_registry_client {
                 'details' => [],
             ];
         }
-        
+
         if (!$this->has_valid_credential()) {
             return [
                 'verified' => false,
@@ -106,21 +107,20 @@ class usi_registry_client {
                 'details' => [],
             ];
         }
-        
+
         try {
             $token = $this->request_security_token();
             if (!$token) {
                 return [
                     'verified' => false,
                     'status' => 'TOKEN_ERROR',
-                    'message' => $this->last_error ?: 'Failed to obtain security token',
+                    'message' => $this->lasterror ?: 'Failed to obtain security token',
                     'details' => [],
                 ];
             }
-            
+
             $result = $this->call_usi_verification_service($token, $usi, $firstname, $lastname, $dateofbirth);
             return $result;
-            
         } catch (\Exception $e) {
             $this->log_error('verify_usi', $e->getMessage());
             return [
@@ -131,17 +131,17 @@ class usi_registry_client {
             ];
         }
     }
-    
+
     /**
      * Batch verify multiple USIs
-     * 
+     *
      * @param array $students Array of ['usi', 'firstname', 'lastname', 'dateofbirth']
      * @return array Results indexed by USI
      */
     public function verify_batch($students) {
         $results = [];
         $token = null;
-        
+
         if (!$this->has_valid_credential()) {
             foreach ($students as $student) {
                 $results[$student['usi']] = [
@@ -152,7 +152,7 @@ class usi_registry_client {
             }
             return $results;
         }
-        
+
         try {
             $token = $this->request_security_token();
         } catch (\Exception $e) {
@@ -165,12 +165,12 @@ class usi_registry_client {
             }
             return $results;
         }
-        
+
         foreach ($students as $student) {
             $usi = $student['usi'];
-            
+
             usleep(100000);
-            
+
             try {
                 $results[$usi] = $this->call_usi_verification_service(
                     $token,
@@ -187,35 +187,35 @@ class usi_registry_client {
                 ];
             }
         }
-        
+
         return $results;
     }
-    
+
     /**
      * Request a security token from MAS-ST using WS-Trust
-     * 
+     *
      * @return string|null The security token or null on failure
      */
     private function request_security_token() {
         $messageid = 'urn:uuid:' . $this->generate_uuid();
         $timestamp = gmdate('Y-m-d\TH:i:s\Z');
         $expires = gmdate('Y-m-d\TH:i:s\Z', time() + (self::TOKEN_LIFETIME_MINUTES * 60));
-        
+
         $request = $this->build_rst_request($messageid, $timestamp, $expires);
-        
+
         $signedrequest = $this->sign_request($request);
-        
+
         $response = $this->send_soap_request($this->endpoint, $signedrequest, 'Issue');
-        
+
         if (!$response) {
             return null;
         }
-        
+
         $token = $this->parse_rstr_response($response);
-        
+
         return $token;
     }
-    
+
     /**
      * Build the Request Security Token (RST) SOAP message
      * @param mixed $messageid
@@ -223,8 +223,8 @@ class usi_registry_client {
      * @param mixed $expires
      */
     private function build_rst_request($messageid, $timestamp, $expires) {
-        $relyingparty = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
-        
+        $relyingparty = $this->istestmode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
+
         $soap = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" 
@@ -259,62 +259,62 @@ class usi_registry_client {
     </s:Body>
 </s:Envelope>
 XML;
-        
+
         return $soap;
     }
-    
+
     /**
      * Sign the SOAP request using the machine credential certificate
      * @param mixed $request
      */
     private function sign_request($request) {
-        if (empty($this->certificate_path) || !file_exists($this->certificate_path)) {
-            $this->last_error = 'Certificate file not found';
+        if (empty($this->certificatepath) || !file_exists($this->certificatepath)) {
+            $this->lasterror = 'Certificate file not found';
             return $request;
         }
-        
-        $cert = file_get_contents($this->certificate_path);
-        $privatekey = openssl_pkey_get_private($cert, $this->certificate_password);
-        
+
+        $cert = file_get_contents($this->certificatepath);
+        $privatekey = openssl_pkey_get_private($cert, $this->certificatepassword);
+
         if (!$privatekey) {
-            $this->last_error = 'Failed to load private key from certificate';
+            $this->lasterror = 'Failed to load private key from certificate';
             return $request;
         }
-        
+
         $doc = new \DOMDocument();
         $doc->loadXML($request);
-        
+
         $xpath = new \DOMXPath($doc);
         $xpath->registerNamespace('s', self::NS_SOAP12);
         $xpath->registerNamespace('o', self::NS_WSSE);
         $xpath->registerNamespace('u', self::NS_WSU);
-        
+
         $security = $xpath->query('//o:Security')->item(0);
         if (!$security) {
             return $request;
         }
-        
+
         $certdata = openssl_x509_parse($cert);
         $binarytoken = $doc->createElementNS(self::NS_WSSE, 'o:BinarySecurityToken');
         $binarytoken->setAttribute('ValueType', 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3');
         $binarytoken->setAttribute('EncodingType', 'http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary');
         $binarytoken->setAttributeNS(self::NS_WSU, 'u:Id', 'X509Token');
-        
+
         $x509cert = '';
         openssl_x509_export($cert, $x509cert);
         $x509cert = preg_replace('/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s/', '', $x509cert);
         $binarytoken->nodeValue = $x509cert;
-        
+
         $timestamp = $xpath->query('//u:Timestamp')->item(0);
         if ($timestamp) {
             $security->insertBefore($binarytoken, $timestamp);
         } else {
             $security->appendChild($binarytoken);
         }
-        
+
         return $doc->saveXML();
     }
-    
+
     /**
      * Send SOAP request to the service endpoint with TLS client authentication
      * @param mixed $endpoint
@@ -326,7 +326,7 @@ XML;
             'Content-Type: application/soap+xml; charset=utf-8',
             'SOAPAction: "http://docs.oasis-open.org/ws-sx/ws-trust/200512/RST/' . $action . '"',
         ];
-        
+
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
 
@@ -342,22 +342,22 @@ XML;
         ];
 
         // Configure TLS client certificate authentication for MAS-ST.
-        if (!empty($this->certificate_path) && file_exists($this->certificate_path)) {
-            $ext = strtolower(pathinfo($this->certificate_path, PATHINFO_EXTENSION));
-            $options['CURLOPT_SSLCERT'] = $this->certificate_path;
-            if (!empty($this->certificate_password)) {
-                $options['CURLOPT_SSLCERTPASSWD'] = $this->certificate_password;
+        if (!empty($this->certificatepath) && file_exists($this->certificatepath)) {
+            $ext = strtolower(pathinfo($this->certificatepath, PATHINFO_EXTENSION));
+            $options['CURLOPT_SSLCERT'] = $this->certificatepath;
+            if (!empty($this->certificatepassword)) {
+                $options['CURLOPT_SSLCERTPASSWD'] = $this->certificatepassword;
             }
             if ($ext === 'p12' || $ext === 'pfx') {
                 $options['CURLOPT_SSLCERTTYPE'] = 'P12';
             } else {
                 $options['CURLOPT_SSLCERTTYPE'] = 'PEM';
                 // Check for a separate key file.
-                $keypath = preg_replace('/\.(pem|crt|cer)$/i', '.key', $this->certificate_path);
+                $keypath = preg_replace('/\.(pem|crt|cer)$/i', '.key', $this->certificatepath);
                 if (file_exists($keypath)) {
                     $options['CURLOPT_SSLKEY'] = $keypath;
-                    if (!empty($this->certificate_password)) {
-                        $options['CURLOPT_SSLKEYPASSWD'] = $this->certificate_password;
+                    if (!empty($this->certificatepassword)) {
+                        $options['CURLOPT_SSLKEYPASSWD'] = $this->certificatepassword;
                     }
                 }
             }
@@ -369,25 +369,25 @@ XML;
         $errno = $curl->get_errno();
         $error = $errno ? $curl->error : '';
 
-        if ($this->debug_mode) {
+        if ($this->debugmode) {
             $this->log_error('send_soap_request_debug', json_encode($info));
         }
 
         if ($error) {
-            $this->last_error = "cURL error ($errno): $error";
+            $this->lasterror = "cURL error ($errno): $error";
             $this->log_error('send_soap_request', "cURL error ($errno): $error");
             return null;
         }
-        
+
         if ($httpcode !== 200) {
-            $this->last_error = "HTTP error: $httpcode";
+            $this->lasterror = "HTTP error: $httpcode";
             $this->log_error('send_soap_request', "HTTP $httpcode response: " . substr($response, 0, 500));
             return null;
         }
-        
+
         return $response;
     }
-    
+
     /**
      * Parse the Request Security Token Response (RSTR)
      * @param mixed $response
@@ -395,36 +395,36 @@ XML;
     private function parse_rstr_response($response) {
         $doc = new \DOMDocument();
         if (!@$doc->loadXML($response)) {
-            $this->last_error = 'Failed to parse RSTR response';
+            $this->lasterror = 'Failed to parse RSTR response';
             return null;
         }
-        
+
         $xpath = new \DOMXPath($doc);
         $xpath->registerNamespace('s', self::NS_SOAP12);
         $xpath->registerNamespace('trust', self::NS_WSTRUST);
         $xpath->registerNamespace('saml', self::NS_SAML);
-        
+
         $fault = $xpath->query('//s:Fault');
         if ($fault->length > 0) {
             $faultstring = $xpath->query('//s:Fault/s:Reason/s:Text')->item(0);
-            $this->last_error = $faultstring ? $faultstring->nodeValue : 'Unknown SOAP fault';
+            $this->lasterror = $faultstring ? $faultstring->nodeValue : 'Unknown SOAP fault';
             return null;
         }
-        
+
         $requestedsecuritytoken = $xpath->query('//trust:RequestedSecurityToken');
         if ($requestedsecuritytoken->length === 0) {
-            $this->last_error = 'No security token in response';
+            $this->lasterror = 'No security token in response';
             return null;
         }
-        
+
         $tokenxml = '';
         foreach ($requestedsecuritytoken->item(0)->childNodes as $child) {
             $tokenxml .= $doc->saveXML($child);
         }
-        
+
         return base64_encode($tokenxml);
     }
-    
+
     /**
      * Call the USI Verification Service with the obtained security token
      * @param mixed $token
@@ -434,26 +434,26 @@ XML;
      * @param mixed $dateofbirth
      */
     private function call_usi_verification_service($token, $usi, $firstname, $lastname, $dateofbirth) {
-        $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
-        
+        $usiendpoint = $this->istestmode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
+
         $dobformatted = date('Y-m-d', strtotime($dateofbirth));
-        
+
         $request = $this->build_usi_verify_request($token, $usi, $firstname, $lastname, $dobformatted);
-        
+
         $response = $this->send_soap_request($usiendpoint, $request, 'Verify');
-        
+
         if (!$response) {
             return [
                 'verified' => false,
                 'status' => 'SERVICE_ERROR',
-                'message' => $this->last_error ?: 'USI service unavailable',
+                'message' => $this->lasterror ?: 'USI service unavailable',
                 'details' => [],
             ];
         }
-        
+
         return $this->parse_usi_verify_response($response);
     }
-    
+
     /**
      * Build the USI verification SOAP request
      * @param mixed $token
@@ -463,13 +463,13 @@ XML;
      * @param mixed $dateofbirth
      */
     private function build_usi_verify_request($token, $usi, $firstname, $lastname, $dateofbirth) {
-        $usiendpoint = $this->is_test_mode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
+        $usiendpoint = $this->istestmode ? self::USI_REGISTRY_EVTE : self::USI_REGISTRY_ENDPOINT;
         $messageid = 'urn:uuid:' . $this->generate_uuid();
         $timestamp = gmdate('Y-m-d\TH:i:s\Z');
         $expires = gmdate('Y-m-d\TH:i:s\Z', time() + 300);
-        
+
         $tokenxml = base64_decode($token);
-        
+
         $soap = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"
@@ -492,7 +492,7 @@ XML;
     <s:Body>
         <VerifyUSI xmlns="http://usi.gov.au/2020/ws">
             <VerifyUSIRequest>
-                <OrgCode>{$this->organization_id}</OrgCode>
+                <OrgCode>{$this->organizationid}</OrgCode>
                 <USI>{$usi}</USI>
                 <FirstName>{$firstname}</FirstName>
                 <FamilyName>{$lastname}</FamilyName>
@@ -502,10 +502,10 @@ XML;
     </s:Body>
 </s:Envelope>
 XML;
-        
+
         return $soap;
     }
-    
+
     /**
      * Parse the USI verification response
      * @param mixed $response
@@ -520,11 +520,11 @@ XML;
                 'details' => [],
             ];
         }
-        
+
         $xpath = new \DOMXPath($doc);
         $xpath->registerNamespace('s', self::NS_SOAP12);
         $xpath->registerNamespace('usi', 'http://usi.gov.au/2020/ws');
-        
+
         $fault = $xpath->query('//s:Fault');
         if ($fault->length > 0) {
             $faultstring = $xpath->query('//s:Fault/s:Reason/s:Text')->item(0);
@@ -535,15 +535,15 @@ XML;
                 'details' => [],
             ];
         }
-        
+
         $result = $xpath->query('//usi:VerifyUSIResponse/usi:USIStatus');
         $status = $result->length > 0 ? $result->item(0)->nodeValue : '';
-        
+
         $matchresult = $xpath->query('//usi:VerifyUSIResponse/usi:MatchResult');
         $match = $matchresult->length > 0 ? $matchresult->item(0)->nodeValue : '';
-        
+
         $verified = (strtoupper($status) === 'ACTIVE' && strtoupper($match) === 'MATCH');
-        
+
         $statusmessages = [
             'ACTIVE' => 'USI is active and valid',
             'INACTIVE' => 'USI has been deactivated',
@@ -552,9 +552,9 @@ XML;
             'NO_MATCH' => 'Student details do not match USI record',
             'PARTIAL_MATCH' => 'Partial match - some details differ',
         ];
-        
+
         $message = $statusmessages[$status] ?? $statusmessages[$match] ?? 'Unknown verification status';
-        
+
         return [
             'verified' => $verified,
             'status' => $status ?: $match,
@@ -566,7 +566,7 @@ XML;
             ],
         ];
     }
-    
+
     /**
      * Validate input parameters
      * @param mixed $usi
@@ -578,60 +578,60 @@ XML;
         if (empty($usi) || strlen($usi) !== 10) {
             return ['valid' => false, 'error' => 'USI must be exactly 10 characters'];
         }
-        
+
         if (!preg_match('/^[2-9A-HJ-NP-Z]{10}$/', strtoupper($usi))) {
             return ['valid' => false, 'error' => 'USI contains invalid characters'];
         }
-        
+
         if (empty($firstname)) {
             return ['valid' => false, 'error' => 'First name is required'];
         }
-        
+
         if (empty($lastname)) {
             return ['valid' => false, 'error' => 'Last name is required'];
         }
-        
+
         if (empty($dateofbirth)) {
             return ['valid' => false, 'error' => 'Date of birth is required'];
         }
-        
+
         $dob = strtotime($dateofbirth);
         if ($dob === false || $dob > time()) {
             return ['valid' => false, 'error' => 'Invalid date of birth'];
         }
-        
+
         return ['valid' => true];
     }
-    
+
     /**
      * Check if valid credential is configured
      */
     public function has_valid_credential() {
-        if (empty($this->certificate_path)) {
+        if (empty($this->certificatepath)) {
             return false;
         }
-        
-        if (!file_exists($this->certificate_path)) {
+
+        if (!file_exists($this->certificatepath)) {
             return false;
         }
-        
-        $cert = @file_get_contents($this->certificate_path);
+
+        $cert = @file_get_contents($this->certificatepath);
         if (!$cert) {
             return false;
         }
-        
+
         $certinfo = @openssl_x509_parse($cert);
         if (!$certinfo) {
             return false;
         }
-        
+
         if (isset($certinfo['validTo_time_t']) && $certinfo['validTo_time_t'] < time()) {
             return false;
         }
-        
+
         return true;
     }
-    
+
     /**
      * Get credential expiry date
      */
@@ -639,13 +639,13 @@ XML;
         if (!$this->has_valid_credential()) {
             return null;
         }
-        
-        $cert = file_get_contents($this->certificate_path);
+
+        $cert = file_get_contents($this->certificatepath);
         $certinfo = openssl_x509_parse($cert);
-        
+
         return $certinfo['validTo_time_t'] ?? null;
     }
-    
+
     /**
      * Generate a UUID for message IDs
      */
@@ -655,25 +655,25 @@ XML;
         $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($data), 4));
     }
-    
+
     /**
      * Log errors
      * @param mixed $method
      * @param mixed $message
      */
     private function log_error($method, $message) {
-        if ($this->debug_mode) {
+        if ($this->debugmode) {
             debugging("USI Registry Client [$method]: $message", DEBUG_DEVELOPER);
         }
     }
-    
+
     /**
      * Get the last error message
      */
     public function get_last_error() {
-        return $this->last_error;
+        return $this->lasterror;
     }
-    
+
     /**
      * Test connection to the MAS-ST service
      */
@@ -684,7 +684,7 @@ XML;
                 'message' => 'No valid machine credential configured',
             ];
         }
-        
+
         try {
             $token = $this->request_security_token();
             if ($token) {
@@ -695,7 +695,7 @@ XML;
             } else {
                 return [
                     'success' => false,
-                    'message' => $this->last_error ?: 'Failed to obtain security token',
+                    'message' => $this->lasterror ?: 'Failed to obtain security token',
                 ];
             }
         } catch (\Exception $e) {

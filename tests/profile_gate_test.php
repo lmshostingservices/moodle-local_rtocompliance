@@ -50,11 +50,13 @@ class profile_gate_test extends \advanced_testcase {
         $this->student = $this->getDataGenerator()->create_user(
             [
                 'firstname' => 'Gate', 'lastname' => 'Student', 'email' => 'gate.student@test.com',
-        ]);
+            ]
+        );
         $this->course = $this->getDataGenerator()->create_course(
             [
                 'fullname' => 'TLI50816 Diploma of Customs Broking', 'shortname' => 'TLI50816',
-        ]);
+            ]
+        );
 
         set_config('enforceprofile', 1, 'local_rtocompliance');
         unset_config('mandatoryprofilefields', 'local_rtocompliance');
@@ -67,7 +69,8 @@ class profile_gate_test extends \advanced_testcase {
     protected function mark_recognised(int $courseid): void {
         global $DB;
         $DB->insert_record(
-            'local_rtocompliance_courses', (object)[
+            'local_rtocompliance_courses',
+            (object)[
                 'courseid' => $courseid,
                 'nationallyrecognised' => 1,
                 'qualificationcode' => 'TLI50816',
@@ -75,7 +78,8 @@ class profile_gate_test extends \advanced_testcase {
                 'cricosregistered' => 0,
                 'timecreated' => time(),
                 'timemodified' => time(),
-        ]);
+            ]
+        );
     }
 
     /**
@@ -109,7 +113,9 @@ class profile_gate_test extends \advanced_testcase {
                 'profilecomplete' => 0,
                 'timecreated' => time(),
                 'timemodified' => time(),
-        ], $overrides);
+            ],
+            $overrides
+        );
         return (int)$DB->insert_record('local_rtocompliance_students', $record);
     }
 
@@ -188,8 +194,10 @@ class profile_gate_test extends \advanced_testcase {
     public function test_usi_is_not_required_by_the_gate_by_default(): void {
         $fields = local_rtocompliance_avetmiss_mandatory_fields();
         $this->assertNotContains(
-            'usi', $fields,
-            'A student cannot obtain a USI on demand, so it must not block site access by default');
+            'usi',
+            $fields,
+            'A student cannot obtain a USI on demand, so it must not block site access by default'
+        );
         $this->assertContains('dateofbirth', $fields);
         $this->assertCount(10, $fields);
 
@@ -200,10 +208,14 @@ class profile_gate_test extends \advanced_testcase {
     public function test_mandatory_field_setting_is_honoured_and_cannot_be_emptied(): void {
         set_config('mandatoryprofilefields', 'dateofbirth,usi', 'local_rtocompliance');
         $this->assertSame(
-            ['usi', 'dateofbirth'], array_values(
+            ['usi', 'dateofbirth'],
+            array_values(
                 array_intersect(
-                local_rtocompliance_avetmiss_all_fields(),
-                local_rtocompliance_avetmiss_mandatory_fields())));
+                    local_rtocompliance_avetmiss_all_fields(),
+                    local_rtocompliance_avetmiss_mandatory_fields()
+                )
+            )
+        );
 
         // Unknown keys are ignored, and an all-unknown setting falls back to the
         // default rather than silently disabling collection.
@@ -289,14 +301,19 @@ class profile_gate_test extends \advanced_testcase {
         // Grant the bypass at system level, as the manager archetype does.
         $roleid = $this->getDataGenerator()->create_role();
         assign_capability(
-            'local/rtocompliance:bypassprofilegate', CAP_ALLOW, $roleid,
-            \context_system::instance()->id, true);
+            'local/rtocompliance:bypassprofilegate',
+            CAP_ALLOW,
+            $roleid,
+            \context_system::instance()->id,
+            true
+        );
         role_assign($roleid, $teacher->id, \context_system::instance()->id);
 
         $this->setUser($teacher);
         $this->assertFalse(
             local_rtocompliance_profile_gate_applies($teacher->id),
-            'A trainer who is also a learner must not be locked out of the site they run');
+            'A trainer who is also a learner must not be locked out of the site they run'
+        );
     }
 
     public function test_my_profile_and_logout_are_always_reachable(): void {
@@ -328,8 +345,11 @@ class profile_gate_test extends \advanced_testcase {
         $this->make_student_record($this->student->id);
         $this->setUser($this->student);
 
-        $this->assertStringNotContainsString('rtoc-avetmiss-modal', $this->footer_output(),
-            'Switching Student data enforcement off must silence the login prompt as well as the lock');
+        $this->assertStringNotContainsString(
+            'rtoc-avetmiss-modal',
+            $this->footer_output(),
+            'Switching Student data enforcement off must silence the login prompt as well as the lock'
+        );
     }
 
     public function test_prompt_is_shown_when_enforcement_is_on(): void {

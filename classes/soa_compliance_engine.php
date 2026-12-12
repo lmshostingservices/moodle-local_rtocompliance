@@ -21,15 +21,16 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.6.101 MULTI-UNIT-SOA — Backend compliance engine.
 // Fetches eligible units for a student from Moodle course completions,
 // runs per-unit AQF/ASQA compliance checks, groups units into suggested
 // SOA bundles, and writes immutable compliance snapshots at issue time.
 //
 // Moodle object mapping:
-//   Category   → Qualification / Training Package
-//   Course     → Unit of Competency  (course shortname = unit code)
-//   Completion → Competency outcome
+// Category   → Qualification / Training Package
+// Course     → Unit of Competency  (course shortname = unit code)
+// Completion → Competency outcome
 
 namespace local_rtocompliance;
 
@@ -38,10 +39,10 @@ defined('MOODLE_INTERNAL') || die();
 class soa_compliance_engine {
     // AVETMISS (NAT00120) outcome identifiers that mean "competency achieved"
     // and therefore make a unit eligible for inclusion on a Statement of Attainment.
-    //   20 = Competency achieved / pass
-    //   51 = RPL granted
-    //   60 = Credit transfer / national recognition
-    //   81 = Non-assessable enrolment — satisfactorily completed
+    // 20 = Competency achieved / pass
+    // 51 = RPL granted
+    // 60 = Credit transfer / national recognition
+    // 81 = Non-assessable enrolment — satisfactorily completed
     const COMPETENT_OUTCOMES = ['20', '51', '60', '81'];
 
     // Full AVETMISS 8.0 national outcome identifier labels.
@@ -157,12 +158,17 @@ class soa_compliance_engine {
         $completions = $completions ?: [];
 
         // ── AVETMISS outcome per course (from enrolments table if present) ───
-        $outcomeMap = [];  // courseid => outcomeidentifier
-        if ($dbman->table_exists('local_rtocompliance_enrolments') &&
-            $dbman->table_exists('local_rtocompliance_students')) {
+        $outcomemap = [];  // courseid => outcomeidentifier
+        if (
+            $dbman->table_exists('local_rtocompliance_enrolments') &&
+            $dbman->table_exists('local_rtocompliance_students')
+        ) {
             $stud = $DB->get_record(
                 'local_rtocompliance_students',
-                ['userid' => $userid], 'id', IGNORE_MISSING);
+                ['userid' => $userid],
+                'id',
+                IGNORE_MISSING
+            );
             if ($stud) {
                 // FIRST-COLUMN-UNIQUENESS (v6.3.30): this map is keyed by courseid, and
                 // get_records_sql() keys its result by the first column and silently drops
@@ -183,8 +189,8 @@ class soa_compliance_engine {
                     ['sid' => $stud->id]
                 );
                 foreach ($rows as $row) {
-                    if (!isset($outcomeMap[$row->courseid])) {
-                        $outcomeMap[$row->courseid] = $row->outcomeidentifier;
+                    if (!isset($outcomemap[$row->courseid])) {
+                        $outcomemap[$row->courseid] = $row->outcomeidentifier;
                     }
                 }
             }
@@ -195,24 +201,27 @@ class soa_compliance_engine {
         if ($dbman->table_exists('local_rtocompliance_students')) {
             $student = $DB->get_record(
                 'local_rtocompliance_students',
-                ['userid' => $userid], 'id, usi, usiverified, usiexempt', IGNORE_MISSING);
+                ['userid' => $userid],
+                'id, usi, usiverified, usiexempt',
+                IGNORE_MISSING
+            );
         }
 
         $moodleuser  = \core_user::get_user($userid);
         $useractive  = $moodleuser && !$moodleuser->deleted && !$moodleuser->suspended;
 
         // ── Units already on an issued SOA for this student ──────────────────
-        $issuedCodes = [];
-        $existingSoas = $DB->get_records_sql(
+        $issuedcodes = [];
+        $existingsoas = $DB->get_records_sql(
             "SELECT units FROM {local_rtocompliance_certs}
              WHERE userid = :uid AND certtype = 'statement' AND status = 'issued'",
             ['uid' => $userid]
         );
-        foreach ($existingSoas as $soa) {
+        foreach ($existingsoas as $soa) {
             if (!empty($soa->units)) {
                 foreach ((json_decode($soa->units, true) ?: []) as $u) {
                     if (!empty($u['code'])) {
-                        $issuedCodes[strtoupper(trim($u['code']))] = true;
+                        $issuedcodes[strtoupper(trim($u['code']))] = true;
                     }
                 }
             }
@@ -226,7 +235,7 @@ class soa_compliance_engine {
                 ['uid' => $userid]
             );
             foreach ($snaps as $sn) {
-                $issuedCodes[strtoupper(trim($sn->unitcode))] = true;
+                $issuedcodes[strtoupper(trim($sn->unitcode))] = true;
             }
         }
 
@@ -237,16 +246,23 @@ class soa_compliance_engine {
             // full-name prefix -> shortname) instead of blindly using the shortname, which at many
             // RTOs is a semester code ("DIT 20S2") rather than the national code (TLIX5049).
             $unitcode = self::resolve_national_unit_code(
-                $comp->courseidnumber ?? '', $comp->fullname ?? '', $comp->shortname ?? ''
+                $comp->courseidnumber ?? '',
+                $comp->fullname ?? '',
+                $comp->shortname ?? ''
             );
-            $outcome  = $outcomeMap[$comp->courseid] ?? '20';
+            $outcome  = $outcomemap[$comp->courseid] ?? '20';
 
             if (!$override && !in_array($outcome, self::COMPETENT_OUTCOMES, true)) {
                 continue;
             }
 
             $compliance = self::check_unit_compliance(
-                $userid, $comp->courseid, $unitcode, $outcome, $student, $useractive
+                $userid,
+                $comp->courseid,
+                $unitcode,
+                $outcome,
+                $student,
+                $useractive
             );
 
             $u = new \stdClass();
@@ -265,7 +281,7 @@ class soa_compliance_engine {
             $u->outcomeLabel     = self::OUTCOME_LABELS[$outcome] ?? $outcome;
             $u->compliance       = $compliance;
             $u->compliant        = empty($compliance['errors']);
-            $u->already_on_soa  = isset($issuedCodes[$unitcode]);
+            $u->already_on_soa  = isset($issuedcodes[$unitcode]);
 
             $units[] = $u;
         }
@@ -278,34 +294,36 @@ class soa_compliance_engine {
         // the latest completion date wins. semestercopies records how many copies were collapsed so
         // the UI can show "(latest of N intakes)" if wanted; the kept row's courseid/date/outcome is
         // the one that will appear on the SOA.
-        $byCode = [];
+        $bycode = [];
         foreach ($units as $u) {
             // Never merge blank codes together (they are genuinely unidentified units).
             $key = ($u->unitcode !== '') ? $u->unitcode : ('COURSE:' . $u->courseid);
-            if (!isset($byCode[$key])) {
+            if (!isset($bycode[$key])) {
                 $u->semestercopies = 1;
-                $byCode[$key] = $u;
+                $bycode[$key] = $u;
                 continue;
             }
-            $cur = $byCode[$key];
+            $cur = $bycode[$key];
             $copies = ($cur->semestercopies ?? 1) + 1;
-            $incumbentCompetent  = in_array($cur->outcomeidentifier, self::COMPETENT_OUTCOMES, true);
-            $challengerCompetent = in_array($u->outcomeidentifier, self::COMPETENT_OUTCOMES, true);
+            $incumbentcompetent  = in_array($cur->outcomeidentifier, self::COMPETENT_OUTCOMES, true);
+            $challengercompetent = in_array($u->outcomeidentifier, self::COMPETENT_OUTCOMES, true);
             $take = false;
-            if ($challengerCompetent && !$incumbentCompetent) {
+            if ($challengercompetent && !$incumbentcompetent) {
                 $take = true;
-            } else if ($challengerCompetent === $incumbentCompetent
-                    && (int)$u->completiondate > (int)$cur->completiondate) {
+            } else if (
+                $challengercompetent === $incumbentcompetent
+                    && (int)$u->completiondate > (int)$cur->completiondate
+            ) {
                 $take = true;
             }
             if ($take) {
                 $u->semestercopies = $copies;
-                $byCode[$key] = $u;
+                $bycode[$key] = $u;
             } else {
                 $cur->semestercopies = $copies;
             }
         }
-        $units = array_values($byCode);
+        $units = array_values($bycode);
 
         // REGISTER-ONLY-UNITS (v6.3.29) — RPL / Credit Transfer.
         //
@@ -342,8 +360,11 @@ class soa_compliance_engine {
             // override can never turn this into a sweep of ordinary delivered enrolments.
             $outsql = '';
             if (!$override) {
-                list($outsql, $outinparams) = $DB->get_in_or_equal(
-                    self::COMPETENT_OUTCOMES, SQL_PARAMS_NAMED, 'roc');
+                [$outsql, $outinparams] = $DB->get_in_or_equal(
+                    self::COMPETENT_OUTCOMES,
+                    SQL_PARAMS_NAMED,
+                    'roc'
+                );
                 $outsql = ' AND e.outcomeidentifier ' . $outsql;
                 $outparams = array_merge($outparams, $outinparams);
             }
@@ -361,7 +382,7 @@ class soa_compliance_engine {
             );
             foreach ($regrows as $r) {
                 $code = strtoupper(trim((string)$r->unitcode));
-                if ($code === '' || isset($byCode[$code])) {
+                if ($code === '' || isset($bycode[$code])) {
                     continue; // Already surfaced from a Moodle course completion.
                 }
                 $outcome = (string)$r->outcomeidentifier;
@@ -382,10 +403,15 @@ class soa_compliance_engine {
                 $u->outcomeidentifier = $outcome;
                 $u->outcomeLabel      = self::OUTCOME_LABELS[$outcome] ?? $outcome;
                 $u->compliance        = self::check_unit_compliance(
-                    $userid, (int)$r->courseid, $code, $outcome, $student, $useractive
+                    $userid,
+                    (int)$r->courseid,
+                    $code,
+                    $outcome,
+                    $student,
+                    $useractive
                 );
                 $u->compliant         = empty($u->compliance['errors']);
-                $u->already_on_soa    = isset($issuedCodes[$code]);
+                $u->already_on_soa    = isset($issuedcodes[$code]);
                 $u->semestercopies    = 1;
                 // Marks a unit that exists only in the results register (no Moodle delivery
                 // course). The wizard uses this to label the row and to skip course-based
@@ -394,7 +420,7 @@ class soa_compliance_engine {
                 $u->registerprogramcode = strtoupper(trim((string)$r->programcode));
                 $u->registerprogramname = trim((string)$r->programname);
 
-                $byCode[$code] = $u;
+                $bycode[$code] = $u;
                 $units[] = $u;
             }
         }
@@ -408,7 +434,9 @@ class soa_compliance_engine {
         // by qualification (e.g. "ABC12345 — Certificate IV in ...") instead of the raw
         // semester category, and Step 3 can auto-fill the qual code + name.
         $qualmap = self::resolve_qualifications_for_courses(
-            array_map(function ($u) { return $u->courseid; }, $units)
+            array_map(function ($u) {
+                return $u->courseid;
+            }, $units)
         );
         foreach ($units as $u) {
             $q = $qualmap[$u->courseid] ?? null;
@@ -457,10 +485,12 @@ class soa_compliance_engine {
         }
 
         usort(
-            $units, function ($a, $b) {
+            $units,
+            function ($a, $b) {
                 $c = strcmp($a->qualgrouplabel, $b->qualgrouplabel);
                 return $c !== 0 ? $c : strcmp($a->unitcode, $b->unitcode);
-            });
+            }
+        );
 
         return $units;
     }
@@ -487,20 +517,24 @@ class soa_compliance_engine {
         $dbman = $DB->get_manager();
 
         // Qualcode → {name,type} from the Qualification Builder (active products only).
-        $qualNames = [];
+        $qualnames = [];
         if ($dbman->table_exists('local_rtocompliance_qualbuilder')) {
             $qbs = $DB->get_records_select(
                 'local_rtocompliance_qualbuilder',
-                "status = 'active'", [], '', 'id, qualificationcode, qualificationname, producttype');
+                "status = 'active'",
+                [],
+                '',
+                'id, qualificationcode, qualificationname, producttype'
+            );
             foreach ($qbs as $qb) {
-                $qualNames[strtoupper(trim($qb->qualificationcode))] = [
+                $qualnames[strtoupper(trim($qb->qualificationcode))] = [
                     'name' => $qb->qualificationname,
                     'type' => $qb->producttype ?: 'qualification',
                 ];
             }
         }
 
-        $addhit = function (int $cid, string $qcode, string $source) use (&$out, $qualNames) {
+        $addhit = function (int $cid, string $qcode, string $source) use (&$out, $qualnames) {
             if (isset($out[$cid])) {
                 return; // First (higher-priority) hit wins
             }
@@ -510,20 +544,22 @@ class soa_compliance_engine {
             }
             $out[$cid] = [
                 'qualcode' => $qcode,
-                'qualname' => $qualNames[$qcode]['name'] ?? '',
-                'qualtype' => $qualNames[$qcode]['type'] ?? 'qualification',
+                'qualname' => $qualnames[$qcode]['name'] ?? '',
+                'qualtype' => $qualnames[$qcode]['type'] ?? 'qualification',
                 'source'   => $source,
             ];
         };
 
         // ── #1 course_map (source of truth) — confirmed rows first ───────────────
         if ($dbman->table_exists('local_rtocompliance_course_map')) {
-            list($insql, $inparams) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cm');
+            [$insql, $inparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'cm');
             $rows = $DB->get_records_sql(
                 "SELECT id, courseid, qualcode, confirmed
                    FROM {local_rtocompliance_course_map}
                   WHERE courseid $insql AND qualcode <> ''
-                  ORDER BY confirmed DESC, id ASC", $inparams);
+                  ORDER BY confirmed DESC, id ASC",
+                $inparams
+            );
             foreach ($rows as $r) {
                 $addhit((int)$r->courseid, (string)$r->qualcode, 'map');
             }
@@ -531,15 +567,19 @@ class soa_compliance_engine {
 
         // ── #2 Qualification Builder direct link ─────────────────────────────────
         $need = array_values(array_diff($courseids, array_keys($out)));
-        if ($need && $dbman->table_exists('local_rtocompliance_qualunits')
-                  && $dbman->table_exists('local_rtocompliance_qualbuilder')) {
-            list($insql, $inparams) = $DB->get_in_or_equal($need, SQL_PARAMS_NAMED, 'qb');
+        if (
+            $need && $dbman->table_exists('local_rtocompliance_qualunits')
+                  && $dbman->table_exists('local_rtocompliance_qualbuilder')
+        ) {
+            [$insql, $inparams] = $DB->get_in_or_equal($need, SQL_PARAMS_NAMED, 'qb');
             $rows = $DB->get_records_sql(
                 "SELECT qu.id, qu.courseid, qb.qualificationcode
                    FROM {local_rtocompliance_qualunits} qu
                    JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
                   WHERE qu.courseid $insql AND qu.selected = 1 AND qb.status = 'active'
-                  ORDER BY qb.id ASC", $inparams);
+                  ORDER BY qb.id ASC",
+                $inparams
+            );
             foreach ($rows as $r) {
                 $addhit((int)$r->courseid, (string)$r->qualificationcode, 'qualbuilder');
             }
@@ -547,16 +587,20 @@ class soa_compliance_engine {
 
         // ── #3 Qualification Builder variant / archive (semester-copy) courses ───
         $need = array_values(array_diff($courseids, array_keys($out)));
-        if ($need && $dbman->table_exists('local_rtocompliance_qualunit_courses')
-                  && $dbman->table_exists('local_rtocompliance_qualbuilder')) {
-            list($insql, $inparams) = $DB->get_in_or_equal($need, SQL_PARAMS_NAMED, 'qc');
+        if (
+            $need && $dbman->table_exists('local_rtocompliance_qualunit_courses')
+                  && $dbman->table_exists('local_rtocompliance_qualbuilder')
+        ) {
+            [$insql, $inparams] = $DB->get_in_or_equal($need, SQL_PARAMS_NAMED, 'qc');
             $rows = $DB->get_records_sql(
                 "SELECT quc.id, quc.courseid, qb.qualificationcode
                    FROM {local_rtocompliance_qualunit_courses} quc
                    JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
                    JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
                   WHERE quc.courseid $insql AND qb.status = 'active'
-                  ORDER BY qb.id ASC", $inparams);
+                  ORDER BY qb.id ASC",
+                $inparams
+            );
             foreach ($rows as $r) {
                 $addhit((int)$r->courseid, (string)$r->qualificationcode, 'qualbuilder');
             }
@@ -577,8 +621,12 @@ class soa_compliance_engine {
      * @return array ['errors' => string[], 'warnings' => string[]]
      */
     public static function check_unit_compliance(
-        int $userid, int $courseid, string $unitcode,
-        string $outcome, $student, bool $useractive
+        int $userid,
+        int $courseid,
+        string $unitcode,
+        string $outcome,
+        $student,
+        bool $useractive
     ): array {
         $errors   = [];
         $warnings = [];
@@ -592,8 +640,10 @@ class soa_compliance_engine {
         }
 
         if ($student) {
-            if (!empty($student->usiexempt)
-                && (empty($student->usi) || (int) $student->usiverified !== 1)) {
+            if (
+                !empty($student->usiexempt)
+                && (empty($student->usi) || (int) $student->usiverified !== 1)
+            ) {
                 // USI-EXEMPTION (v6.3.19): a student recorded as exempt from the USI
                 // requirement (e.g. all study completed outside Australia) does not fail
                 // the Clause 12 check. Noted as a warning so it stays visible on screen.
@@ -658,12 +708,16 @@ class soa_compliance_engine {
         }
         // Resolved qualifications first, then by unit count (largest bundle first).
         usort(
-            $groups, function ($a, $b) {
+            $groups,
+            function ($a, $b) {
                 $ar = ($a['source'] !== 'none') ? 0 : 1;
                 $br = ($b['source'] !== 'none') ? 0 : 1;
-                if ($ar !== $br) { return $ar - $br; }
+                if ($ar !== $br) {
+                    return $ar - $br;
+                }
                 return count($b['units']) - count($a['units']);
-            });
+            }
+        );
         return array_values($groups);
     }
 
@@ -739,7 +793,10 @@ class soa_compliance_engine {
         if ($dbman->table_exists('local_rtocompliance_students')) {
             $stud = $DB->get_record(
                 'local_rtocompliance_students',
-                ['userid' => $userid], 'id, usi, usiverified, usiexempt', IGNORE_MISSING);
+                ['userid' => $userid],
+                'id, usi, usiverified, usiexempt',
+                IGNORE_MISSING
+            );
             if ($stud) {
                 $result['usi']         = $stud->usi;
                 $result['usiverified'] = (int)$stud->usiverified === 1; // STATUS_VERIFIED only
@@ -757,7 +814,8 @@ class soa_compliance_engine {
 
         $result['existingsoas'] = (int)$DB->count_records(
             'local_rtocompliance_certs',
-            ['userid' => $userid, 'certtype' => 'statement', 'status' => 'issued']);
+            ['userid' => $userid, 'certtype' => 'statement', 'status' => 'issued']
+        );
 
         return $result;
     }

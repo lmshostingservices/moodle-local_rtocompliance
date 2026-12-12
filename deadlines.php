@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -136,7 +137,7 @@ $form = new deadline_form();
 
 if ($form->is_cancelled()) {
     redirect($PAGE->url);
-} elseif ($data = $form->get_data()) {
+} else if ($data = $form->get_data()) {
     if (!$tableexists) {
         redirect($PAGE->url, 'Deadline table not yet created. Please upgrade the plugin or run Moodle upgrade.', null, \core\output\notification::NOTIFY_ERROR);
     }
@@ -198,7 +199,7 @@ if ($deadlines) {
         echo html_writer::start_tag('tr');
         echo html_writer::tag(
             'td',
-                html_writer::tag('strong', format_string($deadline->title)) .
+            html_writer::tag('strong', format_string($deadline->title)) .
                 ($deadline->description ? html_writer::empty_tag('br') . html_writer::tag('small', $deadline->description, ['class' => 'text-muted']) : '')
         );
         echo html_writer::tag('td', html_writer::tag('span', ucfirst($deadline->deadlinetype), ['class' => 'status-badge status-ok', 'title' => 'The kind of compliance obligation, for example TVA (Total VET Activity data) or QI (Quality Indicator data). VET means vocational education.']));
@@ -206,11 +207,11 @@ if ($deadlines) {
         echo html_writer::tag('td', html_writer::tag('span', ($daysuntil <= 0 ? 'Overdue' : $daysuntil . ' days'), ['class' => 'status-badge ' . $statusclass, 'title' => 'How long until this is due. Amber means due within 30 days; red means due within a week or already overdue.']));
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/deadlines.php', ['action' => 'complete', 'id' => $deadline->id, 'sesskey' => sesskey()]),
-                    'Complete',
-                    ['class' => 'btn btn-sm btn-primary', 'title' => 'Mark this deadline as completed']
-                ) . ' ' .
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/deadlines.php', ['action' => 'complete', 'id' => $deadline->id, 'sesskey' => sesskey()]),
+                'Complete',
+                ['class' => 'btn btn-sm btn-primary', 'title' => 'Mark this deadline as completed']
+            ) . ' ' .
                 html_writer::link(
                     new moodle_url('/local/rtocompliance/deadlines.php', ['action' => 'delete', 'id' => $deadline->id, 'sesskey' => sesskey()]),
                     'Delete',

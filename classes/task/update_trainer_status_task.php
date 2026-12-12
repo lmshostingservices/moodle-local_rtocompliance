@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace local_rtocompliance\task;
 
 defined('MOODLE_INTERNAL') || die();
@@ -28,17 +29,17 @@ defined('MOODLE_INTERNAL') || die();
 class update_trainer_status_task extends \core\task\scheduled_task {
     const BATCH_SIZE = 100;
     const EXPIRY_WARNING_DAYS = 30;
-    
+
     public function get_name() {
         return get_string('task_update_trainer_status', 'local_rtocompliance');
     }
-    
+
     public function execute() {
         global $DB;
-        
+
         $now = time();
         $warningthreshold = $now + (self::EXPIRY_WARNING_DAYS * 24 * 60 * 60);
-        
+
         // Bug 13/45: Also check taeexpirydate. A trainer whose TAE credential has
         // expired must be flagged non-compliant per ASQA Standards.
         $DB->execute(
@@ -59,9 +60,9 @@ class update_trainer_status_task extends \core\task\scheduled_task {
                     OR (taeexpirydate < ? AND taeexpirydate > ?))",
             [$now, $warningthreshold, $now, $warningthreshold, $now, $warningthreshold, $now]
         );
-        
+
         \local_rtocompliance\cache_helper::invalidate_dashboard_metrics();
-        
+
         mtrace("Trainer status update completed.");
     }
 }

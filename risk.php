@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -54,10 +55,10 @@ $addrisklabel = 'Add Risk';
 if ($tab === 'financial') {
     $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'financial']);
     $addrisklabel = 'Add Financial Risk';
-} elseif ($tab === 'conflicts') {
+} else if ($tab === 'conflicts') {
     $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'conflict_of_interest']);
     $addrisklabel = 'Add Conflict of Interest';
-} elseif ($tab === 'under18') {
+} else if ($tab === 'under18') {
     $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'under18']);
     $addrisklabel = 'Add Under-18 Risk';
 }
@@ -92,26 +93,58 @@ if ($dbman->table_exists('local_rtocompliance_risks')) {
     );
 }
 
-echo html_writer::start_div('stats-cards');
-$summaryStats = [
-    ['label' => 'Total Risks',           'value' => $totalrisks,    'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('shield'), 'tip' => 'Every risk recorded in the register, whether still open or already closed.'],
-    ['label' => 'Open Risks',            'value' => $openrisks,     'color' => $openrisks > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Risks that are still active and being managed.'],
-    ['label' => 'Critical Risks (score ≥ 16)', 'value' => $criticalrisks, 'color' => $criticalrisks > 0 ? 'rose' : 'green',  'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Open risks with the most serious rating. The score is how likely it is multiplied by how bad it would be (16 or more).'],
-    ['label' => 'High Risks (score 9–15)',    'value' => $highrisks,     'color' => $highrisks > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Open risks rated high. The score (likelihood times impact) is between 9 and 15.'],
-    ['label' => 'Financial Risks',       'value' => $financialrisks,'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('dollar'), 'tip' => 'Risks about money, such as cash flow, fees or financial viability.'],
-    ['label' => 'Conflicts of Interest', 'value' => $conflicts,     'color' => 'amber',  'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Situations where a personal interest could get in the way of a fair, honest decision.'],
-    ['label' => 'Under-18 Safety',       'value' => $under18risks,  'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('shield'), 'tip' => 'Risks to the safety and wellbeing of learners under 18 years old.'],
+$summarystats = [
+    [
+        'label' => get_string('stat_totalrisks', 'local_rtocompliance'),
+        'value' => $totalrisks,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('shield'),
+        'tip' => get_string('stat_tipeveryriskrecordedintheregisterwhet', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_openrisks', 'local_rtocompliance'),
+        'value' => $openrisks,
+        'color' => $openrisks > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tiprisksthatarestillactiveandbeingman', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_criticalrisksscore16', 'local_rtocompliance'),
+        'value' => $criticalrisks,
+        'color' => $criticalrisks > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipopenriskswiththemostseriousratingt', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_highrisksscore915', 'local_rtocompliance'),
+        'value' => $highrisks,
+        'color' => $highrisks > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipopenrisksratedhighthescorelikeliho', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_financialrisks', 'local_rtocompliance'),
+        'value' => $financialrisks,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('dollar'),
+        'tip' => get_string('stat_tiprisksaboutmoneysuchascashflowfeeso', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_conflictsofinterest', 'local_rtocompliance'),
+        'value' => $conflicts,
+        'color' => 'amber',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipsituationswhereapersonalinterestco', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_under18safety', 'local_rtocompliance'),
+        'value' => $under18risks,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('shield'),
+        'tip' => get_string('stat_tipriskstothesafetyandwellbeingoflear', 'local_rtocompliance'),
+    ],
 ];
-foreach ($summaryStats as $s) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($summarystats);
 
 echo html_writer::start_div('tab-nav');
 echo html_writer::link(
@@ -142,16 +175,16 @@ if ($dbman->table_exists('local_rtocompliance_risks')) {
     $where = '';
     if ($tab === 'financial') {
         $where = " WHERE riskcategory = 'financial'";
-    } elseif ($tab === 'conflicts') {
+    } else if ($tab === 'conflicts') {
         $where = " WHERE riskcategory = 'conflict_of_interest'";
-    } elseif ($tab === 'under18') {
+    } else if ($tab === 'under18') {
         $where = " WHERE riskcategory = 'under18'";
     }
     $sql .= $where . " ORDER BY (likelihood * impact) DESC, timecreated DESC";
     $risks = $DB->get_records_sql($sql, [], 0, 100);
 }
 
-$categoryLabels = [
+$categorylabels = [
     'operational'        => 'Operational',
     'financial'          => 'Financial',
     'compliance'         => 'Compliance',
@@ -161,14 +194,20 @@ $categoryLabels = [
     'conflict_of_interest' => 'Conflict of Interest',
 ];
 
-$likelihoodLabels = [1 => 'Rare', 2 => 'Unlikely', 3 => 'Possible', 4 => 'Likely', 5 => 'Almost Certain'];
-$impactLabels     = [1 => 'Insignificant', 2 => 'Minor', 3 => 'Moderate', 4 => 'Major', 5 => 'Catastrophic'];
+$likelihoodlabels = [1 => 'Rare', 2 => 'Unlikely', 3 => 'Possible', 4 => 'Likely', 5 => 'Almost Certain'];
+$impactlabels     = [1 => 'Insignificant', 2 => 'Minor', 3 => 'Moderate', 4 => 'Major', 5 => 'Catastrophic'];
 
 function local_rtocompliance_risk_level_class($likelihood, $impact) {
     $score = $likelihood * $impact;
-    if ($score >= 16) return ['badge-danger', 'Critical'];
-    if ($score >= 9)  return ['badge-warning', 'High'];
-    if ($score >= 4)  return ['badge-info', 'Medium'];
+    if ($score >= 16) {
+        return ['badge-danger', 'Critical'];
+    }
+    if ($score >= 9) {
+        return ['badge-warning', 'High'];
+    }
+    if ($score >= 4) {
+        return ['badge-info', 'Medium'];
+    }
     return ['badge-success', 'Low'];
 }
 
@@ -248,62 +287,74 @@ if ($risks) {
     echo html_writer::start_tag('tbody');
 
     foreach ($risks as $risk) {
-        [$levelClass, $levelLabel] = local_rtocompliance_risk_level_class($risk->likelihood, $risk->impact);
+        [$levelclass, $levellabel] = local_rtocompliance_risk_level_class($risk->likelihood, $risk->impact);
 
-        $levelTitles = [
+        $leveltitles = [
             'Critical' => 'Critical: the most serious rating (score 16 or more). Needs action now.',
             'High'     => 'High: a serious risk (score 9 to 15). Needs a plan and close attention.',
             'Medium'   => 'Medium: a moderate risk (score 4 to 8). Keep an eye on it.',
             'Low'      => 'Low: a minor risk (score 1 to 3).',
         ];
-        $levelTitle = $levelTitles[$levelLabel] ?? 'Overall risk rating: how likely it is multiplied by how bad it would be.';
+        $leveltitle = $leveltitles[$levellabel] ?? 'Overall risk rating: how likely it is multiplied by how bad it would be.';
 
-        $statusClass = 'badge-info';
-        if ($risk->status === 'mitigated') $statusClass = 'badge-success';
-        if ($risk->status === 'open')      $statusClass = 'badge-warning';
-        if ($risk->status === 'closed')    $statusClass = 'badge-secondary';
+        $statusclass = 'badge-info';
+        if ($risk->status === 'mitigated') {
+            $statusclass = 'badge-success';
+        }
+        if ($risk->status === 'open') {
+            $statusclass = 'badge-warning';
+        }
+        if ($risk->status === 'closed') {
+            $statusclass = 'badge-secondary';
+        }
 
-        $statusTitle = 'Current status of this risk.';
-        if ($risk->status === 'mitigated') $statusTitle = 'Mitigated: action has been taken to reduce this risk to an acceptable level.';
-        if ($risk->status === 'open')      $statusTitle = 'Open: this risk is active and still needs managing.';
-        if ($risk->status === 'closed')    $statusTitle = 'Closed: this risk no longer applies and needs no more action.';
+        $statustitle = 'Current status of this risk.';
+        if ($risk->status === 'mitigated') {
+            $statustitle = 'Mitigated: action has been taken to reduce this risk to an acceptable level.';
+        }
+        if ($risk->status === 'open') {
+            $statustitle = 'Open: this risk is active and still needs managing.';
+        }
+        if ($risk->status === 'closed') {
+            $statustitle = 'Closed: this risk no longer applies and needs no more action.';
+        }
 
-        $overdueReview = $risk->reviewdate && $risk->reviewdate < time() && $risk->status === 'open';
+        $overduereview = $risk->reviewdate && $risk->reviewdate < time() && $risk->status === 'open';
 
         echo html_writer::start_tag('tr');
         echo html_writer::tag(
             'td',
-                html_writer::tag('strong', s($risk->risktitle)) .
+            html_writer::tag('strong', s($risk->risktitle)) .
                 ($risk->riskdescription ? html_writer::empty_tag('br') . html_writer::tag('small', s(substr($risk->riskdescription, 0, 80)), ['class' => 'text-muted']) : '')
         );
-        echo html_writer::tag('td', $categoryLabels[$risk->riskcategory] ?? ucfirst($risk->riskcategory));
-        echo html_writer::tag('td', $likelihoodLabels[$risk->likelihood] ?? $risk->likelihood);
-        echo html_writer::tag('td', $impactLabels[$risk->impact] ?? $risk->impact);
-        echo html_writer::tag('td', html_writer::tag('span', $levelLabel, ['class' => 'badge ' . $levelClass, 'title' => $levelTitle]));
+        echo html_writer::tag('td', $categorylabels[$risk->riskcategory] ?? ucfirst($risk->riskcategory));
+        echo html_writer::tag('td', $likelihoodlabels[$risk->likelihood] ?? $risk->likelihood);
+        echo html_writer::tag('td', $impactlabels[$risk->impact] ?? $risk->impact);
+        echo html_writer::tag('td', html_writer::tag('span', $levellabel, ['class' => 'badge ' . $levelclass, 'title' => $leveltitle]));
         echo html_writer::tag('td', $risk->riskowner ? s($risk->riskowner) : html_writer::tag('span', 'Unassigned', ['class' => 'text-muted']));
         echo html_writer::tag(
             'td',
-                $risk->reviewdate
-                    ? ($overdueReview
+            $risk->reviewdate
+                    ? ($overduereview
                         ? html_writer::tag('span', userdate($risk->reviewdate, '%d %b %Y') . ' OVERDUE', ['class' => 'badge badge-danger', 'title' => 'Overdue: this risk was due to be reviewed before today and still needs checking.'])
                         : userdate($risk->reviewdate, '%d %b %Y'))
                     : '-'
         );
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($risk->status), ['class' => 'badge ' . $statusClass, 'title' => $statusTitle]));
+        echo html_writer::tag('td', html_writer::tag('span', ucfirst($risk->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
         echo html_writer::tag(
             'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $risk->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this risk']
-                )
+            html_writer::link(
+                new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $risk->id]),
+                'Edit',
+                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this risk']
+            )
         );
         echo html_writer::end_tag('tr');
     }
 
     echo html_writer::end_tag('tbody');
     echo html_writer::end_tag('table');
-} elseif ($tab === 'register') {
+} else if ($tab === 'register') {
     echo html_writer::start_div('empty-state');
     echo $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']);
     echo html_writer::tag('h3', 'No Risks Recorded');

@@ -111,7 +111,8 @@ cli_heading('Part 1 - what kind of product is each code, per the plugin\'s own m
 // Read the plugin's own records rather than parsing code formats: Qual Builder holds
 // producttype, and the course map holds the qualification-to-course tree.
 $codes = $DB->get_fieldset_sql(
-    'SELECT qualificationcode FROM {local_rtocompliance_recognition} ORDER BY qualificationcode');
+    'SELECT qualificationcode FROM {local_rtocompliance_recognition} ORDER BY qualificationcode'
+);
 
 if (!$codes) {
     cli_writeln('The recognition table is empty. Open Program Recognition once, or run');
@@ -136,8 +137,12 @@ ksort($bytype);
 cli_writeln(sprintf('%d code(s) in total.', count($codes)));
 cli_writeln('');
 foreach ($bytype as $type => $list) {
-    cli_writeln(sprintf('%-48s %4d   e.g. %s', $type, count($list),
-        implode(', ', array_slice($list, 0, 5))));
+    cli_writeln(sprintf(
+        '%-48s %4d   e.g. %s',
+        $type,
+        count($list),
+        implode(', ', array_slice($list, 0, 5))
+    ));
     $examples[$type] = $list[0];
 }
 cli_writeln('');
@@ -152,11 +157,13 @@ cli_heading('The qualification / course tree map');
 try {
     $mapped = (int)$DB->count_records('local_rtocompliance_course_map');
     $mappedquals = (int)$DB->get_field_sql(
-        'SELECT COUNT(DISTINCT qualcode) FROM {local_rtocompliance_course_map}');
+        'SELECT COUNT(DISTINCT qualcode) FROM {local_rtocompliance_course_map}'
+    );
     $confirmed = (int)$DB->count_records('local_rtocompliance_course_map', ['confirmed' => 1]);
     $bysource = $DB->get_records_sql(
         'SELECT source, COUNT(*) AS n FROM {local_rtocompliance_course_map}
-       GROUP BY source ORDER BY source');
+       GROUP BY source ORDER BY source'
+    );
     cli_writeln(sprintf('course_map: %d course(s) mapped across %d qualification(s); '
         . '%d confirmed by an admin.', $mapped, $mappedquals, $confirmed));
     foreach ($bysource as $row) {
@@ -179,11 +186,15 @@ try {
       LEFT JOIN {local_rtocompliance_recognition} r
              ON r.qualificationcode = UPPER(TRIM(cm.qualcode))
           WHERE cm.qualcode IS NOT NULL AND cm.qualcode <> '' AND r.id IS NULL
-       ORDER BY cm.qualcode");
+       ORDER BY cm.qualcode"
+    );
     cli_writeln('');
     if ($missing) {
-        cli_writeln(sprintf('IN THE TREE MAP BUT NOT IN PROGRAM RECOGNITION: %d code(s) - %s',
-            count($missing), implode(', ', array_slice($missing, 0, 10))));
+        cli_writeln(sprintf(
+            'IN THE TREE MAP BUT NOT IN PROGRAM RECOGNITION: %d code(s) - %s',
+            count($missing),
+            implode(', ', array_slice($missing, 0, 10))
+        ));
         cli_writeln('Run the register check once on 6.4.3 or later and these get picked up.');
     } else {
         cli_writeln('Every qualification in the tree map has a recognition row. Good.');
@@ -194,14 +205,20 @@ try {
 
 // Also report codes that carry students but never reached the table, and blank ones,
 // because a blank programcode is invisible to Program Recognition entirely.
-$blank = $DB->count_records_select('local_rtocompliance_enrolments',
-    "programcode IS NULL OR TRIM(programcode) = ''");
+$blank = $DB->count_records_select(
+    'local_rtocompliance_enrolments',
+    "programcode IS NULL OR TRIM(programcode) = ''"
+);
 $blankstudents = (int)$DB->get_field_sql(
     "SELECT COUNT(DISTINCT studentid) FROM {local_rtocompliance_enrolments}
-      WHERE programcode IS NULL OR TRIM(programcode) = ''");
+      WHERE programcode IS NULL OR TRIM(programcode) = ''"
+);
 cli_writeln('');
-cli_writeln(sprintf('Enrolments with NO program code: %d, covering %d student(s).',
-    $blank, $blankstudents));
+cli_writeln(sprintf(
+    'Enrolments with NO program code: %d, covering %d student(s).',
+    $blank,
+    $blankstudents
+));
 if ($blank > 0) {
     cli_writeln('Those are invisible to Program Recognition - there is no code to classify,');
     cli_writeln('so they can be neither recognised nor excluded. Worth understanding before');
@@ -267,12 +284,16 @@ foreach ($bytype as $type => $list) {
 
     // What the plugin asks today.
     local_rtocompliance_probe_get(
-        $apiurl . '/api/tga/qualification/' . urlencode($example), $apikey);
+        $apiurl . '/api/tga/qualification/' . urlencode($example),
+        $apikey
+    );
 
     // The generic search, which external.php already uses with type=unit. If it
     // answers for skill sets and accredited courses, the fallback is a one-line change.
     local_rtocompliance_probe_get(
-        $apiurl . '/api/tga/search?filter=' . urlencode($example), $apikey);
+        $apiurl . '/api/tga/search?filter=' . urlencode($example),
+        $apikey
+    );
 
     cli_writeln('');
 }

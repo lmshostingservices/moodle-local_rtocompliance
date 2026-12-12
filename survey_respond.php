@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Token-based survey response page for QI surveys (survey_respond.php).
 // This file is intentionally accessible WITHOUT Moodle login (token-gated).
 // Created v4.0.64: was previously missing, causing "File not found" errors
@@ -221,14 +222,16 @@ if ($submitted === 'yes' && confirm_sesskey()) {
     $comments = optional_param('comments', '', PARAM_TEXT);
 
     $DB->update_record(
-        'local_rtocompliance_surveys', (object)[
+        'local_rtocompliance_surveys',
+        (object)[
             'id'                  => $survey->id,
             'responses'           => json_encode($responses),
             'overallsatisfaction' => $overallsatisfaction ?: null,
             'comments'            => $comments,
             'status'              => 'completed',
             'timecompleted'       => time(),
-    ]);
+        ]
+    );
 
     echo $OUTPUT->header();
     echo '<div class="compliance-container">';
@@ -250,13 +253,13 @@ if ($submitted === 'yes' && confirm_sesskey()) {
 // Render survey form.
 echo $OUTPUT->header();
 
-$surveyLabel = ($survey->surveytype === 'employer') ? 'Employer Satisfaction Survey' : 'Learner Satisfaction Survey';
-$yearLabel   = date('Y', $survey->timecreated);
+$surveylabel = ($survey->surveytype === 'employer') ? 'Employer Satisfaction Survey' : 'Learner Satisfaction Survey';
+$yearlabel   = date('Y', $survey->timecreated);
 
 echo '<div class="compliance-container">';
 echo '<div class="compliance-header">';
-echo html_writer::tag('h2', $surveyLabel);
-echo html_writer::tag('p', 'Quality Indicator Survey — ' . $yearLabel, ['class' => 'text-muted']);
+echo html_writer::tag('h2', $surveylabel);
+echo html_writer::tag('p', 'Quality Indicator Survey — ' . $yearlabel, ['class' => 'text-muted']);
 echo '</div>';
 
 if (!empty($survey->respondentname)) {

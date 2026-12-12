@@ -21,10 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->dirroot . '/local/rtocompliance/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\form\student_profile_form;
 use local_rtocompliance\avetmiss_codes;
@@ -55,7 +55,7 @@ if ($isownprofile) {
     // Admin editing another user's profile - require viewall OR manage capability
     $hasviewall = has_capability('local/rtocompliance:viewall', $context);
     $hasmanage = has_capability('local/rtocompliance:manage', $context);
-    
+
     if (!$hasviewall && !$hasmanage) {
         if ($debug) {
             debugging("student_profile.php DEBUG: User lacks viewall/manage capability for userid=$userid", DEBUG_DEVELOPER);
@@ -125,13 +125,19 @@ $usiexemptaction = optional_param('usiexemptaction', '', PARAM_ALPHA);
 if ($usiexemptaction !== '' && confirm_sesskey()) {
     if (!has_capability('local/rtocompliance:manage', $context)) {
         throw new moodle_exception(
-            'nopermissions', 'error', '',
-            'Recording a USI exemption requires the manage capability.');
+            'nopermissions',
+            'error',
+            '',
+            'Recording a USI exemption requires the manage capability.'
+        );
     }
     if (empty($student->id)) {
         throw new moodle_exception(
-            'invalidrecord', 'error', '',
-            'Save this student profile before recording a USI exemption.');
+            'invalidrecord',
+            'error',
+            '',
+            'Save this student profile before recording a USI exemption.'
+        );
     }
     $upd = new stdClass();
     $upd->id = $student->id;
@@ -203,12 +209,15 @@ if ($form->is_cancelled()) {
     // already guards CSRF; this guards authorization.)
     if (!$isownprofile && !has_capability('local/rtocompliance:manage', $context)) {
         throw new moodle_exception(
-            'nopermissions', 'error', '',
-            'Editing another student\'s profile requires the manage capability.');
+            'nopermissions',
+            'error',
+            '',
+            'Editing another student\'s profile requires the manage capability.'
+        );
     }
     $now = time();
     $iscreate = empty($student->id);
-    
+
     // Only include valid database columns - remove form-only fields
     $validcolumns = [
         // USI-VERIFY-PRESERVE-FIX (v5.9.304): usiverified and usiverifieddate are set
@@ -222,7 +231,7 @@ if ($form->is_cancelled()) {
         'atschoolflag', 'labourforcestatus', 'studyreason', 'prioreducationflag',
         'surveycontactstatus', 'surveycontactemail', 'surveycontactphone',
         'qldlui', 'viccohortid', 'nswsmartskilled', 'waraptid', 'schooltype',
-        'profilecomplete', 'validationerrors', 'timecreated', 'timemodified'
+        'profilecomplete', 'validationerrors', 'timecreated', 'timemodified',
         // SCHOOLTYPE-VALIDCOLUMNS-FIX (v5.9.299): schooltype is a DB column shown in the form
         // but was missing from $validcolumns, so it was silently dropped on every admin save.
     ];
@@ -243,7 +252,7 @@ if ($form->is_cancelled()) {
         $data->firstname = trim((string)($data->firstname ?? ''));
         $data->lastname = trim((string)($data->lastname ?? ''));
     }
-    
+
     $olddata = $iscreate ? null : [
         'usi' => $student->usi ?? '',
         'dateofbirth' => $student->dateofbirth ?? '',
@@ -415,10 +424,11 @@ if ($form->is_cancelled()) {
 
     // Auto-verify USI immediately if USI + DOB are both present and verification is enabled.
     // Non-fatal — profile is saved regardless of whether verification succeeds.
-    if (!empty($data->usi) && !empty($data->dateofbirth)
-        && get_config('local_rtocompliance', 'usi_verification_enabled')) {
+    if (
+        !empty($data->usi) && !empty($data->dateofbirth)
+        && get_config('local_rtocompliance', 'usi_verification_enabled')
+    ) {
         try {
-            require_once(__DIR__ . '/classes/usi/usi_verification_service.php');
             $usiservice = new \local_rtocompliance\usi\usi_verification_service();
             $vstatus = $usiservice->is_service_available();
             if ($vstatus['available']) {
@@ -572,7 +582,7 @@ if (!empty($nrcourses)) {
 
 if (!empty($studentinfo->validationerrors)) {
     echo $OUTPUT->notification(
-        get_string('profileincomplete', 'local_rtocompliance') . 
+        get_string('profileincomplete', 'local_rtocompliance') .
         '<ul><li>' . implode('</li><li>', array_column($studentinfo->validationerrors, 'message')) . '</li></ul>',
         \core\output\notification::NOTIFY_WARNING
     );
@@ -608,119 +618,26 @@ $avlabel = function ($value, array $map): array {
 };
 
 // --- Load code maps once ---------------------------------------------------
-$map_sex      = avetmiss_codes::get_sex_codes();
-$map_indig    = avetmiss_codes::get_indigenous_status_codes();
-$map_lang     = avetmiss_codes::get_language_codes();
-$map_country  = avetmiss_codes::get_country_codes();
-$map_labour   = avetmiss_codes::get_labour_force_status_codes();
-$map_school   = avetmiss_codes::get_school_level_codes();
-$map_state    = avetmiss_codes::get_state_codes();
-$map_disab    = avetmiss_codes::get_disability_codes();
-$map_atschool = avetmiss_codes::get_at_school_flag_codes();
-$map_prioredu = avetmiss_codes::get_prior_education_flag_codes();
+$mapsex      = avetmiss_codes::get_sex_codes();
+$mapindig    = avetmiss_codes::get_indigenous_status_codes();
+$maplang     = avetmiss_codes::get_language_codes();
+$mapcountry  = avetmiss_codes::get_country_codes();
+$maplabour   = avetmiss_codes::get_labour_force_status_codes();
+$mapschool   = avetmiss_codes::get_school_level_codes();
+$mapstate    = avetmiss_codes::get_state_codes();
+$mapdisab    = avetmiss_codes::get_disability_codes();
+$mapatschool = avetmiss_codes::get_at_school_flag_codes();
+$mapprioredu = avetmiss_codes::get_prior_education_flag_codes();
 
 // --- Styling ---------------------------------------------------------------
-echo '<style>
-.rtoc-profile-summary { margin-bottom: 28px; }
-.rtoc-profile-summary .card { border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 1px 3px rgba(15,23,42,.06); margin-bottom:20px; }
-.rtoc-profile-summary .card-header { background:#f8fafc; border-bottom:1px solid #e2e8f0; border-radius:12px 12px 0 0; font-weight:600; font-size:14px; color:#0f172a; display:flex; align-items:center; gap:8px; padding:12px 18px; }
-.rtoc-profile-summary .card-body { padding:18px; }
-.rtoc-hero { display:flex; flex-wrap:wrap; align-items:center; gap:18px; padding:22px 24px; background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%); border-radius:12px; color:#fff; box-shadow:0 4px 14px rgba(30,58,138,.25); margin-bottom:20px; }
-.rtoc-hero-avatar { flex-shrink:0; width:64px; height:64px; border-radius:50%; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:700; letter-spacing:.5px; }
-.rtoc-hero-main { flex:1 1 260px; min-width:220px; }
-.rtoc-hero-name { font-size:22px; font-weight:700; line-height:1.2; margin:0 0 4px; }
-.rtoc-hero-sub { font-size:13px; opacity:.9; margin:0; }
-.rtoc-hero-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-.rtoc-pill { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:5px 12px; border-radius:999px; line-height:1; }
-.rtoc-pill-green { background:#dcfce7; color:#166534; }
-.rtoc-pill-amber { background:#fef3c7; color:#92400e; }
-.rtoc-pill-grey  { background:#e2e8f0; color:#475569; }
-.rtoc-pill-blue  { background:#dbeafe; color:#1d4ed8; }
-.rtoc-pill-white { background:rgba(255,255,255,.9); color:#1e3a8a; }
-.rtoc-missing-list { margin:14px 0 0; padding:12px 16px; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; }
-.rtoc-missing-list strong { color:#92400e; font-size:13px; }
-.rtoc-missing-list ul { margin:6px 0 0; padding-left:20px; }
-.rtoc-missing-list li { font-size:13px; color:#78350f; line-height:1.6; }
-.rtoc-demo-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:2px 28px; }
-.rtoc-demo-item { display:flex; flex-direction:column; padding:9px 2px; border-bottom:1px solid #f1f5f9; }
-.rtoc-demo-label { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; font-weight:700; margin-bottom:3px; }
-.rtoc-demo-value { font-size:15px; color:#0f172a; font-weight:500; }
-.rtoc-demo-value.text-muted { color:#94a3b8 !important; font-style:italic; font-weight:400; }
-.rtoc-profile-summary table.table { margin-bottom:0; }
-.rtoc-profile-summary table.table td, .rtoc-profile-summary table.table th { vertical-align:middle; font-size:14px; }
-.rtoc-cert-row { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:12px 4px; border-bottom:1px solid #f1f5f9; }
-.rtoc-cert-row:last-child { border-bottom:0; }
-.rtoc-cert-main { flex:1 1 320px; min-width:240px; }
-.rtoc-cert-title { font-size:15px; font-weight:600; color:#0f172a; }
-.rtoc-cert-sub { font-size:13px; color:#64748b; margin-top:2px; }
-.rtoc-empty { color:#94a3b8; font-style:italic; font-size:14px; padding:6px 2px; }
-
-/* --- Results section (flagship) --- */
-.rtoc-results-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; }
-.rtoc-results-head h4 { margin:0; font-size:18px; font-weight:700; color:#0f172a; }
-.rtoc-results-head .rtoc-results-sub { font-size:13px; color:#64748b; margin-top:2px; }
-.rtoc-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-.rtoc-btn { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; padding:9px 16px; border-radius:8px; text-decoration:none; line-height:1; border:1px solid transparent; transition:filter .12s ease, box-shadow .12s ease; cursor:pointer; }
-.rtoc-btn:hover { text-decoration:none; filter:brightness(.96); box-shadow:0 2px 6px rgba(15,23,42,.12); }
-.rtoc-btn-primary { background:#1e3a8a; color:#fff; }
-.rtoc-btn-primary:hover { color:#fff; }
-.rtoc-btn-secondary { background:#eff6ff; color:#1e3a8a; border-color:#bfdbfe; }
-.rtoc-btn-secondary:hover { color:#1e3a8a; }
-.rtoc-btn-ghost { background:transparent; color:#475569; border-color:#e2e8f0; font-weight:500; }
-.rtoc-btn-ghost:hover { color:#0f172a; }
-
-/* --- Qualification progress block --- */
-.rtoc-qual { border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 1px 3px rgba(15,23,42,.06); margin-bottom:20px; overflow:hidden; }
-.rtoc-qual-head { display:flex; flex-wrap:wrap; align-items:center; gap:20px; padding:18px 20px; background:linear-gradient(135deg,#f8fafc 0%,#eff6ff 100%); border-bottom:1px solid #e2e8f0; }
-.rtoc-qual-ident { flex:1 1 260px; min-width:220px; }
-.rtoc-qual-code { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.03em; color:#1e3a8a; background:#dbeafe; padding:3px 9px; border-radius:6px; margin-bottom:6px; }
-.rtoc-qual-name { font-size:16px; font-weight:700; color:#0f172a; line-height:1.3; }
-.rtoc-qual-progress { flex:1 1 320px; min-width:260px; }
-.rtoc-progress-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:6px; }
-.rtoc-progress-count { font-size:14px; font-weight:700; color:#0f172a; }
-.rtoc-progress-pct { font-size:13px; font-weight:700; color:#166534; }
-.rtoc-progress-track { height:12px; border-radius:999px; background:#e2e8f0; overflow:hidden; }
-.rtoc-progress-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#16a34a,#22c55e); transition:width .3s ease; }
-.rtoc-progress-fill.rtoc-partial { background:linear-gradient(90deg,#2563eb,#3b82f6); }
-.rtoc-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.rtoc-chip { font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px; line-height:1.4; }
-.rtoc-chip-green { background:#dcfce7; color:#166534; }
-.rtoc-chip-red   { background:#fee2e2; color:#991b1b; }
-.rtoc-chip-amber { background:#fef3c7; color:#92400e; }
-.rtoc-chip-blue  { background:#dbeafe; color:#1e40af; }
-.rtoc-chip-grey  { background:#e2e8f0; color:#475569; }
-
-/* --- Unit result table --- */
-.rtoc-unit-table { width:100%; margin:0; border-collapse:collapse; }
-.rtoc-unit-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; font-weight:700; padding:10px 20px; border-bottom:1px solid #e2e8f0; background:#fff; }
-.rtoc-unit-table td { padding:11px 20px; border-bottom:1px solid #f1f5f9; font-size:14px; color:#0f172a; vertical-align:middle; }
-.rtoc-unit-table tr:last-child td { border-bottom:0; }
-.rtoc-unit-table tr:hover td { background:#f8fafc; }
-.rtoc-unit-code { font-weight:600; }
-.rtoc-unit-name { color:#475569; }
-.rtoc-src { font-size:13px; color:#334155; }
-.rtoc-src-muted { font-size:12px; color:#94a3b8; font-style:italic; }
-
-/* --- Outcome badge --- */
-.rtoc-oc { display:inline-block; font-size:12px; font-weight:600; padding:4px 10px; border-radius:6px; line-height:1.3; white-space:nowrap; cursor:default; }
-.rtoc-oc-green { background:#dcfce7; color:#166534; }
-.rtoc-oc-red   { background:#fee2e2; color:#991b1b; }
-.rtoc-oc-amber { background:#fef3c7; color:#92400e; }
-.rtoc-oc-blue  { background:#dbeafe; color:#1e40af; }
-.rtoc-oc-grey  { background:#e2e8f0; color:#475569; }
-
-/* --- Legend --- */
-.rtoc-legend { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0 22px; padding:12px 16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; }
-.rtoc-legend-title { font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#64748b; font-weight:700; margin-right:4px; }
-.rtoc-legend .rtoc-oc { font-size:11px; padding:3px 8px; }
-</style>';
 
 echo '<div class="rtoc-profile-summary">';
 
 // --- HEADER (a) ------------------------------------------------------------
 $initials = strtoupper(
     mb_substr(trim((string)($user->firstname ?? '')), 0, 1)
-    . mb_substr(trim((string)($user->lastname ?? '')), 0, 1));
+    . mb_substr(trim((string)($user->lastname ?? '')), 0, 1)
+);
 if ($initials === '') {
     $initials = '?';
 }
@@ -902,7 +819,7 @@ $dobval = !empty($student->dateofbirth) && (int)$student->dateofbirth !== 0
 
 $suburb    = trim((string)($student->suburb ?? ''));
 $statecode = trim((string)($student->statecode ?? ''));
-$statename = ($statecode !== '' && isset($map_state[$statecode])) ? $map_state[$statecode] : $statecode;
+$statename = ($statecode !== '' && isset($mapstate[$statecode])) ? $mapstate[$statecode] : $statecode;
 // Version 5.9.396: the full street address (building / unit / street / postcode) now
 // propagates from NAT00085, so show the whole address rather than just suburb+state.
 $street    = trim((string)($student->streetname ?? ''));
@@ -924,21 +841,21 @@ if (empty($addrparts)) {
 $cansensitive = ($userid == $USER->id)
     || has_capability('local/rtocompliance:viewsensitive', $context);
 $disabilityval = $cansensitive
-    ? $avlabel($student->disabilityflag ?? '', $map_disab)
+    ? $avlabel($student->disabilityflag ?? '', $mapdisab)
     : ['text' => 'Restricted (needs "view sensitive data" permission)', 'muted' => true];
 
 $demorows = [
-    ['label' => 'Date of birth',        'val' => $dobval],
-    ['label' => 'Sex',                  'val' => $avlabel($student->sex ?? '', $map_sex)],
-    ['label' => 'Address',              'val' => $addrval],
-    ['label' => 'Indigenous status',    'val' => $avlabel($student->indigenousstatus ?? '', $map_indig)],
-    ['label' => 'Language at home',     'val' => $avlabel($student->languageathome ?? '', $map_lang)],
-    ['label' => 'Country of birth',     'val' => $avlabel($student->countryofbirth ?? '', $map_country)],
-    ['label' => 'Labour force status',  'val' => $avlabel($student->labourforcestatus ?? '', $map_labour)],
-    ['label' => 'Highest school level', 'val' => $avlabel($student->highestschoollevel ?? '', $map_school)],
-    ['label' => 'At school',            'val' => $avlabel($student->atschoolflag ?? '', $map_atschool)],
-    ['label' => 'Disability',           'val' => $disabilityval],
-    ['label' => 'Prior education',      'val' => $avlabel($student->prioreducationflag ?? '', $map_prioredu)],
+    ['label' => 'Date of birth', 'val' => $dobval],
+    ['label' => 'Sex', 'val' => $avlabel($student->sex ?? '', $mapsex)],
+    ['label' => 'Address', 'val' => $addrval],
+    ['label' => 'Indigenous status', 'val' => $avlabel($student->indigenousstatus ?? '', $mapindig)],
+    ['label' => 'Language at home', 'val' => $avlabel($student->languageathome ?? '', $maplang)],
+    ['label' => 'Country of birth', 'val' => $avlabel($student->countryofbirth ?? '', $mapcountry)],
+    ['label' => 'Labour force status', 'val' => $avlabel($student->labourforcestatus ?? '', $maplabour)],
+    ['label' => 'Highest school level', 'val' => $avlabel($student->highestschoollevel ?? '', $mapschool)],
+    ['label' => 'At school', 'val' => $avlabel($student->atschoolflag ?? '', $mapatschool)],
+    ['label' => 'Disability', 'val' => $disabilityval],
+    ['label' => 'Prior education', 'val' => $avlabel($student->prioreducationflag ?? '', $mapprioredu)],
 ];
 
 echo '<div class="card"><div class="card-header">Demographics (AVETMISS)</div><div class="card-body">';
@@ -957,17 +874,17 @@ echo '</div></div></div>';
 // Codes 00 / 10 / blank are treated as "Not yet assessed" (grey — deliberately
 // neither Competent nor NYC). The "competent" set drives progress + the SoA action.
 $outcomemeta = [
-    '20' => ['label' => 'Competent',                     'short' => 'C',    'color' => 'green'],
-    '30' => ['label' => 'Not Yet Competent',             'short' => 'NYC',  'color' => 'red'],
-    '40' => ['label' => 'Withdrawn',                     'short' => 'W',    'color' => 'amber'],
-    '51' => ['label' => 'RPL Granted',                   'short' => 'RPL',  'color' => 'green'],
-    '52' => ['label' => 'RPL Not Granted',               'short' => 'RPL-', 'color' => 'red'],
-    '60' => ['label' => 'Credit Transfer',               'short' => 'CT',   'color' => 'green'],
-    '61' => ['label' => 'Superseded',                    'short' => 'SUP',  'color' => 'grey'],
-    '70' => ['label' => 'Continuing activity',           'short' => 'CONT', 'color' => 'blue'],
-    '81' => ['label' => 'Satisfactorily Completed',      'short' => 'SC',   'color' => 'green'],
-    '82' => ['label' => 'Not Satisfactorily Completed',  'short' => 'NSC',  'color' => 'red'],
-    '85' => ['label' => 'Not Yet Started',               'short' => 'NYS',  'color' => 'grey'],
+    '20' => ['label' => 'Competent', 'short' => 'C', 'color' => 'green'],
+    '30' => ['label' => 'Not Yet Competent', 'short' => 'NYC', 'color' => 'red'],
+    '40' => ['label' => 'Withdrawn', 'short' => 'W', 'color' => 'amber'],
+    '51' => ['label' => 'RPL Granted', 'short' => 'RPL', 'color' => 'green'],
+    '52' => ['label' => 'RPL Not Granted', 'short' => 'RPL-', 'color' => 'red'],
+    '60' => ['label' => 'Credit Transfer', 'short' => 'CT', 'color' => 'green'],
+    '61' => ['label' => 'Superseded', 'short' => 'SUP', 'color' => 'grey'],
+    '70' => ['label' => 'Continuing activity', 'short' => 'CONT', 'color' => 'blue'],
+    '81' => ['label' => 'Satisfactorily Completed', 'short' => 'SC', 'color' => 'green'],
+    '82' => ['label' => 'Not Satisfactorily Completed', 'short' => 'NSC', 'color' => 'red'],
+    '85' => ['label' => 'Not Yet Started', 'short' => 'NYS', 'color' => 'grey'],
 ];
 $competentset = ['20', '51', '60', '81'];
 
@@ -997,9 +914,12 @@ $results = [];
 if (!$isnewprofile) {
     $results = $DB->get_records(
         'local_rtocompliance_enrolments',
-            ['studentid' => $student->id], 'activityenddate DESC, unitcode ASC',
-            'id, unitcode, unitname, outcomeidentifier, activityenddate, programcode, programname, courseid',
-        0, 200);
+        ['studentid' => $student->id],
+        'activityenddate DESC, unitcode ASC',
+        'id, unitcode, unitname, outcomeidentifier, activityenddate, programcode, programname, courseid',
+        0,
+        200
+    );
 }
 
 // Batch-load the delivery courses once (Source column) to avoid a query per row.
@@ -1014,8 +934,12 @@ if (!empty($results)) {
     }
     if (!empty($courseids)) {
         $coursecache = $DB->get_records_list(
-            'course', 'id', array_keys($courseids),
-            '', 'id, shortname, fullname');
+            'course',
+            'id',
+            array_keys($courseids),
+            '',
+            'id, shortname, fullname'
+        );
     }
 }
 
@@ -1027,7 +951,10 @@ $completedcourses  = $isnewprofile ? [] : local_rtocompliance_moodle_completed_c
 $moodlederivedcount = 0;
 foreach ($results as $r) {
     $eff = local_rtocompliance_effective_outcome(
-        (string)($r->outcomeidentifier ?? ''), (int)($r->courseid ?? 0), $completedcourses);
+        (string)($r->outcomeidentifier ?? ''),
+        (int)($r->courseid ?? 0),
+        $completedcourses
+    );
     $r->_effcode    = $eff['code'];
     $r->_frommoodle = $eff['frommoodle'];
     if ($eff['frommoodle']) {
@@ -1079,22 +1006,29 @@ echo '<div><h4>Training results</h4><div class="rtoc-results-sub">'
         : ($totalunits > 0
             ? s(
                 $totalcompetent . ' of ' . $totalunits . ' units competent across '
-                . count($qualgroups) . ' qualification' . (count($qualgroups) === 1 ? '' : 's'))
+                . count($qualgroups) . ' qualification' . (count($qualgroups) === 1 ? '' : 's')
+            )
             : 'No unit results recorded yet.'))
     . '</div></div>';
 if (!$isnewprofile) {
     echo '<div class="rtoc-actions">';
     if ($hascompetent) {
         echo html_writer::link(
-            $soaurl, '&#128196; Issue Statement of Attainment',
-            ['class' => 'rtoc-btn rtoc-btn-primary', 'title' => 'Issue a Statement of Attainment for the competent units of this learner']);
+            $soaurl,
+            '&#128196; Issue Statement of Attainment',
+            ['class' => 'rtoc-btn rtoc-btn-primary', 'title' => 'Issue a Statement of Attainment for the competent units of this learner']
+        );
     }
     echo html_writer::link(
-        $huburl, '&#127891; Issue Qualification Certificate',
-        ['class' => 'rtoc-btn rtoc-btn-secondary', 'title' => 'Open the Qualification Certificate Hub to issue a full qualification certificate']);
+        $huburl,
+        '&#127891; Issue Qualification Certificate',
+        ['class' => 'rtoc-btn rtoc-btn-secondary', 'title' => 'Open the Qualification Certificate Hub to issue a full qualification certificate']
+    );
     echo html_writer::link(
-        $enrolurl, 'Record / edit results',
-        ['class' => 'rtoc-btn rtoc-btn-ghost', 'title' => 'Add or edit this learner unit enrolments and outcomes']);
+        $enrolurl,
+        'Record / edit results',
+        ['class' => 'rtoc-btn rtoc-btn-ghost', 'title' => 'Add or edit this learner unit enrolments and outcomes']
+    );
     echo '</div>';
 }
 echo '</div>';
@@ -1106,7 +1040,9 @@ if (!$isnewprofile && $moodlederivedcount > 0) {
         . ' complete in Moodle but not yet recorded in your AVETMISS register (shown below as Competent, tagged &ldquo;via Moodle&rdquo;). '
         . html_writer::link(
             new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-            'Sync results from Moodle completions', ['style' => 'font-weight:600;color:#1d4ed8;'])
+            'Sync results from Moodle completions',
+            ['style' => 'font-weight:600;color:#1d4ed8;']
+        )
         . ' to record them permanently — required before issuing certificates or exporting NAT.'
         . '</div>';
 }
@@ -1114,10 +1050,12 @@ if (!$isnewprofile && $moodlederivedcount > 0) {
 // --- Outcome legend --------------------------------------------------------
 if (!$isnewprofile && $totalunits > 0) {
     echo '<div class="rtoc-legend"><span class="rtoc-legend-title">Outcome key</span>';
-    foreach ([
+    foreach (
+        [
         ['Competent', 'green'], ['Not Yet Competent', 'red'], ['Continuing activity', 'blue'],
         ['Withdrawn', 'amber'], ['Not yet assessed', 'grey'],
-    ] as $leg) {
+        ] as $leg
+    ) {
         echo '<span class="rtoc-oc rtoc-oc-' . $leg[1] . '">' . s($leg[0]) . '</span>';
     }
     echo '</div>';
@@ -1186,7 +1124,8 @@ if ($isnewprofile) {
         echo '<div class="rtoc-progress-top">';
         echo '<span class="rtoc-progress-count">' . s(
             $competent . ' of ' . $total
-            . ' unit' . ($total === 1 ? '' : 's') . ' competent') . '</span>';
+            . ' unit' . ($total === 1 ? '' : 's') . ' competent'
+        ) . '</span>';
         echo '<span class="rtoc-progress-pct">' . $pct . '%</span>';
         echo '</div>';
         echo '<div class="rtoc-progress-track"><div class="rtoc-progress-fill'
@@ -1256,8 +1195,10 @@ $certtypelabels = [
 
 $certs = $DB->get_records(
     'local_rtocompliance_certs',
-        ['userid' => $userid, 'status' => 'issued'], 'issuedate DESC',
-    'id, certtype, certnumber, qualificationcode, qualificationname, issuedate');
+    ['userid' => $userid, 'status' => 'issued'],
+    'issuedate DESC',
+    'id, certtype, certnumber, qualificationcode, qualificationname, issuedate'
+);
 
 echo '<div class="card"><div class="card-header">Issued certificates</div><div class="card-body">';
 if (empty($certs)) {
@@ -1282,8 +1223,10 @@ if (empty($certs)) {
             . 'Issued: ' . $issued . '</div>';
         echo '</div>';
         echo html_writer::link(
-            $dlurl, 'Download PDF',
-            ['class' => 'btn btn-sm btn-outline-primary', 'target' => '_blank', 'title' => 'Download this issued certificate as a PDF']);
+            $dlurl,
+            'Download PDF',
+            ['class' => 'btn btn-sm btn-outline-primary', 'target' => '_blank', 'title' => 'Download this issued certificate as a PDF']
+        );
         echo '</div>';
     }
 }

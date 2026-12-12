@@ -51,8 +51,8 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('howitworks_title', 'local_rtocompliance'));
 
 // Prominent link to the quick-answer FAQ.
-$faq_url = (new moodle_url('/local/rtocompliance/faq.php'))->out();
-echo '<a href="' . $faq_url . '" style="display:flex;align-items:center;gap:14px;text-decoration:none;'
+$faqurl = (new moodle_url('/local/rtocompliance/faq.php'))->out();
+echo '<a href="' . $faqurl . '" style="display:flex;align-items:center;gap:14px;text-decoration:none;'
     . 'background:linear-gradient(135deg,#eef2ff,#faf5ff);border:1px solid #e0e7ff;border-radius:12px;'
     . 'padding:16px 20px;margin:0 0 20px;max-width:900px;">'
     . '<span style="flex:0 0 auto;width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#7c3aed);'
@@ -70,52 +70,6 @@ $results = (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out
 $dataimport = (new moodle_url('/local/rtocompliance/data_import.php'))->out();
 
 ?>
-<style>
-.hiw-wrap{max-width:920px;margin:0 auto;padding:8px 4px 40px;color:#1f2937;
-  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
-.hiw-hero{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;border-radius:16px;
-  padding:28px 30px;margin-bottom:22px;box-shadow:0 6px 20px rgba(30,58,138,.25);}
-.hiw-hero h1{margin:0 0 6px;font-size:26px;font-weight:800;color:#fff;}
-.hiw-hero p{margin:0;font-size:16px;color:#dbeafe;}
-.hiw-oneline{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 20px;
-  margin-bottom:26px;font-size:16px;color:#1e3a8a;}
-.hiw-oneline b{color:#1d4ed8;}
-.hiw-h2{font-size:18px;font-weight:800;margin:30px 0 12px;color:#111827;}
-.hiw-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:8px;}
-@media(max-width:760px){.hiw-cards{grid-template-columns:1fr;}}
-.hiw-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px 18px;
-  box-shadow:0 1px 3px rgba(0,0,0,.06);}
-.hiw-card .ico{font-size:26px;line-height:1;margin-bottom:8px;}
-.hiw-card h3{margin:0 0 6px;font-size:15.5px;font-weight:700;color:#111827;}
-.hiw-card p{margin:0;font-size:14px;color:#4b5563;}
-.hiw-flow{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:6px 4px;margin:6px 0 8px;}
-.hiw-step{display:flex;gap:16px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #eef2f7;}
-.hiw-step:last-child{border-bottom:none;}
-.hiw-num{flex:0 0 34px;height:34px;border-radius:50%;background:#2563eb;color:#fff;font-weight:800;
-  display:flex;align-items:center;justify-content:center;font-size:15px;}
-.hiw-step h3{margin:0 0 3px;font-size:15.5px;font-weight:700;color:#111827;}
-.hiw-step p{margin:0;font-size:14px;color:#4b5563;}
-.hiw-two{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px 20px;margin:6px 0;}
-.hiw-two h3{margin:0 0 4px;font-size:15px;font-weight:700;color:#166534;}
-.hiw-two p{margin:0 0 8px;font-size:14px;color:#3f6212;}
-.hiw-do{counter-reset:step;list-style:none;margin:8px 0 0;padding:0;}
-.hiw-do li{position:relative;padding:10px 0 10px 40px;border-bottom:1px dashed #e5e7eb;font-size:14.5px;}
-.hiw-do li:last-child{border-bottom:none;}
-.hiw-do li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:9px;
-  width:26px;height:26px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-weight:800;
-  display:flex;align-items:center;justify-content:center;font-size:13px;}
-.hiw-do a{font-weight:600;text-decoration:none;color:#1d4ed8;}
-.hiw-note{color:#6b7280;font-size:13px;margin-top:18px;}
-.hiw-arrow{text-align:center;color:#94a3b8;font-size:20px;margin:2px 0;}
-.hiw-qa{display:grid;gap:10px;margin:6px 0 4px;}
-.hiw-q{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px;
-  box-shadow:0 1px 2px rgba(0,0,0,.04);}
-.hiw-q .q{font-weight:700;font-size:14.5px;color:#111827;margin-bottom:4px;display:flex;gap:8px;}
-.hiw-q .q .qmark{color:#2563eb;font-weight:800;}
-.hiw-q .a{font-size:14px;color:#4b5563;padding-left:20px;}
-.hiw-q .a a{color:#1d4ed8;font-weight:600;text-decoration:none;}
-.hiw-q .a a:hover{text-decoration:underline;}
-</style>
 
 <div class="hiw-wrap">
 

@@ -21,11 +21,10 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/ai/compliance_predictor.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\ai\compliance_predictor;
 use local_rtocompliance\audit_logger;
@@ -151,23 +150,27 @@ $statusicon = '✓';
 if ($summary['overall_status'] === 'critical') {
     $statuscolor = '#ef4444';
     $statusicon = '!';
-} elseif ($summary['overall_status'] === 'warning') {
+} else if ($summary['overall_status'] === 'warning') {
     $statuscolor = '#f59e0b';
     $statusicon = '⚠';
-} elseif ($summary['overall_status'] === 'attention') {
+} else if ($summary['overall_status'] === 'attention') {
     $statuscolor = '#3b82f6';
     $statusicon = 'i';
 }
 
-$statusCardColor = 'green';
-if ($summary['overall_status'] === 'critical')  { $statusCardColor = 'rose'; }
-elseif ($summary['overall_status'] === 'warning') { $statusCardColor = 'amber'; }
-elseif ($summary['overall_status'] === 'attention') { $statusCardColor = 'blue'; }
+$statuscardcolor = 'green';
+if ($summary['overall_status'] === 'critical') {
+    $statuscardcolor = 'rose';
+} else if ($summary['overall_status'] === 'warning') {
+    $statuscardcolor = 'amber';
+} else if ($summary['overall_status'] === 'attention') {
+    $statuscardcolor = 'blue';
+}
 
 echo html_writer::start_div('form-card', ['style' => 'margin-bottom: 24px;']);
 echo html_writer::start_div('stats-cards');
 
-echo html_writer::start_div('stat-card stat-' . $statusCardColor);
+echo html_writer::start_div('stat-card stat-' . $statuscardcolor);
 echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('activity') . '</div>';
 echo html_writer::start_div('stat-info');
 echo html_writer::tag('div', ucfirst($summary['overall_status']), ['class' => 'stat-number']);
@@ -236,75 +239,89 @@ $alerts = $predictor->get_active_alerts($severityfilter);
 
 if ($alerts) {
     echo html_writer::start_div('alerts-list');
-    
+
     foreach ($alerts as $alert) {
         $severityclass = 'alert-info';
         $severitybg = '#f0f9ff';
         $severityborder = '#0ea5e9';
-        
+
         if ($alert->severity === 'critical') {
             $severityclass = 'alert-critical';
             $severitybg = '#fef2f2';
             $severityborder = '#ef4444';
-        } elseif ($alert->severity === 'high') {
+        } else if ($alert->severity === 'high') {
             $severityclass = 'alert-high';
             $severitybg = '#fffbeb';
             $severityborder = '#f59e0b';
-        } elseif ($alert->severity === 'medium') {
+        } else if ($alert->severity === 'medium') {
             $severityclass = 'alert-medium';
             $severitybg = '#f0f9ff';
             $severityborder = '#3b82f6';
-        } elseif ($alert->severity === 'low') {
+        } else if ($alert->severity === 'low') {
             $severityclass = 'alert-low';
             $severitybg = '#f9fafb';
             $severityborder = '#6b7280';
         }
-        
+
         echo html_writer::start_div(
-            'alert-card', [
-                'style' => "background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);"
-        ]);
-        
+            'alert-card',
+            [
+                'style' => "background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);",
+            ]
+        );
+
         echo html_writer::start_div('', ['style' => 'display: flex; justify-content: space-between; align-items: flex-start;']);
-        
+
         echo html_writer::start_div('');
         echo html_writer::tag(
-            'span', ucfirst($alert->severity), [
+            'span',
+            ucfirst($alert->severity),
+            [
                 'class' => 'badge',
-                'style' => "background: $severityborder; color: white; margin-right: 8px;"
-        ]);
+                'style' => "background: $severityborder; color: white; margin-right: 8px;",
+            ]
+        );
         echo html_writer::tag(
-            'span', $alert->alerttype, [
+            'span',
+            $alert->alerttype,
+            [
                 'class' => 'badge badge-secondary',
-                'style' => 'margin-right: 8px;'
-        ]);
+                'style' => 'margin-right: 8px;',
+            ]
+        );
         if (!empty($alert->daysuntildue)) {
             $daystext = $alert->daysuntildue <= 0 ? 'Overdue' : $alert->daysuntildue . ' days left';
             echo html_writer::tag('span', $daystext, ['class' => 'text-muted', 'style' => 'font-size: 0.875rem;']);
         }
         echo html_writer::end_div();
-        
+
         if (!empty($alert->riskscore)) {
             echo html_writer::tag(
-                'span', 'Risk: ' . round($alert->riskscore) . '%', [
-                    'style' => 'font-weight: 600; color: ' . $severityborder . ';'
-            ]);
+                'span',
+                'Risk: ' . round($alert->riskscore) . '%',
+                [
+                    'style' => 'font-weight: 600; color: ' . $severityborder . ';',
+                ]
+            );
         }
-        
+
         echo html_writer::end_div();
-        
+
         echo html_writer::tag('h4', format_string($alert->title), ['style' => 'margin: 12px 0 8px 0;']);
         echo html_writer::tag('p', format_text($alert->description, FORMAT_PLAIN), ['style' => 'margin: 0 0 12px 0; color: #374151;']);
-        
+
         if (!empty($alert->recommendation)) {
             echo html_writer::tag(
-                'p', html_writer::tag('strong', 'Recommended Action: ') . format_text($alert->recommendation, FORMAT_PLAIN), [
-                    'style' => 'margin: 0 0 12px 0; font-size: 0.9rem; color: #4b5563;'
-            ]);
+                'p',
+                html_writer::tag('strong', 'Recommended Action: ') . format_text($alert->recommendation, FORMAT_PLAIN),
+                [
+                    'style' => 'margin: 0 0 12px 0; font-size: 0.9rem; color: #4b5563;',
+                ]
+            );
         }
-        
+
         echo html_writer::start_div('', ['style' => 'display: flex; gap: 8px; margin-top: 12px;']);
-        
+
         if ($alert->status === 'active') {
             echo html_writer::link(
                 new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'acknowledge', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey()]),
@@ -312,24 +329,24 @@ if ($alerts) {
                 ['class' => 'btn btn-sm btn-secondary']
             );
         }
-        
+
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'resolve', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey()]),
             'Resolve',
             ['class' => 'btn btn-sm btn-primary']
         );
-        
+
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'dismiss', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey()]),
             'Dismiss',
             ['class' => 'btn btn-sm btn-outline-secondary']
         );
-        
+
         echo html_writer::end_div();
-        
+
         echo html_writer::end_div();
     }
-    
+
     echo html_writer::end_div();
 } else {
     echo html_writer::start_div('empty-state');

@@ -21,29 +21,32 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.6.101 MULTI-UNIT-SOA — Issue a Statement of Attainment for multiple units.
 //
 // World-class multi-unit SOA wizard for Australian RTOs. Features:
-//   - Searchable student picker with live student info card (USI status, completion count)
-//   - Auto-detected eligible units from Moodle course completions (competency-achieved only)
-//   - Searchable, sortable, filterable compliance-aware multi-select unit table
-//   - Per-unit AQF/ASQA compliance indicators (green/amber/red)
-//   - Suggested SOA Groups: one-click select all units from a qualification
-//   - Blocking compliance validation before generation
-//   - Single SOA PDF listing all selected units with immutable compliance snapshot
+// - Searchable student picker with live student info card (USI status, completion count)
+// - Auto-detected eligible units from Moodle course completions (competency-achieved only)
+// - Searchable, sortable, filterable compliance-aware multi-select unit table
+// - Per-unit AQF/ASQA compliance indicators (green/amber/red)
+// - Suggested SOA Groups: one-click select all units from a qualification
+// - Blocking compliance validation before generation
+// - Single SOA PDF listing all selected units with immutable compliance snapshot
 //
 // Moodle mapping: Category = Qualification, Course = Unit, Completion = Outcome
 
 // DIAG-v5.9.51: Step-by-step breadcrumb logging. Each marker writes to a file in
 // /tmp AND to the PHP error log AND to Moodle DB config (fallback).
 // Check /tmp/rtoc_soa_*.txt or PHP error log, or run in Moodle DB:
-//   SELECT value FROM mdl_config WHERE plugin='local_rtocompliance' AND name='_soa_cp';
+// SELECT value FROM mdl_config WHERE plugin='local_rtocompliance' AND name='_soa_cp';
 // Remove this block once the root cause of the HTTP 500 is identified.
 // v5.9.368 DIAG-REMOVED: the HTTP-500 tracing instrumentation (per-request temp files,
 // error_log spam, and a shutdown handler) has been removed. _soa_log() is kept as a
 // no-op so the many call sites throughout this file stay valid without side effects.
 if (!function_exists('local_rtocompliance_soa_log')) {
-    function local_rtocompliance_soa_log(string $step): void { /* no-op */ }
+    function local_rtocompliance_soa_log(string $step): void {
+        /* no-op */
+    }
 }
 local_rtocompliance_soa_log('START pid=' . getmypid() . ' method=' . ($_SERVER['REQUEST_METHOD'] ?? '?') . ' uri=' . ($_SERVER['REQUEST_URI'] ?? '?'));
 
@@ -86,103 +89,132 @@ $PAGE->add_body_class('path-local-rtocompliance');
 raise_memory_limit(MEMORY_HUGE);
 
 // Qualification Builder metadata: code → [category id, name].
-$soaQualMeta = [];
-foreach ($DB->get_records(
-    'local_rtocompliance_qualbuilder', null, '',
-        'id, qualificationcode, qualificationname, categoryid') as $qb) {
+$soaqualmeta = [];
+foreach (
+    $DB->get_records(
+        'local_rtocompliance_qualbuilder',
+        null,
+        '',
+        'id, qualificationcode, qualificationname, categoryid'
+    ) as $qb
+) {
     $code = strtoupper(trim((string)$qb->qualificationcode));
     if ($code !== '') {
-        $soaQualMeta[$code] = ['cat' => (int)$qb->categoryid, 'name' => (string)$qb->qualificationname];
+        $soaqualmeta[$code] = ['cat' => (int)$qb->categoryid, 'name' => (string)$qb->qualificationname];
     }
 }
 
 // Students with at least one result row, surname-first.
-$soaStudents = $DB->get_records_sql(
+$soastudents = $DB->get_records_sql(
     "SELECT u.id AS userid, u.username, u.firstname, u.lastname, u.email
        FROM {local_rtocompliance_students} s
        JOIN {user} u ON u.id = s.userid AND u.deleted = 0
        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
    GROUP BY u.id, u.username, u.firstname, u.lastname, u.email
    ORDER BY u.lastname, u.firstname",
-    [], 0, 10000
+    [],
+    0,
+    10000
 );
 
 // Userid → distinct qualification codes they hold results in.
-$soaUserQuals = [];
-foreach ($DB->get_records_sql(
-    "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
+$soauserquals = [];
+foreach (
+    $DB->get_records_sql(
+        "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
             u.id AS userid, UPPER(e.programcode) AS pc
        FROM {local_rtocompliance_students} s
        JOIN {user} u ON u.id = s.userid
        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
       WHERE e.programcode IS NOT NULL AND e.programcode <> ''
-   GROUP BY u.id, UPPER(e.programcode)") as $r) {
-    $soaUserQuals[(int)$r->userid][] = $r->pc;
+   GROUP BY u.id, UPPER(e.programcode)"
+    ) as $r
+) {
+    $soauserquals[(int)$r->userid][] = $r->pc;
 }
 
 // Category names for the filter dropdown (only categories used by a built qual).
-$soaCatNames = [];
-$soaCatPaths = [];   // v6.3.30: categoryid => category path, for register-only students below.
-$soaUsedCats = array_values(
+$soacatnames = [];
+$soacatpaths = [];   // v6.3.30: categoryid => category path, for register-only students below.
+$soausedcats = array_values(
     array_unique(
-    array_filter(
-    array_map(
-    function ($m) {
-                    return $m['cat'];
-                }, $soaQualMeta))));
-if (!empty($soaUsedCats) && $DB->get_manager()->table_exists('course_categories')) {
-    list($cin, $cinp) = $DB->get_in_or_equal($soaUsedCats, SQL_PARAMS_NAMED, 'sc');
+        array_filter(
+            array_map(
+                function ($m) {
+                                return $m['cat'];
+                },
+                $soaqualmeta
+            )
+        )
+    )
+);
+if (!empty($soausedcats) && $DB->get_manager()->table_exists('course_categories')) {
+    [$cin, $cinp] = $DB->get_in_or_equal($soausedcats, SQL_PARAMS_NAMED, 'sc');
     // v6.3.30: keep the category PATH too — used below to place register-only (RPL/credit
     // transfer) students, who have no course to derive a path from.
     foreach ($DB->get_records_select('course_categories', "id $cin", $cinp, '', 'id, name, path') as $cc) {
-        $soaCatNames[(int)$cc->id] = $cc->name;
-        $soaCatPaths[(int)$cc->id] = (string)$cc->path;
+        $soacatnames[(int)$cc->id] = $cc->name;
+        $soacatpaths[(int)$cc->id] = (string)$cc->path;
     }
 }
 
 // Version 6.2.80 CASCADE FILTER DATA — sourced from the students' ACTUAL result courses
 // (enrolments.courseid), because most qualbuilder products have no Moodle categoryid.
-$soaParents  = [];   // parentid => name
-$soaSubs     = [];   // subid => ['name'=>.., 'parent'=>..]
-$soaCourses  = [];   // courseid => ['name'=>.., 'catpath'=>..]
+$soaparents  = [];   // parentid => name
+$soasubs     = [];   // subid => ['name'=>.., 'parent'=>..]
+$soacourses  = [];   // courseid => ['name'=>.., 'catpath'=>..]
 if ($DB->get_manager()->table_exists('course_categories')) {
-    foreach ($DB->get_records_sql(
-        "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
+    foreach (
+        $DB->get_records_sql(
+            "SELECT c.id, c.fullname, cc.id AS catid, cc.name AS catname, cc.parent AS catparent, cc.path AS catpath
            FROM {course} c
            JOIN {course_categories} cc ON cc.id = c.category
           WHERE c.id IN (SELECT DISTINCT e.courseid FROM {local_rtocompliance_enrolments} e
                           WHERE e.courseid IS NOT NULL AND e.courseid > 0)
-          ORDER BY cc.path, c.fullname") as $co) {
+          ORDER BY cc.path, c.fullname"
+        ) as $co
+    ) {
         $catid = (int)$co->catid;
-        $soaCourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath];
-        $soaSubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
+        $soacourses[(int)$co->id] = ['name' => (string)$co->fullname, 'catpath' => (string)$co->catpath];
+        $soasubs[$catid] = ['name' => (string)$co->catname, 'parent' => (int)$co->catparent];
     }
-    $soaParentIds = [];
-    foreach ($soaSubs as $sm) { if ((int)$sm['parent'] > 0) { $soaParentIds[(int)$sm['parent']] = true; } }
-    if (!empty($soaParentIds)) {
-        list($pin_a, $pin_p) = $DB->get_in_or_equal(array_keys($soaParentIds), SQL_PARAMS_NAMED, 'pp');
-        foreach ($DB->get_records_select('course_categories', "id $pin_a", $pin_p, '', 'id, name') as $pc) {
-            $soaParents[(int)$pc->id] = (string)$pc->name;
+    $soaparentids = [];
+    foreach ($soasubs as $sm) {
+        if ((int)$sm['parent'] > 0) {
+            $soaparentids[(int)$sm['parent']] = true;
+        }
+    }
+    if (!empty($soaparentids)) {
+        [$pina, $pinp] = $DB->get_in_or_equal(array_keys($soaparentids), SQL_PARAMS_NAMED, 'pp');
+        foreach ($DB->get_records_select('course_categories', "id $pina", $pinp, '', 'id, name') as $pc) {
+            $soaparents[(int)$pc->id] = (string)$pc->name;
         }
     }
 }
 // Maps userid => distinct course ids they hold results in (Course-level filter + catpaths).
-$soaUserCourses = [];
-foreach ($DB->get_records_sql(
-    "SELECT " . $DB->sql_concat('u.id', "'|'", 'e.courseid') . " AS k, u.id AS userid, e.courseid
+$soausercourses = [];
+foreach (
+    $DB->get_records_sql(
+        "SELECT " . $DB->sql_concat('u.id', "'|'", 'e.courseid') . " AS k, u.id AS userid, e.courseid
        FROM {local_rtocompliance_students} s
        JOIN {user} u ON u.id = s.userid
        JOIN {local_rtocompliance_enrolments} e ON e.studentid = s.id
       WHERE e.courseid IS NOT NULL AND e.courseid > 0
-   GROUP BY u.id, e.courseid") as $r) {
-    $soaUserCourses[(int)$r->userid][] = (int)$r->courseid;
+   GROUP BY u.id, e.courseid"
+    ) as $r
+) {
+    $soausercourses[(int)$r->userid][] = (int)$r->courseid;
 }
 // Maps userid => distinct category paths of their result courses (for parent/sub matching).
-$soaUserCatpaths = [];
-foreach ($soaUserCourses as $uid => $cids) {
+$soausercatpaths = [];
+foreach ($soausercourses as $uid => $cids) {
     $paths = [];
-    foreach ($cids as $cid) { if (isset($soaCourses[$cid])) { $paths[$soaCourses[$cid]['catpath']] = true; } }
-    $soaUserCatpaths[$uid] = array_keys($paths);
+    foreach ($cids as $cid) {
+        if (isset($soacourses[$cid])) {
+            $paths[$soacourses[$cid]['catpath']] = true;
+        }
+    }
+    $soausercatpaths[$uid] = array_keys($paths);
 }
 // REGISTER-ONLY STUDENTS (v6.3.30): a result granted by RPL or credit transfer carries no Moodle
 // course (courseid is 0 by design), so it contributes no category path above — and selecting ANY
@@ -191,13 +223,14 @@ foreach ($soaUserCourses as $uid => $cids) {
 // student actually holds a register-only result in, so this does not widen the filter for
 // ordinary delivered results. The Course filter still cannot match a credited unit, which is
 // correct: there is no delivery course to match.
-if (!empty($soaCatPaths) && $DB->get_manager()->table_exists('local_rtocompliance_enrolments')) {
+if (!empty($soacatpaths) && $DB->get_manager()->table_exists('local_rtocompliance_enrolments')) {
     // Scoped to GRANTED results — manualoutcome = 1 with outcome 51 or 60 — the same predicate
     // the eligible-unit sweep uses. courseid = 0 alone would also catch a NAT-imported historical
     // result, which is not what this is for.
-    $regQuals = [];   // userid => [PROGRAMCODE, ...] held on a granted (RPL/CT) row.
-    foreach ($DB->get_records_sql(
-        "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
+    $regquals = [];   // userid => [PROGRAMCODE, ...] held on a granted (RPL/CT) row.
+    foreach (
+        $DB->get_records_sql(
+            "SELECT " . $DB->sql_concat('u.id', "'|'", 'UPPER(e.programcode)') . " AS k,
                 u.id AS userid, UPPER(e.programcode) AS pc
            FROM {local_rtocompliance_students} s
            JOIN {user} u ON u.id = s.userid
@@ -206,38 +239,40 @@ if (!empty($soaCatPaths) && $DB->get_manager()->table_exists('local_rtocomplianc
             AND e.manualoutcome = 1
             AND e.outcomeidentifier IN ('51', '60')
             AND e.programcode IS NOT NULL AND e.programcode <> ''
-       GROUP BY u.id, UPPER(e.programcode)") as $r) {
-        $regQuals[(int)$r->userid][] = $r->pc;
+       GROUP BY u.id, UPPER(e.programcode)"
+        ) as $r
+    ) {
+        $regquals[(int)$r->userid][] = $r->pc;
     }
-    foreach ($regQuals as $uid => $qcodes) {
-        $paths = $soaUserCatpaths[$uid] ?? [];
+    foreach ($regquals as $uid => $qcodes) {
+        $paths = $soausercatpaths[$uid] ?? [];
         foreach ($qcodes as $qc) {
-            $qcat = (int)($soaQualMeta[$qc]['cat'] ?? 0);
-            if ($qcat > 0 && !empty($soaCatPaths[$qcat]) && !in_array($soaCatPaths[$qcat], $paths, true)) {
-                $paths[] = $soaCatPaths[$qcat];
+            $qcat = (int)($soaqualmeta[$qc]['cat'] ?? 0);
+            if ($qcat > 0 && !empty($soacatpaths[$qcat]) && !in_array($soacatpaths[$qcat], $paths, true)) {
+                $paths[] = $soacatpaths[$qcat];
             }
         }
-        $soaUserCatpaths[$uid] = $paths;
+        $soausercatpaths[$uid] = $paths;
     }
 }
 
 // Build the hidden <option> markup with data-quals / data-cats for JS filtering,
 // and a richer label including USI + qualification codes.
-$soaOptionsHtml = '<option value=""></option>';
-foreach ($soaStudents as $st) {
+$soaoptionshtml = '<option value=""></option>';
+foreach ($soastudents as $st) {
     $uid   = (int)$st->userid;
-    $quals = $soaUserQuals[$uid] ?? [];
+    $quals = $soauserquals[$uid] ?? [];
     $cats  = [];
     foreach ($quals as $qc) {
-        if (isset($soaQualMeta[$qc]['cat']) && $soaQualMeta[$qc]['cat'] > 0) {
-            $cats[$soaQualMeta[$qc]['cat']] = true;
+        if (isset($soaqualmeta[$qc]['cat']) && $soaqualmeta[$qc]['cat'] > 0) {
+            $cats[$soaqualmeta[$qc]['cat']] = true;
         }
     }
     $label = trim($st->lastname) . ', ' . trim($st->firstname)
         . ' (' . $st->username . ' · ' . $st->email . ')';
-    $catpaths = $soaUserCatpaths[$uid] ?? [];
-    $ucourses = $soaUserCourses[$uid] ?? [];
-    $soaOptionsHtml .= '<option value="' . $uid . '"'
+    $catpaths = $soausercatpaths[$uid] ?? [];
+    $ucourses = $soausercourses[$uid] ?? [];
+    $soaoptionshtml .= '<option value="' . $uid . '"'
         . ' data-quals="' . s(implode(' ', $quals)) . '"'
         . ' data-cats="' . s(implode(' ', array_keys($cats))) . '"'
         . ' data-catpath="' . s(implode(' ', $catpaths)) . '"'
@@ -288,22 +323,22 @@ if (empty($rtoname) || empty($rtocode)) {
 }
 
 // ── Credit balance panel ──────────────────────────────────────────────────────
-$balval  = $credbalance['balance']   ?? 0;
+$balval  = $credbalance['balance'] ?? 0;
 $unlim   = $credbalance['unlimited'] ?? false;
 $cfgd    = $credbalance['configured'] ?? false;
 if ($unlim) {
-    $balBadge = '<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;">UNLIMITED</span>';
-} elseif ($cfgd) {
+    $balbadge = '<span style="background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;">UNLIMITED</span>';
+} else if ($cfgd) {
     $ok = $balval >= 5;
     $bg = $ok ? '#d1fae5' : '#fee2e2';
     $fg = $ok ? '#065f46' : '#991b1b';
-    $balBadge = '<span style="background:' . $bg . ';color:' . $fg . ';padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;">' . number_format($balval) . ' credits</span>';
+    $balbadge = '<span style="background:' . $bg . ';color:' . $fg . ';padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;">' . number_format($balval) . ' credits</span>';
 } else {
-    $balBadge = '<span style="background:#f3f4f6;color:#6b7280;padding:2px 10px;border-radius:999px;font-size:12px;">Not configured</span>';
+    $balbadge = '<span style="background:#f3f4f6;color:#6b7280;padding:2px 10px;border-radius:999px;font-size:12px;">Not configured</span>';
 }
 echo '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">';
 echo '<div><strong style="color:#0369a1;">Credit Cost:</strong> <span style="color:#374151;">Each SOA costs <strong>5 credits</strong></span></div>';
-echo '<div style="display:flex;align-items:center;gap:10px;">Current balance: ' . $balBadge;
+echo '<div style="display:flex;align-items:center;gap:10px;">Current balance: ' . $balbadge;
 if ($cfgd && !$unlim) {
     $buyurl = local_rtocompliance_credits_info_url();
     echo ' <a href="' . s($buyurl) . '" target="_blank" rel="noopener" style="font-size:13px;color:#0369a1;text-decoration:underline;">How credits work</a>';
@@ -328,24 +363,24 @@ echo '<label style="display:block;font-size:0.85rem;font-weight:600;color:#37415
 // truncated their labels. They are now a full-width labelled vertical stack.
 // Cascade: Parent category -> Sub-category -> Course (parent/sub narrow by category path,
 // course by the student's result courses); Qualification narrows by qual code.
-$soa_grp = 'display:flex;flex-direction:column;gap:3px;flex:1;min-width:190px;';
-$soa_lbl = 'font-size:0.68rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;';
-$soa_sel = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d1d5db;border-radius:6px;font-size:0.82rem;background:#fff;color:#374151;';
+$soagrp = 'display:flex;flex-direction:column;gap:3px;flex:1;min-width:190px;';
+$soalbl = 'font-size:0.68rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:0.04em;';
+$soasel = 'width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d1d5db;border-radius:6px;font-size:0.82rem;background:#fff;color:#374151;';
 echo '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;align-items:flex-end;">';
 
-echo '<div style="' . $soa_grp . '"><span style="' . $soa_lbl . '">Qualification</span>';
-echo '<select id="rtoc-soa-filter-qual" title="Filter students by qualification" style="' . $soa_sel . '">';
+echo '<div style="' . $soagrp . '"><span style="' . $soalbl . '">Qualification</span>';
+echo '<select id="rtoc-soa-filter-qual" title="Filter students by qualification" style="' . $soasel . '">';
 echo '<option value="">All qualifications</option>';
-foreach ($soaQualMeta as $code => $m) {
+foreach ($soaqualmeta as $code => $m) {
     echo '<option value="' . s($code) . '">' . s($code) . ' — ' . s(shorten_text($m['name'], 42)) . '</option>';
 }
 echo '</select></div>';
 
-if (!empty($soaParents)) {
-    echo '<div style="' . $soa_grp . '"><span style="' . $soa_lbl . '">Parent category</span>';
-    echo '<select id="rtoc-soa-filter-parent" title="Filter by parent category" style="' . $soa_sel . '">';
+if (!empty($soaparents)) {
+    echo '<div style="' . $soagrp . '"><span style="' . $soalbl . '">Parent category</span>';
+    echo '<select id="rtoc-soa-filter-parent" title="Filter by parent category" style="' . $soasel . '">';
     echo '<option value="">All parent categories</option>';
-    foreach ($soaParents as $pid => $pname) {
+    foreach ($soaparents as $pid => $pname) {
         // Version 6.2.84 AUTO-FILL STEP 3: parent categories are named after the qualification they
         // deliver (e.g. "Diploma of Customs Broking (TLI50822)"). Parse the national code out of
         // the name so choosing a parent category can pre-fill Step 3's Qualification Code + Name.
@@ -364,20 +399,20 @@ if (!empty($soaParents)) {
     }
     echo '</select></div>';
 }
-if (!empty($soaSubs)) {
-    echo '<div style="' . $soa_grp . '"><span style="' . $soa_lbl . '">Sub-category</span>';
-    echo '<select id="rtoc-soa-filter-sub" title="Filter by sub-category" style="' . $soa_sel . '">';
+if (!empty($soasubs)) {
+    echo '<div style="' . $soagrp . '"><span style="' . $soalbl . '">Sub-category</span>';
+    echo '<select id="rtoc-soa-filter-sub" title="Filter by sub-category" style="' . $soasel . '">';
     echo '<option value="">All sub-categories</option>';
-    foreach ($soaSubs as $sid => $sm) {
+    foreach ($soasubs as $sid => $sm) {
         echo '<option value="' . (int)$sid . '" data-parent="' . (int)$sm['parent'] . '">' . s(shorten_text($sm['name'], 42)) . '</option>';
     }
     echo '</select></div>';
 }
-if (!empty($soaCourses)) {
-    echo '<div style="' . $soa_grp . '"><span style="' . $soa_lbl . '">Course</span>';
-    echo '<select id="rtoc-soa-filter-course" title="Filter by course" style="' . $soa_sel . '">';
+if (!empty($soacourses)) {
+    echo '<div style="' . $soagrp . '"><span style="' . $soalbl . '">Course</span>';
+    echo '<select id="rtoc-soa-filter-course" title="Filter by course" style="' . $soasel . '">';
     echo '<option value="">All courses</option>';
-    foreach ($soaCourses as $coid => $cm) {
+    foreach ($soacourses as $coid => $cm) {
         echo '<option value="' . (int)$coid . '" data-catpath="' . s($cm['catpath']) . '">' . s(shorten_text($cm['name'], 46)) . '</option>';
     }
     echo '</select></div>';
@@ -387,7 +422,7 @@ echo '</div>';
 // Hidden native select — JS typeahead reads its options (incl. data-quals /
 // data-cats) and writes the chosen value back.
 echo '<select id="rtoc-soa-userid" name="userid" style="display:none;" aria-hidden="true">';
-echo $soaOptionsHtml;
+echo $soaoptionshtml;
 echo '</select>';
 // Typeahead container — populated by JS below.
 echo '<div id="rtoc-picker-wrap" style="position:relative;"></div>';
@@ -560,11 +595,11 @@ echo '</div></div>';
 // ═══════════════════════════════════════════════════════════════════════════════
 // JavaScript
 // ═══════════════════════════════════════════════════════════════════════════════
-$ajaxUrlJs  = json_encode($ajaxurl);
-$sesskeyJs  = json_encode($sesskey);
+$ajaxurljs  = json_encode($ajaxurl);
+$sesskeyjs  = json_encode($sesskey);
 
 // SOA-NOWDOC-FIX (v5.9.246): The original <<<'HTML' was a PHP nowdoc (single-quoted
-// delimiter = no variable interpolation), so {$ajaxUrlJs} and {$sesskeyJs} were
+// delimiter = no variable interpolation), so {$ajaxurljs} and {$sesskeyjs} were
 // emitted literally into the JS, making AJAX={} and SESSKEY={} — every fetch()
 // failed and units never loaded.
 //
@@ -573,28 +608,9 @@ $sesskeyJs  = json_encode($sesskey);
 // parse error. Instead: inject the two runtime values in a tiny separate echo before
 // the nowdoc block and reference them from the outer scope, then keep the large JS
 // block as a nowdoc so PHP never touches the regex dollar signs.
-echo '<script>var _SOA_AJAX=' . $ajaxUrlJs . ';var _SOA_SESSKEY=' . $sesskeyJs . ';</script>' . "\n";
+echo '<script>var _SOA_AJAX=' . $ajaxurljs . ';var _SOA_SESSKEY=' . $sesskeyjs . ';</script>' . "\n";
 
 echo <<<'HTML'
-<style>
-#rtoc-unit-table thead th[data-sort]:hover { background:#eef2ff; }
-#rtoc-unit-table tbody tr:hover { background:#f8fafc; }
-#rtoc-unit-table tbody tr { border-bottom:1px solid #f3f4f6; }
-#rtoc-unit-table tbody td { padding:7px 10px; vertical-align:top; }
-.rtoc-comp-badge { display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap; }
-.rtoc-comp-ok   { background:#d1fae5;color:#065f46; }
-.rtoc-comp-warn { background:#fef3c7;color:#92400e; }
-.rtoc-comp-err  { background:#fee2e2;color:#991b1b; }
-.rtoc-group-chip { display:inline-block;padding:4px 12px;border-radius:999px;font-size:0.8rem;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;cursor:pointer;transition:background .15s; }
-.rtoc-group-chip:hover { background:#dbeafe; }
-.rtoc-group-card { border:1px solid #e5e7eb;border-radius:6px;margin-bottom:8px;overflow:hidden; }
-.rtoc-group-card-head { display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#f8fafc;cursor:pointer;user-select:none; }
-.rtoc-group-card-head:hover { background:#eef2ff; }
-.rtoc-group-card-body { padding:10px 14px;border-top:1px solid #e5e7eb;display:none; }
-.rtoc-group-card-body.open { display:block; }
-#rtoc-soa-loading { display:none!important; }
-#rtoc-soa-loading.active { display:flex!important; }
-</style>
 <script>
 (function (){
   var AJAX     = _SOA_AJAX;

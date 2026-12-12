@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // GEN-BY-QUAL (v5.2.72) — Suspended students now appear in the completion list with a
 // SUSPENDED badge. Certificate generation works regardless of account status — completing
 // a qualification is a historical fact independent of current account state. Admins can
@@ -29,9 +30,9 @@
 // who have completed every linked unit-of-competency course in a full qualification.
 //
 // Flow:
-//   1. No qualid param  → show picker: lists active qualifications from qualbuilder.
-//   2. qualid given     → find all students who completed ALL linked unit-courses.
-//   3. POST action=generate → issue testamur + record for each selected student.
+// 1. No qualid param  → show picker: lists active qualifications from qualbuilder.
+// 2. qualid given     → find all students who completed ALL linked unit-courses.
+// 3. POST action=generate → issue testamur + record for each selected student.
 //
 // This is the qualification-level counterpart to generate_course_certs.php.
 // That page operates on a single Moodle course (unit of competency).
@@ -41,18 +42,15 @@
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/cert_template.php');
-require_once(__DIR__ . '/classes/cert_template_renderer.php');
-require_once(__DIR__ . '/classes/usi/usi_platform_client.php');
 
 admin_externalpage_setup('local_rtocompliance_generate_qual_certs');
 require_login();
 $context = context_system::instance();
 require_capability('local/rtocompliance:issuecerts', $context);
 
-$qualid     = optional_param('qualid',     0, PARAM_INT);
-$action     = optional_param('action',     '', PARAM_ALPHA);
-$sendemail  = optional_param('sendemail',  1, PARAM_INT);
+$qualid     = optional_param('qualid', 0, PARAM_INT);
+$action     = optional_param('action', '', PARAM_ALPHA);
+$sendemail  = optional_param('sendemail', 1, PARAM_INT);
 $forceregen = optional_param('forceregen', 0, PARAM_INT);
 
 // ── No qualification selected — show picker ───────────────────────────────────
@@ -106,11 +104,13 @@ if (!$qualid) {
         );
     } else {
         echo html_writer::start_tag(
-            'form', [
+            'form',
+            [
                 'method' => 'get',
                 'action' => (new moodle_url('/local/rtocompliance/generate_qual_certs.php'))->out(false),
                 'class'  => 'form-inline mb-3',
-        ]);
+            ]
+        );
         $options = [];
         foreach ($quals as $q) {
             $label = $q->qualificationcode . ' ' . format_string($q->qualificationname);
@@ -165,10 +165,10 @@ $PAGE->add_body_class('path-local-rtocompliance');
 // BUG-VARIANT-UNION-FIX (v5.9.293): also collect variant courses from qualunit_courses
 // so that SOURCE 1's completion timestamp lookup (course_completion_crit_compl) and the
 // {course_completions} fallback capture students who completed via a variant course.
-// NOTE: SOURCE 1's HAVING check uses $effectiveLinkedUnitCount (primary + variant + cat-tree
+// NOTE: SOURCE 1's HAVING check uses $effectivelinkedunitcount (primary + variant + cat-tree
 // unit count) so that pure category-tree QBs (where $numlinkedcourses = 0) are not silently
 // skipped.  SOURCE 2 (enrolment-based) is always the authoritative completers fallback.
-$dbman_gcq = $DB->get_manager();
+$dbmangcq = $DB->get_manager();
 $linkedcourseids = $DB->get_fieldset_sql(
     "SELECT DISTINCT courseid
      FROM {local_rtocompliance_qualunits}
@@ -183,8 +183,8 @@ $numlinkedcourses = count($linkedcourseids);
 // Build the full set of all delivery courseids (primary + variants) for timestamp
 // lookups.  Do NOT use this expanded set for the SOURCE 1 HAVING COUNT check.
 $alllinkedcourseids = $linkedcourseids;
-if ($dbman_gcq->table_exists('local_rtocompliance_qualunit_courses')) {
-    $variantCourseids = $DB->get_fieldset_sql(
+if ($dbmangcq->table_exists('local_rtocompliance_qualunit_courses')) {
+    $variantcourseids = $DB->get_fieldset_sql(
         "SELECT DISTINCT quc.courseid
            FROM {local_rtocompliance_qualunit_courses} quc
            JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
@@ -194,41 +194,42 @@ if ($dbman_gcq->table_exists('local_rtocompliance_qualunit_courses')) {
             AND quc.courseid IS NOT NULL",
         ['qbid' => $qualid]
     );
-    if ($variantCourseids) {
+    if ($variantcourseids) {
         $alllinkedcourseids = array_values(
             array_unique(
-                array_merge($alllinkedcourseids, array_map('intval', $variantCourseids))
-        ));
+                array_merge($alllinkedcourseids, array_map('intval', $variantcourseids))
+            )
+        );
     }
 }
 
 // COURSE-MAP-TABLE (v5.9.335): replaced the runtime category-tree regex walk with a
 // single JOIN against local_rtocompliance_course_map (the admin-managed source of truth).
-// $catTreePairs still accumulates (qualunitid, courseid) tuples for SOURCE 1; the data
+// $cattreepairs still accumulates (qualunitid, courseid) tuples for SOURCE 1; the data
 // now comes from the table rather than regex-parsing category/course names on every page
 // load.
 //
 // Fallback: if the map table doesn't exist (pre-upgrade) OR has no rows for this qual
 // (not yet seeded), the legacy regex walk fires so nothing breaks during transition.
-$catTreePairs    = [];   // [['quid' => int, 'cid' => int], …]
-$gcq_mapExists   = $dbman_gcq->table_exists('local_rtocompliance_course_map');
-$gcq_qualcode    = strtoupper(trim((string)$qual->qualificationcode));
+$cattreepairs    = [];   // [['quid' => int, 'cid' => int], …]
+$gcqmapexists   = $dbmangcq->table_exists('local_rtocompliance_course_map');
+$gcqqualcode    = strtoupper(trim((string)$qual->qualificationcode));
 
 // SYNC-BEFORE-CERT (v5.9.337): Run a targeted reseed for this specific qualification
 // before the map lookup so that any semester-copy courses added since the last nightly
-// sync are captured before this certificate is generated. Passing $gcq_qualcode scopes
+// sync are captured before this certificate is generated. Passing $gcqqualcode scopes
 // the BFS walk to one qual's category tree — typically < 100ms even on large installs.
 // Existing confirmed/manual entries are never overwritten (INSERT-or-skip semantics).
-if ($gcq_mapExists && !empty($gcq_qualcode)) {
-    local_rtocompliance_seed_course_map($gcq_qualcode);
+if ($gcqmapexists && !empty($gcqqualcode)) {
+    local_rtocompliance_seed_course_map($gcqqualcode);
 }
 
-$gcq_mapHasRows  = $gcq_mapExists && !empty($gcq_qualcode)
-    && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $gcq_qualcode]);
+$gcqmaphasrows  = $gcqmapexists && !empty($gcqqualcode)
+    && $DB->record_exists('local_rtocompliance_course_map', ['qualcode' => $gcqqualcode]);
 
-if ($gcq_mapHasRows) {
+if ($gcqmaphasrows) {
     // New path: one JOIN query, sub-millisecond on indexed table.
-    $mapRows = $DB->get_records_sql(
+    $maprows = $DB->get_records_sql(
         "SELECT cm.courseid, qu.id AS qualunitid
            FROM {local_rtocompliance_course_map} cm
            JOIN {local_rtocompliance_qualunits} qu
@@ -237,37 +238,39 @@ if ($gcq_mapHasRows) {
             AND qu.selected      = 1
             AND qu.status        = 'active'
           WHERE cm.qualcode = :qcode",
-        ['qbid' => $qualid, 'qcode' => $gcq_qualcode]
+        ['qbid' => $qualid, 'qcode' => $gcqqualcode]
     );
-    foreach ($mapRows as $mr) {
+    foreach ($maprows as $mr) {
         $cid = (int)$mr->courseid;
         if (!in_array($cid, $alllinkedcourseids)) {
             $alllinkedcourseids[] = $cid;
         }
-        $catTreePairs[] = ['quid' => (int)$mr->qualunitid, 'cid' => $cid];
+        $cattreepairs[] = ['quid' => (int)$mr->qualunitid, 'cid' => $cid];
     }
-} elseif (!empty($gcq_qualcode)) {
+} else if (!empty($gcqqualcode)) {
     // Legacy fallback: runtime regex walk (used when map not yet seeded).
-    $gcq_rootcatid  = local_rtocompliance_get_qual_root_category_id($gcq_qualcode);
-    $gcq_subtreeids = $gcq_rootcatid > 0
-        ? local_rtocompliance_get_category_subtree_ids($gcq_rootcatid)
+    $gcqrootcatid  = local_rtocompliance_get_qual_root_category_id($gcqqualcode);
+    $gcqsubtreeids = $gcqrootcatid > 0
+        ? local_rtocompliance_get_category_subtree_ids($gcqrootcatid)
         : [];
-    if ($gcq_subtreeids) {
-        $gcq_units = $DB->get_records_sql(
+    if ($gcqsubtreeids) {
+        $gcqunits = $DB->get_records_sql(
             "SELECT id AS quid, unitcode FROM {local_rtocompliance_qualunits}
               WHERE qualbuilderid = :qbid AND selected = 1 AND status = 'active'
                 AND unitcode IS NOT NULL AND unitcode != ''",
             ['qbid' => $qualid]
         );
-        foreach ($gcq_units as $gu) {
+        foreach ($gcqunits as $gu) {
             $catcourses = local_rtocompliance_get_category_tree_courseids_for_unit(
-                $gcq_rootcatid, $gu->unitcode, $gcq_subtreeids
+                $gcqrootcatid,
+                $gu->unitcode,
+                $gcqsubtreeids
             );
             foreach ($catcourses as $cid) {
                 if (!in_array($cid, $alllinkedcourseids)) {
                     $alllinkedcourseids[] = (int)$cid;
                 }
-                $catTreePairs[] = ['quid' => (int)$gu->quid, 'cid' => (int)$cid];
+                $cattreepairs[] = ['quid' => (int)$gu->quid, 'cid' => (int)$cid];
             }
         }
     }
@@ -276,8 +279,8 @@ if ($gcq_mapHasRows) {
 // SOURCE-1-EFFECTIVE-UNIT-COUNT: units with at least one linked course (primary,
 // variant, OR course-map). $numlinkedcourses only counts QB primary links; for
 // map-only QBs it would be 0, silently skipping SOURCE 1.
-if ($dbman_gcq->table_exists('local_rtocompliance_qualunit_courses')) {
-    $effectiveLinkedUnitQids = $DB->get_fieldset_sql(
+if ($dbmangcq->table_exists('local_rtocompliance_qualunit_courses')) {
+    $effectivelinkedunitqids = $DB->get_fieldset_sql(
         "SELECT DISTINCT qu.id
            FROM {local_rtocompliance_qualunits} qu
            LEFT JOIN {local_rtocompliance_qualunit_courses} quc ON quc.qualunitid = qu.id
@@ -286,21 +289,22 @@ if ($dbman_gcq->table_exists('local_rtocompliance_qualunit_courses')) {
         ['qbid' => $qualid]
     );
 } else {
-    $effectiveLinkedUnitQids = $DB->get_fieldset_sql(
+    $effectivelinkedunitqids = $DB->get_fieldset_sql(
         "SELECT DISTINCT id FROM {local_rtocompliance_qualunits}
           WHERE qualbuilderid = :qbid AND selected = 1 AND status = 'active'
             AND courseid IS NOT NULL",
         ['qbid' => $qualid]
     );
 }
-if (!empty($catTreePairs)) {
-    $catTreeQids             = array_values(array_unique(array_column($catTreePairs, 'quid')));
-    $effectiveLinkedUnitQids = array_values(
+if (!empty($cattreepairs)) {
+    $cattreeqids             = array_values(array_unique(array_column($cattreepairs, 'quid')));
+    $effectivelinkedunitqids = array_values(
         array_unique(
-            array_merge($effectiveLinkedUnitQids, array_map('intval', $catTreeQids))
-    ));
+            array_merge($effectivelinkedunitqids, array_map('intval', $cattreeqids))
+        )
+    );
 }
-$effectiveLinkedUnitCount = count($effectiveLinkedUnitQids);
+$effectivelinkedunitcount = count($effectivelinkedunitqids);
 
 // All units for the certificate Record of Results.
 $allunits = local_rtocompliance_get_qualbuilder_unit_list($qualid);
@@ -310,10 +314,10 @@ if ($action === 'generate' && confirm_sesskey()) {
     // FIX-CERT-TIMEOUT (v5.2.33): Same fix as generate_course_certs.php — release session
     // lock and extend time limit. Bulk testamur + record generation (2 certs per student)
     // is the slowest cert operation; without these guards it reliably hits the 30s limit.
-    $userids         = optional_param_array('userids',         [], PARAM_INT);
-    $activate_userids = optional_param_array('activate_userids', [], PARAM_INT);
+    $userids         = optional_param_array('userids', [], PARAM_INT);
+    $activateuserids = optional_param_array('activate_userids', [], PARAM_INT);
     $forceregen      = optional_param('forceregen', 0, PARAM_INT);
-    $sendemail       = optional_param('sendemail',  1, PARAM_INT);
+    $sendemail       = optional_param('sendemail', 1, PARAM_INT);
 
     // This check must run BEFORE write_close(), or its redirect message is queued into a
     // session that can no longer be written and the admin sees a bare page reload.
@@ -329,7 +333,7 @@ if ($action === 'generate' && confirm_sesskey()) {
     // accounts on certificate generation. Activating an account is an explicit
     // admin decision in Moodle user management, not a side-effect of issuing a
     // certificate — the plugin no longer writes to the core {user} table.
-    unset($activate_userids);
+    unset($activateuserids);
 
     $issued              = 0;
     $skipped             = 0;
@@ -337,20 +341,20 @@ if ($action === 'generate' && confirm_sesskey()) {
     $failed              = 0;
     $voided              = 0;
     $messages            = [];
-    $creditsExhausted    = false; // CERT-CREDITS-BREAK-FIX (v5.9.297)
+    $creditsexhausted    = false; // CERT-CREDITS-BREAK-FIX (v5.9.297)
     // ROR-PAGE-ALERT (v5.9.350): count students whose Record of Results
     // required continuation pages so we can surface a notice at the end.
-    $multiPageRorCount   = 0;
-    $multiPageRorNames   = [];
+    $multipagerorcount   = 0;
+    $multipagerornames   = [];
 
     foreach ($userids as $userid) {
-        if ($creditsExhausted) {
+        if ($creditsexhausted) {
             // CERT-CREDITS-BREAK-FIX (v5.9.297): old code used 'break 2' which silently
             // killed both the cert-type loop and the student loop, giving the admin no
             // indication of how many students were skipped.  Now we track the flag and
             // break cleanly at the outer loop boundary so the summary counts are correct.
             $failed++;
-            $messages[] = fullname(core_user::get_user($userid) ?: (object)['firstname'=>'','lastname'=>$userid]) . ' — SKIPPED: insufficient credits (not attempted)';
+            $messages[] = fullname(core_user::get_user($userid) ?: (object)['firstname' => '', 'lastname' => $userid]) . ' — SKIPPED: insufficient credits (not attempted)';
             continue;
         }
 
@@ -364,23 +368,23 @@ if ($action === 'generate' && confirm_sesskey()) {
         // (Competent, RPL, Credit Transfer, etc.) from their enrolment records so the
         // Record of Results cert shows the real outcome, not a hardcoded "Competent".
         // Requires local_rtocompliance_students.id (studentid), not the Moodle userid.
-        // UNITS-BLEED-FIX (v6.3.13): $unitsForCert was never reset inside this loop, so a
+        // UNITS-BLEED-FIX (v6.3.13): $unitsforcert was never reset inside this loop, so a
         // student with no local_rtocompliance_students row inherited the PREVIOUS student's
         // per-unit outcomes on their Record of Results. qual_cert_hub.php and ajax.php both
         // initialise it per iteration; this page did not.
-        $unitsForCert       = [];
-        $issuedThisStudent  = 0;
-        $heldThisStudent    = 0;
-        $skippedThisStudent = 0;
-        $failedThisStudent  = 0;
+        $unitsforcert       = [];
+        $issuedthisstudent  = 0;
+        $heldthisstudent    = 0;
+        $skippedthisstudent = 0;
+        $failedthisstudent  = 0;
 
         $studentrec = $DB->get_record('local_rtocompliance_students', ['userid' => $userid], 'id', IGNORE_MISSING);
         if ($studentrec) {
-            $unitsForCert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qual->id, $studentrec->id);
+            $unitsforcert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qual->id, $studentrec->id);
         }
         // Fall back to the qual-level list (outcome='20' for all) when no student record exists.
-        if (empty($unitsForCert)) {
-            $unitsForCert = $allunits;
+        if (empty($unitsforcert)) {
+            $unitsforcert = $allunits;
         }
 
         foreach (['testamur', 'record'] as $certtype) {
@@ -398,7 +402,7 @@ if ($action === 'generate' && confirm_sesskey()) {
 
             if ($existingcert && !$forceregen) {
                 $skipped++;
-                $skippedThisStudent++;
+                $skippedthisstudent++;
                 continue;
             }
             // VOID-AFTER-ISSUE (v6.3.13): the old certificate used to be superseded HERE,
@@ -412,40 +416,44 @@ if ($action === 'generate' && confirm_sesskey()) {
             // across all linked courses for this qualification.  $allcompleters
             // is not yet in scope here (it is built for the display path below),
             // so we query directly.  $linkedcourseids IS in scope (line 117).
-            $initialTimecompleted = 0;
+            $initialtimecompleted = 0;
             // Use $alllinkedcourseids (primary + variants) so a student who
             // completed via a variant course gets the correct earliest timestamp.
             if (!empty($alllinkedcourseids)) {
-                list($ltcInsql, $ltcParams) = $DB->get_in_or_equal(
-                    $alllinkedcourseids, SQL_PARAMS_NAMED, 'ltc'
+                [$ltcinsql, $ltcparams] = $DB->get_in_or_equal(
+                    $alllinkedcourseids,
+                    SQL_PARAMS_NAMED,
+                    'ltc'
                 );
-                $ltcParams['ltcuid'] = $userid;
-                $ltcTs = (int) $DB->get_field_sql(
+                $ltcparams['ltcuid'] = $userid;
+                $ltcts = (int) $DB->get_field_sql(
                     "SELECT MIN(timecompleted)
                        FROM {course_completion_crit_compl}
                       WHERE userid = :ltcuid
-                        AND course $ltcInsql
+                        AND course $ltcinsql
                         AND timecompleted IS NOT NULL
                         AND timecompleted > 0",
-                    $ltcParams
+                    $ltcparams
                 );
-                if ($ltcTs > 0) {
-                    $initialTimecompleted = $ltcTs;
+                if ($ltcts > 0) {
+                    $initialtimecompleted = $ltcts;
                 } else {
                     // Fallback: MIN from {course_completions} when no
                     // crit_compl rows exist (e.g. manual completion mode).
-                    list($ltcInsql2, $ltcParams2) = $DB->get_in_or_equal(
-                        $alllinkedcourseids, SQL_PARAMS_NAMED, 'ltcf'
+                    [$ltcinsql2, $ltcparams2] = $DB->get_in_or_equal(
+                        $alllinkedcourseids,
+                        SQL_PARAMS_NAMED,
+                        'ltcf'
                     );
-                    $ltcParams2['ltcfuid'] = $userid;
-                    $initialTimecompleted = (int) $DB->get_field_sql(
+                    $ltcparams2['ltcfuid'] = $userid;
+                    $initialtimecompleted = (int) $DB->get_field_sql(
                         "SELECT MIN(timecompleted)
                            FROM {course_completions}
                           WHERE userid = :ltcfuid
-                            AND course $ltcInsql2
+                            AND course $ltcinsql2
                             AND timecompleted IS NOT NULL
                             AND timecompleted > 0",
-                        $ltcParams2
+                        $ltcparams2
                     );
                 }
             }
@@ -454,11 +462,11 @@ if ($action === 'generate' && confirm_sesskey()) {
                 $certtype,
                 $qual->qualificationcode,
                 $qual->qualificationname,
-                $unitsForCert,
+                $unitsforcert,
                 time(),
                 'default',
                 $sendemail,
-                $initialTimecompleted
+                $initialtimecompleted
             );
 
             if ($result['ok']) {
@@ -466,24 +474,27 @@ if ($action === 'generate' && confirm_sesskey()) {
                 // supersede the certificate it replaces.
                 if ($forceregen && $existingcert) {
                     $DB->update_record(
-                        'local_rtocompliance_certs', (object)[
+                        'local_rtocompliance_certs',
+                        (object)[
                             'id'           => $existingcert->id,
                             'reissued_at'  => time(),
                             'notes'        => trim(
-                            ($existingcert->notes ?? '')
-                                . "\n[Superseded by force-regenerate — Generate Qualification Certificates]"),
+                                ($existingcert->notes ?? '')
+                                . "\n[Superseded by force-regenerate — Generate Qualification Certificates]"
+                            ),
                             'timemodified' => time(),
-                    ]);
+                        ]
+                    );
                     if (!empty($existingcert->verifytoken)) {
                         local_rtocompliance_update_registry_status($existingcert->verifytoken, 'superseded');
                     }
                     $voided++;
                 }
                 $issued++;
-                $issuedThisStudent++;
+                $issuedthisstudent++;
                 $messages[] = fullname($user) . ' — ' . $certtype . ' issued (' . $result['certnumber'] . ')';
                 // ROR-PAGE-ALERT (v5.9.350): after the 'record' cert is inserted,
-                // render it in-memory so cert_template_renderer::$last_ror_page_count
+                // render it in-memory so cert_template_renderer::$lastrorpagecount
                 // is populated from this student's actual unit list.  programmatic_issue_cert()
                 // only writes a DB row — no PDF is produced until download time — so we
                 // must trigger an explicit render here to count continuation pages reliably.
@@ -491,52 +502,56 @@ if ($action === 'generate' && confirm_sesskey()) {
                 // 300 s), so the extra render is safe.  The returned bytes are discarded.
                 if ($certtype === 'record' && !empty($result['certid'])) {
                     try {
-                        $rorCert = $DB->get_record('local_rtocompliance_certs', ['id' => $result['certid']]);
-                        if ($rorCert) {
-                            local_rtocompliance_render_certificate_pdf_string($rorCert, $user);
-                            $rorPages = \local_rtocompliance\cert_template_renderer::$last_ror_page_count;
-                            if ($rorPages > 1) {
-                                $multiPageRorCount++;
-                                $multiPageRorNames[] = fullname($user) . ' (' . $rorPages . ' pages)';
+                        $rorcert = $DB->get_record('local_rtocompliance_certs', ['id' => $result['certid']]);
+                        if ($rorcert) {
+                            local_rtocompliance_render_certificate_pdf_string($rorcert, $user);
+                            $rorpages = \local_rtocompliance\cert_template_renderer::$lastrorpagecount;
+                            if ($rorpages > 1) {
+                                $multipagerorcount++;
+                                $multipagerornames[] = fullname($user) . ' (' . $rorpages . ' pages)';
                             }
                         }
-                    } catch (\Throwable $rorEx) {
+                    } catch (\Throwable $rorex) {
                         // Non-fatal: page-count probe failed, skip the alert for this student.
-                        debugging('ROR-PAGE-ALERT render probe failed for cert ' . $result['certid'] . ': ' . $rorEx->getMessage(), DEBUG_DEVELOPER);
+                        debugging('ROR-PAGE-ALERT render probe failed for cert ' . $result['certid'] . ': ' . $rorex->getMessage(), DEBUG_DEVELOPER);
                     }
                 }
                 if ($forceregen && $existingcert && !empty($result['certid'])) {
                     $DB->update_record(
-                        'local_rtocompliance_certs', (object)[
+                        'local_rtocompliance_certs',
+                        (object)[
                             'id'             => $result['certid'],
                             'replacement_of' => $existingcert->id,
                             'notes'          => 'Force-regenerated via Generate Qualification Certificates',
                             'timemodified'   => time(),
-                    ]);
+                        ]
+                    );
                 }
-            } elseif ($result['error'] === 'INSUFFICIENT_CREDITS') {
+            } else if ($result['error'] === 'INSUFFICIENT_CREDITS') {
                 // CERT-CREDITS-BREAK-FIX (v5.9.297): replaced 'break 2' with a flag so
                 // the outer loop counts remaining students as failed and the summary shows
                 // exactly how many were skipped due to credit exhaustion.
                 $messages[] = fullname($user) . ' — SKIPPED: insufficient credits';
                 $failed++;
-                $creditsExhausted = true;
+                $creditsexhausted = true;
                 break; // Break inner (cert-type) loop only; outer loop checks flag
-            } elseif (!empty($result['skipped'])
-                || in_array(($result['error'] ?? ''), ['NO_USI', 'USI_UNVERIFIED', 'MISSING_RTO_SETTINGS', 'NO_UNITS'], true)) {
+            } else if (
+                !empty($result['skipped'])
+                || in_array(($result['error'] ?? ''), ['NO_USI', 'USI_UNVERIFIED', 'MISSING_RTO_SETTINGS', 'NO_UNITS'], true)
+            ) {
                 // USI-SKIP-REPORTING (v6.3.13): a Clause-12 USI refusal is not a failure and it
                 // costs nothing — the gate runs before credits are consumed. Previously this page
                 // had no skipped branch at all (generate_course_certs.php and qual_cert_hub.php
                 // both do), so the plain-English $result['reason'] was thrown away and the admin
                 // saw only 'FAILED: NO_USI' buried in a truncated summary.
                 $usiskipped++;
-                $heldThisStudent++;
+                $heldthisstudent++;
                 $messages[] = fullname($user) . ' — NOT ISSUED (' . $certtype . '): '
                     . ($result['reason'] ?? 'refused by a pre-issue check. No credits were charged.');
             } else {
                 $messages[] = fullname($user) . ' — FAILED: ' . ($result['error'] ?? 'unknown error');
                 $failed++;
-                $failedThisStudent++;
+                $failedthisstudent++;
             }
         }
 
@@ -547,20 +562,24 @@ if ($action === 'generate' && confirm_sesskey()) {
         // (which would mean zero certs were issued for this student), and at least one
         // cert was successfully issued during this entire POST run so far.
         // AUTOCERT-FALSE-COMPLETE-FIX (v6.3.13): the condition below used to be
-        // "$studentrec && !$creditsExhausted", which flipped the queue row to 'complete'
+        // "$studentrec && !$creditsexhausted", which flipped the queue row to 'complete'
         // even when every certificate was refused by the USI gate. process_enrolment_task.php
         // then never re-queues a student whose row is 'complete', so the certificate stayed
         // missing forever — even after the USI was later verified — and certsissued was
         // inflated by 1 despite zero certificates existing. Mirrors qual_cert_hub.php.
-        if ($studentrec && !$creditsExhausted
-            && ($issuedThisStudent > 0 || $skippedThisStudent > 0
-                || $heldThisStudent > 0 || $failedThisStudent > 0)) {
+        if (
+            $studentrec && !$creditsexhausted
+            && ($issuedthisstudent > 0 || $skippedthisstudent > 0
+                || $heldthisstudent > 0 || $failedthisstudent > 0)
+        ) {
             $autocertrow = $DB->get_record(
-                'local_rtocompliance_autocerts', [
+                'local_rtocompliance_autocerts',
+                [
                     'studentid'     => $studentrec->id,
                     'qualbuilderid' => $qualid,
                     'status'        => 'pending',
-            ]);
+                ]
+            );
             if ($autocertrow) {
                 $autocertupdate = (object)[
                     'id'            => $autocertrow->id,
@@ -568,18 +587,18 @@ if ($action === 'generate' && confirm_sesskey()) {
                 ];
                 // ORDER MATTERS: a hold outranks "already had one". A student who holds
                 // their Testamur but whose Record of Results was refused sets BOTH
-                // $skippedThisStudent and $heldThisStudent — closing the row there would
+                // $skippedthisstudent and $heldthisstudent — closing the row there would
                 // strand the missing Record exactly as the original bug did.
-                if ($heldThisStudent > 0 || $failedThisStudent > 0) {
+                if ($heldthisstudent > 0 || $failedthisstudent > 0) {
                     // Refused before any credit was charged, or a hard error (DB insert,
                     // credit service). Either way this student is not finished, so leave the
                     // row re-runnable rather than closing it over a missing certificate.
                     // NB: nothing issues it automatically — an admin re-runs this page or uses
                     // Process Queue in the Qual Cert Hub.
                     $autocertupdate->status = 'pending';
-                } elseif ($issuedThisStudent > 0) {
+                } else if ($issuedthisstudent > 0) {
                     $autocertupdate->status      = 'complete';
-                    $autocertupdate->certsissued = ($autocertrow->certsissued ?? 0) + $issuedThisStudent;
+                    $autocertupdate->certsissued = ($autocertrow->certsissued ?? 0) + $issuedthisstudent;
                 } else {
                     // Already holds every certificate — the queue row is genuinely done.
                     // This is the v5.9.297 case and must keep closing, or the admin queue
@@ -592,11 +611,11 @@ if ($action === 'generate' && confirm_sesskey()) {
         }
     }
 
-    $modeLabel = $forceregen ? 'Force-regenerated' : 'Issued';
+    $modelabel = $forceregen ? 'Force-regenerated' : 'Issued';
     $usinote   = $usiskipped > 0
         ? " NOT ISSUED — refused by a pre-issue check: {$usiskipped} certificate(s) (no credits charged)."
         : '';
-    $summary   = "{$modeLabel}: {$issued} certificate(s). Voided (superseded): {$voided}. Skipped (already held): {$skipped}.{$usinote} Failed: {$failed}.";
+    $summary   = "{$modelabel}: {$issued} certificate(s). Voided (superseded): {$voided}. Skipped (already held): {$skipped}.{$usinote} Failed: {$failed}.";
     if (!empty($messages)) {
         $summary .= ' ' . implode('; ', array_slice($messages, 0, 5));
         if (count($messages) > 5) {
@@ -612,13 +631,13 @@ if ($action === 'generate' && confirm_sesskey()) {
     // audit why a cert is multi-page and tune the ror_table field height or font
     // size on the template.  The PDFs themselves are fully complete — this is
     // informational only.  Single-page batches are completely unchanged.
-    if ($multiPageRorCount > 0) {
-        $rorNames = implode(', ', array_slice($multiPageRorNames, 0, 5));
-        if (count($multiPageRorNames) > 5) {
-            $rorNames .= ' … and ' . (count($multiPageRorNames) - 5) . ' more';
+    if ($multipagerorcount > 0) {
+        $rornames = implode(', ', array_slice($multipagerornames, 0, 5));
+        if (count($multipagerornames) > 5) {
+            $rornames .= ' … and ' . (count($multipagerornames) - 5) . ' more';
         }
-        $summary .= ' ⚠ ' . $multiPageRorCount . ' student' . ($multiPageRorCount === 1 ? '' : 's') .
-            ' had Record of Results that required continuation pages: ' . $rorNames .
+        $summary .= ' ⚠ ' . $multipagerorcount . ' student' . ($multipagerorcount === 1 ? '' : 's') .
+            ' had Record of Results that required continuation pages: ' . $rornames .
             '. Consider increasing the ror_table field height or reducing the font size on the cert template.';
         // Upgrade to WARNING so the notice stands out even when no certs failed.
         $notiftype = \core\output\notification::NOTIFY_WARNING;
@@ -656,10 +675,10 @@ if ($gqstashed !== null) {
 echo html_writer::start_div('certificates-container');
 
 // HUB-LINK (v5.9.339): crosslink to Qual Cert Hub for the unified view.
-$hubDetailUrl = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid]))->out(false);
+$hubdetailurl = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid]))->out(false);
 echo '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">';
 echo '<span style="font-size:0.87rem;color:#374151;">🎓 <strong>New:</strong> View completion stats, issue all pending, and browse the autocert queue in the <strong>Qualification Certificate Hub</strong>.</span>';
-echo '<a href="' . s($hubDetailUrl) . '" class="btn btn-outline-success btn-sm" title="View completion stats, issue all pending, and browse the autocert queue">Open Hub for this Qual &rarr;</a>';
+echo '<a href="' . s($hubdetailurl) . '" class="btn btn-outline-success btn-sm" title="View completion stats, issue all pending, and browse the autocert queue">Open Hub for this Qual &rarr;</a>';
 echo '</div>';
 
 // ── Qualification summary banner ──────────────────────────────────────────────
@@ -675,34 +694,43 @@ $qualheading = html_writer::tag('strong', htmlspecialchars($qual->qualificationc
     . ' — ' . format_string($qual->qualificationname);
 if (trim((string) ($qual->streamname ?? '')) !== '') {
     $qualheading .= html_writer::tag(
-        'span', format_string($qual->streamname),
-            ['style' => 'margin-left:10px;background:#eef2ff;color:#3730a3;padding:2px 8px;'
-                  . 'border-radius:4px;font-size:0.85rem;font-weight:600;']);
+        'span',
+        format_string($qual->streamname),
+        ['style' => 'margin-left:10px;background:#eef2ff;color:#3730a3;padding:2px 8px;'
+        . 'border-radius:4px;font-size:0.85rem;font-weight:600;']
+    );
 }
 echo html_writer::tag(
-    'p', $qualheading,
-        ['style' => 'margin:0 0 8px;font-size:0.95rem;color:#374151;']
+    'p',
+    $qualheading,
+    ['style' => 'margin:0 0 8px;font-size:0.95rem;color:#374151;']
 );
 
 echo html_writer::start_div('', ['style' => 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px;']);
 echo html_writer::tag(
-    'span', 'Certificate Types: Testamur + Record of Results',
-    ['style' => 'background:#dbeafe;color:#1d4ed8;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']);
+    'span',
+    'Certificate Types: Testamur + Record of Results',
+    ['style' => 'background:#dbeafe;color:#1d4ed8;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
+);
 echo html_writer::tag(
-    'span', $effectiveLinkedUnitCount . ' linked unit-course(s)',
-    ['style' => 'background:#dcfce7;color:#16a34a;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']);
+    'span',
+    $effectivelinkedunitcount . ' linked unit-course(s)',
+    ['style' => 'background:#dcfce7;color:#16a34a;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
+);
 echo html_writer::tag(
-    'span', count($allunits) . ' unit(s) of competency',
-    ['style' => 'background:#fef9c3;color:#92400e;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']);
+    'span',
+    count($allunits) . ' unit(s) of competency',
+    ['style' => 'background:#fef9c3;color:#92400e;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
+);
 echo html_writer::end_div();
 
-if ($effectiveLinkedUnitCount === 0) {
+if ($effectivelinkedunitcount === 0) {
     echo html_writer::tag(
         'p',
-            'No Moodle courses are linked to any units in this qualification (via direct link, variant, or category tree). '
+        'No Moodle courses are linked to any units in this qualification (via direct link, variant, or category tree). '
             . 'Open the Qualification Builder, select each unit, and link it to its Moodle course. '
             . 'Completion is also detected automatically from the qualification\'s Moodle category tree.',
-            ['style' => 'color:#dc2626;font-size:0.87rem;margin:0;']
+        ['style' => 'color:#dc2626;font-size:0.87rem;margin:0;']
     );
 }
 echo html_writer::end_div();
@@ -724,7 +752,7 @@ $numunits = (int)$DB->count_records_sql(
 // Exit early only when BOTH methods have nothing to check.
 // If there are unit codes (even with no Moodle course links) we can still use
 // the plugin's outcome records to find completers (SOURCE 2).
-if ($effectiveLinkedUnitCount === 0 && $numunits === 0) {
+if ($effectivelinkedunitcount === 0 && $numunits === 0) {
     echo html_writer::div(
         html_writer::tag('p', 'Cannot determine qualification completions: no Moodle courses are linked and no unit codes are set for this qualification\'s units.') .
         html_writer::link(
@@ -743,13 +771,13 @@ if ($effectiveLinkedUnitCount === 0 && $numunits === 0) {
 // FIX-QUAL-COMPLETION (v5.2.71): Two complementary sources are checked and merged.
 //
 // SOURCE 1 — Moodle course_completions: works when Moodle completion criteria are
-//   configured for each linked course and timecompleted has been calculated.
+// configured for each linked course and timecompleted has been calculated.
 //
 // SOURCE 2 — Plugin outcome records (local_rtocompliance_enrolments): works when
-//   the RTO Compliance plugin has recorded competent outcomes (20=Competent,
-//   51=RPL, 60=Credit transfer, 81=Non-assessable satisfactory) for every unit.
-//   This is the same source the auto-cert trigger uses and is the ground truth
-//   for RTO competency — works regardless of Moodle completion tracking.
+// the RTO Compliance plugin has recorded competent outcomes (20=Competent,
+// 51=RPL, 60=Credit transfer, 81=Non-assessable satisfactory) for every unit.
+// This is the same source the auto-cert trigger uses and is the ground truth
+// for RTO competency — works regardless of Moodle completion tracking.
 //
 // Result: a student appears if they are complete in EITHER source. Students found
 // in both are de-duplicated (SOURCE 1 record preferred to preserve timecompleted).
@@ -770,23 +798,23 @@ $allcompleters = [];
 // qualunit id, so HAVING COUNT(DISTINCT unitcourses.quid) counts ONE unit per student
 // regardless of which delivery course was used. Uses $alllinkedcourseids in the IN
 // clause so variant courses are visible to the WHERE filter.
-if ($effectiveLinkedUnitCount > 0) {
+if ($effectivelinkedunitcount > 0) {
     // If no primary-linked courses exist but category-tree courses were found, $alllinkedcourseids
     // may only contain cat-tree courseids. get_in_or_equal handles a non-empty array fine.
     if (empty($alllinkedcourseids)) {
         $alllinkedcourseids = [0]; // Safe sentinel — no real course has id=0
     }
-    list($insql, $inparams) = $DB->get_in_or_equal($alllinkedcourseids, SQL_PARAMS_NAMED, 'cid');
+    [$insql, $inparams] = $DB->get_in_or_equal($alllinkedcourseids, SQL_PARAMS_NAMED, 'cid');
 
     // Build the unit↔course mapping subquery. UNION in variants only when the table exists.
-    $unitcoursesSubq = "SELECT qu.id AS quid, qu.courseid AS cid
+    $unitcoursessubq = "SELECT qu.id AS quid, qu.courseid AS cid
                           FROM {local_rtocompliance_qualunits} qu
                          WHERE qu.qualbuilderid = :src1_qbid1
                            AND qu.selected = 1 AND qu.status = 'active'
                            AND qu.courseid IS NOT NULL";
     $src1extra = ['src1_qbid1' => $qualid];
-    if ($dbman_gcq->table_exists('local_rtocompliance_qualunit_courses')) {
-        $unitcoursesSubq .= "
+    if ($dbmangcq->table_exists('local_rtocompliance_qualunit_courses')) {
+        $unitcoursessubq .= "
              UNION
              SELECT qu.id AS quid, quc.courseid AS cid
                FROM {local_rtocompliance_qualunits} qu
@@ -799,10 +827,10 @@ if ($effectiveLinkedUnitCount > 0) {
     // CATEGORY-TREE-DETECTION (v5.9.332): append category-tree (quid, cid) pairs as
     // additional UNION SELECT literals so SOURCE 1 counts semester-copy completions
     // per unit. Values are always cast to int — no SQL injection risk.
-    foreach ($catTreePairs as $pairIdx => $pair) {
-        $qk = 'ctq' . $pairIdx;
-        $ck = 'ctc' . $pairIdx;
-        $unitcoursesSubq       .= "\n             UNION SELECT :$qk AS quid, :$ck AS cid";
+    foreach ($cattreepairs as $pairidx => $pair) {
+        $qk = 'ctq' . $pairidx;
+        $ck = 'ctc' . $pairidx;
+        $unitcoursessubq       .= "\n             UNION SELECT :$qk AS quid, :$ck AS cid";
         $src1extra[$qk]         = $pair['quid'];
         $src1extra[$ck]         = $pair['cid'];
     }
@@ -815,7 +843,7 @@ if ($effectiveLinkedUnitCount > 0) {
                 MIN(cc.timecompleted) AS timecompleted
            FROM {user} u
            JOIN {course_completions} cc ON cc.userid = u.id
-           JOIN ($unitcoursesSubq) unitcourses ON unitcourses.cid = cc.course
+           JOIN ($unitcoursessubq) unitcourses ON unitcourses.cid = cc.course
           WHERE cc.course {$insql}
             AND cc.timecompleted IS NOT NULL
             AND cc.timecompleted > 0
@@ -824,7 +852,7 @@ if ($effectiveLinkedUnitCount > 0) {
                    u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename, u.suspended
          HAVING COUNT(DISTINCT unitcourses.quid) >= :numcourses
           ORDER BY u.lastname, u.firstname",
-        array_merge($inparams, $src1extra, ['numcourses' => $effectiveLinkedUnitCount])
+        array_merge($inparams, $src1extra, ['numcourses' => $effectivelinkedunitcount])
     );
 }
 
@@ -832,7 +860,8 @@ if ($effectiveLinkedUnitCount > 0) {
 // Mirror of queue_autocert_if_all_units_complete() — finds students who have a
 // competent outcome code for every selected active unit in the qualification.
 $dbman = $DB->get_manager();
-if ($numunits > 0
+if (
+    $numunits > 0
     && $dbman->table_exists('local_rtocompliance_enrolments')
     && $dbman->table_exists('local_rtocompliance_students')
 ) {
@@ -869,15 +898,17 @@ if ($numunits > 0
 
     // Re-sort merged results alphabetically by lastname, firstname.
     uasort(
-        $allcompleters, function ($a, $b) {
+        $allcompleters,
+        function ($a, $b) {
             $c = strcmp($a->lastname ?? '', $b->lastname ?? '');
             return $c !== 0 ? $c : strcmp($a->firstname ?? '', $b->firstname ?? '');
-        });
+        }
+    );
 }
 
 if (empty($allcompleters)) {
-    $hint = $effectiveLinkedUnitCount > 0
-        ? 'A student appears here once Moodle marks them complete in all linked unit-courses (' . $effectiveLinkedUnitCount . ' unit(s) required, including category-tree courses), OR once the plugin records a competent outcome (C/RPL/CT) for every unit.'
+    $hint = $effectivelinkedunitcount > 0
+        ? 'A student appears here once Moodle marks them complete in all linked unit-courses (' . $effectivelinkedunitcount . ' unit(s) required, including category-tree courses), OR once the plugin records a competent outcome (C/RPL/CT) for every unit.'
         : 'A student appears here once the plugin records a competent outcome (Competent / RPL / Credit Transfer) for every selected unit of the qualification.';
     echo html_writer::div(
         html_writer::tag('p', 'No students have completed all units of this qualification yet.') .
@@ -896,51 +927,55 @@ if (empty($allcompleters)) {
 // every completer was pre-ticked, the admin confirmed a credit charge, and the refusal
 // happened silently server-side. Resolve the status for the whole list in one query and
 // make an ineligible student visibly, physically unselectable.
-$gqUsiMap     = local_rtocompliance_usi_issue_status_map(array_keys($allcompleters));
+$gqusimap     = local_rtocompliance_usi_issue_status_map(array_keys($allcompleters));
 // The other pre-credit refusal: missing RTO identity fields. It blocks EVERY student, so it
 // has to hold the tick boxes too — a red banner over a page of enabled boxes would leave the
 // silent "confirm a charge, get nothing" path wide open.
-$gqMissingSettings = local_rtocompliance_missing_cert_settings();
-$gqBlocked    = 0;
-$gqEligible   = 0;
-foreach ($allcompleters as $gqStudent) {
-    if (empty($gqMissingSettings) && !empty($gqUsiMap[(int)$gqStudent->id]['canissue'])) {
-        $gqEligible++;
+$gqmissingsettings = local_rtocompliance_missing_cert_settings();
+$gqblocked    = 0;
+$gqeligible   = 0;
+foreach ($allcompleters as $gqstudent) {
+    if (empty($gqmissingsettings) && !empty($gqusimap[(int)$gqstudent->id]['canissue'])) {
+        $gqeligible++;
     } else {
-        $gqBlocked++;
+        $gqblocked++;
     }
 }
-if (!empty($gqMissingSettings)) {
+if (!empty($gqmissingsettings)) {
     echo '<div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;'
         . 'border-radius:8px;padding:14px 18px;margin-bottom:16px;">'
         . '<div style="font-weight:700;color:#991b1b;margin-bottom:6px;font-size:15px;">'
         . 'No certificate can be issued — required RTO details are missing</div>'
         . '<div style="font-size:14px;color:#7f1d1d;line-height:1.55;">'
         . 'These AQF-required fields are not configured: <strong>'
-        . s(implode(', ', $gqMissingSettings)) . '</strong>. '
+        . s(implode(', ', $gqmissingsettings)) . '</strong>. '
         . 'Every certificate will be refused until they are set. '
         . '<a href="' . s(
             (new moodle_url(
-            '/local/rtocompliance/plugin_settings.php',
-            ['section' => 'local_rtocompliance_settings']))->out(false))
+                '/local/rtocompliance/plugin_settings.php',
+                ['section' => 'local_rtocompliance_settings']
+            ))->out(false)
+        )
         . '" style="font-weight:600;">Open RTO Settings &rarr;</a></div></div>';
 }
 
 echo local_rtocompliance_usi_blocked_callout(
-    $gqBlocked,
+    $gqblocked,
     count($allcompleters),
-    !empty($gqMissingSettings)
+    !empty($gqmissingsettings)
         ? 'Every student is currently held because the RTO details above are not set.'
         : null
 );
 
 // ── Generation form ───────────────────────────────────────────────────────────
 $formurl = new moodle_url(
-    '/local/rtocompliance/generate_qual_certs.php', [
+    '/local/rtocompliance/generate_qual_certs.php',
+    [
         'qualid'  => $qualid,
         'action'  => 'generate',
         'sesskey' => sesskey(),
-]);
+    ]
+);
 
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $formurl->out(false)]);
 
@@ -948,17 +983,17 @@ echo html_writer::start_tag('form', ['method' => 'post', 'action' => $formurl->o
 echo html_writer::start_div('', ['style' => 'display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:16px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;']);
 echo html_writer::tag(
     'span',
-        count($allcompleters) . ' student(s) completed all ' . $effectiveLinkedUnitCount . ' unit-course(s)'
-        . ($gqBlocked > 0
-            ? ' — ' . $gqEligible . ' can be issued, ' . $gqBlocked . ' held (no verified USI)'
+    count($allcompleters) . ' student(s) completed all ' . $effectivelinkedunitcount . ' unit-course(s)'
+        . ($gqblocked > 0
+            ? ' — ' . $gqeligible . ' can be issued, ' . $gqblocked . ' held (no verified USI)'
             : ''),
-        ['style' => 'font-weight:600;color:#1e3a5f;flex:1 1 auto;']
+    ['style' => 'font-weight:600;color:#1e3a5f;flex:1 1 auto;']
 );
 echo html_writer::tag(
     'label',
-        html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'forceregen', 'value' => '1', 'id' => 'gq-forceregen', 'style' => 'margin-right:6px;'])
+    html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'forceregen', 'value' => '1', 'id' => 'gq-forceregen', 'style' => 'margin-right:6px;'])
         . 'Force regenerate (void existing)',
-        ['for' => 'gq-forceregen', 'style' => 'font-size:0.87rem;color:#374151;cursor:pointer;margin:0;font-weight:400;']
+    ['for' => 'gq-forceregen', 'style' => 'font-size:0.87rem;color:#374151;cursor:pointer;margin:0;font-weight:400;']
 );
 // SENDEMAIL-UNCHECKED-FIX (v6.3.16): an unchecked checkbox submits NOTHING, so
 // optional_param('sendemail', 1) fell back to its default of 1 and the certificate
@@ -969,21 +1004,23 @@ echo html_writer::tag(
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sendemail', 'value' => '0']);
 echo html_writer::tag(
     'label',
-        html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'sendemail', 'value' => '1', 'id' => 'gq-sendemail', 'checked' => 'checked', 'style' => 'margin-right:6px;'])
+    html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'sendemail', 'value' => '1', 'id' => 'gq-sendemail', 'checked' => 'checked', 'style' => 'margin-right:6px;'])
         . 'Notify students',
-        ['for' => 'gq-sendemail', 'style' => 'font-size:0.87rem;color:#374151;cursor:pointer;margin:0;font-weight:400;']
+    ['for' => 'gq-sendemail', 'style' => 'font-size:0.87rem;color:#374151;cursor:pointer;margin:0;font-weight:400;']
 );
 // USI-PREFLIGHT (v6.3.13): :not(:disabled) — never tick a student the gate would refuse.
 echo html_writer::tag(
-    'a', 'Select all eligible',
-        ['href' => '#', 'onclick' => 'document.querySelectorAll(".gq-cbx:not(:disabled)").forEach(function (cb){cb.checked=true;}); return false;',
+    'a',
+    'Select all eligible',
+    ['href' => '#', 'onclick' => 'document.querySelectorAll(".gq-cbx:not(:disabled)").forEach(function (cb){cb.checked=true;}); return false;',
          'style' => 'font-size:0.85rem;text-decoration:none;color:#2563eb;',
          'title' => 'Tick every student who has a verified USI']
 );
 echo html_writer::tag('span', '/', ['style' => 'color:#9ca3af;']);
 echo html_writer::tag(
-    'a', 'None',
-        ['href' => '#', 'onclick' => 'document.querySelectorAll(".gq-cbx:not(:disabled)").forEach(function (cb){cb.checked=false;}); return false;',
+    'a',
+    'None',
+    ['href' => '#', 'onclick' => 'document.querySelectorAll(".gq-cbx:not(:disabled)").forEach(function (cb){cb.checked=false;}); return false;',
          'style' => 'font-size:0.85rem;text-decoration:none;color:#2563eb;']
 );
 echo html_writer::end_div();
@@ -1008,7 +1045,7 @@ echo '<thead><tr style="background:#f1f5f9;">';
 echo '<th style="width:36px;padding:10px 8px;" title="Select students to generate certificates for">'
     . '<input type="checkbox" id="gq-selectall" title="Select/deselect all eligible students"'
     . ' onchange="document.querySelectorAll(\'.gq-cbx:not(:disabled)\').forEach(function (cb){cb.checked=this.checked;}.bind(this));"'
-    . ($gqEligible > 0 ? ' checked' : ' disabled') . '>'
+    . ($gqeligible > 0 ? ' checked' : ' disabled') . '>'
     . '</th>';
 echo '<th style="padding:10px 8px;" title="Student name and account status">Student</th>';
 echo '<th style="padding:10px 8px;" title="Moodle username">Username</th>';
@@ -1033,8 +1070,8 @@ foreach ($allcompleters as $student) {
         ['uid' => $student->id, 'qcode' => $qual->qualificationcode]
     );
 
-    $hasBoth   = $existingtestamur && $existingrecord;
-    $rowstyle  = $hasBoth ? 'background:#f0fdf4;' : '';
+    $hasboth   = $existingtestamur && $existingrecord;
+    $rowstyle  = $hasboth ? 'background:#f0fdf4;' : '';
     $certbadge = '';
     if ($existingtestamur) {
         $certbadge .= '<span style="background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:4px;font-size:0.78rem;margin-right:4px;">Testamur ✓</span>';
@@ -1047,22 +1084,22 @@ foreach ($allcompleters as $student) {
     }
 
     // USI-PREFLIGHT (v6.3.13)
-    $usiStatus  = $gqUsiMap[(int)$student->id] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
-    $canIssue   = empty($gqMissingSettings) && !empty($usiStatus['canissue']);
-    $usiCell    = local_rtocompliance_usi_status_badge($usiStatus);
-    if (!$canIssue) {
-        $usiCell .= '<div style="font-size:0.75rem;color:#92400e;margin-top:4px;max-width:320px;line-height:1.4;">'
-            . s($usiStatus['reason'] ?? '') . '</div>'
+    $usistatus  = $gqusimap[(int)$student->id] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
+    $canissue   = empty($gqmissingsettings) && !empty($usistatus['canissue']);
+    $usicell    = local_rtocompliance_usi_status_badge($usistatus);
+    if (!$canissue) {
+        $usicell .= '<div style="font-size:0.75rem;color:#92400e;margin-top:4px;max-width:320px;line-height:1.4;">'
+            . s($usistatus['reason'] ?? '') . '</div>'
             . '<div style="margin-top:4px;">' . local_rtocompliance_usi_fix_link((int)$student->id) . '</div>';
     }
 
-    $isSuspended   = !empty($student->suspended);
-    $suspendBadge  = $isSuspended
+    $issuspended   = !empty($student->suspended);
+    $suspendbadge  = $issuspended
         ? ' <span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:0.75rem;font-weight:600;vertical-align:middle;">SUSPENDED</span>'
         : '';
     // NO-CORE-WRITES (v5.9.411): activate-account checkbox removed; the plugin no
     // longer unsuspends Moodle accounts. Certs still issue for suspended students.
-    $activateCb    = $isSuspended
+    $activatecb    = $issuspended
         ? '<br><span style="font-size:0.75rem;color:#9ca3af;margin-top:4px;display:inline-block;">Account suspended — activate in Moodle user admin if required.</span>'
         : '';
 
@@ -1071,24 +1108,24 @@ foreach ($allcompleters as $student) {
     // remains the real enforcement — this is the warning, not the lock.
     // Suspended keeps its own (stronger) tint; the USI hold is still conveyed by the
     // disabled tick box, the badge and the reason text in the USI column.
-    $rowtint = $isSuspended ? 'background:#fff7f7;' : '';
-    if (!$canIssue && !$isSuspended) {
+    $rowtint = $issuspended ? 'background:#fff7f7;' : '';
+    if (!$canissue && !$issuspended) {
         $rowtint = 'background:#fffbeb;';
     }
     $studentsearch = fullname($student) . ' ' . $student->username . ' ' . $student->email;
-    echo '<tr data-student-search="' . s($studentsearch) . '" style="' . $rowstyle . $rowtint . ($canIssue ? '' : 'opacity:0.85;') . '">';
+    echo '<tr data-student-search="' . s($studentsearch) . '" style="' . $rowstyle . $rowtint . ($canissue ? '' : 'opacity:0.85;') . '">';
     echo '<td style="padding:8px;">'
         . '<input type="checkbox" name="userids[]" value="' . $student->id . '" class="gq-cbx"'
-        . ($canIssue ? ($hasBoth ? '' : ' checked') : ' disabled')
-        . ' title="' . ($canIssue
+        . ($canissue ? ($hasboth ? '' : ' checked') : ' disabled')
+        . ' title="' . ($canissue
             ? 'Select this student'
-            : 'Cannot be issued — ' . s($usiStatus['reason'] ?? 'no verified USI')) . '">'
+            : 'Cannot be issued — ' . s($usistatus['reason'] ?? 'no verified USI')) . '">'
         . '</td>';
-    echo '<td style="padding:8px;font-weight:500;">' . htmlspecialchars(fullname($student)) . $suspendBadge . $activateCb . '</td>';
+    echo '<td style="padding:8px;font-weight:500;">' . htmlspecialchars(fullname($student)) . $suspendbadge . $activatecb . '</td>';
     echo '<td style="padding:8px;color:#374151;">' . s($student->username) . '</td>';
     echo '<td style="padding:8px;color:#6b7280;">' . htmlspecialchars($student->email) . '</td>';
     echo '<td style="padding:8px;color:#374151;">' . userdate($student->timecompleted, '%d %b %Y') . '</td>';
-    echo '<td style="padding:8px;">' . $usiCell . '</td>';
+    echo '<td style="padding:8px;">' . $usicell . '</td>';
     echo '<td style="padding:8px;">' . $certbadge . '</td>';
     echo '</tr>';
 }
@@ -1124,7 +1161,8 @@ echo html_writer::start_div('', ['style' => 'margin-top:20px;display:flex;flex-w
 // Testamur + Record of Results (2 certificates), and every certificate is charged 5 credits
 // (~A$0.50) through the central issuer — including nothing that generates for free.
 echo html_writer::empty_tag(
-    'input', [
+    'input',
+    [
         'type'    => 'submit',
         'value'   => 'Generate Testamur + Record of Results',
         'class'   => 'btn btn-success btn-lg',
@@ -1133,7 +1171,8 @@ echo html_writer::empty_tag(
             . 'if(!n){alert("Select at least one student with a verified USI first.\\n\\nStudents without a verified USI cannot be ticked — a Testamur or Record of Results cannot be issued without one.");return false;}'
             . 'var certs=n*2, cr=certs*5;'
             . 'return confirm("Generate certificates for "+n+" student(s)?\\n\\nEach student receives a Testamur + Record of Results (2 certificates), and every certificate costs 5 credits (about A$0.50).\\n\\nThis will charge "+cr+" credits (about A$"+(cr*0.10).toFixed(2)+") in total.\\n\\nContinue?");',
-]);
+    ]
+);
 echo '<span style="font-size:12.5px;color:#64748b;">Each certificate costs 5 credits (&#8776; A$0.50). Testamur + Record of Results = 2 per student.</span>';
 echo html_writer::link(
     $PAGE->url->out(false),

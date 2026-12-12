@@ -43,7 +43,8 @@ $PAGE->set_heading('Semester Intake Builder');
 $PAGE->add_body_class('path-local-rtocompliance');
 $PAGE->navbar->add(
     get_string('qualbuilder', 'local_rtocompliance'),
-    new moodle_url('/local/rtocompliance/qualbuilder.php'));
+    new moodle_url('/local/rtocompliance/qualbuilder.php')
+);
 $PAGE->navbar->add('Semester Intake Builder');
 
 // ── CREATE (POST) ─────────────────────────────────────────────────────────────
@@ -67,7 +68,10 @@ if ($action === 'create' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_ses
         . '. Now link courses stay attached automatically; run Sync on Student Results to credit their completions.';
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder.php'),
-        $msg, null, $e ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS);
+        $msg,
+        null,
+        $e ? \core\output\notification::NOTIFY_WARNING : \core\output\notification::NOTIFY_SUCCESS
+    );
 }
 
 // ── SCAN (GET) ────────────────────────────────────────────────────────────────
@@ -79,7 +83,8 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header('Semester Intake Builder', null, null, 'qualbuilder');
 echo local_rtocompliance_page_banner(
     'Semester Intake Builder',
-    'Create a separate qualification product for every semester intake.');
+    'Create a separate qualification product for every semester intake.'
+);
 
 // Fill the available width so collapsing the sidebar actually widens the table (rather than
 // leaving empty space to the right). The units column scrolls horizontally within each card.
@@ -98,7 +103,7 @@ echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#6366f1;margin-bot
     . '</span></div>';
 
 if (empty($intakes)) {
-    echo '<div class="alert alert-info" style="font-size:15px;">No categories with unit-code courses were found.</div>';
+    echo $OUTPUT->notification(get_string('qbsem_nointakes', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
     echo html_writer::end_div();
     echo $OUTPUT->footer();
     exit;
@@ -142,14 +147,18 @@ foreach ($intakes as $intk) {
 }
 // Coded qualifications first (alphabetically by code), then code-less parent categories (by name).
 uasort(
-    $groups, function ($a, $b) {
+    $groups,
+    function ($a, $b) {
         $an = !empty($a['nocode']);
         $bn = !empty($b['nocode']);
-        if ($an !== $bn) { return $an ? 1 : -1; }
+        if ($an !== $bn) {
+            return $an ? 1 : -1;
+        }
         $ak = $an ? $a['label'] : $a['code'];
         $bk = $bn ? $b['label'] : $b['code'];
         return strcasecmp((string) $ak, (string) $bk);
-    });
+    }
+);
 
 echo '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:6px 0 6px;">';
 echo '<h4 style="margin:0;">' . count($groups) . ' qualification(s), ' . count($intakes) . ' version(s) detected</h4>';
@@ -282,8 +291,10 @@ foreach ($groups as $g) {
 
 echo '<button type="submit" class="btn btn-primary" style="margin-top:6px;">Create ticked semester products</button> ';
 echo html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder.php'), 'Cancel',
-    ['class' => 'btn btn-outline-secondary', 'style' => 'margin-top:6px;']);
+    new moodle_url('/local/rtocompliance/qualbuilder.php'),
+    'Cancel',
+    ['class' => 'btn btn-outline-secondary', 'style' => 'margin-top:6px;']
+);
 echo '</form>';
 
 echo '<script>(function () {document.querySelectorAll(".rtoc-si-grp").forEach(function (g) {'

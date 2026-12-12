@@ -83,38 +83,16 @@ function local_rtocompliance_cmap_icon(string $name): string {
     return $p . ($paths[$name] ?? '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>') . '</svg>';
 }
 
-$moduleCategories = local_rtocompliance_compliance_modules();
+$modulecategories = local_rtocompliance_compliance_modules();
 
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('compliancemap', 'local_rtocompliance'));
 echo local_rtocompliance_page_banner(get_string('compliancemap', 'local_rtocompliance'));
 ?>
-<style>
-.cmap-wrap{max-width:1200px;margin:0 auto;padding:4px 2px 40px;}
-.cmap-lead{color:#64748b;font-size:14px;margin:0 0 22px;}
-.cmap-section{margin-bottom:24px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:#fff;}
-.cmap-section-head{padding:12px 18px;font-weight:700;font-size:15px;color:#fff;}
-.cmap-section-head .clause-ref{font-weight:500;opacity:.85;font-size:12.5px;}
-.cmap-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:16px 18px;}
-.cmap-card{display:flex;gap:12px;align-items:flex-start;text-decoration:none;background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:13px 14px;transition:box-shadow .15s,transform .15s,border-color .15s;}
-.cmap-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08);transform:translateY(-1px);border-color:#dbe3ee;text-decoration:none;}
-.cmap-ico{flex:0 0 34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#eef2ff;color:#4338ca;}
-.cmap-info{min-width:0;}
-.cmap-title{display:block;font-weight:700;font-size:13.5px;color:#111827;line-height:1.3;}
-.cmap-desc{display:block;font-size:12px;color:#6b7280;margin-top:3px;line-height:1.4;}
-.cmap-clauses{display:block;font-size:10.5px;color:#9ca3af;margin-top:5px;}
-.cmap-amber .cmap-section-head{background:#d97706;} .cmap-amber .cmap-ico{background:#fef3c7;color:#92400e;}
-.cmap-blue  .cmap-section-head{background:#2563eb;} .cmap-blue  .cmap-ico{background:#dbeafe;color:#1e40af;}
-.cmap-green .cmap-section-head{background:#059669;} .cmap-green .cmap-ico{background:#d1fae5;color:#065f46;}
-.cmap-purple .cmap-section-head{background:#7c3aed;} .cmap-purple .cmap-ico{background:#ede9fe;color:#5b21b6;}
-.cmap-rose  .cmap-section-head{background:#e11d48;} .cmap-rose  .cmap-ico{background:#ffe4e6;color:#9f1239;}
-.cmap-teal  .cmap-section-head{background:#0d9488;} .cmap-teal  .cmap-ico{background:#ccfbf1;color:#115e59;}
-.cmap-slate .cmap-section-head{background:#475569;} .cmap-slate .cmap-ico{background:#e2e8f0;color:#334155;}
-</style>
 <div class="cmap-wrap">
   <p class="cmap-lead">Every feature, organised by the Standards for RTOs 2025 Quality Areas (effective 1 July 2025). Click any card to open that area.</p>
 <?php
-foreach ($moduleCategories as $category) {
+foreach ($modulecategories as $category) {
     $color = $category['color'] ?? 'slate';
     echo '<div class="cmap-section cmap-' . s($color) . '">';
     echo '<div class="cmap-section-head">' . $category['title'] . '</div>';

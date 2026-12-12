@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/lib.php');
@@ -72,7 +73,7 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/validation.php', ['tab' => 'validators']));
 } else if ($data = $form->get_data()) {
     $now = time();
-    
+
     $record = new stdClass();
     $record->fullname = $data->fullname;
     $record->email = $data->email ?? '';

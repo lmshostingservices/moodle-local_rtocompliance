@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/formslib.php');
@@ -102,7 +103,7 @@ if ($delete && $id && confirm_sesskey()) {
     $activity = $DB->get_record($tablename, ['id' => $id, 'trainerid' => $trainerid]);
     if ($activity) {
         $DB->delete_records($tablename, ['id' => $id]);
-        
+
         $log = new stdClass();
         $log->action = 'delete';
         $log->component = 'trainer_voccomp';
@@ -116,12 +117,12 @@ if ($delete && $id && confirm_sesskey()) {
     }
     // FIX-VOCCOMP-AUTOSYNC (v4.4.64): keep vocationalcompetencydate on the trainer
     // record in sync with the most recent activity startdate after delete.
-    $latestDate = $DB->get_field_sql(
+    $latestdate = $DB->get_field_sql(
         'SELECT MAX(startdate) FROM {local_rtocompliance_trainer_voccomp} WHERE trainerid = ?',
         [$trainerid]
     );
-    if (!empty($latestDate)) {
-        $DB->set_field('local_rtocompliance_trainers', 'vocationalcompetencydate', (int)$latestDate, ['id' => $trainerid]);
+    if (!empty($latestdate)) {
+        $DB->set_field('local_rtocompliance_trainers', 'vocationalcompetencydate', (int)$latestdate, ['id' => $trainerid]);
     }
 
     redirect(new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'deleted' => 1]));
@@ -138,7 +139,7 @@ class trainer_voccomp_form extends moodleform {
 
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
-        
+
         $mform->addElement('hidden', 'trainerid', $trainerid);
         $mform->setType('trainerid', PARAM_INT);
 
@@ -146,27 +147,27 @@ class trainer_voccomp_form extends moodleform {
 
         $mform->addElement('select', 'activitytype', 'Activity Type', $activitytypes);
         $mform->addRule('activitytype', 'Required', 'required', null, 'client');
-        
+
         $mform->addElement('text', 'title', 'Activity Title / Context', ['size' => 50, 'placeholder' => 'e.g. Owner/operator - small business consultancy']);
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', 'Required', 'required', null, 'client');
-        
+
         $mform->addElement('text', 'qualification', 'Related Qualification(s)', ['size' => 50, 'placeholder' => 'e.g. BSB40120, BSB50120']);
         $mform->setType('qualification', PARAM_TEXT);
         $mform->addHelpButton('qualification', 'voccomp_qualification', 'local_rtocompliance');
-        
+
         $mform->addElement('text', 'organisation', 'Organisation/Employer', ['size' => 50]);
         $mform->setType('organisation', PARAM_TEXT);
 
         $mform->addElement('header', 'datesheader', 'Activity Dates');
 
         $mform->addElement('date_selector', 'startdate', 'Start Date', ['optional' => true]);
-        
+
         $mform->addElement('advcheckbox', 'ongoing', 'Still Ongoing?', 'This activity is currently ongoing');
-        
+
         $mform->addElement('date_selector', 'enddate', 'End Date', ['optional' => true]);
         $mform->hideIf('enddate', 'ongoing', 'checked');
-        
+
         $mform->addElement('text', 'totalhours', 'Total Hours (if applicable)', ['size' => 5]);
         $mform->setType('totalhours', PARAM_INT);
 
@@ -178,15 +179,21 @@ class trainer_voccomp_form extends moodleform {
         // (activity title, qualification, organisation, dates) so the backend
         // can produce a tailored draft the trainer can edit.
         $mform->addElement(
-            'textarea', 'description', 'Description of Vocational Practice', [
+            'textarea',
+            'description',
+            'Description of Vocational Practice',
+            [
                 'rows'        => 5,
                 'cols'        => 60,
                 'placeholder' => 'Describe what vocational skills were applied or maintained through this activity and how they relate to the qualification being delivered...',
-        ]);
+            ]
+        );
         $mform->setType('description', PARAM_TEXT);
         $mform->addElement(
-            'static', 'voccompaihelp', '',
-                '<div class="rtoc-ai-box">' .
+            'static',
+            'voccompaihelp',
+            '',
+            '<div class="rtoc-ai-box">' .
                 // FIX-MAY4-AI-BUTTON-STYLE (v4.4.44): btn-outline-primary rendered as a
                 // hollow/ghost button that appeared visually broken inside the rtoc-ai-box
                 // div when the form was loaded in edit mode.  Changed to btn-primary to
@@ -196,17 +203,23 @@ class trainer_voccomp_form extends moodleform {
                 '</button>' .
                 '<span id="rtoc-ai-voccomp-desc-status" class="rtoc-ai-status"></span>' .
                 '<small class="rtoc-ai-hint d-block mt-1 text-muted">Drafts a description from the activity title, qualification, organisation and dates above.  You can edit the result before saving.</small>' .
-            '</div>');
+            '</div>'
+        );
 
         $mform->addElement('header', 'evidenceheader', 'Evidence');
-        
+
         $mform->addElement('select', 'evidencetype', 'Evidence Type', $evidencetypes);
-        
+
         $mform->addElement(
-            'filepicker', 'evidencefile', 'Upload Evidence', null, [
+            'filepicker',
+            'evidencefile',
+            'Upload Evidence',
+            null,
+            [
                 'maxbytes' => 10485760,
                 'accepted_types' => ['*'],
-        ]);
+            ]
+        );
         // FIX-MAY4-FILETYPE-HINT (v4.4.44): same as tas_consultation.php fix —
         // addElement('static') wrapped the text in fitem/felement divs that render
         // as a bordered box.  addElement('html') injects the text directly.
@@ -220,19 +233,19 @@ class trainer_voccomp_form extends moodleform {
 
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        
+
         if (empty($data['activitytype'])) {
             $errors['activitytype'] = 'Please select an activity type';
         }
-        
+
         if (empty($data['title'])) {
             $errors['title'] = 'Please enter an activity title';
         }
-        
+
         if (!empty($data['startdate']) && !empty($data['enddate']) && $data['enddate'] < $data['startdate']) {
             $errors['enddate'] = 'End date cannot be before start date';
         }
-        
+
         return $errors;
     }
 }
@@ -243,12 +256,14 @@ if ($id) {
 }
 
 $form = new trainer_voccomp_form(
-    null, [
+    null,
+    [
         'activity' => $activity,
         'activitytypes' => $activitytypes,
         'evidencetypes' => $evidencetypes,
         'trainerid' => $trainerid,
-]);
+    ]
+);
 
 if ($activity) {
     $formdata = (object)[
@@ -271,7 +286,7 @@ if ($activity) {
 
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid]));
-} elseif ($data = $form->get_data()) {
+} else if ($data = $form->get_data()) {
     $record = new stdClass();
     $record->trainerid = $trainerid;
     $record->activitytype = $data->activitytype;
@@ -286,7 +301,7 @@ if ($form->is_cancelled()) {
     $record->evidencetype = $data->evidencetype ?? '';
     $record->notes = $data->notes ?? '';
     $record->timemodified = time();
-    
+
     // Close session before file operations to prevent "session mutated after close" warning.
     // File storage API may call write_close() internally; we must not write to $SESSION after this.
     \core\session\manager::write_close();
@@ -320,8 +335,13 @@ if ($form->is_cancelled()) {
     // the file was lost on draft cleanup.
     if (!empty($evidenceitemid)) {
         file_save_draft_area_files(
-            $evidenceitemid, context_system::instance()->id,
-            'local_rtocompliance', 'trainer_voccomp_evidence', $record->id, ['maxfiles' => 1]);
+            $evidenceitemid,
+            context_system::instance()->id,
+            'local_rtocompliance',
+            'trainer_voccomp_evidence',
+            $record->id,
+            ['maxfiles' => 1]
+        );
         $DB->set_field($tablename, 'evidencefileid', $record->id, ['id' => $record->id]);
     }
 
@@ -339,12 +359,12 @@ if ($form->is_cancelled()) {
     // FIX-VOCCOMP-AUTOSYNC (v4.4.64): keep vocationalcompetencydate on the trainer
     // record in sync with the most recent activity startdate after save.
     // session was already closed above (write_close) so use direct DB call only.
-    $latestDate = $DB->get_field_sql(
+    $latestdate = $DB->get_field_sql(
         'SELECT MAX(startdate) FROM {local_rtocompliance_trainer_voccomp} WHERE trainerid = ?',
         [$trainerid]
     );
-    if (!empty($latestDate)) {
-        $DB->set_field('local_rtocompliance_trainers', 'vocationalcompetencydate', (int)$latestDate, ['id' => $trainerid]);
+    if (!empty($latestdate)) {
+        $DB->set_field('local_rtocompliance_trainers', 'vocationalcompetencydate', (int)$latestdate, ['id' => $trainerid]);
     }
 
     // Use URL param for success message — avoids writing to $SESSION after write_close().
@@ -369,12 +389,12 @@ if ($deleted) {
 
 if ($action === 'add' || $id) {
     echo html_writer::tag('h3', $id ? 'Edit Vocational Competency Activity' : 'Add Vocational Competency Activity');
-    
+
     echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
     echo '<strong>ASQA Standards 2025 - Vocational Competency (Standard 3.2)</strong><br>';
     echo 'Trainers must demonstrate vocational competency in the training product being delivered. Record all activities that demonstrate your current skills and knowledge in the vocational area, including employment, qualifications, projects, logbooks, and CPD activities.';
     echo html_writer::end_div();
-    
+
     $form->display();
 } else {
     echo html_writer::start_div('', ['style' => 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;']);
@@ -385,7 +405,7 @@ if ($action === 'add' || $id) {
         ['class' => 'btn btn-primary', 'title' => 'Record a new vocational competency activity for this trainer']
     );
     echo html_writer::end_div();
-    
+
     echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
     echo '<strong>Why record multiple activities?</strong><br>';
     echo 'ASQA Standards 2025 require trainers to demonstrate vocational competency through documented evidence. Recording multiple activities with evidence provides stronger audit trails showing ongoing competency in the qualification being delivered. Include qualifications, employment, consulting, logbooks, and CPD that demonstrate your vocational skills.';
@@ -403,7 +423,7 @@ if ($action === 'add' || $id) {
         echo '<ul class="rtoc-vc-list">';
 
         foreach ($activities as $act) {
-            $typeLabel = $activitytypes[$act->activitytype] ?? $act->activitytype;
+            $typelabel = $activitytypes[$act->activitytype] ?? $act->activitytype;
 
             $period = '';
             if ($act->startdate) {
@@ -411,21 +431,21 @@ if ($action === 'add' || $id) {
             }
             if ($act->ongoing) {
                 $period .= ' - Ongoing';
-            } elseif ($act->enddate) {
+            } else if ($act->enddate) {
                 $period .= ' - ' . userdate($act->enddate, '%b %Y');
             }
 
-            $statusText = $act->ongoing ? 'Ongoing' : 'Completed';
-            $statusColor = $act->ongoing ? '#15803d' : '#475569';
-            $evidenceText = !empty($act->evidencefilename) ? 'Evidence on file' : 'No evidence attached';
-            $evidenceColor = !empty($act->evidencefilename) ? '#0e7490' : '#9ca3af';
+            $statustext = $act->ongoing ? 'Ongoing' : 'Completed';
+            $statuscolor = $act->ongoing ? '#15803d' : '#475569';
+            $evidencetext = !empty($act->evidencefilename) ? 'Evidence on file' : 'No evidence attached';
+            $evidencecolor = !empty($act->evidencefilename) ? '#0e7490' : '#9ca3af';
 
-            $editLink = html_writer::link(
+            $editlink = html_writer::link(
                 new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $act->id]),
                 'Edit',
                 ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Edit this vocational competency activity']
             );
-            $deleteLink = html_writer::link(
+            $deletelink = html_writer::link(
                 new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]),
                 'Delete',
                 ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this vocational competency activity', 'onclick' => "return confirm('Delete this vocational competency activity?');"]
@@ -433,40 +453,43 @@ if ($action === 'add' || $id) {
 
             echo '<li class="rtoc-vc-list-item">';
             echo '<div class="rtoc-vc-title">' . s($act->title) . '</div>';
-            echo '<div class="rtoc-vc-actions">' . $editLink . ' ' . $deleteLink . '</div>';
+            echo '<div class="rtoc-vc-actions">' . $editlink . ' ' . $deletelink . '</div>';
             echo '<div class="rtoc-vc-meta">';
-            echo '<span>' . s($typeLabel) . '</span>';
+            echo '<span>' . s($typelabel) . '</span>';
             if ($act->qualification) {
                 echo '<code>' . s($act->qualification) . '</code>';
             }
             if ($period) {
                 echo '<span>' . s($period) . '</span>';
             }
-            echo '<span style="color:' . $statusColor . ';font-weight:600;">' . s($statusText) . '</span>';
-            echo '<span style="color:' . $evidenceColor . ';">' . s($evidenceText) . '</span>';
+            echo '<span style="color:' . $statuscolor . ';font-weight:600;">' . s($statustext) . '</span>';
+            echo '<span style="color:' . $evidencecolor . ';">' . s($evidencetext) . '</span>';
             echo '</div>';
             echo '</li>';
         }
 
         echo '</ul>';
-        
-        $ongoingCount = 0;
-        $evidenceCount = 0;
+
+        $ongoingcount = 0;
+        $evidencecount = 0;
         foreach ($activities as $act) {
-            if ($act->ongoing) $ongoingCount++;
-            if (!empty($act->evidencefilename)) $evidenceCount++;
+            if ($act->ongoing) {
+                $ongoingcount++;
+            }
+            if (!empty($act->evidencefilename)) {
+                $evidencecount++;
+            }
         }
-        
-        echo html_writer::start_div('alert alert-' . ($ongoingCount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
+
+        echo html_writer::start_div('alert alert-' . ($ongoingcount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
         echo '<strong>Vocational Competency Summary:</strong> ';
         echo count($activities) . ' activities recorded, ';
-        echo $ongoingCount . ' ongoing, ';
-        echo $evidenceCount . ' with evidence uploaded.';
-        if ($evidenceCount < count($activities)) {
+        echo $ongoingcount . ' ongoing, ';
+        echo $evidencecount . ' with evidence uploaded.';
+        if ($evidencecount < count($activities)) {
             echo '<br><em>Consider uploading evidence for all activities to strengthen your audit documentation.</em>';
         }
         echo html_writer::end_div();
-        
     } else {
         echo html_writer::div(
             html_writer::tag('p', 'No vocational competency activities have been recorded for this trainer.') .
@@ -474,7 +497,7 @@ if ($action === 'add' || $id) {
             'alert alert-warning'
         );
     }
-    
+
     echo html_writer::start_div('', ['style' => 'margin-top: 20px;']);
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]),
@@ -560,6 +583,7 @@ echo html_writer::script(
             });
     });
 })();
-');
+'
+);
 
 echo $OUTPUT->footer();

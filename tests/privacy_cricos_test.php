@@ -38,7 +38,6 @@ use local_rtocompliance\privacy\provider;
  * @covers     \local_rtocompliance\privacy\provider
  */
 final class privacy_cricos_test extends \core_privacy\tests\provider_testcase {
-
     /**
      * Insert a row, filling every NOT NULL column without a default.
      *
@@ -69,13 +68,19 @@ final class privacy_cricos_test extends \core_privacy\tests\provider_testcase {
     private function make_cricos_student(int $userid): array {
         $ids = [];
         $ids['students'] = $this->insert('local_rtocompliance_students', ['userid' => $userid]);
-        $ids['cricos'] = $this->insert('local_rtocompliance_cricos_students',
-            ['userid' => $userid, 'studentid' => $ids['students']]);
-        $ids['coe'] = $this->insert('local_rtocompliance_cricos_coe',
-            ['cricosstudentid' => $ids['cricos'], 'coenumber' => 'E' . $userid]);
+        $ids['cricos'] = $this->insert(
+            'local_rtocompliance_cricos_students',
+            ['userid' => $userid, 'studentid' => $ids['students']]
+        );
+        $ids['coe'] = $this->insert(
+            'local_rtocompliance_cricos_coe',
+            ['cricosstudentid' => $ids['cricos'], 'coenumber' => 'E' . $userid]
+        );
         foreach (['cricos_attendance', 'cricos_progress', 'cricos_events'] as $t) {
-            $ids[$t] = $this->insert('local_rtocompliance_' . $t,
-                ['cricosstudentid' => $ids['cricos'], 'coeid' => $ids['coe']]);
+            $ids[$t] = $this->insert(
+                'local_rtocompliance_' . $t,
+                ['cricosstudentid' => $ids['cricos'], 'coeid' => $ids['coe']]
+            );
         }
         $ids['cricos_scv'] = $this->insert('local_rtocompliance_cricos_scv', ['coeid' => $ids['coe']]);
         return $ids;
@@ -124,9 +129,11 @@ final class privacy_cricos_test extends \core_privacy\tests\provider_testcase {
         $list = new approved_contextlist($user, 'local_rtocompliance', [\context_system::instance()->id]);
         provider::delete_data_for_user($list);
 
-        foreach (['cricos_coe' => 'coe', 'cricos_attendance' => 'cricos_attendance',
+        foreach (
+            ['cricos_coe' => 'coe', 'cricos_attendance' => 'cricos_attendance',
                 'cricos_progress' => 'cricos_progress', 'cricos_events' => 'cricos_events',
-                'cricos_scv' => 'cricos_scv', 'cricos_students' => 'cricos'] as $t => $key) {
+                'cricos_scv' => 'cricos_scv', 'cricos_students' => 'cricos'] as $t => $key
+        ) {
             $this->assertFalse($DB->record_exists('local_rtocompliance_' . $t, ['id' => $mine[$key]]), $t);
             $this->assertTrue($DB->record_exists('local_rtocompliance_' . $t, ['id' => $theirs[$key]]), $t);
         }

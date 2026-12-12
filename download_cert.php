@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Version 4.2.48 BUG-MAY2-AUDIT — download_cert.php previously built its own
 // hard-coded PDF here and bypassed the certificate template builder
 // entirely. That meant students who downloaded a certificate directly
@@ -34,7 +35,6 @@
 
 require_once(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\audit_logger;
 

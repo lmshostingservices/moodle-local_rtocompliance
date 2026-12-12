@@ -129,8 +129,10 @@ class saved_views {
             }
 
             $payload = json_decode($raw, true);
-            if (!is_array($payload) || !isset($payload['name'], $payload['state']) ||
-                    !is_string($payload['name']) || !is_array($payload['state'])) {
+            if (
+                !is_array($payload) || !isset($payload['name'], $payload['state']) ||
+                    !is_string($payload['name']) || !is_array($payload['state'])
+            ) {
                 $changed = true;
                 continue;
             }
@@ -434,20 +436,24 @@ class saved_views {
         $sort = null;
         if ($state['sort'] !== null) {
             $sortkeys = array_keys($state['sort']);
-            if (count($sortkeys) !== 2 ||
+            if (
+                count($sortkeys) !== 2 ||
                     count(array_diff(['column', 'direction'], $sortkeys)) !== 0 ||
                     !isset($state['sort']['column'], $state['sort']['direction']) ||
                     !is_string($state['sort']['column']) ||
-                    !is_string($state['sort']['direction'])) {
+                    !is_string($state['sort']['direction'])
+            ) {
                 throw new saved_views_exception('invalid_sort');
             }
             $column = $state['sort']['column'];
             $direction = $state['sort']['direction'];
             $column = trim(preg_replace('/\s+/u', ' ', $column) ?? '');
             $columncomparison = preg_replace('/[^a-z0-9_-]/i', '', $column);
-            if ($column === '' || self::string_length($column) > 160 ||
+            if (
+                $column === '' || self::string_length($column) > 160 ||
                     !self::is_safe_text($column) ||
-                    self::is_sensitive_name((string)$columncomparison)) {
+                    self::is_sensitive_name((string)$columncomparison)
+            ) {
                 throw new saved_views_exception('invalid_sort');
             }
             if ($direction !== 'asc' && $direction !== 'desc') {
@@ -469,8 +475,10 @@ class saved_views {
      */
     public static function sanitise_table_key(string $table): string {
         $table = strtolower(trim($table));
-        if (strlen($table) > self::MAX_TABLE_LENGTH ||
-                !preg_match('/^[a-z0-9:_-]{1,80}$/D', $table)) {
+        if (
+            strlen($table) > self::MAX_TABLE_LENGTH ||
+                !preg_match('/^[a-z0-9:_-]{1,80}$/D', $table)
+        ) {
             return '';
         }
         return $table;
@@ -615,8 +623,10 @@ class saved_views {
      */
     private static function validate_page(string $page): string {
         $page = trim($page);
-        if ($page === '' || strlen($page) > self::MAX_TABLE_LENGTH ||
-                !preg_match('/^[A-Za-z0-9_-]+(?:\.php)?$/iD', $page)) {
+        if (
+            $page === '' || strlen($page) > self::MAX_TABLE_LENGTH ||
+                !preg_match('/^[A-Za-z0-9_-]+(?:\.php)?$/iD', $page)
+        ) {
             throw new saved_views_exception('invalid_page');
         }
         $page = strtolower($page);
@@ -669,8 +679,10 @@ class saved_views {
             // field => label form so the backend stays aligned with the
             // footer's defensive handling of registry data.
             $field = is_int($fieldkey) ? $fieldvalue : $fieldkey;
-            if (is_string($field) && preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/D', $field) &&
-                    !self::is_sensitive_name($field)) {
+            if (
+                is_string($field) && preg_match('/^[A-Za-z][A-Za-z0-9_]{0,63}$/D', $field) &&
+                    !self::is_sensitive_name($field)
+            ) {
                 $safe[] = $field;
             }
         }
@@ -801,8 +813,10 @@ class saved_views {
         $existing = array_column($manifest, 'id');
         do {
             $id = bin2hex(random_bytes(6));
-        } while (in_array($id, $existing, true) ||
-                get_user_preferences(self::view_preference_name($page, $table, $id), null, $userid) !== null);
+        } while (
+            in_array($id, $existing, true) ||
+                get_user_preferences(self::view_preference_name($page, $table, $id), null, $userid) !== null
+        );
         return $id;
     }
 

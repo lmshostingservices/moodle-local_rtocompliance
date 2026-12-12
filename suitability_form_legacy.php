@@ -21,6 +21,7 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // LEGACY pre-enrolment suitability form — preserved verbatim for v4.2.46
 // and earlier records that still have rows in
 // local_rtocompliance_suitability_answers.  New sends from v4.2.47 use the
@@ -28,7 +29,7 @@
 // suitability_form.php only when $isLegacy is true.
 //
 // Variables expected in scope: $suit, $student, $tas, $rtoname,
-// $legacyAnswers (the answer rows), and $OUTPUT/$DB/$PAGE.
+// $legacyanswers (the answer rows), and $OUTPUT/$DB/$PAGE.
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -41,7 +42,7 @@ defined('MOODLE_INTERNAL') || die();
 // guarded definition ABOVE the POST handler ensures the function is
 // in scope by the time the form is submitted.  Body is unchanged.
 if (!function_exists('local_rtocompliance_notify_admin_failure')) {
-    function local_rtocompliance_notify_admin_failure(object $student, object $tas, object $suit, $answers, array $answervals, array $evidencevals = [], int $disabilityIdx = -1): void {
+    function local_rtocompliance_notify_admin_failure(object $student, object $tas, object $suit, $answers, array $answervals, array $evidencevals = [], int $disabilityidx = -1): void {
         global $CFG;
         $admin    = get_admin();
         $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
@@ -51,8 +52,10 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
         $rows = [];
         foreach ($answers as $idx => $a) {
             $v = $answervals[$a->id] ?? null;
-            if ($idx === $disabilityIdx) {
-                if ($v === 1) { $rows[] = ['DISABILITY DISCLOSED', $a->question, $evidencevals[$a->id] ?? '']; }
+            if ($idx === $disabilityidx) {
+                if ($v === 1) {
+                    $rows[] = ['DISABILITY DISCLOSED', $a->question, $evidencevals[$a->id] ?? ''];
+                }
             } else if ($v === 0 || $v === 2) {
                 $label = ($v === 2) ? 'UNSURE' : 'NO';
                 $rows[] = [$label, $a->question, $evidencevals[$a->id] ?? ''];
@@ -68,7 +71,9 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
             $body .= "ITEMS REQUIRING REVIEW:\n";
             foreach ($rows as $r) {
                 $body .= "  [" . $r[0] . "] " . $r[1] . "\n";
-                if ($r[2] !== '') { $body .= "    Student explanation: " . $r[2] . "\n"; }
+                if ($r[2] !== '') {
+                    $body .= "    Student explanation: " . $r[2] . "\n";
+                }
             }
         }
         $body .= "\nReview here: " . $viewurl . "\n\n" . $rtoname;
@@ -76,7 +81,7 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
     }
 }
 
-$answers = $legacyAnswers;
+$answers = $legacyanswers;
 
 $errors      = [];
 $answervals  = [];
@@ -97,39 +102,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'You must tick the declaration before submitting.';
     }
     if (empty($errors)) {
-        $answersList    = array_values($answers);
-        $totalQuestions = count($answersList);
-        $disabilityIdx  = $totalQuestions - 1;
-        $allCriticalYes = true;
-        $disabilityFlag = false;
-        foreach ($answersList as $idx => $a) {
+        $answerslist    = array_values($answers);
+        $totalquestions = count($answerslist);
+        $disabilityidx  = $totalquestions - 1;
+        $allcriticalyes = true;
+        $disabilityflag = false;
+        foreach ($answerslist as $idx => $a) {
             $a->answer   = $answervals[$a->id];
             $a->evidence = $evidencevals[$a->id] ?: null;
             $DB->update_record('local_rtocompliance_suitability_answers', $a);
-            if ($idx === $disabilityIdx) {
-                if ($a->answer === 1) { $disabilityFlag = true; }
+            if ($idx === $disabilityidx) {
+                if ($a->answer === 1) {
+                    $disabilityflag = true;
+                }
             } else if ($a->answer !== 1) {
-                $allCriticalYes = false;
+                $allcriticalyes = false;
             }
         }
-        $suit->status        = $allCriticalYes ? 'suitable' : 'not_suitable';
+        $suit->status        = $allcriticalyes ? 'suitable' : 'not_suitable';
         $suit->timecompleted = time();
         $suit->timemodified  = time();
         $DB->update_record('local_rtocompliance_suitability', $suit);
 
-        if (!$allCriticalYes || $disabilityFlag) {
-            local_rtocompliance_notify_admin_failure($student, $tas, $suit, $answersList, $answervals, $evidencevals, $disabilityIdx);
+        if (!$allcriticalyes || $disabilityflag) {
+            local_rtocompliance_notify_admin_failure($student, $tas, $suit, $answerslist, $answervals, $evidencevals, $disabilityidx);
         }
 
-        $msg = $allCriticalYes
+        $msg = $allcriticalyes
             ? 'Thank you, ' . s($student->firstname) . '. You have confirmed that you meet all entry requirements for ' . s($tas->qualificationcode . ' ' . $tas->qualificationname) . '. Your training provider will be in touch to finalise your enrolment.'
             : 'Thank you, ' . s($student->firstname) . '. Your checklist has been received. You indicated that you may not meet one or more entry requirements. Your training provider has been notified and will contact you to discuss your options.';
-        $cls = $allCriticalYes ? 'rtoc-suit-success' : 'rtoc-suit-review';
-        $iconCls = $allCriticalYes ? 'Y' : '!';
-        $title = $allCriticalYes ? 'You are Suitable for Enrolment' : 'Checklist Requires Review';
-        echo html_writer::start_div('rtoc-suit-container');
+        $cls = $allcriticalyes ? 'rtoc-suit-success' : 'rtoc-suit-review';
+        $iconcls = $allcriticalyes ? 'Y' : '!';
+        $title = $allcriticalyes ? 'You are Suitable for Enrolment' : 'Checklist Requires Review';
+        echo html_writer::start_div('rtoc-suit-container rtoc-suit-legacy');
         echo html_writer::start_div('rtoc-suit-card ' . $cls);
-        echo html_writer::tag('div', $iconCls, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . ($allCriticalYes ? 'success' : 'review')]);
+        echo html_writer::tag('div', $iconcls, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . ($allcriticalyes ? 'success' : 'review')]);
         echo html_writer::tag('h2', $title, ['class' => 'rtoc-suit-title']);
         echo html_writer::tag('p', $msg, ['class' => 'rtoc-suit-desc']);
         echo html_writer::end_div();
@@ -138,31 +145,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-echo '
-<style>
-.rtoc-suit-container { max-width: 720px; margin: 32px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #222; }
-.rtoc-suit-card { background: #fff; border: 1px solid #d0d4d9; border-radius: 6px; padding: 32px 36px; margin-bottom: 24px; }
-.rtoc-suit-header { border-bottom: 2px solid #0069d9; padding-bottom: 18px; margin-bottom: 24px; }
-.rtoc-suit-header h1 { font-size: 1.35rem; color: #1a1a2e; margin: 0 0 4px; }
-.rtoc-suit-header p { color: #555; font-size: 0.9rem; margin: 0; }
-.rtoc-suit-intro { background: #eef5ff; border-left: 4px solid #0069d9; padding: 12px 16px; border-radius: 4px; margin-bottom: 22px; font-size: 0.92rem; line-height: 1.5; }
-.rtoc-suit-question { border: 1px solid #e2e6ea; border-radius: 6px; padding: 14px 18px; margin-bottom: 12px; background: #fcfcfd; }
-.rtoc-suit-question-num { font-size: 0.72rem; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
-.rtoc-suit-question-text { font-size: 0.95rem; color: #222; font-weight: 500; margin-bottom: 10px; }
-.rtoc-suit-radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
-.rtoc-suit-radio-label { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border: 2px solid #dee2e6; border-radius: 4px; cursor: pointer; font-size: 0.9rem; min-width: 72px; justify-content: center; }
-.rtoc-suit-evidence { display: none; margin-top: 10px; }
-.rtoc-suit-question[data-show-evidence="1"] .rtoc-suit-evidence { display: block; }
-.rtoc-suit-evidence textarea { width: 100%; min-height: 64px; border: 1px solid #ced4da; border-radius: 4px; padding: 8px 10px; font: inherit; }
-.rtoc-suit-confirm { margin: 22px 0 12px; padding: 14px 18px; background: #f7f9fc; border-radius: 4px; }
-.rtoc-suit-confirm label { display: flex; align-items: flex-start; gap: 10px; font-size: 0.92rem; cursor: pointer; }
-.rtoc-suit-submit { text-align: right; }
-.rtoc-suit-submit button { background: #0069d9; color: #fff; border: none; padding: 11px 28px; border-radius: 4px; font-size: 0.98rem; font-weight: 600; cursor: pointer; }
-.rtoc-suit-error-msg { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 4px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.9rem; }
-</style>
-';
 
-echo html_writer::start_div('rtoc-suit-container');
+echo html_writer::start_div('rtoc-suit-container rtoc-suit-legacy');
 echo html_writer::start_div('rtoc-suit-card');
 echo html_writer::start_div('rtoc-suit-header');
 echo html_writer::tag('h1', 'Pre-Enrolment Suitability Checklist (legacy)');
@@ -234,7 +218,8 @@ echo html_writer::script(
         });
     });
 })();
-');
+'
+);
 
 // (v4.2.56) admin-notification helper definition was MOVED to the top of
 // this file (above the POST handler) so it is in scope when called.

@@ -21,11 +21,11 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 require_once($CFG->libdir . '/tablelib.php');
 require_once(__DIR__ . '/lib.php');
-require_once(__DIR__ . '/classes/audit_logger.php');
 
 use local_rtocompliance\avetmiss_codes;
 use local_rtocompliance\form\enrolment_form;
@@ -139,23 +139,23 @@ if ($action === 'import' && confirm_sesskey()) {
     // on every enrolment record created in this batch.  The default 'auto' (or absent) leaves
     // purchasingcontract1 empty so the NAT exporter applies the RTO-level default at export time,
     // preserving the existing behaviour for RTOs that do not use the slot selector.
-    $import_contract_slot = optional_param('purchasingcontract_slot', 'auto', PARAM_ALPHANUMEXT);
-    $resolved_import_contract = '';
-    if ($import_contract_slot !== '' && $import_contract_slot !== 'auto') {
-        $slotmap_import = [
+    $importcontractslot = optional_param('purchasingcontract_slot', 'auto', PARAM_ALPHANUMEXT);
+    $resolvedimportcontract = '';
+    if ($importcontractslot !== '' && $importcontractslot !== 'auto') {
+        $slotmapimport = [
             'contract1' => get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '',
             'contract2' => get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '',
             'contract3' => get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '',
         ];
-        $resolved_import_contract = substr($slotmap_import[$import_contract_slot] ?? '', 0, 20);
+        $resolvedimportcontract = substr($slotmapimport[$importcontractslot] ?? '', 0, 20);
     }
 
-    $moodle_enrolments = local_rtocompliance_get_moodle_enrolments($userid);
+    $moodleenrolments = local_rtocompliance_get_moodle_enrolments($userid);
     $now = time();
     $imported = 0;
     $skipped  = 0;
 
-    foreach ($moodle_enrolments as $me) {
+    foreach ($moodleenrolments as $me) {
         $startdate = $me->timestart ?: ($me->coursestart ?: $me->enrolled_at);
 
         // Look up qual builder units linked to this exact Moodle course.
@@ -163,7 +163,7 @@ if ($action === 'import' && confirm_sesskey()) {
         // via UNION so that students enrolled in a variant delivery course get their
         // unitcode and programcode correctly populated on import, rather than falling
         // through to the bare course-level fallback with no unitcode.
-        $linked_units = $DB->get_records_sql(
+        $linkedunits = $DB->get_records_sql(
             "SELECT qu.unitcode, qu.unitname, qb.qualificationcode, qb.qualificationname
                FROM {local_rtocompliance_qualunits} qu
                JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
@@ -180,15 +180,19 @@ if ($action === 'import' && confirm_sesskey()) {
             ['courseid1' => $me->courseid, 'courseid2' => $me->courseid]
         );
 
-        if (!empty($linked_units)) {
+        if (!empty($linkedunits)) {
             // Create one record per linked unit (correct AVETMISS granularity).
-            foreach ($linked_units as $lu) {
-                if ($DB->record_exists(
-                    'local_rtocompliance_enrolments', [
+            foreach ($linkedunits as $lu) {
+                if (
+                    $DB->record_exists(
+                        'local_rtocompliance_enrolments',
+                        [
                         'studentid' => $student->id,
                         'courseid'  => $me->courseid,
                         'unitcode'  => $lu->unitcode,
-                ])) {
+                        ]
+                    )
+                ) {
                     $skipped++;
                     continue;
                 }
@@ -213,8 +217,8 @@ if ($action === 'import' && confirm_sesskey()) {
                 $rec->timecreated         = $now;
                 $rec->timemodified        = $now;
                 // TASK-32: stamp the resolved contract on each created record.
-                if ($resolved_import_contract !== '') {
-                    $rec->purchasingcontract1 = $resolved_import_contract;
+                if ($resolvedimportcontract !== '') {
+                    $rec->purchasingcontract1 = $resolvedimportcontract;
                 }
                 $DB->insert_record('local_rtocompliance_enrolments', $rec);
                 $imported++;
@@ -224,7 +228,7 @@ if ($action === 'import' && confirm_sesskey()) {
             // Try to detect a programcode from any qualification whose units link to this
             // course (primary or variant).  IMPORT-VARIANT-FIX (v5.9.296): added UNION
             // with qualunit_courses so a variant-only course also finds its qualification.
-            $fallback_qual = $DB->get_record_sql(
+            $fallbackqual = $DB->get_record_sql(
                 "SELECT qualificationcode, qualificationname FROM (
                      SELECT DISTINCT qb.qualificationcode, qb.qualificationname
                        FROM {local_rtocompliance_qualbuilder} qb
@@ -260,13 +264,13 @@ if ($action === 'import' && confirm_sesskey()) {
             $rec->status              = 'active';
             $rec->timecreated         = $now;
             $rec->timemodified        = $now;
-            if ($fallback_qual) {
-                $rec->programcode = $fallback_qual->qualificationcode;
-                $rec->programname = $fallback_qual->qualificationname;
+            if ($fallbackqual) {
+                $rec->programcode = $fallbackqual->qualificationcode;
+                $rec->programname = $fallbackqual->qualificationname;
             }
             // TASK-32: stamp the resolved contract on the fallback record too.
-            if ($resolved_import_contract !== '') {
-                $rec->purchasingcontract1 = $resolved_import_contract;
+            if ($resolvedimportcontract !== '') {
+                $rec->purchasingcontract1 = $resolvedimportcontract;
             }
             $DB->insert_record('local_rtocompliance_enrolments', $rec);
             $imported++;
@@ -296,16 +300,22 @@ if ($action === 'delete' && $enrolid) {
         // Attainment and in the NAT export while the paperwork still says it was granted. Name
         // the decision so the admin can reverse it there too rather than discovering it later.
         $orphanwarning = '';
-        if ($oldenrolment
+        if (
+            $oldenrolment
                 && in_array((string)$oldenrolment->outcomeidentifier, ['51', '60'], true)
                 && !empty($oldenrolment->manualoutcome)
-                && $DB->get_manager()->table_exists('local_rtocompliance_rpl')) {
+                && $DB->get_manager()->table_exists('local_rtocompliance_rpl')
+        ) {
             $linked = $DB->get_records_select(
                 'local_rtocompliance_rpl',
-                    "studentid = :sid AND UPPER(TRIM(unitcode)) = :uc
+                "studentid = :sid AND UPPER(TRIM(unitcode)) = :uc
                      AND decision IN ('approved', 'partially_approved')",
                 ['sid' => $student->id, 'uc' => strtoupper(trim((string)$oldenrolment->unitcode))],
-                'id DESC', 'id, rpltype', 0, 1);
+                'id DESC',
+                'id, rpltype',
+                0,
+                1
+            );
             if ($linked) {
                 $lrec = reset($linked);
                 $orphanwarning = ' This result was granted by an approved '
@@ -316,7 +326,7 @@ if ($action === 'delete' && $enrolid) {
             }
         }
         $DB->delete_records('local_rtocompliance_enrolments', ['id' => $enrolid, 'studentid' => $student->id]);
-        
+
         $deletedata = $oldenrolment ? [
             'enrolment_id' => $enrolid,
             'student_id' => $student->id,
@@ -325,7 +335,7 @@ if ($action === 'delete' && $enrolid) {
             'unit_code' => $oldenrolment->unitcode ?? '',
             'outcome' => $oldenrolment->outcomeidentifier ?? '',
         ] : ['enrolment_id' => $enrolid, 'student_id' => $student->id];
-        
+
         audit_logger::log_delete(
             audit_logger::ENTITY_ENROLMENT,
             $enrolid,
@@ -335,7 +345,8 @@ if ($action === 'delete' && $enrolid) {
         if ($orphanwarning !== '') {
             \core\notification::add(
                 get_string('enrolment_deleted', 'local_rtocompliance') . $orphanwarning,
-                \core\output\notification::NOTIFY_WARNING);
+                \core\output\notification::NOTIFY_WARNING
+            );
             redirect(new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid]));
         }
         redirect(
@@ -424,11 +435,14 @@ if ($action === 'edit' || $action === 'add') {
     // Re-setting $PAGE->url here ensures the form posts back with all required params.
     $PAGE->set_url(
         new moodle_url(
-        '/local/rtocompliance/student_enrolments.php', [
+            '/local/rtocompliance/student_enrolments.php',
+            [
                 'userid'  => $userid,
                 'action'  => $action,
                 'enrolid' => $enrolid,
-    ]));
+            ]
+        )
+    );
 
     $enrolment = null;
     if ($action === 'edit' && $enrolid) {
@@ -453,13 +467,15 @@ if ($action === 'edit' || $action === 'add') {
     // can carry these values in the POST BODY — making the save survive any
     // theme/layout that strips the query string from the form action URL.
     $form = new enrolment_form(
-        null, [
+        null,
+        [
             'studentid' => $student->id,
             'enrolment' => $enrolment,
             'userid'    => $userid,
             'action'    => $action,
             'enrolid'   => $enrolid,
-    ]);
+        ]
+    );
 
     // BUG-SR-OUTCOME-SAVE-3 (v4.2.26): set_data() must NOT be called before
     // get_data() on POST.  The previous unconditional `$form->set_data($enrolment)`
@@ -494,7 +510,7 @@ if ($action === 'edit' || $action === 'add') {
         // nullable date/FK field to a strict null when not set, and (c) cast every
         // numeric/int/float column explicitly so the DB layer never has to guess.
         $defaults = [
-            'outcomeidentifier'   => '70',  // BUG-9: '00' is invalid AVETMISS — use '70' (Continuing).
+            'outcomeidentifier'   => '70', // BUG-9: '00' is invalid AVETMISS — use '70' (Continuing).
             'deliverymode'        => '10',
             'fundingsourcenat'    => '30',
             'vetflag'             => 'Y',
@@ -514,8 +530,8 @@ if ($action === 'edit' || $action === 'add') {
         }
 
         // Nullable INT FK / lookup columns — convert empty/0/false to strict null.
-        $nullable_int_fields = ['assessoruserid', 'supersededfrom', 'exportedinnat', 'assessmentdate'];
-        foreach ($nullable_int_fields as $field) {
+        $nullableintfields = ['assessoruserid', 'supersededfrom', 'exportedinnat', 'assessmentdate'];
+        foreach ($nullableintfields as $field) {
             if (property_exists($data, $field)) {
                 $val = $data->$field;
                 $data->$field = (empty($val) || $val === '' || $val === false) ? null : (int) $val;
@@ -524,12 +540,12 @@ if ($action === 'edit' || $action === 'add') {
 
         // Nullable CHAR FK / code columns — convert empty string to strict null so the
         // DB doesn't try to insert '' into a char column that has a length constraint.
-        $nullable_char_fields = [
+        $nullablecharfields = [
             'deliverylocationid', 'programid', 'subjectid', 'programcode', 'programname',
             'unitcode', 'unitname', 'fundingsourcestate', 'feeexemption',
             'trainingcontractid', 'purchasedfrom', 'programcompletedyear', 'programoutcome',
         ];
-        foreach ($nullable_char_fields as $field) {
+        foreach ($nullablecharfields as $field) {
             if (property_exists($data, $field) && ($data->$field === '' || $data->$field === false)) {
                 $data->$field = null;
             }
@@ -539,8 +555,8 @@ if ($action === 'edit' || $action === 'add') {
         // un-ticks the "Enable" checkbox Moodle returns boolean FALSE here, which the
         // DB layer cannot store in an int(10) column on strict MySQL/Postgres configs —
         // this is the most common cause of the "Could not save enrolment" toast.
-        $nullable_date_fields = ['activitystartdate', 'activityenddate', 'holduntil', 'assessmentdate'];
-        foreach ($nullable_date_fields as $field) {
+        $nullabledatefields = ['activitystartdate', 'activityenddate', 'holduntil', 'assessmentdate'];
+        foreach ($nullabledatefields as $field) {
             if (property_exists($data, $field)) {
                 $val = $data->$field;
                 $data->$field = (empty($val) || $val === false) ? null : (int) $val;
@@ -567,14 +583,16 @@ if ($action === 'edit' || $action === 'add') {
         // Credit Transfer (60) involve no delivery → 0. A value the admin actually typed
         // is never overwritten (this only fills blanks).
         if (property_exists($data, 'scheduledhours') && $data->scheduledhours === null) {
-            $_oc = property_exists($data, 'outcomeidentifier') ? (string) $data->outcomeidentifier : '';
-            if (in_array($_oc, ['51', '60'], true)) {
+            $tmpoc = property_exists($data, 'outcomeidentifier') ? (string) $data->outcomeidentifier : '';
+            if (in_array($tmpoc, ['51', '60'], true)) {
                 $data->scheduledhours = 0;
-            } else if (property_exists($data, 'unitcode') && trim((string) $data->unitcode) !== ''
-                    && function_exists('local_rtocompliance_lookup_nominalhours')) {
-                $_nh = local_rtocompliance_lookup_nominalhours((string) $data->unitcode);
-                if ($_nh !== null && (int) $_nh['nominalhours'] > 0) {
-                    $data->scheduledhours = (int) $_nh['nominalhours'];
+            } else if (
+                property_exists($data, 'unitcode') && trim((string) $data->unitcode) !== ''
+                    && function_exists('local_rtocompliance_lookup_nominalhours')
+            ) {
+                $nh = local_rtocompliance_lookup_nominalhours((string) $data->unitcode);
+                if ($nh !== null && (int) $nh['nominalhours'] > 0) {
+                    $data->scheduledhours = (int) $nh['nominalhours'];
                 }
             }
         }
@@ -663,7 +681,9 @@ if ($action === 'edit' || $action === 'add') {
                 . ' iscreate=' . ($iscreate ? '1' : '0')
                 . ' submitted_outcome=' . var_export($data->outcomeidentifier ?? null, true)
                 . ' submitted_status=' . var_export($data->status ?? null, true)
-            . ' submitted_id=' . var_export($data->id ?? null, true), DEBUG_DEVELOPER);
+            . ' submitted_id=' . var_export($data->id ?? null, true),
+            DEBUG_DEVELOPER
+        );
 
         try {
             if (!$iscreate) {
@@ -695,15 +715,19 @@ if ($action === 'edit' || $action === 'add') {
             debugging(
                 '[rto/enrolment-save] ' . $cls . ' studentid=' . $student->id
                     . ' enrolid=' . ($enrolid ?: 'new') . ' action=' . $action . ' :: '
-                . $msg . "\n" . $e->getTraceAsString(), DEBUG_DEVELOPER);
+                . $msg . "\n" . $e->getTraceAsString(),
+                DEBUG_DEVELOPER
+            );
 
             redirect(
                 new moodle_url(
-                    '/local/rtocompliance/student_enrolments.php', [
+                    '/local/rtocompliance/student_enrolments.php',
+                    [
                         'userid'  => $userid,
                         'action'  => $action,
                         'enrolid' => $enrolid,
-                ]),
+                    ]
+                ),
                 $userfacing,
                 null,
                 \core\output\notification::NOTIFY_ERROR
@@ -758,7 +782,9 @@ if ($action === 'edit' || $action === 'add') {
             debugging(
                 '[rto/enrolment-save-debug] PERSISTED enrolid=' . $saved->id
                     . ' outcome=' . var_export($saved->outcomeidentifier, true)
-                . ' status=' . var_export($saved->status, true), DEBUG_DEVELOPER);
+                . ' status=' . var_export($saved->status, true),
+                DEBUG_DEVELOPER
+            );
         }
 
         redirect(
@@ -785,15 +811,15 @@ if ($action === 'edit' || $action === 'add') {
         // option when re-opening an existing enrolment for edit.
         // Compare the stored value against the three configured QLD contract codes
         // and select the matching slot; fall back to 'auto' when no match is found.
-        $qld_slot_c1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
-        $qld_slot_c2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
-        $qld_slot_c3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
-        $saved_contract = $enrolment->purchasingcontract1 ?? '';
-        if ($saved_contract !== '' && $qld_slot_c1 !== '' && $saved_contract === $qld_slot_c1) {
+        $qldslotc1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
+        $qldslotc2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
+        $qldslotc3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
+        $savedcontract = $enrolment->purchasingcontract1 ?? '';
+        if ($savedcontract !== '' && $qldslotc1 !== '' && $savedcontract === $qldslotc1) {
             $enrolment->purchasingcontract_slot = 'contract1';
-        } elseif ($saved_contract !== '' && $qld_slot_c2 !== '' && $saved_contract === $qld_slot_c2) {
+        } else if ($savedcontract !== '' && $qldslotc2 !== '' && $savedcontract === $qldslotc2) {
             $enrolment->purchasingcontract_slot = 'contract2';
-        } elseif ($saved_contract !== '' && $qld_slot_c3 !== '' && $saved_contract === $qld_slot_c3) {
+        } else if ($savedcontract !== '' && $qldslotc3 !== '' && $savedcontract === $qldslotc3) {
             $enrolment->purchasingcontract_slot = 'contract3';
         } else {
             $enrolment->purchasingcontract_slot = 'auto';
@@ -830,7 +856,9 @@ if ($action === 'edit' || $action === 'add') {
             '[rto/enrolment-save-validfail] action=' . $action
                 . ' enrolid=' . ($enrolid ?: 'new')
                 . ' studentid=' . $student->id
-            . ' errors=' . json_encode(array_keys($errors)), DEBUG_DEVELOPER);
+            . ' errors=' . json_encode(array_keys($errors)),
+            DEBUG_DEVELOPER
+        );
     }
 
     $PAGE->add_body_class("path-local-rtocompliance");
@@ -871,16 +899,16 @@ echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px
 // ----------------------------------------------------------------
 // Detect Moodle-native course enrolments not yet in the RTO table.
 // ----------------------------------------------------------------
-$moodle_courses = local_rtocompliance_get_moodle_enrolments($userid);
-$rto_courseids  = $DB->get_fieldset_select(
+$moodlecourses = local_rtocompliance_get_moodle_enrolments($userid);
+$rtocourseids  = $DB->get_fieldset_select(
     'local_rtocompliance_enrolments',
     'courseid',
     'studentid = :sid',
     ['sid' => $student->id]
 );
 $unimported = [];
-foreach ($moodle_courses as $mc) {
-    if (!in_array($mc->courseid, $rto_courseids)) {
+foreach ($moodlecourses as $mc) {
+    if (!in_array($mc->courseid, $rtocourseids)) {
         $unimported[] = $mc;
     }
 }
@@ -904,48 +932,53 @@ if (!empty($unimported)) {
     }
     echo html_writer::end_tag('ul');
 
-    $import_url = new moodle_url(
-        '/local/rtocompliance/student_enrolments.php', [
+    $importurl = new moodle_url(
+        '/local/rtocompliance/student_enrolments.php',
+        [
             'userid'  => $userid,
             'action'  => 'import',
             'sesskey' => sesskey(),
-    ]);
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $import_url->out(false)]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',  'value' => 'import']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid',  'value' => $userid]);
+        ]
+    );
+    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $importurl->out(false)]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'import']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => $userid]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 
     // TASK-32 (v5.9.325): Contract slot selector — only shown when at least one QLD
     // purchasing contract is configured.  Defaults to Auto so existing behaviour is
     // unchanged for RTOs that have not configured QLD contracts.
-    $imp_qld_c1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
-    $imp_qld_c2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
-    $imp_qld_c3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
-    if ($imp_qld_c1 !== '' || $imp_qld_c2 !== '' || $imp_qld_c3 !== '') {
-        $imp_slots = ['auto' => get_string('purchasingcontract_slot_auto', 'local_rtocompliance')];
-        $slot1label = $imp_qld_c1 ?: get_string('purchasingcontract_slot_notset', 'local_rtocompliance');
-        $imp_slots['contract1'] = get_string('purchasingcontract_slot_1', 'local_rtocompliance', $slot1label);
-        if ($imp_qld_c2 !== '') {
-            $imp_slots['contract2'] = get_string('purchasingcontract_slot_2', 'local_rtocompliance', $imp_qld_c2);
+    $impqldc1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
+    $impqldc2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
+    $impqldc3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
+    if ($impqldc1 !== '' || $impqldc2 !== '' || $impqldc3 !== '') {
+        $impslots = ['auto' => get_string('purchasingcontract_slot_auto', 'local_rtocompliance')];
+        $slot1label = $impqldc1 ?: get_string('purchasingcontract_slot_notset', 'local_rtocompliance');
+        $impslots['contract1'] = get_string('purchasingcontract_slot_1', 'local_rtocompliance', $slot1label);
+        if ($impqldc2 !== '') {
+            $impslots['contract2'] = get_string('purchasingcontract_slot_2', 'local_rtocompliance', $impqldc2);
         }
-        if ($imp_qld_c3 !== '') {
-            $imp_slots['contract3'] = get_string('purchasingcontract_slot_3', 'local_rtocompliance', $imp_qld_c3);
+        if ($impqldc3 !== '') {
+            $impslots['contract3'] = get_string('purchasingcontract_slot_3', 'local_rtocompliance', $impqldc3);
         }
 
-        $select_html = html_writer::start_div('form-group d-flex align-items-center mb-2', ['style' => 'gap:0.5rem']);
-        $select_html .= html_writer::tag(
+        $selecthtml = html_writer::start_div('form-group d-flex align-items-center mb-2', ['style' => 'gap:0.5rem']);
+        $selecthtml .= html_writer::tag(
             'label',
-                get_string('purchasingcontract_slot', 'local_rtocompliance') . ':',
-            ['for' => 'import_contract_slot', 'class' => 'mb-0 font-weight-bold', 'style' => 'white-space:nowrap']);
-        $select_opts = '';
-        foreach ($imp_slots as $val => $label) {
-            $select_opts .= html_writer::tag('option', s($label), ['value' => $val]);
+            get_string('purchasingcontract_slot', 'local_rtocompliance') . ':',
+            ['for' => 'import_contract_slot', 'class' => 'mb-0 font-weight-bold', 'style' => 'white-space:nowrap']
+        );
+        $selectopts = '';
+        foreach ($impslots as $val => $label) {
+            $selectopts .= html_writer::tag('option', s($label), ['value' => $val]);
         }
-        $select_html .= html_writer::tag(
-            'select', $select_opts,
-            ['name' => 'purchasingcontract_slot', 'id' => 'import_contract_slot', 'class' => 'custom-select custom-select-sm', 'style' => 'max-width:280px']);
-        $select_html .= html_writer::end_div();
-        echo $select_html;
+        $selecthtml .= html_writer::tag(
+            'select',
+            $selectopts,
+            ['name' => 'purchasingcontract_slot', 'id' => 'import_contract_slot', 'class' => 'custom-select custom-select-sm', 'style' => 'max-width:280px']
+        );
+        $selecthtml .= html_writer::end_div();
+        echo $selecthtml;
     }
 
     echo html_writer::tag(
@@ -962,20 +995,20 @@ $enrolments = $DB->get_records('local_rtocompliance_enrolments', ['studentid' =>
 
 // TASK-31: Determine whether to show the Contract column.
 // Only shown when the student has at least one state-funded enrolment (QLD codes 13 or 15).
-$has_state_funded = false;
-foreach ($enrolments as $_e) {
-    if (in_array((string)$_e->fundingsourcenat, ['13', '15'])) {
-        $has_state_funded = true;
+$hasstatefunded = false;
+foreach ($enrolments as $tmpe) {
+    if (in_array((string)$tmpe->fundingsourcenat, ['13', '15'])) {
+        $hasstatefunded = true;
         break;
     }
 }
 // RTO-level default contract — used as a fallback label when purchasingcontract1 is empty.
-$rto_default_contract = $has_state_funded
+$rtodefaultcontract = $hasstatefunded
     ? (get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '')
     : '';
 
 if (empty($enrolments)) {
-    if (empty($moodle_courses)) {
+    if (empty($moodlecourses)) {
         // Truly not enrolled anywhere.
         echo $OUTPUT->notification(get_string('no_enrolments_anywhere', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
     } else {
@@ -991,7 +1024,7 @@ if (empty($enrolments)) {
         html_writer::tag('span', get_string('enrolmentstatus', 'local_rtocompliance'), ['title' => 'Whether the enrolment is active, completed, withdrawn or on hold']),
     ];
     // TASK-31: Show Contract column only when at least one state-funded enrolment exists.
-    if ($has_state_funded) {
+    if ($hasstatefunded) {
         $table->head[] = html_writer::tag('span', get_string('col_contract', 'local_rtocompliance'), ['title' => 'The purchasing contract for this state-funded enrolment']);
     }
     $table->head[] = html_writer::tag('span', get_string('actions'), ['title' => 'Edit, mark complete or delete this enrolment record']);
@@ -1003,16 +1036,17 @@ if (empty($enrolments)) {
     $courseids = array_unique(array_column((array)$enrolments, 'courseid'));
     $courses = [];
     if (!empty($courseids)) {
-        list($insql, $inparams) = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+        [$insql, $inparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
         $courses = $DB->get_records_sql(
-            "SELECT id, fullname FROM {course} WHERE id $insql", $inparams
+            "SELECT id, fullname FROM {course} WHERE id $insql",
+            $inparams
         );
         $courses = array_column((array)$courses, 'fullname', 'id');
     }
 
     foreach ($enrolments as $enrolment) {
         $coursename = $courses[$enrolment->courseid] ?? get_string('unknown', 'local_rtocompliance');
-        
+
         $unitcell = '';
         if (!empty($enrolment->unitcode)) {
             $unitcell = $enrolment->unitcode;
@@ -1020,7 +1054,7 @@ if (empty($enrolments)) {
                 $unitcell .= '<br><small class="text-muted">' . s($enrolment->unitname) . '</small>';
             }
         }
-        
+
         // Version 5.9.405: use the FULL date (with year) — strftimedateshort omits the year.
         $startdate = $enrolment->activitystartdate ? userdate($enrolment->activitystartdate, get_string('strftimedate', 'langconfig')) : '-';
 
@@ -1028,7 +1062,7 @@ if (empty($enrolments)) {
         // "no result recorded yet". Show a clear label instead of the raw code.
         $oc = trim((string)$enrolment->outcomeidentifier);
         $outcomename = $outcomes[$oc] ?? (($oc === '' || $oc === '00' || $oc === '10') ? 'Not yet assessed' : $oc);
-        
+
         $statusbadge = '';
         switch ($enrolment->status) {
             case 'active':
@@ -1044,29 +1078,29 @@ if (empty($enrolments)) {
                 $statusbadge = '<span class="badge badge-warning">' . get_string('onhold', 'local_rtocompliance') . '</span>';
                 break;
         }
-        
+
         $editurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'edit', 'enrolid' => $enrolment->id]);
         $deleteurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'delete', 'enrolid' => $enrolment->id]);
         $completeurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'markcomplete', 'enrolid' => $enrolment->id, 'sesskey' => sesskey()]);
-        
+
         $actions = html_writer::link($editurl, get_string('edit'), ['class' => 'btn btn-sm btn-outline-primary mr-1', 'title' => 'Edit this enrolment record']);
         if ($enrolment->status !== 'completed') {
             $actions .= html_writer::link($completeurl, 'Complete', ['class' => 'btn btn-sm btn-outline-success mr-1', 'title' => 'Mark this enrolment as completed (outcome: Competency Achieved)']);
         }
         $actions .= html_writer::link($deleteurl, get_string('delete'), ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this enrolment record']);
-        
+
         // TASK-31: Build the contract cell for state-funded rows.
         $contractcell = '';
-        if ($has_state_funded) {
+        if ($hasstatefunded) {
             if (in_array((string)$enrolment->fundingsourcenat, ['13', '15'])) {
                 $val = trim($enrolment->purchasingcontract1 ?? '');
                 if ($val !== '') {
                     $contractcell = s($val);
-                } elseif ($rto_default_contract !== '') {
+                } else if ($rtodefaultcontract !== '') {
                     // Empty on the enrolment — NAT export will use the RTO default.
                     $contractcell = html_writer::tag(
                         'span',
-                        s($rto_default_contract),
+                        s($rtodefaultcontract),
                         ['class' => 'text-muted', 'title' => get_string('col_contract_default_tip', 'local_rtocompliance')]
                     );
                 } else {
@@ -1082,7 +1116,7 @@ if (empty($enrolments)) {
             $outcomename,
             $statusbadge,
         ];
-        if ($has_state_funded) {
+        if ($hasstatefunded) {
             $row[] = $contractcell;
         }
         $row[] = $actions;

@@ -27,7 +27,6 @@ namespace local_rtocompliance\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class ajax_actions {
-
     /**
      * POST to a remote service through Moodle's curl wrapper (honours the site proxy settings).
      *
@@ -147,30 +146,39 @@ class ajax_actions {
         // Derive total nominal hours and AQF level to pass to the frontend.
         // NominalHours is the sum of per-unit training hours from TGA.
         // AQFLevel is inferred from the qualification title (e.g. "Certificate IV" → 4).
-        $totalNominalHours = array_sum(array_column($units, 'NominalHours'));
-        $qualTitle = $data['qualification']['Title'] ?? $data['qualification']['title'] ?? '';
-        $aqfLevel = 0;
-        $combined = strtolower($qualTitle);
-        if      (preg_match('/cert(?:ificate)?\s+iv\b/i',      $combined)) $aqfLevel = 4;
-        elseif  (preg_match('/cert(?:ificate)?\s+iii\b/i',     $combined)) $aqfLevel = 3;
-        elseif  (preg_match('/cert(?:ificate)?\s+ii\b/i',      $combined)) $aqfLevel = 2;
-        elseif  (preg_match('/cert(?:ificate)?\s+i\b/i',       $combined)) $aqfLevel = 1;
-        elseif  (preg_match('/advanced\s+diploma/i',           $combined)) $aqfLevel = 6;
-        elseif  (preg_match('/diploma/i',                      $combined)) $aqfLevel = 5;
-        elseif  (preg_match('/graduate\s+cert(?:ificate)?/i',  $combined)) $aqfLevel = 8;
-        elseif  (preg_match('/graduate\s+dipl(?:oma)?/i',      $combined)) $aqfLevel = 8;
+        $totalnominalhours = array_sum(array_column($units, 'NominalHours'));
+        $qualtitle = $data['qualification']['Title'] ?? $data['qualification']['title'] ?? '';
+        $aqflevel = 0;
+        $combined = strtolower($qualtitle);
+        if (preg_match('/cert(?:ificate)?\s+iv\b/i', $combined)) {
+            $aqflevel = 4;
+        } else if (preg_match('/cert(?:ificate)?\s+iii\b/i', $combined)) {
+            $aqflevel = 3;
+        } else if (preg_match('/cert(?:ificate)?\s+ii\b/i', $combined)) {
+            $aqflevel = 2;
+        } else if (preg_match('/cert(?:ificate)?\s+i\b/i', $combined)) {
+            $aqflevel = 1;
+        } else if (preg_match('/advanced\s+diploma/i', $combined)) {
+            $aqflevel = 6;
+        } else if (preg_match('/diploma/i', $combined)) {
+            $aqflevel = 5;
+        } else if (preg_match('/graduate\s+cert(?:ificate)?/i', $combined)) {
+            $aqflevel = 8;
+        } else if (preg_match('/graduate\s+dipl(?:oma)?/i', $combined)) {
+            $aqflevel = 8;
+        }
 
         return (
             [
                 'success' => true,
                 'qualification' => [
                     'Code'         => $data['qualification']['Code'] ?? $data['qualification']['code'] ?? $code,
-                    'Title'        => $qualTitle,
-                    'NominalHours' => $totalNominalHours,
-                    'AQFLevel'     => $aqfLevel,
+                    'Title'        => $qualtitle,
+                    'NominalHours' => $totalnominalhours,
+                    'AQFLevel'     => $aqflevel,
                 ],
                 'units' => $units,
-        ]);
+            ]);
     }
 
     /**
@@ -308,38 +316,63 @@ class ajax_actions {
         \core\session\manager::write_close();
 
         if ($contexttype === 'grounds_for_appeal') {
-            $fieldKey = 'appeal_grounds';
-            $kwParts  = [];
-            if (!empty($appealtype))       { $kwParts[] = 'Appeal Type: '      . $appealtype; }
-            if (!empty($reference))        { $kwParts[] = 'Reference: '        . $reference; }
-            if (!empty($originaldecision)) { $kwParts[] = 'Original Decision: '. $originaldecision; }
+            $fieldkey = 'appeal_grounds';
+            $kwparts  = [];
+            if (!empty($appealtype)) {
+                $kwparts[] = 'Appeal Type: '      . $appealtype;
+            }
+            if (!empty($reference)) {
+                $kwparts[] = 'Reference: '        . $reference;
+            }
+            if (!empty($originaldecision)) {
+                $kwparts[] = 'Original Decision: ' . $originaldecision;
+            }
         } else if ($contexttype === 'appeal') {
-            $fieldKey = 'appeal_resolution';
-            $kwParts  = [];
-            if (!empty($appealtype))       { $kwParts[] = 'Appeal Type: '    . $appealtype; }
-            if (!empty($groundsforappeal)) { $kwParts[] = 'Grounds: '        . $groundsforappeal; }
-            if (!empty($originaldecision)) { $kwParts[] = 'Original Decision: ' . $originaldecision; }
-            if (!empty($status))           { $kwParts[] = 'Outcome: '        . $status; }
+            $fieldkey = 'appeal_resolution';
+            $kwparts  = [];
+            if (!empty($appealtype)) {
+                $kwparts[] = 'Appeal Type: '    . $appealtype;
+            }
+            if (!empty($groundsforappeal)) {
+                $kwparts[] = 'Grounds: '        . $groundsforappeal;
+            }
+            if (!empty($originaldecision)) {
+                $kwparts[] = 'Original Decision: ' . $originaldecision;
+            }
+            if (!empty($status)) {
+                $kwparts[] = 'Outcome: '        . $status;
+            }
         } else {
-            $fieldKey = 'complaint_resolution';
-            $kwParts  = [];
-            if (!empty($category))    { $kwParts[] = 'Category: '  . $category . (!empty($subcategory) ? ' / ' . $subcategory : ''); }
-            if (!empty($subject))     { $kwParts[] = 'Subject: '   . $subject; }
-            if (!empty($priority))    { $kwParts[] = 'Priority: '  . $priority; }
-            if (!empty($status))      { $kwParts[] = 'Status: '    . $status; }
-            if (!empty($description)) { $kwParts[] = 'Description: '. $description; }
+            $fieldkey = 'complaint_resolution';
+            $kwparts  = [];
+            if (!empty($category)) {
+                $kwparts[] = 'Category: '  . $category . (!empty($subcategory) ? ' / ' . $subcategory : '');
+            }
+            if (!empty($subject)) {
+                $kwparts[] = 'Subject: '   . $subject;
+            }
+            if (!empty($priority)) {
+                $kwparts[] = 'Priority: '  . $priority;
+            }
+            if (!empty($status)) {
+                $kwparts[] = 'Status: '    . $status;
+            }
+            if (!empty($description)) {
+                $kwparts[] = 'Description: ' . $description;
+            }
         }
-        $keyword = implode("\n", $kwParts);
+        $keyword = implode("\n", $kwparts);
 
-        $suggestPayload = json_encode(
+        $suggestpayload = json_encode(
             [
                 'apiKey'   => $apikey,
-                'field'    => $fieldKey,
+                'field'    => $fieldkey,
                 'qualName' => '',
                 'keyword'  => $keyword,
                 'count'    => 1,
-        ]);
-        $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
+            ]
+        );
+        $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestpayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
         if ($sr['error']) {
             return (['success' => false, 'error' => 'Network error: ' . $sr['error']]);
         }
@@ -381,12 +414,16 @@ class ajax_actions {
         // Sanitise seed values (cap each to 1KB so prompts stay reasonable).
         $clean = [];
         foreach ($seed as $k => $v) {
-            if (!is_string($v)) { continue; }
+            if (!is_string($v)) {
+                continue;
+            }
             $clean[clean_param($k, PARAM_ALPHANUMEXT)] = substr($v, 0, 1000);
         }
 
         $aiconfiglib = $CFG->dirroot . '/local/aiconfig/lib.php';
-        if (file_exists($aiconfiglib)) { require_once($aiconfiglib); }
+        if (file_exists($aiconfiglib)) {
+            require_once($aiconfiglib);
+        }
 
         $apiurl = get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-labs.com';
         if (empty($apiurl) || rtrim($apiurl, '/') === rtrim($CFG->wwwroot, '/')) {
@@ -399,11 +436,15 @@ class ajax_actions {
         if (function_exists('local_aiconfig_get_siteid')) {
             $siteid = trim(local_aiconfig_get_siteid('local_rtocompliance') ?? '');
         }
-        if (empty($siteid)) { $siteid = trim(get_config('local_rtocompliance', 'siteid') ?? ''); }
+        if (empty($siteid)) {
+            $siteid = trim(get_config('local_rtocompliance', 'siteid') ?? '');
+        }
         if (function_exists('local_aiconfig_get_apikey')) {
             $apikey = trim(local_aiconfig_get_apikey('local_rtocompliance') ?? '');
         }
-        if (empty($apikey)) { $apikey = trim(get_config('local_rtocompliance', 'apikey') ?? ''); }
+        if (empty($apikey)) {
+            $apikey = trim(get_config('local_rtocompliance', 'apikey') ?? '');
+        }
 
         if ((empty($siteid) || empty($apikey)) && !\local_rtocompliance\byok::uses()) {
             return (['success' => false, 'error' => 'AI assist is not configured. Ask your administrator to set up local_aiconfig.']);
@@ -414,13 +455,27 @@ class ajax_actions {
         if ($contexttype === 'voccomp_description') {
             $prompt  = "You are an Australian RTO compliance officer drafting a 'Description of Vocational Practice' for a trainer's vocational competency activity log (Standard 3.3(2) of the Standards for RTOs 2025).\n\n";
             $prompt .= "ACTIVITY DETAILS:\n";
-            if (!empty($clean['activitytype']))  { $prompt .= "Activity Type: " . $clean['activitytype'] . "\n"; }
-            if (!empty($clean['title']))         { $prompt .= "Title: " . $clean['title'] . "\n"; }
-            if (!empty($clean['qualification'])) { $prompt .= "Related Qualification(s): " . $clean['qualification'] . "\n"; }
-            if (!empty($clean['organisation']))  { $prompt .= "Organisation/Employer: " . $clean['organisation'] . "\n"; }
-            if (!empty($clean['startdate']))     { $prompt .= "Start Date: " . $clean['startdate'] . "\n"; }
-            if (!empty($clean['enddate']))       { $prompt .= "End Date: " . $clean['enddate'] . "\n"; }
-            if (!empty($clean['totalhours']))    { $prompt .= "Total Hours: " . $clean['totalhours'] . "\n"; }
+            if (!empty($clean['activitytype'])) {
+                $prompt .= "Activity Type: " . $clean['activitytype'] . "\n";
+            }
+            if (!empty($clean['title'])) {
+                $prompt .= "Title: " . $clean['title'] . "\n";
+            }
+            if (!empty($clean['qualification'])) {
+                $prompt .= "Related Qualification(s): " . $clean['qualification'] . "\n";
+            }
+            if (!empty($clean['organisation'])) {
+                $prompt .= "Organisation/Employer: " . $clean['organisation'] . "\n";
+            }
+            if (!empty($clean['startdate'])) {
+                $prompt .= "Start Date: " . $clean['startdate'] . "\n";
+            }
+            if (!empty($clean['enddate'])) {
+                $prompt .= "End Date: " . $clean['enddate'] . "\n";
+            }
+            if (!empty($clean['totalhours'])) {
+                $prompt .= "Total Hours: " . $clean['totalhours'] . "\n";
+            }
             $prompt .= "\nWrite a concise 3-5 sentence description of the vocational practice. ";
             $prompt .= "Explain what vocational skills were applied or maintained through this activity and how they directly relate to the units of competency in the qualification(s) being delivered. ";
             $prompt .= "Use Australian English and an objective professional tone (no first-person pronouns, no placeholders). 80-150 words.";
@@ -430,12 +485,24 @@ class ajax_actions {
             // mandatory human-review disclaimer per ASQA's responsible-AI expectations.
             $prompt  = "You are assisting an Australian RTO to record the KEY FEEDBACK actually given by an industry/employer representative during genuine industry engagement (2025 Standards for RTOs, Quality Area 1, Standard 1.2 Industry Engagement).\n\n";
             $prompt .= "CONSULTATION DETAILS (use ONLY what is provided — do NOT invent findings, statistics, names or quotes):\n";
-            if (!empty($clean['participantname']))  { $prompt .= "Industry Representative: " . $clean['participantname'] . "\n"; }
-            if (!empty($clean['participantorg']))   { $prompt .= "Organisation: " . $clean['participantorg'] . "\n"; }
-            if (!empty($clean['participantrole']))  { $prompt .= "Role: " . $clean['participantrole'] . "\n"; }
-            if (!empty($clean['consultationmethod'])) { $prompt .= "Consultation Method: " . $clean['consultationmethod'] . "\n"; }
-            if (!empty($clean['qualification']))    { $prompt .= "Qualification: " . $clean['qualification'] . "\n"; }
-            if (!empty($clean['categories']))       { $prompt .= "Feedback themes the RTO ticked: " . $clean['categories'] . "\n"; }
+            if (!empty($clean['participantname'])) {
+                $prompt .= "Industry Representative: " . $clean['participantname'] . "\n";
+            }
+            if (!empty($clean['participantorg'])) {
+                $prompt .= "Organisation: " . $clean['participantorg'] . "\n";
+            }
+            if (!empty($clean['participantrole'])) {
+                $prompt .= "Role: " . $clean['participantrole'] . "\n";
+            }
+            if (!empty($clean['consultationmethod'])) {
+                $prompt .= "Consultation Method: " . $clean['consultationmethod'] . "\n";
+            }
+            if (!empty($clean['qualification'])) {
+                $prompt .= "Qualification: " . $clean['qualification'] . "\n";
+            }
+            if (!empty($clean['categories'])) {
+                $prompt .= "Feedback themes the RTO ticked: " . $clean['categories'] . "\n";
+            }
             $prompt .= "\nWrite a 3-5 sentence, third-person summary of THIS representative's feedback, grounded strictly in the details above. ";
             $prompt .= "If no substantive feedback themes are supplied, do NOT fabricate consensus — instead write a neutral line such as 'The representative was consulted on [topic]; specific feedback to be recorded by the RTO.' ";
             $prompt .= "Do not claim industry-wide agreement from a single contact. Australian English, professional tone, no placeholders, 80-150 words. ";
@@ -446,9 +513,15 @@ class ajax_actions {
             // already done unless the input says so; human-review disclaimer.
             $prompt  = "You are assisting an Australian RTO to document how verified industry feedback will change TRAINING DELIVERY (2025 Standards for RTOs, Quality Area 1, Standard 1.1 Training and assessment strategies and practices; Standard 1.2 Industry Engagement).\n\n";
             $prompt .= "CONTEXT (use ONLY what is provided):\n";
-            if (!empty($clean['qualification']))   { $prompt .= "Qualification: " . $clean['qualification'] . "\n"; }
-            if (!empty($clean['feedback']))        { $prompt .= "Verified feedback: " . $clean['feedback'] . "\n"; }
-            if (!empty($clean['categories']))      { $prompt .= "Delivery strategies the RTO selected: " . $clean['categories'] . "\n"; }
+            if (!empty($clean['qualification'])) {
+                $prompt .= "Qualification: " . $clean['qualification'] . "\n";
+            }
+            if (!empty($clean['feedback'])) {
+                $prompt .= "Verified feedback: " . $clean['feedback'] . "\n";
+            }
+            if (!empty($clean['categories'])) {
+                $prompt .= "Delivery strategies the RTO selected: " . $clean['categories'] . "\n";
+            }
             $prompt .= "\nWrite a 3-5 sentence statement in future action voice (\"the RTO will...\") linking EACH selected strategy to a specific unit/skill outcome of the training product. ";
             $prompt .= "For online or blended delivery, state the human touchpoints and supervision that keep delivery authentic (scheduled live sessions, trainer check-ins). ";
             $prompt .= "Do not assert changes have already been made unless the input says so. Australian English, no placeholders, 80-150 words. ";
@@ -460,9 +533,15 @@ class ajax_actions {
             // human-review disclaimer.
             $prompt  = "You are assisting an Australian RTO to document how verified industry feedback will change ASSESSMENT (2025 Standards for RTOs, Quality Area 1: Standard 1.3 assessment consistent with the training product; Standard 1.4 principles of assessment and rules of evidence; Standard 1.5 validation).\n\n";
             $prompt .= "CONTEXT (use ONLY what is provided):\n";
-            if (!empty($clean['qualification']))   { $prompt .= "Qualification: " . $clean['qualification'] . "\n"; }
-            if (!empty($clean['feedback']))        { $prompt .= "Verified feedback: " . $clean['feedback'] . "\n"; }
-            if (!empty($clean['categories']))      { $prompt .= "Assessment strategies the RTO selected: " . $clean['categories'] . "\n"; }
+            if (!empty($clean['qualification'])) {
+                $prompt .= "Qualification: " . $clean['qualification'] . "\n";
+            }
+            if (!empty($clean['feedback'])) {
+                $prompt .= "Verified feedback: " . $clean['feedback'] . "\n";
+            }
+            if (!empty($clean['categories'])) {
+                $prompt .= "Assessment strategies the RTO selected: " . $clean['categories'] . "\n";
+            }
             $prompt .= "\nWrite a 3-5 sentence statement tying each selected strategy to the principles of assessment (fairness, flexibility, validity, reliability) and the rules of evidence (valid, sufficient, authentic, current). ";
             $prompt .= "Where relevant, note how authenticity is assured (that evidence is the student's own work, not plagiarised or AI-generated) and how any change will be validated. Do not state that tools have already been changed unless the input says so. ";
             $prompt .= "Australian English, no placeholders, 80-150 words. End with: 'AI-assisted draft — an assessment-competent person must review and validate before use.'";
@@ -472,13 +551,27 @@ class ajax_actions {
             // the training-product transition requirements under the VET Quality Framework instead.
             $prompt  = "You are an Australian RTO compliance officer drafting a qualification teach-out and transition plan (training-product transition requirements under the VET Quality Framework and the 2025 Standards for RTOs).\n\n";
             $prompt .= "TRANSITION DETAILS:\n";
-            if (!empty($clean['oldproductcode']))    { $prompt .= "Superseded Qualification Code: " . $clean['oldproductcode'] . "\n"; }
-            if (!empty($clean['oldproductname']))    { $prompt .= "Superseded Qualification Name: " . $clean['oldproductname'] . "\n"; }
-            if (!empty($clean['transitiontype']))    { $prompt .= "Transition Type: " . $clean['transitiontype'] . "\n"; }
-            if (!empty($clean['newproductcode']))    { $prompt .= "Replacement Qualification Code: " . $clean['newproductcode'] . "\n"; }
-            if (!empty($clean['newproductname']))    { $prompt .= "Replacement Qualification Name: " . $clean['newproductname'] . "\n"; }
-            if (!empty($clean['teachoutdeadline']))  { $prompt .= "Teach-Out Deadline: " . $clean['teachoutdeadline'] . "\n"; }
-            if (!empty($clean['studentsaffected']))  { $prompt .= "Students Affected: " . $clean['studentsaffected'] . "\n"; }
+            if (!empty($clean['oldproductcode'])) {
+                $prompt .= "Superseded Qualification Code: " . $clean['oldproductcode'] . "\n";
+            }
+            if (!empty($clean['oldproductname'])) {
+                $prompt .= "Superseded Qualification Name: " . $clean['oldproductname'] . "\n";
+            }
+            if (!empty($clean['transitiontype'])) {
+                $prompt .= "Transition Type: " . $clean['transitiontype'] . "\n";
+            }
+            if (!empty($clean['newproductcode'])) {
+                $prompt .= "Replacement Qualification Code: " . $clean['newproductcode'] . "\n";
+            }
+            if (!empty($clean['newproductname'])) {
+                $prompt .= "Replacement Qualification Name: " . $clean['newproductname'] . "\n";
+            }
+            if (!empty($clean['teachoutdeadline'])) {
+                $prompt .= "Teach-Out Deadline: " . $clean['teachoutdeadline'] . "\n";
+            }
+            if (!empty($clean['studentsaffected'])) {
+                $prompt .= "Students Affected: " . $clean['studentsaffected'] . "\n";
+            }
             $prompt .= "\nWrite a professional teach-out and transition plan. ";
             $prompt .= "Include: the date the qualification was or will be superseded, the teach-out deadline by which enrolled learners must complete, options available to students (complete under current qualification, transition to the replacement via credit transfer or RPL), ";
             $prompt .= "how students are notified of the changes and their options, support provided during the teach-out period, and the process for any student who cannot complete within the teach-out period. ";
@@ -504,41 +597,80 @@ class ajax_actions {
         // session file lock, which can cause the entire AJAX call to time out.
         \core\session\manager::write_close();
         if (in_array($contexttype, ['voccomp_description', 'consult_feedback', 'consult_impact_training', 'consult_impact_assessment', 'transitionplan'])) {
-            $kwParts = [];
+            $kwparts = [];
             if ($contexttype === 'voccomp_description') {
-                if (!empty($clean['activitytype']))  $kwParts[] = 'Activity Type: '  . $clean['activitytype'];
-                if (!empty($clean['title']))         $kwParts[] = 'Title: '           . $clean['title'];
-                if (!empty($clean['organisation']))  $kwParts[] = 'Organisation: '    . $clean['organisation'];
-                if (!empty($clean['startdate']))     $kwParts[] = 'Start Date: '      . $clean['startdate'];
-                if (!empty($clean['enddate']))       $kwParts[] = 'End Date: '        . $clean['enddate'];
-                if (!empty($clean['totalhours']))    $kwParts[] = 'Total Hours: '     . $clean['totalhours'];
+                if (!empty($clean['activitytype'])) {
+                    $kwparts[] = 'Activity Type: '  . $clean['activitytype'];
+                }
+                if (!empty($clean['title'])) {
+                    $kwparts[] = 'Title: '           . $clean['title'];
+                }
+                if (!empty($clean['organisation'])) {
+                    $kwparts[] = 'Organisation: '    . $clean['organisation'];
+                }
+                if (!empty($clean['startdate'])) {
+                    $kwparts[] = 'Start Date: '      . $clean['startdate'];
+                }
+                if (!empty($clean['enddate'])) {
+                    $kwparts[] = 'End Date: '        . $clean['enddate'];
+                }
+                if (!empty($clean['totalhours'])) {
+                    $kwparts[] = 'Total Hours: '     . $clean['totalhours'];
+                }
             } else if ($contexttype === 'transitionplan') {
-                if (!empty($clean['oldproductcode']))    $kwParts[] = 'Superseded Code: '    . $clean['oldproductcode'];
-                if (!empty($clean['oldproductname']))    $kwParts[] = 'Superseded Name: '    . $clean['oldproductname'];
-                if (!empty($clean['transitiontype']))    $kwParts[] = 'Transition Type: '    . $clean['transitiontype'];
-                if (!empty($clean['newproductcode']))    $kwParts[] = 'Replacement Code: '   . $clean['newproductcode'];
-                if (!empty($clean['newproductname']))    $kwParts[] = 'Replacement Name: '   . $clean['newproductname'];
-                if (!empty($clean['teachoutdeadline']))  $kwParts[] = 'Teach-Out Deadline: ' . $clean['teachoutdeadline'];
-                if (!empty($clean['studentsaffected']))  $kwParts[] = 'Students Affected: '  . $clean['studentsaffected'];
+                if (!empty($clean['oldproductcode'])) {
+                    $kwparts[] = 'Superseded Code: '    . $clean['oldproductcode'];
+                }
+                if (!empty($clean['oldproductname'])) {
+                    $kwparts[] = 'Superseded Name: '    . $clean['oldproductname'];
+                }
+                if (!empty($clean['transitiontype'])) {
+                    $kwparts[] = 'Transition Type: '    . $clean['transitiontype'];
+                }
+                if (!empty($clean['newproductcode'])) {
+                    $kwparts[] = 'Replacement Code: '   . $clean['newproductcode'];
+                }
+                if (!empty($clean['newproductname'])) {
+                    $kwparts[] = 'Replacement Name: '   . $clean['newproductname'];
+                }
+                if (!empty($clean['teachoutdeadline'])) {
+                    $kwparts[] = 'Teach-Out Deadline: ' . $clean['teachoutdeadline'];
+                }
+                if (!empty($clean['studentsaffected'])) {
+                    $kwparts[] = 'Students Affected: '  . $clean['studentsaffected'];
+                }
             } else {
-                if (!empty($clean['participantname']))     $kwParts[] = 'Industry Representative: '  . $clean['participantname'];
-                if (!empty($clean['participantorg']))      $kwParts[] = 'Organisation: '              . $clean['participantorg'];
-                if (!empty($clean['participantrole']))     $kwParts[] = 'Role: '                      . $clean['participantrole'];
-                if (!empty($clean['consultationmethod']))  $kwParts[] = 'Consultation Method: '       . $clean['consultationmethod'];
-                if (!empty($clean['categories']))          $kwParts[] = 'Themes / Strategies: '       . $clean['categories'];
-                if (!empty($clean['feedback']))            $kwParts[] = 'Feedback Received: '         . $clean['feedback'];
+                if (!empty($clean['participantname'])) {
+                    $kwparts[] = 'Industry Representative: '  . $clean['participantname'];
+                }
+                if (!empty($clean['participantorg'])) {
+                    $kwparts[] = 'Organisation: '              . $clean['participantorg'];
+                }
+                if (!empty($clean['participantrole'])) {
+                    $kwparts[] = 'Role: '                      . $clean['participantrole'];
+                }
+                if (!empty($clean['consultationmethod'])) {
+                    $kwparts[] = 'Consultation Method: '       . $clean['consultationmethod'];
+                }
+                if (!empty($clean['categories'])) {
+                    $kwparts[] = 'Themes / Strategies: '       . $clean['categories'];
+                }
+                if (!empty($clean['feedback'])) {
+                    $kwparts[] = 'Feedback Received: '         . $clean['feedback'];
+                }
             }
-            $keyword = implode("\n", $kwParts);
+            $keyword = implode("\n", $kwparts);
 
-            $suggestPayload = json_encode(
+            $suggestpayload = json_encode(
                 [
                     'apiKey'   => $apikey,
                     'field'    => $contexttype,
                     'qualName' => !empty($clean['qualification']) ? $clean['qualification'] : '',
                     'keyword'  => $keyword,
                     'count'    => 1,
-            ]);
-            $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestPayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
+                ]
+            );
+            $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestpayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
             if ($sr['error']) {
                 return (['success' => false, 'error' => 'Network error: ' . $sr['error']]);
             }
@@ -552,11 +684,11 @@ class ajax_actions {
             }
             $rd = json_decode($sr['response'], true);
             if ($rd && !empty($rd['success']) && isset($rd['suggestions'][0])) {
-                $sugText = trim($rd['suggestions'][0]);
-                if ($sugText === '') {
+                $sugtext = trim($rd['suggestions'][0]);
+                if ($sugtext === '') {
                     return (['success' => false, 'error' => 'AI returned an empty response. Please try again.']);
                 } else {
-                    return (['success' => true, 'text' => $sugText]);
+                    return (['success' => true, 'text' => $sugtext]);
                 }
             } else {
                 return (['success' => false, 'error' => ($rd['error'] ?: 'AI generation failed — please try again.')]);
@@ -566,8 +698,8 @@ class ajax_actions {
         // FIX-AI-COURSENAME (v4.4.50): The course-assistant endpoint requires courseName and
         // courseContext fields — omitting them returns HTTP 400 "Invalid request parameters".
         // Use the qualification name from $clean if available, otherwise a generic fallback.
-        $aiCourseName    = !empty($clean['qualification']) ? $clean['qualification'] : 'RTO Compliance';
-        $aiCourseContext = 'Australian vocational training and RTO compliance management system (ASQA Standards 2025)';
+        $aicoursename    = !empty($clean['qualification']) ? $clean['qualification'] : 'RTO Compliance';
+        $aicoursecontext = 'Australian vocational training and RTO compliance management system (ASQA Standards 2025)';
 
         $postdata = [
             'siteUrl'        => $siteid,
@@ -576,8 +708,8 @@ class ajax_actions {
             'question'       => $prompt,
             'userId'         => $USER->id,
             'courseId'       => 0,
-            'courseName'     => $aiCourseName,
-            'courseContext'  => $aiCourseContext,
+            'courseName'     => $aicoursename,
+            'courseContext'  => $aicoursecontext,
             'isFirstMessage' => true,
             'studentName'    => fullname($USER),
         ];
@@ -652,10 +784,14 @@ class ajax_actions {
         // competent outcome) before issuing — guards against button being shown
         // in edge cases or direct AJAX calls.
         $allunits = $DB->get_records(
-            'local_rtocompliance_qualunits', [
-            'qualbuilderid' => $qualbuilderid, 'selected' => 1], 'unittype ASC, unitcode ASC');
+            'local_rtocompliance_qualunits',
+            [
+            'qualbuilderid' => $qualbuilderid,
+            'selected' => 1],
+            'unittype ASC, unitcode ASC'
+        );
         if (!empty($allunits)) {
-            $isComplete = $DB->record_exists_sql(
+            $iscomplete = $DB->record_exists_sql(
                 "SELECT 1 FROM {local_rtocompliance_qualunits} qu
                   WHERE qu.qualbuilderid = :qbid
                     AND qu.selected = 1
@@ -668,20 +804,20 @@ class ajax_actions {
                 ['qbid' => $qualbuilderid, 'studentid' => $studentrec ? $studentrec->id : -1]
             );
             // EXISTS returns true = there IS a unit without a final outcome → not complete.
-            if ($isComplete) {
+            if ($iscomplete) {
                 return (['success' => false, 'error' => 'Student has not yet completed all units']);
             }
         }
 
         // Build unit list with per-student outcomes for the cert.
-        $unitsForCert = [];
+        $unitsforcert = [];
         if ($studentrec) {
-            $unitsForCert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qualbuilderid, $studentrec->id);
+            $unitsforcert = local_rtocompliance_get_qualbuilder_unit_list_with_outcomes($qualbuilderid, $studentrec->id);
         }
-        if (empty($unitsForCert)) {
+        if (empty($unitsforcert)) {
             // Fallback: plain unit list with outcome '20'.
             foreach ($allunits as $u) {
-                $unitsForCert[] = ['code' => $u->unitcode, 'name' => $u->unitname, 'outcome' => '20'];
+                $unitsforcert[] = ['code' => $u->unitcode, 'name' => $u->unitname, 'outcome' => '20'];
             }
         }
 
@@ -721,10 +857,10 @@ class ajax_actions {
                 $certtype,
                 $qual->qualificationcode,
                 $qual->qualificationname,
-                $unitsForCert,
+                $unitsforcert,
                 time(),
                 'default',
-                1,  // Send email
+                1, // Send email
                 0   // Timecompleted unknown here
             );
 
@@ -742,9 +878,9 @@ class ajax_actions {
                 // re-queue — the missing Record could never self-heal. The row is now closed
                 // after the loop, and only when nothing was refused. See below.
                 $issuedcount++;
-            } elseif ($result['error'] === 'INSUFFICIENT_CREDITS') {
+            } else if ($result['error'] === 'INSUFFICIENT_CREDITS') {
                 return (['success' => false, 'error' => 'Insufficient credits to issue certificate']);
-            } elseif (!empty($result['skipped'])) {
+            } else if (!empty($result['skipped'])) {
                 // Refused before any credit was consumed (no verified USI, missing RTO details,
                 // or an empty unit list). Report the plain-English reason, not the error code.
                 $heldcount++;
@@ -761,19 +897,23 @@ class ajax_actions {
         // a generation page.
         if ($studentrec && $issuedcount > 0 && $heldcount === 0) {
             $autocertrow = $DB->get_record(
-                'local_rtocompliance_autocerts', [
+                'local_rtocompliance_autocerts',
+                [
                     'studentid'     => $studentrec->id,
                     'qualbuilderid' => $qualbuilderid,
                     'status'        => 'pending',
-            ]);
+                ]
+            );
             if ($autocertrow) {
                 $DB->update_record(
-                    'local_rtocompliance_autocerts', (object)[
+                    'local_rtocompliance_autocerts',
+                    (object)[
                         'id'            => $autocertrow->id,
                         'status'        => 'complete',
                         'timeprocessed' => time(),
                         'certsissued'   => ($autocertrow->certsissued ?? 0) + $issuedcount,
-                ]);
+                    ]
+                );
             }
         }
 
@@ -788,6 +928,6 @@ class ajax_actions {
                 'skipped'    => $skipped,
                 'errors'     => $errors,
                 'studentname' => fullname($user),
-        ]);
+            ]);
     }
 }

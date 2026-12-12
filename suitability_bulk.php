@@ -21,11 +21,12 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 // Bulk suitability checklist sender.
 // Two modes (action param):
-//   bulk_send  – POST a list of userids[] from the students.php checkbox form
-//   fill_gaps  – POST from this page's own confirm form: sends to ALL students
-//                with no suitability record for the chosen TAS
+// bulk_send  – POST a list of userids[] from the students.php checkbox form
+// fill_gaps  – POST from this page's own confirm form: sends to ALL students
+// with no suitability record for the chosen TAS
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -130,7 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
         } else {
             $token = bin2hex(random_bytes(32));
             $suitabilityid = $DB->insert_record(
-                'local_rtocompliance_suitability', (object)[
+                'local_rtocompliance_suitability',
+                (object)[
                     'tasid'        => $tasid,
                     'userid'       => $user->id,
                     'token'        => $token,
@@ -138,23 +140,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
                     'timesent'     => time(),
                     'timecreated'  => time(),
                     'timemodified' => time(),
-            ]);
+                ]
+            );
         }
 
         foreach ($questions as $i => $q) {
             $DB->insert_record(
-                'local_rtocompliance_suitability_answers', (object)[
+                'local_rtocompliance_suitability_answers',
+                (object)[
                     'suitabilityid' => $suitabilityid,
                     'question'      => $q,
                     'answer'        => null,
                     'displayorder'  => $i,
-            ]);
+                ]
+            );
         }
 
         local_rtocompliance_send_suitability_email($user, $tas, $token);
         local_rtocompliance_log_action(
-            'suitability_bulk_sent', 'suitability', $suitabilityid,
-            ['userid' => $user->id, 'tasid' => $tasid, 'action' => $action]);
+            'suitability_bulk_sent',
+            'suitability',
+            $suitabilityid,
+            ['userid' => $user->id, 'tasid' => $tasid, 'action' => $action]
+        );
         $sent++;
     }
 
@@ -174,7 +182,7 @@ echo local_rtocompliance_page_banner(get_string('students', 'local_rtocompliance
 echo $OUTPUT->heading(get_string('suitability_fill_gaps_title', 'local_rtocompliance'), 2);
 
 // Load approved TAS records with entry requirements
-$tas_records = $DB->get_records_sql(
+$tasrecords = $DB->get_records_sql(
     "SELECT id, qualificationcode, qualificationname, entryrequirements
        FROM {local_rtocompliance_tas}
       WHERE status IN ('approved','review')
@@ -183,7 +191,7 @@ $tas_records = $DB->get_records_sql(
     []
 );
 
-if (empty($tas_records)) {
+if (empty($tasrecords)) {
     echo $OUTPUT->notification(
         get_string('suitability_no_tas', 'local_rtocompliance'),
         \core\output\notification::NOTIFY_WARNING
@@ -192,7 +200,7 @@ if (empty($tas_records)) {
     // Pre-calculate how many students have no record per TAS
     $gapcount = [];
     $tasoptions = [];
-    foreach ($tas_records as $t) {
+    foreach ($tasrecords as $t) {
         $tasoptions[$t->id] = s($t->qualificationcode) . ': ' . s($t->qualificationname);
         $gapcount[$t->id] = (int) $DB->count_records_sql(
             "SELECT COUNT(u.id) FROM {user} u
@@ -209,33 +217,42 @@ if (empty($tas_records)) {
     echo html_writer::tag('p', get_string('suitability_fill_gaps_desc', 'local_rtocompliance'));
 
     echo html_writer::start_tag(
-        'form', [
+        'form',
+        [
             'method' => 'post',
             'action' => (new moodle_url(
-            '/local/rtocompliance/suitability_bulk.php', [
+                '/local/rtocompliance/suitability_bulk.php',
+                [
                     'action'  => 'fill_gaps',
                     'sesskey' => sesskey(),
-            ]))->out(false),
-    ]);
+                ]
+            ))->out(false),
+        ]
+    );
 
     echo html_writer::tag(
         'label',
-            get_string('suitability_select_tas', 'local_rtocompliance'),
-            ['for' => 'tasid', 'class' => 'd-block mb-1 font-weight-bold']
+        get_string('suitability_select_tas', 'local_rtocompliance'),
+        ['for' => 'tasid', 'class' => 'd-block mb-1 font-weight-bold']
     );
     echo html_writer::select(
-        $tasoptions, 'tasid', '', false, [
+        $tasoptions,
+        'tasid',
+        '',
+        false,
+        [
             'id'    => 'tasid',
             'class' => 'form-control mb-2',
             'style' => 'max-width:500px',
-    ]);
+        ]
+    );
 
     echo html_writer::tag('p', '', ['id' => 'gap-count', 'class' => 'text-muted small mt-1 mb-3']);
 
     echo html_writer::tag(
         'button',
-            get_string('suitability_fill_gaps_btn', 'local_rtocompliance'),
-            [
+        get_string('suitability_fill_gaps_btn', 'local_rtocompliance'),
+        [
                 'type'    => 'submit',
                 'class'   => 'btn btn-warning',
                 'title'   => 'Email a Student Suitability Check to every student who has no record yet for the selected qualification',
@@ -263,7 +280,8 @@ if (empty($tas_records)) {
             cnt.textContent = n + " student(s) have not yet received a Student Suitability Check for this qualification and will be emailed.";
         }
         if (sel) { sel.addEventListener("change", update); update(); }
-    })();');
+    })();'
+    );
 }
 
 echo $OUTPUT->footer();
