@@ -1,0 +1,116 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/feeprotection
+
+    The fee protection page: the configured arrangement and students near or over the prepaid fee threshold.
+
+    Context variables required for this template:
+    * addurl - URL of the add fee record form.
+    * arrangement - Whether an arrangement is configured.
+    * typelabel, details - The configured arrangement.
+    * canconfigure - Whether the user can open the plugin settings.
+    * settingsurl - URL of the plugin settings section.
+    * hasfees - Whether there are fee alerts.
+    * fees - Rows: student, course, amount, date, status, statusclass, viewurl.
+    * emptyicon - HTML of the empty state icon.
+
+    Example context (json):
+    {
+        "addurl": "#",
+        "arrangement": true,
+        "typelabel": "Protected Account",
+        "details": "Funds held in a separate trust account",
+        "canconfigure": true,
+        "settingsurl": "#",
+        "hasfees": true,
+        "fees": [
+            {"student": "Sam Lee", "course": "Certificate III", "amount": "$1,600.00", "date": "1 Dec 2026",
+             "status": "Exceeds Threshold", "statusclass": "badge-danger", "viewurl": "#"}
+        ],
+        "emptyicon": ""
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} feeprotection, local_rtocompliance {{/str}}</h2>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#str}} fp_add_title, local_rtocompliance {{/str}}">{{#str}} fp_add, local_rtocompliance {{/str}}</a>
+    </div>
+
+    <div class="info-card warning">
+        <h4>{{#str}} fp_threshold_heading, local_rtocompliance {{/str}}</h4>
+        <p>{{#str}} fp_threshold_text, local_rtocompliance {{/str}}</p>
+    </div>
+
+    <div class="form-card">
+        <h3 class="mt-0 mb-3">{{#str}} fp_arrangement, local_rtocompliance {{/str}}</h3>
+        {{#arrangement}}
+            <p><strong>{{#str}} fp_type, local_rtocompliance {{/str}}</strong> {{typelabel}}</p>
+            <p><strong>{{#str}} fp_details, local_rtocompliance {{/str}}</strong> {{details}}</p>
+            {{#canconfigure}}
+                <a href="{{settingsurl}}" class="btn btn-sm btn-secondary" title="{{#str}} fp_update_title, local_rtocompliance {{/str}}">{{#str}} fp_update, local_rtocompliance {{/str}}</a>
+            {{/canconfigure}}
+            {{^canconfigure}}
+                <p class="text-muted small">{{#str}} fp_ask_admin, local_rtocompliance {{/str}}</p>
+            {{/canconfigure}}
+        {{/arrangement}}
+        {{^arrangement}}
+            <p class="text-muted">{{#str}} fp_none, local_rtocompliance {{/str}}</p>
+            {{#canconfigure}}
+                <a href="{{settingsurl}}" class="btn btn-primary" title="{{#str}} fp_configure_title, local_rtocompliance {{/str}}">{{#str}} fp_configure, local_rtocompliance {{/str}}</a>
+            {{/canconfigure}}
+            {{^canconfigure}}
+                <p class="text-muted small">{{#str}} fp_admin_must_configure, local_rtocompliance {{/str}}</p>
+            {{/canconfigure}}
+        {{/arrangement}}
+    </div>
+
+    <h3 class="section-title mt-5">{{#str}} fp_students_heading, local_rtocompliance {{/str}}</h3>
+    {{#hasfees}}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th title="{{#str}} fp_col_student_title, local_rtocompliance {{/str}}">{{#str}} fp_col_student, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} fp_col_course_title, local_rtocompliance {{/str}}">{{#str}} fp_col_course, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} fp_col_total_title, local_rtocompliance {{/str}}">{{#str}} fp_col_total, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} fp_col_date_title, local_rtocompliance {{/str}}">{{#str}} fp_col_date, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} fp_col_status_title, local_rtocompliance {{/str}}">{{#str}} fp_col_status, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} fp_col_actions_title, local_rtocompliance {{/str}}">{{#str}} fp_col_actions, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#fees}}
+                <tr>
+                    <td><strong>{{student}}</strong></td>
+                    <td>{{course}}</td>
+                    <td>{{amount}}</td>
+                    <td>{{date}}</td>
+                    <td><span class="badge {{statusclass}}">{{status}}</span></td>
+                    <td><a href="{{viewurl}}" class="btn btn-sm btn-secondary" title="{{#str}} fp_view_title, local_rtocompliance {{/str}}">{{#str}} view, core {{/str}}</a></td>
+                </tr>
+                {{/fees}}
+            </tbody>
+        </table>
+    {{/hasfees}}
+    {{^hasfees}}
+        <div class="empty-state">
+            {{{emptyicon}}}
+            <h3>{{#str}} fp_empty_heading, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} fp_empty_text, local_rtocompliance {{/str}}</p>
+        </div>
+    {{/hasfees}}
+</div>

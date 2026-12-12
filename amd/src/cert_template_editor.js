@@ -223,7 +223,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             grid.setAttribute('data-manual-wide', '1');
             var collapsed = grid.classList.toggle('rtoc-inspector-collapsed');
             btn.classList.toggle('active', collapsed);
-            btn.innerHTML = collapsed ? '&#8596; Show panel' : '&#8596; Wide canvas';
+            btn.textContent = collapsed ? '\u2194 Show panel' : '\u2194 Wide canvas';
         });
     }
 
@@ -781,16 +781,55 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
     // (reinterpreted as code | title | date). For a dynamic qualification.units
     // field, the columns are derived from the field width (code 26mm, date 30mm).
     /**
-     * Units table mock html.
-     * @param {*} field
+     * Build an element. Children may be nodes or strings (added as text, never parsed as HTML).
+     *
+     * @param {string} tag Tag name.
+     * @param {Object} props Properties: className, style (object of CSS properties), colSpan.
+     * @param {Array} children Child nodes or text.
+     * @returns {HTMLElement}
      */
-    function unitsTableMockHtml(field) {
-        var hc = escapeAttr(headerColour || '#0f6cbf');
-        var thStyle = 'background:' + hc + ';color:#fff;font-weight:bold;';
+    function h(tag, props, children) {
+        var node = document.createElement(tag);
+        props = props || {};
+        if (props.className) {
+            node.className = props.className;
+        }
+        if (props.style) {
+            Object.keys(props.style).forEach(function(k) {
+                node.style[k] = props.style[k];
+            });
+        }
+        (children || []).forEach(function(child) {
+            node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+        });
+        return node;
+    }
+
+    /**
+     * Header cell style for the mock tables.
+     *
+     * @param {Object} extra Extra CSS properties.
+     * @returns {Object}
+     */
+    function mockHeadStyle(extra) {
+        var style = {background: headerColour || '#0f6cbf', color: '#fff', fontWeight: 'bold', fontSize: '0.82em'};
+        Object.keys(extra || {}).forEach(function(k) {
+            style[k] = extra[k];
+        });
+        return style;
+    }
+
+    /**
+     * Mock units table (Record of Results or Statement of Attainment) for the canvas.
+     *
+     * @param {Object} field The field.
+     * @returns {DocumentFragment}
+     */
+    function unitsTableMock(field) {
+        var frag = document.createDocumentFragment();
         // ROR-5COL (v6.2.51): a Record of Results (ror_table with col3mode='result') draws the
-        // full ASQA layout — ENROLMENT DATE | UNIT CODE | UNIT TITLE | RESULT | COMPLETION DATE —
-        // with result codes (C / NYC / CT / RPL) and a code legend beneath the table. This
-        // mirrors cert_template_renderer::render_ror_full_table(). SoA / date tables stay 3-col.
+        // full ASQA layout with result codes and a code legend beneath the table. This mirrors
+        // cert_template_renderer::render_ror_full_table(). SoA / date tables stay 3-col.
         if (field.kind === 'ror_table' && field.col3mode === 'result') {
             var rows5 = [
                 ['12 Feb 2024', 'BSBCMM311', 'Apply critical thinking skills in a team environment', 'C', '15 Mar 2024'],
@@ -808,27 +847,24 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
                 headingFor(field, 'result', 'RESULT'),
                 headingFor(field, 'completiondate', 'COMPLETION DATE')
             ];
-            var body5 = '';
-            rows5.forEach(function(r, i) {
-                var zeb = (i % 2 === 1) ? ' style="background:#f6f8fb;"' : '';
-                var tds = '';
-                r.forEach(function(cell, ci) {
-                    var bold = (ci === 3) ? 'font-weight:bold;' : '';
-                    tds += '<td style="text-align:' + aligns[ci] + ';' + bold + '">' + escapeHtml(cell) + '</td>';
-                });
-                body5 += '<tr' + zeb + '>' + tds + '</tr>';
-            });
-            var head5 = '';
-            heads5.forEach(function(h, ci) {
-                head5 += '<th style="' + thStyle + 'text-align:' + aligns[ci] + ';font-size:0.82em;">' + escapeHtml(h) + '</th>';
-            });
-            var key = '<div class="rtoc-tmpl-ror-key" style="font-style:italic;color:#475569;'
-                + 'font-size:0.82em;margin-top:3px;background:#f4f7fb;border:1px solid #cbd5e1;'
-                + 'padding:2px 4px;">Result key:&nbsp;&nbsp;C = Competent&nbsp;&nbsp;&nbsp;'
-                + 'NYC = Not Yet Competent&nbsp;&nbsp;&nbsp;CT = Credit Transfer&nbsp;&nbsp;&nbsp;'
-                + 'RPL = Recognition of Prior Learning</div>';
-            return '<table class="rtoc-tmpl-ror-mock"><thead><tr>' + head5
-                + '</tr></thead><tbody>' + body5 + '</tbody></table>' + key;
+            var headrow5 = h('tr', {}, heads5.map(function(text, ci) {
+                return h('th', {style: mockHeadStyle({textAlign: aligns[ci]})}, [text]);
+            }));
+            var body5 = h('tbody', {}, rows5.map(function(r, i) {
+                return h('tr', {style: (i % 2 === 1) ? {background: '#f6f8fb'} : {}}, r.map(function(cell, ci) {
+                    var style = {textAlign: aligns[ci]};
+                    if (ci === 3) {
+                        style.fontWeight = 'bold';
+                    }
+                    return h('td', {style: style}, [cell]);
+                }));
+            }));
+            frag.appendChild(h('table', {className: 'rtoc-tmpl-ror-mock'}, [h('thead', {}, [headrow5]), body5]));
+            frag.appendChild(h('div', {className: 'rtoc-tmpl-ror-key'}, [
+                'Result key:  C = Competent   NYC = Not Yet Competent   '
+                + 'CT = Credit Transfer   RPL = Recognition of Prior Learning'
+            ]));
+            return frag;
         }
 
         // WIDER-CODE-COL (v5.9.449): code column held at >=34mm so a 12pt unit code
@@ -848,13 +884,8 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         if (tot <= 0) {
             tot = 1;
         }
-        var p1 = (c1 / tot * 100).toFixed(2);
-        var p2 = (c2 / tot * 100).toFixed(2);
-        var p3 = (c3 / tot * 100).toFixed(2);
         // CERT-TABLE-HEADINGS (v6.3.20): field override → site setting → built-in default.
         var isResultCol = (field.kind === 'ror_table' && field.col3mode === 'result');
-        var c1head = headingFor(field, 'code', 'UNIT CODE');
-        var c2head = headingFor(field, 'title', 'UNIT TITLE');
         var c3head = isResultCol
             ? headingFor(field, 'result', 'RESULTS')
             : headingFor(field, 'date', 'DATE');
@@ -864,20 +895,35 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             ['BSBPEF301', 'Organise personal work priorities', '19 Aug 2024'],
             ['BSBSUS211', 'Participate in sustainable work practices', '30 Sep 2024']
         ];
-        var body = '';
-        sampleRows.forEach(function(r, i) {
-            var zeb = (i % 2 === 1) ? ' style="background:#f6f8fb;"' : '';
-            body += '<tr' + zeb + '><td>' + escapeHtml(r[0])
-                 + '</td><td style="text-align:left;">' + escapeHtml(r[1])
-                 + '</td><td style="text-align:center;">' + escapeHtml(r[2]) + '</td></tr>';
-        });
-        return '<table class="rtoc-tmpl-ror-mock"><colgroup>'
-            + '<col style="width:' + p1 + '%"><col style="width:' + p2 + '%"><col style="width:' + p3 + '%">'
-            + '</colgroup><thead><tr>'
-            + '<th style="' + thStyle + 'font-size:0.82em;">' + escapeHtml(c1head) + '</th>'
-            + '<th style="' + thStyle + 'text-align:left;font-size:0.82em;">' + escapeHtml(c2head) + '</th>'
-            + '<th style="' + thStyle + 'text-align:center;font-size:0.82em;">' + escapeHtml(c3head) + '</th>'
-            + '</tr></thead><tbody>' + body + '</tbody></table>';
+        var colgroup = h('colgroup', {}, [c1, c2, c3].map(function(c) {
+            return h('col', {style: {width: (c / tot * 100).toFixed(2) + '%'}});
+        }));
+        var headrow = h('tr', {}, [
+            h('th', {style: mockHeadStyle()}, [headingFor(field, 'code', 'UNIT CODE')]),
+            h('th', {style: mockHeadStyle({textAlign: 'left'})}, [headingFor(field, 'title', 'UNIT TITLE')]),
+            h('th', {style: mockHeadStyle({textAlign: 'center'})}, [c3head])
+        ]);
+        var body = h('tbody', {}, sampleRows.map(function(r, i) {
+            return h('tr', {style: (i % 2 === 1) ? {background: '#f6f8fb'} : {}}, [
+                h('td', {}, [r[0]]),
+                h('td', {style: {textAlign: 'left'}}, [r[1]]),
+                h('td', {style: {textAlign: 'center'}}, [r[2]])
+            ]);
+        }));
+        frag.appendChild(h('table', {className: 'rtoc-tmpl-ror-mock'}, [colgroup, h('thead', {}, [headrow]), body]));
+        return frag;
+    }
+
+    /**
+     * Sample value from the preview payload, or a default.
+     *
+     * @param {string} key Payload key.
+     * @param {string} fallback Default.
+     * @returns {string}
+     */
+    function sampleValue(key, fallback) {
+        var v = samplePayload[key];
+        return (v !== null && v !== undefined && v !== '') ? String(v) : fallback;
     }
 
     // STUDENT-DETAILS-TABLE (v6.2.51) — canvas mock for the student.detailstable field:
@@ -885,30 +931,31 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
     // cert_template_renderer::render_student_details_table() draws in the PDF. Values come
     // from the coherent sample payload so the canvas mirrors the issued document.
     /**
-     * Student details table mock html.
-     * @param {*} field
+     * Mock student details table for the canvas.
+     *
+     * @param {Object} field The field.
+     * @returns {HTMLElement}
      */
-    function studentDetailsTableMockHtml(field) {
-        var hc = escapeAttr(headerColour || '#0f6cbf');
-        var thStyle = 'background:' + hc + ';color:#fff;font-weight:bold;font-size:0.82em;';
-        var name = ((samplePayload['student.fullname'] !== null && samplePayload['student.fullname'] !== undefined)) ? String(samplePayload['student.fullname']) : 'Jane Citizen';
-        var usi = ((samplePayload['student.usi'] !== null && samplePayload['student.usi'] !== undefined) && samplePayload['student.usi'] !== '')
-            ? String(samplePayload['student.usi']) : 'AB12CD34EF';
-        var qcode = ((samplePayload['qualification.code'] !== null && samplePayload['qualification.code'] !== undefined)) ? String(samplePayload['qualification.code']) : 'BSB30120';
-        var qname = ((samplePayload['qualification.name'] !== null && samplePayload['qualification.name'] !== undefined)) ? String(samplePayload['qualification.name']) : 'Certificate III in Business';
-        var qual = (qcode + ' ' + qname).replace(/\s+/g, ' ').trim();
-        return '<table class="rtoc-tmpl-ror-mock"><colgroup>'
-            + '<col style="width:34%"><col style="width:26%"><col style="width:40%">'
-            + '</colgroup><thead><tr>'
-            // CERT-TABLE-HEADINGS (v6.3.20): field override → site setting → default.
-            + '<th style="' + thStyle + '">' + escapeHtml(headingFor(field, 'student', 'STUDENT NAME')) + '</th>'
-            + '<th style="' + thStyle + '">' + escapeHtml(headingFor(field, 'usi', 'USI')) + '</th>'
-            + '<th style="' + thStyle + '">' + escapeHtml(headingFor(field, 'qual', 'QUALIFICATION')) + '</th>'
-            + '</tr></thead><tbody><tr>'
-            + '<td style="text-align:center;font-weight:bold;">' + escapeHtml(name) + '</td>'
-            + '<td style="text-align:center;font-weight:bold;">' + escapeHtml(usi) + '</td>'
-            + '<td style="text-align:center;">' + escapeHtml(qual) + '</td>'
-            + '</tr></tbody></table>';
+    function studentDetailsTableMock(field) {
+        var qual = (sampleValue('qualification.code', 'BSB30120') + ' '
+            + sampleValue('qualification.name', 'Certificate III in Business')).replace(/\s+/g, ' ').trim();
+        var bold = {textAlign: 'center', fontWeight: 'bold'};
+        return h('table', {className: 'rtoc-tmpl-ror-mock'}, [
+            h('colgroup', {}, ['34%', '26%', '40%'].map(function(w) {
+                return h('col', {style: {width: w}});
+            })),
+            h('thead', {}, [h('tr', {}, [
+                // CERT-TABLE-HEADINGS (v6.3.20): field override → site setting → default.
+                h('th', {style: mockHeadStyle()}, [headingFor(field, 'student', 'STUDENT NAME')]),
+                h('th', {style: mockHeadStyle()}, [headingFor(field, 'usi', 'USI')]),
+                h('th', {style: mockHeadStyle()}, [headingFor(field, 'qual', 'QUALIFICATION')])
+            ])]),
+            h('tbody', {}, [h('tr', {}, [
+                h('td', {style: bold}, [sampleValue('student.fullname', 'Jane Citizen')]),
+                h('td', {style: bold}, [sampleValue('student.usi', 'AB12CD34EF')]),
+                h('td', {style: {textAlign: 'center'}}, [qual])
+            ])])
+        ]);
     }
 
     // FONTS (v6.2.63): resolve a stored font key to a CSS font-family for the canvas. Google
@@ -973,27 +1020,38 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         var fontFamily = cssFontFamily(field.font);
         var alignMap = {L: 'left', C: 'center', R: 'right'};
         var preview;
-        var html = '';
+        var content = null;
         if (field.kind === 'line' || field.kind === 'box') {
-            html = '';
+            content = null;
         } else if (field.kind === 'dynamic' && field.dynamickey === 'student.detailstable') {
             // STUDENT-DETAILS-TABLE (v6.2.51): the identity table (Name | USI | Qualification).
-            html = studentDetailsTableMockHtml(field);
+            content = studentDetailsTableMock(field);
         } else if (field.kind === 'ror_table'
                    || (field.kind === 'dynamic' && field.dynamickey === 'qualification.units')) {
             // STYLE-A-TABLE (v5.9.447): both the RoR ror_table field and the SoA
             // dynamic qualification.units field render the shaded units table.
-            html = unitsTableMockHtml(field);
+            content = unitsTableMock(field);
         } else if (field.kind === 'image') {
-            html = field.imageurl
-                ? '<img src="' + escapeAttr(field.imageurl) + '" style="max-width:100%;max-height:100%;">'
-                : '<div class="rtoc-tmpl-field-imgplaceholder">[image]</div>';
+            if (field.imageurl) {
+                content = h('img', {className: 'rtoc-tmpl-field-img'});
+                content.src = field.imageurl;
+            } else {
+                content = h('div', {className: 'rtoc-tmpl-field-imgplaceholder'}, ['[image]']);
+            }
         } else {
             preview = previewTextFor(field);
             if (preview && typeof preview === 'object' && preview.__img) {
-                html = '<img src="' + escapeAttr(preview.__img) + '" style="max-width:100%;max-height:100%;object-fit:contain;">';
+                content = h('img', {className: 'rtoc-tmpl-field-img rtoc-tmpl-field-img-contain'});
+                content.src = preview.__img;
             } else {
-                html = escapeHtml(String(preview || '')).replace(/\n/g, '<br>');
+                // Line breaks in the preview text become <br> nodes; the text itself is never parsed as HTML.
+                content = document.createDocumentFragment();
+                String(preview || '').split('\n').forEach(function(line, i) {
+                    if (i > 0) {
+                        content.appendChild(document.createElement('br'));
+                    }
+                    content.appendChild(document.createTextNode(line));
+                });
             }
         }
         var color = field.color || '#000000';
@@ -1014,7 +1072,9 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         });
         var inner = document.createElement('div');
         inner.className = 'rtoc-tmpl-field-inner';
-        inner.innerHTML = html;
+        if (content) {
+            inner.appendChild(content);
+        }
         el.insertBefore(inner, el.firstChild);
     }
 
@@ -2074,12 +2134,19 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         var wrap = document.createElement('div');
         wrap.className = 'btn-group btn-group-sm mt-2';
         wrap.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
-        wrap.innerHTML =
-            '<button type="button" class="btn btn-sm btn-outline-secondary" id="p-zfront" title="Bring to front">&#x2B06;</button>' +
-            '<button type="button" class="btn btn-sm btn-outline-secondary" id="p-zforward" title="Forward one">&#x2191;</button>' +
-            '<button type="button" class="btn btn-sm btn-outline-secondary" id="p-zbackward" title="Back one">&#x2193;</button>' +
-            '<button type="button" class="btn btn-sm btn-outline-secondary" id="p-zback" title="Send to back">&#x2B07;</button>' +
-            '<button type="button" class="btn btn-sm btn-outline-secondary" id="p-duplicate" title="Duplicate (Ctrl+D)">Duplicate</button>';
+        [
+            ['p-zfront', 'Bring to front', '\u2B06'],
+            ['p-zforward', 'Forward one', '\u2191'],
+            ['p-zbackward', 'Back one', '\u2193'],
+            ['p-zback', 'Send to back', '\u2B07'],
+            ['p-duplicate', 'Duplicate (Ctrl+D)', 'Duplicate']
+        ].forEach(function(b) {
+            var zbtn = h('button', {className: 'btn btn-sm btn-outline-secondary'}, [b[2]]);
+            zbtn.type = 'button';
+            zbtn.id = b[0];
+            zbtn.title = b[1];
+            wrap.appendChild(zbtn);
+        });
         host.parentNode.insertBefore(wrap, host);
         wrap.querySelector('#p-zfront').addEventListener('click', function() {
             reorderSelected('front');
@@ -2760,13 +2827,6 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         return String(s).replace(/[&<>"']/g, function(c) {
             return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
         });
-    }
-    /**
-     * Escape attr.
-     * @param {Array} s
-     */
-    function escapeAttr(s) {
-        return escapeHtml(s).replace(/"/g, '&quot;');
     }
     /**
      * Css esc.

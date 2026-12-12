@@ -126,7 +126,7 @@ echo html_writer::end_div();
 if ($fetcherror) {
     echo html_writer::start_div('ai-usage-section');
     echo html_writer::div(
-        html_writer::tag('strong', 'Could not load usage data: ') . $fetcherror,
+        html_writer::tag('strong', get_string('aiusage_loaderror', 'local_rtocompliance')) . ' ' . s($fetcherror),
         'ai-usage-error'
     );
     echo html_writer::end_div();

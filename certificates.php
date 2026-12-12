@@ -242,22 +242,30 @@ if ($studentstableexists) {
     );
 }
 
-echo html_writer::start_div('stats-cards');
 $summarystats = [
-    ['label' => 'Certificates Issued',          'value' => $totalcerts,   'color' => 'blue',  'icon' => local_rtocompliance_stat_icon('award'), 'tip' => 'The total number of certificates you have issued that are still valid.'],
-    ['label' => 'Emailed to Students',          'value' => $emailedcerts, 'color' => 'green', 'icon' => local_rtocompliance_stat_icon('mail'), 'tip' => 'How many of those certificates have been emailed to the student. Use the Email button on any row to send the rest.'],
-    ['label' => 'USI Not Verified (Clause 12)', 'value' => $usimissing,   'color' => $usimissing > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Certificates issued to students whose USI (the student ID number) is not yet verified. Verify each one on the Students page as soon as you can.'],
+    [
+        'label' => get_string('stat_certificatesissued', 'local_rtocompliance'),
+        'value' => $totalcerts,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('award'),
+        'tip' => get_string('stat_tipthetotalnumberofcertificatesyouhav', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_emailedtostudents', 'local_rtocompliance'),
+        'value' => $emailedcerts,
+        'color' => 'green',
+        'icon' => local_rtocompliance_stat_icon('mail'),
+        'tip' => get_string('stat_tiphowmanyofthosecertificateshavebeen', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_usinotverifiedclause12', 'local_rtocompliance'),
+        'value' => $usimissing,
+        'color' => $usimissing > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipcertificatesissuedtostudentswhoseu', 'local_rtocompliance'),
+    ],
 ];
-foreach ($summarystats as $s) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($summarystats);
 
 if ($usimissing > 0) {
     echo html_writer::start_div('info-card warning');

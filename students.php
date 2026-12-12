@@ -1032,30 +1032,86 @@ $iconbook    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill
 $iconaward   = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
 $iconbar     = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
 
-echo html_writer::start_div('stats-cards');
 $summarystats = [
-    ['label' => get_string('total_students', 'local_rtocompliance'),                      'value' => $stats['total'],           'color' => 'blue',   'icon' => $iconusers, 'tip' => 'Every learner on record here, current and past.'],
-    ['label' => 'Students with AVETMISS Profile',                                        'value' => $stats['withprofile'],     'color' => 'purple', 'icon' => $icondoc, 'tip' => 'Learners who have a national VET data profile started. AVETMISS is the student data every training organisation must report to government.'],
-    ['label' => get_string('complete', 'local_rtocompliance') . ' Profiles',              'value' => $stats['complete'],        'color' => 'green',  'icon' => $iconcheck, 'tip' => 'Profiles with every mandatory reporting field filled in. Only these can go into your national data submission.'],
-    ['label' => get_string('usi', 'local_rtocompliance') . ' Recorded',                   'value' => $stats['withusi'],         'color' => 'amber',  'icon' => $iconkey, 'tip' => 'Learners who have a USI on file. The USI is the national student ID number needed before a certificate can be issued.'],
-    ['label' => 'Programs unclassified',                                                   'value' => \local_rtocompliance\local\recognition::count_by_state()[\local_rtocompliance\local\recognition::STATE_UNKNOWN], 'color' => 'amber', 'icon' => $iconalert, 'tip' => 'Program codes nobody has classified yet. Their activity IS still reported in NAT files - nothing is held back - and their students are counted as needing a USI. Classifying them is what makes the USI count and the certificate type correct. Unclassified programs are also listed in AVETMISS Validation.'],
-    ['label' => 'USI not required',                                                        'value' => $stats['usi_notrequired'], 'color' => 'slate', 'icon' => $iconalert, 'tip' => 'Learners with no USI who do not need one, because every program they are enrolled in has been explicitly classified as not nationally recognised. Deliberately excluded from the USI Missing count.'],
-    ['label' => 'USI Missing',                                                             'value' => $stats['missing_usi'],     'color' => $stats['missing_usi'] > 0 ? 'rose' : 'green', 'icon' => $iconalert, 'tip' => 'Learners with no USI who need one. A student is excluded only when every program they are enrolled in has been explicitly classified as NOT nationally recognised - an unclassified program still counts, because failing to collect a required USI is a breach while collecting an unnecessary one is only wasted effort. See Reports > Program recognition.'],
-    ['label' => 'USI Has No DOB (can\'t verify)',                                          'value' => $stats['usi_missing_dob'], 'color' => $stats['usi_missing_dob'] > 0 ? 'rose' : 'green', 'icon' => $iconalert, 'tip' => 'Learners who have a USI but no date of birth, so it cannot be checked against usi.gov.au. Add their date of birth to verify.'],
-    ['label' => 'Total Enrolments',                                                        'value' => $stats['enrolments'],      'color' => 'blue',   'icon' => $iconbook, 'tip' => 'Count of every enrolment record (one learner in one course). A single learner can have several.'],
-    ['label' => 'Certificates Issued',                                                     'value' => $stats['certs_issued'],    'color' => 'green',  'icon' => $iconaward, 'tip' => 'Testamurs and statements already issued to learners.'],
-    ['label' => 'Competency Achieved (Units)',                                             'value' => $stats['competent_units'], 'color' => 'amber',  'icon' => $iconbar, 'tip' => 'Number of individual units learners have been marked competent in, including recognition of prior learning.'],
+    [
+        'label' => get_string('total_students', 'local_rtocompliance'),
+        'value' => $stats['total'],
+        'color' => 'blue',
+        'icon' => $iconusers,
+        'tip' => get_string('stat_tipeverylearneronrecordherecurrentand', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_studentswithavetmissprofile', 'local_rtocompliance'),
+        'value' => $stats['withprofile'],
+        'color' => 'purple',
+        'icon' => $icondoc,
+        'tip' => get_string('stat_tiplearnerswhohaveanationalvetdatapro', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complete', 'local_rtocompliance') . ' Profiles',
+        'value' => $stats['complete'],
+        'color' => 'green',
+        'icon' => $iconcheck,
+        'tip' => get_string('stat_tipprofileswitheverymandatoryreportin', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('usi', 'local_rtocompliance') . ' Recorded',
+        'value' => $stats['withusi'],
+        'color' => 'amber',
+        'icon' => $iconkey,
+        'tip' => get_string('stat_tiplearnerswhohaveausionfiletheusiist', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_programsunclassified', 'local_rtocompliance'),
+        'value' => \local_rtocompliance\local\recognition::count_by_state()[\local_rtocompliance\local\recognition::STATE_UNKNOWN],
+        'color' => 'amber',
+        'icon' => $iconalert,
+        'tip' => get_string('stat_tipprogramcodesnobodyhasclassifiedyet', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_usinotrequired', 'local_rtocompliance'),
+        'value' => $stats['usi_notrequired'],
+        'color' => 'slate',
+        'icon' => $iconalert,
+        'tip' => get_string('stat_tiplearnerswithnousiwhodonotneedonebe', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_usimissing', 'local_rtocompliance'),
+        'value' => $stats['missing_usi'],
+        'color' => $stats['missing_usi'] > 0 ? 'rose' : 'green',
+        'icon' => $iconalert,
+        'tip' => get_string('stat_tiplearnerswithnousiwhoneedoneastuden', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_usihasnodobcantverify', 'local_rtocompliance'),
+        'value' => $stats['usi_missing_dob'],
+        'color' => $stats['usi_missing_dob'] > 0 ? 'rose' : 'green',
+        'icon' => $iconalert,
+        'tip' => get_string('stat_tiplearnerswhohaveausibutnodateofbirt', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_totalenrolments', 'local_rtocompliance'),
+        'value' => $stats['enrolments'],
+        'color' => 'blue',
+        'icon' => $iconbook,
+        'tip' => get_string('stat_tipcountofeveryenrolmentrecordonelear', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_certificatesissued', 'local_rtocompliance'),
+        'value' => $stats['certs_issued'],
+        'color' => 'green',
+        'icon' => $iconaward,
+        'tip' => get_string('stat_tiptestamursandstatementsalreadyissue', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_competencyachievedunits', 'local_rtocompliance'),
+        'value' => $stats['competent_units'],
+        'color' => 'amber',
+        'icon' => $iconbar,
+        'tip' => get_string('stat_tipnumberofindividualunitslearnershav', 'local_rtocompliance'),
+    ],
 ];
-foreach ($summarystats as $s) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'],  ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($summarystats);
 
 $filterform = '
 <div class="rtoc-filter-bar">

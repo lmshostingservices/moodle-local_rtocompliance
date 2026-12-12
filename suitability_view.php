@@ -298,26 +298,15 @@ if ($suit->status === 'pending') {
     echo html_writer::end_div();
 
     // Student declaration.
-    echo html_writer::tag('h5', 'Student Declaration', ['class' => 'mt-3 mb-3']);
-    echo html_writer::start_div('generalbox p-3 mb-4', ['style' => 'max-width:780px']);
-    echo html_writer::start_tag('ol', ['style' => 'margin-bottom:12px;line-height:1.6;font-size:0.9rem;color:#444']);
-    echo html_writer::tag('li', 'The information I have provided in this form is true and complete to the best of my knowledge.');
-    echo html_writer::tag('li', 'I understand that providing false or misleading information may result in my enrolment being cancelled or withdrawn.');
-    echo html_writer::tag('li', 'I consent to my training provider collecting and using this information to assess my suitability for enrolment, to arrange appropriate learning support, and to keep records as required under the Privacy Act 1988 and the Standards for RTOs.');
-    echo html_writer::tag('li', 'I understand that completing this form does not guarantee enrolment, and that the RTO may contact me to request additional information before a final decision is made.');
-    echo html_writer::tag('li', 'I agree to notify my training provider of any significant changes to my circumstances before my first scheduled training day.');
-    echo html_writer::end_tag('ol');
-    if (!empty($suit->declaration_name)) {
-        echo html_writer::start_tag('table', ['class' => 'table table-sm mb-0', 'style' => 'max-width:560px']);
-        echo '<tr><th style="width:220px">Electronic signature (typed name)</th><td><strong>' . s($suit->declaration_name) . '</strong></td></tr>';
-        echo '<tr><th>Signed at</th><td>'
-            . (!empty($suit->declaration_signed_at) ? userdate((int)$suit->declaration_signed_at) : '<span class="text-muted">—</span>')
-            . '</td></tr>';
-        echo html_writer::end_tag('table');
-        echo '<p style="margin:10px 0 0;font-size:0.85rem;color:#666;">Electronic signature confirmed by the student typing their name and ticking the declaration checkbox.</p>';
-    } else {
-        echo '<span class="text-muted">No signature on file.</span>';
-    }
+    echo html_writer::tag('h5', get_string('suitdecl_heading', 'local_rtocompliance'), ['class' => 'mt-3 mb-3']);
+    echo html_writer::start_div('generalbox p-3 mb-4 rtoc-suit-declaration-box');
+    echo $OUTPUT->render_from_template('local_rtocompliance/suitability_declaration', [
+        'olclass' => 'rtoc-suit-declaration rtoc-suit-declaration-staff',
+        'showsignature' => true,
+        'signed' => !empty($suit->declaration_name),
+        'signame' => (string)($suit->declaration_name ?? ''),
+        'signedat' => !empty($suit->declaration_signed_at) ? userdate((int)$suit->declaration_signed_at) : '',
+    ]);
     echo html_writer::end_div();
 }
 

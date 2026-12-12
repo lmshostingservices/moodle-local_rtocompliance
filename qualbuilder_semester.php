@@ -98,7 +98,7 @@ echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#6366f1;margin-bot
     . '</span></div>';
 
 if (empty($intakes)) {
-    echo '<div class="alert alert-info" style="font-size:15px;">No categories with unit-code courses were found.</div>';
+    echo $OUTPUT->notification(get_string('qbsem_nointakes', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
     echo html_writer::end_div();
     echo $OUTPUT->footer();
     exit;

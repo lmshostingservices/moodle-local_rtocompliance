@@ -8718,6 +8718,33 @@ function local_rtocompliance_credits_info_url(): string {
 }
 
 /**
+ * Render a row of headline statistic cards from the stat_cards template.
+ *
+ * @param array $cards Each card: label, value, color, icon (a name for local_rtocompliance_stat_icon()
+ *                     or trusted SVG markup) and an optional tip.
+ * @param string $wrapperclass Class of the row.
+ * @return string HTML.
+ */
+function local_rtocompliance_render_stat_cards(array $cards, string $wrapperclass = 'stats-cards'): string {
+    global $OUTPUT;
+    $data = ['wrapperclass' => $wrapperclass, 'cards' => []];
+    foreach ($cards as $card) {
+        $icon = (string)($card['icon'] ?? '');
+        if ($icon !== '' && strpos($icon, '<') === false) {
+            $icon = local_rtocompliance_stat_icon($icon);
+        }
+        $data['cards'][] = [
+            'label' => (string)($card['label'] ?? ''),
+            'value' => (string)($card['value'] ?? ''),
+            'color' => (string)($card['color'] ?? 'blue'),
+            'icon' => $icon,
+            'tip' => (string)($card['tip'] ?? ''),
+        ];
+    }
+    return $OUTPUT->render_from_template('local_rtocompliance/stat_cards', $data);
+}
+
+/**
  * Return a minimal SVG icon string for use in stat-icon-wrap divs.
  * @param string $name
  */

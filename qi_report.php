@@ -291,38 +291,34 @@ $employerrate  = $employertotal > 0 ? round(($employercount / $employertotal) * 
  */
 function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $total, $rate) {
     $fmt = function ($v) {
-        return $v === null ? 'N/A' : number_format($v, 2) . ' / 4';
+        return $v === null ? get_string('qi_notapplicable', 'local_rtocompliance')
+            : get_string('qi_score_outof4', 'local_rtocompliance', number_format($v, 2));
     };
 
-    echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 16px;']);
-
-    echo html_writer::start_div('stat-card stat-blue');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('check') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', $completed, ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Completed Responses', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-amber');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('star') . '</div>';
-    echo html_writer::start_div('stat-info');
     // Headline: first indicator score (Learner Engagement / Employer Satisfaction).
     $first = reset($stats['indicators']);
-    echo html_writer::tag('div', $first ? $fmt($first['avg']) : 'N/A', ['class' => 'stat-number']);
-    echo html_writer::tag('div', $first ? $first['label'] . ' (avg)' : 'Indicator', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-green');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('percent') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', $rate . '%', ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Response Rate (' . $completed . '/' . $total . ' invited)', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::end_div();
+    echo local_rtocompliance_render_stat_cards([
+        [
+            'color' => 'blue',
+            'icon' => 'check',
+            'value' => $completed,
+            'label' => get_string('qi_completed_responses', 'local_rtocompliance'),
+        ],
+        [
+            'color' => 'amber',
+            'icon' => 'star',
+            'value' => $first ? $fmt($first['avg']) : get_string('qi_notapplicable', 'local_rtocompliance'),
+            'label' => $first ? get_string('qi_indicator_avg', 'local_rtocompliance', $first['label'])
+                : get_string('qi_indicator', 'local_rtocompliance'),
+        ],
+        [
+            'color' => 'green',
+            'icon' => 'percent',
+            'value' => $rate . '%',
+            'label' => get_string('qi_response_rate', 'local_rtocompliance',
+                (object)['completed' => $completed, 'total' => $total]),
+        ],
+    ], 'stats-cards mb-3');
 
     // Per-indicator scale tables.
     foreach ($bank['indicators'] as $ik => $ilabel) {

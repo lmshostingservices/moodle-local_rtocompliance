@@ -456,13 +456,10 @@ $PAGE->requires->js_init_code(
 echo html_writer::start_div('rtoc-suit-section');
 echo '<h3>Declaration</h3>';
 echo '<p style="margin-bottom:12px">Please read each statement below carefully. By typing your name and ticking the box, you confirm that all of the following apply to you.</p>';
-echo html_writer::start_tag('ol', ['style' => 'margin-bottom:16px;line-height:1.6']);
-echo html_writer::tag('li', 'The information I have provided in this form is true and complete to the best of my knowledge.');
-echo html_writer::tag('li', 'I understand that providing false or misleading information may result in my enrolment being cancelled or withdrawn.');
-echo html_writer::tag('li', 'I consent to my training provider collecting and using this information to assess my suitability for enrolment, to arrange appropriate learning support, and to keep records as required under the <em>Privacy Act 1988</em> and the Standards for RTOs.');
-echo html_writer::tag('li', 'I understand that completing this form does not guarantee enrolment, and that the RTO may contact me to request additional information before a final decision is made.');
-echo html_writer::tag('li', 'I agree to notify my training provider of any significant changes to my circumstances before my first scheduled training day.');
-echo html_writer::end_tag('ol');
+echo $OUTPUT->render_from_template('local_rtocompliance/suitability_declaration', [
+    'olclass' => 'rtoc-suit-declaration',
+    'showsignature' => false,
+]);
 echo html_writer::start_div('rtoc-suit-confirm');
 echo '<label><input type="checkbox" name="declaration" value="1" required style="margin-top:3px;flex-shrink:0"> I have read and agree to all five statements above.</label>';
 echo html_writer::end_div();

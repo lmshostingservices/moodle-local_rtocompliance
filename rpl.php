@@ -86,27 +86,65 @@ if ($dbman->table_exists('local_rtocompliance_rpl')) {
     $rplthisyear      = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_rpl} WHERE timecreated >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
 }
 
-echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
 $summarystats = [
-    ['label' => 'Total RPL Applications',   'value' => $totalrpl,         'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('bar'),      'tip' => 'Total requests for RPL (recognition of prior learning) &ndash; giving a student credit for skills and knowledge they already have.'],
-    ['label' => 'Total Credit Transfers',   'value' => $totalct,          'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'),     'tip' => 'Total credit transfers &ndash; giving credit for units the student already completed and was certified for somewhere else.'],
-    ['label' => 'Approved / Granted',       'value' => $totalapproved,    'color' => 'green',  'icon' => local_rtocompliance_stat_icon('check'),    'tip' => 'Applications where the credit was granted in full.'],
-    ['label' => 'Pending Decision',         'value' => $totalpending,     'color' => $totalpending  > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Applications still waiting for a decision.'],
-    ['label' => 'Not Approved',             'value' => $totalnotapproved, 'color' => $totalnotapproved > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('x'),        'tip' => 'Applications where no credit was granted.'],
-    ['label' => 'Partially Approved',       'value' => $totalpartial,     'color' => $totalpartial  > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'),    'tip' => 'Applications where some units were credited but not all.'],
-    ['label' => 'Students with RPL / CT',   'value' => $totalstudentsrpl, 'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('users'),    'tip' => 'Number of separate students who have at least one RPL or credit transfer record.'],
-    ['label' => 'Submitted This Year',      'value' => $rplthisyear,      'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Applications submitted since 1 January of this year.'],
+    [
+        'label' => get_string('stat_totalrplapplications', 'local_rtocompliance'),
+        'value' => $totalrpl,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('bar'),
+        'tip' => get_string('stat_tiptotalrequestsforrplrecognitionofpr', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_totalcredittransfers', 'local_rtocompliance'),
+        'value' => $totalct,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('file'),
+        'tip' => get_string('stat_tiptotalcredittransfersndashgivingcre', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_approvedgranted', 'local_rtocompliance'),
+        'value' => $totalapproved,
+        'color' => 'green',
+        'icon' => local_rtocompliance_stat_icon('check'),
+        'tip' => get_string('stat_tipapplicationswherethecreditwasgrant', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_pendingdecision', 'local_rtocompliance'),
+        'value' => $totalpending,
+        'color' => $totalpending  > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('clock'),
+        'tip' => get_string('stat_tipapplicationsstillwaitingforadecisi', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_notapproved', 'local_rtocompliance'),
+        'value' => $totalnotapproved,
+        'color' => $totalnotapproved > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('x'),
+        'tip' => get_string('stat_tipapplicationswherenocreditwasgrante', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_partiallyapproved', 'local_rtocompliance'),
+        'value' => $totalpartial,
+        'color' => $totalpartial  > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('clock'),
+        'tip' => get_string('stat_tipapplicationswheresomeunitswerecred', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_studentswithrplct', 'local_rtocompliance'),
+        'value' => $totalstudentsrpl,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('users'),
+        'tip' => get_string('stat_tipnumberofseparatestudentswhohaveatl', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_submittedthisyear', 'local_rtocompliance'),
+        'value' => $rplthisyear,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('calendar'),
+        'tip' => get_string('stat_tipapplicationssubmittedsince1january', 'local_rtocompliance'),
+    ],
 ];
-foreach ($summarystats as $s) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($summarystats);
 
 echo html_writer::start_div('tab-nav');
 echo html_writer::link(

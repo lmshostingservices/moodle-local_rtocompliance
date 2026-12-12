@@ -92,26 +92,58 @@ if ($dbman->table_exists('local_rtocompliance_risks')) {
     );
 }
 
-echo html_writer::start_div('stats-cards');
 $summarystats = [
-    ['label' => 'Total Risks',           'value' => $totalrisks,    'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('shield'), 'tip' => 'Every risk recorded in the register, whether still open or already closed.'],
-    ['label' => 'Open Risks',            'value' => $openrisks,     'color' => $openrisks > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Risks that are still active and being managed.'],
-    ['label' => 'Critical Risks (score ≥ 16)', 'value' => $criticalrisks, 'color' => $criticalrisks > 0 ? 'rose' : 'green',  'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Open risks with the most serious rating. The score is how likely it is multiplied by how bad it would be (16 or more).'],
-    ['label' => 'High Risks (score 9–15)',    'value' => $highrisks,     'color' => $highrisks > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Open risks rated high. The score (likelihood times impact) is between 9 and 15.'],
-    ['label' => 'Financial Risks',       'value' => $financialrisks,'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('dollar'), 'tip' => 'Risks about money, such as cash flow, fees or financial viability.'],
-    ['label' => 'Conflicts of Interest', 'value' => $conflicts,     'color' => 'amber',  'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Situations where a personal interest could get in the way of a fair, honest decision.'],
-    ['label' => 'Under-18 Safety',       'value' => $under18risks,  'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('shield'), 'tip' => 'Risks to the safety and wellbeing of learners under 18 years old.'],
+    [
+        'label' => get_string('stat_totalrisks', 'local_rtocompliance'),
+        'value' => $totalrisks,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('shield'),
+        'tip' => get_string('stat_tipeveryriskrecordedintheregisterwhet', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_openrisks', 'local_rtocompliance'),
+        'value' => $openrisks,
+        'color' => $openrisks > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tiprisksthatarestillactiveandbeingman', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_criticalrisksscore16', 'local_rtocompliance'),
+        'value' => $criticalrisks,
+        'color' => $criticalrisks > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipopenriskswiththemostseriousratingt', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_highrisksscore915', 'local_rtocompliance'),
+        'value' => $highrisks,
+        'color' => $highrisks > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipopenrisksratedhighthescorelikeliho', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_financialrisks', 'local_rtocompliance'),
+        'value' => $financialrisks,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('dollar'),
+        'tip' => get_string('stat_tiprisksaboutmoneysuchascashflowfeeso', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_conflictsofinterest', 'local_rtocompliance'),
+        'value' => $conflicts,
+        'color' => 'amber',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('stat_tipsituationswhereapersonalinterestco', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('stat_under18safety', 'local_rtocompliance'),
+        'value' => $under18risks,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('shield'),
+        'tip' => get_string('stat_tipriskstothesafetyandwellbeingoflear', 'local_rtocompliance'),
+    ],
 ];
-foreach ($summarystats as $s) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($summarystats);
 
 echo html_writer::start_div('tab-nav');
 echo html_writer::link(

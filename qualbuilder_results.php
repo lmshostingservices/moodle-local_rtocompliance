@@ -534,24 +534,50 @@ if (empty($qualbuilderid)) {
 
     // ---- Headline stat cards ----
     $avgprogress = $totalunitresults > 0 ? round($totalcompetent / $totalunitresults * 100) : 0;
-    echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom:20px;']);
-    foreach ([
-        ['label' => 'Students', 'value' => $rtotal, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('users'), 'tip' => 'Number of learners shown in this roster after any filters.'],
-        ['label' => 'Unit Results', 'value' => $totalunitresults, 'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('list'), 'tip' => 'Total individual unit outcomes recorded across all these learners.'],
-        ['label' => 'Competent Results', 'value' => $totalcompetent, 'color' => 'green', 'icon' => local_rtocompliance_stat_icon('check'), 'tip' => 'Unit outcomes marked competent, including recognition of prior learning and credit transfer.'],
-        ['label' => 'Competency Rate', 'value' => $avgprogress . '%', 'color' => $avgprogress >= 50 ? 'green' : 'amber', 'icon' => local_rtocompliance_stat_icon('percent'), 'tip' => 'Share of all recorded unit outcomes that are competent. Higher is better.'],
-        ['label' => 'USI Verified', 'value' => (int)($usihealth->verified ?? 0), 'color' => 'green', 'icon' => local_rtocompliance_stat_icon('shield'), 'tip' => 'Learners whose USI (the national student ID number) has been confirmed against usi.gov.au.'],
-        ['label' => 'USI Missing', 'value' => (int)($usihealth->missing ?? 0), 'color' => ((int)($usihealth->missing ?? 0) > 0) ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Learners with no USI on file. Collect their USI before issuing certificates.'],
-    ] as $sc) {
-        echo html_writer::start_div('stat-card stat-' . $sc['color'], ['title' => $sc['tip']]);
-        echo '<div class="stat-icon-wrap">' . $sc['icon'] . '</div>';
-        echo html_writer::start_div('stat-info');
-        echo html_writer::tag('span', $sc['value'], ['class' => 'stat-number']);
-        echo html_writer::tag('span', $sc['label'], ['class' => 'stat-label']);
-        echo html_writer::end_div();
-        echo html_writer::end_div();
-    }
-    echo html_writer::end_div();
+    echo local_rtocompliance_render_stat_cards([
+        [
+            'label' => get_string('qbres_students', 'local_rtocompliance'),
+            'value' => $rtotal,
+            'color' => 'blue',
+            'icon' => 'users',
+            'tip' => get_string('qbres_tipnumberoflearnersshowninth', 'local_rtocompliance'),
+        ],
+        [
+            'label' => get_string('qbres_unitresults', 'local_rtocompliance'),
+            'value' => $totalunitresults,
+            'color' => 'purple',
+            'icon' => 'list',
+            'tip' => get_string('qbres_tiptotalindividualunitoutcomes', 'local_rtocompliance'),
+        ],
+        [
+            'label' => get_string('qbres_competentresults', 'local_rtocompliance'),
+            'value' => $totalcompetent,
+            'color' => 'green',
+            'icon' => 'check',
+            'tip' => get_string('qbres_tipunitoutcomesmarkedcompetent', 'local_rtocompliance'),
+        ],
+        [
+            'label' => get_string('qbres_competencyrate', 'local_rtocompliance'),
+            'value' => $avgprogress . '%',
+            'color' => $avgprogress >= 50 ? 'green' : 'amber',
+            'icon' => 'percent',
+            'tip' => get_string('qbres_tipshareofallrecordedunitout', 'local_rtocompliance'),
+        ],
+        [
+            'label' => get_string('qbres_usiverified', 'local_rtocompliance'),
+            'value' => (int)($usihealth->verified ?? 0),
+            'color' => 'green',
+            'icon' => 'shield',
+            'tip' => get_string('qbres_tiplearnerswhoseusithenation', 'local_rtocompliance'),
+        ],
+        [
+            'label' => get_string('qbres_usimissing', 'local_rtocompliance'),
+            'value' => (int)($usihealth->missing ?? 0),
+            'color' => ((int)($usihealth->missing ?? 0) > 0) ? 'amber' : 'green',
+            'icon' => 'alert',
+            'tip' => get_string('qbres_tiplearnerswithnousionfile', 'local_rtocompliance'),
+        ],
+    ], 'stats-cards mb-4');
 
     // FULL-WIDTH-RESULTS (v6.2.43): stack (was a 2-column flex with a 300px right rail that
     // squeezed the table to a 820px min-width and forced a horizontal scrollbar). Now the table
@@ -1324,27 +1350,41 @@ $coreunits          = $DB->count_records('local_rtocompliance_qualunits', ['qual
 $electiveunits      = $DB->count_records('local_rtocompliance_qualunits', ['qualbuilderid' => $qualbuilderid, 'unittype' => 'elective', 'selected' => 1]);
 $totalunitenrolments = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_enrolments} WHERE programcode = :code", ['code' => $product->qualificationcode]);
 
-echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
 // DECLUTTER (v5.9.420): cut from 8 stat tiles to the 4 that inform a roster decision
 // (Enrolled / Completed / In Progress / Completion Rate). The four static
 // qualification-structure counts (Units in Product, Core Units, Elective Units, Total
 // Unit Enrolments) don't change per cohort and belong in the Qualification Builder
 // detail, not on the results roster.
-foreach ([
-    ['label' => 'Total Enrolled',        'value' => $totalstudents,       'color' => 'blue',   'icon' => local_rtocompliance_stat_icon('users'), 'tip' => 'Learners enrolled in this qualification.'],
-    ['label' => 'Completed',             'value' => $completedstudents,   'color' => 'green',  'icon' => local_rtocompliance_stat_icon('check'), 'tip' => 'Learners who are competent in every unit of this qualification and are ready for a certificate.'],
-    ['label' => 'In Progress',           'value' => $inprogressstudents,  'color' => $inprogressstudents > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'), 'tip' => 'Learners who have started but not yet finished every unit.'],
-    ['label' => 'Completion Rate',       'value' => $completionrate . '%','color' => $completionrate >= 50 ? 'green' : 'amber', 'icon' => local_rtocompliance_stat_icon('percent'), 'tip' => 'Share of enrolled learners who have finished the whole qualification. Higher is better.'],
-] as $s) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'],  ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards([
+    [
+        'label' => get_string('qbres_totalenrolled', 'local_rtocompliance'),
+        'value' => $totalstudents,
+        'color' => 'blue',
+        'icon' => 'users',
+        'tip' => get_string('qbres_tiplearnersenrolledinthisqual', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('qbres_completed', 'local_rtocompliance'),
+        'value' => $completedstudents,
+        'color' => 'green',
+        'icon' => 'check',
+        'tip' => get_string('qbres_tiplearnerswhoarecompetentin', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('qbres_inprogress', 'local_rtocompliance'),
+        'value' => $inprogressstudents,
+        'color' => $inprogressstudents > 0 ? 'amber' : 'green',
+        'icon' => 'clock',
+        'tip' => get_string('qbres_tiplearnerswhohavestartedbut', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('qbres_completionrate', 'local_rtocompliance'),
+        'value' => $completionrate . '%',
+        'color' => $completionrate >= 50 ? 'green' : 'amber',
+        'icon' => 'percent',
+        'tip' => get_string('qbres_tipshareofenrolledlearnerswho', 'local_rtocompliance'),
+    ],
+], 'stats-cards mb-4');
 
 echo html_writer::start_div('filter-section', ['style' => 'background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 24px;']);
 echo '<form method="get" action="" class="form-inline" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
