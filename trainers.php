@@ -902,8 +902,7 @@ echo html_writer::end_div();
 // Moodle's Content-Security-Policy blocks inline <script> blocks that lack a
 // server-issued nonce. Same-origin script files (served from /local/rtocompliance/)
 // are always allowed by the 'self' directive in Moodle's CSP header.
-$rtoctrainersjs = (new moodle_url('/local/rtocompliance/js/trainers.js'))->out();
-echo '<script src="' . $rtoctrainersjs . '"></script>';
+$PAGE->requires->js_call_amd('local_rtocompliance/trainers', 'init');
 
 // DEAD CODE REMOVED (v4.4.37): the if(false){...} block spanning ~200 lines
 // contained Bootstrap's (apostrophe) inside a PHP single-quoted string, which

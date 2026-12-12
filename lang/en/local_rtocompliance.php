@@ -3823,3 +3823,5 @@ $string['privacy:metadata:ai_survey:requestedby'] = 'The staff member who reques
 $string['privacy:metadata:enrolments:assessoruserid'] = 'The trainer or assessor for the enrolment';
 $string['privacy:metadata:rpl:assessoruserid'] = 'The assessor of the RPL application';
 $string['privacy:metadata:rpl:assessorname'] = 'The name of the assessor of the RPL application';
+$string['trainer_delete_confirm'] = 'Delete this trainer? This cannot be undone.';
+$string['trainer_delete_title'] = 'Delete trainer';

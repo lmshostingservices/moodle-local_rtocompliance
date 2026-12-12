@@ -223,14 +223,11 @@ $progressstrings = [
     'result_notfound' => get_string('recognition_register_notfound', 'local_rtocompliance'),
     'result_error'    => get_string('recognition_register_error', 'local_rtocompliance'),
 ];
-echo html_writer::script('window.rtocRecognition = ' . json_encode([
+$PAGE->requires->js_call_amd('local_rtocompliance/recognition_progress', 'init', [[
     'endpoint' => 'local_rtocompliance_recognition_step',
     'sesskey'  => sesskey(),
     'strings'  => $progressstrings,
-], JSON_UNESCAPED_SLASHES) . ';');
-echo html_writer::tag('script', '', ['src' =>
-    (new moodle_url('/local/rtocompliance/js/recognition_progress.js',
-        ['v' => get_config('local_rtocompliance', 'version')]))->out(false)]);
+]]);
 
 // The table. Unclassified first — that is the work.
 $rows = $DB->get_records_sql(

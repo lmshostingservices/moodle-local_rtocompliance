@@ -95,7 +95,7 @@ if ($action === 'delete' && $id && confirm_sesskey()) {
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-$PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
+$PAGE->requires->js_call_amd('local_rtocompliance/ai_suggest', 'init');
 echo $OUTPUT->header();
 
 // Use local_aiconfig (Central Config plugin) if installed — same priority chain as external.php.

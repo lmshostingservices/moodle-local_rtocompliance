@@ -94,7 +94,6 @@ class before_footer_html_generation {
         }
         if (!empty($missing)) {
             $profileurl = (new \moodle_url('/local/rtocompliance/my_profile.php'))->out(false);
-            $jsurl      = (new \moodle_url('/local/rtocompliance/js/avetmiss_prompt.js'))->out();
             $items = '';
             foreach (array_slice($missing, 0, 8) as $mlbl) {
                 $items .= '<li>' . s($mlbl) . '</li>';
@@ -115,8 +114,8 @@ class before_footer_html_generation {
       <button type="button" class="rtoc-avm-btn-secondary" id="rtoc-avm-later">Remind me later</button>
     </div>
   </div>
-</div>
-<script src="' . s($jsurl) . '"></script>');
+</div>');
+            $PAGE->requires->js_call_amd('local_rtocompliance/avetmiss_prompt', 'init');
         }
 
         // ── ENROLLED USERS PAGE: inject "Fix Placeholder Student Names" banner ──
@@ -187,16 +186,14 @@ class before_footer_html_generation {
         // silently blocked by the browser, making the page appear blank.
         // Fix: the JS is now served from js/tablesorter.js (same-origin, always
         // allowed by 'self'). We output a plain <script src="..."> tag instead.
-        $tablesorterurl = (new \moodle_url('/local/rtocompliance/js/tablesorter.js'))->out();
-        $hook->add_html('<script src="' . s($tablesorterurl) . '"></script>');
+        $PAGE->requires->js_call_amd('local_rtocompliance/table_sorter', 'init');
 
         // Version 4.4.40 TABLES-FOOTER: tables.js must load on every plugin page, including
         // trainer_dashboard.php which uses $OUTPUT->header() directly and never calls
         // render_nav_header(). init() in tables.js is fully idempotent — the
         // closestScrollContainer + addToolbar duplicate-guard make a second run a no-op
         // on pages that already received tables.js via render_nav_header().
-        $tablesurl = (new \moodle_url('/local/rtocompliance/js/tables.js'))->out();
-        $hook->add_html('<script src="' . s($tablesurl) . '"></script>');
+        $PAGE->requires->js_call_amd('local_rtocompliance/tables', 'init');
 
         // ── SAVED OPERATIONAL TABLE VIEWS ────────────────────────────────────
         // The registry is deliberately the source of truth. Do not expose
@@ -230,7 +227,6 @@ class before_footer_html_generation {
                 $fieldsjson = '[]';
             }
             $savedviewsendpoint = 'local_rtocompliance_saved_view';
-            $savedviewsjs = (new \moodle_url('/local/rtocompliance/js/savedviews.js'))->out();
             $savedviewscss = (new \moodle_url('/local/rtocompliance/styles/savedviews.css'))->out();
             $hook->add_html(
                 '<link rel="stylesheet" href="' . s($savedviewscss) . '">' .
@@ -238,9 +234,9 @@ class before_footer_html_generation {
                 ' data-page="' . s($savedviewspage) . '"' .
                 ' data-allowed-fields="' . s($fieldsjson) . '"' .
                 ' data-endpoint="' . s($savedviewsendpoint) . '"' .
-                ' data-sesskey="' . s(sesskey()) . '"></div>' .
-                '<script src="' . s($savedviewsjs) . '"></script>'
+                ' data-sesskey="' . s(sesskey()) . '"></div>'
             );
+            $PAGE->requires->js_call_amd('local_rtocompliance/saved_views', 'init');
         }
 
     }

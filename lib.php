@@ -8467,13 +8467,10 @@ function local_rtocompliance_render_sidebar(): string {
     // Loaded as an external file to comply with Moodle 4.3+ CSP 'self' directive.
     // Inline <script> blocks are blocked by Moodle's Content-Security-Policy unless
     // they carry a server-issued nonce. External same-origin scripts are always allowed.
-    global $CFG;
-    $rtocsbjsurl = (new moodle_url('/local/rtocompliance/js/sidebar.js'))->out();
-    $html .= '<script src="' . $rtocsbjsurl . '"></script>';
-
-    // Version 4.4.40: table scroll-wrapper + full-screen expand (tables.js)
-    $rtoctbljsurl = (new moodle_url('/local/rtocompliance/js/tables.js'))->out();
-    $html .= '<script src="' . $rtoctbljsurl . '"></script>';
+    global $PAGE;
+    $PAGE->requires->js_call_amd('local_rtocompliance/sidebar', 'init');
+    // Table scroll wrapper and full-screen expand.
+    $PAGE->requires->js_call_amd('local_rtocompliance/tables', 'init');
 
     // (Old inline <script> block moved to js/sidebar.js — see above)
     if (false) { // DEAD CODE: preserves the heredoc delimiter JSEND so PHP parses cleanly
@@ -11019,16 +11016,13 @@ function local_rtocompliance_assistant_widget_html(): string {
     // previous build's copy kept POSTing the old request shape after an upgrade — silently
     // losing the page context until the file happened to be refetched. Stamping the plugin
     // version means every upgrade serves a new URL.
-    $asstjs       = (new moodle_url(
-        '/local/rtocompliance/js/rtoc_assistant.js',
-        ['v' => (string) (get_config('local_rtocompliance', 'version') ?: '1')]))->out();
+    $PAGE->requires->js_call_amd('local_rtocompliance/assistant', 'init');
     $asstpage     = ($PAGE && $PAGE->url) ? basename((string) $PAGE->url->get_path()) : '';
     $asstsk       = sesskey();
     // The assistant styles live in styles.css.
     return '<div id="rtoc-asst-root" data-endpoint="' . s($asstendpoint)
         . '" data-sesskey="' . s($asstsk) . '" data-page="' . s($asstpage)
-        . '" data-cost="1" data-credits=""></div>'
-        . '<script src="' . s($asstjs) . '"></script>';
+        . '" data-cost="1" data-credits=""></div>';
 }
 
 function local_rtocompliance_assistant_creds(): array {

@@ -839,7 +839,7 @@ if ($form->is_cancelled()) {
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-$PAGE->requires->js('/local/rtocompliance/js/ai_suggest.js', false);
+$PAGE->requires->js_call_amd('local_rtocompliance/ai_suggest', 'init');
 echo $OUTPUT->header();
 
 // ── AI Suggest config block ──────────────────────────────────────────────────
