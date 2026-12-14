@@ -1,3 +1,21 @@
+## [v6.8.5] - 2026-12-14
+
+**Privacy: every place student details leave the site is now listed in Moodle's privacy tools.**
+
+### Fixed
+
+- Privacy: the metadata now declares four data flows that were missing. USI checks send the USI,
+  first name, family name and date of birth to lms-labs.com, which passes them to the USI Registry.
+  Issued certificates send the certificate number, the student's first name and last initial, the
+  qualification and the dates to the lms-labs.com certificate register. AI drafting, survey analysis,
+  methodology suggestions and support auto-fill (student name, LLN level and risk level) go to
+  lms-labs.com unless the site brings its own AI. An LLN webhook, when set up, sends the student's
+  user ID, name, email and qualification to that LLN provider.
+- The AI usage report sends the site's API key in a request header instead of the web address, so
+  it is no longer written to web server or proxy logs.
+
+Nothing to do after upgrading.
+
 ## [v6.8.4] - 2026-12-12
 
 **Moodle Marketplace review fixes (MMRT-166, round 3): coding style, JavaScript modules, stylesheets, templates and privacy.**

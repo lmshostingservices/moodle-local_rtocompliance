@@ -340,6 +340,53 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
             'privacy:metadata:byok_ai'
         );
 
+        // Version 6.8.5: AI drafting, survey analysis, methodology suggestions and student support
+        // auto-fill go to the lms-labs.com platform when the site does not bring its own AI.
+        $collection->add_external_location_link(
+            'lms_labs_ai',
+            ['prompt' => 'privacy:metadata:lms_labs_ai:prompt'],
+            'privacy:metadata:lms_labs_ai'
+        );
+
+        // USI checks are brokered by the lms-labs.com platform, which holds the USI Registry
+        // machine credential and passes the request to the Australian Government USI Registry.
+        $collection->add_external_location_link(
+            'usi_verification',
+            [
+                'usi'         => 'privacy:metadata:usi_verification:usi',
+                'firstname'   => 'privacy:metadata:usi_verification:firstname',
+                'lastname'    => 'privacy:metadata:usi_verification:lastname',
+                'dateofbirth' => 'privacy:metadata:usi_verification:dateofbirth',
+            ],
+            'privacy:metadata:usi_verification'
+        );
+
+        // Issued certificates are published to the lms-labs.com certificate register so that
+        // an employer can check a certificate's QR code or verification link.
+        $collection->add_external_location_link(
+            'certificate_registry',
+            [
+                'certnumber'        => 'privacy:metadata:certificate_registry:certnumber',
+                'firstname'         => 'privacy:metadata:certificate_registry:firstname',
+                'lastinitial'       => 'privacy:metadata:certificate_registry:lastinitial',
+                'qualification'     => 'privacy:metadata:certificate_registry:qualification',
+                'dates'             => 'privacy:metadata:certificate_registry:dates',
+            ],
+            'privacy:metadata:certificate_registry'
+        );
+
+        // An LLN assessment provider, only when an administrator sets up the LLN webhook.
+        $collection->add_external_location_link(
+            'lln_provider',
+            [
+                'userid'        => 'privacy:metadata:lln_provider:userid',
+                'email'         => 'privacy:metadata:lln_provider:email',
+                'fullname'      => 'privacy:metadata:lln_provider:fullname',
+                'qualification' => 'privacy:metadata:lln_provider:qualification',
+            ],
+            'privacy:metadata:lln_provider'
+        );
+
         // Every plugin table holding personal data, written out in full so the declaration
         // can be read without running the code. tests/privacy_metadata_test.php checks
         // that this list still matches the tables used for export and erasure below.

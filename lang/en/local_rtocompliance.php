@@ -3528,6 +3528,24 @@ $string['cachedef_assistant_kb'] = 'Parsed AI assistant knowledge (documentation
 $string['privacy:metadata:assistant'] = 'Questions asked of the AI assistant are sent to the lms-labs.com platform, which brokers them to the AI model and bills one credit per question.';
 $string['privacy:metadata:assistant:question'] = 'The question the staff member typed, and the recent conversation with the assistant.';
 $string['privacy:metadata:assistant:sitefacts'] = 'A short read-only summary of this site sent with the question so the assistant can give a specific answer: which required RTO details are unset, how many students hold a verified USI, and — when a staff member is viewing one student\'s page — that student\'s name and whether their USI is verified. Sent only while "Let the assistant see this site\'s data" is enabled.';
+$string['privacy:metadata:certificate_registry'] = 'When a certificate is issued, superseded or revoked, a minimal record is published to the lms-labs.com certificate register so that anyone holding the certificate can check it with its QR code or verification link.';
+$string['privacy:metadata:certificate_registry:certnumber'] = 'The certificate number, type, status and verification token.';
+$string['privacy:metadata:certificate_registry:dates'] = 'The issue date and, where set, the expiry date.';
+$string['privacy:metadata:certificate_registry:firstname'] = 'The student\'s first name.';
+$string['privacy:metadata:certificate_registry:lastinitial'] = 'The first letter of the student\'s last name.';
+$string['privacy:metadata:certificate_registry:qualification'] = 'The qualification code and name, and the RTO name.';
+$string['privacy:metadata:lln_provider'] = 'When an administrator sets up an LLN assessment webhook, the student\'s details are sent to that LLN provider so it can return the student\'s LLN result.';
+$string['privacy:metadata:lln_provider:email'] = 'The student\'s email address.';
+$string['privacy:metadata:lln_provider:fullname'] = 'The student\'s full name.';
+$string['privacy:metadata:lln_provider:qualification'] = 'The qualification code and name, and the RTO name.';
+$string['privacy:metadata:lln_provider:userid'] = 'The student\'s Moodle user ID.';
+$string['privacy:metadata:lms_labs_ai'] = 'Unless the site brings its own AI, AI drafting, survey analysis, assessment methodology suggestions and student support auto-fill are sent to the lms-labs.com platform, which passes them to its contracted AI provider.';
+$string['privacy:metadata:lms_labs_ai:prompt'] = 'The request text: form content for drafts, survey responses for analysis, a student\'s name, LLN level and risk level for support auto-fill.';
+$string['privacy:metadata:usi_verification'] = 'USI checks are sent to the lms-labs.com platform, which holds the USI Registry machine credential and passes the check to the Australian Government USI Registry. The result is returned to this site.';
+$string['privacy:metadata:usi_verification:dateofbirth'] = 'The student\'s date of birth.';
+$string['privacy:metadata:usi_verification:firstname'] = 'The student\'s first name, as recorded for the USI.';
+$string['privacy:metadata:usi_verification:lastname'] = 'The student\'s family name, as recorded for the USI.';
+$string['privacy:metadata:usi_verification:usi'] = 'The student\'s Unique Student Identifier (USI).';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // STRANDED VERSION SELF-REPAIR (v6.3.9)

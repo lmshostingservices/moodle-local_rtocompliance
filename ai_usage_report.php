@@ -57,9 +57,10 @@ $apibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms-lab
 $report      = null;
 $fetcherror = '';
 if ($apikey) {
-    $url  = $apibase . '/api/rto/credit-usage-history?apiKey=' . rawurlencode($apikey) . '&days=' . $days;
+    // The API key goes in a header, not the address, so it is not written to web or proxy logs.
+    $url  = $apibase . '/api/rto/credit-usage-history?days=' . $days;
     $curl = new \curl(['ignoresecurity' => false]);
-    $curl->setHeader(['Accept: application/json']);
+    $curl->setHeader(['Accept: application/json', 'X-API-Key: ' . $apikey]);
     $raw = $curl->get($url, [], ['CURLOPT_TIMEOUT' => 10, 'CURLOPT_CONNECTTIMEOUT' => 5]);
     $err = $curl->get_errno() ? $curl->error : '';
     if ($err) {
