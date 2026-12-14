@@ -1,3 +1,17 @@
+## [v6.8.6] - 2026-12-14
+
+**Privacy: the LLN webhook only uses HTTPS, and Teams notifications are listed in Moodle's privacy tools.**
+
+### Fixed
+
+- The LLN assessment webhook only sends student details to an `https://` address. An `http://`
+  address is now ignored, as if no webhook were set, so details never travel unencrypted.
+- Privacy: Microsoft Teams notifications are now declared. When an administrator turns them on,
+  certificate messages include the student's full name, the certificate number and type and the
+  qualification.
+
+If your LLN webhook address starts with `http://`, change it to its `https://` address.
+
 ## [v6.8.5] - 2026-12-14
 
 **Privacy: every place student details leave the site is now listed in Moodle's privacy tools.**

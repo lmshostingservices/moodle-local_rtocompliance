@@ -3223,7 +3223,7 @@ $string['lln_adapter_webhook']     = 'External webhook';
 $string['lln_provider_label']      = 'Provider display name';
 $string['lln_provider_label_desc'] = 'Optional friendly name for your LLN provider (e.g. "Acme LLN Online"). Shown to trainers and students wherever the LLN result appears. Leave blank to use a generic label.';
 $string['lln_webhook_url']         = 'Webhook URL';
-$string['lln_webhook_url_desc']    = 'HTTPS endpoint that returns the student\'s ACSF level. Called server-to-server when the Student Suitability Check opens. Expects JSON response: {"level":"3","assessed_at":1735689600,"assessor":"Acme LLN v2.4"}.';
+$string['lln_webhook_url_desc']    = 'HTTPS endpoint (http:// addresses are not used) that returns the student\'s ACSF level. Called server-to-server when the Student Suitability Check opens. Expects JSON response: {"level":"3","assessed_at":1735689600,"assessor":"Acme LLN v2.4"}.';
 $string['lln_webhook_secret']      = 'Webhook signing secret';
 $string['lln_webhook_secret_desc'] = 'Shared secret used to sign each webhook request with HMAC-SHA256 in the X-RTO-Signature header. Your LLN provider must verify this signature before returning a level.';
 $string['lln_assessor_trainer']    = 'Trainer (manual entry)';
@@ -3546,6 +3546,10 @@ $string['privacy:metadata:usi_verification:dateofbirth'] = 'The student\'s date 
 $string['privacy:metadata:usi_verification:firstname'] = 'The student\'s first name, as recorded for the USI.';
 $string['privacy:metadata:usi_verification:lastname'] = 'The student\'s family name, as recorded for the USI.';
 $string['privacy:metadata:usi_verification:usi'] = 'The student\'s Unique Student Identifier (USI).';
+$string['privacy:metadata:teams_webhook'] = 'When an administrator turns on Microsoft Teams notifications, a message is posted to the configured Teams channel when a certificate is issued, and for USI verification, validation and consultation events.';
+$string['privacy:metadata:teams_webhook:certnumber'] = 'The certificate number and type.';
+$string['privacy:metadata:teams_webhook:fullname'] = 'The student\'s full name.';
+$string['privacy:metadata:teams_webhook:qualification'] = 'The qualification code and name.';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // STRANDED VERSION SELF-REPAIR (v6.3.9)

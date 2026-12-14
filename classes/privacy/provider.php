@@ -387,6 +387,17 @@ class provider implements \core_privacy\local\metadata\provider, \core_privacy\l
             'privacy:metadata:lln_provider'
         );
 
+        // A Microsoft Teams channel, only when an administrator turns on Teams notifications.
+        $collection->add_external_location_link(
+            'teams_webhook',
+            [
+                'fullname'      => 'privacy:metadata:teams_webhook:fullname',
+                'certnumber'    => 'privacy:metadata:teams_webhook:certnumber',
+                'qualification' => 'privacy:metadata:teams_webhook:qualification',
+            ],
+            'privacy:metadata:teams_webhook'
+        );
+
         // Every plugin table holding personal data, written out in full so the declaration
         // can be read without running the code. tests/privacy_metadata_test.php checks
         // that this list still matches the tables used for export and erasure below.

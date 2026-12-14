@@ -79,7 +79,8 @@ class webhook_adapter implements adapter_interface {
         $url    = trim((string) get_config('local_rtocompliance', 'lln_webhook_url'));
         $secret = (string) get_config('local_rtocompliance', 'lln_webhook_secret');
 
-        if ($url === '' || !preg_match('#^https?://#i', $url)) {
+        // Student details are only ever sent over HTTPS.
+        if ($url === '' || !preg_match('#^https://#i', $url)) {
             return null;
         }
 
