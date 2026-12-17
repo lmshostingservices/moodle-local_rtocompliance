@@ -323,8 +323,6 @@ echo html_writer::end_div(); // setup-progress-card
 
 echo html_writer::start_div('stats-section');
 echo html_writer::tag('h3', 'Overview', ['class' => 'section-heading']);
-echo html_writer::start_div('stats-cards');
-
 $statitems = [
     ['icon' => 'users', 'value' => $metrics['total_students'], 'label' => get_string('total_students', 'local_rtocompliance'), 'color' => 'blue'],
     ['icon' => 'graduation-cap', 'value' => $metrics['completed_enrolments'], 'label' => get_string('total_completions', 'local_rtocompliance'), 'color' => 'green'],
@@ -332,19 +330,10 @@ $statitems = [
     ['icon' => 'user-check', 'value' => $metrics['active_trainers'], 'label' => get_string('trainers_count', 'local_rtocompliance'), 'color' => 'purple'],
 ];
 
-foreach ($statitems as $stat) {
-    echo html_writer::start_div('stat-card stat-' . $stat['color']);
-    echo html_writer::start_div('stat-icon-wrap');
-    echo local_rtocompliance_icon($stat['icon']);
-    echo html_writer::end_div();
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $stat['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $stat['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+foreach ($statitems as $i => $stat) {
+    $statitems[$i]['icon'] = local_rtocompliance_icon($stat['icon']);
 }
-
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($statitems);
 echo html_writer::end_div();
 
 $compliancesummary = \local_rtocompliance\cache_helper::get_compliance_summary();

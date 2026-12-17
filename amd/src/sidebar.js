@@ -23,7 +23,7 @@
  */
 /* Promise chains below come from the pre-AMD script and end in UI updates, not values. */
 /* eslint-disable promise/always-return, promise/catch-or-return */
-define([], function() {
+define(['local_rtocompliance/icons'], function(Icons) {
     var started = false;
 
     return {
@@ -88,11 +88,6 @@ define([], function() {
                 }
 
                 // -- Toggle collapse (desktop only) ------------------------------------
-                var chevronL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"' +
-                    ' stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
-                var chevronR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"' +
-                    ' stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
-
                 /**
                  * Apply collapsed.
                  * @param {boolean} collapsed Whether the sidebar is collapsed.
@@ -107,7 +102,7 @@ define([], function() {
                         sidebar.style.setProperty('min-width', SB_CW + 'px', 'important');
                         sidebar.style.setProperty('flex-basis', SB_CW + 'px', 'important');
                         if (toggleBtn) {
-                            toggleBtn.innerHTML = chevronR;
+                            Icons.fill(toggleBtn, 'chevronright');
                         }
                     } else {
                         sidebar.classList.remove('rtoc-sb-is-collapsed');
@@ -115,7 +110,7 @@ define([], function() {
                         sidebar.style.setProperty('min-width', SB_W + 'px', 'important');
                         sidebar.style.setProperty('flex-basis', SB_W + 'px', 'important');
                         if (toggleBtn) {
-                            toggleBtn.innerHTML = chevronL;
+                            Icons.fill(toggleBtn, 'chevronleft');
                         }
                     }
                 }

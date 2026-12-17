@@ -21,7 +21,7 @@
  * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-define([], function() {
+define(['core/str', 'core/notification', 'local_rtocompliance/icons'], function(Str, Notification, Icons) {
     var started = false;
 
     return {
@@ -46,20 +46,9 @@ define([], function() {
                 // All scroll-container classes this plugin has ever used
                 var SCROLL_CLASSES = [WRAP_CLS, 'rtoc-table-scroll', 'rtoc-table-wrapper'];
 
-                var EXPAND_SVG =
-                    '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">' +
-                    '<path d="M1.5 1h4v1.5h-2.5v2.5h-1.5v-4z"/>' +
-                    '<path d="M10.5 1h4v4h-1.5v-2.5h-2.5v-1.5z"/>' +
-                    '<path d="M1.5 10.5h1.5v2.5h2.5v1.5h-4v-4z"/>' +
-                    '<path d="M14.5 10.5v4h-4v-1.5h2.5v-2.5z"/>' +
-                    '</svg>';
-
-                var CLOSE_SVG =
-                    '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">' +
-                    '<path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 ' +
-                    '.708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 ' +
-                    '0 0 1-.708-.708L7.293 8z"/>' +
-                    '</svg>';
+                var STR = {};
+                var STRKEYS = ['tbl_fullscreen', 'tbl_fullscreentitle', 'tbl_close', 'tbl_closetitle', 'tbl_eschint',
+                    'tbl_table', 'tbl_fullscreenlabel'];
 
                 // ── helpers ───────────────────────────────────────────────────────────────
 
@@ -105,8 +94,8 @@ define([], function() {
                     var btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = BTN_CLS;
-                    btn.title = 'Open table in full screen';
-                    btn.innerHTML = EXPAND_SVG + '<span>Full screen</span>';
+                    btn.title = STR.tbl_fullscreentitle;
+                    Icons.fill(btn, 'expand', STR.tbl_fullscreen);
                     btn.addEventListener('click', function() {
                         openOverlay(table);
                     });
@@ -122,13 +111,13 @@ define([], function() {
                  * @param {HTMLTableElement} table The table.
                  */
                 function openOverlay(table) {
-                    var label = nearestHeading(table) || 'Table';
+                    var label = nearestHeading(table) || STR.tbl_table;
 
                     var overlay = document.createElement('div');
                     overlay.className = OL_CLS;
                     overlay.setAttribute('role', 'dialog');
                     overlay.setAttribute('aria-modal', 'true');
-                    overlay.setAttribute('aria-label', label + ' — full screen');
+                    overlay.setAttribute('aria-label', label + ' - ' + STR.tbl_fullscreenlabel);
 
                     // Header bar
                     var hdr = document.createElement('div');
@@ -141,14 +130,14 @@ define([], function() {
 
                     var hint = document.createElement('span');
                     hint.className = 'rtoc-fs-hint';
-                    hint.textContent = 'Esc or Close to return';
+                    hint.textContent = STR.tbl_eschint;
                     hdr.appendChild(hint);
 
                     var closeBtn = document.createElement('button');
                     closeBtn.type = 'button';
                     closeBtn.className = 'rtoc-fs-close';
-                    closeBtn.title = 'Close full screen (Esc)';
-                    closeBtn.innerHTML = CLOSE_SVG + '<span>Close</span>';
+                    closeBtn.title = STR.tbl_closetitle;
+                    Icons.fill(closeBtn, 'close', STR.tbl_close);
                     hdr.appendChild(closeBtn);
 
                     // Body — cloned table
@@ -256,7 +245,18 @@ define([], function() {
                         'table.data-table, table.trainers-table, table.deadline-table, ' +
                         'table.wfm-mapping-table'
                     );
-                    tables.forEach(wrapTable);
+                    if (!tables.length) {
+                        return;
+                    }
+                    Str.get_strings(STRKEYS.map(function(k) {
+                        return {key: k, component: 'local_rtocompliance'};
+                    })).then(function(list) {
+                        STRKEYS.forEach(function(k, i) {
+                            STR[k] = list[i];
+                        });
+                        tables.forEach(wrapTable);
+                        return null;
+                    }).catch(Notification.exception);
                 }
 
                 if (document.readyState === 'loading') {

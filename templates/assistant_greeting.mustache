@@ -1,0 +1,36 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/assistant_greeting
+
+    The assistant's greeting and suggested questions.
+
+    Context variables required for this template:
+    * questions - Suggested questions: text.
+
+    Example context (json):
+    {
+        "questions": [{"text": "How do I verify a student's USI?"}]
+    }
+}}
+<div class="rtoc-asst-msg is-bot">
+    <div class="rtoc-asst-av"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/></svg></div>
+    <div class="rtoc-asst-bub"><p>{{#str}} asst_greeting, local_rtocompliance {{/str}}</p></div>
+</div>
+<div class="rtoc-asst-chips">
+    {{#questions}}<button type="button" class="rtoc-asst-chip" data-question="{{text}}">{{text}}</button>{{/questions}}
+</div>

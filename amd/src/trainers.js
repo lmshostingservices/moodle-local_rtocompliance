@@ -208,12 +208,19 @@ define(['core/str', 'core/notification'], function(Str, Notification) {
 
                     // Split on double-newline for paragraphs, single newline for line breaks
                     var paragraphs = raw.split(/\n\n+/);
-                    t.innerHTML = paragraphs.map(function(p) {
-                        var lines = p.split(/\n/).map(function(l) {
-                            return l.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    while (t.firstChild) {
+                        t.removeChild(t.firstChild);
+                    }
+                    paragraphs.forEach(function(p) {
+                        var para = document.createElement("p");
+                        p.split(/\n/).forEach(function(line, i) {
+                            if (i > 0) {
+                                para.appendChild(document.createElement("br"));
+                            }
+                            para.appendChild(document.createTextNode(line));
                         });
-                        return "<p>" + lines.join("<br>") + "</p>";
-                    }).join("");
+                        t.appendChild(para);
+                    });
 
                     t.style.display = "block";
                     positionTip(badge, t);

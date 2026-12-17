@@ -34,9 +34,9 @@ require_capability('local/rtocompliance:managesurveys', $context);
 $year = optional_param('year', date('Y'), PARAM_INT);
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/qi_report.php', ['year' => $year]));
-$PAGE->set_title('Quality Indicator Summary Report');
+$PAGE->set_title(get_string('qi_title', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('surveys', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/surveys.php'));
-$PAGE->navbar->add('QI Summary Report');
+$PAGE->navbar->add(get_string('qi_navtitle', 'local_rtocompliance'));
 
 // AQTF Quality Indicator questionnaire item bank (official ACER standard wording).
 // Learner Questionnaire (LQ) and Employer Questionnaire (EQ), each item tagged to
@@ -290,23 +290,30 @@ $learnerrate   = $learnertotal > 0 ? round(($learnercount / $learnertotal) * 100
 $employerrate  = $employertotal > 0 ? round(($employercount / $employertotal) * 100) : 0;
 
 /**
- * Render one Quality Indicator block: the indicator score(s) plus the
- * scale-level average scores that make it up.
- * @param mixed $bank
- * @param mixed $stats
- * @param mixed $completed
- * @param mixed $total
- * @param mixed $rate
+ * Template data for one questionnaire's Quality Indicator block: the headline cards, the indicator scores
+ * and the scale-level average scores that make each one up.
+ *
+ * @param array $bank Item bank.
+ * @param array $stats Output of local_rtocompliance_qi_compute().
+ * @param int $completed Completed questionnaires.
+ * @param int $total Invited questionnaires.
+ * @param int|float $rate Response rate in percent.
+ * @return array
  */
-function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $total, $rate) {
+function local_rtocompliance_qi_indicator_data($bank, $stats, $completed, $total, $rate) {
     $fmt = function ($v) {
         return $v === null ? get_string('qi_notapplicable', 'local_rtocompliance')
             : get_string('qi_score_outof4', 'local_rtocompliance', number_format($v, 2));
     };
+    $label = function (string $prefix, string $key, string $fallback): string {
+        return get_string_manager()->string_exists($prefix . $key, 'local_rtocompliance')
+            ? get_string($prefix . $key, 'local_rtocompliance') : $fallback;
+    };
 
     // Headline: first indicator score (Learner Engagement / Employer Satisfaction).
-    $first = reset($stats['indicators']);
-    echo local_rtocompliance_render_stat_cards([
+    $firstkey = array_key_first($stats['indicators']);
+    $first = $firstkey !== null ? $stats['indicators'][$firstkey] : null;
+    $statcards = local_rtocompliance_render_stat_cards([
         [
             'color' => 'blue',
             'icon' => 'check',
@@ -317,7 +324,7 @@ function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $to
             'color' => 'amber',
             'icon' => 'star',
             'value' => $first ? $fmt($first['avg']) : get_string('qi_notapplicable', 'local_rtocompliance'),
-            'label' => $first ? get_string('qi_indicator_avg', 'local_rtocompliance', $first['label'])
+            'label' => $first ? get_string('qi_indicator_avg', 'local_rtocompliance', $label('qi_ind_', $firstkey, $first['label']))
                 : get_string('qi_indicator', 'local_rtocompliance'),
         ],
         [
@@ -332,110 +339,30 @@ function local_rtocompliance_qi_render_indicators($bank, $stats, $completed, $to
         ],
     ], 'stats-cards mb-3');
 
-    // Per-indicator scale tables.
+    $indicators = [];
     foreach ($bank['indicators'] as $ik => $ilabel) {
-        $ind = $stats['indicators'][$ik];
-        echo html_writer::tag(
-            'h4',
-            $ilabel . ' — indicator score: ' . $fmt($ind['avg']),
-            ['style' => 'margin:1rem 0 0.5rem;']
-        );
-
-        $rows = '';
-        foreach ($stats['scales'] as $sc) {
+        $scales = [];
+        foreach ($stats['scales'] as $sk => $sc) {
             if ($sc['indicator'] !== $ik) {
                 continue;
             }
-            $rows .= html_writer::start_tag('tr');
-            $rows .= html_writer::tag('td', s($sc['label']));
-            $rows .= html_writer::tag('td', $fmt($sc['avg']), ['style' => 'text-align:center;font-weight:600;']);
-            $rows .= html_writer::tag('td', (int)$sc['items'], ['style' => 'text-align:center;']);
-            $rows .= html_writer::tag('td', (int)$sc['responses'], ['style' => 'text-align:center;']);
-            $rows .= html_writer::end_tag('tr');
+            $scales[] = [
+                'label' => $label('qi_scale_', $sk, $sc['label']),
+                'score' => $fmt($sc['avg']),
+                'items' => (int)$sc['items'],
+                'responses' => (int)$sc['responses'],
+            ];
         }
-        $head = html_writer::start_tag('tr')
-            . html_writer::tag('th', 'Scale', ['title' => 'AQTF diagnostic scale that makes up this Quality Indicator'])
-            . html_writer::tag('th', 'Average (1-4)', ['style' => 'text-align:center;', 'title' => 'Mean of all item responses in this scale, on the 1 to 4 agreement scale'])
-            . html_writer::tag('th', 'Items', ['style' => 'text-align:center;', 'title' => 'Number of questionnaire items in this scale'])
-            . html_writer::tag('th', 'Item Responses', ['style' => 'text-align:center;', 'title' => 'Total item responses pooled across all respondents for this scale'])
-            . html_writer::end_tag('tr');
-        echo html_writer::tag(
-            'table',
-            html_writer::tag('thead', $head) . html_writer::tag('tbody', $rows),
-            ['class' => 'generaltable', 'style' => 'width:100%;margin-bottom:0.5rem;']
-        );
+        $indicators[] = [
+            'label' => $label('qi_ind_', $ik, $ilabel),
+            'score' => $fmt($stats['indicators'][$ik]['avg']),
+            'scales' => $scales,
+        ];
     }
+    return ['statcards' => $statcards, 'indicators' => $indicators];
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('QI Summary Report', get_string('surveys', 'local_rtocompliance'), '/local/rtocompliance/surveys.php', 'surveys');
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Quality Indicator Summary Report - ' . $year);
-
-$years = range(date('Y'), date('Y') - 5);
-$yearselect = html_writer::start_tag('select', ['onchange' => "window.location.href='?year='+this.value", 'class' => 'form-control', 'style' => 'width: auto; display: inline-block;']);
-foreach ($years as $y) {
-    $yearselect .= html_writer::tag('option', $y, ['value' => $y, 'selected' => ($y == $year)]);
-}
-$yearselect .= html_writer::end_tag('select');
-echo $yearselect;
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'AQTF Quality Indicator Annual Summary Report');
-echo html_writer::tag('p', 'Under the AQTF Quality Indicators framework, RTOs must collect the standard Learner Questionnaire (LQ) and Employer Questionnaire (EQ) and report the Quality Indicators of Learner Engagement, Competency Development and Employer Satisfaction annually. Scores below are on the standard 4-point agreement scale (1 = Strongly Disagree, 4 = Strongly Agree). Scale scores are the mean of the items in each scale; each indicator score is the mean of its scale scores. This summary supports your Annual Declaration of Compliance and continuous improvement activities.');
-echo html_writer::end_div();
-
-// ── Learner Questionnaire (LQ) → Learner Engagement + Competency Development ──
-echo html_writer::tag('h3', 'Learner Questionnaire (LQ)', ['class' => 'section-title']);
-echo html_writer::start_div('form-card');
-if ($learnercount > 0) {
-    local_rtocompliance_qi_render_indicators($learnerbank, $learnerstats, $learnercount, $learnertotal, $learnerrate);
-} else {
-    echo html_writer::tag(
-        'p',
-        'No completed learner questionnaires for ' . $year . ' yet. Response rate: '
-            . $learnerrate . '% (' . $learnercount . ' of ' . $learnertotal . ' invited).',
-        ['class' => 'text-muted']
-    );
-}
-echo html_writer::start_div('rtoc-card-actions');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/survey_responses.php', ['type' => 'learner', 'year' => $year]),
-    'View Detailed Responses',
-    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View individual completed learner questionnaire responses for this year']
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// ── Employer Questionnaire (EQ) → Employer Satisfaction ──────────────────────
-echo html_writer::tag('h3', 'Employer Questionnaire (EQ)', ['class' => 'section-title']);
-echo html_writer::start_div('form-card');
-if ($employercount > 0) {
-    local_rtocompliance_qi_render_indicators($employerbank, $employerstats, $employercount, $employertotal, $employerrate);
-} else {
-    echo html_writer::tag(
-        'p',
-        'No completed employer questionnaires for ' . $year . ' yet. Response rate: '
-            . $employerrate . '% (' . $employercount . ' of ' . $employertotal . ' invited).',
-        ['class' => 'text-muted']
-    );
-}
-echo html_writer::start_div('rtoc-card-actions');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/survey_responses.php', ['type' => 'employer', 'year' => $year]),
-    'View Detailed Responses',
-    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View individual completed employer questionnaire responses for this year']
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::tag('h3', 'Competency Completion Rate', ['class' => 'section-title']);
-
-echo html_writer::start_div('form-card');
 
 $yearstart = mktime(0, 0, 0, 1, 1, $year);
 $yearend   = mktime(0, 0, 0, 1, 1, $year + 1);
@@ -465,38 +392,56 @@ $completions = $DB->count_records_sql(
 
 $completionrate = $totalenrolments > 0 ? round(($completions / $totalenrolments) * 100, 1) : 0;
 
-echo html_writer::start_div('rtoc-inner-stat-grid');
+$questionnaires = [];
+$questionnairesets = [
+    'learner' => [$learnerbank, $learnerstats, $learnercount, $learnertotal, $learnerrate],
+    'employer' => [$employerbank, $employerstats, $employercount, $employertotal, $employerrate],
+];
+foreach ($questionnairesets as $type => [$bank, $stats, $count, $total, $rate]) {
+    $section = [
+        'title' => get_string('qi_' . $type . '_title', 'local_rtocompliance'),
+        'hasresponses' => $count > 0,
+        'emptytext' => get_string(
+            'qi_' . $type . '_none',
+            'local_rtocompliance',
+            (object)['year' => $year, 'rate' => $rate, 'completed' => $count, 'total' => $total]
+        ),
+        'responsesurl' => (new moodle_url(
+            '/local/rtocompliance/survey_responses.php',
+            ['type' => $type, 'year' => $year]
+        ))->out(false),
+        'responsestitle' => get_string('qi_' . $type . '_responses_tip', 'local_rtocompliance'),
+    ];
+    if ($count > 0) {
+        $section += local_rtocompliance_qi_indicator_data($bank, $stats, $count, $total, $rate);
+    }
+    $questionnaires[] = $section;
+}
 
-echo html_writer::start_div('stat-card');
-echo html_writer::tag('div', $totalenrolments, ['class' => 'stat-value']);
-echo html_writer::tag('div', 'Total Enrolments', ['class' => 'stat-label']);
-echo html_writer::end_div();
+$yearoptions = [];
+foreach (range(date('Y'), date('Y') - 5) as $y) {
+    $yearoptions[$y] = $y;
+}
+$yearselect = new single_select(new moodle_url('/local/rtocompliance/qi_report.php'), 'year', $yearoptions, $year, null);
+$yearselect->set_label(get_string('year'), ['class' => 'sr-only']);
 
-echo html_writer::start_div('stat-card');
-echo html_writer::tag('div', $completions, ['class' => 'stat-value']);
-echo html_writer::tag('div', 'Competencies Achieved', ['class' => 'stat-label']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('stat-card');
-echo html_writer::tag('div', $completionrate . '%', ['class' => 'stat-value']);
-echo html_writer::tag('div', 'Completion Rate', ['class' => 'stat-label']);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('rtoc-action-row');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/surveys.php'),
-    'Back to Surveys',
-    ['class' => 'btn btn-secondary']
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(
+    get_string('qi_navtitle', 'local_rtocompliance'),
+    get_string('surveys', 'local_rtocompliance'),
+    '/local/rtocompliance/surveys.php',
+    'surveys'
 );
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/qi_export.php', ['year' => $year]),
-    'Export QI Report (CSV)',
-    ['class' => 'btn btn-primary']
-);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/qi_report', [
+    'year' => $year,
+    'yearselect' => $OUTPUT->render($yearselect),
+    'questionnaires' => $questionnaires,
+    'completiontiles' => local_rtocompliance_render_summary_tiles([
+        ['value' => $totalenrolments, 'label' => get_string('qi_totalenrolments', 'local_rtocompliance')],
+        ['value' => $completions, 'label' => get_string('qi_competencies', 'local_rtocompliance')],
+        ['value' => $completionrate . '%', 'label' => get_string('qi_completionrate', 'local_rtocompliance')],
+    ], 'inner'),
+    'surveysurl' => (new moodle_url('/local/rtocompliance/surveys.php'))->out(false),
+    'exporturl' => (new moodle_url('/local/rtocompliance/qi_export.php', ['year' => $year]))->out(false),
+]);
 echo $OUTPUT->footer();

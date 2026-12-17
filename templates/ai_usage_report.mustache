@@ -1,0 +1,153 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/ai_usage_report
+
+    The AI credit usage report.
+
+    Context variables required for this template:
+    * description - Page description.
+    * ranges - Date range tabs: label, url, active.
+    * error - Error text when usage could not be loaded.
+    * report - Usage figures: rangelabel, cards (label, value, tip), hasbreakdown, breakdown (label, calls, credits, cost,
+      pct), hasdaily, dailyjson, hasrecent, recent (ts, label, credits).
+    * haslogtable, haslog - Local audit log state.
+    * log - Local audit log rows: label, calls, pct.
+
+    Example context (json):
+    {
+        "description": "AI credit usage for the RTO Compliance plugin on this Moodle site.",
+        "ranges": [{"label": "All Time", "url": "#", "active": true}],
+        "report": {
+            "rangelabel": "All Time",
+            "cards": [{"label": "Total AI Calls", "value": "12", "tip": "Runs in this period"}],
+            "hasbreakdown": true,
+            "breakdown": [{"label": "AI Suggest", "calls": "12", "credits": "60", "cost": "$6.00", "pct": 100}]
+        },
+        "haslogtable": true,
+        "haslog": false
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} ai_usage_report, local_rtocompliance {{/str}}</h2>
+        <p class="rtoc-header-sub">{{description}}</p>
+    </div>
+    <div class="ai-usage-datefilter">
+        {{#ranges}}<a href="{{url}}" class="ai-usage-tab{{#active}} active{{/active}}">{{label}}</a>{{/ranges}}
+    </div>
+    {{#error}}
+    <div class="ai-usage-section">
+        <div class="ai-usage-error"><strong>{{#str}} aiusage_loaderror, local_rtocompliance {{/str}}</strong> {{error}}</div>
+    </div>
+    {{/error}}
+    {{#report}}
+    <div class="ai-usage-section">
+        <h3 class="ai-usage-section-title">{{#str}} aiusage_summary, local_rtocompliance, {{rangelabel}} {{/str}}</h3>
+        <p class="ai-usage-scope-note">{{#str}} aiusage_scope, local_rtocompliance {{/str}}</p>
+        <div class="ai-usage-stat-grid">
+            {{#cards}}
+            <div class="ai-usage-stat-card stat-card" title="{{tip}}">
+                <div class="stat-value">{{value}}</div>
+                <div class="stat-label">{{label}}</div>
+            </div>
+            {{/cards}}
+        </div>
+        <h4 class="ai-usage-sub-title">{{#str}} aiusage_byfeature, local_rtocompliance {{/str}}</h4>
+        {{#hasbreakdown}}
+        <table class="table ai-usage-table">
+            <thead>
+                <tr>
+                    <th>{{#str}} aiusage_feature, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_calls, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_creditsused, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_cost, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_share, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#breakdown}}
+                <tr>
+                    <td><strong>{{label}}</strong></td>
+                    <td>{{calls}}</td>
+                    <td>{{credits}}</td>
+                    <td>{{cost}}</td>
+                    <td><div class="ai-usage-bar" role="presentation"><div class="ai-usage-bar-fill" style="width: {{pct}}%;"></div></div><span class="pct-label">{{pct}}%</span></td>
+                </tr>
+                {{/breakdown}}
+            </tbody>
+        </table>
+        {{/hasbreakdown}}
+        {{^hasbreakdown}}
+        <div class="ai-usage-empty"><p>{{#str}} aiusage_nousage, local_rtocompliance {{/str}}</p></div>
+        {{/hasbreakdown}}
+    </div>
+    {{#hasdaily}}
+    <div class="ai-usage-section">
+        <h3 class="ai-usage-section-title">{{#str}} aiusage_daily, local_rtocompliance {{/str}}</h3>
+        <canvas id="ai-usage-daily-chart" height="70" data-daily="{{dailyjson}}"></canvas>
+    </div>
+    {{/hasdaily}}
+    {{#hasrecent}}
+    <div class="ai-usage-section">
+        <h3 class="ai-usage-section-title">{{#str}} aiusage_recent, local_rtocompliance {{/str}}</h3>
+        <table class="table ai-usage-table">
+            <thead>
+                <tr>
+                    <th>{{#str}} aiusage_datetime, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_feature, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_credits, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#recent}}
+                <tr><td class="ai-usage-ts">{{ts}}</td><td>{{label}}</td><td>{{credits}}</td></tr>
+                {{/recent}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasrecent}}
+    {{/report}}
+    <div class="ai-usage-section">
+        <h3 class="ai-usage-section-title">{{#str}} aiusage_locallog, local_rtocompliance {{/str}}</h3>
+        {{^haslogtable}}<div class="ai-usage-empty"><p>{{#str}} aiusage_nologtable, local_rtocompliance {{/str}}</p></div>{{/haslogtable}}
+        {{#haslogtable}}
+        {{^haslog}}<div class="ai-usage-empty"><p>{{#str}} aiusage_nolog, local_rtocompliance {{/str}}</p></div>{{/haslog}}
+        {{#haslog}}
+        <p class="ai-usage-lognote">{{#str}} aiusage_lognote, local_rtocompliance {{/str}}</p>
+        <table class="table ai-usage-table">
+            <thead>
+                <tr>
+                    <th>{{#str}} aiusage_component, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_loggedactions, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} aiusage_share, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#log}}
+                <tr>
+                    <td><strong>{{label}}</strong></td>
+                    <td>{{calls}}</td>
+                    <td><div class="ai-usage-bar" role="presentation"><div class="ai-usage-bar-fill" style="width: {{pct}}%;"></div></div><span class="pct-label">{{pct}}%</span></td>
+                </tr>
+                {{/log}}
+            </tbody>
+        </table>
+        {{/haslog}}
+        {{/haslogtable}}
+    </div>
+</div>

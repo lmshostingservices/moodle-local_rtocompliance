@@ -359,7 +359,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
     // LIVE-VALIDATION (v6.2.16) — debounce a POST of the current (unsaved) design to
     // the validate_cert_template web service and swap the ASQA validator panel with the freshly
     // rendered result. The "Fix" click listener is delegated on the panel element
-    // itself (see wireValidatorFixButtons), so replacing only its innerHTML keeps the
+    // itself (see wireValidatorFixButtons), so replacing only its contents keeps the
     // buttons live. A monotonic sequence guards against out-of-order responses.
     /**
      * Schedule revalidate.
@@ -401,7 +401,11 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
                     return null;
                 }
                 if (res && res.ok && typeof res.html === 'string') {
-                    panel.innerHTML = res.html;
+                    // The panel is rendered on the server from the validator's template; swap it in through
+                    // the Templates API so any JavaScript it carries runs too.
+                    require(['core/templates'], function(Templates) {
+                        Templates.replaceNodeContents(panel, res.html, '');
+                    });
                 }
                 return res;
             })
@@ -1774,8 +1778,12 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             || (field.kind === 'dynamic' && field.dynamickey === 'qualification.units');
         if (!measurable) {
             hint.className = 'rtoc-ror-capacity-hint alert alert-info small py-1 px-2 mb-1';
-            hint.innerHTML = 'Units per page are measured for the units table field. Replace these separate '
-                + 'columns with the units table to see exact figures.';
+            require(['core/str'], function(Str) {
+                Str.get_string('cap_notmeasured', 'local_rtocompliance').then(function(text) {
+                    hint.textContent = text;
+                    return null;
+                }).catch(Notification.exception);
+            });
             hint.style.display = '';
             return;
         }
@@ -1816,76 +1824,66 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
      * @param {*} res
      */
     function renderCapacityHint(hint, field, res) {
-        var fs = parseFloat(field.fontsize) || 11;
-        var plural = function(n) {
-            return n + ' unit' + (n !== 1 ? 's' : '');
+        var context = {
+            fs: parseFloat(field.fontsize) || 11,
+            tooshort: res.page1_twoline === 0 && res.page1_oneline === 0,
+            page1two: res.page1_twoline,
+            page1one: res.page1_oneline,
+            conttwo: res.cont_twoline,
+            contone: res.cont_oneline,
+            resultkey: field.kind === 'ror_table' && field.col3mode === 'result'
         };
-        var html = '<strong>Units per page at ' + fs + 'pt</strong> (measured with the certificate renderer, '
-            + 'header row included):<br>';
-        if (res.page1_twoline === 0 && res.page1_oneline === 0) {
-            html += 'This box is too short to hold a single unit on the first page, so every unit starts on page 2. '
-                + 'Make the box taller.<br>';
-        } else {
-            html += '&bull; First page: <strong>' + plural(res.page1_twoline) + '</strong> if every unit title wraps '
-                + 'to two lines; <strong>' + res.page1_oneline + '</strong> if every title fits on one line.<br>';
-        }
-        html += '&bull; Each further page: <strong>' + res.cont_twoline + '</strong> two-line / <strong>'
-            + res.cont_oneline + '</strong> one-line.<br>';
         // HINT-CALM (v6.8.3): warn only when the largest qualification's real units do not fit on
         // the first page. The two-line worst case is shown as a plain tip, never as a warning.
         var warn = false;
         var allok = false;
-        var name = escapeHtml(res.qualcode || res.qualname || 'your largest qualification');
+        var name = String(res.qualcode || res.qualname || '');
         if (res.qualunits > 0) {
             var pages = res.qualpages || [];
-            if (pages.length <= 1) {
-                allok = true;
-                html += '&#10003; <strong>' + name + '</strong> (your largest active qualification, '
-                    + plural(res.qualunits) + ') fits on the first page with its actual unit titles.';
-            } else {
-                warn = true;
-                html += '<strong>' + name + '</strong> (your largest active qualification, ' + plural(res.qualunits)
-                    + ') prints across <strong>' + pages.length + ' pages</strong> with its actual unit titles ('
-                    + pages.join(' + ') + ').';
-            }
-            if (res.qualmaxlines > 2) {
-                html += ' Some of its titles wrap to ' + res.qualmaxlines + ' lines.';
-            }
-            html += '<br>';
+            allok = pages.length <= 1;
+            warn = !allok;
+            context.qual = {
+                name: name,
+                units: res.qualunits,
+                fits: allok,
+                pagecount: pages.length,
+                pagelist: pages.join(' + '),
+                maxlines: res.qualmaxlines > 2 ? res.qualmaxlines : 0
+            };
         }
         if (res.targetunits > 0) {
             var curH = parseFloat(field.h_mm) || 0;
             var isSoa = certtype === 'statement' && res.qualunits > 0;
-            var label = plural(res.targetunits);
-            if (isSoa) {
-                label += ' (the most a Statement of Attainment for ' + name + ' can list; completing all '
-                    + res.qualunits + ' earns the testamur)';
-            } else if (res.qualunits > 0) {
-                label = 'all ' + plural(res.targetunits) + ' of ' + name;
-            }
-            var tip = '<span class="text-muted">';
+            var target = {
+                count: res.targetunits,
+                name: name,
+                qualunits: res.qualunits,
+                soa: isSoa,
+                all: !isSoa && res.qualunits > 0,
+                plain: !isSoa && !(res.qualunits > 0),
+                height: res.targetheight,
+                current: curH
+            };
             if (res.targetheight <= 0) {
-                tip += 'Tip: even a full-height box cannot hold ' + label + ' on the first page if every title '
-                    + 'wraps to two lines at this font size.';
+                target.nofit = true;
                 allok = false;
             } else if (curH >= res.targetheight) {
-                tip += '&#10003; This box holds ' + label + ' on the first page even if every title wraps to two '
-                    + 'lines.';
+                target.fits = true;
             } else {
+                target.needs = true;
                 allok = false;
-                tip += 'Tip: to hold ' + label + ' on the first page even if every title wraps to two lines, the '
-                    + 'box would need to be ' + res.targetheight + 'mm tall (now ' + curH + 'mm).';
             }
-            html += tip + '</span><br>';
-        }
-        html += 'Units that do not fit continue on the next page automatically. None are left off.';
-        if (field.kind === 'ror_table' && field.col3mode === 'result') {
-            html += ' The result key prints under the last unit and moves to a new page if there is no room.';
+            context.target = target;
         }
         var tone = warn ? 'alert-warning' : (allok ? 'alert-success' : 'alert-info');
-        hint.className = 'rtoc-ror-capacity-hint alert ' + tone + ' small py-1 px-2 mb-1';
-        hint.innerHTML = html;
-        hint.style.display = '';
+        require(['core/templates'], function(Templates) {
+            Templates.renderForPromise('local_rtocompliance/cert_capacity_hint', context).then(function(out) {
+                hint.className = 'rtoc-ror-capacity-hint alert ' + tone + ' small py-1 px-2 mb-1';
+                Templates.replaceNodeContents(hint, out.html, out.js);
+                hint.style.display = '';
+                return null;
+            }).catch(Notification.exception);
+        });
     }
 
     /**
@@ -2818,15 +2816,6 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
      */
     function snap(v) {
         return Math.round(v / SNAP_MM) * SNAP_MM;
-    }
-    /**
-     * Escape html.
-     * @param {Array} s
-     */
-    function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, function(c) {
-            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
-        });
     }
     /**
      * Css esc.

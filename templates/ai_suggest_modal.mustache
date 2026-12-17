@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/ai_suggest_modal
+
+    Contents of the AI suggestion dialogue.
+
+    Context variables required for this template:
+    * label - Name of the field the suggestion is for.
+    * ownai - Whether the site runs on its own AI (no credits).
+    * credittext - Credit or own-AI notice.
+    * multi - Whether several options are generated.
+
+    Example context (json):
+    {
+        "label": "Target Learner Cohort",
+        "ownai": false,
+        "credittext": "5 AI credits per generation",
+        "multi": true
+    }
+}}
+<div class="rtoc-ai-modal-header">
+    <div class="rtoc-ai-modal-title">
+        <svg class="rtoc-ai-star-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        <span>{{label}}</span>
+    </div>
+    <button type="button" class="rtoc-ai-close" aria-label="{{#str}} closebuttontitle, core {{/str}}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+</div>
+<div class="rtoc-ai-credit-notice{{#ownai}} rtoc-ai-credit-notice--ownai{{/ownai}}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    <span class="rtoc-ai-credit-text">{{credittext}} &bull; {{#multi}}{{#str}} aisuggest_countmulti, local_rtocompliance {{/str}}{{/multi}}{{^multi}}{{#str}} aisuggest_countsingle, local_rtocompliance {{/str}}{{/multi}}</span>
+</div>
+<div class="rtoc-ai-keyword-bar">
+    <label class="rtoc-ai-keyword-label">{{#str}} aisuggest_refine, local_rtocompliance {{/str}} <em>{{#str}} aisuggest_optional, local_rtocompliance {{/str}}</em></label>
+    <div class="rtoc-ai-keyword-row">
+        <input type="text" class="rtoc-ai-keyword-input" placeholder="{{#str}} aisuggest_refineplaceholder, local_rtocompliance {{/str}}" autocomplete="off">
+        <button type="button" class="rtoc-ai-regen-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            {{#str}} aisuggest_regenerate, local_rtocompliance {{/str}}
+        </button>
+    </div>
+</div>
+<div class="rtoc-ai-suggestions-area">
+    {{> local_rtocompliance/ai_suggest_results }}
+</div>

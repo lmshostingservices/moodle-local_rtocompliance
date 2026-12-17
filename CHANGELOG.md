@@ -1,3 +1,26 @@
+## [v6.8.7] - 2026-12-17
+
+**Moodle Marketplace review fixes (MMRT-166, round 3 follow-up): templates, language strings and no HTML strings in JavaScript.**
+
+### Changed
+
+- No JavaScript module sets `innerHTML` any more. The AI Suggest dialogue, the floating assistant,
+  the certificate editor's units-per-page hint and its validator panel render from Mustache
+  templates (`ai_suggest_*`, `assistant*`, `cert_capacity_hint`) through `core/templates`; the
+  assistant builds its replies as DOM nodes; table, sidebar and trainer tooltips use DOM nodes and
+  a new `icons` module.
+- Every headline statistic card in the plugin now renders from the `stat_cards` or new
+  `summary_tiles` template with language strings (dashboard, surveys, survey responses, complaints,
+  trainers, alerts, insurance, AI analysis, course certificates, my certificates, quality indicators).
+- The AI usage report, quality indicator report, Semester Intake Builder and the Student
+  Eligibility Checklist staff view render fully from templates with language strings. Their
+  inline styles moved to `styles.css`; the usage chart and the semester "select all" boxes are now
+  AMD modules (`ai_usage_chart`, `group_toggle`) instead of inline scripts.
+- The JavaScript text in those modules (buttons, hints, errors, assistant greeting) comes from
+  language strings.
+
+Nothing to do after upgrading.
+
 ## [v6.8.6] - 2026-12-14
 
 **Privacy: the LLN webhook only uses HTTPS, and Teams notifications are listed in Moodle's privacy tools.**

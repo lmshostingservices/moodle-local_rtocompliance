@@ -344,30 +344,78 @@ try {
     $rtoccapturederrors[] = '[wwcc] ' . $e->getMessage();
 }
 
-echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
-foreach (
+echo local_rtocompliance_render_stat_cards([
     [
-    ['label' => 'Total Trainer Profiles', 'value' => $totalt, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('users'), 'tip' => 'The total number of trainers and assessors on your register.'],
-    ['label' => 'TAE Current', 'value' => $currentt, 'color' => 'green', 'icon' => local_rtocompliance_stat_icon('check'), 'tip' => 'Trainers whose TAE (the trainer teaching qualification) is current and not expired.'],
-    ['label' => 'TAE Expiring in 30 Days', 'value' => $expiringt, 'color' => $expiringt > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'), 'tip' => 'Trainers whose TAE (the trainer teaching qualification) expires within the next 30 days. Plan to renew these soon.'],
-    ['label' => 'TAE Expired', 'value' => $expiredt, 'color' => $expiredt > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Trainers whose TAE (the trainer teaching qualification) has passed its expiry date. Check each one before they train or assess.'],
-    ['label' => 'Missing TAE Credential', 'value' => $notaet, 'color' => $notaet > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Trainers with no TAE (the trainer teaching qualification) recorded, or still working towards it. Add their qualification details.'],
-    ['label' => 'Moodle Teachers Without Profile', 'value' => $missingt, 'color' => $missingt > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('user'), 'tip' => 'Moodle teachers who have no trainer profile yet. Import them so they appear on the register.'],
-    ['label' => 'TAE40116 Qualified', 'value' => $tae116t, 'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('book'), 'tip' => 'Trainers holding the TAE40116 teaching qualification (a superseded version; TAE40122 is the current one).'],
-    ['label' => 'TAE40122 Qualified', 'value' => $tae122t, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('book'), 'tip' => 'Trainers holding the TAE40122 teaching qualification, which is the current accepted version.'],
-    ['label' => 'TAE40110 Qualified', 'value' => $tae110t, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('book'), 'tip' => 'Trainers holding the TAE40110 teaching qualification (a superseded version; TAE40122 is the current one).'],
-    ['label' => 'WWCC Cleared', 'value' => $wwcct, 'color' => $wwcct > 0 ? 'green' : 'amber', 'icon' => local_rtocompliance_stat_icon('shield'), 'tip' => 'Trainers with a current Working With Children Check (WWCC).'],
-    ] as $s
-) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+        'label' => get_string('trainers_card1', 'local_rtocompliance'),
+        'value' => $totalt,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('users'),
+        'tip' => get_string('trainers_card1_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card2', 'local_rtocompliance'),
+        'value' => $currentt,
+        'color' => 'green',
+        'icon' => local_rtocompliance_stat_icon('check'),
+        'tip' => get_string('trainers_card2_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card3', 'local_rtocompliance'),
+        'value' => $expiringt,
+        'color' => $expiringt > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('clock'),
+        'tip' => get_string('trainers_card3_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card4', 'local_rtocompliance'),
+        'value' => $expiredt,
+        'color' => $expiredt > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('trainers_card4_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card5', 'local_rtocompliance'),
+        'value' => $notaet,
+        'color' => $notaet > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('trainers_card5_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card6', 'local_rtocompliance'),
+        'value' => $missingt,
+        'color' => $missingt > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('user'),
+        'tip' => get_string('trainers_card6_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card7', 'local_rtocompliance'),
+        'value' => $tae116t,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('book'),
+        'tip' => get_string('trainers_card7_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card8', 'local_rtocompliance'),
+        'value' => $tae122t,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('book'),
+        'tip' => get_string('trainers_card8_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card9', 'local_rtocompliance'),
+        'value' => $tae110t,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('book'),
+        'tip' => get_string('trainers_card9_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('trainers_card10', 'local_rtocompliance'),
+        'value' => $wwcct,
+        'color' => $wwcct > 0 ? 'green' : 'amber',
+        'icon' => local_rtocompliance_stat_icon('shield'),
+        'tip' => get_string('trainers_card10_tip', 'local_rtocompliance'),
+    ],
+], 'stats-cards mb-4');
 
 echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'mb-3']);
 echo html_writer::start_div('form-inline');

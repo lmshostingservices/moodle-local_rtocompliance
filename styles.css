@@ -16364,3 +16364,197 @@ details.natval-card > summary::-webkit-details-marker {
     object-fit: contain;
 }
 
+
+/* AI usage report (6.8.7: moved from page markup). */
+.path-local-rtocompliance .compliance-header .rtoc-header-sub {
+    color: #fff;
+    opacity: 0.85;
+    margin: 4px 0 0;
+}
+.path-local-rtocompliance .ai-usage-ts {
+    font-family: monospace;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+.path-local-rtocompliance .ai-usage-lognote {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin: 0 0 12px;
+}
+.path-local-rtocompliance .rtoc-qi-indicator {
+    margin: 1rem 0 0.5rem;
+}
+.path-local-rtocompliance .rtoc-qi-table {
+    width: 100%;
+    margin-bottom: 0.5rem;
+}
+
+/* Semester Intake Builder (6.8.7: moved from page markup). */
+.path-local-rtocompliance .rtoc-si-wrap {
+    width: 100%;
+    max-width: 100%;
+}
+.path-local-rtocompliance .rtoc-si-howto {
+    border-left-color: #6366f1;
+    margin-bottom: 18px;
+}
+.path-local-rtocompliance .rtoc-si-howto strong {
+    font-size: 16px;
+}
+.path-local-rtocompliance .rtoc-si-howto span {
+    font-size: 15px;
+    color: #475569;
+    line-height: 1.65;
+}
+.path-local-rtocompliance .rtoc-si-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 6px 0;
+}
+.path-local-rtocompliance .rtoc-si-summary h4 {
+    margin: 0;
+}
+.path-local-rtocompliance .rtoc-si-summary span {
+    font-size: 14px;
+    color: #64748b;
+}
+.path-local-rtocompliance .rtoc-si-legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 14px;
+    margin-bottom: 14px;
+}
+.path-local-rtocompliance .rtoc-si-legend strong {
+    color: #0f172a;
+}
+.path-local-rtocompliance .rtoc-si-group {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.path-local-rtocompliance .rtoc-si-group-head {
+    background: #eef2ff;
+    border-bottom: 1px solid #e0e7ff;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.path-local-rtocompliance .rtoc-si-group-title {
+    font-size: 15px;
+    color: #3730a3;
+}
+.path-local-rtocompliance .rtoc-si-group-title a {
+    color: inherit;
+    text-decoration: underline;
+}
+.path-local-rtocompliance .rtoc-si-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #6366f1;
+    font-weight: 700;
+}
+.path-local-rtocompliance .rtoc-si-nocode {
+    font-weight: 500;
+    color: #b45309;
+    font-size: 12.5px;
+}
+.path-local-rtocompliance .rtoc-si-qualname {
+    font-weight: 500;
+    color: #334155;
+}
+.path-local-rtocompliance .rtoc-si-count {
+    font-size: 12.5px;
+    color: #64748b;
+}
+.path-local-rtocompliance .rtoc-si-table {
+    font-size: 14px;
+    margin: 0;
+}
+.path-local-rtocompliance .rtoc-si-col-check {
+    width: 34px;
+}
+.path-local-rtocompliance .rtoc-si-col-code {
+    width: 170px;
+}
+.path-local-rtocompliance .rtoc-si-version {
+    font-weight: 700;
+    text-decoration: underline;
+}
+.path-local-rtocompliance .rtoc-si-path {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 3px;
+}
+.path-local-rtocompliance .rtoc-si-path span {
+    color: #94a3b8;
+}
+.path-local-rtocompliance .rtoc-si-code {
+    text-transform: uppercase;
+    width: 150px;
+}
+.path-local-rtocompliance .rtoc-si-matched {
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    padding: 3px 7px;
+    display: inline-block;
+}
+.path-local-rtocompliance .rtoc-si-units {
+    font-weight: 600;
+    color: #0f172a;
+}
+.path-local-rtocompliance .rtoc-si-unitlist {
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 2px;
+}
+.path-local-rtocompliance .rtoc-si-unitlist a {
+    color: #4338ca;
+    text-decoration: underline;
+}
+
+/* Student Eligibility Checklist staff view (6.8.7: moved from page markup). */
+.path-local-rtocompliance .rtoc-suit-table {
+    max-width: 720px;
+}
+.path-local-rtocompliance .rtoc-suit-th {
+    width: 200px;
+}
+.path-local-rtocompliance .rtoc-suit-th-wide {
+    width: 240px;
+}
+.path-local-rtocompliance .rtoc-prewrap {
+    white-space: pre-wrap;
+}
+.path-local-rtocompliance .rtoc-suit-narrow {
+    max-width: 780px;
+}
+.path-local-rtocompliance .rtoc-suit-tick {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.92rem;
+}
+.path-local-rtocompliance .rtoc-suit-tick input {
+    margin-top: 3px;
+    flex-shrink: 0;
+}

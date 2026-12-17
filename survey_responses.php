@@ -101,24 +101,32 @@ if ($completed) {
     }
 }
 
-echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
-foreach (
+echo local_rtocompliance_render_stat_cards([
     [
-    ['label' => 'Completed Responses', 'value' => $totalresponses, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('check')],
-    ['label' => 'Pending', 'value' => $pending, 'color' => $pending > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock')],
-    ['label' => 'Response Rate', 'value' => $responserate . '%', 'color' => 'green', 'icon' => local_rtocompliance_stat_icon('percent')],
-    ['label' => 'Avg Satisfaction', 'value' => $avgsatisfaction . '/5', 'color' => 'amber', 'icon' => local_rtocompliance_stat_icon('star')],
-    ] as $s
-) {
-    echo html_writer::start_div('stat-card stat-' . $s['color']);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+        'label' => get_string('surveyresp_card1', 'local_rtocompliance'),
+        'value' => $totalresponses,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('check'),
+    ],
+    [
+        'label' => get_string('surveyresp_card2', 'local_rtocompliance'),
+        'value' => $pending,
+        'color' => $pending > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('clock'),
+    ],
+    [
+        'label' => get_string('surveyresp_card3', 'local_rtocompliance'),
+        'value' => $responserate . '%',
+        'color' => 'green',
+        'icon' => local_rtocompliance_stat_icon('percent'),
+    ],
+    [
+        'label' => get_string('surveyresp_card4', 'local_rtocompliance'),
+        'value' => $avgsatisfaction . '/5',
+        'color' => 'amber',
+        'icon' => local_rtocompliance_stat_icon('star'),
+    ],
+], 'stats-cards');
 
 if ($completed) {
     echo html_writer::tag('h3', 'Individual Responses', ['class' => 'section-title']);

@@ -23,7 +23,7 @@
  */
 /* Promise chains below come from the pre-AMD script and end in UI updates, not values. */
 /* eslint-disable promise/always-return, promise/catch-or-return */
-define([], function() {
+define(['core/templates', 'core/str', 'core/notification'], function(Templates, Str, Notification) {
     var started = false;
 
     return {
@@ -102,6 +102,7 @@ define([], function() {
                 var activeModal = null;
                 var activeTextarea = null;
                 var activeField = null;
+                var STR = {};
 
                 /* -- Bootstrap --------------------------------------------------------- */
                 /**
@@ -118,7 +119,18 @@ define([], function() {
                     if (!aiUrl || cfgEl.getAttribute('data-ai-ready') !== '1') {
                         return;
                     }
-                    attachButtons();
+                    var keys = ['aisuggest_buttontitle', 'aisuggest_buttonaria', 'aisuggest_dialoglabel',
+                        'aisuggest_creditsper', 'aisuggest_creditsused', 'aisuggest_creditsunlimited',
+                        'aisuggest_errorgeneric', 'aisuggest_errorconnection', 'aisuggest_errornone'];
+                    Str.get_strings(keys.map(function(k) {
+                        return {key: k, component: 'local_rtocompliance', param: k === 'aisuggest_creditsper' ||
+                            k === 'aisuggest_creditsunlimited' ? CREDIT_COST : undefined};
+                    })).then(function(list) {
+                        keys.forEach(function(k, i) {
+                            STR[k] = list[i];
+                        });
+                        attachButtons();
+                    }).catch(Notification.exception);
                 }
 
                 /* -- Attach sparkle buttons -------------------------------------------- */
@@ -159,16 +171,13 @@ define([], function() {
                     btn.type = 'button';
                     btn.className = 'rtoc-ai-btn';
                     btn.setAttribute('data-field', name);
-                    btn.setAttribute('title', 'Generate AI suggestion  -  ' + (byokUrl ? byokLabel : CREDIT_COST + ' credits'));
+                    btn.setAttribute('title', STR.aisuggest_buttontitle + ' - ' +
+                        (byokUrl ? byokLabel : STR.aisuggest_creditsper));
                     var fieldlabel = FIELD_REGISTRY[name] ? FIELD_REGISTRY[name].label : name;
-                    btn.setAttribute('aria-label', 'Generate AI suggestion for ' + fieldlabel);
-                    btn.innerHTML =
-                        '<svg class="rtoc-ai-star-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
-                            ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                        '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2' +
-                            ' 9.27 8.91 8.26 12 2"></polygon>' +
-                        '</svg>' +
-                        '<span class="rtoc-ai-btn-label">AI Suggest</span>';
+                    btn.setAttribute('aria-label', STR.aisuggest_buttonaria + ': ' + fieldlabel);
+                    Templates.renderForPromise('local_rtocompliance/ai_suggest_button', {}).then(function(out) {
+                        Templates.replaceNodeContents(btn, out.html, out.js);
+                    }).catch(Notification.exception);
                     return btn;
                 }
 
@@ -248,10 +257,22 @@ define([], function() {
                     activeModal = document.createElement('div');
                     activeModal.className = 'rtoc-ai-modal';
                     activeModal.setAttribute('role', 'dialog');
-                    activeModal.setAttribute('aria-label', 'AI Suggestion for ' + label);
-                    activeModal.innerHTML = buildModalShell(label, isMulti);
+                    activeModal.setAttribute('aria-label', STR.aisuggest_dialoglabel + ': ' + label);
                     activeOverlay.appendChild(activeModal);
                     document.body.appendChild(activeOverlay);
+                    var modal = activeModal;
+                    Templates.renderForPromise('local_rtocompliance/ai_suggest_modal', {
+                        label: label,
+                        ownai: !!byokUrl,
+                        credittext: byokUrl ? byokLabel : STR.aisuggest_creditsper,
+                        multi: isMulti
+                    }).then(function(out) {
+                        if (modal !== activeModal) {
+                            return;
+                        }
+                        Templates.replaceNodeContents(modal, out.html, out.js);
+                        wireModal(field);
+                    }).catch(Notification.exception);
 
                     // Animate in
                     requestAnimationFrame(function() {
@@ -261,6 +282,16 @@ define([], function() {
                         });
                     });
 
+                }
+
+                /**
+                 * Wire the dialogue's buttons once its template is in place, then generate.
+                 * @param {string} field The field name.
+                 */
+                function wireModal(field) {
+                    if (!activeModal || activeField !== field) {
+                        return;
+                    }
                     // Wire close
                     activeModal.querySelector('.rtoc-ai-close').addEventListener('click', closeModal);
 
@@ -313,59 +344,6 @@ define([], function() {
                     activeField = null;
                 }
 
-                /**
-                 * Build modal shell.
-                 * @param {string} label The label.
-                 * @param {boolean} isMulti Whether the field takes several values.
-                 */
-                function buildModalShell(label, isMulti) {
-                    var countDesc = isMulti ? '3 options will be generated' : '1 tailored response';
-                    return '' +
-                        '<div class="rtoc-ai-modal-header">' +
-                            '<div class="rtoc-ai-modal-title">' +
-                                '<svg class="rtoc-ai-star-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
-                                    ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon' +
-                                    ' points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7' +
-                                    ' 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' +
-                                '<span>' + escHtml(label) + '</span>' +
-                            '</div>' +
-                            '<button type="button" class="rtoc-ai-close" aria-label="Close">' +
-                                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"' +
-                                    ' stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6"' +
-                                    ' y1="6" x2="18" y2="18"></line></svg>' +
-                            '</button>' +
-                        '</div>' +
-                        '<div class="rtoc-ai-credit-notice' + (byokUrl ? ' rtoc-ai-credit-notice--ownai' : '') + '">' +
-                            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-                                ' stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12"' +
-                                ' r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16"' +
-                                ' x2="12.01" y2="16"></line></svg>' +
-                            '<span class="rtoc-ai-credit-text">' + (byokUrl ? escHtml(byokLabel) : CREDIT_COST +
-                                ' AI credits per generation') + ' &bull; ' + countDesc + '</span>' +
-                        '</div>' +
-                        '<div class="rtoc-ai-keyword-bar">' +
-                            '<label class="rtoc-ai-keyword-label">Refine with a keyword or context <em>(optional)</em></label>' +
-                            '<div class="rtoc-ai-keyword-row">' +
-                                '<input type="text" class="rtoc-ai-keyword-input" placeholder="e.g. high school' +
-                                    ' students, hospitality, remote delivery, regional RTO\u2026" autocomplete="off" />' +
-                                '<button type="button" class="rtoc-ai-regen-btn">' +
-                                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-                                        ' stroke-linecap="round" stroke-linejoin="round" width="14"' +
-                                        ' height="14"><polyline points="23 4 23 10 17 10"></polyline><polyline' +
-                                        ' points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1' +
-                                        ' 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>' +
-                                    'Regenerate' +
-                                '</button>' +
-                            '</div>' +
-                        '</div>' +
-                        '<div class="rtoc-ai-suggestions-area">' +
-                            '<div class="rtoc-ai-loading">' +
-                                '<div class="rtoc-ai-spinner"></div>' +
-                                '<span>Generating an AI-assisted draft for you to review\u2026</span>' +
-                            '</div>' +
-                        '</div>';
-                }
-
                 /* -- API call ---------------------------------------------------------- */
                 /**
                  * Ai post.
@@ -391,12 +369,7 @@ define([], function() {
                     var reg = FIELD_REGISTRY[activeField] || {count: 1};
                     var count = reg.count;
 
-                    var suggArea = activeModal.querySelector('.rtoc-ai-suggestions-area');
-                    suggArea.innerHTML =
-                        '<div class="rtoc-ai-loading">' +
-                        '<div class="rtoc-ai-spinner"></div>' +
-                        '<span>Generating ' + (count > 1 ? count + ' options' : 'a draft') + ' for you to review\u2026</span>' +
-                        '</div>';
+                    renderResults({});
 
                     var qual = getQualInfo();
                     var ctx = collectContext(activeField);
@@ -431,7 +404,7 @@ define([], function() {
                                 return;
                             }
                             if (!data.success) {
-                                showError(data.error || 'Failed to generate suggestions. Please try again.');
+                                showError(data.error || STR.aisuggest_errorgeneric);
                                 return;
                             }
                             // Update credit display
@@ -439,16 +412,27 @@ define([], function() {
                             if (byokUrl) {
                             // Runs on the site's own AI: no credits to show.
                             } else if (creditText && data.creditsRemaining !== undefined && data.creditsRemaining !== -1) {
-                                creditText.textContent = CREDIT_COST + ' credits used \u2022 ' + data.creditsRemaining +
-                                    ' credits remaining';
+                                showCreditsUsed(creditText, data.creditsRemaining);
                             } else if (creditText && data.creditsRemaining === -1) {
-                                creditText.textContent = CREDIT_COST + ' credits used \u2022 Unlimited credits';
+                                creditText.textContent = STR.aisuggest_creditsunlimited;
                             }
                             renderSuggestions(data.suggestions || [], count > 1);
                         })
                         .catch(function() {
-                            showError('Connection error. Please check your internet connection and try again.');
+                            showError(STR.aisuggest_errorconnection);
                         });
+                }
+
+                /**
+                 * Show the credits used and left in the dialogue.
+                 * @param {HTMLElement} el The credit text element.
+                 * @param {number} remaining Credits remaining.
+                 */
+                function showCreditsUsed(el, remaining) {
+                    Str.get_string('aisuggest_creditsused', 'local_rtocompliance',
+                        {cost: CREDIT_COST, remaining: remaining}).then(function(text) {
+                        el.textContent = text;
+                    }).catch(Notification.exception);
                 }
 
                 /* -- Render suggestions ------------------------------------------------ */
@@ -461,63 +445,58 @@ define([], function() {
                     if (!activeModal) {
                         return;
                     }
-                    var suggArea = activeModal.querySelector('.rtoc-ai-suggestions-area');
-
                     if (!suggestions || suggestions.length === 0) {
-                        showError('No suggestions returned. Please try regenerating.');
+                        showError(STR.aisuggest_errornone);
                         return;
                     }
-
                     if (isMulti) {
-                        var html = '<p class="rtoc-ai-options-hint">Select the option that best fits your RTO \u2014' +
-                            ' or refine above and regenerate:</p>';
-                        suggestions.forEach(function(text, idx) {
-                            html +=
-                                '<div class="rtoc-ai-option-card">' +
-                                    '<div class="rtoc-ai-option-header">' +
-                                        '<span class="rtoc-ai-option-badge">Option ' + (idx + 1) + '</span>' +
-                                        '<button type="button" class="rtoc-ai-use-btn" data-idx="' + idx + '">' +
-                                            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"' +
-                                                ' stroke-width="2.5" stroke-linecap="round" width="13"' +
-                                                ' height="13"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
-                                            'Use this' +
-                                        '</button>' +
-                                    '</div>' +
-                                    '<div class="rtoc-ai-option-text">' + markdownToHtml(text) + '</div>' +
-                                '</div>';
-                        });
-                        suggArea.innerHTML = html;
-
-                        // Wire use buttons
-                        var useBtns = suggArea.querySelectorAll('.rtoc-ai-use-btn');
-                        Array.prototype.forEach.call(useBtns, function(btn) {
-                            btn.addEventListener('click', function() {
-                                var idx = parseInt(btn.getAttribute('data-idx'), 10);
-                                applyToTextarea(suggestions[idx]);
+                        renderResults({
+                            multi: true,
+                            options: suggestions.map(function(text, idx) {
+                                return {index: idx, number: idx + 1, text: stripMarkdown(String(text))};
+                            })
+                        }).then(function(area) {
+                            if (!area) {
+                                return;
+                            }
+                            Array.prototype.forEach.call(area.querySelectorAll('.rtoc-ai-use-btn'), function(btn) {
+                                btn.addEventListener('click', function() {
+                                    applyToTextarea(suggestions[parseInt(btn.getAttribute('data-idx'), 10)]);
+                                });
                             });
                         });
-
                     } else {
                         var text = suggestions[0] || '';
-                        suggArea.innerHTML =
-                            '<div class="rtoc-ai-single-card">' +
-                                '<div class="rtoc-ai-option-text">' + markdownToHtml(text) + '</div>' +
-                            '</div>' +
-                            '<div class="rtoc-ai-single-actions">' +
-                                '<button type="button" class="rtoc-ai-use-btn rtoc-ai-use-primary">' +
-                                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"' +
-                                        ' stroke-linecap="round" width="14" height="14"><polyline points="20 6 9 17' +
-                                        ' 4 12"></polyline></svg>' +
-                                    'Use this suggestion' +
-                                '</button>' +
-                                '<button type="button" class="rtoc-ai-discard-btn">Discard</button>' +
-                            '</div>';
-
-                        suggArea.querySelector('.rtoc-ai-use-primary').addEventListener('click', function() {
-                            applyToTextarea(text);
+                        renderResults({single: {text: stripMarkdown(String(text))}}).then(function(area) {
+                            if (!area) {
+                                return;
+                            }
+                            area.querySelector('.rtoc-ai-use-primary').addEventListener('click', function() {
+                                applyToTextarea(text);
+                            });
+                            area.querySelector('.rtoc-ai-discard-btn').addEventListener('click', closeModal);
                         });
-                        suggArea.querySelector('.rtoc-ai-discard-btn').addEventListener('click', closeModal);
                     }
+                }
+
+                /**
+                 * Render the result area of the open dialogue from its template.
+                 * @param {Object} context Template context for local_rtocompliance/ai_suggest_results.
+                 * @return {Promise} Resolves with the result area, or null when the dialogue has closed.
+                 */
+                function renderResults(context) {
+                    var modal = activeModal;
+                    return Templates.renderForPromise('local_rtocompliance/ai_suggest_results', context).then(function(out) {
+                        var area = modal && modal === activeModal ? modal.querySelector('.rtoc-ai-suggestions-area') : null;
+                        if (!area) {
+                            return null;
+                        }
+                        Templates.replaceNodeContents(area, out.html, out.js);
+                        return area;
+                    }).catch(function(e) {
+                        Notification.exception(e);
+                        return null;
+                    });
                 }
 
                 /**
@@ -528,14 +507,7 @@ define([], function() {
                     if (!activeModal) {
                         return;
                     }
-                    var suggArea = activeModal.querySelector('.rtoc-ai-suggestions-area');
-                    suggArea.innerHTML =
-                        '<div class="rtoc-ai-error">' +
-                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20"' +
-                            ' height="20"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9"' +
-                            ' y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>' +
-                        '<span>' + escHtml(msg) + '</span>' +
-                        '</div>';
+                    renderResults({error: String(msg)});
                 }
 
                 /* -- Markdown helpers -------------------------------------------------- */
@@ -556,28 +528,6 @@ define([], function() {
                         .replace(/^>\s+/gm, '')
                         .replace(/\n{3,}/g, '\n\n')
                         .trim();
-                }
-
-                /**
-                 * Render markdown as HTML for the suggestion preview modal.
-                 * Escapes HTML first so injected content is safe, then applies formatting.
-                 * @param {string} text The text.
-                 */
-                function markdownToHtml(text) {
-                    var s = escHtml(text);
-                    // Headings → bold line
-                    s = s.replace(/^#{1,6}\s+(.+)$/gm, '<strong>$1</strong>');
-                    // Bold before italic (order matters)
-                    s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
-                    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-                    s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-                    s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-                    s = s.replace(/_([^_\n]+)_/g, '<em>$1</em>');
-                    // Blockquotes
-                    s = s.replace(/^&gt;\s+(.*)$/gm, '<em>$1</em>');
-                    // Line breaks
-                    s = s.replace(/\n/g, '<br>');
-                    return s;
                 }
 
                 /* -- Apply to textarea ------------------------------------------------- */
@@ -606,17 +556,6 @@ define([], function() {
                     }, 900);
                     ta.focus();
                     ta.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-                }
-
-                /* -- Helpers ----------------------------------------------------------- */
-                /**
-                 * Esc html.
-                 * @param {string} str The string.
-                 */
-                function escHtml(str) {
-                    var d = document.createElement('div');
-                    d.appendChild(document.createTextNode(String(str)));
-                    return d.innerHTML;
                 }
 
                 /* -- Init -------------------------------------------------------------- */

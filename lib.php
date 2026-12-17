@@ -8951,6 +8951,32 @@ function local_rtocompliance_render_stat_cards(array $cards, string $wrapperclas
 }
 
 /**
+ * Render a row of plain summary figures from the summary_tiles template.
+ *
+ * @param array $tiles Each tile: value, label, optional valueclass and tip.
+ * @param string $style 'rtoc' for the rtoc-stat-card look, 'inner' for the stat-card/stat-value look.
+ * @param string $wrapperclass Class of the row.
+ * @return string HTML.
+ */
+function local_rtocompliance_render_summary_tiles(array $tiles, string $style = 'rtoc', string $wrapperclass = ''): string {
+    global $OUTPUT;
+    $classes = $style === 'inner'
+        ? ['tileclass' => 'stat-card', 'numberclass' => 'stat-value', 'labelclass' => 'stat-label']
+        : ['tileclass' => 'rtoc-stat-card', 'numberclass' => 'rtoc-stat-number', 'labelclass' => 'rtoc-stat-label'];
+    $data = $classes + ['wrapperclass' => $wrapperclass ?: ($style === 'inner' ? 'rtoc-inner-stat-grid' : 'rtoc-stat-cards mb-4'),
+        'tiles' => []];
+    foreach ($tiles as $tile) {
+        $data['tiles'][] = [
+            'value' => (string)($tile['value'] ?? ''),
+            'label' => (string)($tile['label'] ?? ''),
+            'valueclass' => (string)($tile['valueclass'] ?? ''),
+            'tip' => (string)($tile['tip'] ?? ''),
+        ];
+    }
+    return $OUTPUT->render_from_template('local_rtocompliance/summary_tiles', $data);
+}
+
+/**
  * Return a minimal SVG icon string for use in stat-icon-wrap divs.
  * @param string $name
  */

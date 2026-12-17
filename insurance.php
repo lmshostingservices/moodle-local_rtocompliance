@@ -62,13 +62,21 @@ if ($DB->get_manager()->table_exists('local_rtocompliance_insurance')) {
 }
 
 $requiredtypes = [
-    'public_liability' => ['name' => 'Public Liability', 'icon' => 'i/warning', 'found' => false],
-    'professional_indemnity' => ['name' => 'Professional Indemnity', 'icon' => 'i/checkpermissions', 'found' => false],
+    'public_liability' => [
+        'name' => get_string('insurance_publicliability', 'local_rtocompliance'),
+        'icon' => 'i/warning',
+        'found' => false,
+    ],
+    'professional_indemnity' => [
+        'name' => get_string('insurance_profindemnity', 'local_rtocompliance'),
+        'icon' => 'i/checkpermissions',
+        'found' => false,
+    ],
     // FIX-INSURANCE-TYPE-MISMATCH (v5.9.276): the form (insurance_form.php)
     // stores the value 'workers_comp' in the DB but this lookup key was
     // 'workers_compensation' — causing Workers Compensation to always show
     // as "Missing" on the insurance dashboard regardless of what was saved.
-    'workers_comp' => ['name' => 'Workers Compensation', 'icon' => 'i/user', 'found' => false],
+    'workers_comp' => ['name' => get_string('insurance_workerscomp', 'local_rtocompliance'), 'icon' => 'i/user', 'found' => false],
 ];
 
 foreach ($policies as $policy) {
@@ -77,19 +85,16 @@ foreach ($policies as $policy) {
     }
 }
 
-echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 24px;']);
+$insurancecards = [];
 foreach ($requiredtypes as $key => $type) {
-    $color = $type['found'] ? 'green' : 'rose';
-    $extra = $type['found'] ? '' : ' alert-warning';
-    echo html_writer::start_div('stat-card stat-' . $color . $extra);
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('shield') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', $type['found'] ? 'Active' : 'Missing', ['class' => 'stat-number']);
-    echo html_writer::tag('div', $type['name'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+    $insurancecards[] = [
+        'label' => $type['name'],
+        'value' => get_string($type['found'] ? 'insurance_active' : 'insurance_missing', 'local_rtocompliance'),
+        'color' => $type['found'] ? 'green' : 'rose',
+        'icon' => 'shield',
+    ];
 }
-echo html_writer::end_div();
+echo local_rtocompliance_render_stat_cards($insurancecards, 'stats-cards mb-4');
 
 if ($policies) {
     echo html_writer::start_tag('table', ['class' => 'data-table']);
