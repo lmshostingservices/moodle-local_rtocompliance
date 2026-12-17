@@ -168,57 +168,23 @@ if ($summary['overall_status'] === 'critical') {
 }
 
 echo html_writer::start_div('form-card', ['style' => 'margin-bottom: 24px;']);
-echo html_writer::start_div('stats-cards');
-
-echo html_writer::start_div('stat-card stat-' . $statuscardcolor);
-echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('activity') . '</div>';
-echo html_writer::start_div('stat-info');
-echo html_writer::tag('div', ucfirst($summary['overall_status']), ['class' => 'stat-number']);
-echo html_writer::tag('div', 'Overall Status', ['class' => 'stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('stat-card stat-amber');
-echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('target') . '</div>';
-echo html_writer::start_div('stat-info');
-echo html_writer::tag('div', $summary['risk_score'] . '%', ['class' => 'stat-number']);
-echo html_writer::tag('div', 'Risk Score', ['class' => 'stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('stat-card stat-' . ($summary['by_severity']['critical'] > 0 ? 'rose' : 'green'));
-echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('alert') . '</div>';
-echo html_writer::start_div('stat-info');
-echo html_writer::tag('div', $summary['by_severity']['critical'], ['class' => 'stat-number']);
-echo html_writer::tag('div', 'Critical', ['class' => 'stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('stat-card stat-' . ($summary['by_severity']['high'] > 0 ? 'amber' : 'green'));
-echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('alert') . '</div>';
-echo html_writer::start_div('stat-info');
-echo html_writer::tag('div', $summary['by_severity']['high'], ['class' => 'stat-number']);
-echo html_writer::tag('div', 'High', ['class' => 'stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('stat-card stat-blue');
-echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('shield') . '</div>';
-echo html_writer::start_div('stat-info');
-echo html_writer::tag('div', $summary['by_severity']['medium'], ['class' => 'stat-number']);
-echo html_writer::tag('div', 'Medium', ['class' => 'stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('stat-card stat-green');
-echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('check') . '</div>';
-echo html_writer::start_div('stat-info');
-echo html_writer::tag('div', $summary['by_severity']['low'], ['class' => 'stat-number']);
-echo html_writer::tag('div', 'Low', ['class' => 'stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::end_div();
+$statuskey = 'alerts_status_' . $summary['overall_status'];
+echo local_rtocompliance_render_stat_cards([
+    ['label' => get_string('alerts_card_status', 'local_rtocompliance'),
+        'value' => get_string_manager()->string_exists($statuskey, 'local_rtocompliance')
+            ? get_string($statuskey, 'local_rtocompliance') : ucfirst($summary['overall_status']),
+        'color' => $statuscardcolor, 'icon' => 'activity'],
+    ['label' => get_string('alerts_card_risk', 'local_rtocompliance'), 'value' => $summary['risk_score'] . '%',
+        'color' => 'amber', 'icon' => 'target'],
+    ['label' => get_string('alerts_card_critical', 'local_rtocompliance'), 'value' => $summary['by_severity']['critical'],
+        'color' => $summary['by_severity']['critical'] > 0 ? 'rose' : 'green', 'icon' => 'alert'],
+    ['label' => get_string('alerts_card_high', 'local_rtocompliance'), 'value' => $summary['by_severity']['high'],
+        'color' => $summary['by_severity']['high'] > 0 ? 'amber' : 'green', 'icon' => 'alert'],
+    ['label' => get_string('alerts_card_medium', 'local_rtocompliance'), 'value' => $summary['by_severity']['medium'],
+        'color' => 'blue', 'icon' => 'shield'],
+    ['label' => get_string('alerts_card_low', 'local_rtocompliance'), 'value' => $summary['by_severity']['low'],
+        'color' => 'green', 'icon' => 'check'],
+]);
 echo html_writer::end_div();
 
 echo html_writer::start_div('filter-tabs', ['id' => 'filters', 'style' => 'margin-bottom: 20px; display: flex; gap: 8px; flex-wrap: wrap;']);

@@ -69,28 +69,64 @@ $ciopen    = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_i
 $chighpri  = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE priority IN ('high','critical')");
 $cthisyear = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE datereceived >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
 
-echo html_writer::start_div('stats-cards');
-foreach (
+echo local_rtocompliance_render_stat_cards([
     [
-    ['label' => 'Total Complaints', 'value' => $ctotal, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('list'), 'tip' => 'Every complaint ever logged in this register, whether still open or already finished.'],
-    ['label' => 'Open Complaints', 'value' => $copen, 'color' => $copen > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Complaints still being handled &ndash; not yet resolved, closed or withdrawn.'],
-    ['label' => 'Total Appeals', 'value' => $atotal, 'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('file'), 'tip' => 'Every appeal ever lodged. An appeal is a request to review a decision the person disagrees with.'],
-    ['label' => 'Open Appeals', 'value' => $aopen, 'color' => $aopen > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'), 'tip' => 'Appeals still in progress &ndash; not yet decided or closed.'],
-    ['label' => 'Improvement Actions Open', 'value' => $ciopen, 'color' => $ciopen > 0 ? 'amber' : 'green', 'icon' => local_rtocompliance_stat_icon('clock'), 'tip' => 'Improvement tasks still under way &ndash; not yet completed or closed.'],
-    ['label' => 'Total Improvement Actions', 'value' => $citotal, 'color' => 'blue', 'icon' => local_rtocompliance_stat_icon('check'), 'tip' => 'Every improvement task ever recorded, finished or not. These are fixes made so problems do not happen again.'],
-    ['label' => 'High / Critical Priority', 'value' => $chighpri, 'color' => $chighpri > 0 ? 'rose' : 'green', 'icon' => local_rtocompliance_stat_icon('alert'), 'tip' => 'Complaints marked high or critical urgency that need faster attention.'],
-    ['label' => 'Logged This Year', 'value' => $cthisyear, 'color' => 'purple', 'icon' => local_rtocompliance_stat_icon('calendar'), 'tip' => 'Complaints received since 1 January of this year.'],
-    ] as $s
-) {
-    echo html_writer::start_div('stat-card stat-' . $s['color'], ['title' => $s['tip']]);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+        'label' => get_string('complaints_card1', 'local_rtocompliance'),
+        'value' => $ctotal,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('list'),
+        'tip' => get_string('complaints_card1_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card2', 'local_rtocompliance'),
+        'value' => $copen,
+        'color' => $copen > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('complaints_card2_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card3', 'local_rtocompliance'),
+        'value' => $atotal,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('file'),
+        'tip' => get_string('complaints_card3_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card4', 'local_rtocompliance'),
+        'value' => $aopen,
+        'color' => $aopen > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('clock'),
+        'tip' => get_string('complaints_card4_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card5', 'local_rtocompliance'),
+        'value' => $ciopen,
+        'color' => $ciopen > 0 ? 'amber' : 'green',
+        'icon' => local_rtocompliance_stat_icon('clock'),
+        'tip' => get_string('complaints_card5_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card6', 'local_rtocompliance'),
+        'value' => $citotal,
+        'color' => 'blue',
+        'icon' => local_rtocompliance_stat_icon('check'),
+        'tip' => get_string('complaints_card6_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card7', 'local_rtocompliance'),
+        'value' => $chighpri,
+        'color' => $chighpri > 0 ? 'rose' : 'green',
+        'icon' => local_rtocompliance_stat_icon('alert'),
+        'tip' => get_string('complaints_card7_tip', 'local_rtocompliance'),
+    ],
+    [
+        'label' => get_string('complaints_card8', 'local_rtocompliance'),
+        'value' => $cthisyear,
+        'color' => 'purple',
+        'icon' => local_rtocompliance_stat_icon('calendar'),
+        'tip' => get_string('complaints_card8_tip', 'local_rtocompliance'),
+    ],
+], 'stats-cards');
 
 echo html_writer::start_div('info-card');
 echo html_writer::tag('h4', 'ASQA Practice Guide Compliance');

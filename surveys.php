@@ -153,28 +153,56 @@ $icoclock  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="
 $icobar    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
 $icoaward  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
 
-echo html_writer::start_div('stats-cards');
-foreach (
+echo local_rtocompliance_render_stat_cards([
     [
-    ['label' => 'Learner Surveys Sent ' . $currentyear, 'value' => $learnertotal, 'color' => 'blue', 'icon' => $icosend],
-    ['label' => 'Learner Responses Received', 'value' => $learnercount, 'color' => 'green', 'icon' => $icocheck],
-    ['label' => 'Employer Surveys Sent ' . $currentyear, 'value' => $employertotal, 'color' => 'purple', 'icon' => $icobuild],
-    ['label' => 'Employer Responses Received', 'value' => $employercount, 'color' => 'green', 'icon' => $icocheck],
-    ['label' => 'Awaiting Response', 'value' => $learnerpending + $employerpending, 'color' => ($learnerpending + $employerpending) > 0 ? 'amber' : 'green', 'icon' => $icoclock],
-    ['label' => 'Learner Response Rate', 'value' => $learnerrate . '%', 'color' => $learnerrate >= 50 ? 'green' : 'amber', 'icon' => $icobar],
-    ['label' => 'Employer Response Rate', 'value' => $employerrate . '%', 'color' => $employerrate >= 50 ? 'green' : 'amber', 'icon' => $icobar],
-    ['label' => 'All Time Completions', 'value' => $alltimecount, 'color' => 'blue', 'icon' => $icoaward],
-    ] as $s
-) {
-    echo html_writer::start_div('stat-card stat-' . $s['color']);
-    echo '<div class="stat-icon-wrap">' . $s['icon'] . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('span', $s['value'], ['class' => 'stat-number']);
-    echo html_writer::tag('span', $s['label'], ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
+        'label' => get_string('surveys_card1', 'local_rtocompliance', $currentyear),
+        'value' => $learnertotal,
+        'color' => 'blue',
+        'icon' => $icosend,
+    ],
+    [
+        'label' => get_string('surveys_card2', 'local_rtocompliance'),
+        'value' => $learnercount,
+        'color' => 'green',
+        'icon' => $icocheck,
+    ],
+    [
+        'label' => get_string('surveys_card3', 'local_rtocompliance', $currentyear),
+        'value' => $employertotal,
+        'color' => 'purple',
+        'icon' => $icobuild,
+    ],
+    [
+        'label' => get_string('surveys_card4', 'local_rtocompliance'),
+        'value' => $employercount,
+        'color' => 'green',
+        'icon' => $icocheck,
+    ],
+    [
+        'label' => get_string('surveys_card5', 'local_rtocompliance'),
+        'value' => $learnerpending + $employerpending,
+        'color' => ($learnerpending + $employerpending) > 0 ? 'amber' : 'green',
+        'icon' => $icoclock,
+    ],
+    [
+        'label' => get_string('surveys_card6', 'local_rtocompliance'),
+        'value' => $learnerrate . '%',
+        'color' => $learnerrate >= 50 ? 'green' : 'amber',
+        'icon' => $icobar,
+    ],
+    [
+        'label' => get_string('surveys_card7', 'local_rtocompliance'),
+        'value' => $employerrate . '%',
+        'color' => $employerrate >= 50 ? 'green' : 'amber',
+        'icon' => $icobar,
+    ],
+    [
+        'label' => get_string('surveys_card8', 'local_rtocompliance'),
+        'value' => $alltimecount,
+        'color' => 'blue',
+        'icon' => $icoaward,
+    ],
+], 'stats-cards');
 
 echo html_writer::start_div('survey-type-card');
 echo html_writer::tag('h3', get_string('survey_learner', 'local_rtocompliance'));

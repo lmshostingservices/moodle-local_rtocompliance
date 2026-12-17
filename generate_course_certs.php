@@ -747,20 +747,12 @@ if ($filterlabel) {
     echo html_writer::tag('p', 'Showing ' . count($completers) . ' student(s)' . $filterlabel, ['class' => 'text-muted mb-3']);
 }
 
-echo html_writer::start_div('rtoc-stat-cards mb-4');
-echo html_writer::start_div('rtoc-stat-card');
-echo html_writer::tag('div', count($completers), ['class' => 'rtoc-stat-number']);
-echo html_writer::tag('div', $filterlabel ? 'Filtered Students' : 'Course Completers', ['class' => 'rtoc-stat-label']);
-echo html_writer::end_div();
-echo html_writer::start_div('rtoc-stat-card');
-echo html_writer::tag('div', $needscert, ['class' => 'rtoc-stat-number text-warning']);
-echo html_writer::tag('div', 'Need Certificate', ['class' => 'rtoc-stat-label']);
-echo html_writer::end_div();
-echo html_writer::start_div('rtoc-stat-card');
-echo html_writer::tag('div', $alreadydone, ['class' => 'rtoc-stat-number text-success']);
-echo html_writer::tag('div', 'Already Issued', ['class' => 'rtoc-stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
+echo local_rtocompliance_render_summary_tiles([
+    ['value' => count($completers),
+        'label' => get_string($filterlabel ? 'gencerts_filtered' : 'gencerts_completers', 'local_rtocompliance')],
+    ['value' => $needscert, 'label' => get_string('gencerts_needcert', 'local_rtocompliance'), 'valueclass' => 'text-warning'],
+    ['value' => $alreadydone, 'label' => get_string('gencerts_issued', 'local_rtocompliance'), 'valueclass' => 'text-success'],
+]);
 
 // ── Archive course switcher — jump to sibling archive course ──────────────────
 // Appears above the filter bar when the current course lives inside a category

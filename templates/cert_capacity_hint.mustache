@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/cert_capacity_hint
+
+    Units-per-page figures for the units table on the certificate template editor.
+
+    Context variables required for this template:
+    * fs - Font size in points.
+    * tooshort - Whether no unit fits on the first page.
+    * page1two, page1one, conttwo, contone - Units per page (two-line and one-line titles).
+    * qual - Largest qualification: name, units, fits, pagecount, pagelist, maxlines (only when over 2).
+    * target - Target figures: count, soa/all/plain (which wording), name, qualunits, nofit/fits/needs, height, current.
+    * resultkey - Whether the result key note applies.
+
+    Example context (json):
+    {
+        "fs": 11,
+        "page1two": 12,
+        "page1one": 20,
+        "conttwo": 18,
+        "contone": 30,
+        "qual": {"name": "BSB50120", "units": 12, "fits": true},
+        "target": {"count": 12, "mode": "all", "name": "BSB50120", "fits": true}
+    }
+}}
+<strong>{{#str}} cap_heading, local_rtocompliance, {{fs}} {{/str}}</strong> {{#str}} cap_measured, local_rtocompliance {{/str}}<br>
+{{#tooshort}}{{#str}} cap_tooshort, local_rtocompliance {{/str}}<br>{{/tooshort}}
+{{^tooshort}}&bull; {{#str}} cap_firstpage, local_rtocompliance, { "two": {{page1two}}, "one": {{page1one}} } {{/str}}<br>{{/tooshort}}
+&bull; {{#str}} cap_furtherpage, local_rtocompliance, { "two": {{conttwo}}, "one": {{contone}} } {{/str}}<br>
+{{#qual}}
+    {{#fits}}&#10003; {{#str}} cap_qualfits, local_rtocompliance, { "name": {{#quote}}{{name}}{{/quote}}, "units": {{units}} } {{/str}}{{/fits}}
+    {{^fits}}{{#str}} cap_qualpages, local_rtocompliance, { "name": {{#quote}}{{name}}{{/quote}}, "units": {{units}}, "pages": {{pagecount}}, "list": {{#quote}}{{pagelist}}{{/quote}} } {{/str}}{{/fits}}
+    {{#maxlines}} {{#str}} cap_wraps, local_rtocompliance, {{maxlines}} {{/str}}{{/maxlines}}<br>
+{{/qual}}
+{{#target}}
+<span class="text-muted">
+    {{#soa}}{{#str}} cap_targetsoa, local_rtocompliance, { "count": {{count}}, "name": {{#quote}}{{name}}{{/quote}}, "qualunits": {{qualunits}} } {{/str}}{{/soa}}
+    {{#all}}{{#str}} cap_targetall, local_rtocompliance, { "count": {{count}}, "name": {{#quote}}{{name}}{{/quote}} } {{/str}}{{/all}}
+    {{#plain}}{{#str}} cap_targetplain, local_rtocompliance, {{count}} {{/str}}{{/plain}}
+    {{#nofit}}{{#str}} cap_tipnofit, local_rtocompliance {{/str}}{{/nofit}}
+    {{#fits}}&#10003; {{#str}} cap_tipfits, local_rtocompliance {{/str}}{{/fits}}
+    {{#needs}}{{#str}} cap_tipneeds, local_rtocompliance, { "height": {{height}}, "current": {{current}} } {{/str}}{{/needs}}
+</span><br>
+{{/target}}
+{{#str}} cap_continue, local_rtocompliance {{/str}}{{#resultkey}} {{#str}} cap_resultkey, local_rtocompliance {{/str}}{{/resultkey}}

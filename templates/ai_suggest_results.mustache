@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/ai_suggest_results
+
+    The result area of the AI suggestion dialogue: loading, an error, or the suggestions.
+
+    Context variables required for this template:
+    * error - Error message, when generation failed.
+    * multi - Whether several options are shown.
+    * options - The suggestions: index, number, text (plain text).
+    * single - The single suggestion: text (plain text).
+    When none of error, options and single is given, the loading state is shown.
+
+    Example context (json):
+    {
+        "multi": true,
+        "options": [
+            {"index": 0, "number": 1, "text": "Adults returning to study in hospitality."},
+            {"index": 1, "number": 2, "text": "School leavers seeking a first trade job."}
+        ]
+    }
+}}
+{{#error}}
+<div class="rtoc-ai-error" role="alert">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+    <span>{{error}}</span>
+</div>
+{{/error}}
+{{^error}}
+    {{#options.0}}
+    <p class="rtoc-ai-options-hint">{{#str}} aisuggest_optionshint, local_rtocompliance {{/str}}</p>
+    {{/options.0}}
+    {{#options}}
+    <div class="rtoc-ai-option-card">
+        <div class="rtoc-ai-option-header">
+            <span class="rtoc-ai-option-badge">{{#str}} aisuggest_option, local_rtocompliance, {{number}} {{/str}}</span>
+            <button type="button" class="rtoc-ai-use-btn" data-idx="{{index}}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" width="13" height="13" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                {{#str}} aisuggest_usethis, local_rtocompliance {{/str}}
+            </button>
+        </div>
+        <div class="rtoc-ai-option-text">{{text}}</div>
+    </div>
+    {{/options}}
+    {{#single}}
+    <div class="rtoc-ai-single-card">
+        <div class="rtoc-ai-option-text">{{text}}</div>
+    </div>
+    <div class="rtoc-ai-single-actions">
+        <button type="button" class="rtoc-ai-use-btn rtoc-ai-use-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" width="14" height="14" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            {{#str}} aisuggest_usesuggestion, local_rtocompliance {{/str}}
+        </button>
+        <button type="button" class="rtoc-ai-discard-btn">{{#str}} aisuggest_discard, local_rtocompliance {{/str}}</button>
+    </div>
+    {{/single}}
+    {{^options.0}}{{^single}}
+    <div class="rtoc-ai-loading">
+        <div class="rtoc-ai-spinner"></div>
+        <span>{{#str}} aisuggest_generating, local_rtocompliance {{/str}}</span>
+    </div>
+    {{/single}}{{/options.0}}
+{{/error}}

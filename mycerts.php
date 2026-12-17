@@ -142,18 +142,11 @@ foreach ($certs as $cert) {
     $typecounts[$cert->certtype] = ($typecounts[$cert->certtype] ?? 0) + 1;
 }
 
-echo html_writer::start_div('rtoc-stat-cards mb-4');
-echo html_writer::start_div('rtoc-stat-card');
-echo html_writer::tag('div', count($certs), ['class' => 'rtoc-stat-number']);
-echo html_writer::tag('div', 'Total Certificates', ['class' => 'rtoc-stat-label']);
-echo html_writer::end_div();
+$tiles = [['value' => count($certs), 'label' => get_string('mycerts_total', 'local_rtocompliance')]];
 foreach ($typecounts as $type => $count) {
-    echo html_writer::start_div('rtoc-stat-card');
-    echo html_writer::tag('div', $count, ['class' => 'rtoc-stat-number']);
-    echo html_writer::tag('div', $certtypes[$type] ?? $type, ['class' => 'rtoc-stat-label']);
-    echo html_writer::end_div();
+    $tiles[] = ['value' => $count, 'label' => $certtypes[$type] ?? $type];
 }
-echo html_writer::end_div();
+echo local_rtocompliance_render_summary_tiles($tiles);
 
 // ── Explainer card ──────────────────────────────────────────────────────────
 echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Your Certificates</div><div style="font-size:14.5px;color:#334155;line-height:1.55;">These are the certificates issued to you, grouped by type. For each one you can <strong>Download PDF</strong> to save an official copy, or <strong>Verify</strong> to open the public page that confirms it is genuine. Use the year tabs to narrow the list by when a certificate was issued.</div></div>';

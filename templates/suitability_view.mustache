@@ -1,0 +1,136 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/suitability_view
+
+    Staff view of a Student Eligibility Checklist and the trainer decision.
+
+    Context variables required for this template:
+    * student, email, qualification, statuslabel, statusclass, sent, completed - Summary.
+    * pdfurl, pdftestid - PDF report link (not when pending).
+    * pending - Whether the student has not answered yet.
+    * llnlevel, llnevidence, digital, digitalevidence, prior, priorevidence, gapnote - Sections 1 to 4.
+    * supportneeds - Section 5: label, disclosure.
+    * declaration - HTML of the student declaration (suitability_declaration template).
+    * decided - Recorded decision: decision, trainer, declaredat, justification, advice.
+    * showform - Whether the trainer decision form is shown.
+    * formaction, sesskey, decisions (value, label) - The form.
+    * backurl - Back to students.
+
+    Example context (json):
+    {
+        "student": "Sam Student", "email": "sam@example.com", "qualification": "BSB50120 Diploma of Business",
+        "statuslabel": "Submitted, awaiting trainer review", "statusclass": "badge-warning", "sent": "1 Dec 2026",
+        "completed": "2 Dec 2026", "pending": false, "pdfurl": "#", "pdftestid": "link-suit-pdf-1",
+        "llnevidence": "I read well.", "digital": "Adequate skills in using a computer", "prior": "-",
+        "supportneeds": [], "declaration": "", "showform": true, "formaction": "#", "sesskey": "x",
+        "decisions": [{"value": "suitable", "label": "Suitable to Enrol"}], "backurl": "#"
+    }
+}}
+<div class="generalbox mb-4 p-3">
+    <table class="table table-sm mb-0 rtoc-suit-table">
+        <tr><th class="rtoc-suit-th">{{#str}} suitview_student, local_rtocompliance {{/str}}</th><td>{{student}} &lt;{{email}}&gt;</td></tr>
+        <tr><th>{{#str}} suitview_qualification, local_rtocompliance {{/str}}</th><td>{{qualification}}</td></tr>
+        <tr><th>{{#str}} status {{/str}}</th><td><span class="badge {{statusclass}}">{{statuslabel}}</span></td></tr>
+        <tr><th>{{#str}} suitview_sent, local_rtocompliance {{/str}}</th><td>{{sent}}</td></tr>
+        <tr><th>{{#str}} suitview_completed, local_rtocompliance {{/str}}</th><td>{{completed}}</td></tr>
+        <tr><th>{{#str}} suitview_reference, local_rtocompliance {{/str}}</th><td>{{#str}} suitview_reference_text, local_rtocompliance {{/str}}</td></tr>
+    </table>
+</div>
+{{#pdfurl}}
+<p><a href="{{pdfurl}}" class="btn btn-outline-primary mb-3" target="_blank" title="{{#str}} suitview_pdf_tip, local_rtocompliance {{/str}}" data-testid="{{pdftestid}}">{{#str}} suitview_pdf, local_rtocompliance {{/str}}</a></p>
+{{/pdfurl}}
+{{#pending}}
+<div class="alert alert-info">{{#str}} suitview_pending, local_rtocompliance {{/str}}</div>
+{{/pending}}
+{{^pending}}
+<h5 class="mt-2 mb-3">{{#str}} suitview_s1, local_rtocompliance {{/str}}</h5>
+<div class="generalbox p-3 mb-4">
+    <table class="table table-sm mb-0 rtoc-suit-table">
+        {{#llnlevel}}<tr><th class="rtoc-suit-th-wide">{{#str}} suitview_acsf, local_rtocompliance {{/str}}</th><td>{{#str}} suitview_level, local_rtocompliance, {{llnlevel}} {{/str}}</td></tr>{{/llnlevel}}
+        <tr><th class="rtoc-suit-th-wide">{{#str}} suitview_llnself, local_rtocompliance {{/str}}</th><td><span class="rtoc-prewrap">{{#llnevidence}}{{llnevidence}}{{/llnevidence}}{{^llnevidence}}<span class="text-muted">{{#str}} suitview_notprovided, local_rtocompliance {{/str}}</span>{{/llnevidence}}</span></td></tr>
+    </table>
+</div>
+<h5 class="mt-3 mb-3">{{#str}} suitview_s2, local_rtocompliance {{/str}}</h5>
+<div class="generalbox p-3 mb-4">
+    <table class="table table-sm mb-0 rtoc-suit-table">
+        <tr><th class="rtoc-suit-th-wide">{{#str}} suitview_digital, local_rtocompliance {{/str}}</th><td>{{digital}}</td></tr>
+        {{#digitalevidence}}<tr><th>{{#str}} suitview_digitalevidence, local_rtocompliance {{/str}}</th><td><span class="rtoc-prewrap">{{digitalevidence}}</span></td></tr>{{/digitalevidence}}
+    </table>
+</div>
+<h5 class="mt-3 mb-3">{{#str}} suitview_s3, local_rtocompliance {{/str}}</h5>
+<div class="generalbox p-3 mb-4">
+    <table class="table table-sm mb-0 rtoc-suit-table">
+        <tr><th class="rtoc-suit-th-wide">{{#str}} suitview_prior, local_rtocompliance {{/str}}</th><td>{{prior}}</td></tr>
+        {{#priorevidence}}<tr><th>{{#str}} suitview_priorevidence, local_rtocompliance {{/str}}</th><td><span class="rtoc-prewrap">{{priorevidence}}</span></td></tr>{{/priorevidence}}
+    </table>
+</div>
+{{#gapnote}}
+<h5 class="mt-3 mb-3">{{#str}} suitview_s4, local_rtocompliance {{/str}}</h5>
+<div class="generalbox p-3 mb-4"><span class="rtoc-prewrap">{{gapnote}}</span></div>
+{{/gapnote}}
+<h5 class="mt-3 mb-3">{{#str}} suitview_s5, local_rtocompliance {{/str}}</h5>
+<div class="generalbox p-3 mb-4">
+    {{#supportneeds.0}}
+    <ul class="mb-0">
+        {{#supportneeds}}<li>{{label}}{{#disclosure}}: <em>{{disclosure}}</em>{{/disclosure}}</li>{{/supportneeds}}
+    </ul>
+    {{/supportneeds.0}}
+    {{^supportneeds.0}}<span class="text-muted">{{#str}} suitview_nosupport, local_rtocompliance {{/str}}</span>{{/supportneeds.0}}
+</div>
+<h5 class="mt-3 mb-3">{{#str}} suitdecl_heading, local_rtocompliance {{/str}}</h5>
+<div class="generalbox p-3 mb-4 rtoc-suit-declaration-box">
+    {{{declaration}}}
+</div>
+<h5 class="mt-4 mb-2">{{#str}} suitview_trainerdecision, local_rtocompliance {{/str}}</h5>
+{{#decided}}
+<div class="alert alert-info rtoc-suit-narrow">
+    <strong>{{#str}} suitview_recorded, local_rtocompliance {{/str}}</strong><br>
+    {{#str}} suitview_decision, local_rtocompliance {{/str}} <strong>{{decision}}</strong><br>
+    {{#str}} suitview_madeby, local_rtocompliance {{/str}} <strong>{{trainer}}</strong>{{#declaredat}} {{#str}} suitview_on, local_rtocompliance, {{declaredat}} {{/str}}{{/declaredat}}
+    {{#justification}}<br><br><strong>{{#str}} suitview_justification, local_rtocompliance {{/str}}</strong><br><span class="rtoc-prewrap">{{justification}}</span>{{/justification}}
+    {{#advice}}<br><br><strong>{{#str}} suitview_advicesent, local_rtocompliance {{/str}}</strong><br><span class="rtoc-prewrap">{{advice}}</span>{{/advice}}
+</div>
+{{/decided}}
+{{#showform}}
+<p class="text-muted rtoc-suit-narrow">{{#str}} suitview_awaiting, local_rtocompliance {{/str}}</p>
+<form method="post" action="{{formaction}}" class="rtoc-suit-narrow">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="trainer_action" value="decision">
+    <div class="form-group">
+        <label for="trainer_decision_val" class="font-weight-bold">{{#str}} suitview_outcome, local_rtocompliance {{/str}}</label>
+        <select name="trainer_decision_val" id="trainer_decision_val" class="form-control" required>
+            <option value="">{{#str}} suitview_selectoutcome, local_rtocompliance {{/str}}</option>
+            {{#decisions}}<option value="{{value}}">{{label}}</option>{{/decisions}}
+        </select>
+    </div>
+    <div class="form-group mt-3">
+        <label for="trainer_advice_text" class="font-weight-bold">{{#str}} suitview_advice_label, local_rtocompliance {{/str}}</label>
+        <textarea name="trainer_advice_text" id="trainer_advice_text" class="form-control mt-1" rows="5" placeholder="{{#str}} suitview_advice_ph, local_rtocompliance {{/str}}" required></textarea>
+    </div>
+    <div class="form-group mt-3">
+        <label for="trainer_justification" class="font-weight-bold">{{#str}} suitview_justif_label, local_rtocompliance {{/str}}</label>
+        <textarea name="trainer_justification" id="trainer_justification" class="form-control mt-1" rows="3" placeholder="{{#str}} suitview_justif_ph, local_rtocompliance {{/str}}" required></textarea>
+    </div>
+    <div class="form-group mt-3">
+        <label class="rtoc-suit-tick"><input type="checkbox" name="trainer_declaration_tick" value="1" required> {{#str}} suitview_trainerdecl, local_rtocompliance {{/str}}</label>
+    </div>
+    <button type="submit" class="btn btn-primary mt-3">{{#str}} suitview_save, local_rtocompliance {{/str}}</button>
+</form>
+{{/showform}}
+{{/pending}}
+<p class="mt-4"><a href="{{backurl}}" class="btn btn-outline-secondary mt-3">&larr; {{#str}} students, local_rtocompliance {{/str}}</a></p>

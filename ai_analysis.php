@@ -231,8 +231,6 @@ if ($analysistorender !== null) {
 
     echo html_writer::tag('h3', 'Analysis Results', ['class' => 'section-title']);
     echo html_writer::start_div('form-card');
-    echo html_writer::start_div('stats-cards', ['style' => 'margin-bottom: 16px;']);
-
     $sentimentcardcolor = 'blue';
     if ($analysis->overallsentiment === 'positive') {
         $sentimentcardcolor = 'green';
@@ -240,39 +238,22 @@ if ($analysistorender !== null) {
         $sentimentcardcolor = 'rose';
     }
 
-    echo html_writer::start_div('stat-card stat-' . $sentimentcardcolor);
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('activity') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', ucfirst($analysis->overallsentiment ?: 'N/A'), ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Overall Sentiment', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-amber');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('star') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', round($analysis->satisfactionindex ?? 0) . '%', ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Satisfaction Index', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-blue');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('bar') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', $analysis->responsecount ?: $responsecount, ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Responses Analysed', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('stat-card stat-purple');
-    echo '<div class="stat-icon-wrap">' . local_rtocompliance_stat_icon('calendar') . '</div>';
-    echo html_writer::start_div('stat-info');
-    echo html_writer::tag('div', userdate($analysis->timecompleted, '%d %b %Y'), ['class' => 'stat-number']);
-    echo html_writer::tag('div', 'Analysis Date', ['class' => 'stat-label']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::end_div(); // End stats-cards
+    $sentimentkey = in_array($analysis->overallsentiment, ['positive', 'negative', 'neutral', 'mixed'], true)
+        ? 'aianalysis_sentiment_' . $analysis->overallsentiment : '';
+    echo local_rtocompliance_render_stat_cards([
+        ['label' => get_string('aianalysis_card_sentiment', 'local_rtocompliance'),
+            'value' => $sentimentkey ? get_string($sentimentkey, 'local_rtocompliance')
+                : ($analysis->overallsentiment ? ucfirst($analysis->overallsentiment)
+                    : get_string('notapplicable', 'local_rtocompliance')),
+            'color' => $sentimentcardcolor, 'icon' => 'activity'],
+        ['label' => get_string('aianalysis_card_satisfaction', 'local_rtocompliance'),
+            'value' => round($analysis->satisfactionindex ?? 0) . '%', 'color' => 'amber', 'icon' => 'star'],
+        ['label' => get_string('aianalysis_card_responses', 'local_rtocompliance'),
+            'value' => $analysis->responsecount ?: $responsecount, 'color' => 'blue', 'icon' => 'bar'],
+        ['label' => get_string('aianalysis_card_date', 'local_rtocompliance'),
+            'value' => userdate($analysis->timecompleted, get_string('strftimedate', 'langconfig')), 'color' => 'purple',
+            'icon' => 'calendar'],
+    ], 'stats-cards mb-3');
 
     if (!empty($analysis->trendsummary)) {
         echo html_writer::tag('h4', 'Trend Summary', ['class' => 'rtoc-section-heading']);

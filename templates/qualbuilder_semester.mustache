@@ -1,0 +1,119 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_semester
+
+    The Semester Intake Builder: detected semester intakes grouped by qualification, to build as products.
+
+    Context variables required for this template:
+    * banner - HTML of the page banner.
+    * hasintakes - Whether any intake was found.
+    * actionurl, sesskey, cancelurl - Form targets.
+    * groupcount, versioncount - Totals.
+    * groups - Qualification groups: nocode, label, code, name, headerurl, versioncount, versions (categoryid, semester,
+      categoryurl, categorypath, suggest, matchedfromunits, confidence, unitcount, coursecount, units (code, url), more).
+
+    Example context (json):
+    {
+        "banner": "",
+        "hasintakes": true,
+        "actionurl": "#",
+        "sesskey": "abc",
+        "cancelurl": "#",
+        "groupcount": 1,
+        "versioncount": 1,
+        "groups": [{
+            "nocode": false, "code": "ABC12345", "name": "Certificate III", "headerurl": "#", "versioncount": 1,
+            "versions": [{"categoryid": 5, "semester": "2026 S1", "categoryurl": "#", "categorypath": "Quals / ABC12345",
+                "suggest": "ABC12345", "unitcount": 2, "coursecount": 2,
+                "units": [{"code": "UNIT001", "url": "#"}, {"code": "UNIT002", "url": "#"}]}]
+        }]
+    }
+}}
+{{{banner}}}
+<div class="rtoc-si-wrap">
+    <div class="rtoc-dob-sync-bar rtoc-si-howto">
+        <strong>{{#str}} qbsem_howto_title, local_rtocompliance {{/str}}</strong><br>
+        <span>{{#str}} qbsem_howto_text, local_rtocompliance {{/str}}</span>
+    </div>
+    {{^hasintakes}}
+    <div class="alert alert-info">{{#str}} qbsem_nointakes, local_rtocompliance {{/str}}</div>
+    {{/hasintakes}}
+    {{#hasintakes}}
+    <form method="post" action="{{actionurl}}" id="rtoc-si-form">
+        <input type="hidden" name="action" value="create">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <div class="rtoc-si-summary">
+            <h4>{{#str}} qbsem_detected, local_rtocompliance, { "groups": {{groupcount}}, "versions": {{versioncount}} } {{/str}}</h4>
+            <span>{{#str}} qbsem_instructions, local_rtocompliance {{/str}}</span>
+        </div>
+        <div class="rtoc-si-legend">
+            <span><strong>{{#str}} qbsem_legend_qual, local_rtocompliance {{/str}}</strong> = {{#str}} qbsem_legend_qual_is, local_rtocompliance {{/str}}</span>
+            <span><strong>{{#str}} qbsem_legend_version, local_rtocompliance {{/str}}</strong> = {{#str}} qbsem_legend_version_is, local_rtocompliance {{/str}}</span>
+            <span><strong>{{#str}} qbsem_legend_units, local_rtocompliance {{/str}}</strong> = {{#str}} qbsem_legend_units_is, local_rtocompliance {{/str}}</span>
+        </div>
+        {{#groups}}
+        <div class="rtoc-si-group">
+            <div class="rtoc-si-group-head">
+                <div class="rtoc-si-group-title" title="{{#str}} qbsem_parentcat_tip, local_rtocompliance {{/str}}">
+                    <span class="rtoc-si-eyebrow">{{#nocode}}{{#str}} qbsem_eyebrow_cat, local_rtocompliance {{/str}}{{/nocode}}{{^nocode}}{{#str}} qbsem_eyebrow_qual, local_rtocompliance {{/str}}{{/nocode}}</span><br>
+                    {{#nocode}}
+                    <strong>{{#headerurl}}<a href="{{headerurl}}" target="_blank" rel="noopener" title="{{#str}} qbsem_opencat, local_rtocompliance {{/str}}">{{/headerurl}}{{label}}{{#headerurl}}</a>{{/headerurl}}</strong>
+                    <span class="rtoc-si-nocode">{{#str}} qbsem_nocode, local_rtocompliance {{/str}}</span>
+                    {{/nocode}}
+                    {{^nocode}}
+                    {{#headerurl}}<a href="{{headerurl}}" target="_blank" rel="noopener" title="{{#str}} qbsem_opencat, local_rtocompliance {{/str}}">{{/headerurl}}<strong>{{code}}</strong>{{#name}} <span class="rtoc-si-qualname">{{name}}</span>{{/name}}{{#headerurl}}</a>{{/headerurl}}
+                    {{/nocode}}
+                </div>
+                <span class="rtoc-si-count">{{#str}} qbsem_versions, local_rtocompliance, {{versioncount}} {{/str}}</span>
+            </div>
+            <table class="table table-sm table-hover rtoc-si-table">
+                <thead class="thead-light">
+                    <tr>
+                        <th class="rtoc-si-col-check"><input type="checkbox" class="rtoc-si-grp" aria-label="{{#str}} selectall, core {{/str}}"></th>
+                        <th title="{{#str}} qbsem_th_version_tip, local_rtocompliance {{/str}}">{{#str}} qbsem_th_version, local_rtocompliance {{/str}}</th>
+                        <th class="rtoc-si-col-code" title="{{#str}} qbsem_th_code_tip, local_rtocompliance {{/str}}">{{#str}} qbsem_th_code, local_rtocompliance {{/str}}</th>
+                        <th title="{{#str}} qbsem_th_units_tip, local_rtocompliance {{/str}}">{{#str}} qbsem_th_units, local_rtocompliance {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#versions}}
+                    <tr>
+                        <td><input type="checkbox" class="rtoc-si-cb" name="pick[]" value="{{categoryid}}" aria-label="{{semester}}"></td>
+                        <td>
+                            <a href="{{categoryurl}}" target="_blank" rel="noopener" class="rtoc-si-version" title="{{#str}} qbsem_opencat, local_rtocompliance {{/str}}">{{semester}}</a>
+                            {{#categorypath}}<div class="rtoc-si-path"><span>{{#str}} qbsem_in, local_rtocompliance {{/str}}</span> {{categorypath}}</div>{{/categorypath}}
+                        </td>
+                        <td>
+                            <input type="text" name="qual[{{categoryid}}]" value="{{suggest}}" placeholder="ABC12345" class="form-control form-control-sm rtoc-si-code" aria-label="{{#str}} qbsem_th_code, local_rtocompliance {{/str}}">
+                            {{#matchedfromunits}}<div class="rtoc-si-matched" title="{{#str}} qbsem_matched_tip, local_rtocompliance {{/str}}">&#9888; {{#confidence}}{{#str}} qbsem_matched_conf, local_rtocompliance, {{confidence}} {{/str}}{{/confidence}}{{^confidence}}{{#str}} qbsem_matched, local_rtocompliance {{/str}}{{/confidence}}</div>{{/matchedfromunits}}
+                        </td>
+                        <td>
+                            <div class="rtoc-si-units">{{#str}} qbsem_unitcourses, local_rtocompliance, { "units": {{unitcount}}, "courses": {{coursecount}} } {{/str}}</div>
+                            {{#units.0}}<div class="rtoc-si-unitlist">{{#units}}{{#url}}<a href="{{url}}" target="_blank" rel="noopener">{{code}}</a>{{/url}}{{^url}}{{code}}{{/url}} {{/units}}{{#more}}…{{/more}}</div>{{/units.0}}
+                        </td>
+                    </tr>
+                    {{/versions}}
+                </tbody>
+            </table>
+        </div>
+        {{/groups}}
+        <button type="submit" class="btn btn-primary mt-2">{{#str}} qbsem_create, local_rtocompliance {{/str}}</button>
+        <a href="{{cancelurl}}" class="btn btn-outline-secondary mt-2">{{#str}} cancel, core {{/str}}</a>
+    </form>
+    {{/hasintakes}}
+</div>

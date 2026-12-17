@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qi_report
+
+    The AQTF Quality Indicator summary report.
+
+    Context variables required for this template:
+    * year - Report year.
+    * yearselect - HTML of the year selector (core single_select).
+    * questionnaires - Learner and employer sections: title, hasresponses, statcards (HTML of the headline cards),
+      indicators (label, score, scales: label, score, items, responses), emptytext, responsesurl, responsestitle.
+    * completiontiles - HTML of the competency completion figures.
+    * surveysurl, exporturl - Action links.
+
+    Example context (json):
+    {
+        "year": 2026,
+        "yearselect": "<select></select>",
+        "questionnaires": [{
+            "title": "Learner Questionnaire (LQ)",
+            "hasresponses": true,
+            "statcards": "",
+            "indicators": [{"label": "Learner Engagement", "score": "3.20 / 4",
+                "scales": [{"label": "Trainer Quality", "score": "3.40 / 4", "items": 3, "responses": 30}]}],
+            "responsesurl": "#",
+            "responsestitle": "View individual responses"
+        }],
+        "completiontiles": "",
+        "surveysurl": "#",
+        "exporturl": "#"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} qi_title_year, local_rtocompliance, {{year}} {{/str}}</h2>
+        {{{yearselect}}}
+    </div>
+    <div class="info-card">
+        <h4>{{#str}} qi_info_title, local_rtocompliance {{/str}}</h4>
+        <p>{{#str}} qi_info_text, local_rtocompliance {{/str}}</p>
+    </div>
+    {{#questionnaires}}
+    <h3 class="section-title">{{title}}</h3>
+    <div class="form-card">
+        {{#hasresponses}}
+        {{{statcards}}}
+        {{#indicators}}
+        <h4 class="rtoc-qi-indicator">{{#str}} qi_indicator_score, local_rtocompliance, { "label": {{#quote}}{{label}}{{/quote}}, "score": {{#quote}}{{score}}{{/quote}} } {{/str}}</h4>
+        <table class="generaltable rtoc-qi-table">
+            <thead>
+                <tr>
+                    <th title="{{#str}} qi_th_scale_tip, local_rtocompliance {{/str}}">{{#str}} qi_th_scale, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#str}} qi_th_avg_tip, local_rtocompliance {{/str}}">{{#str}} qi_th_avg, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#str}} qi_th_items_tip, local_rtocompliance {{/str}}">{{#str}} qi_th_items, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#str}} qi_th_responses_tip, local_rtocompliance {{/str}}">{{#str}} qi_th_responses, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#scales}}
+                <tr>
+                    <td>{{label}}</td>
+                    <td class="text-center font-weight-bold">{{score}}</td>
+                    <td class="text-center">{{items}}</td>
+                    <td class="text-center">{{responses}}</td>
+                </tr>
+                {{/scales}}
+            </tbody>
+        </table>
+        {{/indicators}}
+        {{/hasresponses}}
+        {{^hasresponses}}<p class="text-muted">{{emptytext}}</p>{{/hasresponses}}
+        <div class="rtoc-card-actions">
+            <a href="{{responsesurl}}" class="btn btn-sm btn-secondary" title="{{responsestitle}}">{{#str}} qi_viewresponses, local_rtocompliance {{/str}}</a>
+        </div>
+    </div>
+    {{/questionnaires}}
+    <h3 class="section-title">{{#str}} qi_completion_title, local_rtocompliance {{/str}}</h3>
+    <div class="form-card">
+        {{{completiontiles}}}
+    </div>
+    <div class="rtoc-action-row">
+        <a href="{{surveysurl}}" class="btn btn-secondary">{{#str}} qi_backtosurveys, local_rtocompliance {{/str}}</a>
+        <a href="{{exporturl}}" class="btn btn-primary">{{#str}} qi_exportcsv, local_rtocompliance {{/str}}</a>
+    </div>
+</div>
