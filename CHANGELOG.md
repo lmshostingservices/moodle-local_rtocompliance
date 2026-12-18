@@ -1,3 +1,28 @@
+## [v6.8.8] - 2026-12-18
+
+**Moodle Marketplace review fixes (MMRT-166, round 3 follow-up): the Qualification Builder edit page.**
+
+### Changed
+
+- The Qualification Builder edit page (`qualbuilder_edit.php`) renders from a new
+  `qualbuilder_edit` Mustache template with language strings. Its inline styles moved to
+  `styles.css`.
+- The `qualbuilder_edit` AMD module no longer builds HTML strings. The packaging rules box, the
+  live compliance cards, the unit builder sections and rows, the course and group dropdowns, the
+  category suggestions, the TGA banner and the save message are built as DOM nodes with text
+  nodes, so no text is ever parsed as HTML. The row hover handlers written into the markup are
+  gone; the row buttons now appear through a CSS hover rule.
+- All of that module's text (labels, hints, toasts, errors and the packaging rule checks) comes
+  from about 180 new language strings loaded through `core/str`.
+
+### Fixed
+
+- `classes/external.php` used the pre-4.2 global names for the web service classes, so with
+  developer debugging on every Qualification Builder call (course list, TGA load, save) printed
+  deprecation notices. It now uses the `core_external` classes like the rest of the plugin.
+
+Nothing to do after upgrading.
+
 ## [v6.8.7] - 2026-12-17
 
 **Moodle Marketplace review fixes (MMRT-166, round 3 follow-up): templates, language strings and no HTML strings in JavaScript.**

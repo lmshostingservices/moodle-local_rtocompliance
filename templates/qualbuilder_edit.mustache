@@ -1,0 +1,196 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_edit
+
+    Qualification Builder edit page. The AMD module local_rtocompliance/qualbuilder_edit
+    fills the packaging rules, compliance cards and unit builder regions.
+
+    Context variables required for this template:
+    * rootcategories - array of {id, name, selected} for the qualification root picker
+    * categories - array of {id, name, selected} for the hidden legacy category field
+    * aqflevels - array of {level, label}
+    * hasid - whether the product already exists
+    * addunitmanualurl - URL of the manual Add Unit form (when hasid)
+    * cancelurl - URL of the product list
+    * validateurl - URL of the full validation report (when hasid)
+
+    Example context (json):
+    {
+        "rootcategories": [{"id": 2, "name": "BSB50420 Diploma of Leadership", "selected": true}],
+        "categories": [{"id": 2, "name": "BSB50420 Diploma of Leadership", "selected": true}],
+        "aqflevels": [{"level": 5, "label": "AQF Level 5"}],
+        "hasid": true,
+        "addunitmanualurl": "https://example.com/local/rtocompliance/qualbuilder_unit.php?qualbuilderid=1",
+        "cancelurl": "https://example.com/local/rtocompliance/qualbuilder.php",
+        "validateurl": "https://example.com/local/rtocompliance/qualbuilder_validate.php?id=1&sesskey=abc"
+    }
+}}
+<div id="qb-toast" class="qb-toast" role="status" aria-live="polite"></div>
+
+<div id="qb-loading-overlay">
+    <div class="text-center">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div class="mt-2 text-primary fw-bold" id="qb-loading-msg">{{#str}} qbe_loadingfromtga, local_rtocompliance {{/str}}</div>
+    </div>
+</div>
+
+<div id="qb-smart-builder">
+
+    <div class="qb-card" id="qb-setup-card">
+        <div class="qb-card-title">
+            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            {{#str}} qbe_productsetup, local_rtocompliance {{/str}}
+        </div>
+
+        <div class="qb-form-row">
+            <div class="qb-form-group">
+                <label for="qb-type-select">{{#str}} qbe_producttype, local_rtocompliance {{/str}}</label>
+                <select id="qb-type-select" class="form-control form-control-sm qb-select-type">
+                    <option value="qualification">{{#str}} qbe_typequalification, local_rtocompliance {{/str}}</option>
+                    <option value="skillset">{{#str}} qbe_typeskillset, local_rtocompliance {{/str}}</option>
+                    <option value="singleunit">{{#str}} qbe_typesingleunit, local_rtocompliance {{/str}}</option>
+                </select>
+            </div>
+            <div class="qb-form-group">
+                <label for="qb-code-input">{{#str}} qbe_code, local_rtocompliance {{/str}} <span class="text-muted qb-label-note">{{#str}} qbe_codeexample, local_rtocompliance {{/str}}</span></label>
+                <div class="qb-inline">
+                    <input type="text" id="qb-code-input" class="form-control form-control-sm qb-input-code" placeholder="BSB30120">
+                    <button type="button" class="btn btn-primary btn-sm qb-nowrap" id="qb-load-tga-btn">{{#str}} qbe_loadfromtga, local_rtocompliance {{/str}}</button>
+                    <span id="qb-tga-spinner" class="spinner-border spinner-border-sm text-primary qb-start-hidden"></span>
+                </div>
+            </div>
+            <div class="qb-form-group">
+                <label for="qb-status-select">{{#str}} qbe_status, local_rtocompliance {{/str}}</label>
+                <select id="qb-status-select" class="form-control form-control-sm qb-select-status">
+                    <option value="draft">{{#str}} qbe_statusdraft, local_rtocompliance {{/str}}</option>
+                    <option value="active">{{#str}} qbe_statusactive, local_rtocompliance {{/str}}</option>
+                    <option value="superseded">{{#str}} qbe_statussuperseded, local_rtocompliance {{/str}}</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="qb-form-row">
+            <div class="qb-form-group qb-grow qb-min-wide">
+                <label for="qb-name-input">{{#str}} qbe_qualname, local_rtocompliance {{/str}}</label>
+                <input type="text" id="qb-name-input" class="form-control form-control-sm" placeholder="{{#str}} qbe_qualnameplaceholder, local_rtocompliance {{/str}}" maxlength="255">
+            </div>
+            <div class="qb-form-group qb-grow qb-min-mid">
+                <label for="qb-stream-input">{{#str}} qbe_stream, local_rtocompliance {{/str}} <span class="text-muted qb-label-note">{{#str}} qbe_optionalnote, local_rtocompliance {{/str}}</span></label>
+                <input type="text" id="qb-stream-input" class="form-control form-control-sm" placeholder="{{#str}} qbe_streamplaceholder, local_rtocompliance {{/str}}" maxlength="150">
+            </div>
+            <div class="qb-form-group">
+                <label for="qb-aqf-select">{{#str}} qbe_aqflevellabel, local_rtocompliance {{/str}}</label>
+                <select id="qb-aqf-select" class="form-control form-control-sm qb-select-aqf">
+                    <option value="0">{{#str}} qbe_aqfauto, local_rtocompliance {{/str}}</option>
+                    {{#aqflevels}}
+                    <option value="{{level}}">{{label}}</option>
+                    {{/aqflevels}}
+                </select>
+            </div>
+            <div class="qb-form-group">
+                <label for="qb-nominalhours-input">{{#str}} qbe_nominalhours, local_rtocompliance {{/str}}</label>
+                <input type="number" id="qb-nominalhours-input" class="form-control form-control-sm qb-input-nominal" placeholder="0" min="0">
+            </div>
+        </div>
+
+        <div class="qb-form-row">
+            <div class="qb-form-group qb-grow qb-min-wide">
+                {{! Step 1: qualification root category (used for AVETMISS). Step 2: semester child (filters the course lists). }}
+                <label for="qb-qualcat-root">{{#str}} qbe_categorycourses, local_rtocompliance {{/str}} <small class="text-muted">{{#str}} qbe_categoryroot, local_rtocompliance {{/str}}</small></label>
+                <select id="qb-qualcat-root" class="form-control form-control-sm">
+                    <option value="0">{{#str}} select_category, local_rtocompliance {{/str}}</option>
+                    {{#rootcategories}}
+                    <option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>
+                    {{/rootcategories}}
+                </select>
+
+                <label for="qb-semester-select" class="qb-label-gap">{{#str}} qbe_semester, local_rtocompliance {{/str}} <small class="text-muted">{{#str}} qbe_semesternote, local_rtocompliance {{/str}}</small></label>
+                <select id="qb-semester-select" class="form-control form-control-sm" disabled>
+                    <option value="0">{{#str}} qbe_pickrootfirst, local_rtocompliance {{/str}}</option>
+                </select>
+                <div id="qb-twolevel-note" class="text-muted qb-hint">{{#str}} qbe_twolevelnote, local_rtocompliance {{/str}}</div>
+
+                {{! Hidden: keeps the root categoryid for the save payload. }}
+                <select id="qb-category-select" class="form-control form-control-sm" hidden aria-hidden="true">
+                    <option value="0">{{#str}} select_category, local_rtocompliance {{/str}}</option>
+                    {{#categories}}
+                    <option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>
+                    {{/categories}}
+                </select>
+                <div id="qb-category-suggestion" class="qb-suggestion-pills qb-start-hidden"></div>
+                <div id="qb-map-all-feedback" class="qb-map-all-feedback"></div>
+            </div>
+        </div>
+
+        <div id="qb-tga-banner" class="qb-tga-banner qb-start-hidden">
+            <span class="qb-tga-banner-icon" aria-hidden="true">&#10003;</span>
+            <div id="qb-tga-banner-text" class="qb-grow"></div>
+            <button type="button" class="btn btn-outline-success btn-sm qb-nowrap" id="qb-map-all-btn" title="{{#str}} qbe_mapalltitle, local_rtocompliance {{/str}}">&#128279; {{#str}} qbe_mapall, local_rtocompliance {{/str}}</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm qb-nowrap" id="qb-reload-tga-btn">&#8635; {{#str}} qbe_reloadtga, local_rtocompliance {{/str}}</button>
+        </div>
+        <div id="qb-tga-error" class="alert alert-warning qb-start-hidden"></div>
+    </div>
+
+    <div class="qb-card qb-start-hidden" id="qb-rules-card">
+        <div class="qb-card-title">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            {{#str}} qbe_packagingrules, local_rtocompliance {{/str}}
+        </div>
+        <div id="qb-rules-content" class="qb-rules-box"></div>
+    </div>
+
+    <div class="qb-card qb-start-hidden" id="qb-compliance-card">
+        <div class="qb-card-title">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            {{#str}} qbe_compliancestatus, local_rtocompliance {{/str}}
+        </div>
+        <div id="qb-compliance-cards" class="qb-compliance-cards"></div>
+    </div>
+
+    <div class="qb-card qb-start-hidden" id="qb-unit-search-bar">
+        <div class="qb-inline qb-wrap">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="qb-search-icon" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" id="qb-unit-search" class="form-control form-control-sm qb-input-search"
+                   placeholder="{{#str}} qbe_searchunits, local_rtocompliance {{/str}}" aria-label="{{#str}} qbe_searchunits, local_rtocompliance {{/str}}"
+                   autocomplete="off" spellcheck="false">
+            <div class="qb-inline qb-gap-sm" id="qb-unit-type-btns">
+                <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn active" data-type="all">{{#str}} qbe_typeall, local_rtocompliance {{/str}}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn" data-type="core">{{#str}} qbe_typecore, local_rtocompliance {{/str}}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn" data-type="elective">{{#str}} qbe_electivesonly, local_rtocompliance {{/str}}</button>
+            </div>
+            <span id="qb-unit-count" class="qb-push-right"></span>
+            {{#hasid}}
+            <a href="{{addunitmanualurl}}" class="btn btn-sm btn-outline-primary" title="{{#str}} qbe_addmanualtitle, local_rtocompliance {{/str}}">&#43; {{#str}} qbe_addmanual, local_rtocompliance {{/str}}</a>
+            {{/hasid}}
+        </div>
+    </div>
+
+    <div id="qb-unit-builder"></div>
+
+    <div class="qb-card" id="qb-actions-card">
+        <div class="qb-inline qb-wrap">
+            <button type="button" class="btn btn-primary" id="qb-save-btn">{{#str}} qbe_savequal, local_rtocompliance {{/str}}</button>
+            <a href="{{cancelurl}}" class="btn btn-outline-secondary">{{#str}} qbe_cancel, local_rtocompliance {{/str}}</a>
+            {{#hasid}}
+            <a href="{{validateurl}}" class="btn btn-outline-primary ms-auto">{{#str}} qbe_fullvalidation, local_rtocompliance {{/str}}</a>
+            {{/hasid}}
+            <span id="qb-save-status" class="text-muted qb-save-status"></span>
+        </div>
+    </div>
+
+</div>

@@ -92,7 +92,7 @@ if ($id) {
                                 'nominalhours'  => (int)($u->nominalhours ?? 0),
                                 'courseid'      => (int)($u->courseid ?? 0),
                                 'creditpoints'  => (int)($u->creditpoints ?? 0),
-                                'variants'      => $variantsmap[(int)$u->id] ?? [], // [8] extra course IDs
+                                'variants'      => $variantsmap[(int)$u->id] ?? [], // Extra course IDs (index 8).
                             ];
                 },
                 $qualunits
@@ -121,7 +121,7 @@ foreach ($catrs as $cr) {
 }
 $catrs->close();
 
-// JS-friendly tree array (passed via qb-init-data JSON payload)
+// JS-friendly tree array (passed via the qb-init-data JSON payload).
 $cattree = [];
 foreach ($catrows as $cat) {
     $cattree[] = [
@@ -134,29 +134,30 @@ foreach ($catrows as $cat) {
 
 // Step-1 picker: root categories only (parent = 0) — qualification roots live here.
 // Include all root categories so nothing is hidden; idnumber shown in brackets where set.
-$rootcatssel = '<option value="0">' . get_string('select_category', 'local_rtocompliance') . '</option>';
+// For an existing record, pre-select the saved root, or the parent of a saved semester.
+$savedcat = ($product && isset($catrows[(int)$product->categoryid])) ? $catrows[(int)$product->categoryid] : null;
+$rootcategories = [];
+$categoryoptions = [];
 foreach ($catrows as $cat) {
+    $issaved = $product && (int)$product->categoryid === (int)$cat->id;
+    // Legacy flat list kept for the hidden storage field (JS reads #qb-category-select on save).
+    $categoryoptions[] = [
+        'id' => (int)$cat->id,
+        'name' => format_string($cat->name, true, ['escape' => false]),
+        'selected' => $issaved,
+    ];
     if ((int)$cat->parent === 0) {
         $idn = trim((string)($cat->idnumber ?? ''));
-        $label = htmlspecialchars($cat->name, ENT_QUOTES) . ($idn !== '' ? ' [' . htmlspecialchars($idn, ENT_QUOTES) . ']' : '');
-        // For an existing record: pre-select if this root IS the saved categoryid,
-        // or is the parent of the saved categoryid (child/semester was saved).
-        $isroot = $product && (int)$product->categoryid === (int)$cat->id;
-        $savedcat = ($product && isset($catrows[(int)$product->categoryid])) ? $catrows[(int)$product->categoryid] : null;
         $isparentofsaved = $savedcat && (int)$savedcat->parent === (int)$cat->id;
-        $sel = ($isroot || $isparentofsaved) ? ' selected' : '';
-        $rootcatssel .= '<option value="' . (int)$cat->id . '"' . $sel . '>' . $label . '</option>';
+        $rootcategories[] = [
+            'id' => (int)$cat->id,
+            'name' => format_string($cat->name, true, ['escape' => false]) . ($idn !== '' ? ' [' . $idn . ']' : ''),
+            'selected' => $issaved || $isparentofsaved,
+        ];
     }
 }
 
-// Legacy flat select kept for the hidden storage field (JS reads #qb-category-select on save).
-$categoriessel = '<option value="0">' . get_string('select_category', 'local_rtocompliance') . '</option>';
-foreach ($catrows as $cat) {
-    $sel = ($product && (int)$product->categoryid === (int)$cat->id) ? ' selected' : '';
-    $categoriessel .= '<option value="' . (int)$cat->id . '"' . $sel . '>' . htmlspecialchars($cat->name, ENT_QUOTES) . '</option>';
-}
-
-// Prepare the JSON data payload for JavaScript
+// Prepare the JSON data payload for JavaScript.
 $productdata = null;
 if ($product) {
     $productdata = [
@@ -187,7 +188,7 @@ if ($product) {
     ];
 }
 
-// Try to parse existing group rules from electiverules JSON
+// Try to parse existing group rules from the electiverules JSON.
 $existinggrouprules = [];
 if ($product && !empty($product->electiverules)) {
     $rulesparsed = json_decode($product->electiverules, true);
@@ -227,228 +228,35 @@ echo local_rtocompliance_render_nav_header(
     '/local/rtocompliance/qualbuilder.php',
     'qualbuilder'
 );
-echo local_rtocompliance_page_banner($id ? get_string('edit_product', 'local_rtocompliance') : get_string('add_product', 'local_rtocompliance'));
-?>
+echo local_rtocompliance_page_banner(
+    $id ? get_string('edit_product', 'local_rtocompliance') : get_string('add_product', 'local_rtocompliance')
+);
 
+$aqflevels = [];
+for ($i = 1; $i <= 10; $i++) {
+    $aqflevels[] = ['level' => $i, 'label' => get_string('qbe_aqflevel', 'local_rtocompliance', $i)];
+}
+echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_edit', [
+    'rootcategories' => $rootcategories,
+    'categories' => $categoryoptions,
+    'aqflevels' => $aqflevels,
+    'hasid' => !empty($id),
+    'addunitmanualurl' => (new moodle_url(
+        '/local/rtocompliance/qualbuilder_unit.php',
+        ['qualbuilderid' => (int)$id]
+    ))->out(false),
+    'cancelurl' => (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false),
+    'validateurl' => (new moodle_url(
+        '/local/rtocompliance/qualbuilder_validate.php',
+        ['id' => (int)$id, 'sesskey' => sesskey()]
+    ))->out(false),
+]);
 
-<div id="qb-toast" class="qb-toast"></div>
-
-<div id="qb-loading-overlay">
-    <div class="text-center">
-        <div class="spinner-border text-primary" role="status"></div>
-        <div class="mt-2 text-primary fw-bold" id="qb-loading-msg">Loading from training.gov.au...</div>
-    </div>
-</div>
-
-<div id="qb-smart-builder">
-
-    <!-- Setup Panel -->
-    <div class="qb-card" id="qb-setup-card">
-        <div class="qb-card-title">
-            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-            Product Setup
-        </div>
-
-        <div class="qb-form-row">
-            <div class="qb-form-group">
-                <label for="qb-type-select">Product Type</label>
-                <select id="qb-type-select" class="form-control form-control-sm" style="min-width:170px">
-                    <option value="qualification">Qualification</option>
-                    <option value="skillset">Skill Set</option>
-                    <option value="singleunit">Single Unit</option>
-                </select>
-            </div>
-            <div class="qb-form-group">
-                <label for="qb-code-input">Code <span class="text-muted" style="font-weight:400">(e.g. BSB30120)</span></label>
-                <div style="display:flex;gap:6px;align-items:center">
-                    <input type="text" id="qb-code-input" class="form-control form-control-sm" placeholder="BSB30120" style="width:130px;text-transform:uppercase">
-                    <button type="button" class="btn btn-primary btn-sm" id="qb-load-tga-btn" style="white-space:nowrap">
-                        Load from TGA
-                    </button>
-                    <span id="qb-tga-spinner" class="spinner-border spinner-border-sm text-primary" style="display:none"></span>
-                </div>
-            </div>
-            <div class="qb-form-group">
-                <label for="qb-status-select">Status</label>
-                <select id="qb-status-select" class="form-control form-control-sm" style="min-width:130px">
-                    <option value="draft">Draft</option>
-                    <option value="active">Active</option>
-                    <option value="superseded">Superseded</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="qb-form-row">
-            <div class="qb-form-group" style="flex:1;min-width:260px">
-                <label for="qb-name-input">Qualification Name</label>
-                <input type="text" id="qb-name-input" class="form-control form-control-sm" placeholder="Auto-filled from TGA" maxlength="255">
-            </div>
-            <div class="qb-form-group" style="flex:1;min-width:200px">
-                <label for="qb-stream-input">Stream / Variant Name <span class="text-muted" style="font-weight:400">(optional)</span></label>
-                <input type="text" id="qb-stream-input" class="form-control form-control-sm" placeholder="e.g. Import Pathway, Night School" maxlength="150">
-            </div>
-            <div class="qb-form-group">
-                <label for="qb-aqf-select">AQF Level</label>
-                <select id="qb-aqf-select" class="form-control form-control-sm" style="min-width:140px">
-                    <option value="0">— Auto —</option>
-                    <?php for ($i = 1; $i <= 10; $i++) : ?>
-                    <option value="<?= $i ?>">AQF Level <?= $i ?></option>
-                    <?php endfor; ?>
-                </select>
-            </div>
-            <div class="qb-form-group">
-                <label for="qb-nominalhours-input">Nominal Hours</label>
-                <input type="number" id="qb-nominalhours-input" class="form-control form-control-sm" placeholder="0" min="0" style="width:100px">
-            </div>
-        </div>
-
-        <div class="qb-form-row">
-            <div class="qb-form-group" style="flex:1;min-width:260px">
-                <!-- ── TWO-LEVEL CATEGORY PICKER ──────────────────────────────────────
-                     Step 1: Qualification root category (parent=0; stores the qual code
-                             in its idnumber field; used for AVETMISS qualmap).
-                     Step 2: Semester / Intake child (courses live here; used for
-                             filtering the per-unit course dropdowns only — not stored
-                             in qualmap).
-                     The hidden #qb-category-select keeps the ROOT categoryid that gets
-                     written to the DB on save (and read by the reconciler).
-                ─────────────────────────────────────────────────────────────────── -->
-                <label for="qb-qualcat-root">
-                    Moodle Category <small class="text-muted">(qualification root)</small>
-                </label>
-                <select id="qb-qualcat-root" class="form-control form-control-sm">
-                    <?= $rootcatssel ?>
-                </select>
-
-                <label for="qb-semester-select" style="margin-top:6px">
-                    Semester / Intake <small class="text-muted">(courses to link)</small>
-                </label>
-                <select id="qb-semester-select" class="form-control form-control-sm" disabled>
-                    <option value="0">— pick qualification category first —</option>
-                </select>
-                <div id="qb-twolevel-note" class="text-muted" style="font-size:0.76rem;margin-top:3px">
-                    The qualification root is used for AVETMISS reporting. The semester filters which courses appear below.
-                </div>
-
-                <!-- Hidden: keeps root categoryid in sync for the save payload.
-                     JS always calls $('#qb-category-select').val(rootId) when root changes. -->
-                <select id="qb-category-select" class="form-control form-control-sm" style="display:none" aria-hidden="true">
-                    <?= $categoriessel ?>
-                </select>
-                <div id="qb-category-suggestion" class="qb-suggestion-pills" style="display:none"></div>
-                <div id="qb-map-all-feedback" class="qb-map-all-feedback"></div>
-            </div>
-        </div>
-
-        <!-- TGA loaded banner -->
-        <div id="qb-tga-banner" class="qb-tga-banner" style="display:none">
-            <span style="font-size:1.2rem">&#10003;</span>
-            <div id="qb-tga-banner-text" style="flex:1"></div>
-            <button type="button" class="btn btn-outline-success btn-sm" id="qb-map-all-btn" style="white-space:nowrap" title="Auto-match all units to Moodle courses using the selected category">&#128279; Map All Courses</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="qb-reload-tga-btn" style="white-space:nowrap">&#8635; Reload TGA</button>
-        </div>
-        <div id="qb-tga-error" class="alert alert-warning" style="display:none"></div>
-    </div>
-
-    <!-- Packaging Rules -->
-    <div class="qb-card" id="qb-rules-card" style="display:none">
-        <div class="qb-card-title">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            Packaging Rules
-        </div>
-        <div id="qb-rules-content" class="qb-rules-box"></div>
-    </div>
-
-    <!-- Compliance Dashboard -->
-    <div class="qb-card" id="qb-compliance-card" style="display:none">
-        <div class="qb-card-title">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            Live Compliance Status
-        </div>
-        <div id="qb-compliance-cards" class="qb-compliance-cards"></div>
-    </div>
-
-    <!-- Unit Search Bar — shown once units are rendered; hidden until then -->
-    <div class="qb-card" id="qb-unit-search-bar" style="display:none">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="flex-shrink:0;color:#6b7280"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35"/></svg>
-            <input type="text" id="qb-unit-search" class="form-control form-control-sm"
-                   placeholder="Search units by code or title…" style="max-width:300px"
-                   autocomplete="off" spellcheck="false">
-            <div style="display:flex;gap:4px" id="qb-unit-type-btns">
-                <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn active" data-type="all">All</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn" data-type="core">Core only</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary qb-type-btn" data-type="elective">Electives only</button>
-            </div>
-            <span id="qb-unit-count" style="margin-left:auto"></span>
-<?php if ($id) : ?>
-            <!-- MANUAL-UNIT-ENTRY (v6.3.30): qualbuilder_unit.php has existed for the whole life of
-                 the Qualification Builder but nothing has ever linked to it, so the only way to
-                 reach the Add/Edit Unit form was to type its URL — and typing it without
-                 qualbuilderid threw a missing-parameter error, which read as a broken page. It is
-                 now reachable from the product it belongs to, and every unit row carries an edit
-                 pencil to the same form (see qualbuilder_edit.js). Use it for a unit the TGA feed
-                 does not carry — an imported unit, or one being added by hand. -->
-            <a href="<?= $CFG->wwwroot ?>/local/rtocompliance/qualbuilder_unit.php?qualbuilderid=<?= (int)$id ?>"
-               class="btn btn-sm btn-outline-primary"
-               title="Add a unit to this qualification by hand — for an imported unit, or one the TGA feed does not carry. Saves straight to this product.">
-                &#43; Add unit manually
-            </a>
-<?php endif; ?>
-        </div>
-    </div>
-
-    <!-- Unit Builder -->
-    <div id="qb-unit-builder"></div>
-
-    <!-- Actions -->
-    <div class="qb-card" id="qb-actions-card">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-            <!-- BUG-MAY1-AUDIT #9 (v4.2.44): button was permanently btn-success
-                 (green), which the tester read as "saved" even before saving.
-                 Default colour is now btn-primary (blue); JS flips it to
-                 btn-success with "Saved ✓" label for 2 s after a successful
-                 save, then reverts to blue so the visual state always matches
-                 the actual save status. -->
-            <button type="button" class="btn btn-primary" id="qb-save-btn">
-                Save Qualification
-            </button>
-            <a href="<?= $CFG->wwwroot ?>/local/rtocompliance/qualbuilder.php" class="btn btn-outline-secondary">
-                Cancel
-            </a>
-            <?php if ($id) : ?>
-            <a href="<?= $CFG->wwwroot ?>/local/rtocompliance/qualbuilder_validate.php?id=<?= $id ?>&sesskey=<?= sesskey() ?>" class="btn btn-outline-primary ms-auto">
-                Full Validation Report
-            </a>
-            <?php endif; ?>
-            <span id="qb-save-status" class="text-muted" style="font-size:0.85rem"></span>
-        </div>
-    </div>
-
-</div><!-- end #qb-smart-builder -->
-
-<?php
-// ROOT-CAUSE FIX for "Uncaught SyntaxError: Invalid or unexpected token" in first.js and
-// "Uncaught Error: No define call for core/first" which caused Moodle site-admin primary and
-// secondary navigation menus to disappear on the Qualification Builder edit page.
-//
-// HOW THE BUG WORKED:
-// Passing a large or complex PHP array via js_call_amd() causes Moodle to json_encode() it
-// inline inside a RequireJS require() call.  If the resulting JSON is malformed (e.g. from
-// invalid UTF-8 in DB text, stray backslashes, or encoding round-trip bugs from the now-
-// removed json_encode→json_decode→re-encode cycle), the embedded literal is a JavaScript
-// syntax error.  RequireJS encounters the error while loading core/first, throws
-// "No define call for core/first", and the entire AMD chain — including all navigation JS —
-// is aborted.
-//
-// FIX:
-// Embed the payload as a <script type="application/json"> DOM element instead.  The browser
-// never executes application/json content as JavaScript, so no RequireJS error can occur.
-// The AMD module reads and JSON.parse()s the element at runtime.  js_call_amd() is called
-// with an empty args array so it only boots the module with no inline data.
-echo '<script type="application/json" id="qb-init-data">' . $jspayload . '</script>';
+// The initial data travels in a <script type="application/json"> element rather than as
+// js_call_amd() arguments: a large inline payload inside the RequireJS call once broke
+// first.js and hid the site navigation. JSON_HEX_TAG keeps "</script>" out of the payload.
+echo html_writer::tag('script', $jspayload, ['type' => 'application/json', 'id' => 'qb-init-data']);
 
 $PAGE->requires->js_call_amd('local_rtocompliance/qualbuilder_edit', 'init', []);
-?>
 
-<?php echo $OUTPUT->footer(); ?>
+echo $OUTPUT->footer();
