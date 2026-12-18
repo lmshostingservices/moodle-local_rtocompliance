@@ -30,10 +30,10 @@
  * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-/* Style rules relaxed for this file until its HTML moves to Mustache templates:
-   the long render functions are being split up. */
+/* The long render functions keep their original structure. */
 /* eslint-disable complexity, max-len, no-nested-ternary, max-depth */
-define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/notification'], function($, ajax, notification) {
+define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/notification', 'core/str'],
+function($, ajax, notification, Str) {
     'use strict';
 
     /**
@@ -57,6 +57,230 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     'check qb-init-data DOM element for encoding issues.', e);
                 INIT = {};
             }
+        }
+
+    // ===== STRINGS AND DOM HELPERS =====
+    // Every visible string comes from the language pack (core/str), loaded once before setup().
+    // Every piece of markup is built as DOM nodes with text nodes, so nothing is parsed as HTML.
+        var STRKEYS = [
+            'qbe_add',
+            'qbe_addimported',
+            'qbe_addvariant',
+            'qbe_allrequired',
+            'qbe_alsomatch',
+            'qbe_aqflevel',
+            'qbe_assigngroup',
+            'qbe_badgecore',
+            'qbe_badgeelective',
+            'qbe_badgegroup',
+            'qbe_badgeimported',
+            'qbe_bannerunits',
+            'qbe_bestmatch',
+            'qbe_cancel',
+            'qbe_changescommitted',
+            'qbe_clicktoaccept',
+            'qbe_core',
+            'qbe_corelabel',
+            'qbe_corenotadded',
+            'qbe_corepoints',
+            'qbe_corerequired',
+            'qbe_coreunits',
+            'qbe_creditpointsrequired',
+            'qbe_dismiss',
+            'qbe_editunit',
+            'qbe_electivelabel',
+            'qbe_electivepoints',
+            'qbe_electiveunits',
+            'qbe_erralreadyin',
+            'qbe_errcorelow',
+            'qbe_errcorepoints',
+            'qbe_errelectivelow',
+            'qbe_errelectivepoints',
+            'qbe_errentercode',
+            'qbe_errgroupmax',
+            'qbe_errgroupmin',
+            'qbe_error',
+            'qbe_errprereq',
+            'qbe_errqualcode',
+            'qbe_errqualname',
+            'qbe_errsave',
+            'qbe_errsavefailed',
+            'qbe_errtgafetch',
+            'qbe_errtganotfound',
+            'qbe_errtgaunknown',
+            'qbe_errtotalpoints',
+            'qbe_errunitcode',
+            'qbe_errunitname',
+            'qbe_errunknown',
+            'qbe_generalelectives',
+            'qbe_grouplabel',
+            'qbe_groupnotice',
+            'qbe_groupnoticeend',
+            'qbe_groupshort',
+            'qbe_groupsprefix',
+            'qbe_hours',
+            'qbe_hoursshort',
+            'qbe_hourstotal',
+            'qbe_importedunits',
+            'qbe_importedunitsnote',
+            'qbe_linkcourse',
+            'qbe_linked',
+            'qbe_linkedofrequired',
+            'qbe_loading',
+            'qbe_loadingcourses',
+            'qbe_loadingsemester',
+            'qbe_loadingtga',
+            'qbe_loadtgatosee',
+            'qbe_needmoreingroup',
+            'qbe_nlinked',
+            'qbe_nmissinghours',
+            'qbe_nocoreyet',
+            'qbe_noelectivesmany',
+            'qbe_noelectivesone',
+            'qbe_nogroup',
+            'qbe_noimportedyet',
+            'qbe_nominalhours',
+            'qbe_notcompliant',
+            'qbe_note',
+            'qbe_notlinked',
+            'qbe_nunits',
+            'qbe_ok',
+            'qbe_onemissinghours',
+            'qbe_optional',
+            'qbe_othercourses',
+            'qbe_othercoursesnote',
+            'qbe_othersemestercourses',
+            'qbe_parserules',
+            'qbe_pastefirst',
+            'qbe_pastefound',
+            'qbe_pastenocounts',
+            'qbe_pasteplaceholder',
+            'qbe_pointsofrequired',
+            'qbe_pointsselected',
+            'qbe_pointsshort',
+            'qbe_pointssystem',
+            'qbe_primarycourse',
+            'qbe_qprcompliant',
+            'qbe_refreshingcourses',
+            'qbe_removeunit',
+            'qbe_removevariant',
+            'qbe_req1only',
+            'qbe_reqmin',
+            'qbe_reqminmax',
+            'qbe_reqnonly',
+            'qbe_rulesmetmany',
+            'qbe_rulesmetone',
+            'qbe_rulesnotfound',
+            'qbe_rulesnotfounddesc',
+            'qbe_rulesnotfoundsteps',
+            'qbe_saved',
+            'qbe_savedmsg',
+            'qbe_savequal',
+            'qbe_saving',
+            'qbe_selectcourse',
+            'qbe_selectedcount',
+            'qbe_selectedofrequired',
+            'qbe_selectedwithreq',
+            'qbe_selectsemester',
+            'qbe_suggestedunits',
+            'qbe_thisqualification',
+            'qbe_toastalllinked',
+            'qbe_toastautolinked',
+            'qbe_toastcategorychanged',
+            'qbe_toastcategoryset',
+            'qbe_toastnounits',
+            'qbe_toastpartlinked',
+            'qbe_toastpicksemester',
+            'qbe_toastsemesterset',
+            'qbe_totalpoints',
+            'qbe_totalunits',
+            'qbe_totalunitscard',
+            'qbe_unitcode',
+            'qbe_unitcodeplaceholder',
+            'qbe_unitname',
+            'qbe_variantsexample',
+            'qbe_variantsexampledesc',
+            'qbe_variantshow',
+            'qbe_variantstitle',
+            'qbe_variantswhy',
+            'qbe_variantswhydesc'
+        ];
+        var STR = {};
+        var PILLCLASS = {pass: 'text-success', warn: 'text-warning', fail: 'text-danger'};
+
+    /**
+     * Get a loaded language string and fill in its {$a} placeholders.
+     * @param {string} key String identifier in local_rtocompliance.
+     * @param {*} a A value for {$a}, or an object for {$a->name} placeholders.
+     * @return {string}
+     */
+        function txt(key, a) {
+            var s = STR.hasOwnProperty(key) ? STR[key] : '[[' + key + ']]';
+            if (a !== undefined && a !== null) {
+                if (typeof a === 'object') {
+                    Object.keys(a).forEach(function(k) {
+                        s = s.split('{$a->' + k + '}').join(String(a[k]));
+                    });
+                } else {
+                    s = s.split('{$a}').join(String(a));
+                }
+            }
+            return s;
+        }
+
+    /**
+     * Append children (nodes, strings, numbers or nested arrays) to a node.
+     * @param {Node} node
+     * @param {*} children
+     * @return {Node}
+     */
+        function append(node, children) {
+            if (children === null || children === undefined || children === false || children === '') {
+                return node;
+            }
+            if (Array.isArray(children)) {
+                children.forEach(function(child) {
+                    append(node, child);
+                });
+            } else if (typeof children === 'string' || typeof children === 'number') {
+                node.appendChild(document.createTextNode(String(children)));
+            } else {
+                node.appendChild(children);
+            }
+            return node;
+        }
+
+    /**
+     * Create an element.
+     * @param {string} tag
+     * @param {Object|null} attrs Attributes; true sets a boolean attribute, false or null leaves it out.
+     * @param {*} children
+     * @return {HTMLElement}
+     */
+        function el(tag, attrs, children) {
+            var node = document.createElement(tag);
+            Object.keys(attrs || {}).forEach(function(k) {
+                var v = attrs[k];
+                if (v === null || v === undefined || v === false) {
+                    return;
+                }
+                node.setAttribute(k, v === true ? '' : String(v));
+            });
+            return append(node, children);
+        }
+
+    /**
+     * Replace the contents of an element.
+     * @param {string|jQuery|HTMLElement} target Selector, jQuery set or element.
+     * @param {*} children
+     */
+        function fill(target, children) {
+            $(target).each(function() {
+                while (this.firstChild) {
+                    this.removeChild(this.firstChild);
+                }
+                append(this, children);
+            });
         }
 
     // ===== STATE =====
@@ -137,6 +361,9 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      * Setup.
      */
         function setup() {
+        // Regions start hidden by a stylesheet class so nothing flashes before the strings load;
+        // hand them to jQuery's inline display so .show() and .hide() work as before.
+            $('.qb-start-hidden').hide().removeClass('qb-start-hidden');
         // Restore form state from product data
             if (INIT.product) {
                 $('#qb-type-select').val(QB.producttype);
@@ -268,7 +495,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                         var mapped = mapAllCourses();
                         renderUnitBuilder();
                         renderComplianceDashboard();
-                        showToast('Category set. Auto-linked ' + mapped + ' / ' + QB.currentUnits.length + ' units to Moodle courses.');
+                        showToast(txt('qbe_toastcategoryset', {mapped: mapped, total: QB.currentUnits.length}));
                     }
                 }
             });
@@ -278,13 +505,13 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             $('#qb-semester-select').on('change', function() {
                 QB.semesterid = parseInt($(this).val()) || 0;
                 if (QB.currentUnits.length > 0 && QB.categoryid > 0) {
-                    showLoading('Loading courses for semester...');
+                    showLoading(txt('qbe_loadingsemester'));
                     refreshCourses(QB.categoryid, function() {
                         hideLoading();
                         var mapped = mapAllCourses();
                         renderUnitBuilder();
                         renderComplianceDashboard();
-                        showToast('Semester set. Auto-linked ' + mapped + ' / ' + QB.currentUnits.length + ' units to Moodle courses.');
+                        showToast(txt('qbe_toastsemesterset', {mapped: mapped, total: QB.currentUnits.length}));
                     });
                 }
             });
@@ -294,20 +521,20 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 QB.categoryid = parseInt($(this).val()) || 0;
                 $('#qb-category-suggestion').hide();
                 if (QB.currentUnits.length > 0 && QB.categoryid > 0) {
-                    showLoading('Loading courses...');
+                    showLoading(txt('qbe_loadingcourses'));
                     refreshCourses(QB.categoryid, function() {
                         hideLoading();
                         var mapped = mapAllCourses();
                         renderUnitBuilder();
                         renderComplianceDashboard();
-                        showToast('Category changed. Auto-linked ' + mapped + ' / ' + QB.currentUnits.length + ' units to Moodle courses.');
+                        showToast(txt('qbe_toastcategorychanged', {mapped: mapped, total: QB.currentUnits.length}));
                     });
                 }
             });
             $('#qb-save-btn').on('click', saveQualification);
             $('#qb-map-all-btn').on('click', function() {
                 if (!QB.currentUnits.length) {
-                    showToast('No units loaded yet. Load from TGA first.'); return;
+                    showToast(txt('qbe_toastnounits')); return;
                 }
             // Guard: if no semester is selected yet, auto-select the most recent (highest-ID)
             // semester child — same logic used in loadFromTGA().  Without this guard, mapAllCourses
@@ -325,20 +552,20 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 }
             // Always refresh courses before mapping so QB.unitCodeMap is current.
                 if (QB.categoryid > 0) {
-                    showLoading('Refreshing course list...');
+                    showLoading(txt('qbe_refreshingcourses'));
                     refreshCourses(QB.categoryid, function() {
                         hideLoading();
                         var mapped = mapAllCourses();
                         renderUnitBuilder();
                         renderComplianceDashboard();
-                        showToast('Auto-linked ' + mapped + ' / ' + QB.currentUnits.length + ' units to Moodle courses.');
+                        showToast(txt('qbe_toastautolinked', {mapped: mapped, total: QB.currentUnits.length}));
                     });
                     return;
                 }
                 var mapped = mapAllCourses();
                 renderUnitBuilder();
                 renderComplianceDashboard();
-                showToast('Auto-linked ' + mapped + ' / ' + QB.currentUnits.length + ' units to Moodle courses.');
+                showToast(txt('qbe_toastautolinked', {mapped: mapped, total: QB.currentUnits.length}));
             });
             $(document).on('change', '.qb-unit-cb', onUnitToggle);
             $(document).on('change', '.qb-course-sel', onCourseChange);
@@ -348,7 +575,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var $badge = $(this);
                 var $parent = $badge.closest('.qb-unit-course');
                 $badge.hide();
-                $parent.find('.qb-course-sel').show().focus();
+                $parent.find('.qb-course-sel').prop('hidden', false).show().focus();
             });
 
         // QPR PASTE BOX: parse pasted text and apply to QB state.
@@ -356,14 +583,12 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var text = $('#qb-qpr-paste-text').val() || '';
                 var $res = $('#qb-qpr-parse-result');
                 if (!text.trim()) {
-                    $res.html('<span style="color:#b45309">Please paste the packaging rules text first.</span>');
+                    fill($res, el('span', {'class': 'qb-msg-warn'}, txt('qbe_pastefirst')));
                     return;
                 }
                 var parsed = parseQprText(text);
                 if (!parsed.total && !parsed.core && !parsed.elective) {
-                    $res.html('<span style="color:#dc2626">\u2717 Could not find unit counts in that text. ' +
-                    'Make sure you paste the full packaging rules section (look for text like ' +
-                    '"A total of X units of competency comprising: Y core units, plus Z elective units").</span>');
+                    fill($res, el('span', {'class': 'qb-msg-fail'}, '\u2717 ' + txt('qbe_pastenocounts')));
                     return;
                 }
             // Apply to QB state
@@ -376,9 +601,8 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 if (parsed.elective) {
                     QB.electiveReq = parsed.elective;
                 }
-                $res.html('<span style="color:#166534">\u2713 Found: ' +
-                parsed.total + ' total (' + parsed.core + ' core + ' + parsed.elective + ' elective). ' +
-                'Click <strong>Save Qualification</strong> to store these values.</span>');
+                fill($res, el('span', {'class': 'qb-msg-pass'}, '\u2713 ' + txt('qbe_pastefound',
+                    {total: parsed.total, core: parsed.core, elective: parsed.elective})));
             // Refresh the dashboard and rules card with new values (paste box disappears).
                 renderComplianceDashboard();
                 renderPackagingRules();
@@ -390,7 +614,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var $btn = $(this);
                 var $wrap = $btn.closest('.qb-variant-add-wrap');
                 $btn.hide();
-                $wrap.find('.qb-variant-add').show().focus();
+                $wrap.find('.qb-variant-add').prop('hidden', false).show().focus();
             });
 
         // QB-VARIANTS: hide the select and restore the + button if user clicks away without picking.
@@ -400,7 +624,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     if (!$sel.is(':focus')) {
                         var $wrap = $sel.closest('.qb-variant-add-wrap');
                         if ($wrap.length) {
-                            $sel.hide().val('0');
+                            $sel.prop('hidden', true).val('0');
                             $wrap.find('.qb-variant-add-btn').show();
                         }
                     }
@@ -469,7 +693,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var $badge = $parent.find('.qb-linked-badge');
             // Badge was the visible state before; put it back if it's hidden.
                 if ($badge.is(':hidden')) {
-                    $sel.hide();
+                    $sel.prop('hidden', true);
                     $badge.show();
                 }
             });
@@ -581,11 +805,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
         function loadFromTGA() {
             var code = $('#qb-code-input').val().trim().toUpperCase();
             if (!code) {
-                showError('Please enter a qualification/skill set/unit code.'); return;
+                showError(txt('qbe_errentercode')); return;
             }
             QB.code = code;
             $('#qb-code-input').val(code);
-            showLoading('Loading ' + code + ' from training.gov.au...');
+            showLoading(txt('qbe_loadingtga', code));
 
             ajax.call([{
             methodname: 'local_rtocompliance_tga_get_builder_data',
@@ -593,7 +817,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             }])[0].done(function(data) {
                 hideLoading();
                 if (!data.success) {
-                    showTgaError(data.error || code + ' not found on training.gov.au. Check the code and try again.');
+                    showTgaError(data.error || txt('qbe_errtganotfound', code));
                     return;
                 }
 
@@ -643,17 +867,19 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 }
 
             // Show TGA banner
-                var bannerHtml = '<strong>' + escH(qual.code || code) + '</strong>  -  ' + escH(qual.title || '');
+                var bannerParts = [el('strong', null, qual.code || code), '  -  ' + (qual.title || '')];
                 if (qual.aqfLevel) {
-                    bannerHtml += ' &nbsp;|&nbsp; AQF Level ' + qual.aqfLevel;
+                    bannerParts.push(' \u00A0|\u00A0 ' + txt('qbe_aqflevel', qual.aqfLevel));
                 }
                 if (QB.totalRequired) {
-                    bannerHtml += ' &nbsp;|&nbsp; ' + QB.totalRequired + ' units (' + QB.coreRequired + ' core + ' + QB.electiveReq + ' elective)';
+                    bannerParts.push(' \u00A0|\u00A0 ' + txt('qbe_bannerunits',
+                        {total: QB.totalRequired, core: QB.coreRequired, elective: QB.electiveReq}));
                 }
                 if (QB.pointsSystem) {
-                    bannerHtml += ' &nbsp;|&nbsp; <span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:1px 7px;font-weight:700">POINTS SYSTEM  -  ' + QB.pointsRequired + ' pts required</span>';
+                    bannerParts.push(' \u00A0|\u00A0 ', el('span', {'class': 'qb-points-tag'},
+                        txt('qbe_pointssystem', QB.pointsRequired)));
                 }
-                $('#qb-tga-banner-text').html(bannerHtml);
+                fill('#qb-tga-banner-text', bannerParts);
                 $('#qb-tga-banner').show();
                 $('#qb-tga-error').hide();
 
@@ -726,7 +952,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     }
                     var preLinked = mapAllCourses();
                     if (preLinked > 0) {
-                        showToast('Auto-linked ' + preLinked + ' / ' + QB.currentUnits.length + ' units to Moodle courses.');
+                        showToast(txt('qbe_toastautolinked', {mapped: preLinked, total: QB.currentUnits.length}));
                     }
                 }
 
@@ -741,7 +967,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
 
             }).fail(function(err) {
                 hideLoading();
-                showTgaError('TGA fetch failed: ' + (err.message || 'Unknown error. Ensure the API URL is configured in plugin settings.'));
+                showTgaError(txt('qbe_errtgafetch', err.message || txt('qbe_errtgaunknown')));
             });
         }
 
@@ -852,18 +1078,17 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             }
 
             QB.suggestedCategoryId = top[0].cat.id;
-            var html = '';
-            top.forEach(function(s, i) {
-                var cls = i === 0 ? 'qb-suggestion-pill primary' : 'qb-suggestion-pill';
-                var prefix = i === 0 ? '\u2713 Best match: ' : '\uD83D\uDCCC Also: ';
-                html += '<span class="' + cls + '" data-catid="' + s.cat.id + '">' +
-                prefix + '<strong>' + escH(s.cat.name) + '</strong>' +
-                '<small style="opacity:.7;margin-left:4px"> - click to accept &amp; auto-link courses</small></span>';
+        // The delegated handler in bindEvents() handles all .qb-suggestion-pill clicks.
+            var pills = top.map(function(s, i) {
+                return el('span', {'class': i === 0 ? 'qb-suggestion-pill primary' : 'qb-suggestion-pill',
+                    'data-catid': s.cat.id}, [
+                    i === 0 ? '\u2713 ' + txt('qbe_bestmatch') + ' ' : '\uD83D\uDCCC ' + txt('qbe_alsomatch') + ' ',
+                    el('strong', null, s.cat.name),
+                    el('small', {'class': 'qb-suggestion-hint'}, ' - ' + txt('qbe_clicktoaccept'))
+                ]);
             });
-        // FIX-QB-BADGE-RESTORE (v5.9.273): removed inline .on('click') binding here.
-        // The delegated handler in bindEvents() now handles all .qb-suggestion-pill clicks,
-        // preventing handler accumulation on repeated TGA reloads.
-            $('#qb-category-suggestion').html(html).show();
+            fill('#qb-category-suggestion', pills);
+            $('#qb-category-suggestion').show();
         }
 
     /**
@@ -920,7 +1145,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
 
             $('#qb-category-suggestion').hide();
         // Always refresh courses so QB.unitCodeMap reflects the newly selected category.
-            showLoading('Loading courses...');
+            showLoading(txt('qbe_loadingcourses'));
             refreshCourses(QB.categoryid, function() {
                 hideLoading();
                 var mapped = mapAllCourses();
@@ -928,11 +1153,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 renderComplianceDashboard();
                 var total = QB.currentUnits.length;
                 if (mapped === total && total > 0) {
-                    showToast('\u2713 All ' + total + ' units auto-linked to Moodle courses.');
+                    showToast('\u2713 ' + txt('qbe_toastalllinked', total));
                 } else if (mapped > 0) {
-                    showToast('Auto-linked ' + mapped + ' / ' + total + ' units. ' + (total - mapped) + ' need manual linking.');
+                    showToast(txt('qbe_toastpartlinked', {mapped: mapped, total: total, left: total - mapped}));
                 } else {
-                    showToast('Category set. Pick a semester above, then use "Map All Courses" to link units.');
+                    showToast(txt('qbe_toastpicksemester'));
                 }
             });
         }
@@ -945,7 +1170,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      */
         function populateSemesterDropdown(rootId) {
             var $sem = $('#qb-semester-select');
-            $sem.empty().append('<option value="0">\u2014 select semester \u2014</option>');
+            fill($sem, el('option', {value: '0'}, '\u2014 ' + txt('qbe_selectsemester') + ' \u2014'));
             if (!rootId) {
                 $sem.prop('disabled', true);
                 return;
@@ -958,7 +1183,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 return;
             }
             children.forEach(function(c) {
-                $sem.append('<option value="' + c.id + '">' + escH(c.name) + '</option>');
+                $sem[0].appendChild(el('option', {value: c.id}, c.name));
             });
             $sem.prop('disabled', false);
         }
@@ -1172,50 +1397,42 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             if (!QB.totalRequired && !QB.rulesText.length && !QB.pointsRequired) {
                 $('#qb-rules-card').hide(); return;
             }
-            var summary = '';
+            var parts = [];
             if (QB.totalRequired) {
-                summary += '<strong>Total units: ' + QB.totalRequired + '</strong>';
+                parts.push(el('strong', null, txt('qbe_totalunits', QB.totalRequired)));
             }
             if (QB.coreRequired) {
-                summary += (summary ? ' &nbsp;|&nbsp; ' : '') + 'Core: <strong>' + QB.coreRequired + '</strong>';
+                parts.push([txt('qbe_corelabel') + ' ', el('strong', null, String(QB.coreRequired))]);
             }
             if (QB.electiveReq) {
-                summary += ' &nbsp;|&nbsp; Elective: <strong>' + QB.electiveReq + '</strong>';
+                parts.push([txt('qbe_electivelabel') + ' ', el('strong', null, String(QB.electiveReq))]);
             }
             if (QB.pointsSystem && QB.pointsRequired) {
-                summary += ' &nbsp;|&nbsp; <span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:1px 8px;font-weight:700">\u2605 Credit Points Required: ' + QB.pointsRequired + '</span>';
+                parts.push(el('span', {'class': 'qb-points-tag'}, '\u2605 ' + txt('qbe_creditpointsrequired', QB.pointsRequired)));
             }
+            var summary = joinParts(parts, ' \u00A0|\u00A0 ');
         // Show group rules inline
             var grpKeys = Object.keys(QB.groupRules).sort();
             if (grpKeys.length) {
-                summary += '<br><small class="text-muted">Groups: ';
-                summary += grpKeys.map(function(g) {
+                var groupText = grpKeys.map(function(g) {
                     var r = QB.groupRules[g];
-                    var rmin = r.min || 0; var rmax = r.max || 999;
-                    var s;
-                    if (rmin > 0 && rmin === rmax && rmax < 999) {
-                        s = 'Group ' + g + ': ' + (rmin === 1 ? '1 unit only' : rmin + ' units only');
-                    } else {
-                        s = 'Group ' + g + ': Min ' + rmin;
-                        if (rmax < 999) {
-                            s += ', max ' + rmax;
-                        }
-                    }
-                    return s;
-                }).join(' &nbsp;|&nbsp; ');
-                summary += '</small>';
+                    return txt('qbe_grouplabel', g) + ': ' + requirementLabel(r.min || 0, r.max || 999);
+                }).join(' \u00A0|\u00A0 ');
+                summary.push(el('br'));
+                summary.push(el('small', {'class': 'text-muted'}, txt('qbe_groupsprefix') + ' ' + groupText));
             }
-            var html = summary ? '<div style="margin-bottom:8px">' + summary + '</div>' : '';
+            var content = [];
+            if (summary.length) {
+                content.push(el('div', {'class': 'qb-rules-summary'}, summary));
+            }
             if (QB.rulesText.length) {
-                html += '<ul>';
-                QB.rulesText.forEach(function(line) {
-                    if (line.trim()) {
-                        html += '<li>' + escH(line) + '</li>';
-                    }
-                });
-                html += '</ul>';
+                content.push(el('ul', null, QB.rulesText.filter(function(line) {
+                    return line.trim();
+                }).map(function(line) {
+                    return el('li', null, line);
+                })));
             }
-            $('#qb-rules-content').html(html);
+            fill('#qb-rules-content', content);
             $('#qb-rules-card').show();
         }
 
@@ -1329,7 +1546,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      */
         function renderComplianceDashboard() {
             var c = getCompliance();
-            var html = '';
+            var nodes = [];
 
         // QPR PASTE BOX — shown when TGA couldn't return structured packaging rule counts.
         // This can happen when a qualification's packagingInformation is null in TGA's REST API.
@@ -1342,29 +1559,29 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var tgaLink = QB.code
                     ? 'https://training.gov.au/Training/Details/' + encodeURIComponent(QB.code)
                     : 'https://training.gov.au';
-                html += '<div class="qb-qpr-paste" id="qb-qpr-paste-box">' +
-                '<span class="qb-qpr-paste-icon">\u26A0\uFE0F</span>' +
-                '<div class="qb-qpr-paste-body">' +
-                '<strong>Packaging rules not found automatically</strong> \u2014 ' +
-                'TGA did not return structured packaging data for <strong>' + escH(QB.code || 'this qualification') + '</strong>. ' +
-                'Visit <a href="' + tgaLink + '" target="_blank" rel="noopener">training.gov.au</a>, ' +
-                'open the qualification, scroll to the <em>Packaging Rules</em> section, ' +
-                'select all the text there and paste it below.' +
-                '<textarea id="qb-qpr-paste-text" class="qb-qpr-paste-textarea form-control" ' +
-                    'placeholder="Paste the full packaging rules text from training.gov.au here\u2026" rows="4"></textarea>' +
-                '<button type="button" id="qb-qpr-parse-btn" class="btn btn-sm btn-warning qb-qpr-parse-btn">Parse Rules</button>' +
-                '<span id="qb-qpr-parse-result" class="qb-qpr-parse-result"></span>' +
-                '</div></div>';
+                nodes.push(el('div', {'class': 'qb-qpr-paste', id: 'qb-qpr-paste-box'}, [
+                    el('span', {'class': 'qb-qpr-paste-icon'}, '\u26A0\uFE0F'),
+                    el('div', {'class': 'qb-qpr-paste-body'}, [
+                        el('strong', null, txt('qbe_rulesnotfound')),
+                        ' \u2014 ' + txt('qbe_rulesnotfounddesc', QB.code || txt('qbe_thisqualification')) + ' ',
+                        el('a', {href: tgaLink, target: '_blank', rel: 'noopener'}, 'training.gov.au'),
+                        ' ' + txt('qbe_rulesnotfoundsteps'),
+                        el('textarea', {id: 'qb-qpr-paste-text', 'class': 'qb-qpr-paste-textarea form-control',
+                            placeholder: txt('qbe_pasteplaceholder'), rows: '4'}),
+                        el('button', {type: 'button', id: 'qb-qpr-parse-btn',
+                            'class': 'btn btn-sm btn-warning qb-qpr-parse-btn'}, txt('qbe_parserules')),
+                        el('span', {id: 'qb-qpr-parse-result', 'class': 'qb-qpr-parse-result'})
+                    ])
+                ]));
             }
 
         // Core card: primary metric is Moodle linking — the whole page is about linking
         // units to Moodle courses, not counting ticked checkboxes.
         // Value: "X / Y linked" where X = linked to Moodle, Y = required by packaging rules.
             if (QB.coreRequired > 0) {
-                var coreAllLinked = c.coreLinked >= QB.coreRequired;
-                var cSt = coreAllLinked ? 'pass' : (c.coreLinked > 0 ? 'warn' : 'fail');
-                var cIc = coreAllLinked ? '\u2713' : (c.coreLinked > 0 ? '\u26A0' : '\u2717');
-                html += statusCard(cSt, cIc, 'Core Units', c.coreLinked + ' / ' + QB.coreRequired + ' linked');
+                var cSt = tri(c.coreLinked >= QB.coreRequired, c.coreLinked > 0);
+                nodes.push(statusCard(cSt, triIcon(cSt), txt('qbe_coreunits'),
+                    txt('qbe_linkedofrequired', {linked: c.coreLinked, required: QB.coreRequired})));
             }
 
         // Group cards  -  all groups present in either groupRules or currentUnits
@@ -1384,21 +1601,18 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var max = rule.max || 999;
                 var pass = min === 0 ? true : (cnt >= min && cnt <= max);
                 var warn = min > 0 && cnt > 0 && cnt < min;
-                var req = min > 0 ? 'min ' + min : 'optional';
-                if (rule.max && rule.max < 999) {
-                    req += ', max ' + rule.max;
-                }
-                html += statusCard(pass ? 'pass' : (warn ? 'warn' : 'fail'),
-                pass ? '\u2713' : (warn ? '\u26A0' : '\u2717'),
-                'Group ' + grp, cnt + ' selected' + (min > 0 ? ' (' + req + ')' : ''));
+                var st = pass ? 'pass' : (warn ? 'warn' : 'fail');
+                var value = min > 0
+                    ? txt('qbe_selectedwithreq', {count: cnt, req: requirementLabel(min, max)})
+                    : txt('qbe_selectedcount', cnt);
+                nodes.push(statusCard(st, triIcon(st), txt('qbe_grouplabel', grp), value));
             });
 
         // Elective card: same philosophy as Core — show linked/required as primary metric.
             if (QB.electiveReq > 0 && Object.keys(QB.groupRules).length === 0) {
-                var elecAllLinked = c.elecLinked >= QB.electiveReq;
-                var eSt = elecAllLinked ? 'pass' : (c.elecLinked > 0 ? 'warn' : 'fail');
-                var eIc = elecAllLinked ? '\u2713' : (c.elecLinked > 0 ? '\u26A0' : '\u2717');
-                html += statusCard(eSt, eIc, 'Elective Units', c.elecLinked + ' / ' + QB.electiveReq + ' linked');
+                var eSt = tri(c.elecLinked >= QB.electiveReq, c.elecLinked > 0);
+                nodes.push(statusCard(eSt, triIcon(eSt), txt('qbe_electiveunits'),
+                    txt('qbe_linkedofrequired', {linked: c.elecLinked, required: QB.electiveReq})));
             }
 
         // Credit points cards (engineering/metalwork points-based qualifications)
@@ -1406,50 +1620,37 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             // Core points  -  show pass/fail if threshold is known, otherwise informational
                 if (c.coreUnits.length > 0) {
                     if (QB.corePointsRequired > 0) {
-                        var cpp = c.corePoints >= QB.corePointsRequired;
-                        var cpw = c.corePoints > 0 && !cpp;
-                        html += statusCard(cpp ? 'pass' : (cpw ? 'warn' : 'fail'),
-                        cpp ? '\u2605' : (cpw ? '\u26A0' : '\u2717'),
-                        'Core Points', c.corePoints + ' / ' + QB.corePointsRequired + ' pts');
+                        var cpSt = tri(c.corePoints >= QB.corePointsRequired, c.corePoints > 0);
+                        nodes.push(statusCard(cpSt, cpSt === 'pass' ? '\u2605' : triIcon(cpSt), txt('qbe_corepoints'),
+                            txt('qbe_pointsofrequired', {points: c.corePoints, required: QB.corePointsRequired})));
                     } else {
-                        html += statusCard('info', '\u2605', 'Core Points', c.corePoints + ' pts selected');
+                        nodes.push(statusCard('info', '\u2605', txt('qbe_corepoints'), txt('qbe_pointsselected', c.corePoints)));
                     }
                 }
             // Elective points  -  show pass/fail if threshold is known, otherwise informational
                 if (c.elecUnits.length > 0) {
                     if (QB.electivePointsRequired > 0) {
-                        var epp = c.electivePoints >= QB.electivePointsRequired;
-                        var epw = c.electivePoints > 0 && !epp;
-                        html += statusCard(epp ? 'pass' : (epw ? 'warn' : 'fail'),
-                        epp ? '\u2606' : (epw ? '\u26A0' : '\u2717'),
-                        'Elective Points', c.electivePoints + ' / ' + QB.electivePointsRequired + ' pts');
+                        var epSt = tri(c.electivePoints >= QB.electivePointsRequired, c.electivePoints > 0);
+                        nodes.push(statusCard(epSt, epSt === 'pass' ? '\u2606' : triIcon(epSt), txt('qbe_electivepoints'),
+                            txt('qbe_pointsofrequired', {points: c.electivePoints, required: QB.electivePointsRequired})));
                     } else {
-                        html += statusCard('info', '\u2606', 'Elective Points', c.electivePoints + ' pts selected');
+                        nodes.push(statusCard('info', '\u2606', txt('qbe_electivepoints'),
+                            txt('qbe_pointsselected', c.electivePoints)));
                     }
                 }
             // Total points vs required
-                var pp = c.totalPoints >= QB.pointsRequired;
-                var pw = c.totalPoints > 0 && !pp;
-                html += statusCard(pp ? 'pass' : (pw ? 'warn' : 'fail'),
-                pp ? '\u2605' : (pw ? '\u26A0' : '\u2717'),
-                'Total Points', c.totalPoints + ' / ' + QB.pointsRequired + ' pts');
+                var tpSt = tri(c.totalPoints >= QB.pointsRequired, c.totalPoints > 0);
+                nodes.push(statusCard(tpSt, tpSt === 'pass' ? '\u2605' : triIcon(tpSt), txt('qbe_totalpoints'),
+                    txt('qbe_pointsofrequired', {points: c.totalPoints, required: QB.pointsRequired})));
             }
 
         // Total Units card: shows LINKED/required — "how many units are fully set up in Moodle?"
-        //
-        // BUG: was c.total (QB.currentUnits.length) which counts all mandatory core units
-        // that are auto-added when TGA loads, regardless of whether the admin has linked them.
-        // Result: 10 core units are force-added → c.total=10 on page load before any work is done,
-        // and c.total=12 when 2 electives are ticked even though only 7 units are actually linked.
-        // This caused "10/12 selected" on load and "✓ 12/12 selected" (GREEN) when only 7 linked.
-        //
-        // Fix: use c.linked (Moodle-linked count) matching the Core and Elective cards.
-        // Example: 5 core linked + 2 elective linked = "⚠ 7 / 12 linked" (was "✓ 12/12 selected").
+        // Uses c.linked (Moodle-linked count), matching the Core and Elective cards, so
+        // auto-added core units do not read as done before they are linked.
             if (QB.totalRequired > 0) {
-                var totAllLinked = c.linked >= QB.totalRequired;
-                var totSt = totAllLinked ? 'pass' : (c.linked > 0 ? 'warn' : 'fail');
-                var totIc = totAllLinked ? '\u2713' : (c.linked > 0 ? '\u26A0' : '\u2717');
-                html += statusCard(totSt, totIc, 'Total Units', c.linked + ' / ' + QB.totalRequired + ' linked');
+                var totSt = tri(c.linked >= QB.totalRequired, c.linked > 0);
+                nodes.push(statusCard(totSt, triIcon(totSt), txt('qbe_totalunitscard'),
+                    txt('qbe_linkedofrequired', {linked: c.linked, required: QB.totalRequired})));
             }
 
         // Nominal hours info (NOMINAL HOURS PHASE 2, v5.9.421). Show the rolled-up
@@ -1460,10 +1661,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 return u.unitcode && !(parseInt(u.nominalhours, 10) > 0);
             }).length;
             if (c.hours > 0 || QB.currentUnits.length > 0) {
-                var nhSt = nhMissing > 0 ? 'warn' : 'info';
-                var nhVal = c.hours + ' hrs total'
-                + (nhMissing > 0 ? ' \u2014 ' + nhMissing + ' unit' + (nhMissing === 1 ? '' : 's') + ' missing hours' : '');
-                html += statusCard(nhSt, '\uD83D\uDD50', 'Nominal Hours', nhVal);
+                var nhVal = txt('qbe_hourstotal', c.hours);
+                if (nhMissing > 0) {
+                    nhVal += ' \u2014 ' + (nhMissing === 1 ? txt('qbe_onemissinghours') : txt('qbe_nmissinghours', nhMissing));
+                }
+                nodes.push(statusCard(nhMissing > 0 ? 'warn' : 'info', '\uD83D\uDD50', txt('qbe_nominalhours'), nhVal));
             }
         // If any unit still lacks hours and we haven't resolved this unit-set yet,
         // kick off one batched authoritative lookup, then repaint.
@@ -1488,10 +1690,10 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                                 return cu.unitcode === u.unitcode;
                             });
                         });
-                    // BUG-JS-1 FIX: Off-by-one. shortfall + 1 showed one extra suggestion
-                    // beyond what the packaging rules actually require. Use shortfall only.
+                    // Suggest exactly the shortfall (no extra row).
                         available.slice(0, shortfall).forEach(function(u) {
-                            suggestions.push({grp: grp, unit: u, reason: 'Need ' + shortfall + ' more in Group ' + grp});
+                            suggestions.push({grp: grp, unit: u,
+                                reason: txt('qbe_needmoreingroup', {count: shortfall, group: grp})});
                         });
                     }
                 });
@@ -1503,29 +1705,25 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                         });
                     });
                     missingCore.slice(0, 3).forEach(function(u) {
-                        suggestions.push({grp: 'Core', unit: u, reason: 'Core unit not yet added'});
+                        suggestions.push({grp: txt('qbe_core'), unit: u, reason: txt('qbe_corenotadded')});
                     });
                 }
                 if (suggestions.length > 0) {
-                    var sfHtml = '<div class="qb-autofix">' +
-                    '<div class="qb-autofix-title">\uD83D\uDCA1 Suggested units to complete packaging rules:</div>';
-                    suggestions.slice(0, 8).forEach(function(s) {
-                        sfHtml += '<div class="qb-autofix-item">' +
-                        '<span class="qb-badge qb-badge-group" style="min-width:60px;text-align:center">' + escH(s.grp) + '</span>' +
-                        '<span class="qb-unit-code">' + escH(s.unit.unitcode) + '</span>' +
-                        '<span class="qb-unit-name">' + escH(s.unit.unitname) + '</span>' +
-                        '<span class="text-muted" style="font-size:0.75rem;margin-left:auto">' + escH(s.reason) + '</span>' +
-                        '</div>';
-                    });
-                    sfHtml += '</div>';
-                    html += sfHtml;
+                    nodes.push(el('div', {'class': 'qb-autofix'}, [
+                        el('div', {'class': 'qb-autofix-title'}, '\uD83D\uDCA1 ' + txt('qbe_suggestedunits'))
+                    ].concat(suggestions.slice(0, 8).map(function(s) {
+                        return el('div', {'class': 'qb-autofix-item'}, [
+                            el('span', {'class': 'qb-badge qb-badge-group qb-autofix-group'}, s.grp),
+                            el('span', {'class': 'qb-unit-code'}, s.unit.unitcode),
+                            el('span', {'class': 'qb-unit-name'}, s.unit.unitname),
+                            el('span', {'class': 'text-muted qb-autofix-reason'}, s.reason)
+                        ]);
+                    }))));
                 }
             }
 
         // === Overall QPR banner ===
         // Show whenever packaging rules are known  -  either from DB (totalRequired) or a points system.
-        // Previously gated on QB.tgaLoaded which silently hid the banner for existing qualifications
-        // that never triggered a TGA session in the current page load.
             if (QB.totalRequired > 0 || QB.pointsSystem) {
                 var qprFail = false;
                 if (QB.coreRequired > 0 && c.coreUnits.length < QB.coreRequired) {
@@ -1549,19 +1747,15 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 }
             // Safety-net: when TGA is loaded and the unit pool contains elective units,
             // but the user has selected zero electives, the qualification cannot be compliant.
-            // This catches qualifications where electiveReq was not derivable from packaging rules
-            // text (e.g. TGA REST returned no totalUnits) but elective units clearly exist.
                 if (QB.tgaLoaded && !QB.pointsSystem && Object.keys(QB.groupRules).length === 0) {
                     var tgaElecPoolCount = QB.tgaUnits.filter(function(u) {
                         return !u.iscore;
                     }).length;
                     if (tgaElecPoolCount > 0 && c.elecUnits.length === 0) {
                         qprFail = true;
-                        engineErrors.push(
-                        'No elective units selected  -  ' + tgaElecPoolCount +
-                        ' elective unit' + (tgaElecPoolCount !== 1 ? 's are' : ' is') +
-                        ' available in the TGA pool. Select the required elective units to satisfy the packaging rules.'
-                        );
+                        engineErrors.push(tgaElecPoolCount === 1
+                            ? txt('qbe_noelectivesone')
+                            : txt('qbe_noelectivesmany', tgaElecPoolCount));
                     }
                 }
             // Points-based engine
@@ -1577,29 +1771,26 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     }
                 }
                 var linkOk = c.total > 0 && c.linked === c.total;
-                var banner;
+                var banner = [];
                 if (!qprFail && linkOk) {
-                    banner = '<div class="qb-qpr-banner pass">\u2713 QPR COMPLIANT \u2014 All packaging rules satisfied and all units linked to Moodle courses</div>';
+                    banner.push(el('div', {'class': 'qb-qpr-banner pass'}, '\u2713 ' + txt('qbe_qprcompliant')));
                 } else if (!qprFail) {
                 // Packaging rules met but some units still unlinked — show AMBER, not green.
-                // Green would imply the qualification is delivery-ready, which it is not until
-                // every unit has a Moodle course link.
                     var unlinkedN = c.total - c.linked;
-                    banner = '<div class="qb-qpr-banner warn">\u26A0 PACKAGING RULES MET \u2014 ' + unlinkedN + ' unit' + (unlinkedN !== 1 ? 's' : '') + ' still need Moodle course links</div>';
+                    banner.push(el('div', {'class': 'qb-qpr-banner warn'}, '\u26A0 ' +
+                        (unlinkedN === 1 ? txt('qbe_rulesmetone') : txt('qbe_rulesmetmany', unlinkedN))));
                 } else {
-                    banner = '<div class="qb-qpr-banner fail">\u2717 NOT YET COMPLIANT \u2014 Packaging rules not yet satisfied</div>';
+                    banner.push(el('div', {'class': 'qb-qpr-banner fail'}, '\u2717 ' + txt('qbe_notcompliant')));
                     if (engineErrors.length > 0) {
-                        banner += '<div class="qb-engine-errors">' +
-                        engineErrors.map(function(e) {
-                            return '<div class="qb-engine-error-item">\u2717 ' + escH(e) + '</div>';
-                        }).join('') +
-                        '</div>';
+                        banner.push(el('div', {'class': 'qb-engine-errors'}, engineErrors.map(function(e) {
+                            return el('div', {'class': 'qb-engine-error-item'}, '\u2717 ' + e);
+                        })));
                     }
                 }
-                html = banner + html;
+                nodes = banner.concat(nodes);
             }
 
-            $('#qb-compliance-cards').html(html || '<span class="text-muted">Load from TGA to see compliance status.</span>');
+            fill('#qb-compliance-cards', nodes.length ? nodes : el('span', {'class': 'text-muted'}, txt('qbe_loadtgatosee')));
         }
 
     /**
@@ -1611,11 +1802,66 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      * @param {*} sub
      */
         function statusCard(cls, icon, label, value, sub) {
-            var subHtml = sub ? '<div class="qb-status-sub">' + sub + '</div>' : '';
-            return '<div class="qb-status-card ' + cls + '">' +
-            '<div class="qb-status-icon">' + icon + '</div>' +
-            '<div><div class="qb-status-label">' + label + '</div>' +
-            '<div class="qb-status-value">' + value + '</div>' + subHtml + '</div></div>';
+            return el('div', {'class': 'qb-status-card ' + cls}, [
+                el('div', {'class': 'qb-status-icon'}, icon),
+                el('div', null, [
+                    el('div', {'class': 'qb-status-label'}, label),
+                    el('div', {'class': 'qb-status-value'}, value),
+                    sub ? el('div', {'class': 'qb-status-sub'}, sub) : null
+                ])
+            ]);
+        }
+
+    /**
+     * Pass, warn or fail from two tests.
+     * @param {boolean} ok Requirement met.
+     * @param {boolean} some Some progress made.
+     * @return {string}
+     */
+        function tri(ok, some) {
+            return ok ? 'pass' : (some ? 'warn' : 'fail');
+        }
+
+    /**
+     * Icon for a pass, warn or fail state.
+     * @param {string} state
+     * @return {string}
+     */
+        function triIcon(state) {
+            return state === 'pass' ? '\u2713' : (state === 'warn' ? '\u26A0' : '\u2717');
+        }
+
+    /**
+     * Requirement label for a group rule: "1 unit only", "Min 2, max 4" or "optional".
+     * @param {number} min
+     * @param {number} max
+     * @return {string}
+     */
+        function requirementLabel(min, max) {
+            if (min > 0 && min === max && max < 999) {
+                return min === 1 ? txt('qbe_req1only') : txt('qbe_reqnonly', min);
+            }
+            if (min > 0) {
+                return max < 999 ? txt('qbe_reqminmax', {min: min, max: max}) : txt('qbe_reqmin', min);
+            }
+            return txt('qbe_optional');
+        }
+
+    /**
+     * Join node lists with a text separator.
+     * @param {Array} parts
+     * @param {string} separator
+     * @return {Array}
+     */
+        function joinParts(parts, separator) {
+            var out = [];
+            parts.forEach(function(p, i) {
+                if (i > 0) {
+                    out.push(separator);
+                }
+                out.push(p);
+            });
+            return out;
         }
 
     // Section-header pill showing Moodle link count ("X / Y linked") for core sections.
@@ -1627,11 +1873,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      */
         function linkedPill(linked, required) {
             if (required === 0) {
-                return linked > 0 ? linked + ' linked' : '';
+                return linked > 0 ? txt('qbe_nlinked', linked) : '';
             }
-            var cls = linked >= required ? 'text-success' : (linked > 0 ? 'text-warning' : 'text-danger');
-            var icon = linked >= required ? '\u2713' : (linked > 0 ? '\u26A0' : '\u2717');
-            return '<span class="' + cls + '">' + icon + ' ' + linked + ' / ' + required + ' linked</span>';
+            var st = tri(linked >= required, linked > 0);
+            return el('span', {'class': PILLCLASS[st]}, triIcon(st) + ' ' +
+                txt('qbe_linkedofrequired', {linked: linked, required: required}));
         }
 
     // ===== UNIT BUILDER =====
@@ -1675,7 +1921,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      * Render unit builder.
      */
         function renderUnitBuilder() {
-            var html = '';
+            var nodes = [];
         // Sort TGA units to match Moodle course order before rendering.
             sortTgaUnitsByMoodleOrder();
         // Reset manual-group mode; re-set below if applicable (no TGA unit-level group data).
@@ -1714,36 +1960,31 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 // Storage may be unavailable (private mode); treat as not dismissed.
                 }
                 if (!dismissed) {
-                    html += '<div class="qb-variants-info">' +
-                    '<span class="qb-variants-info-icon">\u2139\uFE0F</span>' +
-                    '<div class="qb-variants-info-body">' +
-                    '<strong>How course variants work</strong>' +
-                    '<button type="button" class="qb-variants-info-dismiss" title="Dismiss">\u00D7</button>' +
-                    '<br>Each unit has one <strong>primary course</strong> (the white/green badge \u2014 click it to change) ' +
-                    'plus optional <strong>variant chips</strong> for other Moodle courses that deliver the same unit. ' +
-                    'Variants are auto-detected from courses in this semester whose short name contains the unit code. ' +
-                    'Click <code>\u00D7</code> on a chip to remove a stream you don\u2019t want watched. Click <code>+</code> to add one manually.' +
-                    '<br><strong>Why it matters:</strong> the system watches <em>all</em> linked courses. ' +
-                    'When a student completes their course \u2014 whichever stream they\u2019re in \u2014 their AVETMISS enrolment record is created automatically, ' +
-                    'and once they\u2019re Competent in every unit their Testamur (certificate) is issued without anyone having to click anything.' +
-                    '<br><strong>Example:</strong> ABC12345 is delivered by three trainers in separate courses ' +
-                    '(<code>ABC12345 26S1 \u2013 EL</code>, <code>ABC12345 26S1 \u2013 CD</code>, <code>ABC12345 26S1 \u2013 ND</code>). ' +
-                    'Without variants, only students in the primary course get their cert. With variants, all three streams are watched \u2014 every student gets their cert.' +
-                    '</div></div>';
+                    nodes.push(el('div', {'class': 'qb-variants-info'}, [
+                        el('span', {'class': 'qb-variants-info-icon'}, '\u2139\uFE0F'),
+                        el('div', {'class': 'qb-variants-info-body'}, [
+                            el('strong', null, txt('qbe_variantstitle')),
+                            el('button', {type: 'button', 'class': 'qb-variants-info-dismiss', title: txt('qbe_dismiss'),
+                                'aria-label': txt('qbe_dismiss')}, '\u00D7'),
+                            el('br'), txt('qbe_variantshow'),
+                            el('br'), el('strong', null, txt('qbe_variantswhy')), ' ', txt('qbe_variantswhydesc'),
+                            el('br'), el('strong', null, txt('qbe_variantsexample')), ' ', txt('qbe_variantsexampledesc')
+                        ])
+                    ]));
                 }
             }
 
             if (showRawExisting) {
-                html += renderExistingUnitsSection();
+                nodes = nodes.concat(renderExistingUnitsSection());
             } else {
             // === CORE UNITS ===
-                var coreRows = '';
+                var coreRows = [];
                 if (tgaCore.length > 0) {
                     tgaCore.forEach(function(tu) {
                         var existing = QB.currentUnits.find(function(u) {
                             return u.unitcode === tu.unitcode;
                         });
-                        coreRows += unitRow(tu.unitcode, tu.unitname, 'core', '', tu.nominalhours, existing ? existing.courseid : 0, true, true, false, tu.creditpoints || 0);
+                        coreRows.push(unitRow(tu.unitcode, tu.unitname, 'core', '', tu.nominalhours, existing ? existing.courseid : 0, true, true, false, tu.creditpoints || 0));
                     });
                 } else {
                     var existingCore = QB.currentUnits.filter(function(u) {
@@ -1751,17 +1992,20 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     });
                     if (existingCore.length > 0) {
                         existingCore.forEach(function(u) {
-                            coreRows += unitRow(u.unitcode, u.unitname, 'core', '', u.nominalhours, u.courseid, true, true, false, u.creditpoints || 0);
+                            coreRows.push(unitRow(u.unitcode, u.unitname, 'core', '', u.nominalhours, u.courseid, true, true, false, u.creditpoints || 0));
                         });
                     } else {
-                        coreRows = '<div class="qb-empty-section">No core units yet. Click "Load from TGA" to auto-populate.</div>';
+                        coreRows.push(el('div', {'class': 'qb-empty-section'}, txt('qbe_nocoreyet')));
                     }
                 }
-                var coreReqLabel = QB.coreRequired > 0 ? ' <small class="text-muted">(all ' + QB.coreRequired + ' required)</small>' : '';
+                var coreTitle = [txt('qbe_coreunits')];
+                if (QB.coreRequired > 0) {
+                    coreTitle.push(' ', el('small', {'class': 'text-muted'}, txt('qbe_allrequired', QB.coreRequired)));
+                }
                 var coreLinkedForPill = QB.currentUnits.filter(function(u) {
                     return u.unittype === 'core' && u.courseid > 0;
                 }).length;
-                html += section('CORE', 'Core Units' + coreReqLabel, tgaCore.length > 0 ? linkedPill(coreLinkedForPill, QB.coreRequired) : '', 'core', coreRows);
+                nodes.push(section('CORE', coreTitle, tgaCore.length > 0 ? linkedPill(coreLinkedForPill, QB.coreRequired) : '', 'core', coreRows));
 
             // === ELECTIVE GROUPS (A through Y and beyond) ===
                 Object.keys(tgaGroups).filter(function(g) {
@@ -1774,17 +2018,13 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     }).length;
                     var min = rule.min || 0;
                     var max = rule.max || 999;
-                    var reqLabel = (min > 0 && min === max && max < 999)
-                        ? (min === 1 ? '1 unit only' : min + ' units only')
-                        : (min > 0 ? 'Min ' + min + (max < 999 ? ', max ' + max : '') : 'optional');
-                    var rows = '';
-                    units.forEach(function(tu) {
+                    var rows = units.map(function(tu) {
                         var existing = QB.currentUnits.find(function(u) {
                             return u.unitcode === tu.unitcode;
                         });
-                        rows += unitRow(tu.unitcode, tu.unitname, 'elective', grp, tu.nominalhours, existing ? existing.courseid : 0, !!existing, false, false, tu.creditpoints || 0);
+                        return unitRow(tu.unitcode, tu.unitname, 'elective', grp, tu.nominalhours, existing ? existing.courseid : 0, !!existing, false, false, tu.creditpoints || 0);
                     });
-                    html += section('GROUP', 'Group ' + grp + ' <small class="text-muted">' + reqLabel + '</small>', statusPill(selectedCount, min, min === 0), grp, rows);
+                    nodes.push(section('GROUP', groupTitle(grp, min, max), statusPill(selectedCount, min, min === 0), grp, rows));
                 });
 
             // === GENERAL ELECTIVES (no group code) ===
@@ -1798,30 +2038,26 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 // FIX-QB-MANUAL-GROUP: expose flags so unitRow can render group assignment dropdowns.
                     QB.manualGroupMode = hasGroupRules && !hasTaggedGroups;
                     QB.groupRuleKeys = hasGroupRules ? Object.keys(QB.groupRules).sort() : [];
-                    var groupNotice = '';
+                    var genRows = [];
                     if (hasGroupRules && !hasTaggedGroups) {
-                        var ruleKeys = Object.keys(QB.groupRules).sort().join(', ');
-                        groupNotice = '<div class="alert alert-info qb-group-notice" style="font-size:12px;margin-bottom:8px;">'
-                        + '<strong>Note:</strong> The packaging rules for this qualification define elective groups ('
-                        + ruleKeys.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                        + '), but the TGA API has not assigned group codes to individual units. '
-                        + 'All elective units are listed below. Refer to '
-                        + '<a href="https://training.gov.au" target="_blank" rel="noopener">training.gov.au</a> '
-                        + 'to identify which units belong to each group when making your selection.'
-                        + '</div>';
+                        genRows.push(el('div', {'class': 'alert alert-info qb-group-notice'}, [
+                            el('strong', null, txt('qbe_note')), ' ',
+                            txt('qbe_groupnotice', Object.keys(QB.groupRules).sort().join(', ')), ' ',
+                            el('a', {href: 'https://training.gov.au', target: '_blank', rel: 'noopener'}, 'training.gov.au'),
+                            ' ' + txt('qbe_groupnoticeend')
+                        ]));
                     }
-                    var genRows = '';
                     tgaGroups[''].forEach(function(tu) {
                         var existing = QB.currentUnits.find(function(u) {
                             return u.unitcode === tu.unitcode;
                         });
-                        genRows += unitRow(tu.unitcode, tu.unitname, 'elective', '', tu.nominalhours, existing ? existing.courseid : 0, !!existing, false, false, tu.creditpoints || 0);
+                        genRows.push(unitRow(tu.unitcode, tu.unitname, 'elective', '', tu.nominalhours, existing ? existing.courseid : 0, !!existing, false, false, tu.creditpoints || 0));
                     });
                     var genSel = QB.currentUnits.filter(function(u) {
                         return u.unittype !== 'core' && u.unittype !== 'imported' && !u.electivegroup;
                     }).length;
                 // FIX-QB-SECTION-PILL: show '' (not '0 selected') when nothing is checked yet.
-                    html += section('ELECTIVE', 'General Electives', genSel > 0 ? genSel + ' selected' : '', 'elective', groupNotice + genRows);
+                    nodes.push(section('ELECTIVE', txt('qbe_generalelectives'), genSel > 0 ? txt('qbe_selectedcount', genSel) : '', 'elective', genRows));
                 }
             }
 
@@ -1829,46 +2065,55 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             var importedUnits = QB.currentUnits.filter(function(u) {
                 return u.unittype === 'imported';
             });
-            var importedRows = '';
-            importedUnits.forEach(function(u) {
-                importedRows += unitRow(u.unitcode, u.unitname, 'imported', '', u.nominalhours, u.courseid, true, false, true, u.creditpoints || 0);
+            var importedRows = importedUnits.map(function(u) {
+                return unitRow(u.unitcode, u.unitname, 'imported', '', u.nominalhours, u.courseid, true, false, true, u.creditpoints || 0);
             });
-            var addForm = '<div class="qb-add-imported-form" id="qb-add-imported-form">' +
-            '<div class="qb-form-row">' +
-            '<div class="qb-form-group"><label>Unit Code</label><input type="text" id="qb-imp-code" class="form-control form-control-sm" placeholder="UNITCODE" style="width:130px;text-transform:uppercase"></div>' +
-            '<div class="qb-form-group" style="flex:1"><label>Unit Name</label><input type="text" id="qb-imp-name" class="form-control form-control-sm" placeholder="Unit name"></div>' +
-            '<div class="qb-form-group"><label>Hours</label><input type="number" id="qb-imp-hours" class="form-control form-control-sm" placeholder="0" style="width:70px" min="0"></div>' +
-            '<div class="qb-form-group" style="align-self:flex-end;display:flex;gap:6px">' +
-            '<button type="button" class="btn btn-success btn-sm" id="qb-imported-save-btn">Add</button>' +
-            '<button type="button" class="btn btn-outline-secondary btn-sm" id="qb-imported-cancel-btn">Cancel</button></div></div></div>';
-            var importedSection = section('IMPORTED', 'Imported Units <small class="text-muted">(not in TGA unit list)</small>', importedUnits.length > 0 ? importedUnits.length + ' units' : '', 'imported',
-            importedRows +
-            '<div class="qb-empty-section" style="' + (importedUnits.length ? 'display:none' : '') + '" id="qb-imported-empty">No imported units added yet.</div>' +
-            addForm +
-            '<div style="padding:8px 14px"><button type="button" class="btn btn-outline-secondary btn-sm" id="qb-add-imported-btn">+ Add Imported Unit</button></div>');
-            html += importedSection;
+            var addForm = el('div', {'class': 'qb-add-imported-form', id: 'qb-add-imported-form'}, [
+                el('div', {'class': 'qb-form-row'}, [
+                    el('div', {'class': 'qb-form-group'}, [
+                        el('label', {'for': 'qb-imp-code'}, txt('qbe_unitcode')),
+                        el('input', {type: 'text', id: 'qb-imp-code', 'class': 'form-control form-control-sm qb-input-code',
+                            placeholder: txt('qbe_unitcodeplaceholder')})
+                    ]),
+                    el('div', {'class': 'qb-form-group qb-grow'}, [
+                        el('label', {'for': 'qb-imp-name'}, txt('qbe_unitname')),
+                        el('input', {type: 'text', id: 'qb-imp-name', 'class': 'form-control form-control-sm',
+                            placeholder: txt('qbe_unitname')})
+                    ]),
+                    el('div', {'class': 'qb-form-group'}, [
+                        el('label', {'for': 'qb-imp-hours'}, txt('qbe_hours')),
+                        el('input', {type: 'number', id: 'qb-imp-hours', 'class': 'form-control form-control-sm qb-input-hours',
+                            placeholder: '0', min: '0'})
+                    ]),
+                    el('div', {'class': 'qb-form-group qb-form-actions'}, [
+                        el('button', {type: 'button', 'class': 'btn btn-success btn-sm', id: 'qb-imported-save-btn'}, txt('qbe_add')),
+                        el('button', {type: 'button', 'class': 'btn btn-outline-secondary btn-sm', id: 'qb-imported-cancel-btn'},
+                            txt('qbe_cancel'))
+                    ])
+                ])
+            ]);
+            var emptyNote = el('div', {'class': 'qb-empty-section', id: 'qb-imported-empty'}, txt('qbe_noimportedyet'));
+            if (importedUnits.length) {
+                emptyNote.hidden = true;
+            }
+            nodes.push(section('IMPORTED',
+                [txt('qbe_importedunits'), ' ', el('small', {'class': 'text-muted'}, txt('qbe_importedunitsnote'))],
+                importedUnits.length > 0 ? txt('qbe_nunits', importedUnits.length) : '', 'imported',
+                importedRows.concat([emptyNote, addForm, el('div', {'class': 'qb-add-imported-wrap'},
+                    el('button', {type: 'button', 'class': 'btn btn-outline-secondary btn-sm', id: 'qb-add-imported-btn'},
+                        '+ ' + txt('qbe_addimported')))])));
 
-        // === DUPLICATE UNITS + OTHER MOODLE COURSES ===
-        // After all TGA sections, scan every course in the selected semester and sort
-        // them into two buckets:
-        //
-        //  DUPLICATE UNITS — course shares a unit code with a TGA unit but is NOT the
-        //    primary linked course for that unit (e.g. two versions of ABC12345 exist in
-        //    Moodle: 26S2 standard and 26S2-ND).  These sit in their own section so the
-        //    RTO can see and select the alternate version.
-        //
-        //  OTHER MOODLE COURSES — course has a unit code not present in TGA for this
-        //    qualification at all.  The RTO can tick these to include them as imported units.
-        //
-        //  Courses that are already the primary linked course for a TGA unit are shown
-        //  above in Core/Elective sections and are skipped here entirely.
+        // === OTHER MOODLE COURSES ===
+        // After all TGA sections, list every course in the selected semester whose unit code
+        // is not in TGA for this qualification, so the RTO can tick it as an imported unit.
+        // Courses already linked to a TGA unit are shown above and skipped here.
             if (QB.semesterid && QB.courses.length) {
                 var tgaCodeSet = {};
                 QB.tgaUnits.forEach(function(tu) {
                     tgaCodeSet[tu.unitcode.toUpperCase()] = true;
                 });
 
-                var moodleExtraRows = '';
+                var moodleExtraRows = [];
 
                 QB.courses.filter(function(c) {
                     return c.category === QB.semesterid;
@@ -1896,24 +2141,31 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                         return u.courseid === c.id ||
                         (bestCode && u.unitcode.toUpperCase() === bestCode);
                     });
-                    moodleExtraRows += unitRow(bestCode, c.fullname, 'imported', '', 0,
-                    isSelected ? c.id : 0, isSelected, false, true, 0);
+                    moodleExtraRows.push(unitRow(bestCode, c.fullname, 'imported', '', 0,
+                    isSelected ? c.id : 0, isSelected, false, true, 0));
                 });
 
-                if (moodleExtraRows) {
-                    html += section(
-                    '',
-                    'Other Moodle Courses <small class="text-muted">(in semester, unit code not in TGA for this qualification)</small>',
-                    '',
-                    'moodle-extra',
-                    moodleExtraRows
-                    );
+                if (moodleExtraRows.length) {
+                    nodes.push(section('',
+                        [txt('qbe_othercourses'), ' ', el('small', {'class': 'text-muted'}, txt('qbe_othercoursesnote'))],
+                        '', 'moodle-extra', moodleExtraRows));
                 }
             }
 
-            $('#qb-unit-builder').html(html);
+            fill('#qb-unit-builder', nodes);
             applyUnitFilter();
             $('#qb-unit-search-bar').show();
+        }
+
+    /**
+     * Title for an elective group section: "Group A" plus its requirement.
+     * @param {string} grp
+     * @param {number} min
+     * @param {number} max
+     * @return {Array}
+     */
+        function groupTitle(grp, min, max) {
+            return [txt('qbe_grouplabel', grp), ' ', el('small', {'class': 'text-muted'}, requirementLabel(min, max))];
         }
 
     // ---------------------------------------------------------------
@@ -1982,7 +2234,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
         function renderExistingUnitsSection() {
         // Fallback: show existing units grouped by type when no TGA data loaded.
         // Groups A, B, C, etc. are rendered as separate sections to match the TGA-loaded view.
-            var html = '';
+            var nodes = [];
             var coreU = QB.currentUnits.filter(function(u) {
                 return u.unittype === 'core';
             });
@@ -1991,9 +2243,8 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             });
 
             if (coreU.length) {
-                var rows = '';
-                coreU.forEach(function(u) {
-                    rows += unitRow(u.unitcode, u.unitname, 'core', '', u.nominalhours, u.courseid, true, true, false, u.creditpoints || 0);
+                var rows = coreU.map(function(u) {
+                    return unitRow(u.unitcode, u.unitname, 'core', '', u.nominalhours, u.courseid, true, true, false, u.creditpoints || 0);
                 });
             // Use linkedPill for consistency with the TGA-loaded path: core section
             // always shows linked count, not just the raw unit count.
@@ -2002,8 +2253,8 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 }).length;
                 var fallbackCorePill = QB.coreRequired > 0
                     ? linkedPill(fallbackCoreLinked, QB.coreRequired)
-                    : (coreU.length + ' units');
-                html += section('CORE', 'Core Units', fallbackCorePill, 'core', rows);
+                    : txt('qbe_nunits', coreU.length);
+                nodes.push(section('CORE', txt('qbe_coreunits'), fallbackCorePill, 'core', rows));
             }
             if (elecU.length) {
                 var grps = {};
@@ -2021,47 +2272,45 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     var rule = QB.groupRules[g] || {};
                     var min = rule.min || 0;
                     var max = rule.max || 999;
-                    var reqLabel = (min > 0 && min === max && max < 999)
-                        ? (min === 1 ? '1 unit only' : min + ' units only')
-                        : (min > 0 ? 'Min ' + min + (max < 999 ? ', max ' + max : '') : 'optional');
-                    var grows = '';
-                    grps[g].forEach(function(u) {
-                        grows += unitRow(u.unitcode, u.unitname, 'elective', g, u.nominalhours, u.courseid, true, false, false, u.creditpoints || 0);
+                    var grows = grps[g].map(function(u) {
+                        return unitRow(u.unitcode, u.unitname, 'elective', g, u.nominalhours, u.courseid, true, false, false, u.creditpoints || 0);
                     });
-                    html += section('GROUP', 'Group ' + g + ' <small class="text-muted">' + reqLabel + '</small>', statusPill(grps[g].length, min, min === 0), g, grows);
+                    nodes.push(section('GROUP', groupTitle(g, min, max), statusPill(grps[g].length, min, min === 0), g, grows));
                 });
             // Render ungrouped electives.
                 if (grps[''] && grps[''].length) {
-                    var erows = '';
-                    grps[''].forEach(function(u) {
-                        erows += unitRow(u.unitcode, u.unitname, 'elective', '', u.nominalhours, u.courseid, true, false, false, u.creditpoints || 0);
+                    var erows = grps[''].map(function(u) {
+                        return unitRow(u.unitcode, u.unitname, 'elective', '', u.nominalhours, u.courseid, true, false, false, u.creditpoints || 0);
                     });
-                    html += section('ELECTIVE', 'Elective Units', grps[''].length + ' units', 'elective', erows);
+                    nodes.push(section('ELECTIVE', txt('qbe_electiveunits'), txt('qbe_nunits', grps[''].length), 'elective', erows));
                 }
             }
-            return html;
+            return nodes;
         }
 
     /**
-     * Section.
-     * @param {string} badgeType
-     * @param {string} titleHtml
-     * @param {string} statusHtml
-     * @param {number} sectionId
-     * @param {string} rowsHtml
+     * Build a unit builder section.
+     * @param {string} badgeType CORE, GROUP, ELECTIVE, IMPORTED or '' for no badge.
+     * @param {*} title Heading content (string, node or array).
+     * @param {*} status Header status content (string or node), '' for none.
+     * @param {string} sectionId Suffix of the section's id.
+     * @param {Array} rows Row nodes.
+     * @return {HTMLElement}
      */
-        function section(badgeType, titleHtml, statusHtml, sectionId, rowsHtml) {
+        function section(badgeType, title, status, sectionId, rows) {
             var badgeCls = {'CORE': 'qb-badge-core', 'GROUP': 'qb-badge-group', 'ELECTIVE': 'qb-badge-elective', 'IMPORTED': 'qb-badge-imported'};
-            var cls = badgeCls[badgeType] || 'qb-badge-elective';
-        // Empty badgeType = no badge label rendered (used for Duplicate/Extra Moodle sections).
-            var badgeHtml = badgeType ? '<span class="qb-badge ' + cls + '">' + badgeType + '</span>' : '';
-            return '<div class="qb-section" id="qb-section-' + sectionId + '">' +
-            '<div class="qb-section-header">' +
-            badgeHtml +
-            '<h5>' + titleHtml + '</h5>' +
-            (statusHtml ? '<span class="qb-section-status">' + statusHtml + '</span>' : '') +
-            '</div>' +
-            '<div class="qb-unit-rows">' + rowsHtml + '</div></div>';
+            var badgeText = {'CORE': txt('qbe_badgecore'), 'GROUP': txt('qbe_badgegroup'), 'ELECTIVE': txt('qbe_badgeelective'),
+                'IMPORTED': txt('qbe_badgeimported')};
+        // Empty badgeType = no badge label rendered (used for the Other Moodle Courses section).
+            return el('div', {'class': 'qb-section', id: 'qb-section-' + sectionId}, [
+                el('div', {'class': 'qb-section-header'}, [
+                    badgeType ? el('span', {'class': 'qb-badge ' + (badgeCls[badgeType] || 'qb-badge-elective')},
+                        badgeText[badgeType] || badgeType) : null,
+                    el('h5', null, title),
+                    status ? el('span', {'class': 'qb-section-status'}, status) : null
+                ]),
+                el('div', {'class': 'qb-unit-rows'}, rows)
+            ]);
         }
 
     /**
@@ -2072,11 +2321,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      */
         function statusPill(current, required, optional) {
             if (optional || required === 0) {
-                return current > 0 ? current + ' selected' : '';
+                return current > 0 ? txt('qbe_selectedcount', current) : '';
             }
-            var cls = current >= required ? 'text-success' : (current > 0 ? 'text-warning' : 'text-danger');
-            var icon = current >= required ? '\u2713' : (current > 0 ? '\u26A0' : '\u2717');
-            return '<span class="' + cls + '">' + icon + ' ' + current + ' / ' + required + ' selected</span>';
+            var st = tri(current >= required, current > 0);
+            return el('span', {'class': PILLCLASS[st]}, triIcon(st) + ' ' +
+                txt('qbe_selectedofrequired', {count: current, required: required}));
         }
 
     /**
@@ -2093,7 +2342,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var coreLinkedCount = QB.currentUnits.filter(function(u) {
                     return u.unittype === 'core' && u.courseid > 0;
                 }).length;
-                $('#qb-section-core .qb-section-status').html(linkedPill(coreLinkedCount, QB.coreRequired) || '');
+                fill('#qb-section-core .qb-section-status', linkedPill(coreLinkedCount, QB.coreRequired));
             } else if (group) {
                 var grpCount = QB.currentUnits.filter(function(u) {
                     return u.electivegroup === group && u.unittype !== 'core';
@@ -2101,18 +2350,19 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var grpRule = QB.groupRules[group] || {};
                 var grpMin = grpRule.min || 0;
                 var grpPill = statusPill(grpCount, grpMin, grpMin === 0);
-                $('#qb-section-' + group + ' .qb-section-status').html(grpPill || (grpCount > 0 ? grpCount + ' selected' : ''));
+                fill($('#qb-section-' + group + ' .qb-section-status'),
+                    grpPill || (grpCount > 0 ? txt('qbe_selectedcount', grpCount) : ''));
             } else if (type === 'imported') {
                 var impCount = QB.currentUnits.filter(function(u) {
                     return u.unittype === 'imported';
                 }).length;
-                $('#qb-section-imported .qb-section-status').html(impCount > 0 ? impCount + ' units' : '');
+                fill('#qb-section-imported .qb-section-status', impCount > 0 ? txt('qbe_nunits', impCount) : '');
             } else {
             // General electives (type=elective, no group)
                 var genCount = QB.currentUnits.filter(function(u) {
                     return u.unittype !== 'core' && u.unittype !== 'imported' && !u.electivegroup;
                 }).length;
-                $('#qb-section-elective .qb-section-status').html(genCount > 0 ? genCount + ' selected' : '');
+                fill('#qb-section-elective .qb-section-status', genCount > 0 ? txt('qbe_selectedcount', genCount) : '');
             }
         }
 
@@ -2131,29 +2381,26 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      */
         function unitRow(code, name, type, group, hours, courseid, checked, isCore, isImported, creditpts) {
             var opts = buildCourseOptions(courseid, code); // FIX-QB-DROPDOWN-ROOTPOOL (v5.9.278)
-            var checkedAttr = checked ? ' checked' : '';
-            var rowCls = 'qb-unit-row' + (checked ? ' selected' : '');
-            var hoursHtml = hours > 0 ? '<span class="qb-unit-hours">' + hours + 'h</span>' : '';
-            var ptsHtml = (QB.pointsSystem && creditpts > 0) ? '<span class="qb-unit-points">\u2605' + creditpts + 'pts</span>' : '';
-            var checkHtml = isCore
-                ? '<span class="qb-unit-lock" title="Core  -  required">\uD83D\uDD12</span>'
-                : '<input type="checkbox" class="qb-unit-cb" data-unitcode="' + escH(code) + '" data-unittype="' + type + '" data-unitgroup="' + escH(group) + '"' + checkedAttr + '>';
+            var checkNode = isCore
+                ? el('span', {'class': 'qb-unit-lock', title: txt('qbe_corerequired')}, '\uD83D\uDD12')
+                : el('input', {type: 'checkbox', 'class': 'qb-unit-cb', 'data-unitcode': code, 'data-unittype': type,
+                    'data-unitgroup': group, checked: !!checked, 'aria-label': code});
+        // Row action buttons are revealed on row hover by styles.css (.qb-row-action).
             var delBtn = (isImported || !isCore)
-                ? '<button type="button" class="qb-del-unit-btn btn btn-sm btn-outline-danger" data-unitcode="' + escH(code) + '" style="padding:1px 6px;font-size:0.75rem;visibility:hidden">\u2717</button>'
-                : '';
+                ? el('button', {type: 'button', 'class': 'qb-del-unit-btn qb-row-action btn btn-sm btn-outline-danger',
+                    'data-unitcode': code, title: txt('qbe_removeunit'), 'aria-label': txt('qbe_removeunit')}, '\u2717')
+                : null;
         // MANUAL-UNIT-ENTRY (v6.3.30): a unit already saved against this product gets an edit
-        // link to qualbuilder_unit.php, the full Add/Edit Unit form (unit type, elective group,
-        // nominal hours, credit points, sequence, linked course). That form has existed all along
-        // but nothing linked to it, so it was unreachable except by typing its URL.
+        // link to qualbuilder_unit.php, the full Add/Edit Unit form.
             var savedUnit = QB.currentUnits.find(function(u) {
                 return u.unitcode === code && u.id > 0;
             });
             var editBtn = (savedUnit && QB.qualbuilderid)
-                ? '<a href="' + QB.wwwroot + '/local/rtocompliance/qualbuilder_unit.php?id=' + savedUnit.id +
-              '&qualbuilderid=' + QB.qualbuilderid + '" class="qb-edit-unit-btn btn btn-sm btn-outline-secondary" ' +
-              'title="Edit this unit&#39;s details \u2014 type, elective group, nominal hours, credit points, sequence and linked course" ' +
-              'style="padding:1px 6px;font-size:0.75rem;visibility:hidden">\u270E</a>'
-                : '';
+                ? el('a', {href: QB.wwwroot + '/local/rtocompliance/qualbuilder_unit.php?id=' + encodeURIComponent(savedUnit.id) +
+                    '&qualbuilderid=' + encodeURIComponent(QB.qualbuilderid),
+                    'class': 'qb-edit-unit-btn qb-row-action btn btn-sm btn-outline-secondary',
+                    title: txt('qbe_editunit'), 'aria-label': txt('qbe_editunit')}, '\u270E')
+                : null;
         // QB-VARIANTS: look up variant course IDs for this unit from QB.currentUnits.
             var unitState = QB.currentUnits.find(function(u) {
                 return u.unitcode === code;
@@ -2167,13 +2414,16 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 var lc = QB.courses.find(function(x) {
                     return x.id === courseid;
                 });
-                var cshort = lc ? escH((lc.shortname || lc.fullname || '').substring(0, 26)) : 'Linked';
-            // Primary badge (click reveals change dropdown — existing behaviour).
-                var primaryHtml = '<span class="qb-linked-badge" data-unitcode="' + escH(code) + '" title="Primary course \u2014 click to change">\u2713 ' + cshort + '</span>' +
-                '<select class="form-control form-control-sm qb-course-sel" data-unitcode="' + escH(code) + '" style="display:none">' + opts + '</select>';
+                var cshort = lc ? (lc.shortname || lc.fullname || '').substring(0, 26) : txt('qbe_linked');
+                var primarySelect = el('select', {'class': 'form-control form-control-sm qb-course-sel', 'data-unitcode': code,
+                    'aria-label': txt('qbe_linkcourse', code)}, opts);
+                primarySelect.hidden = true;
+                var cellParts = [
+                    el('span', {'class': 'qb-linked-badge', 'data-unitcode': code, title: txt('qbe_primarycourse')}, '\u2713 ' + cshort),
+                    primarySelect
+                ];
 
             // Variant chips.
-                var variantChipsHtml = '';
                 unitVariants.forEach(function(vid) {
                     var vc = QB.courses.find(function(x) {
                         return x.id === vid;
@@ -2181,13 +2431,15 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     if (!vc) {
                         return;
                     }
-                    var vshort = escH((vc.shortname || vc.fullname || '').substring(0, 22));
-                    variantChipsHtml += '<span class="qb-variant-chip" data-unitcode="' + escH(code) + '" data-courseid="' + vid + '" title="' + vshort + '">' +
-                    vshort + '<span class="qb-variant-remove" data-unitcode="' + escH(code) + '" data-courseid="' + vid + '">\u00D7</span></span>';
+                    var vshort = (vc.shortname || vc.fullname || '').substring(0, 22);
+                    cellParts.push(el('span', {'class': 'qb-variant-chip', 'data-unitcode': code, 'data-courseid': vid, title: vshort}, [
+                        vshort,
+                        el('span', {'class': 'qb-variant-remove', 'data-unitcode': code, 'data-courseid': vid,
+                            title: txt('qbe_removevariant'), role: 'button', 'aria-label': txt('qbe_removevariant')}, '\u00D7')
+                    ]));
                 });
 
             // Add-variant: a small + circle button that reveals the select on click.
-                var addVariantHtml = '';
                 if (QB.semesterid) {
                     var usedMap = {};
                     usedMap[courseid] = true;
@@ -2198,48 +2450,55 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                         return c.category === QB.semesterid && !usedMap[c.id];
                     });
                     if (availableCourses.length > 0) {
-                        var addOpts = '<option value="0">\u2014 select a course \u2014</option>';
+                        var addOpts = [el('option', {value: '0'}, '\u2014 ' + txt('qbe_selectcourse') + ' \u2014')];
                         availableCourses.forEach(function(c) {
-                            addOpts += '<option value="' + c.id + '">' + escH((c.shortname || c.fullname || '').substring(0, 40)) + '</option>';
+                            addOpts.push(el('option', {value: c.id}, (c.shortname || c.fullname || '').substring(0, 40)));
                         });
-                        addVariantHtml = '<span class="qb-variant-add-wrap">' +
-                        '<button type="button" class="qb-variant-add-btn" data-unitcode="' + escH(code) + '" ' +
-                        'title="Add another course that delivers this unit (e.g. a different trainer\u2019s class). The reconciler watches all linked courses \u2014 students in any of them get their AVETMISS record and certificate automatically.">+</button>' +
-                        '<select class="qb-variant-add form-control form-control-sm" data-unitcode="' + escH(code) + '" style="display:none">' + addOpts + '</select>' +
-                        '</span>';
+                        var addSelect = el('select', {'class': 'qb-variant-add form-control form-control-sm', 'data-unitcode': code,
+                            'aria-label': txt('qbe_addvariant')}, addOpts);
+                        addSelect.hidden = true;
+                        cellParts.push(el('span', {'class': 'qb-variant-add-wrap'}, [
+                            el('button', {type: 'button', 'class': 'qb-variant-add-btn', 'data-unitcode': code,
+                                title: txt('qbe_addvariant')}, '+'),
+                            addSelect
+                        ]));
                     }
                 }
 
-                courseCell = '<div class="qb-unit-course linked">' +
-                primaryHtml + variantChipsHtml + addVariantHtml + '</div>';
+                courseCell = el('div', {'class': 'qb-unit-course linked'}, cellParts);
             } else {
-                courseCell = '<div class="qb-unit-course unlinked">' +
-                '<span style="color:#f59e0b;font-size:0.8rem;margin-right:4px" title="Not linked">\u26A0</span>' +
-                '<select class="form-control form-control-sm qb-course-sel" data-unitcode="' + escH(code) + '">' + opts + '</select>' +
-                '</div>';
+                courseCell = el('div', {'class': 'qb-unit-course unlinked'}, [
+                    el('span', {'class': 'qb-unlinked-icon', title: txt('qbe_notlinked')}, '\u26A0'),
+                    el('select', {'class': 'form-control form-control-sm qb-course-sel', 'data-unitcode': code,
+                        'aria-label': txt('qbe_linkcourse', code)}, opts)
+                ]);
             }
         // FIX-QB-MANUAL-GROUP: When packaging rules define groups but TGA has no unit-level
         // group codes, show a dropdown so the admin can assign units to groups manually.
-            var groupHtml = '';
+            var groupNode = null;
             if (type === 'elective' && QB.manualGroupMode) {
-                var groupOpts = '<option value="">-- No group --</option>';
+                var groupOpts = [el('option', {value: ''}, '-- ' + txt('qbe_nogroup') + ' --')];
                 (QB.groupRuleKeys || []).forEach(function(g) {
-                    groupOpts += '<option value="' + escH(g) + '"' + (group === g ? ' selected' : '') + '>Group ' + escH(g) + '</option>';
+                    groupOpts.push(el('option', {value: g, selected: group === g}, txt('qbe_grouplabel', g)));
                 });
-                groupHtml = '<select class="qb-group-sel form-control form-control-sm" data-unitcode="' + escH(code) + '" title="Assign this unit to a packaging group" style="width:90px;font-size:0.7rem;margin-left:4px;display:inline-block;vertical-align:middle;height:auto;padding:1px 4px;">' + groupOpts + '</select>';
+                groupNode = el('select', {'class': 'qb-group-sel form-control form-control-sm', 'data-unitcode': code,
+                    title: txt('qbe_assigngroup'), 'aria-label': txt('qbe_assigngroup')}, groupOpts);
             } else if (group) {
-                groupHtml = '<span class="qb-badge qb-badge-group" style="font-size:0.7rem;margin-left:4px">Grp&nbsp;' + escH(group) + '</span>';
+                groupNode = el('span', {'class': 'qb-badge qb-badge-group qb-unit-group'}, txt('qbe_groupshort', group));
             }
-            return '<div class="' + rowCls + '" data-unitcode="' + escH(code) + '" data-unittype="' + type + '" data-unitgroup="' + escH(group) + '" data-unitname="' + escH(name) + '"' +
-            ' onmouseover="this.querySelectorAll && this.querySelectorAll(\'.qb-del-unit-btn,.qb-edit-unit-btn\').forEach(function(b){b.style.visibility=\'visible\';})"' +
-            ' onmouseout="this.querySelectorAll && this.querySelectorAll(\'.qb-del-unit-btn,.qb-edit-unit-btn\').forEach(function(b){b.style.visibility=\'hidden\';})">' +
-            '<div class="qb-unit-check">' + checkHtml + '</div>' +
-            '<div class="qb-unit-info"><span class="qb-unit-code">' + escH(code) + '</span>' +
-            '<span class="qb-unit-name">' + escH(name) + '</span>' + hoursHtml + ptsHtml +
-            groupHtml + '</div>' +
-            courseCell +
-            '<div style="width:58px;flex-shrink:0;display:flex;gap:2px;justify-content:flex-end">' + editBtn + delBtn + '</div>' +
-            '</div>';
+            return el('div', {'class': 'qb-unit-row' + (checked ? ' selected' : ''), 'data-unitcode': code, 'data-unittype': type,
+                'data-unitgroup': group, 'data-unitname': name}, [
+                el('div', {'class': 'qb-unit-check'}, checkNode),
+                el('div', {'class': 'qb-unit-info'}, [
+                    el('span', {'class': 'qb-unit-code'}, code),
+                    el('span', {'class': 'qb-unit-name'}, name),
+                    hours > 0 ? el('span', {'class': 'qb-unit-hours'}, txt('qbe_hoursshort', hours)) : null,
+                    (QB.pointsSystem && creditpts > 0) ? el('span', {'class': 'qb-unit-points'}, '\u2605' + txt('qbe_pointsshort', creditpts)) : null,
+                    groupNode
+                ]),
+                courseCell,
+                el('div', {'class': 'qb-unit-actions'}, [editBtn, delBtn])
+            ]);
         }
 
     // FIX-QB-DROPDOWN-ROOTPOOL (v5.9.278): buildCourseOptions previously cascaded
@@ -2294,16 +2553,16 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 }
             }
 
-            var html = '<option value="0">-- Not linked --</option>';
+            var options = [el('option', {value: '0'}, '-- ' + txt('qbe_notlinked') + ' --')];
             pool.forEach(function(c, idx) {
             // Visual separator between unit-code-matched and remaining semester courses.
                 if (matchedCnt > 0 && idx === matchedCnt) {
-                    html += '<option disabled>\u2500\u2500 Other courses in semester \u2500\u2500</option>';
+                    options.push(el('option', {disabled: true}, '\u2500\u2500 ' + txt('qbe_othersemestercourses') + ' \u2500\u2500'));
                 }
-                var sel = c.id === selectedId ? ' selected' : '';
-                html += '<option value="' + c.id + '"' + sel + '>' + escH(c.shortname) + ' \u2014 ' + escH(c.fullname.substring(0, 55)) + '</option>';
+                options.push(el('option', {value: c.id, selected: c.id === selectedId},
+                    c.shortname + ' \u2014 ' + (c.fullname || '').substring(0, 55)));
             });
-            return html;
+            return options;
         }
 
     // ===== UNIT INTERACTIONS =====
@@ -2503,15 +2762,15 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             var name = $('#qb-imp-name').val().trim();
             var hours = parseInt($('#qb-imp-hours').val()) || 0;
             if (!code) {
-                showError('Please enter a unit code.'); return;
+                showError(txt('qbe_errunitcode')); return;
             }
             if (!name) {
-                showError('Please enter a unit name.'); return;
+                showError(txt('qbe_errunitname')); return;
             }
             if (QB.currentUnits.find(function(u) {
                 return u.unitcode === code;
             })) {
-                showError(code + ' is already in this qualification.'); return;
+                showError(txt('qbe_erralreadyin', code)); return;
             }
             QB.currentUnits.push({id: 0, unitcode: code, unitname: name, unittype: 'imported', electivegroup: '', nominalhours: hours, courseid: 0, creditpoints: 0});
             cancelImportedUnit();
@@ -2540,10 +2799,10 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             var hours = parseInt($('#qb-nominalhours-input').val()) || 0;
 
             if (!code) {
-                showError('Qualification code is required.'); return;
+                showError(txt('qbe_errqualcode')); return;
             }
             if (!name) {
-                showError('Qualification name is required.'); return;
+                showError(txt('qbe_errqualname')); return;
             }
 
         // Compute electiverules JSON from groupRules + points
@@ -2583,7 +2842,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                 };
             });
 
-            $('#qb-save-btn').prop('disabled', true).text('Saving...');
+            $('#qb-save-btn').prop('disabled', true).text(txt('qbe_saving'));
             $('#qb-save-status').text('');
 
             ajax.call([{
@@ -2610,11 +2869,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             // revert to the neutral primary state.  Previously the button was
             // permanently green and looked "already saved" before clicking.
                 var $btn = $('#qb-save-btn');
-                $btn.prop('disabled', false).text('Save Qualification');
+                $btn.prop('disabled', false).text(txt('qbe_savequal'));
                 if (resp.success) {
-                    $btn.removeClass('btn-primary').addClass('btn-success').text('Saved \u2713');
+                    $btn.removeClass('btn-primary').addClass('btn-success').text(txt('qbe_saved') + ' \u2713');
                     setTimeout(function() {
-                        $btn.removeClass('btn-success').addClass('btn-primary').text('Save Qualification');
+                        $btn.removeClass('btn-success').addClass('btn-primary').text(txt('qbe_savequal'));
                     }, 2000);
                 }
                 if (resp.success) {
@@ -2627,9 +2886,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     // button still looked "uncommitted".  Flash a brighter
                     // toast-style banner that draws the eye, fades out after
                     // 2.5s, and reset the button to its default state.
-                        $('#qb-save-btn').prop('disabled', false).text('Save Qualification');
+                        $('#qb-save-btn').prop('disabled', false).text(txt('qbe_savequal'));
                         var $st = $('#qb-save-status');
-                        $st.html('<span class="badge badge-success p-2" style="font-size:0.95rem"><i class="fa fa-check"></i> Saved &mdash; ' + (resp.message || 'changes committed') + '</span>')
+                        fill($st, el('span', {'class': 'badge badge-success p-2 qb-saved-badge'},
+                            '\u2713 ' + txt('qbe_savedmsg', resp.message || txt('qbe_changescommitted'))));
+                        $st
                        .css({opacity: 1, transition: 'opacity 0.6s'});
                         setTimeout(function() {
                             $st.css('opacity', 0);
@@ -2639,12 +2900,12 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                         }, 3200);
                     }
                 } else {
-                    showError(resp.message || 'Save failed. Please try again.');
-                    $('#qb-save-btn').prop('disabled', false).text('Save Qualification');
+                    showError(resp.message || txt('qbe_errsavefailed'));
+                    $('#qb-save-btn').prop('disabled', false).text(txt('qbe_savequal'));
                 }
             }).fail(function(err) {
-                $('#qb-save-btn').prop('disabled', false).text('Save Qualification');
-                showError('Save failed: ' + (err.message || 'Unknown error'));
+                $('#qb-save-btn').prop('disabled', false).text(txt('qbe_savequal'));
+                showError(txt('qbe_errsave', err.message || txt('qbe_errunknown')));
             });
         }
 
@@ -2678,12 +2939,12 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             });
 
             if (rules.coreRequired && result.coreCount < rules.coreRequired) {
-                result.errors.push('Core units too low: ' + result.coreCount + ' / ' + rules.coreRequired + ' required.');
+                result.errors.push(txt('qbe_errcorelow', {count: result.coreCount, required: rules.coreRequired}));
                 result.valid = false;
             }
 
             if (rules.electiveRequired && result.electiveCount < rules.electiveRequired) {
-                result.errors.push('Elective units too low: ' + result.electiveCount + ' / ' + rules.electiveRequired + ' required.');
+                result.errors.push(txt('qbe_errelectivelow', {count: result.electiveCount, required: rules.electiveRequired}));
                 result.valid = false;
             }
 
@@ -2694,11 +2955,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                     var min = r.min || 0;
                     var max = r.max || 999;
                     if (min > 0 && cnt < min) {
-                        result.errors.push('Group ' + grp + ': need at least ' + min + ' unit(s), have ' + cnt + '.');
+                        result.errors.push(txt('qbe_errgroupmin', {group: grp, min: min, count: cnt}));
                         result.valid = false;
                     }
                     if (max < 999 && cnt > max) {
-                        result.errors.push('Group ' + grp + ': maximum is ' + max + ' unit(s), have ' + cnt + '.');
+                        result.errors.push(txt('qbe_errgroupmax', {group: grp, max: max, count: cnt}));
                         result.valid = false;
                     }
                 });
@@ -2736,15 +2997,15 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             });
 
             if (rules.totalRequired && result.totalPoints < rules.totalRequired) {
-                result.errors.push('Total points too low: ' + result.totalPoints + ' / ' + rules.totalRequired + ' required.');
+                result.errors.push(txt('qbe_errtotalpoints', {count: result.totalPoints, required: rules.totalRequired}));
                 result.valid = false;
             }
             if (rules.coreRequired && result.corePoints < rules.coreRequired) {
-                result.errors.push('Core points too low: ' + result.corePoints + ' / ' + rules.coreRequired + ' required.');
+                result.errors.push(txt('qbe_errcorepoints', {count: result.corePoints, required: rules.coreRequired}));
                 result.valid = false;
             }
             if (rules.electiveRequired && result.electivePoints < rules.electiveRequired) {
-                result.errors.push('Elective points too low: ' + result.electivePoints + ' / ' + rules.electiveRequired + ' required.');
+                result.errors.push(txt('qbe_errelectivepoints', {count: result.electivePoints, required: rules.electiveRequired}));
                 result.valid = false;
             }
 
@@ -2756,7 +3017,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
                             return (x.code || x.unitcode || '').toUpperCase() === preCode.toUpperCase();
                         });
                         if (!found) {
-                            result.errors.push((u.unitcode || u.code || '?') + ' requires prerequisite ' + preCode + ' which is not in the selection.');
+                            result.errors.push(txt('qbe_errprereq', {unit: u.unitcode || u.code || '?', prereq: preCode}));
                             result.valid = false;
                         }
                     });
@@ -2780,21 +3041,11 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
         }
 
     /**
-     * Esc h.
-     * @param {string} str
-     */
-        function escH(str) {
-            if (!str) {
-                return '';
-            }
-            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-    /**
      * Show loading.
      * @param {string} msg
      */
         function showLoading(msg) {
-            $('#qb-loading-msg').text(msg || 'Loading...');
+            $('#qb-loading-msg').text(msg || txt('qbe_loading'));
             $('#qb-loading-overlay').addClass('active');
             $('#qb-tga-spinner').show();
             $('#qb-load-tga-btn,#qb-reload-tga-btn').prop('disabled', true);
@@ -2812,7 +3063,7 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
      * @param {string} msg
      */
         function showError(msg) {
-            notification.alert('Error', msg, 'OK');
+            notification.alert(txt('qbe_error'), msg, txt('qbe_ok'));
         }
     /**
      * Show tga error.
@@ -2823,7 +3074,15 @@ define('local_rtocompliance/qualbuilder_edit', ['jquery', 'core/ajax', 'core/not
             $('#qb-tga-error').text(msg).show();
         }
 
-        setup();
+        Str.get_strings(STRKEYS.map(function(k) {
+            return {key: k, component: 'local_rtocompliance'};
+        })).then(function(values) {
+            STRKEYS.forEach(function(k, i) {
+                STR[k] = values[i];
+            });
+            setup();
+            return null;
+        }).catch(notification.exception);
     }
 
     return {init: init};
