@@ -966,6 +966,7 @@ $PAGE->set_title($pagetitle);
 $PAGE->set_heading($pagetitle);
 $PAGE->add_body_class('path-local-rtocompliance');
 
+$PAGE->requires->js_call_amd('local_rtocompliance/qual_cert_hub', 'init');
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
     $pagetitle,
@@ -1162,7 +1163,7 @@ if (!$qualid) {
     echo '<input type="text" name="fq" value="' . s($fq) . '" placeholder="Search qualification code or name…" class="form-control" style="max-width:320px;">';
     if (!empty($rescourses)) {
         // Parent category.
-        echo '<select id="rtoc-hub-parent" name="rparent" class="form-control" onchange="rtocHubCascade(this,\'parent\')" style="max-width:200px;">';
+        echo '<select id="rtoc-hub-parent" name="rparent" class="form-control" style="max-width:200px;">';
         echo '<option value="0">All categories</option>';
         foreach ($resparents as $pid => $pname) {
             echo '<option value="' . (int)$pid . '"' . ($rparent == $pid ? ' selected' : '') . '>'
@@ -1170,7 +1171,7 @@ if (!$qualid) {
         }
         echo '</select>';
         // Sub-category.
-        echo '<select id="rtoc-hub-sub" name="rsub" class="form-control" onchange="rtocHubCascade(this,\'sub\')" style="max-width:200px;">';
+        echo '<select id="rtoc-hub-sub" name="rsub" class="form-control" style="max-width:200px;">';
         echo '<option value="0" data-parent="0">All sub-categories</option>';
         foreach ($ressubs as $sid => $sm) {
             echo '<option value="' . (int)$sid . '" data-parent="' . (int)$sm['parent'] . '"'
@@ -1178,7 +1179,7 @@ if (!$qualid) {
         }
         echo '</select>';
         // Course.
-        echo '<select id="rtoc-hub-course" name="rcourse" class="form-control" onchange="rtocHubCascade(this,\'course\')" style="max-width:220px;">';
+        echo '<select id="rtoc-hub-course" name="rcourse" class="form-control" style="max-width:220px;">';
         echo '<option value="0" data-sub="0" data-catpath="">All courses</option>';
         foreach ($rescourses as $coid => $cm) {
             echo '<option value="' . (int)$coid . '" data-sub="' . (int)$cm['catid'] . '"'
@@ -1204,47 +1205,7 @@ if (!$qualid) {
     echo '</form>';
     // Version 6.2.84 cascade behaviour (mirrors Student Results): keep sub/course showing only the
     // options under the current upstream selection, reset downstream on change, then submit.
-    echo <<<'HUBCASCADE'
-<script>
-(function () {
-  function opts(sel){ return Array.prototype.slice.call(sel ? sel.options : []); }
-  function applyVisibility(){
-    var p = document.getElementById('rtoc-hub-parent');
-    var sub = document.getElementById('rtoc-hub-sub');
-    var crs = document.getElementById('rtoc-hub-course');
-    if (!sub || !crs) return;
-    var pv = p ? p.value : '0';
-    opts(sub).forEach(function (o){
-      var par = o.getAttribute('data-parent') || '0';
-      var show = (o.value === '0') || (pv === '0') || (par === pv);
-      o.hidden = !show; o.disabled = !show;
-    });
-    if (sub.selectedOptions.length && sub.selectedOptions[0].hidden) { sub.value = '0'; }
-    var sv = sub.value;
-    var subParent = {};
-    opts(sub).forEach(function (o){ subParent[o.value] = o.getAttribute('data-parent') || '0'; });
-    opts(crs).forEach(function (o){
-      var cs = o.getAttribute('data-sub') || '0';
-      var show;
-      if (o.value === '0') { show = true; }
-      else if (sv !== '0') { show = (cs === sv); }
-      else if (pv !== '0') { show = (subParent[cs] === pv); }
-      else { show = true; }
-      o.hidden = !show; o.disabled = !show;
-    });
-    if (crs.selectedOptions.length && crs.selectedOptions[0].hidden) { crs.value = '0'; }
-  }
-  window.rtocHubCascade = function (el, level){
-    if (level === 'parent'){ var s=document.getElementById('rtoc-hub-sub'); var c=document.getElementById('rtoc-hub-course'); if(s)s.value='0'; if(c)c.value='0'; }
-    if (level === 'sub'){ var c2=document.getElementById('rtoc-hub-course'); if(c2)c2.value='0'; }
-    applyVisibility();
-    if (el && el.form) { el.form.submit(); }
-  };
-  if (document.readyState !== 'loading') { applyVisibility(); }
-  else { document.addEventListener('DOMContentLoaded', applyVisibility); }
-})();
-</script>
-HUBCASCADE;
+    $PAGE->requires->js_call_amd('local_rtocompliance/cascade_filter', 'init', ['rtoc-hub-parent', 'rtoc-hub-sub', 'rtoc-hub-course']);
 
     if (empty($quals)) {
         echo '<div class="no-deadlines"><p>No active qualifications found in the Qualification Builder.</p></div>';
@@ -1346,7 +1307,7 @@ HUBCASCADE;
                 echo '<a href="' . s($issueallurl) . '" class="btn btn-success btn-sm" style="margin-right:4px;"'
                     // The quoted charge is an UPPER BOUND: students without a verified USI are
                     // dropped server-side before anything is issued and cost nothing.
-                    . ' onclick="return confirm(\'Issue certificates for all ' . (int)$pendingcount . ' pending student(s) of ' . s(addslashes($q->qualificationcode)) . '?\\n\\nEach certificate costs 5 credits (about A$0.50). This will charge AT MOST ' . ((int)$pendingcount * 10) . ' credits (about A$' . number_format((int)$pendingcount * 1.0, 2) . ') in total — students without a verified USI are skipped and cost nothing.\\n\\nContinue?\');"'
+                    . ' data-rtoc-confirm="' . s('Issue certificates for all ' . (int)$pendingcount . ' pending student(s) of ' . $q->qualificationcode . '?' . "\n\n" . 'Each certificate costs 5 credits (about A$0.50). This will charge AT MOST ' . ((int)$pendingcount * 10) . ' credits (about A$' . number_format((int)$pendingcount * 1.0, 2) . ') in total — students without a verified USI are skipped and cost nothing.' . "\n\n" . 'Continue?') . '"'
                     . '>Issue Pending</a>';
             }
             echo '<a href="' . s($refreshrowurl) . '" class="btn btn-outline-secondary btn-sm"'
@@ -1369,7 +1330,7 @@ HUBCASCADE;
         echo '<div><strong>Find students who finished but were missed</strong><br>'
             . '<span style="color:#6b7280;font-size:0.85rem;">Re-checks every active qualification and flags any student who has completed all units but has not been issued a certificate yet, so you can issue theirs.</span></div>';
         echo '<a href="' . s($scanurl) . '" class="btn btn-outline-secondary btn-sm"'
-            . ' onclick="return confirm(\'Scan ALL active qualifications? This may take up to 30 seconds.\');"'
+            . ' data-rtoc-confirm="' . s('Scan ALL active qualifications? This may take up to 30 seconds.') . '"'
             . '>Run Global Scan &rarr;</a>';
         echo '</div>';
     }
@@ -1444,18 +1405,6 @@ echo '<div style="margin-bottom:14px;">'
     . '<input type="text" id="rtoc-hub-rowfilter" placeholder="Filter this tab — name, username, email, USI or cert number…" '
     . 'style="width:100%;max-width:440px;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;">'
     . '<span id="rtoc-hub-rowfilter-count" style="margin-left:10px;color:#6b7280;font-size:0.82rem;"></span></div>';
-echo '<script>document.addEventListener("DOMContentLoaded",function (){'
-    . 'var f=document.getElementById("rtoc-hub-rowfilter");'
-    . 'var cnt=document.getElementById("rtoc-hub-rowfilter-count");'
-    . 'var c=document.querySelector(".certificates-container");'
-    . 'if(!f||!c)return;'
-    . 'f.addEventListener("input",function (){'
-    . 'var q=f.value.toLowerCase().trim();var shown=0,total=0;'
-    . 'c.querySelectorAll("tbody tr").forEach(function (tr){total++;'
-    . 'var m=(!q||tr.textContent.toLowerCase().indexOf(q)>-1);'
-    . 'tr.style.display=m?"":"none";if(m)shown++;});'
-    . 'cnt.textContent=q?(shown+" of "+total+" shown"):"";});'
-    . '});</script>';
 
 echo '<div class="certificates-container">';
 
@@ -1563,7 +1512,7 @@ if ($activetab === 'ready') {
             // Controls bar.
             echo '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px;padding:10px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">';
             echo '<label style="display:flex;align-items:center;gap:7px;font-size:0.88rem;cursor:pointer;">';
-            echo '<input type="checkbox" id="hub-select-all" checked> <strong>Select / deselect all</strong>';
+            echo '<input type="checkbox" id="hub-select-all" data-rtoc-checkall=".hub-student-cb" checked> <strong>Select / deselect all</strong>';
             echo '</label>';
             echo '<label style="display:flex;align-items:center;gap:7px;font-size:0.88rem;cursor:pointer;">';
             echo '<input type="checkbox" name="sendemail" value="1" checked> Email certificate to student';
@@ -1571,11 +1520,13 @@ if ($activetab === 'ready') {
             echo '<label style="display:flex;align-items:center;gap:7px;font-size:0.88rem;cursor:pointer;" title="Voids any existing cert and issues a new one">';
             echo '<input type="checkbox" name="forceregen" value="1"> Force-regenerate (void &amp; reissue)';
             echo '</label>';
-            echo '<button type="submit" class="btn btn-success"'
-                . ' onclick="var n=document.querySelectorAll(\'.hub-student-cb:not(:disabled):checked\').length;'
-                . 'if(!n){alert(\'Select at least one student with a verified USI first.\');return false;}'
-                . 'var cr=n*10;'
-                . 'return confirm(\'Issue certificates for \'+n+\' selected student(s)?\\n\\nEach certificate costs 5 credits (about A$0.50); a full qualification issues a Testamur + Record of Results (2 certificates) per student.\\n\\nThis will charge up to \'+cr+\' credits (about A$\'+(cr*0.10).toFixed(2)+\') in total.\\n\\nContinue?\');"'
+            $issueselectedmsg = 'Issue certificates for {n} selected student(s)?' . "\n\n"
+                . 'Each certificate costs 5 credits (about A$0.50); a full qualification issues a Testamur + Record of Results'
+                . ' (2 certificates) per student.' . "\n\n"
+                . 'This will charge up to {credits} credits (about A${cost}) in total.' . "\n\n" . 'Continue?';
+            echo '<button type="submit" class="btn btn-success" data-rtoc-on="click:hubIssueSelected"'
+                . ' data-rtoc-none="' . s('Select at least one student with a verified USI first.') . '"'
+                . ' data-rtoc-message="' . s($issueselectedmsg) . '"'
                 . '>Issue Selected Certificates</button>';
             echo '<span style="font-size:12px;color:#64748b;margin-left:2px;">5 credits (&#8776; A$0.50) per certificate</span>';
             echo '</div>';
@@ -1658,15 +1609,6 @@ if ($activetab === 'ready') {
             echo '</tbody></table></details>';
         }
     }
-
-    // Select-all JS.
-    echo '<script>(function (){';
-    echo 'var sa=document.getElementById("hub-select-all");';
-    echo 'if(!sa)return;';
-    echo 'sa.addEventListener("change",function (){';
-    echo '  document.querySelectorAll(".hub-student-cb:not(:disabled)").forEach(function (c){c.checked=sa.checked;});';
-    echo '});';
-    echo '})();</script>';
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -1983,13 +1925,13 @@ if ($activetab === 'queue') {
             echo '<div style="display:flex;align-items:center;gap:10px;">';
             echo '<label style="font-size:0.85rem;display:flex;align-items:center;gap:6px;cursor:pointer;">';
             echo '<input type="checkbox" id="qproc-email" checked> Email on issue</label>';
-            echo '<a href="javascript:void(0)" class="btn btn-warning btn-sm" id="qproc-btn"'
-                . ' onclick="'
-                . 'var url=\'' . s($processurl) . '&sendemail=1\';'
-                . 'var em=document.getElementById(\'qproc-email\');'
-                . 'if(em&&!em.checked)url=\'' . s($processurl) . '&sendemail=0\';'
-                . 'if(confirm(\'Re-verify completion and process ' . $pqcount . ' pending queue entr' . ($pqcount === 1 ? 'y' : 'ies') . '?\\n\\nEach certificate issued costs 5 credits (about A$0.50); a full qualification issues 2 certificates per student. This will charge up to ' . ((int)$pqcount * 10) . ' credits (about A$' . number_format((int)$pqcount * 1.0, 2) . ') in total.\\n\\nContinue?\'))window.location.href=url;'
-                . '">Process Queue</a>';
+            $processmsg = 'Re-verify completion and process ' . $pqcount . ' pending queue entr' . ($pqcount === 1 ? 'y' : 'ies')
+                . '?' . "\n\n" . 'Each certificate issued costs 5 credits (about A$0.50); a full qualification issues 2 certificates'
+                . ' per student. This will charge up to ' . ((int)$pqcount * 10) . ' credits (about A$'
+                . number_format((int)$pqcount * 1.0, 2) . ') in total.' . "\n\n" . 'Continue?';
+            echo '<a href="#" class="btn btn-warning btn-sm" id="qproc-btn" data-rtoc-on="click:hubProcessQueue"'
+                . ' data-rtoc-url="' . s($processurl) . '" data-rtoc-message="' . s($processmsg) . '"'
+                . '>Process Queue</a>';
             echo '</div></div></div>';
         } else {
             echo '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:0.88rem;color:#166534;">';
@@ -2009,7 +1951,7 @@ if ($activetab === 'queue') {
         echo '<div style="padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">';
         echo '<span style="font-size:0.85rem;color:#374151;">Scan for completers with no certificate and no queue entry (historical catch-up for this qualification).</span>';
         echo '<a href="' . s($scanurlvalue) . '" class="btn btn-outline-secondary btn-sm"'
-            . ' onclick="return confirm(\'Scan ' . s(addslashes($qualcode)) . ' for missed completions?\');">Scan This Qual &rarr;</a>';
+            . ' data-rtoc-confirm="' . s('Scan ' . $qualcode . ' for missed completions?') . '">Scan This Qual &rarr;</a>';
         echo '</div>';
 
         // Retry All Failed button (shown only when there are failed rows).
@@ -2026,8 +1968,9 @@ if ($activetab === 'queue') {
             $fqcount = count($failedqueue);
             echo '<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">';
             echo '<span style="font-size:0.88rem;color:#991b1b;"><strong>' . $fqcount . ' failed ' . ($fqcount === 1 ? 'entry' : 'entries') . '</strong> — reset to pending so the next queue run will retry them.</span>';
-            echo '<a href="javascript:void(0)" class="btn btn-danger btn-sm"'
-                . ' onclick="if(confirm(\'Reset all ' . $fqcount . ' failed ' . ($fqcount === 1 ? 'entry' : 'entries') . ' to pending and retry?\'))window.location.href=\'' . s($retryallurl) . '\';">'
+            echo '<a href="' . s($retryallurl) . '" class="btn btn-danger btn-sm"'
+                . ' data-rtoc-confirm="' . s('Reset all ' . $fqcount . ' failed ' . ($fqcount === 1 ? 'entry' : 'entries')
+                . ' to pending and retry?') . '">'
                 . 'Retry All Failed</a>';
             echo '</div>';
         }
@@ -2067,7 +2010,7 @@ if ($activetab === 'queue') {
                         ]
                     ))->out(false);
                     $actioncell = '<a href="' . s($retryurl) . '" class="btn btn-outline-danger btn-sm"'
-                        . ' onclick="return confirm(\'Reset this entry to pending and retry?\');">Retry</a>';
+                        . ' data-rtoc-confirm="' . s('Reset this entry to pending and retry?') . '">Retry</a>';
                 }
 
                 echo '<tr>';

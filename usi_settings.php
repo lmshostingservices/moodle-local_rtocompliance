@@ -1106,7 +1106,7 @@ echo '<p style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.55;">
     . '<strong>never stored on this Moodle site</strong>. This registers your RTO so USI verification runs automatically — no need to contact support.</p>';
 
 echo '<form method="post" action="' . s($uploadposturl) . '" enctype="multipart/form-data" '
-    . 'onsubmit="return this.certfile.value ? confirm(\'Upload this credential to the USI platform for TOID \' + this.certorgid.value + \'?\') : true;">';
+    . 'data-rtoc-confirm="' . s(get_string('usi_upload_cert_confirm', 'local_rtocompliance')) . '" data-rtoc-confirm-if="certfile">';
 echo '<input type="hidden" name="usiaction" value="uploadcert">';
 echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
 echo '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start;">';
@@ -1714,89 +1714,17 @@ if ($usihasfilter) {
 // browsers ignore the hidden attribute on an <option> inside a native <select>,
 // which is why picking a category previously appeared to do nothing.
 // Containment is tested on the category path, exactly as the server does it.
-echo html_writer::script(
-    '
-(function () {
-    var cat    = document.getElementById("usicat");
-    var sub    = document.getElementById("usisubcat");
-    var course = document.getElementById("usicourse");
-    var hint   = document.getElementById("rtoc-usi-coursehint");
-    if (!cat || !sub || !course) { return; }
-
-    function snapshot(sel) {
-        return Array.prototype.map.call(sel.options, function (o) {
-            var p = String(o.getAttribute("data-catpath") || "").replace(/^\/+|\/+$/g, "");
-            return {
-                value: o.value,
-                text: o.text,
-                path: "/" + p + "/",
-                compatible: String(o.getAttribute("data-compatible") || "1")
-            };
-        });
-    }
-    var allSubs    = snapshot(sub);
-    var allCourses = snapshot(course);
-
-    function contains(path, id) {
-        return id === "0" || id === "" || path.indexOf("/" + id + "/") !== -1;
-    }
-
-    function fill(sel, items, keep, emptyText, allText) {
-        var want = keep ? String(sel.value || "0") : "0";
-        while (sel.options.length) { sel.remove(0); }
-        var first = document.createElement("option");
-        first.value = "0";
-        sel.appendChild(first);
-        var shown = 0;
-        for (var i = 1; i < items.length; i++) {
-            // Keep a selected incompatible option visible on initial render so
-            // a hand-edited/bookmarked URL is explained instead of broadened.
-            if (items[i].compatible === "0" && items[i].value !== want) { continue; }
-            var el = document.createElement("option");
-            el.value = items[i].value;
-            el.text  = items[i].text;
-            sel.appendChild(el);
-            shown++;
-        }
-        first.text = shown ? allText : emptyText;
-        sel.disabled = (shown === 0);
-        sel.value = want;
-        if (!sel.value) { sel.value = "0"; }
-        return shown;
-    }
-
-    function apply(keep) {
-        var cid = String(cat.value || "0");
-
-        // Sub-categories that sit beneath the chosen category.
-        var subs = [allSubs[0]].concat(allSubs.slice(1).filter(function (o) {
-            return contains(o.path, cid);
-        }));
-        var nsubs = fill(sub, subs, keep, "No sub-categories here", "All sub-categories");
-
-        // Courses beneath the chosen sub-category, or the whole category if none chosen.
-        var sid = String(sub.value || "0");
-        var scope = (sid !== "0" && sid !== "") ? sid : cid;
-        var courses = [allCourses[0]].concat(allCourses.slice(1).filter(function (o) {
-            return contains(o.path, scope);
-        }));
-        var ncourses = fill(course, courses, keep, "No courses here", "All courses in this scope");
-
-        if (hint) {
-            if (cid === "0" || cid === "") {
-                hint.textContent = "";
-            } else {
-                hint.textContent = ncourses + " course" + (ncourses === 1 ? "" : "s")
-                    + (nsubs ? " in " + nsubs + " sub-categor" + (nsubs === 1 ? "y" : "ies") : " in this category");
-            }
-        }
-    }
-
-    cat.addEventListener("change", function () { sub.value = "0"; apply(false); });
-    sub.addEventListener("change", function () { apply(false); });
-    apply(true);
-})();
-');
+$PAGE->requires->js_call_amd('local_rtocompliance/pages', 'usiCascade', [[
+    'nosubs' => get_string('usi_cascade_nosubs', 'local_rtocompliance'),
+    'allsubs' => get_string('usi_cascade_allsubs', 'local_rtocompliance'),
+    'nocourses' => get_string('usi_cascade_nocourses', 'local_rtocompliance'),
+    'allcourses' => get_string('usi_cascade_allcourses', 'local_rtocompliance'),
+    'course' => get_string('usi_cascade_course', 'local_rtocompliance'),
+    'courses' => get_string('usi_cascade_courses', 'local_rtocompliance'),
+    'insub' => get_string('usi_cascade_insub', 'local_rtocompliance'),
+    'insubs' => get_string('usi_cascade_insubs', 'local_rtocompliance'),
+    'incategory' => get_string('usi_cascade_incategory', 'local_rtocompliance'),
+]]);
 
 // ── Query + render the table ─────────────────────────────────────────────────
 // Never leave the admin stranded on an out-of-range page after tightening a filter.

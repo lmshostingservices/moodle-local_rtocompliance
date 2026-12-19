@@ -165,7 +165,7 @@ echo '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">';
 // Seed button.
 $seedurl = new moodle_url('/local/rtocompliance/course_map.php', ['action' => 'seed', 'sesskey' => sesskey()]);
 echo '<a href="' . $seedurl->out(false) . '" class="btn btn-primary btn-sm" '
-    . 'onclick="this.textContent=\'Scanning…\';this.style.opacity=0.6;">'
+    . 'data-rtoc-busy="Scanning…">'
     . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
     . '<path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     . 'Scan &amp; Seed All Quals</a>';
@@ -260,7 +260,7 @@ if (empty($maps)) {
             ]
         );
         $deletebtn = '<a href="' . $deleteurl->out(false) . '" class="btn btn-xs btn-danger" '
-            . 'onclick="return confirm(\'Remove this mapping? The course will be excluded from completion detection until re-added.\')" title="Remove mapping">✕</a>';
+            . 'data-rtoc-confirm="' . s('Remove this mapping? The course will be excluded from completion detection until re-added.') . '" title="Remove mapping">✕</a>';
 
         echo '<tr>';
         echo '<td><code>' . htmlspecialchars($m->qualcode) . '</code></td>';

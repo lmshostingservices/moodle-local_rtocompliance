@@ -120,7 +120,7 @@ if ($locations) {
             html_writer::link(
                 new moodle_url('/local/rtocompliance/locations.php', ['action' => 'delete', 'id' => $loc->id, 'sesskey' => sesskey()]),
                 get_string('delete'),
-                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this delivery location', 'onclick' => "return confirm('" . get_string('confirm_delete_location', 'local_rtocompliance') . "');"]
+                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this delivery location', 'data-rtoc-confirm' => get_string('confirm_delete_location', 'local_rtocompliance')]
             );
 
         // 9B certificate download link (if uploaded)

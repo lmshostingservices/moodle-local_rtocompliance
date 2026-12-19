@@ -266,21 +266,5 @@ echo html_writer::end_div();
 echo html_writer::end_tag('form');
 echo html_writer::end_div();
 
-?>
-<script>
-(function () {
-    'use strict';
-    var btn   = document.getElementById('submit-btn');
-    var cbs   = document.querySelectorAll('.decl-item-cb');
-    var total = cbs.length;
-
-    function refresh() {
-        var checked = document.querySelectorAll('.decl-item-cb:checked').length;
-        if (btn) btn.disabled = (checked < total);
-    }
-    cbs.forEach(function (cb) { cb.addEventListener('change', refresh); });
-    refresh();
-})();
-</script>
-<?php
+$PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'requireAll', ['.decl-item-cb', 'submit-btn']);
 echo $OUTPUT->footer();

@@ -1335,11 +1335,8 @@ if ($stats['usi_missing_dob'] > 0) {
         .   '</label>'
         .   '<input type="file" id="rtoc-nat-file" name="nat00080file" accept=".txt,text/plain"'
         .         ' style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"'
-        .         ' onchange="'
-        .           'var n=this.files[0]?this.files[0].name:\'No file chosen\';'
-        .           'document.getElementById(\'rtoc-nat-file-label\').textContent=n;'
-        .           'document.getElementById(\'rtoc-nat-submit\').style.display=\'inline-block\';'
-        .         '">'
+        .         ' data-rtoc-filelabel="rtoc-nat-file-label" data-rtoc-nofile="No file chosen"'
+        .         ' data-rtoc-reveal="rtoc-nat-submit">'
         .   '<button type="submit" id="rtoc-nat-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="Upload the chosen NAT00080 file and fill in missing dates of birth from it">'
         .     $svgsync . 'Upload &amp; Sync DOBs'
         .   '</button>'
@@ -1373,7 +1370,7 @@ if ($stats['usi_missing_dob'] > 0) {
             .   'Choose DOB CSV…</label>'
             . '<input type="file" id="rtoc-dobcsv-file" name="dobcsv" accept=".csv,text/csv"'
             .   ' style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"'
-            .   ' onchange="document.getElementById(\'rtoc-dobcsv-submit\').style.display=\'inline-block\';">'
+            .   ' data-rtoc-reveal="rtoc-dobcsv-submit">'
             . '<button type="submit" id="rtoc-dobcsv-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="Upload the CSV and fill in missing dates of birth">'
             .   $svgsync . 'Upload DOB CSV</button>'
           . '</form>'
@@ -2026,275 +2023,17 @@ if (empty($students)) {
 echo '</form>'; // Closes student-action-form
 
 // ── JS for checkboxes + bulk send ─────────────────────────────────────────────
-echo html_writer::script(
-    '
-(function () {
-    var selectAll  = document.getElementById("selectall-cb");
-    var sendBtn    = document.getElementById("bulk-send-btn");
-    var tasSelect  = document.getElementById("bulk-tasid");
-    var form       = document.getElementById("bulk-send-form");
-    var fields     = document.getElementById("bulk-form-fields");
-    var bulkUrl    = ' . json_encode($bulkformurl) . ';
-
-    function countChecked() {
-        return document.querySelectorAll(".student-cb:checked").length;
-    }
-
-    function refreshBtn() {
-        if (!sendBtn) return;
-        var ok = countChecked() > 0 && tasSelect && tasSelect.value;
-        sendBtn.disabled = !ok;
-    }
-
-    if (selectAll) {
-        selectAll.addEventListener("change", function () {
-            document.querySelectorAll(".student-cb:not([disabled])").forEach(function (cb) {
-                cb.checked = selectAll.checked;
-            });
-            refreshBtn();
-        });
-    }
-
-    document.querySelectorAll(".student-cb").forEach(function (cb) {
-        cb.addEventListener("change", function () {
-            refreshBtn();
-            if (selectAll && !cb.checked) selectAll.checked = false;
-        });
-    });
-
-    if (tasSelect) {
-        tasSelect.addEventListener("change", refreshBtn);
-    }
-
-    if (sendBtn) {
-        sendBtn.addEventListener("click", function () {
-            if (!tasSelect || !tasSelect.value) {
-                alert("' . get_string('suitability_bulk_select_tas', 'local_rtocompliance') . '");
-                return;
-            }
-            var checked = document.querySelectorAll(".student-cb:checked");
-            if (!checked.length) {
-                alert("' . get_string('suitability_bulk_none_selected', 'local_rtocompliance') . '");
-                return;
-            }
-            fields.innerHTML = "";
-            var inp = document.createElement("input");
-            inp.type = "hidden"; inp.name = "tasid"; inp.value = tasSelect.value;
-            fields.appendChild(inp);
-            checked.forEach(function (cb) {
-                var uid = document.createElement("input");
-                uid.type = "hidden"; uid.name = "userids[]"; uid.value = cb.dataset.userid;
-                fields.appendChild(uid);
-            });
-            form.submit();
-        });
-    }
-
-    // BULK-UNSUSPEND JS (v5.2.72): Wire up "Activate Selected Accounts" button.
-    // BULK-UNSUSPEND (v5.2.78): students[] checkboxes are inside #student-action-form
-    // and POST natively — no dynamic input-building needed.
-    var unsuspendBtn       = document.getElementById("bulk-unsuspend-btn");
-    var studentActionForm  = document.getElementById("student-action-form");
-
-    function refreshUnsuspendBtn() {
-        if (!unsuspendBtn) return;
-        unsuspendBtn.disabled = countChecked() === 0;
-    }
-
-    document.querySelectorAll(".student-cb").forEach(function (cb) {
-        cb.addEventListener("change", refreshUnsuspendBtn);
-    });
-    if (selectAll) {
-        selectAll.addEventListener("change", refreshUnsuspendBtn);
-    }
-
-    if (unsuspendBtn && studentActionForm) {
-        unsuspendBtn.addEventListener("click", function () {
-            var checked = document.querySelectorAll(".student-cb:checked");
-            if (!checked.length) {
-                alert("Please select at least one student.");
-                return;
-            }
-            if (!confirm("Activate " + checked.length + " selected account(s)? They will be able to log in again.")) {
-                return;
-            }
-            studentActionForm.submit();
-        });
-    }
-
-    // ── Custom body-appended action menu (v4.0.83) ──────────────────────────────
-    // Bootstrap dropdowns fail inside overflow-x:auto wrappers when any Moodle
-    // theme ancestor has a CSS transform (which cancels position:fixed).
-    // Solution: build a plain <div> menu and append it to document.body so it
-    // escapes ALL overflow containers and stacking contexts unconditionally.
-    var _openMenu = null;
-    var _openBtn  = null;
-
-    function rtocCloseMenu() {
-        if (_openMenu) {
-            _openMenu.parentNode && _openMenu.parentNode.removeChild(_openMenu);
-            _openMenu = null;
-            _openBtn  = null;
-        }
-    }
-
-    function rtocPositionMenu(btn, menu) {
-        var r   = btn.getBoundingClientRect();
-        var sx  = window.pageXOffset || 0;
-        var sy  = window.pageYOffset || 0;
-        var mw  = menu.offsetWidth  || 180;
-        var mh  = menu.offsetHeight || 64;
-        var top = r.bottom + sy + 2;
-        var left = r.left  + sx;
-        if (r.bottom + mh > window.innerHeight && r.top >= mh) {
-            top = r.top + sy - mh - 2;
-        }
-        if (r.left + mw > window.innerWidth) {
-            left = r.right + sx - mw;
-        }
-        if (left < 4) left = 4;
-        menu.style.top  = top  + "px";
-        menu.style.left = left + "px";
-    }
-
-    function rtocOpenMenu(btn) {
-        rtocCloseMenu();
-        var editUrl    = btn.getAttribute("data-edit-url");
-        var enrolUrl   = btn.getAttribute("data-enrol-url");
-        var certsUrl   = btn.getAttribute("data-certs-url");
-        var resultsUrl = btn.getAttribute("data-results-url");
-        var editLabel  = btn.getAttribute("data-edit-label")    || "Edit Profile";
-        var enrolLabel = btn.getAttribute("data-enrol-label")   || "Enrolments";
-        var certsLabel = btn.getAttribute("data-certs-label")   || "Certificates";
-        var resultsLabel = btn.getAttribute("data-results-label") || "Results / Enrolments";
-
-        var menu = document.createElement("div");
-        menu.className = "dropdown-menu show rtoc-body-menu";
-        menu.style.cssText = "position:absolute;z-index:100001;min-width:10rem;";
-
-        function rtocAddItem(url, label) {
-            if (!url) return;
-            var a = document.createElement("a");
-            a.className = "dropdown-item";
-            a.href = url;
-            a.textContent = label;
-            menu.appendChild(a);
-        }
-
-        rtocAddItem(editUrl, editLabel);
-        rtocAddItem(enrolUrl, enrolLabel);
-        rtocAddItem(certsUrl, certsLabel);
-        rtocAddItem(resultsUrl, resultsLabel);
-
-        document.body.appendChild(menu);
-        _openMenu = menu;
-        _openBtn  = btn;
-        rtocPositionMenu(btn, menu);
-    }
-
-    function rtocRequestUsiVerification(cell, profileid, origHtml, confirmNameMismatch) {
-        cell.innerHTML = origHtml;
-        var currentButton = cell.querySelector(".rtoc-usi-verify-btn");
-        if (currentButton) currentButton.disabled = true;
-        var spinner = document.createElement("span");
-        spinner.className = "rtoc-usi-badge rtoc-usi-pending";
-        spinner.style.marginTop = "3px";
-        spinner.textContent = "Verifying via usi.gov.au...";
-        cell.appendChild(spinner);
-
-        new Promise(function (resolve, reject) {
-            require(["core/ajax"], function (Ajax) {
-                Ajax.call([{
-                    methodname: "local_rtocompliance_usi_verify",
-                    args: {profileid: parseInt(profileid, 10), confirmnamemismatch: !!confirmNameMismatch}
-                }])[0].then(resolve).catch(reject);
-            });
-        })
-        .then(function (data) {
-            if (data && data.confirmation_required) {
-                cell.innerHTML = origHtml;
-                var rtoName = (data.rto_firstname + " " + data.rto_lastname).trim() || "(blank)";
-                var moodleName = (data.moodle_firstname + " " + data.moodle_lastname).trim() || "(blank)";
-                var promptText = (data.servicemessage || data.message)
-                    + "\n\nRTO Compliance name to be sent: " + rtoName
-                    + "\nMoodle account name: " + moodleName;
-                if (window.confirm(promptText)) {
-                    rtocRequestUsiVerification(cell, profileid, origHtml, true);
-                }
-                return;
-            }
-            if (!data || typeof data.html === "undefined") {
-                cell.innerHTML = origHtml;
-                rtocShowVerifyError(cell, "Verification request failed — please try again.");
-                return;
-            }
-            cell.innerHTML = data.html;
-            if (!data.success && data.message) {
-                rtocShowVerifyError(cell, data.message);
-            }
-        })
-        .catch(function () {
-            cell.innerHTML = origHtml;
-            rtocShowVerifyError(cell, "Could not reach the verification service — check your connection.");
-        });
-    }
-
-    document.addEventListener("click", function (e) {
-        var btn = e.target && e.target.closest && e.target.closest(".rtoc-act-btn");
-        if (btn) {
-            e.stopPropagation();
-            if (_openBtn === btn) { rtocCloseMenu(); return; }
-            rtocOpenMenu(btn);
-            return;
-        }
-        if (_openMenu && !_openMenu.contains(e.target)) {
-            rtocCloseMenu();
-        }
-    }, true);
-
-    window.addEventListener("scroll", rtocCloseMenu, true);
-    window.addEventListener("resize", rtocCloseMenu, true);
-
-    // ── USI "Verify via usi.gov.au" inline AJAX ──────────────────────────────
-    // Clicking any .rtoc-usi-verify-btn calls the local_rtocompliance_usi_verify web service and
-    // replaces the USI cell HTML in-place so the admin sees the result immediately
-    // without a full page reload.
-
-    // Show a dismissible error message directly below the USI cell.
-    function rtocShowVerifyError(cell, msg) {
-        var existing = cell.querySelector(".rtoc-usi-error-msg");
-        if (existing) existing.remove();
-        var el = document.createElement("div");
-        el.className = "rtoc-usi-error-msg";
-        el.style.cssText = "margin-top:4px;padding:5px 8px;background:#fef2f2;border:1px solid #fca5a5;border-radius:4px;color:#b91c1c;font-size:12px;line-height:1.4;";
-        el.textContent = msg;
-        var dismiss = document.createElement("button");
-        dismiss.textContent = "\u00d7";
-        dismiss.style.cssText = "float:right;background:none;border:none;cursor:pointer;color:#b91c1c;font-size:14px;line-height:1;padding:0 0 0 6px;";
-        dismiss.addEventListener("click", function () { el.remove(); });
-        el.prepend(dismiss);
-        cell.appendChild(el);
-        setTimeout(function () { if (el.parentNode) el.remove(); }, 10000);
-    }
-
-    document.addEventListener("click", function (e) {
-        var btn = e.target && e.target.closest && e.target.closest(".rtoc-usi-verify-btn");
-        if (!btn) return;
-        e.preventDefault();  // VERIFY-BTN-FORM-FIX (v5.9.298): prevent the button from submitting
-        e.stopPropagation(); // the enclosing student-action-form — buttons default to type="submit"
-
-        var profileid = btn.getAttribute("data-profileid");
-        if (!profileid) return;
-
-        var cell = btn.closest("td");
-        if (!cell) return;
-
-        var origHtml = cell.innerHTML;
-        rtocRequestUsiVerification(cell, profileid, origHtml, false);
-    }, true);
-})();
-'
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/students', 'init', [[
+    'selecttas' => get_string('suitability_bulk_select_tas', 'local_rtocompliance'),
+    'noneselected' => get_string('suitability_bulk_none_selected', 'local_rtocompliance'),
+    'selectone' => get_string('students_js_selectone', 'local_rtocompliance'),
+    'activate' => get_string('students_js_activate', 'local_rtocompliance'),
+    'verifying' => get_string('students_js_verifying', 'local_rtocompliance'),
+    'unreachable' => get_string('students_js_unreachable', 'local_rtocompliance'),
+    'failed' => get_string('students_js_failed', 'local_rtocompliance'),
+    'rtoname' => get_string('students_js_rtoname', 'local_rtocompliance'),
+    'moodlename' => get_string('students_js_moodlename', 'local_rtocompliance'),
+]]);
 
 echo html_writer::end_div(); // .students-container
 echo $OUTPUT->footer();

@@ -46,18 +46,8 @@ $PAGE->set_heading(get_string('surveys', 'local_rtocompliance'));
  */
 function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
     $confirmmsg = "Run AI analysis on {$count} completed " . ($type === 'employer' ? 'employer' : 'learner')
-                . " survey response" . ($count === 1 ? '' : 's') . " for {$year}?\\n\\n"
+                . " survey response" . ($count === 1 ? '' : 's') . " for {$year}?\n\n"
                 . "This will deduct 5 platform credits from your balance and may take 30-60 seconds.";
-    // Spinner SVG + label swap — kept inline (no AMD dependency) to match the
-    // ai_analysis.php submit button onclick handler (v4.2.33).
-    $spinnerjs = "if (this.dataset.busy) { return false; } "
-              .  "if (!confirm(" . json_encode($confirmmsg) . ")) { return false; } "
-              .  "this.dataset.busy='1'; this.disabled = true; "
-              .  "this.innerHTML = '<span style=\"display:inline-block;vertical-align:middle;margin-right:8px;\">"
-              .  "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"animation:rtoc-spin 1s linear infinite;\">"
-              .  "<path d=\"M21 12a9 9 0 1 1-6.219-8.56\"></path></svg></span>"
-              .  "Analysing responses (please wait 30-60 seconds)...'; "
-              .  "this.form.submit(); return false;";
     echo html_writer::start_tag(
         'form',
         [
@@ -77,7 +67,8 @@ function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
                 'type'    => 'submit',
                 'class'   => 'btn btn-primary',
                 'title'   => 'Runs the AI analysis directly. You will be asked to confirm the 5-credit cost first.',
-                'onclick' => $spinnerjs,
+                'data-rtoc-confirm' => $confirmmsg,
+                'data-rtoc-spin' => 'Analysing responses (please wait 30-60 seconds)...',
             ]
     );
     echo html_writer::end_tag('form');

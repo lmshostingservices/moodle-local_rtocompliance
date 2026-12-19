@@ -1518,7 +1518,6 @@ echo html_writer::tag(
     get_string('cert_template_validation', 'local_rtocompliance'),
     ['class' => 'h6 rtoc-section-h']
 );
-echo html_writer::div('', 'rtoc-tmpl-validation', ['id' => 'rtoc-tmpl-validation']);
 
 // Render the initial validation state server-side. Every error/warning that
 // points at a missing dynamickey gets a one-click "Fix" button rendered inline.
@@ -1530,9 +1529,7 @@ $initialvalidationhtml = \local_rtocompliance\certificate_validator::render_vali
     $validation,
     $catalogue
 );
-// CERT-EDITOR-XSS (v5.9.406): JSON_HEX_* flags neutralise </script>, quotes and
-// ampersands so template text fields can never break out of this inline <script>.
-echo html_writer::tag('script', 'document.getElementById("rtoc-tmpl-validation").innerHTML = ' . json_encode($initialvalidationhtml, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';');
+echo html_writer::div($initialvalidationhtml, 'rtoc-tmpl-validation', ['id' => 'rtoc-tmpl-validation']);
 echo html_writer::end_div(); // Validator section
 
 
@@ -1577,10 +1574,7 @@ if ($template->status === 'approved' && !$template->isactive) {
         $activateurl,
         get_string('cert_template_activate_btn', 'local_rtocompliance'),
         ['class' => 'btn btn-primary w-100 mb-2',
-        'onclick' => "return confirm(" . json_encode(get_string(
-            'cert_template_confirm_activate',
-            'local_rtocompliance'
-        )) . ");"]
+        'data-rtoc-confirm' => get_string('cert_template_confirm_activate', 'local_rtocompliance')]
     );
 }
 echo html_writer::end_div(); // Actions
@@ -1870,10 +1864,9 @@ $jsdata = [
     'orientation'    => ($design['page']['orientation'] ?? 'L') === 'P' ? 'P' : 'L',
 ];
 
-// CERT-EDITOR-XSS (v5.9.406): design/catalogue JSON may contain author-entered
-// text (field labels, custom text fields). JSON_HEX_* flags prevent a crafted
-// value from terminating this inline <script> and injecting markup.
-echo html_writer::tag('script', 'window.RTOC_TMPL_DATA = ' . json_encode($jsdata, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ';');
+// The editor state travels in a data attribute (html_writer escapes it) because it is far larger
+// than js_call_amd() arguments should be.
+echo html_writer::div('', '', ['id' => 'rtoc-tmpl-data', 'hidden' => 'hidden', 'data-payload' => json_encode($jsdata)]);
 $PAGE->requires->js_call_amd('local_rtocompliance/cert_template_editor', 'init');
 
 echo $OUTPUT->footer();

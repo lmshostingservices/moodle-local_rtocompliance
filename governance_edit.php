@@ -258,7 +258,7 @@ if ($type === 'changes' || $type === 'adc') {
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $id, 'type' => $type, 'delete' => 1, 'sesskey' => sesskey()]),
             'Delete',
-            ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete this record permanently?");']
+            ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this record permanently?']
         );
     }
     echo html_writer::end_div();

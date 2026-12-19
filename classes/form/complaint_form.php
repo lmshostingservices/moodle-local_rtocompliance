@@ -30,7 +30,21 @@ require_once($CFG->libdir . '/formslib.php');
 
 class complaint_form extends \moodleform {
     protected function definition() {
-        global $CFG, $DB;
+        global $CFG, $DB, $PAGE;
+        $PAGE->requires->js_call_amd('local_rtocompliance/ai_resolution', 'init', [[
+            'button' => 'rtoc-resolution-ai-btn',
+            'status' => 'rtoc-resolution-ai-status',
+            'target' => 'id_resolution',
+            'contexttype' => 'complaint',
+            'fields' => [
+                'category' => 'select[name="category"]',
+                'subcategory' => 'select[name="subcategory"]',
+                'subject' => 'input[name="subject"]',
+                'description' => '#id_description',
+                'priority' => 'select[name="priority"]',
+                'status' => 'select[name="status"]',
+            ],
+        ]]);
         $mform = $this->_form;
         $complaint = $this->_customdata['complaint'] ?? null;
 
@@ -210,66 +224,7 @@ class complaint_form extends \moodleform {
     </button>
     <span id="rtoc-resolution-ai-status" style="margin-left:8px;font-size:0.82em;color:#666;display:none;">Generating...</span>
 </div>
-<script>
-(function () {
-    "use strict";
-    function rtocStripMd(t) {
-        return t.replace(/^#{1,6}\s+/gm,'').replace(/\*\*\*([^*]+)\*\*\*/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*\n]+)\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/_([^_\n]+)_/g,'$1').replace(/^>\s+/gm,'').replace(/\n{3,}/g,'\n\n').trim();
-    }
-    function rtocResolutionAiInit() {
-        var btn = document.getElementById("rtoc-resolution-ai-btn");
-        if (!btn) return;
-        btn.addEventListener("click", function () {
-            var status = document.getElementById("rtoc-resolution-ai-status");
-            var textarea = document.getElementById("id_resolution");
-            var cat = document.querySelector("select[name='category']");
-            var subcat = document.querySelector("select[name='subcategory']");
-            var subj = document.querySelector("input[name='subject']");
-            var desc = document.getElementById("id_description");
-            var pri = document.querySelector("select[name='priority']");
-            var st = document.querySelector("select[name='status']");
 
-            status.style.display = "inline";
-            btn.disabled = true;
-
-            var params = ({
-                contexttype: "complaint",
-                category: cat ? cat.value : "",
-                subcategory: subcat ? subcat.value : "",
-                subject: subj ? subj.value : "",
-                description: desc ? desc.value : "",
-                priority: pri ? pri.value : "",
-                status: st ? st.value : ""
-            });
-
-            new Promise(function (resolve, reject) {
-                require(["core/ajax"], function (Ajax) {
-                    Ajax.call([{methodname: "local_rtocompliance_generate_resolution", args: params}])[0].then(resolve).catch(reject);
-                });
-            })
-            .then(function (data) {
-                btn.disabled = false;
-                status.style.display = "none";
-                if (data.success) {
-                    if (textarea) { textarea.value = rtocStripMd(data.text); }
-                } else {
-                    alert(data.error || "AI generation failed. Check AI configuration.");
-                }
-            })
-            .catch(function () {
-                btn.disabled = false;
-                status.style.display = "none";
-                alert("AI request failed. Please try again.");
-            });
-        });
-    }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", rtocResolutionAiInit);
-    } else {
-        rtocResolutionAiInit();
-    }
-})();
-</script>
 RTOCAIBLOCK;
         $mform->addElement('html', $rtocaihtml);
 

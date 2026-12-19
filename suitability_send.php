@@ -420,7 +420,7 @@ if (empty($tasrecords)) {
         echo html_writer::end_div();
 
         echo html_writer::start_div('form-check mb-2');
-        echo '<input class="form-check-input" type="checkbox" id="lln_manual_override" name="lln_manual_override" value="1">';
+        echo '<input class="form-check-input" type="checkbox" id="lln_manual_override" name="lln_manual_override" value="1" data-rtoc-shows="lln_manual_block">';
         echo '<label class="form-check-label font-weight-bold" for="lln_manual_override">' .
             get_string('lln_send_manual_override', 'local_rtocompliance') . '</label>';
         echo html_writer::tag(
@@ -444,18 +444,6 @@ if (empty($tasrecords)) {
             ['id' => 'lln_actual_level', 'class' => 'form-control']
         );
         echo html_writer::end_div();
-
-        echo html_writer::script(
-            '
-(function (){
-    var cb  = document.getElementById("lln_manual_override");
-    var blk = document.getElementById("lln_manual_block");
-    if (cb && blk) {
-        cb.addEventListener("change", function (){ blk.style.display = cb.checked ? "block" : "none"; });
-    }
-})();
-'
-        );
     }
 
     echo html_writer::tag(

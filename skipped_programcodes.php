@@ -469,7 +469,7 @@ foreach ($groups as $cid => $enrolments) {
             . ' class="btn btn-sm"'
             . ' style="background:#22c55e;color:#fff;border:none;white-space:nowrap;"'
             . ' title="Set programcode = ' . htmlspecialchars($qb->qualificationcode, ENT_QUOTES) . ' on all blank enrolments for this course"'
-            . ' onclick="return confirm(\'Link all ' . count($enrolments) . ' enrolment(s) to ' . htmlspecialchars(addslashes($qb->qualificationcode), ENT_QUOTES) . '?\');">'
+            . ' data-rtoc-confirm="' . s('Link all ' . count($enrolments) . ' enrolment(s) to ' . $qb->qualificationcode . '?') . '">'
             . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
             . 'Link to QB (' . htmlspecialchars($qb->qualificationcode, ENT_QUOTES) . ')'
             . '</a>';
@@ -478,7 +478,7 @@ foreach ($groups as $cid => $enrolments) {
         . ' class="btn btn-sm btn-outline-secondary"'
         . ' style="white-space:nowrap;"'
         . ' title="Mark these enrolments as non-VET (vetflag=N) — they will be excluded from AVETMISS reporting and will no longer trigger the blank-programcode warning"'
-        . ' onclick="return confirm(\'Mark ' . count($enrolments) . ' enrolment(s) as non-VET (excluded from AVETMISS)?\');">'
+        . ' data-rtoc-confirm="' . s('Mark ' . count($enrolments) . ' enrolment(s) as non-VET (excluded from AVETMISS)?') . '">'
         . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
         . 'Mark as non-VET'
         . '</a>';
@@ -575,7 +575,7 @@ if ($excludedcount > 0) {
                 . ' class="btn btn-sm btn-outline-secondary"'
                 . ' style="white-space:nowrap;color:#dc2626;border-color:#dc2626;"'
                 . ' title="Reset vetflag to Y and clear programcode so these enrolments reappear in the main list"'
-                . ' onclick="return confirm(\'Undo the non-VET exclusion for this course? The ' . $exinfo['enrolcount'] . ' enrolment(s) will return to the main skipped-codes list.\');">'
+                . ' data-rtoc-confirm="' . s('Undo the non-VET exclusion for this course? The ' . $exinfo['enrolcount'] . ' enrolment(s) will return to the main skipped-codes list.') . '">'
                 . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
                 . '<polyline points="1 4 1 10 7 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
                 . '<path d="M3.51 15a9 9 0 1 0 .49-3.47" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'

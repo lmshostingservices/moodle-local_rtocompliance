@@ -127,7 +127,7 @@ if (!$courseid) {
     echo '<input type="text" id="gc-course-search" placeholder="Type to search courses or categories..." '
        . 'autocomplete="off" '
        . 'style="width:100%;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;box-sizing:border-box;" '
-       . 'oninput="gcFilterCourses(this.value)">';
+       . '>';
     echo '</div>';
 
     echo html_writer::start_tag(
@@ -163,37 +163,13 @@ if (!$courseid) {
     echo html_writer::empty_tag(
         'input',
         ['type' => 'submit', 'value' => 'Go', 'class' => 'btn btn-primary',
-        'onclick' => 'if(!document.getElementById(\'gc-course-picker\').value||document.getElementById(\'gc-course-picker\').value==\'0\'){alert(\'Please select a course first.\');return false;}']
+        'id' => 'gc-course-go']
     );
     echo '</div>';
     echo html_writer::end_tag('form');
 
-    // ── JavaScript: live filter for the course picker ─────────────────────────
-    echo <<<'JS'
-<script>
-function gcFilterCourses(query) {
-    var q = query.toLowerCase().trim();
-    var sel = document.getElementById('gc-course-picker');
-    var groups = sel.querySelectorAll('optgroup');
-    var visible = 0;
-    groups.forEach(function (og) {
-        var ogLabel  = og.getAttribute('label').toLowerCase();
-        var ogVisible = false;
-        og.querySelectorAll('option').forEach(function (opt) {
-            var text = opt.textContent.toLowerCase();
-            var show = q === '' || text.indexOf(q) !== -1 || ogLabel.indexOf(q) !== -1;
-            opt.style.display = show ? '' : 'none';
-            if (show) { ogVisible = true; visible++; }
-        });
-        og.style.display = ogVisible ? '' : 'none';
-    });
-    var countEl = document.getElementById('gc-course-count');
-    if (countEl) {
-        countEl.textContent = q === '' ? (visible + ' courses') : (visible + ' matching courses');
-    }
-}
-</script>
-JS;
+    // Live filter and "select a course first" check for the course picker.
+    $PAGE->requires->js_call_amd('local_rtocompliance/generate_course_certs', 'picker');
 
     echo '</div>';
 
@@ -798,7 +774,7 @@ if (!empty($siblingcourses)) {
 
     echo '<select id="gc-sibling-switch" class="form-control form-control-sm" '
        . 'style="min-width:260px;max-width:480px;" '
-       . 'onchange="if(this.value){window.location.href=\'' . s($pickerbaseurl) . '?courseid=\'+this.value;}">'
+       . 'data-rtoc-goto="' . s($pickerbaseurl . '?courseid=') . '">'
        . $sibopthtml
        . '</select>';
 
@@ -1093,7 +1069,8 @@ echo html_writer::tag(
     [
         'type'    => 'button',
         'class'   => 'btn btn-sm btn-outline-secondary',
-        'onclick' => 'document.querySelectorAll(".cert-checkbox.needs-cert:not(:disabled)").forEach(c => c.checked = true)',
+        'data-rtoc-setchecks' => '.cert-checkbox.needs-cert',
+        'data-rtoc-value' => '1',
     ]
 );
 echo html_writer::tag(
@@ -1102,7 +1079,8 @@ echo html_writer::tag(
     [
         'type'    => 'button',
         'class'   => 'btn btn-sm btn-outline-secondary',
-        'onclick' => 'document.querySelectorAll(".cert-checkbox:not(:disabled)").forEach(c => c.checked = true)',
+        'data-rtoc-setchecks' => '.cert-checkbox',
+        'data-rtoc-value' => '1',
     ]
 );
 echo html_writer::tag(
@@ -1111,7 +1089,8 @@ echo html_writer::tag(
     [
         'type'    => 'button',
         'class'   => 'btn btn-sm btn-outline-secondary',
-        'onclick' => 'document.querySelectorAll(".cert-checkbox:not(:disabled)").forEach(c => c.checked = false)',
+        'data-rtoc-setchecks' => '.cert-checkbox',
+        'data-rtoc-value' => '0',
     ]
 );
 echo html_writer::start_div('ml-auto');
@@ -1122,15 +1101,17 @@ echo html_writer::tag(
         'type'    => 'button',
         'class'   => 'btn btn-primary',
         'id'      => 'rtoc-gencert-btn',
-        'onclick' => 'rtocBulkCertConfirm()',
     ]
 );
 echo html_writer::end_div();
 echo html_writer::end_div();
 
 // ── Credit cost confirmation modal (CERT-COST-POPUP) ─────────────────────────
-$gcpbalancejson = json_encode($gcpbalanceval);
-$gcpcreditsurl = s(local_rtocompliance_credits_info_url());
+$PAGE->requires->js_call_amd(
+    'local_rtocompliance/generate_course_certs',
+    'confirm',
+    [(int) $gcpbalanceval, local_rtocompliance_credits_info_url()]
+);
 echo <<<HTML
 <div class="modal fade" id="rtocCertCostModal" tabindex="-1" role="dialog" aria-labelledby="rtocCertCostModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
@@ -1148,150 +1129,13 @@ echo <<<HTML
       </div>
       <div class="modal-footer" style="border-top:1px solid #e5e7eb;gap:8px;">
         <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel — go back</button>
-        <button type="button" class="btn btn-primary" id="rtocCertCostConfirmBtn" onclick="rtocBulkCertSubmit()">
+        <button type="button" class="btn btn-primary" id="rtocCertCostConfirmBtn">
           Confirm &amp; Generate
         </button>
       </div>
     </div>
   </div>
 </div>
-<script>
-var RTOC_GCP_BALANCE = {$gcpbalancejson};
-var RTOC_GCP_COST_PER_CERT = 5;
-var _rtocCertForm = null;
-
-function rtocBulkCertConfirm() {
-    var forceregen = document.querySelector('input[name=forceregen]:checked');
-    var isRegen    = forceregen && forceregen.value === '1';
-
-    // Count selected checkboxes.
-    // Issue-missing mode: only need-cert boxes that are checked will actually incur a cost.
-    // Force-regen mode:   every checked box will incur a cost.
-    var allChecked     = document.querySelectorAll('.cert-checkbox:not(:disabled):checked');
-    var needsCertChecked = document.querySelectorAll('.cert-checkbox.needs-cert:not(:disabled):checked');
-
-    var billableCount = isRegen ? allChecked.length : needsCertChecked.length;
-    var selectedCount = allChecked.length;
-    var totalCost     = billableCount * RTOC_GCP_COST_PER_CERT;
-
-    if (selectedCount === 0) {
-        alert('Please select at least one student before generating.\\n\\nStudents without a verified USI cannot be ticked \u2014 a nationally recognised certificate cannot be issued without one.');
-        return;
-    }
-
-    var balanceVal = RTOC_GCP_BALANCE; // -2=not configured, -1=unlimited, >=0=actual
-    var html       = '';
-
-    // ── Mode summary ──────────────────────────────────────────────────────────
-    var modeColour = isRegen ? '#dc2626' : '#2563eb';
-    var modeLabel  = isRegen
-        ? '<strong style="color:' + modeColour + ';">Force Regenerate</strong> — void existing certificates and re-issue new ones'
-        : '<strong style="color:' + modeColour + ';">Issue Missing</strong> — skip students who already have a certificate';
-    html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:16px;">';
-    html += '<div style="font-size:0.82rem;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:4px;">Mode</div>';
-    html += '<div>' + modeLabel + '</div>';
-    html += '</div>';
-
-    // ── Student + cost summary ────────────────────────────────────────────────
-    html += '<table style="width:100%;border-collapse:collapse;margin-bottom:16px;">';
-    html += '<tr style="border-bottom:1px solid #e5e7eb;">';
-    html += '<td style="padding:8px 4px;color:#6b7280;">Students selected</td>';
-    html += '<td style="padding:8px 4px;text-align:right;font-weight:600;">' + selectedCount + '</td>';
-    html += '</tr>';
-    if (!isRegen && selectedCount !== billableCount) {
-        var alreadyHave = selectedCount - billableCount;
-        html += '<tr style="border-bottom:1px solid #e5e7eb;">';
-        html += '<td style="padding:8px 4px;color:#6b7280;">Already have a certificate (will be skipped)</td>';
-        html += '<td style="padding:8px 4px;text-align:right;color:#6b7280;">' + alreadyHave + '</td>';
-        html += '</tr>';
-    }
-    html += '<tr style="border-bottom:1px solid #e5e7eb;">';
-    html += '<td style="padding:8px 4px;color:#374151;">Certificates to generate</td>';
-    html += '<td style="padding:8px 4px;text-align:right;font-weight:700;">' + billableCount + '</td>';
-    html += '</tr>';
-    html += '<tr style="border-bottom:1px solid #e5e7eb;">';
-    html += '<td style="padding:8px 4px;color:#374151;">Credit cost per certificate</td>';
-    html += '<td style="padding:8px 4px;text-align:right;">5 credits <span style="color:#6b7280;">(&#8776; A$0.50)</span></td>';
-    html += '</tr>';
-    html += '<tr style="background:#fef9ec;">';
-    html += '<td style="padding:10px 4px;font-weight:700;font-size:1.05rem;">Total credit cost</td>';
-    html += '<td style="padding:10px 4px;text-align:right;font-weight:800;font-size:1.1rem;color:#b45309;">' + totalCost.toLocaleString() + ' credits <span style="font-weight:600;font-size:0.85rem;color:#92400e;">(&#8776; A$' + (totalCost * 0.10).toFixed(2) + ')</span></td>';
-    html += '</tr>';
-    html += '</table>';
-
-    // ── Balance ───────────────────────────────────────────────────────────────
-    if (balanceVal === -2) {
-        html += '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:10px 14px;font-size:0.88rem;color:#92400e;">';
-        html += '<strong>&#9888; Platform not configured.</strong> Credits cannot be checked. ';
-        html += 'Generation will proceed but may fail if credits are insufficient. ';
-        html += 'Visit <em>Site Administration &rarr; RTO Compliance &rarr; Settings</em> to connect your account.';
-        html += '</div>';
-    } else if (balanceVal === -1) {
-        html += '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:10px 14px;font-size:0.88rem;color:#166534;">';
-        html += '<strong>&#10003; Unlimited credits.</strong> No charge will be deducted.';
-        html += '</div>';
-    } else {
-        var afterBalance = balanceVal - totalCost;
-        var balanceOk    = afterBalance >= 0;
-        var balColour    = balanceOk ? '#166534'  : '#991b1b';
-        var balBg        = balanceOk ? '#f0fdf4'  : '#fef2f2';
-        var balBorder    = balanceOk ? '#86efac'  : '#fca5a5';
-        html += '<div style="background:' + balBg + ';border:1px solid ' + balBorder + ';border-radius:6px;padding:10px 14px;margin-bottom:' + (balanceOk ? '0' : '10px') + ';">';
-        html += '<table style="width:100%;border-collapse:collapse;font-size:0.88rem;">';
-        html += '<tr><td style="color:#4b5563;padding:3px 0;">Current balance</td>';
-        html += '<td style="text-align:right;font-weight:600;color:#1f2937;">' + balanceVal.toLocaleString() + ' credits</td></tr>';
-        html += '<tr><td style="color:#4b5563;padding:3px 0;">This operation</td>';
-        html += '<td style="text-align:right;color:#dc2626;">&minus;' + totalCost.toLocaleString() + ' credits</td></tr>';
-        html += '<tr style="border-top:1px solid ' + balBorder + ';">';
-        html += '<td style="padding:4px 0;font-weight:700;color:' + balColour + ';">Balance after</td>';
-        html += '<td style="text-align:right;font-weight:800;color:' + balColour + ';">' + afterBalance.toLocaleString() + ' credits</td></tr>';
-        html += '</table>';
-        html += '</div>';
-        if (!balanceOk) {
-            html += '<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 14px;font-size:0.88rem;color:#7f1d1d;">';
-            html += '<strong>&#9888; Insufficient credits.</strong> You need <strong>' + totalCost.toLocaleString() + '</strong> credits ';
-            html += 'but only have <strong>' + balanceVal.toLocaleString() + '</strong>. ';
-            html += '<a href="{$gcpcreditsurl}" target="_blank" rel="noopener" style="color:#b91c1c;text-decoration:underline;">How credits work &rarr;</a>';
-            html += '</div>';
-            document.getElementById('rtocCertCostConfirmBtn').disabled = true;
-        } else {
-            document.getElementById('rtocCertCostConfirmBtn').disabled = false;
-        }
-    }
-
-    document.getElementById('rtocCertCostBody').innerHTML = html;
-    rtocModalToggle('rtocCertCostModal', true);
-}
-
-// v5.9.368 BS5-MODAL-FIX: the jQuery \$('#..').modal() plugin API was removed in
-// Bootstrap 5, which broke the entire bulk-generate confirm flow on BS5 themes.
-// This helper drives the modal on Bootstrap 5, Bootstrap 4, or a plain fallback.
-function rtocModalToggle(id, show) {
-    var el = document.getElementById(id);
-    if (!el) { return; }
-    if (window.bootstrap && window.bootstrap.Modal) {
-        var m = window.bootstrap.Modal.getOrCreateInstance(el);
-        if (show) { m.show(); } else { m.hide(); }
-        return;
-    }
-    if (window.jQuery && typeof window.jQuery(el).modal === 'function') {
-        window.jQuery(el).modal(show ? 'show' : 'hide');
-        return;
-    }
-    if (show) {
-        el.classList.add('show'); el.style.display = 'block';
-        el.removeAttribute('aria-hidden'); document.body.classList.add('modal-open');
-    } else {
-        el.classList.remove('show'); el.style.display = 'none';
-        el.setAttribute('aria-hidden', 'true'); document.body.classList.remove('modal-open');
-    }
-}
-
-function rtocBulkCertSubmit() {
-    rtocModalToggle('rtocCertCostModal', false);
-    document.getElementById('rtoc-gencert-btn').closest('form').submit();
-}
-</script>
 HTML;
 // ── /Credit cost confirmation modal ──────────────────────────────────────────
 
@@ -1320,7 +1164,7 @@ echo html_writer::tag(
         [
             'type'    => 'checkbox',
             'title'   => 'Select all',
-            'onclick' => 'document.querySelectorAll(".cert-checkbox:not(:disabled)").forEach(c => c.checked = this.checked)',
+            'data-rtoc-checkall' => '.cert-checkbox',
         ]
     )
 );

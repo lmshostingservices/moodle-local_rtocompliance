@@ -385,7 +385,7 @@ if ($action === 'add' || $id) {
             $deletelink = html_writer::link(
                 new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]),
                 'Delete',
-                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this industry currency activity', 'onclick' => "return confirm('Delete this currency activity?');"]
+                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this industry currency activity', 'data-rtoc-confirm' => 'Delete this currency activity?']
             );
 
             echo '<li class="rtoc-vc-list-item">';

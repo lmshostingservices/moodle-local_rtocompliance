@@ -154,13 +154,14 @@ class before_footer_html_generation {
                 );
 
                 if ($placeholdercount > 0) {
+                    $PAGE->requires->js_call_amd('local_rtocompliance/actions', 'init');
                     $repairurl = new \moodle_url('/local/rtocompliance/data_import.php');
                     $sesskey   = sesskey();
                     $noun      = $placeholdercount === 1 ? 'account' : 'accounts';
                     $hook->add_html(
                         '
 <div id="rtoc-repairnames-banner">
-  <button class="rtoc-dismiss" onclick="document.getElementById(\'rtoc-repairnames-banner\').remove()" title="Dismiss">&times;</button>
+  <button type="button" class="rtoc-dismiss" data-rtoc-remove="rtoc-repairnames-banner" title="Dismiss">&times;</button>
   <p><strong>' . $placeholdercount . ' placeholder student ' . s($noun) . ' found</strong><br>
   Names show as &ldquo;Student 0000005776&rdquo; because the NAT00080 file was not included in the original import.</p>
   <form method="post" action="' . s($repairurl->out(false)) . '">
@@ -191,6 +192,10 @@ class before_footer_html_generation {
         // Fix: the JS is now served from js/tablesorter.js (same-origin, always
         // allowed by 'self'). We output a plain <script src="..."> tag instead.
         $PAGE->requires->js_call_amd('local_rtocompliance/table_sorter', 'init');
+
+        // Delegated data-rtoc-* behaviours (confirm, autosubmit, toggles, page handlers)
+        // that replace inline event handler attributes on every plugin page.
+        $PAGE->requires->js_call_amd('local_rtocompliance/actions', 'init');
 
         // Version 4.4.40 TABLES-FOOTER: tables.js must load on every plugin page, including
         // trainer_dashboard.php which uses $OUTPUT->header() directly and never calls

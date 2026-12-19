@@ -587,49 +587,7 @@ if ($consultations) {
     }
 }
 
-// BUG-TAS-OVERLAP FIX: Register rtocAppendDropdown via Moodle's JS manager so it receives
-// the correct CSP nonce in Moodle 4.x and is available at the time any button is clicked.
-// Previously an inline <script> block at the end of the page was used; Moodle 4.x Boost
-// applies a Content-Security-Policy nonce to Moodle-generated scripts but NOT to raw
-// echo'd <script> blocks, causing the browser to refuse to execute the function and the
-// "Add Selected" / "Clear field" buttons to produce a ReferenceError on click.
-$PAGE->requires->js_init_code(
-    '
-function rtocAppendDropdown(selectId, textareaId) {
-    var sel = document.getElementById(selectId);
-    var ta  = document.getElementById(textareaId);
-    if (!sel || !ta) { return; }
-    var chosen = [];
-    for (var i = 0; i < sel.options.length; i++) {
-        if (sel.options[i].selected) { chosen.push(sel.options[i].value); }
-    }
-    if (!chosen.length) { return; }
-    var existing = ta.value.trim();
-    var addition = chosen.map(function (v){ return "- " + v; }).join("\n");
-    ta.value = existing ? existing + "\n" + addition : addition;
-    for (var j = 0; j < sel.options.length; j++) { sel.options[j].selected = false; }
-}
-// BUG-TAS-OVERLAP-2 (v4.2.21): Companion helper for the new checkbox-grid quick-add
-// widgets.  Reads ticked checkboxes inside the given container and appends each value
-// as a bullet to the destination textarea, then unticks them so the user can do
-// another batch.  Same UX as rtocAppendDropdown above but without the fragile
-// fixed-height multi-select listbox that was overflowing on the EDIT view.
-function rtocAppendChecked(gridId, textareaId) {
-    var grid = document.getElementById(gridId);
-    var ta   = document.getElementById(textareaId);
-    if (!grid || !ta) { return; }
-    var boxes = grid.querySelectorAll("input[type=checkbox]:checked");
-    if (!boxes.length) { return; }
-    var chosen = [];
-    for (var i = 0; i < boxes.length; i++) { chosen.push(boxes[i].value); }
-    var existing = ta.value.trim();
-    var addition = chosen.map(function (v){ return "- " + v; }).join("\n");
-    ta.value = existing ? existing + "\n" + addition : addition;
-    for (var j = 0; j < boxes.length; j++) { boxes[j].checked = false; }
-}
-',
-    true
-);
+// The "Add Selected" and "Clear field" buttons use data-rtoc-append-from / data-rtoc-clear (amd/src/actions.js).
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
@@ -739,7 +697,7 @@ if ($consultations) {
         echo '<td><small>' . $evidencedisplay . '</small></td>';
         echo '<td style="white-space:nowrap;">'
             . '<a href="' . $editurl->out(false) . '" class="btn btn-sm btn-outline-secondary" style="margin-right:4px;" title="Edit this consultation record">Edit</a>'
-            . '<a href="' . $deleteurl->out(false) . '" class="btn btn-sm btn-outline-danger" title="Permanently delete this consultation record" onclick="return confirm(\'Delete this consultation record?\');">Delete</a>'
+            . '<a href="' . $deleteurl->out(false) . '" class="btn btn-sm btn-outline-danger" title="Permanently delete this consultation record" data-rtoc-confirm="' . s('Delete this consultation record?') . '">Delete</a>'
             . '</td>';
         echo '</tr>';
     }
@@ -766,96 +724,18 @@ if ($form) {
     echo html_writer::tag('a', 'Log New Consultation Record', ['href' => $addurl->out(false), 'class' => 'btn btn-primary', 'style' => 'margin-bottom: 24px; display: inline-block;', 'title' => 'Record a new industry consultation for this TAS']);
 }
 
-// RtocAppendDropdown is now registered via $PAGE->requires->js_init_code() above
-// to ensure it runs correctly under Moodle 4.x Content-Security-Policy nonce enforcement.
-
 // FIX-RTO-TESTER-FEEDBACK-MAY1 #6 (v4.2.42): wire the three "AI Generate"
 // buttons on the industry consultation form.  Each button reads its
 // data-context + data-target attributes, gathers the relevant seed fields
 // (participant info, ticked categories, the other free-text answers above
-// it) and posts to ajax.php?action=ai_draft_text.
-echo html_writer::script(
-    '
-(function () {
-    var buttons = document.querySelectorAll("#rtoc-ai-consult-feedback, #rtoc-ai-consult-training, #rtoc-ai-consult-assessment");
-    if (!buttons.length) return;
-
-    function val(id)   { var el = document.getElementById(id); return el ? (el.value || "") : ""; }
-    function v(name)   { var el = document.querySelector("[name=" + JSON.stringify(name) + "]"); return el ? (el.value || "") : ""; }
-    function selText(name) {
-        var el = document.querySelector("[name=" + JSON.stringify(name) + "]");
-        if (!el || el.tagName !== "SELECT") return "";
-        var o = el.options[el.selectedIndex];
-        return o ? o.text : "";
-    }
-    function gridChecked(gridId) {
-        var labels = [];
-        document.querySelectorAll("#" + gridId + " input[type=checkbox]:checked").forEach(function (cb) {
-            var lbl = cb.parentElement && cb.parentElement.textContent;
-            if (lbl) labels.push(lbl.trim());
-        });
-        return labels.join("; ");
-    }
-
-    buttons.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            var targetId = btn.getAttribute("data-target");
-            var ctx      = btn.getAttribute("data-context");
-            var statusEl = document.getElementById(btn.id + "-status");
-            var target   = document.getElementById(targetId);
-            if (!target) return;
-
-            if (target.value && target.value.length > 30) {
-                if (!confirm("This will replace the existing text.  Continue?")) return;
-            }
-            btn.disabled = true;
-            statusEl.textContent = "Generating...";
-            statusEl.classList.remove("is-error");
-
-            var fd = {seed: [], append: function (k, v) { var m = /^seed\\[(\\w+)\\]$/.exec(k); if (m) { this.seed.push({name: m[1], value: String(v)}); } else if (k === "contexttype") { this.contexttype = v; } }};
-            fd.append("contexttype", ctx);
-            fd.append("seed[participantname]",    v("participantname"));
-            fd.append("seed[participantorg]",     v("participantorg"));
-            fd.append("seed[participantrole]",    v("participantrole"));
-            fd.append("seed[consultationmethod]", selText("consultationmethod"));
-
-            if (ctx === "consult_feedback") {
-                fd.append("seed[categories]", gridChecked("rtoc-feedback-grid"));
-            } else if (ctx === "consult_impact_training") {
-                fd.append("seed[feedback]",   val("id_feedback"));
-                fd.append("seed[categories]", gridChecked("rtoc-training-grid"));
-            } else if (ctx === "consult_impact_assessment") {
-                fd.append("seed[feedback]",   val("id_feedback"));
-                fd.append("seed[categories]", gridChecked("rtoc-assessment-grid"));
-            }
-
-            new Promise(function (resolve, reject) {
-                require(["core/ajax"], function (Ajax) {
-                    Ajax.call([{methodname: "local_rtocompliance_ai_draft_text",
-                        args: {contexttype: fd.contexttype, seed: fd.seed}}])[0].then(resolve).catch(reject);
-                });
-            })
-                .then(function (j) {
-                    btn.disabled = false;
-                    if (j && j.success && j.text) {
-                        target.value = j.text;
-                        target.dispatchEvent(new Event("input", { bubbles: true }));
-                        statusEl.textContent = "Draft inserted - please review and edit before saving.";
-                    } else {
-                        statusEl.textContent = "Error: " + ((j && j.error) || "AI request failed");
-                        statusEl.classList.add("is-error");
-                    }
-                })
-                .catch(function (e) {
-                    btn.disabled = false;
-                    statusEl.textContent = "Network error: " + e.message;
-                    statusEl.classList.add("is-error");
-                });
-        });
-    });
-})();
-'
-);
+// it) and calls the local_rtocompliance_ai_draft_text web service (amd/src/ai_draft.js).
+$PAGE->requires->js_call_amd('local_rtocompliance/ai_draft', 'consultation', [[
+    'replace' => get_string('ai_replace_confirm', 'local_rtocompliance'),
+    'generating' => get_string('ai_generating', 'local_rtocompliance'),
+    'inserted' => get_string('ai_draft_inserted', 'local_rtocompliance'),
+    'failed' => get_string('ai_draft_failed', 'local_rtocompliance'),
+    'network' => get_string('ai_draft_network', 'local_rtocompliance'),
+]]);
 
 echo html_writer::end_div();
 echo $OUTPUT->footer();

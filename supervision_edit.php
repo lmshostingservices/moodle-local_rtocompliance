@@ -318,7 +318,7 @@ if ($supervision) {
         echo html_writer::link(
             new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $id, 'validate' => 1, 'sesskey' => sesskey()]),
             'Validate as RTO Manager',
-            ['class' => 'btn btn-success', 'onclick' => "return confirm('Validate this supervision log as RTO Manager?');"]
+            ['class' => 'btn btn-success', 'data-rtoc-confirm' => 'Validate this supervision log as RTO Manager?']
         );
     } else {
         $validator = $DB->get_record('user', ['id' => $supervision->managervalidatedby], 'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename');
@@ -332,7 +332,7 @@ if ($supervision) {
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $id, 'delete' => 1, 'sesskey' => sesskey()]),
         'Delete',
-        ['class' => 'btn btn-outline-danger', 'onclick' => "return confirm('Are you sure you want to delete this supervision log?');"]
+        ['class' => 'btn btn-outline-danger', 'data-rtoc-confirm' => 'Are you sure you want to delete this supervision log?']
     );
     echo html_writer::end_div();
 }

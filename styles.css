@@ -16711,3 +16711,68 @@ details.natval-card > summary::-webkit-details-marker {
 #qb-smart-builder .qb-save-status {
     font-size: .85rem;
 }
+/* Standard 2.1 information cards (marketing_cards.mustache). */
+[class*="path-local-rtocompliance"] .rtoc-mc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-title {
+    margin: 0 0 .5rem;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-text,
+[class*="path-local-rtocompliance"] .rtoc-mc-list {
+    font-size: .92rem;
+    line-height: 1.6;
+    color: #374151;
+    margin-bottom: .25rem;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-empty {
+    color: #9ca3af;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-warn,
+[class*="path-local-rtocompliance"] .rtoc-mc-note {
+    color: #b45309;
+    font-size: .85rem;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-note {
+    display: block;
+    margin-top: .35rem;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-policy {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: .85rem;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-status {
+    padding: .6rem 1rem;
+    border-radius: 6px;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-status ul {
+    margin: .35rem 0 0 1rem;
+    padding: 0;
+    color: #7f1d1d;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-status-ok {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #166534;
+    font-weight: 600;
+}
+[class*="path-local-rtocompliance"] .rtoc-mc-status-bad {
+    background: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #b91c1c;
+}
+/* Spinner shown on submit buttons with data-rtoc-spin (amd/src/actions.js). */
+.rtoc-spin-wrap {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+.rtoc-spin-icon {
+    animation: rtoc-spin 1s linear infinite;
+}

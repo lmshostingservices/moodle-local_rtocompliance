@@ -420,7 +420,7 @@ echo local_rtocompliance_render_stat_cards([
 echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'mb-3']);
 echo html_writer::start_div('form-inline');
 echo html_writer::tag('label', get_string('filterbystatus', 'local_rtocompliance'), ['class' => 'mr-2']);
-echo html_writer::start_tag('select', ['name' => 'status', 'class' => 'form-control mr-2', 'onchange' => 'this.form.submit()']);
+echo html_writer::start_tag('select', ['name' => 'status', 'class' => 'form-control mr-2', 'data-rtoc-autosubmit' => '1']);
 $allattr = ['value' => ''];
 if (empty($status)) {
     $allattr['selected'] = 'selected';

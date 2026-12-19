@@ -315,7 +315,7 @@ if (empty($docs)) {
                 ]
             );
             $deletehtml = ' <a href="' . $delurl->out(false) . '" class="btn btn-sm btn-outline-danger"'
-                        . ' title="Delete this document permanently" onclick="return confirm(\'Delete this document?\')">Delete</a>';
+                        . ' title="Delete this document permanently" data-rtoc-confirm="' . s('Delete this document?') . '">Delete</a>';
         }
         echo '<tr>';
         echo '<td><span class="badge badge-secondary">' . htmlspecialchars($dtlabel) . '</span></td>';

@@ -184,7 +184,7 @@ if ($id) {
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/governance_roles_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
         'Delete',
-        ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete this role?")']
+        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this role?']
     );
 }
 echo html_writer::end_div();

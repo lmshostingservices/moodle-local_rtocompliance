@@ -634,7 +634,7 @@ if (empty($qualbuilderid)) {
     echo '<input type="text" name="search" class="form-control rtoc-rf-search" placeholder="Search name, username, email, USI or client ID" value="' . s($search) . '">';
     echo '<div class="rtoc-rf-grid">';
     // Qualification filter.
-    echo '<select name="rqual" class="form-control" onchange="this.form.submit()">';
+    echo '<select name="rqual" class="form-control" data-rtoc-autosubmit="1">';
     echo '<option value="">All qualifications</option>';
     foreach ($qualoptions as $qo) {
         $sel = ($rqual === $qo->qualificationcode) ? ' selected' : '';
@@ -648,7 +648,7 @@ if (empty($qualbuilderid)) {
     // to the current upstream selection and resets downstream picks when an upstream changes.
     if (!empty($rescourses)) {
         // Parent category.
-        echo '<select id="rtoc-rf-parent" name="rparent" class="form-control" onchange="rtocRfCascade(this,\'parent\')" style="min-width:150px;">';
+        echo '<select id="rtoc-rf-parent" name="rparent" class="form-control" style="min-width:150px;">';
         echo '<option value="0">All categories</option>';
         foreach ($resparents as $pid => $pname) {
             echo '<option value="' . (int)$pid . '"' . ($rparent == $pid ? ' selected' : '') . '>'
@@ -656,7 +656,7 @@ if (empty($qualbuilderid)) {
         }
         echo '</select>';
         // Sub-category.
-        echo '<select id="rtoc-rf-sub" name="rsub" class="form-control" onchange="rtocRfCascade(this,\'sub\')" style="min-width:150px;">';
+        echo '<select id="rtoc-rf-sub" name="rsub" class="form-control" style="min-width:150px;">';
         echo '<option value="0" data-parent="0">All sub-categories</option>';
         foreach ($ressubs as $sid => $sm) {
             echo '<option value="' . (int)$sid . '" data-parent="' . (int)$sm['parent'] . '"'
@@ -664,7 +664,7 @@ if (empty($qualbuilderid)) {
         }
         echo '</select>';
         // Course.
-        echo '<select id="rtoc-rf-course" name="rcourse" class="form-control" onchange="rtocRfCascade(this,\'course\')" style="min-width:170px;">';
+        echo '<select id="rtoc-rf-course" name="rcourse" class="form-control" style="min-width:170px;">';
         echo '<option value="0" data-sub="0" data-catpath="">All courses</option>';
         foreach ($rescourses as $coid => $cm) {
             echo '<option value="' . (int)$coid . '" data-sub="' . (int)$cm['catid'] . '"'
@@ -674,7 +674,7 @@ if (empty($qualbuilderid)) {
         echo '</select>';
     } else if (!empty($catoptions)) {
         // Fallback: no result courses carry a courseid — keep the legacy category dropdown.
-        echo '<select name="rcat" class="form-control" onchange="this.form.submit()" style="min-width:150px;">';
+        echo '<select name="rcat" class="form-control" data-rtoc-autosubmit="1" style="min-width:150px;">';
         echo '<option value="0">All categories</option>';
         foreach ($catoptions as $co) {
             $sel = ($rcat == $co->id) ? ' selected' : '';
@@ -683,19 +683,19 @@ if (empty($qualbuilderid)) {
         echo '</select>';
     }
     // Status filter.
-    echo '<select name="filter" class="form-control" onchange="this.form.submit()" style="min-width:140px;">';
+    echo '<select name="filter" class="form-control" data-rtoc-autosubmit="1" style="min-width:140px;">';
     foreach (['all' => 'All statuses', 'complete' => 'All competent', 'inprogress' => 'In progress'] as $fv => $fl) {
         echo '<option value="' . $fv . '"' . ($filter === $fv ? ' selected' : '') . '>' . $fl . '</option>';
     }
     echo '</select>';
     // USI filter.
-    echo '<select name="rusi" class="form-control" onchange="this.form.submit()" style="min-width:130px;">';
+    echo '<select name="rusi" class="form-control" data-rtoc-autosubmit="1" style="min-width:130px;">';
     foreach (['all' => 'Any USI', 'verified' => 'USI verified', 'unverified' => 'USI unverified', 'missing' => 'USI missing'] as $uv => $ul) {
         echo '<option value="' . $uv . '"' . ($rusi === $uv ? ' selected' : '') . '>' . $ul . '</option>';
     }
     echo '</select>';
     // Sort.
-    echo '<select name="rsort" class="form-control" onchange="this.form.submit()" style="min-width:150px;">';
+    echo '<select name="rsort" class="form-control" data-rtoc-autosubmit="1" style="min-width:150px;">';
     foreach (['name' => 'Sort: Name', 'progress' => 'Sort: Most competent', 'recent' => 'Sort: Recent activity', 'units' => 'Sort: Most units'] as $sv => $sl) {
         echo '<option value="' . $sv . '"' . ($rsort === $sv ? ' selected' : '') . '>' . $sl . '</option>';
     }
@@ -721,50 +721,7 @@ if (empty($qualbuilderid)) {
     // Version 6.2.84 cascade behaviour: keep the sub/course dropdowns showing only options that belong
     // to the current upstream selection, and clear downstream picks when an upstream changes.
     // Runs on load (to apply the server-selected state) and on every change (then submits).
-    echo <<<'RFCASCADE'
-<script>
-(function () {
-  function opts(sel){ return Array.prototype.slice.call(sel ? sel.options : []); }
-  function applyVisibility(){
-    var p = document.getElementById('rtoc-rf-parent');
-    var sub = document.getElementById('rtoc-rf-sub');
-    var crs = document.getElementById('rtoc-rf-course');
-    if (!sub || !crs) return;
-    var pv = p ? p.value : '0';
-    // Subs: show those whose data-parent matches the chosen parent (or the "all" row).
-    opts(sub).forEach(function (o){
-      var par = o.getAttribute('data-parent') || '0';
-      var show = (o.value === '0') || (pv === '0') || (par === pv);
-      o.hidden = !show; o.disabled = !show;
-    });
-    if (sub.selectedOptions.length && sub.selectedOptions[0].hidden) { sub.value = '0'; }
-    var sv = sub.value;
-    // Courses: show those whose data-sub matches the chosen sub; if no sub chosen, honour parent
-    // by testing the sub's parent too via the sub dropdown lookup.
-    var subParent = {};
-    opts(sub).forEach(function (o){ subParent[o.value] = o.getAttribute('data-parent') || '0'; });
-    opts(crs).forEach(function (o){
-      var cs = o.getAttribute('data-sub') || '0';
-      var show;
-      if (o.value === '0') { show = true; }
-      else if (sv !== '0') { show = (cs === sv); }
-      else if (pv !== '0') { show = (subParent[cs] === pv); }
-      else { show = true; }
-      o.hidden = !show; o.disabled = !show;
-    });
-    if (crs.selectedOptions.length && crs.selectedOptions[0].hidden) { crs.value = '0'; }
-  }
-  window.rtocRfCascade = function (el, level){
-    if (level === 'parent'){ var s=document.getElementById('rtoc-rf-sub'); var c=document.getElementById('rtoc-rf-course'); if(s)s.value='0'; if(c)c.value='0'; }
-    if (level === 'sub'){ var c2=document.getElementById('rtoc-rf-course'); if(c2)c2.value='0'; }
-    applyVisibility();
-    if (el && el.form) { el.form.submit(); }
-  };
-  if (document.readyState !== 'loading') { applyVisibility(); }
-  else { document.addEventListener('DOMContentLoaded', applyVisibility); }
-})();
-</script>
-RFCASCADE;
+    $PAGE->requires->js_call_amd('local_rtocompliance/cascade_filter', 'init', ['rtoc-rf-parent', 'rtoc-rf-sub', 'rtoc-rf-course']);
     echo html_writer::end_div();
 
     echo html_writer::tag('p', 'Showing ' . count($rosterrows) . ' of ' . $rtotal . ' students', ['class' => 'text-muted', 'style' => 'margin-bottom:10px;']);
@@ -967,7 +924,7 @@ RFCASCADE;
     echo '<div style="font-size:11.5px;color:#3f6212;line-height:1.5;margin-bottom:10px;">'
         . s(get_string('reconcile_completions_help', 'local_rtocompliance')) . '</div>';
     echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out() . '" '
-        . 'onsubmit="return confirm(\'Sync the results register from all Moodle course completions now? This only writes to the plugin\\\'s own results table — it never changes Moodle accounts, enrolments or completions.\');">';
+        . 'data-rtoc-confirm="' . s('Sync the results register from all Moodle course completions now? This only writes to the plugin\'s own results table — it never changes Moodle accounts, enrolments or completions.') . '">';
     echo '<input type="hidden" name="action" value="reconcile_completions">';
     echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
     echo '<button type="submit" class="btn btn-sm btn-success" style="width:100%;" title="Scan Moodle course completions and add matching results into the plugin results register">'
@@ -1448,7 +1405,7 @@ echo '<form method="get" action="" class="form-inline" style="display: flex; fle
     <input type="hidden" name="id" value="' . $qualbuilderid . '">
     <div class="form-group">
         <label for="filter" class="mr-2" style="font-weight: 500;">Status:</label>
-        <select name="filter" id="filter" class="form-control" onchange="this.form.submit()">
+        <select name="filter" id="filter" class="form-control" data-rtoc-autosubmit="1">
             <option value="all"' . ($filter === 'all' ? ' selected' : '') . '>All Students</option>
             <option value="complete"' . ($filter === 'complete' ? ' selected' : '') . '>Completed Only</option>
             <option value="inprogress"' . ($filter === 'inprogress' ? ' selected' : '') . '>In Progress Only</option>
@@ -1556,8 +1513,7 @@ if (empty($students)) {
     // "Issue All Pending" bulk action button — shown when filter is complete or all.
     if ($filter !== 'inprogress') {
         echo '<div id="rto-bulk-cert-bar" style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">';
-        echo '<button id="rto-issue-all-btn" class="btn btn-success btn-sm"
-                      onclick="rtoIssueAllPending()"
+        echo '<button type="button" id="rto-issue-all-btn" class="btn btn-success btn-sm"
                       title="Issue certificates for every complete student on this page who does not yet have one">
                   &#9654; Issue All Pending on This Page
               </button>';
@@ -1809,7 +1765,6 @@ if (empty($students)) {
                              data-userid="' . $student->userid . '"
                              data-qualbuilderid="' . $qualbuilderid . '"
                              data-studentname="' . s(fullname($student)) . '"
-                             onclick="rtoIssueCert(this)"
                              title="Generate and issue certificate(s) for this student">
                          &#127941; Issue Certificate
                      </button>' .
@@ -1834,166 +1789,9 @@ if (empty($students)) {
     echo $OUTPUT->paging_bar($totalcount, $page, $perpage, new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qualbuilderid, 'filter' => $filter, 'search' => $search]));
 }
 
-// TASK-45 (v5.9.345): Inline JavaScript for certificate issuance from this page.
-// Calls the local_rtocompliance_issue_cert_from_results web service for userid + qualbuilderid
-// and updates the cert-row div in place.
-echo '<script>
-(function () {
-    "use strict";
-
-    // Calls the local_rtocompliance_issue_cert_from_results web service through core/ajax.
-    // Shaped like the request object the handlers below already use.
-    function rtocServiceRequest() {
-        var req = {responseText: "", onload: null, onerror: null};
-        req.open = function () {};
-        req.setRequestHeader = function () {};
-        req.send = function (body) {
-            var args = {};
-            body.split("&").forEach(function (pair) {
-                var kv = pair.split("=");
-                args[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || "");
-            });
-            require(["core/ajax"], function (Ajax) {
-                Ajax.call([{methodname: "local_rtocompliance_issue_cert_from_results",
-                    args: {userid: parseInt(args.userid, 10), qualbuilderid: parseInt(args.qualbuilderid, 10)}}])[0]
-                    .then(function (data) {
-                        req.responseText = JSON.stringify(data);
-                        if (req.onload) { req.onload(); }
-                    })
-                    .catch(function () {
-                        if (req.onerror) { req.onerror(); }
-                    });
-            });
-        };
-        return req;
-    }
-
-    window.rtoIssueCert = function (btn) {
-        var userid        = btn.dataset.userid;
-        var qualbuilderid = btn.dataset.qualbuilderid;
-        var rowDiv        = document.getElementById("rto-cert-row-" + userid);
-
-        btn.disabled    = true;
-        btn.textContent = "\u23F3 Issuing\u2026";
-
-        var xhr = rtocServiceRequest();
-        xhr.open("POST", "", true);
-        xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-        xhr.onload = function () {
-            var data;
-            try { data = JSON.parse(xhr.responseText); } catch (e) { data = {success:false, error:"Invalid server response"}; }
-
-            if (data.success) {
-                var badges = "";
-                (data.issued || []).forEach(function (c) {
-                    badges += "<span class=\"badge badge-success\" title=\"" + ucfirst(c.certtype) + " issued " + c.issuedate + "\">" + escHtml(c.certnumber) + "</span> ";
-                });
-                (data.skipped || []).forEach(function (c) {
-                    badges += "<span class=\"badge badge-info\" title=\"" + ucfirst(c.certtype) + " already existed " + c.issuedate + "\">" + escHtml(c.certnumber) + "</span> ";
-                });
-                // PARTIAL-REFUSAL-VISIBILITY (v6.3.13): the server returns success when at
-                // least ONE certificate was issued, and puts every refusal in data.errors.
-                // That array was rendered nowhere, so a Testamur that issued alongside a
-                // Record of Results the USI gate refused showed a single green badge and no
-                // hint that half the job did not happen. Show them, and leave the button
-                // usable so the admin can retry once the USI is verified.
-                var certerrors = data.errors || [];
-                certerrors.forEach(function (e) {
-                    badges += "<span style=\"color:#b45309;font-size:12px;\">\u26A0 " + escHtml(e) + "<\/span> ";
-                });
-                if (rowDiv) {
-                    rowDiv.innerHTML = badges || "<span class=\"badge badge-secondary\">Issued<\/span>";
-                }
-                if (certerrors.length) {
-                    btn.disabled    = false;
-                    btn.textContent = "\u{1F3C5} Issue Certificate";
-                }
-            } else {
-                btn.disabled    = false;
-                btn.textContent = "\u{1F3C5} Issue Certificate";
-                var errmsg = data.error || "Unknown error";
-                if (rowDiv) {
-                    rowDiv.innerHTML += " <span style=\"color:#ef4444;font-size:12px;\">\u26A0 " + escHtml(errmsg) + "<\/span>";
-                }
-            }
-        };
-        xhr.onerror = function () {
-            btn.disabled    = false;
-            btn.textContent = "\u{1F3C5} Issue Certificate";
-        };
-        xhr.send("userid=" + encodeURIComponent(userid) +
-                 "&qualbuilderid=" + encodeURIComponent(qualbuilderid));
-    };
-
-    window.rtoIssueAllPending = function () {
-        var btns       = document.querySelectorAll(".rto-issue-cert-btn:not([disabled])");
-        var bulkBtn    = document.getElementById("rto-issue-all-btn");
-        var bulkStatus = document.getElementById("rto-bulk-status");
-        if (!btns.length) {
-            if (bulkStatus) bulkStatus.textContent = "No pending certificates on this page.";
-            return;
-        }
-        if (bulkBtn) bulkBtn.disabled = true;
-        var total = btns.length;
-        function next(i) {
-            if (i >= btns.length) {
-                if (bulkStatus) bulkStatus.textContent = "Done \u2014 " + total + " student(s) processed.";
-                if (bulkBtn) bulkBtn.disabled = false;
-                return;
-            }
-            var btn = btns[i];
-            var userid        = btn.dataset.userid;
-            var qualbuilderid = btn.dataset.qualbuilderid;
-            var rowDiv        = document.getElementById("rto-cert-row-" + userid);
-            btn.disabled    = true;
-            btn.textContent = "\u23F3 Issuing\u2026";
-            if (bulkStatus) bulkStatus.textContent = "Issuing " + (i + 1) + " of " + total + "\u2026";
-            var xhr = rtocServiceRequest();
-            xhr.open("POST", "", true);
-            xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-            xhr.onload = function () {
-                var data;
-                try { data = JSON.parse(xhr.responseText); } catch (e) { data = {success:false}; }
-                if (data.success) {
-                    var badges = "";
-                    (data.issued || []).forEach(function (c) {
-                        badges += "<span class=\"badge badge-success\">" + escHtml(c.certnumber) + "<\/span> ";
-                    });
-                    (data.skipped || []).forEach(function (c) {
-                        badges += "<span class=\"badge badge-info\">" + escHtml(c.certnumber) + "<\/span> ";
-                    });
-                    // PARTIAL-REFUSAL-VISIBILITY (v6.3.13): see the single-issue handler.
-                    var bulkerrors = data.errors || [];
-                    bulkerrors.forEach(function (e) {
-                        badges += "<span style=\"color:#b45309;font-size:12px;\">\u26A0 " + escHtml(e) + "<\/span> ";
-                    });
-                    if (rowDiv) rowDiv.innerHTML = badges || "<span class=\"badge badge-secondary\">Issued<\/span>";
-                    if (bulkerrors.length) {
-                        btn.disabled    = false;
-                        btn.textContent = "\u{1F3C5} Issue Certificate";
-                    }
-                } else {
-                    btn.disabled    = false;
-                    btn.textContent = "\u{1F3C5} Issue Certificate";
-                    if (rowDiv) rowDiv.innerHTML += " <span style=\"color:#ef4444;font-size:12px;\">\u26A0 " + escHtml(data.error || "Error") + "<\/span>";
-                }
-                next(i + 1);
-            };
-            xhr.onerror = function () { btn.disabled = false; btn.textContent = "\u{1F3C5} Issue Certificate"; next(i + 1); };
-            xhr.send("userid=" + encodeURIComponent(userid) +
-                     "&qualbuilderid=" + encodeURIComponent(qualbuilderid));
-        }
-        next(0);
-    };
-
-    function ucfirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
-    function escHtml(s) {
-        var d = document.createElement("div");
-        d.appendChild(document.createTextNode(s));
-        return d.innerHTML;
-    }
-})();
-<\/script>';
+// TASK-45 (v5.9.345): certificate issuance from this page (amd/src/qualbuilder_results.js) calls the
+// local_rtocompliance_issue_cert_from_results web service and updates the cert-row div in place.
+$PAGE->requires->js_call_amd('local_rtocompliance/qualbuilder_results', 'init');
 
 echo html_writer::start_div('legend-section', ['style' => 'margin-top: 24px; padding: 16px; background: #f8fafc; border-radius: 8px;']);
 echo html_writer::tag('h4', 'Outcome Code Legend', ['style' => 'margin: 0 0 12px 0; font-size: 14px;']);

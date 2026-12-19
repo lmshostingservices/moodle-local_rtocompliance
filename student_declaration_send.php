@@ -490,38 +490,6 @@ echo '</div>';
 echo html_writer::end_div(); // .compliance-container
 
 // ── JS for checkbox counter ───────────────────────────────────────────────────
-echo html_writer::script(
-    '
-(function () {
-    var sendBtn   = document.getElementById("decl-send-btn");
-    var countSpan = document.getElementById("decl-count");
-    var selectAll = document.getElementById("selectall-decl");
-
-    function updateCount() {
-        var checked = document.querySelectorAll(".decl-student-cb:checked").length;
-        if (countSpan) countSpan.textContent = checked;
-        if (sendBtn)   sendBtn.disabled = (checked === 0);
-    }
-
-    document.querySelectorAll(".decl-student-cb").forEach(function (cb) {
-        cb.addEventListener("change", function () {
-            updateCount();
-            if (selectAll && !cb.checked) selectAll.indeterminate = true;
-        });
-    });
-
-    if (selectAll) {
-        selectAll.addEventListener("change", function () {
-            document.querySelectorAll(".decl-student-cb:not([disabled])").forEach(function (cb) {
-                cb.checked = selectAll.checked;
-            });
-            updateCount();
-        });
-    }
-
-    updateCount();
-})();
-'
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/pages', 'declarationCount');
 
 echo $OUTPUT->footer();

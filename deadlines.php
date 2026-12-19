@@ -215,7 +215,7 @@ if ($deadlines) {
                 html_writer::link(
                     new moodle_url('/local/rtocompliance/deadlines.php', ['action' => 'delete', 'id' => $deadline->id, 'sesskey' => sesskey()]),
                     'Delete',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Delete this deadline', 'onclick' => "return confirm('Delete this deadline?');"]
+                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Delete this deadline', 'data-rtoc-confirm' => 'Delete this deadline?']
                 )
         );
         echo html_writer::end_tag('tr');

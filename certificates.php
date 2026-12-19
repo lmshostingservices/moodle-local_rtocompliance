@@ -125,8 +125,6 @@ echo html_writer::end_div();
 // ── Generate by Course modal ──────────────────────────────────────────────────
 // FIX-MODAL-URL (v5.0.5): pre-compute URL via moodle_url so the modal works
 // on Moodle installations in subdirectories (hardcoded '/local/...' paths break).
-// FIX-ONCLICK-QUOTES (v5.2.0): replaced json_encode() (which wraps URL in double quotes,
-// prematurely terminating the onclick="..." HTML attribute) with single-quote JS literals.
 $generatecoursebaseurl = (new moodle_url('/local/rtocompliance/generate_course_certs.php'))->out(false);
 $allcourses = $DB->get_records_sql(
     "SELECT c.id, c.fullname, c.shortname
@@ -141,8 +139,6 @@ $courseopts = '<option value="">— Select a course —</option>';
 foreach ($allcourses as $c) {
     $courseopts .= '<option value="' . $c->id . '">' . htmlspecialchars($c->fullname) . ' (' . htmlspecialchars($c->shortname) . ')</option>';
 }
-// Single-quote JS string avoids double-quote collision with the onclick="" attribute delimiters.
-$coursenavonclick = 'var v=document.getElementById(\'generateCourseSelect\').value; if(v){window.location=\'' . htmlspecialchars($generatecoursebaseurl, ENT_QUOTES) . '?courseid=\'+v;}else{alert(\'Please select a course\');}';
 echo '
 <div class="modal fade" id="generateCourseModal" tabindex="-1" role="dialog" aria-labelledby="generateCourseModalLabel" aria-hidden="true">
   <div class="modal-dialog" role="document">
@@ -160,7 +156,7 @@ echo '
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-success" onclick="' . htmlspecialchars($coursenavonclick, ENT_QUOTES) . '">Go to Course</button>
+        <button type="button" class="btn btn-success" data-rtoc-select="generateCourseSelect" data-rtoc-goto="' . s($generatecoursebaseurl . '?courseid=') . '" data-rtoc-none="Please select a course">Go to Course</button>
       </div>
     </div>
   </div>
@@ -184,7 +180,6 @@ foreach ($activequals as $aq) {
         . format_string($aq->qualificationname)
         . '</option>';
 }
-$qualnavonclick = 'var v=document.getElementById(\'generateQualSelect\').value; if(v){window.location=\'' . htmlspecialchars($generatequalbaseurl, ENT_QUOTES) . '?qualid=\'+v;}else{alert(\'Please select a qualification\');}';
 echo '
 <div class="modal fade" id="generateQualModal" tabindex="-1" role="dialog" aria-labelledby="generateQualModalLabel" aria-hidden="true">
   <div class="modal-dialog" role="document">
@@ -204,7 +199,7 @@ echo '
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" onclick="' . htmlspecialchars($qualnavonclick, ENT_QUOTES) . '">Go to Qualification</button>
+        <button type="button" class="btn btn-primary" data-rtoc-select="generateQualSelect" data-rtoc-goto="' . s($generatequalbaseurl . '?qualid=') . '" data-rtoc-none="Please select a qualification">Go to Qualification</button>
       </div>
     </div>
   </div>
@@ -563,7 +558,6 @@ $buildactions = function ($cert, $usimissingvalue, $isreplacedoriginal) use ($US
     // to soft notifications in this release so the action completes end
     // to end.
     $usiwarnmsg = "Note: this student's USI has not yet been verified with the USI Registry.\n\nUnder Clause 12 of the Standards for RTOs 2025, a verified USI should be on file before issuing a Testamur or Statement of Attainment. You can still download or email this certificate, but please verify the student's USI on the Students register as soon as possible.";
-    $usiwarnjs  = 'alert(' . json_encode($usiwarnmsg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ');';
 
     // Download
     if ($isreplacedoriginal) {
@@ -575,7 +569,7 @@ $buildactions = function ($cert, $usimissingvalue, $isreplacedoriginal) use ($US
     } else {
         $downloadattrs = ['class' => 'btn btn-sm btn-primary', 'title' => 'Download this certificate as a PDF', 'data-testid' => ($usimissingvalue ? 'link-download-warn-' : 'link-download-') . $cert->id];
         if ($usimissingvalue) {
-            $downloadattrs['onclick'] = $usiwarnjs;
+            $downloadattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
         }
         $out .= html_writer::link(
             new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
@@ -620,7 +614,7 @@ $buildactions = function ($cert, $usimissingvalue, $isreplacedoriginal) use ($US
             'data-testid'    => ($usimissingvalue ? 'button-email-warn-' : 'button-email-') . $cert->id,
         ];
         if ($usimissingvalue) {
-            $emailattrs['onclick'] = $usiwarnjs;
+            $emailattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
         }
         $out .= ' ' . html_writer::tag('button', get_string('certificates_action_email', 'local_rtocompliance'), $emailattrs);
     }
@@ -662,7 +656,7 @@ $buildactions = function ($cert, $usimissingvalue, $isreplacedoriginal) use ($US
             'data-testid' => 'link-pack-' . $cert->id,
         ];
         if ($usimissingvalue) {
-            $packattrs['onclick'] = $usiwarnjs;
+            $packattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
         }
         $out .= ' ' . html_writer::link(
             new moodle_url(
@@ -683,7 +677,7 @@ $buildactions = function ($cert, $usimissingvalue, $isreplacedoriginal) use ($US
     if (!$isreplacedoriginal) {
         $viewattrs = ['class' => 'btn btn-sm btn-link', 'target' => '_blank', 'title' => 'Open the certificate PDF in a new tab', 'data-testid' => ($usimissingvalue ? 'link-view-warn-' : 'link-view-') . $cert->id];
         if ($usimissingvalue) {
-            $viewattrs['onclick'] = $usiwarnjs;
+            $viewattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
         }
         $out .= ' ' . html_writer::link(
             new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
@@ -938,10 +932,7 @@ echo html_writer::end_div();
 
 echo html_writer::end_div(); // .certificates-container
 
-// ── Inline JS for one-click email + reissue (vanilla, no AMD) ───────────────
-// Kept inline & dependency-free so we don't have to write & build an AMD module
-// for a one-page UX touch-up. Uses native fetch() — Moodle's supported browsers
-// (modern Chrome/Firefox/Safari/Edge) all have fetch.
+// One-click email, reissue, delete and the bulk action bar (amd/src/certificates.js).
 $bulkendpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))->out(false);
 ?>
 <?php if ($view === 'table') : ?>
@@ -953,265 +944,7 @@ $bulkendpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))
   <button type="button" class="btn btn-sm btn-light" id="rtoc-bulk-clear" data-testid="button-bulk-clear" style="min-width:60px;font-size:0.82rem;padding:5px 14px;font-weight:500;opacity:0.75;">Clear</button>
 </div>
 <?php endif; ?>
-<script>
-(function () {
-    'use strict';
-    // Calls a plugin web service through core/ajax; resolves to {ok, body}.
-    function wsCall(methodname, args, wrap) {
-        return new Promise(function (resolve, reject) {
-            require(['core/ajax'], function (Ajax) {
-                var callargs = wrap ? {action: '', args: JSON.stringify(args)} : args;
-                Ajax.call([{methodname: methodname, args: callargs}])[0].then(function (r) {
-                    var body = wrap ? JSON.parse(r.result) : r;
-                    resolve({ok: true, body: body});
-                    return body;
-                }).catch(function (e) {
-                    reject(new Error((e && (e.message || e.error)) || 'Request failed'));
-                });
-            });
-        });
-    }
-    var BULK_URL    = <?php echo json_encode($bulkendpoint); ?>;
-    var SESSKEY     = <?php echo json_encode(sesskey()); ?>;
-
-    function setBtnBusy(btn, busy, label) {
-        btn.disabled = busy;
-        if (busy) {
-            btn.dataset.origLabel = btn.textContent;
-            btn.textContent = label || 'Working...';
-        } else if (btn.dataset.origLabel) {
-            btn.textContent = btn.dataset.origLabel;
-        }
-    }
-
-    // Email button — one-click AJAX, no confirm dialog.
-    document.querySelectorAll('.rtoc-cert-email-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var id = btn.dataset.certId;
-            setBtnBusy(btn, true, 'Sending...');
-            wsCall('local_rtocompliance_email_certificate', {id: parseInt(id, 10)}, false)
-            .then(function (res) {
-                if (res.body && res.body.ok) {
-                    btn.textContent = 'Emailed';
-                    btn.classList.remove('btn-secondary');
-                    btn.classList.add('btn-success');
-                    setTimeout(function () { window.location.reload(); }, 800);
-                } else {
-                    setBtnBusy(btn, false);
-                    alert('Email failed: ' + ((res.body && res.body.error) || 'Unknown error'));
-                }
-            }).catch(function (e) {
-                setBtnBusy(btn, false);
-                alert('Email request failed: ' + e.message);
-            });
-        });
-    });
-
-    // Reissue button — confirm prompt (cost disclosure), then AJAX.
-    document.querySelectorAll('.rtoc-cert-reissue-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var id        = btn.dataset.certId;
-            var num       = btn.dataset.certNumber;
-            var name      = btn.dataset.fullname;
-            var msg = 'Reissue ' + num + ' for ' + name + '?\n\n' +
-                      'A new certificate will be issued with a fresh certificate number ' +
-                      'and today\'s issue date. The original is preserved for the audit trail.\n\n' +
-                      'This will charge 5 credits.';
-            if (!confirm(msg)) {
-                return;
-            }
-            setBtnBusy(btn, true, 'Reissuing...');
-            wsCall('local_rtocompliance_reissue_certificate', {id: id}, true)
-            .then(function (res) {
-                if (res.body && res.body.ok) {
-                    btn.textContent = 'Reissued: ' + res.body.new_certnumber;
-                    btn.classList.remove('btn-warning');
-                    btn.classList.add('btn-success');
-                    setTimeout(function () { window.location.reload(); }, 1000);
-                } else {
-                    setBtnBusy(btn, false);
-                    var err = (res.body && res.body.error) || 'Unknown error';
-                    if (res.body && res.body.buyUrl) {
-                        if (confirm(err + '\n\nOpen the credits documentation?')) {
-                            window.open(res.body.buyUrl, '_blank');
-                        }
-                    } else {
-                        alert('Reissue failed: ' + err);
-                    }
-                }
-            }).catch(function (e) {
-                setBtnBusy(btn, false);
-                alert('Reissue request failed: ' + e.message);
-            });
-        });
-    });
-
-    // Delete button — confirm, then AJAX revoke.
-    document.querySelectorAll('.rtoc-cert-delete-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var id      = btn.dataset.certId;
-            var num     = btn.dataset.certNumber;
-            var name    = btn.dataset.fullname;
-            var msg = 'Delete certificate ' + num + ' for ' + name + '?\n\n' +
-                      'The certificate will be revoked and removed from the issued list. ' +
-                      'This action cannot be undone.';
-            if (!confirm(msg)) {
-                return;
-            }
-            setBtnBusy(btn, true, 'Deleting...');
-            wsCall('local_rtocompliance_revoke_certificate', {id: id}, true)
-            .then(function (res) {
-                if (res.body && res.body.ok) {
-                    btn.textContent = 'Deleted';
-                    btn.classList.remove('btn-outline-danger');
-                    btn.classList.add('btn-secondary');
-                    setTimeout(function () { window.location.reload(); }, 800);
-                } else {
-                    setBtnBusy(btn, false);
-                    alert('Delete failed: ' + ((res.body && res.body.error) || 'Unknown error'));
-                }
-            }).catch(function (e) {
-                setBtnBusy(btn, false);
-                alert('Delete request failed: ' + e.message);
-            });
-        });
-    });
-
-    // ── Bulk actions (table view only) ─────────────────────────────────────
-    var bar         = document.getElementById('rtoc-bulk-bar');
-    var countEl     = document.getElementById('rtoc-bulk-count');
-    var selectAll   = document.getElementById('rtoc-select-all');
-    var rowChecks   = document.querySelectorAll('.rtoc-cert-checkbox');
-    var btnEmail    = document.getElementById('rtoc-bulk-email');
-    var btnZip      = document.getElementById('rtoc-bulk-zip');
-    var btnCsv      = document.getElementById('rtoc-bulk-csv');
-    var btnClear    = document.getElementById('rtoc-bulk-clear');
-
-    if (!bar || rowChecks.length === 0) {
-        return; // Card view, or no rows.
-    }
-
-    function selectedIds() {
-        var out = [];
-        rowChecks.forEach(function (cb) { if (cb.checked) { out.push(cb.value); } });
-        return out;
-    }
-
-    function refreshBar() {
-        var n = selectedIds().length;
-        countEl.textContent = n;
-        bar.style.visibility = n > 0 ? 'visible' : 'hidden';
-        if (selectAll) {
-            selectAll.checked       = (n > 0 && n === rowChecks.length);
-            selectAll.indeterminate = (n > 0 && n < rowChecks.length);
-        }
-    }
-
-    rowChecks.forEach(function (cb) { cb.addEventListener('change', refreshBar); });
-
-    if (selectAll) {
-        selectAll.addEventListener('change', function () {
-            rowChecks.forEach(function (cb) { cb.checked = selectAll.checked; });
-            refreshBar();
-        });
-    }
-
-    btnClear.addEventListener('click', function () {
-        rowChecks.forEach(function (cb) { cb.checked = false; });
-        refreshBar();
-    });
-
-    function setBarBusy(busy) {
-        [btnEmail, btnZip, btnCsv, btnClear].forEach(function (b) { b.disabled = busy; });
-    }
-
-    function makeInput(name, val) {
-        var i = document.createElement('input');
-        i.type = 'hidden';
-        i.name = name;
-        i.value = val;
-        return i;
-    }
-
-    // Email — AJAX, returns JSON summary.
-    btnEmail.addEventListener('click', function () {
-        var ids = selectedIds();
-        if (ids.length === 0) { return; }
-        if (!confirm('Email ' + ids.length + ' certificate(s) to their students?\n\nAlready-emailed, USI-blocked, and replaced certificates will be skipped automatically.\n\nNo credits are charged for emailing.')) {
-            return;
-        }
-        setBarBusy(true);
-        var origLabel = btnEmail.textContent;
-        btnEmail.textContent = 'Sending...';
-
-        var fd = new FormData();
-        fd.append('action', 'email');
-        fd.append('sesskey', SESSKEY);
-        fd.append('ids', ids.join(','));
-
-        fetch(BULK_URL, {
-            method: 'POST',
-            body: fd,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin'
-        }).then(function (r) {
-            return r.json().then(function (j) { return { ok: r.ok, body: j }; });
-        }).then(function (res) {
-            setBarBusy(false);
-            btnEmail.textContent = origLabel;
-            if (!res.body || !res.body.ok) {
-                alert('Bulk email failed: ' + ((res.body && res.body.error) || 'Unknown error'));
-                return;
-            }
-            var c = res.body.counts;
-            var msg = 'Bulk email complete:\n' +
-                      '  Sent:    ' + c.sent + '\n' +
-                      '  Skipped: ' + c.skipped + '\n' +
-                      '  Failed:  ' + c.failed;
-            alert(msg);
-            window.location.reload();
-        }).catch(function (e) {
-            setBarBusy(false);
-            btnEmail.textContent = origLabel;
-            alert('Bulk email request failed: ' + e.message);
-        });
-    });
-
-    // Download ZIP — submit a form so the browser handles the binary download.
-    btnZip.addEventListener('click', function () {
-        var ids = selectedIds();
-        if (ids.length === 0) { return; }
-        var f = document.createElement('form');
-        f.method = 'POST';
-        f.action = BULK_URL;
-        f.target = '_self';
-        f.style.display = 'none';
-        f.appendChild(makeInput('action', 'download_zip'));
-        f.appendChild(makeInput('sesskey', SESSKEY));
-        f.appendChild(makeInput('ids', ids.join(',')));
-        document.body.appendChild(f);
-        f.submit();
-    });
-
-    // Export CSV — also a form submit (binary stream).
-    btnCsv.addEventListener('click', function () {
-        var ids = selectedIds();
-        if (ids.length === 0) { return; }
-        var f = document.createElement('form');
-        f.method = 'POST';
-        f.action = BULK_URL;
-        f.target = '_self';
-        f.style.display = 'none';
-        f.appendChild(makeInput('action', 'export_csv'));
-        f.appendChild(makeInput('sesskey', SESSKEY));
-        f.appendChild(makeInput('ids', ids.join(',')));
-        document.body.appendChild(f);
-        f.submit();
-    });
-
-    refreshBar();
-})();
-</script>
 <?php
+$PAGE->requires->js_call_amd('local_rtocompliance/certificates', 'init', [$bulkendpoint]);
 
 echo $OUTPUT->footer();

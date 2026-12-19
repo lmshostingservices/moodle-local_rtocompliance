@@ -247,7 +247,8 @@ if (empty($tasrecords)) {
         ]
     );
 
-    echo html_writer::tag('p', '', ['id' => 'gap-count', 'class' => 'text-muted small mt-1 mb-3']);
+    echo html_writer::tag('p', '', ['id' => 'gap-count', 'class' => 'text-muted small mt-1 mb-3',
+        'data-gaps' => json_encode($gapcount)]);
 
     echo html_writer::tag(
         'button',
@@ -256,7 +257,7 @@ if (empty($tasrecords)) {
                 'type'    => 'submit',
                 'class'   => 'btn btn-warning',
                 'title'   => 'Email a Student Suitability Check to every student who has no record yet for the selected qualification',
-                'onclick' => 'return confirm("' . get_string('suitability_fill_gaps_confirm', 'local_rtocompliance') . '")',
+                'data-rtoc-confirm' => get_string('suitability_fill_gaps_confirm', 'local_rtocompliance'),
             ]
     );
     echo ' ';
@@ -269,18 +270,10 @@ if (empty($tasrecords)) {
     echo html_writer::end_tag('form');
     echo html_writer::end_div();
 
-    echo html_writer::script(
-        '(function () {
-        var gaps = ' . json_encode($gapcount) . ';
-        var sel  = document.getElementById("tasid");
-        var cnt  = document.getElementById("gap-count");
-        function update() {
-            if (!sel || !cnt) return;
-            var n = gaps[sel.value] || 0;
-            cnt.textContent = n + " student(s) have not yet received a Student Suitability Check for this qualification and will be emailed.";
-        }
-        if (sel) { sel.addEventListener("change", update); update(); }
-    })();'
+    $PAGE->requires->js_call_amd(
+        'local_rtocompliance/pages',
+        'suitabilityGaps',
+        [get_string('suitability_bulk_gapcount', 'local_rtocompliance')]
     );
 }
 

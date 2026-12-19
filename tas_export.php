@@ -248,19 +248,13 @@ if (!empty($tas->createdby)) {
     }
 }
 
-ob_start();
+$PAGE->set_title('TAS Export - ' . $tas->qualificationcode);
+$PAGE->add_body_class('rtoc-tas-export');
+$PAGE->requires->css(new moodle_url('/local/rtocompliance/styles/tas_export.css'));
+echo $OUTPUT->header();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TAS Export - <?php echo htmlspecialchars($tas->qualificationcode); ?></title>
-    <link rel="stylesheet" href="<?php echo (new moodle_url('/local/rtocompliance/styles/tas_export.css'))->out(); ?>">
-</head>
-<body class="rtoc-tas-export">
     <div class="no-print" style="margin-bottom: 20px;">
-        <button onclick="window.print()" style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 11pt;">
+        <button type="button" data-rtoc-print="1" style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 11pt;">
             Print / Save as PDF
         </button>
         <a href="<?php echo new moodle_url('/local/rtocompliance/tas.php'); ?>" style="margin-left: 10px; color: #3b82f6; text-decoration: none;">
@@ -344,9 +338,5 @@ ob_start();
         <p>Generated on <?php echo userdate(time(), '%d %B %Y at %H:%M'); ?> | RTO Compliance Management System</p>
         <p>This is an official Training and Assessment Strategy document for ASQA compliance purposes.</p>
     </div>
-</body>
-</html>
 <?php
-$html = ob_get_clean();
-
-echo $html;
+echo $OUTPUT->footer();

@@ -217,7 +217,7 @@ if (!empty($newquals)) {
 
     echo '<table class="table table-sm table-hover" style="font-size:0.9em;">';
     echo '<thead class="thead-light"><tr>'
-        . '<th style="width:36px;"><input type="checkbox" id="rtoc-ac-all" checked title="Select all"></th>'
+        . '<th style="width:36px;"><input type="checkbox" id="rtoc-ac-all" data-rtoc-checkall=".rtoc-ac-cb" checked title="Select all"></th>'
         . '<th>Qual Code</th><th>Qualification Name</th>'
         . '<th style="text-align:center;">Units</th><th style="text-align:center;">Courses linked</th>'
         . '<th>Source category</th></tr></thead><tbody>';
@@ -244,10 +244,6 @@ if (!empty($newquals)) {
         ['class' => 'btn btn-outline-secondary', 'style' => 'margin-top:6px;']
     );
     echo '</form>';
-
-    // Select-all toggle (no external JS).
-    echo '<script>(function () {var a=document.getElementById("rtoc-ac-all");if(!a){return;}'
-        . 'a.addEventListener("change",function () {document.querySelectorAll(".rtoc-ac-cb").forEach(function (c) {c.checked=a.checked;});});})();</script>';
 }
 
 // ── Already-existing qualifications (informational) ───────────────────────────

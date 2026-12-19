@@ -173,7 +173,7 @@ if ($documents) {
                     [
                         'class'   => 'btn btn-sm btn-danger',
                         'title'   => 'Permanently delete this TAS document',
-                        'onclick' => "return confirm('Delete this TAS document? This cannot be undone.')",
+                        'data-rtoc-confirm' => 'Delete this TAS document? This cannot be undone.',
                     ]
                 ) : '')
         );

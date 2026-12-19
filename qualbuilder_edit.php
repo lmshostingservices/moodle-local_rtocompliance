@@ -252,10 +252,10 @@ echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_edit', [
     ))->out(false),
 ]);
 
-// The initial data travels in a <script type="application/json"> element rather than as
+// The initial data travels in a data attribute (html_writer escapes it) rather than as
 // js_call_amd() arguments: a large inline payload inside the RequireJS call once broke
-// first.js and hid the site navigation. JSON_HEX_TAG keeps "</script>" out of the payload.
-echo html_writer::tag('script', $jspayload, ['type' => 'application/json', 'id' => 'qb-init-data']);
+// first.js and hid the site navigation.
+echo html_writer::div('', '', ['id' => 'qb-init-data', 'hidden' => 'hidden', 'data-payload' => $jspayload]);
 
 $PAGE->requires->js_call_amd('local_rtocompliance/qualbuilder_edit', 'init', []);
 
