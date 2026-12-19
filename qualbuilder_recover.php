@@ -111,7 +111,7 @@ if (!empty($proposals)) {
 
     echo '<table class="table table-sm table-hover" style="font-size:0.88em;">';
     echo '<thead class="thead-light"><tr>'
-        . '<th style="width:34px;"><input type="checkbox" id="rtoc-rc-all"></th>'
+        . '<th style="width:34px;"><input type="checkbox" id="rtoc-rc-all" data-rtoc-checkall=".rtoc-rc-cb"></th>'
         . '<th>Old code</th><th>&rarr; Current unit</th><th>Qualification</th>'
         . '<th>Match</th><th style="text-align:center;">Completions</th><th>Example archived course</th>'
         . '</tr></thead><tbody>';
@@ -142,9 +142,6 @@ if (!empty($proposals)) {
         ['class' => 'btn btn-outline-primary', 'style' => 'margin-top:6px;']
     );
     echo '</form>';
-
-    echo '<script>(function () {var a=document.getElementById("rtoc-rc-all");if(!a){return;}'
-        . 'a.addEventListener("change",function () {document.querySelectorAll(".rtoc-rc-cb").forEach(function (c) {c.checked=a.checked;});});})();</script>';
 } else {
     echo '<div class="alert alert-success">No mappable old codes found — every unmapped completion either already '
         . 'resolves or has no current unit to map to (see below).</div>';

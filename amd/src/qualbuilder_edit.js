@@ -18,8 +18,8 @@
  * Qualification Builder edit page  -  AMD module.
  *
  * Called via $PAGE->requires->js_call_amd() with no inline arguments.
- * All initialisation data is read from a <script type="application/json"
- * id="qb-init-data"> DOM element written by qualbuilder_edit.php.
+ * All initialisation data is read from the data-payload attribute of the hidden
+ * #qb-init-data element written by qualbuilder_edit.php.
  *
  * Using a DOM element avoids embedding large JSON payloads directly inside
  * a RequireJS require() call, which caused "Uncaught SyntaxError: Invalid or
@@ -39,8 +39,8 @@ function($, ajax, notification, Str) {
     /**
      * Initialise the qualification builder.
      *
-     * Reads the INIT payload from the <script type="application/json" id="qb-init-data">
-     * element embedded by qualbuilder_edit.php rather than accepting it as an argument.
+     * Reads the INIT payload from the data-payload attribute of the hidden #qb-init-data
+     * element written by qualbuilder_edit.php rather than accepting it as an argument.
      * This prevents RequireJS SyntaxErrors from large or complex inline JSON payloads.
      */
     function init() {
@@ -48,7 +48,7 @@ function($, ajax, notification, Str) {
         var INIT = {};
         if (dataEl) {
             try {
-                INIT = JSON.parse(dataEl.textContent || dataEl.innerText || '{}');
+                INIT = JSON.parse(dataEl.dataset.payload || '{}');
             } catch (e) {
                 // If the payload is malformed (e.g. corrupted DB data), fail gracefully.
                 // Without this catch, the SyntaxError would propagate up through RequireJS,

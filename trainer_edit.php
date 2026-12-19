@@ -769,7 +769,7 @@ if ($trainer) {
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $id, 'delete' => 1, 'sesskey' => sesskey()]),
         'Delete Trainer',
-        ['class' => 'btn btn-sm btn-outline-danger', 'onclick' => "return confirm('Are you sure you want to delete this trainer record?');"]
+        ['class' => 'btn btn-sm btn-outline-danger', 'data-rtoc-confirm' => 'Are you sure you want to delete this trainer record?']
     );
     echo html_writer::end_div();
 
@@ -840,37 +840,10 @@ $form->display();
 if ($trainer) {
     $currencyurl = (new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainer->id]))->out(false);
     $voccompurl = (new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainer->id]))->out(false);
-    echo '<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        var summaryDiv = document.getElementById("currency-activities-summary");
-        var manageBtn = document.getElementById("manage-currency-btn");
-        if (summaryDiv) {
-            summaryDiv.innerHTML = ' . json_encode($currencysummaryhtml) . ';
-        }
-        if (manageBtn) {
-            manageBtn.href = ' . json_encode($currencyurl) . ';
-            manageBtn.querySelector("small")?.remove();
-        }
-        var helpText = manageBtn?.nextElementSibling;
-        if (helpText && helpText.tagName === "P") {
-            helpText.style.display = "none";
-        }
-        
-        var voccompSummaryDiv = document.getElementById("voccomp-activities-summary");
-        var voccompManageBtn = document.getElementById("manage-voccomp-btn");
-        if (voccompSummaryDiv) {
-            voccompSummaryDiv.innerHTML = ' . json_encode($voccompsummaryhtml) . ';
-        }
-        if (voccompManageBtn) {
-            voccompManageBtn.href = ' . json_encode($voccompurl) . ';
-            voccompManageBtn.querySelector("small")?.remove();
-        }
-        var voccompHelpText = voccompManageBtn?.nextElementSibling;
-        if (voccompHelpText && voccompHelpText.tagName === "P") {
-            voccompHelpText.style.display = "none";
-        }
-    });
-    </script>';
+    // The summaries are rendered here and moved into the form by the module.
+    echo html_writer::div($currencysummaryhtml, '', ['id' => 'rtoc-currency-summary-src', 'hidden' => 'hidden']);
+    echo html_writer::div($voccompsummaryhtml, '', ['id' => 'rtoc-voccomp-summary-src', 'hidden' => 'hidden']);
+    $PAGE->requires->js_call_amd('local_rtocompliance/trainer_edit', 'init', [$currencyurl, $voccompurl]);
 }
 
 echo html_writer::end_div();

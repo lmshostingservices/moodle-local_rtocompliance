@@ -52,7 +52,7 @@ echo html_writer::start_div('compliance-header');
 echo html_writer::tag('h2', ucfirst($type) . ' Survey Responses - ' . $year);
 
 $years = range(date('Y'), date('Y') - 5);
-$yearselect = html_writer::start_tag('select', ['onchange' => "window.location.href='?type=$type&year='+this.value", 'class' => 'form-control', 'style' => 'width: auto; display: inline-block;']);
+$yearselect = html_writer::start_tag('select', ['data-rtoc-goto' => '?type=' . rawurlencode($type) . '&year=', 'class' => 'form-control', 'style' => 'width: auto; display: inline-block;']);
 foreach ($years as $y) {
     $selected = ($y == $year) ? 'selected' : '';
     $yearselect .= html_writer::tag('option', $y, ['value' => $y, 'selected' => ($y == $year)]);

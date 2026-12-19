@@ -227,9 +227,7 @@ if ($anymissingactive) {
         get_string('cert_template_seed_btn', 'local_rtocompliance'),
         ['type' => 'submit', 'class' => 'btn btn-warning',
              'title' => 'Create and activate ASQA default templates for the missing certificate types',
-             'onclick' => 'return confirm(' . json_encode(
-                 get_string('cert_template_seed_confirm', 'local_rtocompliance')
-             ) . ')']
+             'data-rtoc-confirm' => get_string('cert_template_seed_confirm', 'local_rtocompliance')]
     );
     echo html_writer::end_tag('form');
     echo html_writer::end_div();
@@ -340,57 +338,11 @@ echo html_writer::end_div(); // card-body
 echo html_writer::end_div(); // rtoc-cert-preview-panel
 
 // Preview JS — on tab click: set iframe src to cert_test.php with sesskey.
-echo html_writer::script(
-    '
-(function () {
-    var previewBase = ' . json_encode(
-        (new moodle_url('/local/rtocompliance/cert_test.php'))->out(false)
-    ) . ';
-    var tabs = document.querySelectorAll("[data-certtype]");
-    var iframe = document.getElementById("rtocPreviewIframe");
-    var placeholder = document.getElementById("rtocPreviewPlaceholder");
-    var actions = document.getElementById("rtocPreviewActions");
-    var currentType = null;
-
-    function loadPreview(certtype, sesskey, orient) {
-        if (currentType === certtype) return;
-        currentType = certtype;
-        var url = previewBase + "?generate=1&certtype=" + encodeURIComponent(certtype)
-                  + "&sesskey=" + encodeURIComponent(sesskey)
-                  + "&orientation=" + encodeURIComponent(orient)
-                  + "&studentname=" + encodeURIComponent("Alex Sample");
-        placeholder.style.display = "flex";
-        placeholder.querySelector("p").textContent = "⏳ Rendering " + certtype + " preview…";
-        iframe.style.display = "none";
-        actions.style.display = "none";
-        iframe.onload = function () {
-            placeholder.style.display = "none";
-            iframe.style.display = "block";
-            actions.style.display = "block";
-            actions.innerHTML = \'<a href="\' + url + \'" target="_blank" class="btn btn-sm btn-outline-primary">Open full size ↗</a>\';
-        };
-        // CLEAN-PDF-PREVIEW (v6.2.57): hide the browser PDF viewer chrome — the thumbnail side
-        // panel ("that left side"), the toolbar and the page-mode panel — and fit to width, so
-        // the preview shows the full certificate cleanly instead of a two-pane document viewer.
-        iframe.src = url + "#toolbar=0&navpanes=0&scrollbar=0&statusbar=0&pagemode=none&view=FitH";
-    }
-
-    tabs.forEach(function (tab) {
-        tab.addEventListener("click", function () {
-            tabs.forEach(function (t) { t.classList.remove("active"); });
-            tab.classList.add("active");
-            loadPreview(tab.dataset.certtype, tab.dataset.sesskey, tab.dataset.orient);
-        });
-    });
-
-    // Auto-load the first tab (Testamur).
-    if (tabs.length > 0) {
-        var first = tabs[0];
-        loadPreview(first.dataset.certtype, first.dataset.sesskey, first.dataset.orient);
-    }
-})();
-'
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/pages', 'certPreview', [
+    (new moodle_url('/local/rtocompliance/cert_test.php'))->out(false),
+    get_string('cert_preview_rendering', 'local_rtocompliance'),
+    get_string('cert_preview_openfull', 'local_rtocompliance'),
+]);
 
 // ── CREATE FORM ────────────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-tmpl-create card mb-4');
@@ -545,33 +497,10 @@ echo html_writer::end_div(); // card-body
 echo html_writer::end_div(); // Card
 
 // JS: auto-update orientation select to the ASQA default when cert type changes.
-echo html_writer::script(
-    '
-(function () {
-    var typeDefaults = {testamur:"L", statement:"P", record:"P", completion:"L"};
-    var typeSelect   = document.getElementById("rtocCreateCerttype");
-    var orientSelect = document.getElementById("rtocCreateOrientation");
-    if (!typeSelect || !orientSelect) return;
-    typeSelect.addEventListener("change", function () {
-        var def = typeDefaults[typeSelect.value] || "L";
-        // Only override if the user has not already picked a specific orientation.
-        // We treat "" (default) as "please sync with cert type".
-        if (orientSelect.value === "" || orientSelect.value === typeDefaults[typeSelect.value]) {
-            // Leave the "— type default —" option selected to keep the UX clean.
-        }
-        // Update the placeholder text of the first option to show the actual default.
-        var placeholder = orientSelect.querySelector("option[value=\'\']");
-        if (placeholder) {
-            placeholder.textContent = (def === "L")
-                ? "' . s(get_string('cert_template_create_orientation_default_l', 'local_rtocompliance')) . '"
-                : "' . s(get_string('cert_template_create_orientation_default_p', 'local_rtocompliance')) . '";
-        }
-    });
-    // Fire on load so the placeholder reflects the initial cert type.
-    typeSelect.dispatchEvent(new Event("change"));
-})();
-'
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/pages', 'certOrientation', [
+    get_string('cert_template_create_orientation_default_l', 'local_rtocompliance'),
+    get_string('cert_template_create_orientation_default_p', 'local_rtocompliance'),
+]);
 
 // ── TEST CERT QUICK LINK ────────────────────────────────────────────────────
 echo html_writer::start_div('mb-3');

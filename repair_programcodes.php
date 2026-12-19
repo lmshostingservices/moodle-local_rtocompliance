@@ -297,15 +297,13 @@ if (empty($rows)) {
             ]
         ))->out(false);
 
-        $confirmmsg = addslashes(
-            get_string(
-                'repair_programcodes_confirm',
-                'local_rtocompliance',
-                [
-                    'count'    => $row->blankcount,
-                    'qualcode' => $row->qualificationcode,
-                ]
-            )
+        $confirmmsg = get_string(
+            'repair_programcodes_confirm',
+            'local_rtocompliance',
+            [
+                'count'    => $row->blankcount,
+                'qualcode' => $row->qualificationcode,
+            ]
         );
 
         $statusbadge = '';
@@ -357,7 +355,7 @@ if (empty($rows)) {
                 [
                         'class'   => 'btn btn-sm btn-warning',
                         'style'   => 'white-space:nowrap;',
-                        'onclick' => "return confirm('" . $confirmmsg . "');",
+                        'data-rtoc-confirm' => $confirmmsg,
                     ]
             ),
             ['style' => 'padding:12px 14px;text-align:right;vertical-align:middle;']

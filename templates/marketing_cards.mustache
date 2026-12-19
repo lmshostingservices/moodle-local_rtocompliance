@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/marketing_cards
+
+    Standard 2.1 information cards with their self-check banner.
+
+    Context variables required for this template:
+    * hasissues - Whether the self-check found gaps.
+    * issuecount - Number of gaps.
+    * issues - Gap descriptions.
+    * cards - Cards: title, paragraphs, bullets, empty, warning, policies (name, link, settingsurl), buttons (url, label,
+      classes, external), note.
+
+    Example context (json):
+    {
+        "hasissues": true,
+        "issuecount": 1,
+        "issues": ["RTO website URL not configured"],
+        "cards": [
+            {
+                "title": "Support Services",
+                "bullets": ["Mentoring"],
+                "policies": [{"name": "Code of Conduct", "link": "https://example.com/c.pdf"}],
+                "buttons": [{"url": "https://example.com", "label": "Show Evidence", "classes": "btn-outline-primary"}],
+                "note": "Handbook URL not configured"
+            }
+        ]
+    }
+}}
+<div id="standard21Status" class="mt-3">
+    {{#hasissues}}
+    <div class="rtoc-mc-status rtoc-mc-status-bad">
+        <strong>&#9888; {{#str}} marketing_cards_issues, local_rtocompliance, {{issuecount}} {{/str}}</strong>
+        <ul>
+            {{#issues}}<li>{{.}}</li>{{/issues}}
+        </ul>
+    </div>
+    {{/hasissues}}
+    {{^hasissues}}
+    <div class="rtoc-mc-status rtoc-mc-status-ok">&#10003; {{#str}} marketing_cards_ok, local_rtocompliance {{/str}}</div>
+    {{/hasissues}}
+</div>
+<div id="standard21Cards" class="rtoc-mc-grid">
+    {{#cards}}
+    <div class="info-card m-0">
+        <h4 class="rtoc-mc-title">{{title}}</h4>
+        {{#warning}}<em class="rtoc-mc-warn">&#9888; {{warning}}</em>{{/warning}}
+        {{#paragraphs}}<p class="rtoc-mc-text">{{.}}</p>{{/paragraphs}}
+        {{#hasbullets}}
+        <ul class="rtoc-mc-list">
+            {{#bullets}}<li>{{.}}</li>{{/bullets}}
+        </ul>
+        {{/hasbullets}}
+        {{#empty}}<em class="rtoc-mc-empty">{{empty}}</em>{{/empty}}
+        {{#haspolicies}}
+        <div class="mt-2">
+            {{#policies}}
+            {{#link}}
+            <div class="rtoc-mc-policy">
+                <a href="{{link}}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">{{#str}} marketing_cards_openpdf, local_rtocompliance {{/str}}</a>
+                <a href="{{link}}" download target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">{{#str}} download {{/str}}</a>
+                <span>{{name}}</span>
+            </div>
+            {{/link}}
+            {{^link}}
+            <div class="rtoc-mc-policy">
+                <span class="text-danger">&#9888; {{name}}</span>
+                <em class="rtoc-mc-empty">&mdash; {{#str}} marketing_cards_nourl, local_rtocompliance {{/str}}</em>
+                <a href="{{settingsurl}}">{{#str}} marketing_cards_seturl, local_rtocompliance {{/str}}</a>
+            </div>
+            {{/link}}
+            {{/policies}}
+        </div>
+        {{/haspolicies}}
+        <div class="mt-2">
+            {{#buttons}}
+            <a href="{{url}}" class="btn btn-sm {{classes}} me-1"{{#external}} target="_blank" rel="noopener"{{/external}}>{{label}}</a>
+            {{/buttons}}
+            {{#note}}<small class="rtoc-mc-note">&#9888; {{note}}</small>{{/note}}
+        </div>
+    </div>
+    {{/cards}}
+</div>

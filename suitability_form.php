@@ -467,18 +467,7 @@ foreach ($supportneedsoptions as $key => $label) {
 }
 echo html_writer::end_div();
 echo html_writer::end_div();
-$PAGE->requires->js_init_code(
-    '(function () {
-    var cb = document.getElementById("rtoc-suit-disability-cb");
-    var detail = document.getElementById("rtoc-suit-disability-detail");
-    if (!cb || !detail) { return; }
-    cb.addEventListener("change", function () {
-        detail.style.display = cb.checked ? "" : "none";
-    });
-})();
-',
-    true
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'showWhenChecked', ['rtoc-suit-disability-cb', 'rtoc-suit-disability-detail']);
 
 // ── Declaration ───────────────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-suit-section');
@@ -500,14 +489,7 @@ echo html_writer::end_div();
 // Submit
 echo html_writer::start_div('rtoc-suit-submit');
 echo '<button type="submit" id="rtoc-suit-submit-btn" class="btn btn-primary">Submit Eligibility Check</button>';
-echo '<script>
-document.getElementById("rtoc-suit-submit-btn").closest("form").addEventListener("submit", function () {
-    var btn = document.getElementById("rtoc-suit-submit-btn");
-    btn.disabled = true;
-    btn.textContent = "Submitting\u2026 please wait";
-    btn.style.opacity = "0.8";
-});
-</script>';
+$PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'busySubmit', ['rtoc-suit-submit-btn', 'Submitting… please wait']);
 echo html_writer::end_div();
 
 echo html_writer::end_tag('form');

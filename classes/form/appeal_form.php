@@ -30,7 +30,30 @@ require_once($CFG->libdir . '/formslib.php');
 
 class appeal_form extends \moodleform {
     protected function definition() {
-        global $CFG, $DB;
+        global $CFG, $DB, $PAGE;
+        $PAGE->requires->js_call_amd('local_rtocompliance/ai_resolution', 'init', [[
+            'button' => 'rtoc-grounds-ai-btn',
+            'status' => 'rtoc-grounds-ai-status',
+            'target' => 'id_groundsforappeal',
+            'contexttype' => 'grounds_for_appeal',
+            'fields' => [
+                'appealtype' => 'select[name="appealtype"]',
+                'reference' => 'input[name="reference"]',
+                'originaldecision' => '#id_originaldecision',
+            ],
+        ]]);
+        $PAGE->requires->js_call_amd('local_rtocompliance/ai_resolution', 'init', [[
+            'button' => 'rtoc-outcomereason-ai-btn',
+            'status' => 'rtoc-outcomereason-ai-status',
+            'target' => 'id_outcomereason',
+            'contexttype' => 'appeal',
+            'fields' => [
+                'appealtype' => 'select[name="appealtype"]',
+                'groundsforappeal' => '#id_groundsforappeal',
+                'originaldecision' => '#id_originaldecision',
+                'status' => 'select[name="outcome"]',
+            ],
+        ]]);
         $mform = $this->_form;
         $appeal = $this->_customdata['appeal'] ?? null;
 
@@ -97,60 +120,7 @@ class appeal_form extends \moodleform {
     </button>
     <span id="rtoc-grounds-ai-status" style="margin-left:8px;font-size:0.82em;color:#666;display:none;">Generating...</span>
 </div>
-<script>
-(function () {
-    "use strict";
-    function rtocStripMd(t) {
-        return t.replace(/^#{1,6}\s+/gm,"").replace(/\*\*\*([^*]+)\*\*\*/g,"$1").replace(/\*\*([^*]+)\*\*/g,"$1").replace(/\*([^*\n]+)\*/g,"$1").replace(/__([^_]+)__/g,"$1").replace(/_([^_\n]+)_/g,"$1").replace(/^>\s+/gm,"").replace(/\n{3,}/g,"\n\n").trim();
-    }
-    function rtocGroundsAiInit() {
-        var btn = document.getElementById("rtoc-grounds-ai-btn");
-        if (!btn) return;
-        btn.addEventListener("click", function () {
-            var status = document.getElementById("rtoc-grounds-ai-status");
-            var textarea = document.getElementById("id_groundsforappeal");
-            var appealtype = document.querySelector("select[name=\'appealtype\']");
-            var ref = document.querySelector("input[name=\'reference\']");
-            var origdec = document.getElementById("id_originaldecision");
-
-            status.style.display = "inline";
-            btn.disabled = true;
-
-            var params = ({
-                contexttype: "grounds_for_appeal",
-                appealtype: appealtype ? appealtype.value : "",
-                reference: ref ? ref.value : "",
-                originaldecision: origdec ? origdec.value : ""
-            });
-
-            new Promise(function (resolve, reject) {
-                require(["core/ajax"], function (Ajax) {
-                    Ajax.call([{methodname: "local_rtocompliance_generate_resolution", args: params}])[0].then(resolve).catch(reject);
-                });
-            })
-            .then(function (data) {
-                btn.disabled = false;
-                status.style.display = "none";
-                if (data.success) {
-                    if (textarea) { textarea.value = rtocStripMd(data.text); }
-                } else {
-                    alert(data.error || "AI generation failed. Check AI configuration.");
-                }
-            })
-            .catch(function () {
-                btn.disabled = false;
-                status.style.display = "none";
-                alert("AI request failed. Please try again.");
-            });
-        });
-    }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", rtocGroundsAiInit);
-    } else {
-        rtocGroundsAiInit();
-    }
-})();
-</script>'
+'
         );
 
         $mform->addElement('textarea', 'originaldecision', get_string('original_decision', 'local_rtocompliance'), ['rows' => 4, 'cols' => 80]);
@@ -226,62 +196,7 @@ class appeal_form extends \moodleform {
     </button>
     <span id="rtoc-outcomereason-ai-status" style="margin-left:8px;font-size:0.82em;color:#666;display:none;">Generating...</span>
 </div>
-<script>
-(function () {
-    "use strict";
-    function rtocStripMd(t) {
-        return t.replace(/^#{1,6}\s+/gm,"").replace(/\*\*\*([^*]+)\*\*\*/g,"$1").replace(/\*\*([^*]+)\*\*/g,"$1").replace(/\*([^*\n]+)\*/g,"$1").replace(/__([^_]+)__/g,"$1").replace(/_([^_\n]+)_/g,"$1").replace(/^>\s+/gm,"").replace(/\n{3,}/g,"\n\n").trim();
-    }
-    function rtocOutcomeReasonAiInit() {
-        var btn = document.getElementById("rtoc-outcomereason-ai-btn");
-        if (!btn) return;
-        btn.addEventListener("click", function () {
-            var status = document.getElementById("rtoc-outcomereason-ai-status");
-            var textarea = document.getElementById("id_outcomereason");
-            var appealtype = document.querySelector("select[name=\'appealtype\']");
-            var grounds = document.getElementById("id_groundsforappeal");
-            var origdec = document.getElementById("id_originaldecision");
-            var outcome = document.querySelector("select[name=\'outcome\']");
-
-            status.style.display = "inline";
-            btn.disabled = true;
-
-            var params = ({
-                contexttype: "appeal",
-                appealtype: appealtype ? appealtype.value : "",
-                groundsforappeal: grounds ? grounds.value : "",
-                originaldecision: origdec ? origdec.value : "",
-                status: outcome ? outcome.value : ""
-            });
-
-            new Promise(function (resolve, reject) {
-                require(["core/ajax"], function (Ajax) {
-                    Ajax.call([{methodname: "local_rtocompliance_generate_resolution", args: params}])[0].then(resolve).catch(reject);
-                });
-            })
-            .then(function (data) {
-                btn.disabled = false;
-                status.style.display = "none";
-                if (data.success) {
-                    if (textarea) { textarea.value = rtocStripMd(data.text); }
-                } else {
-                    alert(data.error || "AI generation failed. Check AI configuration.");
-                }
-            })
-            .catch(function () {
-                btn.disabled = false;
-                status.style.display = "none";
-                alert("AI request failed. Please try again.");
-            });
-        });
-    }
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", rtocOutcomeReasonAiInit);
-    } else {
-        rtocOutcomeReasonAiInit();
-    }
-})();
-</script>'
+'
         );
 
         $mform->addElement('date_selector', 'decisiondate', get_string('decision_date', 'local_rtocompliance'), ['optional' => true]);

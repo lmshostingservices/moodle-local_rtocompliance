@@ -88,15 +88,7 @@ try {
     $transitions = [];
 }
 
-// Build the auto-content payload for the JS card renderer / self-check.
-$coursedata = [
-    'code'       => $courserow->coursecode ?? ($courserow->code ?? ''),
-    'title'      => $courserow->coursename ?? ($courserow->title ?? ($courserow->name ?? '')),
-    'duration'   => $courserow->duration ?? '',
-    'mode'       => $courserow->deliverymode ?? ($courserow->mode ?? ''),
-    'location'   => $courserow->location ?? '',
-    'startDates' => $courserow->startdates ?? ($courserow->startdate ?? ''),
-];
+// Data for the Standard 2.1 cards and self-check.
 $feedata = [
     'total'   => $feerow->totalfees ?? ($feerow->total ?? ''),
     'payment' => $feerow->paymentterms ?? ($feerow->payment ?? ''),
@@ -181,12 +173,114 @@ echo html_writer::tag('h2', 'Standard 2.1 — Information about the organisation
 echo html_writer::end_div();
 
 
-// Card grid container.
-// Compliance status banner — written to by runComplianceCheck() in JS.
-echo '<div id="standard21Status" style="margin-top:1rem;min-height:1.5rem;"></div>';
-
-echo html_writer::start_div('', ['id' => 'standard21Cards', 'style' => 'display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem;margin-top:1.5rem;']);
-echo html_writer::end_div();
+// Standard 2.1 cards and their self-check, rendered from a template.
+$settingsurl = (new moodle_url('/local/rtocompliance/marketing_info.php'))->out(false);
+$evidence = '&#128270; ';
+// Support services come from the Student Support page, which saves its checklists on the server.
+$supportstate = json_decode((string) get_config('local_rtocompliance', 'support_state'), true);
+$supportlist = array_keys((array) ($supportstate['supportServices'] ?? []));
+$feelines = array_values(array_filter([
+    $feedata['total'] !== '' ? 'Total: ' . $feedata['total'] : '',
+    (string) $feedata['payment'],
+    (string) $feedata['refund'],
+]));
+$changelines = array_map(fn($c) => $c['date'] . ': ' . $c['message'], $changesdata);
+$policyitems = array_map(fn($p) => [
+    'name' => $p['name'],
+    'link' => $p['link'],
+    'settingsurl' => $settingsurl,
+], $policydocs);
+$websitebutton = $rtowebsitenotset
+    ? ['url' => $settingsurl, 'label' => 'Configure RTO Website URL', 'classes' => 'btn-warning']
+    : ['url' => $rtowebsiteurl, 'label' => html_entity_decode($evidence) . 'Show Evidence (Public Website)',
+        'classes' => 'btn-outline-primary', 'external' => true];
+$cards = [
+    [
+        'title' => 'Training Product Information',
+        'warning' => $rtowebsitenotset ? 'RTO website URL not configured — auditors cannot view the public course catalogue.' : '',
+        'buttons' => [$websitebutton],
+    ],
+    [
+        'title' => 'Support Services (Training + Wellbeing)',
+        'bullets' => $supportlist,
+        'empty' => $supportlist ? '' : 'No support services recorded — visit Student Support',
+        'buttons' => [['url' => $studentsupporturl, 'label' => html_entity_decode($evidence) . 'Show Evidence',
+            'classes' => 'btn-outline-primary']],
+    ],
+    [
+        'title' => 'Fees, Costs & Refunds',
+        'paragraphs' => $feelines,
+        'empty' => $feelines ? '' : 'No fee record on file',
+        'buttons' => [['url' => $feeurl, 'label' => html_entity_decode($evidence) . 'Show Evidence', 'classes' => 'btn-outline-primary']],
+    ],
+    [
+        'title' => 'Student Obligations',
+        'bullets' => [
+            'Student Handbook — rights & obligations',
+            'Student behaviour expectations & code of conduct',
+            'How to lodge complaints & appeals',
+            'Responsibility to participate in training & assessment',
+            'Requirement to provide accurate information & evidence',
+            'Obligation to complete assessments honestly (no plagiarism)',
+            'Support services & adjustments available',
+            'Acknowledgement that this information was provided prior to/at enrolment',
+        ],
+        'buttons' => [
+            $studenthandbooknotset
+                ? ['url' => $declarationsendurl, 'label' => html_entity_decode($evidence) . 'Show Evidence',
+                    'classes' => 'btn-outline-primary']
+                : ['url' => $studenthandbookurl, 'label' => html_entity_decode($evidence) . 'Show Evidence (Student Handbook)',
+                    'classes' => 'btn-outline-primary', 'external' => true],
+            ['url' => $declarationsendurl, 'label' => 'Send Declaration to Students', 'classes' => 'btn-primary'],
+        ],
+        'note' => $studenthandbooknotset ? 'Student Handbook URL not configured — set it in Plugin Settings › Student Handbook URL'
+            . ' to link directly to your handbook.' : '',
+    ],
+    [
+        'title' => 'Diversity and Inclusion Policies (Standard 2.5)',
+        'warning' => $rtowebsitenotset
+            ? 'RTO website URL not configured — set it in RTO Settings so the policy menu item is accessible.' : '',
+        'paragraphs' => $rtowebsitenotset ? [] : ['Policies are published on the RTO\'s website. Prospective and current students'
+            . ' can access them via the Policies menu item there.'],
+        'policies' => $rtowebsitenotset ? [] : $policyitems,
+        'empty' => (!$rtowebsitenotset && !$policyitems)
+            ? 'No policy documents configured — add policy URLs in RTO Settings.' : '',
+        'buttons' => array_merge(
+            $rtowebsitenotset ? [] : [['url' => $rtowebsiteurl, 'label' => 'Open RTO Website',
+                'classes' => 'btn-outline-secondary', 'external' => true]],
+            [['url' => $declarationsendurl, 'label' => html_entity_decode($evidence) . 'Show Evidence (Declaration by Students)',
+                'classes' => 'btn-outline-primary']]
+        ),
+    ],
+    [
+        'title' => 'Changes to Training',
+        'paragraphs' => $changelines,
+        'empty' => $changelines ? '' : 'No transitions recorded',
+        'buttons' => [['url' => $transitionsurl, 'label' => html_entity_decode($evidence) . 'Show Evidence',
+            'classes' => 'btn-outline-primary']],
+    ],
+];
+foreach ($cards as $i => $card) {
+    $cards[$i]['hasbullets'] = !empty($card['bullets']);
+    $cards[$i]['haspolicies'] = !empty($card['policies']);
+}
+$issues = [];
+if (empty($policydocs)) {
+    $issues[] = 'Diversity & Inclusion: no policy documents configured — add URLs in Plugin Settings';
+}
+if ($rtowebsitenotset) {
+    $issues[] = 'RTO website URL not configured — auditors cannot view the public course catalogue (Plugin Settings › Website)';
+}
+if ($studenthandbooknotset) {
+    $issues[] = 'Student Handbook URL not configured — Show Evidence links to Declaration page as fallback'
+        . ' (Plugin Settings › Student Handbook URL)';
+}
+echo $OUTPUT->render_from_template('local_rtocompliance/marketing_cards', [
+    'hasissues' => !empty($issues),
+    'issuecount' => count($issues),
+    'issues' => $issues,
+    'cards' => $cards,
+]);
 
 // Related.
 echo html_writer::start_div('', ['style' => 'margin-top:2rem;padding:1.5rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;']);
@@ -201,218 +295,4 @@ echo html_writer::end_div();
 
 echo html_writer::end_div(); // compliance-container
 
-// =====================================================================
-// Pass server data into JS payload safely.
-// =====================================================================
-$payload = [
-    'course'              => $coursedata,
-    'fees'                => $feedata,
-    'support'             => [],
-    'policies'            => $policydocs,
-    'changes'             => $changesdata,
-    'rtoWebsiteNotSet'      => $rtowebsitenotset,
-    'studentHandbookNotSet' => $studenthandbooknotset,
-    'routes'              => [
-        'tas'             => $tasurl,
-        'rtowebsite'      => $rtowebsiteurl,
-        'support'         => $studentsupporturl,
-        'fees'            => $feeurl,
-        'transitions'     => $transitionsurl,
-        'practice'        => $practiceurl,
-        'students'        => $studentsurl,
-        'declarationsend' => $declarationsendurl,
-        'studenthandbook' => $studenthandbookurl,
-    ],
-];
-?>
-<script>
-(function () {
-    'use strict';
-
-    var DATA = <?php echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
-
-    // Hydrate support list from the Student Support page (localStorage rto_support_v1).
-    function hydrateSupportFromLocalStorage() {
-        try {
-            var raw = localStorage.getItem('rto_support_v1');
-            if (!raw) return;
-            var state = JSON.parse(raw);
-            var ss = state.supportServices || {};
-            DATA.support = Object.keys(ss);
-        } catch (e) { /* ignore */ }
-    }
-
-    function escapeHtml(s) {
-        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-            return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
-        });
-    }
-
-    function buildCards() {
-        var supportContent = (DATA.support && DATA.support.length)
-            ? DATA.support.map(function (s) { return '&bull; ' + escapeHtml(s); }).join('<br>')
-            : '<em style="color:#9ca3af;">No support services recorded — visit Student Support</em>';
-
-        var feesContent = (DATA.fees.total || DATA.fees.payment || DATA.fees.refund)
-            ? [
-                DATA.fees.total   ? 'Total: ' + escapeHtml(DATA.fees.total) : '',
-                DATA.fees.payment ? escapeHtml(DATA.fees.payment) : '',
-                DATA.fees.refund  ? escapeHtml(DATA.fees.refund)  : ''
-              ].filter(Boolean).join('<br>')
-            : '<em style="color:#9ca3af;">No fee record on file</em>';
-
-        // PROBLEM 5 FIX: render policy links with proper open/download buttons;
-        // when URL is blank, show "not configured" helper with admin link instead of dead link.
-        var policyLinks = DATA.policies.length ? DATA.policies.map(function (p) {
-            if (p.link) {
-                return '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">'
-                    + '<a href="' + escapeHtml(p.link) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" style="font-size:0.8rem;padding:2px 8px;">Open PDF</a>'
-                    + '<a href="' + escapeHtml(p.link) + '" download target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" style="font-size:0.8rem;padding:2px 8px;">Download</a>'
-                    + '<span style="font-size:0.85rem;">' + escapeHtml(p.name) + '</span>'
-                    + '</div>';
-            }
-            return '<div style="margin-bottom:4px;font-size:0.85rem;">'
-                + '<span style="color:#dc3545;">&#9888; ' + escapeHtml(p.name) + '</span>'
-                + ' <em style="color:#9ca3af;">&mdash; URL not configured.</em>'
-                + ' <a href="/local/rtocompliance/marketing_info.php" style="font-size:0.8rem;">Set URL in RTO Settings</a>'
-                + '</div>';
-        }).join('') : '<em style="color:#9ca3af;">No policy documents configured &mdash; add policy URLs in RTO Settings.</em>';
-
-        var changesContent = DATA.changes && DATA.changes.length
-            ? DATA.changes.map(function (c) { return escapeHtml(c.date) + ': ' + escapeHtml(c.message); }).join('<br>')
-            : '<em style="color:#9ca3af;">No transitions recorded</em>';
-
-        // PROBLEM 3 FIX: Training Product card "Show Evidence" links to RTO's PUBLIC website,
-        // not the TAS. If website is not configured, render a clear setup notice.
-        var trainingProductEvidence = DATA.rtoWebsiteNotSet
-            ? '<div style="margin-top:0.75rem;">'
-              + '<span style="color:#b45309;font-size:0.85rem;">&#9888; RTO website URL not configured &mdash; '
-              + 'auditors cannot view the public course catalogue.</span><br>'
-              + '<a href="/local/rtocompliance/marketing_info.php" class="btn btn-warning btn-sm" style="margin-top:6px;">Configure RTO Website URL</a>'
-              + '</div>'
-            : '<div style="margin-top:0.75rem;">'
-              + '<a href="' + escapeHtml(DATA.routes.rtowebsite) + '" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">&#128270; Show Evidence (Public Website)</a>'
-              + '</div>';
-
-        return [
-            {
-                title: 'Training Product Information',
-                content: '',
-                evidenceHtml: trainingProductEvidence,
-                route: DATA.routes.rtowebsite
-            },
-            {
-                title: 'Support Services (Training + Wellbeing)',
-                content: supportContent,
-                route: DATA.routes.support
-            },
-            {
-                title: 'Fees, Costs & Refunds',
-                content: feesContent,
-                route: DATA.routes.fees
-            },
-            {
-                // Student Obligations card has two actions:
-                // 1. "Show Evidence" → Student Handbook on RTO website (external link, new tab)
-                //    Falls back to Declaration send page if handbook URL not configured.
-                // 2. "Send Declaration" → sends the Student Declaration checklist to all students.
-                title: 'Student Obligations',
-                content: '&bull; Student Handbook — rights &amp; obligations<br>'
-                       + '&bull; Student behaviour expectations &amp; code of conduct<br>'
-                       + '&bull; How to lodge complaints &amp; appeals<br>'
-                       + '&bull; Responsibility to participate in training &amp; assessment<br>'
-                       + '&bull; Requirement to provide accurate information &amp; evidence<br>'
-                       + '&bull; Obligation to complete assessments honestly (no plagiarism)<br>'
-                       + '&bull; Support services &amp; adjustments available<br>'
-                       + '&bull; Acknowledgement that this information was provided prior to/at enrolment',
-                evidenceHtml: DATA.studentHandbookNotSet
-                    ? '<div style="margin-top:0.75rem;">'
-                      + '<a href="' + escapeHtml(DATA.routes.declarationsend) + '" class="btn btn-outline-primary btn-sm">&#128270; Show Evidence</a>'
-                      + '<a href="' + escapeHtml(DATA.routes.declarationsend) + '" class="btn btn-primary btn-sm" style="margin-left:6px;">Send Declaration to Students</a>'
-                      + '<small style="display:block;margin-top:0.35rem;color:#b45309;">&#9888; Student Handbook URL not configured — set it in Plugin Settings &rsaquo; Student Handbook URL to link directly to your handbook.</small>'
-                      + '</div>'
-                    : '<div style="margin-top:0.75rem;">'
-                      + '<a href="' + escapeHtml(DATA.routes.studenthandbook) + '" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">&#128270; Show Evidence (Student Handbook)</a>'
-                      + '<a href="' + escapeHtml(DATA.routes.declarationsend) + '" class="btn btn-primary btn-sm" style="margin-left:6px;">Send Declaration to Students</a>'
-                      + '</div>',
-                route: DATA.studentHandbookNotSet ? DATA.routes.declarationsend : DATA.routes.studenthandbook
-            },
-            {
-                // Standard 2.5 — Diversity and Inclusion.
-                // Policies are published on the RTO's public website (Policies menu item).
-                // Show Evidence links to Declaration by Students (under Student Obligations).
-                // policyLinks are fetched from DB (local_rtocompliance_policies) or config settings.
-                title: 'Diversity and Inclusion Policies (Standard 2.5)',
-                content: DATA.rtoWebsiteNotSet
-                    ? '<em style="color:#b45309;">&#9888; RTO website URL not configured &mdash; set it in RTO Settings so the policy menu item is accessible.</em>'
-                    : '<span style="font-size:0.92rem;color:#374151;">Policies are published on the RTO\'s website. Prospective and current students can access them via the Policies menu item there.</span>'
-                      + '<div style="margin-top:0.5rem;">'
-                      + '<a href="' + escapeHtml(DATA.routes.rtowebsite) + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" style="font-size:0.8rem;">Open RTO Website</a>'
-                      + '</div>'
-                      + '<div style="margin-top:0.75rem;">' + policyLinks + '</div>',
-                evidenceHtml: '<div style="margin-top:0.75rem;">'
-                    + '<a href="' + escapeHtml(DATA.routes.declarationsend) + '" class="btn btn-outline-primary btn-sm">&#128270; Show Evidence (Declaration by Students)</a>'
-                    + '</div>',
-                route: DATA.routes.declarationsend
-            },
-            {
-                title: 'Changes to Training',
-                content: changesContent,
-                route: DATA.routes.transitions
-            }
-        ];
-    }
-
-    function renderCards() {
-        var container = document.getElementById('standard21Cards');
-        if (!container) return;
-        var cards = buildCards();
-        container.innerHTML = cards.map(function (c) {
-            var evidenceBlock = c.evidenceHtml ||
-                ('<div style="margin-top:0.75rem;">'
-                + '<a href="' + escapeHtml(c.route) + '" class="btn btn-outline-primary btn-sm">&#128270; Show Evidence</a>'
-                + (c.extraButtons || '')
-                + '</div>');
-            var contentBlock = c.content
-                ? '<div style="font-size:0.92rem;line-height:1.6;color:#374151;">' + c.content + '</div>'
-                : '';
-            return '<div class="info-card" style="margin:0;">'
-                + '<h4 style="margin:0 0 0.5rem;">' + escapeHtml(c.title) + '</h4>'
-                + contentBlock
-                + evidenceBlock
-                + '</div>';
-        }).join('');
-    }
-
-    function runComplianceCheck() {
-        var issues = [];
-        if (!DATA.policies || DATA.policies.length === 0) issues.push('Diversity &amp; Inclusion: no policy documents configured — add URLs in Plugin Settings');
-        if (DATA.rtoWebsiteNotSet) issues.push('RTO website URL not configured — auditors cannot view the public course catalogue (Plugin Settings &rsaquo; Website)');
-        if (DATA.studentHandbookNotSet) issues.push('Student Handbook URL not configured — Show Evidence links to Declaration page as fallback (Plugin Settings &rsaquo; Student Handbook URL)');
-
-        var status = document.getElementById('standard21Status');
-        if (!status) return;
-        if (issues.length === 0) {
-            status.innerHTML = '<div style="padding:0.6rem 1rem;background:#f0fdf4;border:1px solid #86efac;border-radius:6px;color:#166534;font-weight:600;">&#10003; Fully Compliant — all Standard 2.1 data is present</div>';
-        } else {
-            status.innerHTML = '<div style="padding:0.6rem 1rem;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;">'
-                + '<strong style="color:#b91c1c;">&#9888; ' + issues.length + ' issue' + (issues.length === 1 ? '' : 's') + ' found:</strong>'
-                + '<ul style="margin:0.35rem 0 0 1rem;padding:0;color:#7f1d1d;">'
-                + issues.map(function (i) { return '<li style="margin-bottom:0.2rem;">' + i + '</li>'; }).join('')
-                + '</ul></div>';
-        }
-    }
-
-    function init() {
-        hydrateSupportFromLocalStorage();
-        renderCards();
-        runComplianceCheck();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else { init(); }
-})();
-</script>
-<?php
 echo $OUTPUT->footer();

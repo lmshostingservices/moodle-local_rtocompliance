@@ -1036,13 +1036,6 @@ foreach ($faqcategories as $cat) {
 echo html_writer::end_div();
 
 
-echo '<script>
-document.querySelectorAll(".faq-question").forEach(function (question) {
-    question.addEventListener("click", function () {
-        var item = this.closest(".faq-item");
-        item.classList.toggle("open");
-    });
-});
-</script>';
+$PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'faq', ['.faq-question', '.faq-item']);
 
 echo $OUTPUT->footer();

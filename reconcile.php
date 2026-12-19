@@ -5467,6 +5467,7 @@ if ($action === 'analyse' && $importid) {
         . ' — ' . date('d M Y', (int)$importrec->timecreated);
 
     $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
+    $PAGE->requires->js_call_amd('local_rtocompliance/reconcile', 'init');
     echo $OUTPUT->header();
     ?>
     <?php
@@ -5873,7 +5874,7 @@ if ($action === 'analyse' && $importid) {
         <!-- Qualification Discovery panel -->
         <div class="card mb-3" style="border:2px solid <?= $qmpanelcolor ?>;font-size:0.88em;">
           <div class="card-header" style="background:<?= $qmpanelcolor ?>;color:#fff;font-weight:600;cursor:pointer;"
-               onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';">
+               data-rtoc-toggle-next="1">
             <?= $qmpanelicon ?>
             Qualification Discovery &mdash; Auto-Discovery Engine
             &nbsp;<span style="font-weight:400;font-size:0.9em;">
@@ -6035,7 +6036,7 @@ if ($action === 'analyse' && $importid) {
                         <?php else : ?>
                             <?php if ($iqhighconf) : ?>
                       <span id="<?= local_rtocompliance_reconcile_h($iqrowid) ?>-nm" style="font-size:0.9em;"><?= local_rtocompliance_reconcile_h($iqrow['catname'] ?: '&mdash;') ?></span>
-                      <a href="#" onclick="rtocQmOverride('<?= local_rtocompliance_reconcile_h($iqrowid) ?>');return false;"
+                      <a href="#" data-rtoc-qm-override="<?= local_rtocompliance_reconcile_h($iqrowid) ?>"
                          id="<?= local_rtocompliance_reconcile_h($iqrowid) ?>-ovl"
                          style="font-size:0.78em;margin-left:6px;color:#6c757d;text-decoration:underline;">Override</a>
                             <?php endif; ?>
@@ -6055,7 +6056,7 @@ if ($action === 'analyse' && $importid) {
                                 $dtogid = 'ufdiag-' . preg_replace('/[^a-z0-9]/i', '', $iqqckey);
                             ?>
                       <div style="margin-top:5px;">
-                        <a href="#" onclick="var d=document.getElementById('<?= $dtogid ?>');d.style.display=d.style.display==='none'?'block':'none';return false;"
+                        <a href="#" data-rtoc-toggle="<?= $dtogid ?>"
                            style="font-size:0.75em;color:#0d6efd;text-decoration:none;">&#128300; Discovery details</a>
                         <div id="<?= $dtogid ?>" style="display:none;margin-top:4px;padding:6px 8px;background:#f0f4ff;border:1px solid #c8d9f8;border-radius:4px;font-size:0.76em;">
                                 <?php
@@ -6152,25 +6153,13 @@ if ($action === 'analyse' && $importid) {
               <span style="font-size:0.82em;color:#6c757d;margin-left:8px;">Click <em>Override</em> on any auto-mapped row, select a category, then save.</span>
               <?php endif; ?>
             </form>
-            <script>
-            function rtocQmOverride(rowId) {
-                var nm  = document.getElementById(rowId + '-nm');
-                var ovl = document.getElementById(rowId + '-ovl');
-                var sel = document.getElementById(rowId + '-sel');
-                var qci = document.getElementById(rowId + '-qci');
-                if (nm)  nm.style.display  = 'none';
-                if (ovl) ovl.style.display = 'none';
-                if (sel) { sel.style.display = 'block'; sel.disabled = false; }
-                if (qci) qci.disabled = false;
-            }
-            </script>
           </div>
         </div><!-- /.qual-discovery -->
 
         <!-- Reconciliation System Checks -->
         <div class="card mb-3" style="border:2px solid <?= $panelcolor ?>;font-size:0.88em;">
           <div class="card-header" style="background:<?= $panelcolor ?>;color:#fff;font-weight:600;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem;"
-               onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';">
+               data-rtoc-toggle-next="1">
             <span><?= $pipelineok ? '&#9989;' : '&#9888;' ?> Reconciliation System Checks</span>
             <span style="display:inline-flex;gap:0.4rem;flex-wrap:wrap;font-size:0.85em;font-weight:400;">
               <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="Overall check that the matching process ran from start to finish. Tick means it completed.">Pipeline <?= $pipelineok ? '&#9989;' : '&#10060;' ?></span>
@@ -6279,7 +6268,7 @@ if ($action === 'analyse' && $importid) {
         ?>
         <div style="margin-top:0.75rem;border:2px solid #fd7e14;border-radius:6px;overflow:hidden;" class="mb-3">
           <div style="background:#fd7e14;color:#fff;font-weight:700;padding:0.45rem 0.75rem;cursor:pointer;font-size:0.86em;"
-               onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';">
+               data-rtoc-toggle-next="1">
             &#128203; Enrolments Not Explained by Current NAT &mdash; Classification Breakdown (<?= local_rtocompliance_reconcile_n($rmtotal) ?> rows) &mdash; click to expand
           </div>
           <div style="padding:0.75rem;background:#fff8f0;font-size:0.85em;display:none;">
@@ -6305,7 +6294,7 @@ if ($action === 'analyse' && $importid) {
         <?php if ($matchedstudentcount > 0) : ?>
         <div style="border:2px solid <?= $csautoready ? '#198754' : '#0d6efd' ?>;border-radius:6px;overflow:hidden;" class="mb-3">
           <div style="background:<?= $csautoready ? '#198754' : '#0d6efd' ?>;color:#fff;font-weight:700;padding:0.45rem 0.75rem;cursor:pointer;font-size:0.86em;"
-               onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';">
+               data-rtoc-toggle-next="1">
             &#127919; Reconciliation Confidence Summary &mdash; <?= $cstotalstudents ?> students scored &mdash; click to expand
           </div>
           <div style="padding:0.75rem;background:#f0f9ff;font-size:0.85em;display:none;">

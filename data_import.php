@@ -3232,101 +3232,13 @@ if ($action === 'foe_progress' && $importid) {
     echo '</div></div>';
     echo '<p class="text-muted" style="font-size:0.88em;">Do not close this tab. The page will redirect automatically when finished.</p>';
 
-    // Inline JS — drives the chunk polling loop.
-    $batchjson  = json_encode($tmpbatchid);
-    $totaljson  = (int)$tmptotal;
-    $sesskeyjson = json_encode($sesskey);
-    $ajaxjson   = json_encode($ajaxurl);
-    $backjson   = json_encode($backurl);
-    echo <<<FOEJS
-<script>
-(function (){
-  var batchid  = {$batchjson};
-  var total    = {$totaljson};
-  var sesskey  = {$sesskeyjson};
-  var ajaxUrl  = {$ajaxjson};
-  var backUrl  = {$backjson};
-  var doneCount = 0, errCount = 0, compCount = 0;
-
-  // dbTotal is set from the first chunk response so we always display
-  // the real DB count, never the URL-param estimate (which can be stale
-  // if the pending rows were never inserted).
-  var dbTotal = 0;
-  var dbTotalKnown = false;
-
-  function nextChunk() {
-    var fd = new FormData();
-    fd.append('action',  'foe_apply_chunk');
-    fd.append('batchid', batchid);
-    fd.append('sesskey', sesskey);
-    fetch(ajaxUrl, {method: 'POST', body: fd})
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        // Catch the case where the batch was never created (pending rows never
-        // inserted). This can happen on a double-submit or sesskey timeout during
-        // fix_overenrolments_apply. The URL total param would still show a
-        // non-zero number, masking the fact that nothing was actually removed.
-        if (d.batch_empty) {
-          var bar = document.getElementById('foe-bar');
-          bar.classList.remove('progress-bar-animated', 'progress-bar-striped');
-          bar.classList.add('bg-warning');
-          bar.style.width = '100%';
-          bar.textContent = '0%';
-          document.getElementById('foe-status').innerHTML =
-            '<span class="text-danger"><strong>&#9888; No pending rows found.</strong> '
-            + 'The unenrolments were not queued — please go back and click '
-            + '&ldquo;Fix Over-Enrolments&rdquo; again. '
-            + '(<a href="' + backUrl + '">Back to Import</a>)</span>';
-          document.getElementById('foe-count').textContent = '0';
-          return;
-        }
-
-        // Capture actual DB total from first response.
-        if (!dbTotalKnown) {
-          dbTotal = d.total;
-          dbTotalKnown = true;
-          // Update the displayed count to the real DB value.
-          document.getElementById('foe-count').textContent = dbTotal;
-        }
-
-        doneCount += d.processed;
-        errCount  += d.errors;
-        compCount += d.completions;
-
-        var displayTotal = dbTotal > 0 ? dbTotal : total;
-        var pct = displayTotal > 0 ? Math.min(100, Math.round((displayTotal - d.remaining) / displayTotal * 100)) : 100;
-        var bar = document.getElementById('foe-bar');
-        bar.style.width = Math.max(pct, 1) + '%';
-        bar.textContent = pct + '%';
-        bar.setAttribute('aria-valuenow', pct);
-        var done = displayTotal - d.remaining;
-        document.getElementById('foe-status').textContent =
-          done + ' of ' + displayTotal + ' removed' + (errCount ? ' (' + errCount + ' error(s))' : '') + '…';
-
-        if (d.finished) {
-          bar.classList.remove('progress-bar-animated', 'progress-bar-striped');
-          var actualRemoved = doneCount;
-          var msg = actualRemoved + ' over-enrolment(s) removed';
-          if (compCount > 0) msg += ', ' + compCount + ' phantom completion record(s) cleared';
-          if (errCount  > 0) msg += ' (' + errCount + ' error(s) — check Moodle debugging log)';
-          var st = document.getElementById('foe-status');
-          st.innerHTML = '<strong class="text-success">&#10003; Done!</strong> ' + msg +
-            '. <a href="' + backUrl + '">Back to Import &rarr;</a>';
-          document.getElementById('foe-count').textContent = actualRemoved;
-        } else {
-          setTimeout(nextChunk, 250);
-        }
-      })
-      .catch(function (e) {
-        document.getElementById('foe-status').innerHTML =
-          '<span class="text-danger"><strong>Error:</strong> ' + e.message + '</span> — reload the page to retry.';
-      });
-  }
-
-  nextChunk();
-})();
-</script>
-FOEJS;
+    // Drives the chunk polling loop (amd/src/data_import.js).
+    $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'foeProgress', [[
+        'batchid' => $tmpbatchid,
+        'total' => (int) $tmptotal,
+        'ajaxurl' => $ajaxurl,
+        'backurl' => $backurl,
+    ]]);
     echo $OUTPUT->footer();
     exit;
 }
@@ -4034,7 +3946,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
     // ── How it works ─────────────────────────────────────────────────────────
     echo '<div class="card mb-4" style="border:1px solid #dee2e6;">';
     echo '<div class="card-header d-flex align-items-center" style="cursor:pointer;background:#f8f9fa;" '
-       . 'onclick="var b=this.nextElementSibling;b.style.display=b.style.display===\'none\'?\'block\':\'none\';">'
+       . 'data-rtoc-toggle-next="1">'
        . '<strong>&#9432; How does Fix Over-Enrolments work?</strong>'
        . '<small class="ml-auto text-muted" style="font-size:0.85em;">(click to expand)</small></div>';
     echo '<div class="card-body" style="display:none;padding:1.25rem;">';
@@ -4173,7 +4085,7 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
         echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
         echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
-        . 'onclick="return confirm(\'Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?\')">'
+        . 'data-rtoc-confirm="' . s('Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?') . '">'
         . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
         echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
         echo '</form>';
@@ -4188,10 +4100,9 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
         echo '<input type="text" id="foe-search" class="form-control" '
         . 'placeholder="Search by name, username, client ID, course or unit code…" '
         . 'autocomplete="off" '
-        . 'style="border-left:0;" '
-        . 'oninput="foeFilter()">';
+        . 'style="border-left:0;">';
         echo '<div class="input-group-append">'
-        . '<button class="btn btn-outline-secondary" type="button" onclick="document.getElementById(\'foe-search\').value=\'\';foeFilter();" title="Clear">&#10005;</button>'
+        . '<button class="btn btn-outline-secondary" type="button" id="foe-search-clear" title="Clear">&#10005;</button>'
         . '</div>';
         echo '</div>';
         echo '<span id="foe-match-count" class="text-muted" style="font-size:0.87em;white-space:nowrap;"></span>';
@@ -4234,43 +4145,8 @@ if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply')
             echo '</div>';
         }
 
-        // ── Search JS ─────────────────────────────────────────────────────────────
-        echo '<script>
-function foeFilter() {
-    var q = (document.getElementById("foe-search").value || "").toLowerCase().trim();
-    var rows = document.querySelectorAll("tr[data-foe-search]");
-    var shown = 0, total = rows.length;
-    rows.forEach(function (tr) {
-        var match = !q || tr.getAttribute("data-foe-search").indexOf(q) !== -1;
-        tr.style.display = match ? "" : "none";
-        if (match) shown++;
-    });
-    // Update count label
-    var lbl = document.getElementById("foe-match-count");
-    if (q) {
-        lbl.textContent = shown + " of " + total + " row" + (total !== 1 ? "s" : "") + " match";
-    } else {
-        lbl.textContent = "";
-    }
-    // Show/hide category headings based on whether any of their table rows are visible
-    document.querySelectorAll(".foe-cat-table").forEach(function (tbl) {
-        var hasVisible = Array.from(tbl.querySelectorAll("tr[data-foe-search]")).some(function (r) {
-            return r.style.display !== "none";
-        });
-        var wrap = tbl.closest(".table-responsive");
-        var heading = wrap ? wrap.previousElementSibling : null;
-        if (wrap) wrap.style.display = hasVisible ? "" : "none";
-        if (heading && heading.classList.contains("foe-cat-heading")) {
-            heading.style.display = hasVisible ? "" : "none";
-        }
-    });
-}
-// Auto-focus the search box when the page loads
-document.addEventListener("DOMContentLoaded", function () {
-    var box = document.getElementById("foe-search");
-    if (box) box.focus();
-});
-</script>';
+        // Search box for the flagged rows.
+        $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'foeFilter');
 
         // Repeat button at bottom for convenience after scrolling.
         echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-top:1rem;">';
@@ -4278,7 +4154,7 @@ document.addEventListener("DOMContentLoaded", function () {
         echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
         echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
         echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
-        . 'onclick="return confirm(\'Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?\')">'
+        . 'data-rtoc-confirm="' . s('Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?') . '">'
         . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
         echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
         echo '</form>';
@@ -5773,9 +5649,9 @@ if ($action === 'verify_nat') {
                 // ── 9. Filter buttons ─────────────────────────────────────────
                 echo '<div class="mb-3 d-flex align-items-center flex-wrap" style="gap:6px;">';
                 echo '<strong class="mr-2">Show:</strong>';
-                echo '<button type="button" class="btn btn-sm btn-primary verify-filter-btn" data-filter="issues" onclick="verifyFilter(\'issues\')" title="Show only students with verification issues">Issues only (' . ($countpartial + $countnotenrolled + $countmissing) . ')</button>';
-                echo '<button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="all" onclick="verifyFilter(\'all\')" title="Show all students in the file">All students (' . $totalnat . ')</button>';
-                echo '<button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="ok" onclick="verifyFilter(\'ok\')" title="Show only students that fully passed verification">Complete only (' . $countok . ')</button>';
+                echo '<button type="button" class="btn btn-sm btn-primary verify-filter-btn" data-filter="issues" title="Show only students with verification issues">Issues only (' . ($countpartial + $countnotenrolled + $countmissing) . ')</button>';
+                echo '<button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="all" title="Show all students in the file">All students (' . $totalnat . ')</button>';
+                echo '<button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="ok" title="Show only students that fully passed verification">Complete only (' . $countok . ')</button>';
                 echo '</div>';
 
                 // ── 10. Results table ─────────────────────────────────────────
@@ -5872,22 +5748,8 @@ if ($action === 'verify_nat') {
 
                 echo '</tbody></table></div>';
 
-                // Filter JS
-                echo '<script>
-function verifyFilter(f) {
-    document.querySelectorAll(".verify-row").forEach(function (row) {
-        var s = row.getAttribute("data-status");
-        if (f === "all") row.style.display = "";
-        else if (f === "ok") row.style.display = (s === "ok") ? "" : "none";
-        else row.style.display = (s !== "ok") ? "" : "none";
-    });
-    document.querySelectorAll(".verify-filter-btn").forEach(function (btn) {
-        btn.classList.toggle("btn-primary", btn.getAttribute("data-filter") === f);
-        btn.classList.toggle("btn-outline-secondary", btn.getAttribute("data-filter") !== f);
-    });
-}
-document.addEventListener("DOMContentLoaded", function () { verifyFilter("issues"); });
-</script>';
+                // Filter buttons.
+                $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'verifyFilter');
 
                 // Re-run button.
                 echo '<div class="mt-3 d-flex flex-wrap gap-2" style="gap:.5rem">';
@@ -9238,7 +9100,7 @@ if ($action === 'autoenrol' && $importid) {
 
     $formurl  = new moodle_url('/local/rtocompliance/data_import.php');
     $skipurl  = new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]);
-    $p2jsskip = json_encode($skipurl->out(false));
+    $p2skipurl = $skipurl->out(false);
     $p2jsnauto = (int)$p2nauto;
 
     // ── 7. Render ───────────────────────────────────────────────────────────────
@@ -9538,27 +9400,8 @@ if ($action === 'autoenrol' && $importid) {
         }
         echo '</div>';
 
-        // Submit guard JS.
-        echo '<script>';
-        echo '(function () {';
-        echo '  var form = document.getElementById("rtoc-autoenrol-form");';
-        echo '  if (!form) return;';
-        echo '  form.addEventListener("submit", function (e) {';
-        echo '    e.preventDefault();';
-        echo '    var skUrl = ' . $p2jsskip . ';';
-        echo '    var qi = form.querySelectorAll("input[name=\'qualcodes[]\']");';
-        echo '    if (qi.length === 0) {';
-        echo '      if (confirm("No AUTO matches \u2014 no students will be enrolled.\nClick OK to skip to results.")) {';
-        echo '        window.location.href = skUrl;';
-        echo '      }';
-        echo '      return;';
-        echo '    }';
-        echo '    var n = ' . $p2jsnauto . ';';
-        echo '    var msg = "Enrol students from " + n + " matched archive intake" + (n !== 1 ? "s" : "") + "?\n\nClick OK to enrol, or Cancel to review.";';
-        echo '    if (confirm(msg)) form.submit();';
-        echo '  });';
-        echo '})();';
-        echo '</script>';
+        // Submit guard.
+        $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'autoenrolGuard', [$p2skipurl, $p2jsnauto]);
 
         echo '</form>';
     } // End if !empty($p2groups)
@@ -9790,7 +9633,7 @@ if ($action === 'autoenrol' && $importid) {
     );
     echo '<a href="' . $deleteurl->out() . '" class="btn btn-danger btn-sm" '
         . 'title="Permanently delete this import and its records" '
-        . 'onclick="return confirm(\'' . get_string('dataimport_confirm_delete', 'local_rtocompliance') . '\')">'
+        . 'data-rtoc-confirm="' . s(get_string('dataimport_confirm_delete', 'local_rtocompliance')) . '">'
         . get_string('dataimport_delete', 'local_rtocompliance') . '</a>';
 
     // Version 5.9.371 NAT-RESULTS-REGISTER: download the students in this file who are not yet in
@@ -10011,7 +9854,8 @@ if ($action === 'autoenrol' && $importid) {
 
                 // Expandable student list.
                 echo '<button type="button" class="btn btn-link btn-sm p-0" style="font-size:0.85rem" '
-                   . 'onclick="var t=document.getElementById(\'' . $toggleid . '\');t.style.display=t.style.display===\'none\'?\'block\':\'none\';this.textContent=t.style.display===\'none\'?\'&#9660; Show names\':\'&#9650; Hide names\'">'
+                   . 'data-rtoc-toggle="' . s($toggleid) . '" data-rtoc-label-show="&#9660; Show names"'
+                   . ' data-rtoc-label-hide="&#9650; Hide names">'
                    . '&#9660; Show names</button>';
                 echo '<div id="' . $toggleid . '" style="display:none;margin-top:0.5rem">';
                 echo '<table class="table table-sm table-bordered mb-0" style="font-size:0.82rem">';
@@ -10047,7 +9891,7 @@ if ($action === 'autoenrol' && $importid) {
             echo '<div class="card border-info mb-4" style="font-size:0.875rem">';
             echo '<div class="card-header d-flex align-items-center justify-content-between" style="background:#e8f4fd;flex-wrap:wrap;gap:0.5rem">';
             echo '<span class="font-weight-bold" style="color:#0c5460">&#128203; Enrolment diagnostic — per-qualification breakdown</span>';
-            echo '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="this.closest(\'.card\').querySelector(\'.rtoc-diag-body\').classList.toggle(\'d-none\')">';
+            echo '<button type="button" class="btn btn-sm btn-outline-secondary" data-rtoc-toggle-class="d-none" data-rtoc-toggle-scope=".card" data-rtoc-toggle-find=".rtoc-diag-body">';
             echo 'Show / Hide</button>';
             echo '</div>';
             echo '<div class="rtoc-diag-body card-body p-0">';

@@ -481,7 +481,7 @@ $renderevidenceupload = function (
                     'Remove',
                     [
                         'class' => 'btn btn-sm btn-outline-danger',
-                        'onclick' => 'return confirm("Remove this file? This cannot be undone.");',
+                        'data-rtoc-confirm' => 'Remove this file? This cannot be undone.',
                     ]
                 );
                 echo html_writer::end_tag('li');
@@ -1056,7 +1056,7 @@ if ($id) {
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
         'Delete Record',
-        ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete this record permanently?")']
+        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this record permanently?']
     );
 }
 echo html_writer::end_div();

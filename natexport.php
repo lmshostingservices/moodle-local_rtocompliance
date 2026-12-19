@@ -256,7 +256,7 @@ echo html_writer::select(
     'year',
     $year,
     null,
-    ['id' => 'year', 'class' => 'form-control', 'style' => 'max-width: 120px;', 'onchange' => 'this.form.submit();']
+    ['id' => 'year', 'class' => 'form-control', 'style' => 'max-width: 120px;', 'data-rtoc-autosubmit' => '1']
 );
 echo html_writer::end_div();
 echo html_writer::end_tag('form');

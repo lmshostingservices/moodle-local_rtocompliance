@@ -17,7 +17,7 @@
 /**
  * CERT-TEMPLATE-BUILDER-PRO (v4.2.43) -- visual certificate template editor.
  *
- * Reads initial state from window.RTOC_TMPL_DATA (set inline by
+ * Reads initial state from the data-payload attribute of #rtoc-tmpl-data (written by
  * cert_template_edit.php). All field coordinates are stored in mm; the
  * canvas is sized to the page dimensions multiplied by SCALE px/mm so
  * what you see matches what TCPDF renders.
@@ -130,7 +130,15 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
      * Init.
      */
     function init() {
-        var data = window.RTOC_TMPL_DATA || {};
+        var data = {};
+        var dataEl = document.getElementById('rtoc-tmpl-data');
+        if (dataEl) {
+            try {
+                data = JSON.parse(dataEl.dataset.payload || '{}');
+            } catch (e) {
+                data = {};
+            }
+        }
         design = data.design || {page: {orientation: 'L', width_mm: 297, height_mm: 210, bg_color: '#ffffff'}, fields: []};
         catalogue = data.catalogue || {};
         certtype = data.certtype || '';

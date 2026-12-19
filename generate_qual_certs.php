@@ -1012,7 +1012,7 @@ echo html_writer::tag(
 echo html_writer::tag(
     'a',
     'Select all eligible',
-    ['href' => '#', 'onclick' => 'document.querySelectorAll(".gq-cbx:not(:disabled)").forEach(function (cb){cb.checked=true;}); return false;',
+    ['href' => '#', 'data-rtoc-setchecks' => '.gq-cbx', 'data-rtoc-value' => '1',
          'style' => 'font-size:0.85rem;text-decoration:none;color:#2563eb;',
          'title' => 'Tick every student who has a verified USI']
 );
@@ -1020,7 +1020,7 @@ echo html_writer::tag('span', '/', ['style' => 'color:#9ca3af;']);
 echo html_writer::tag(
     'a',
     'None',
-    ['href' => '#', 'onclick' => 'document.querySelectorAll(".gq-cbx:not(:disabled)").forEach(function (cb){cb.checked=false;}); return false;',
+    ['href' => '#', 'data-rtoc-setchecks' => '.gq-cbx', 'data-rtoc-value' => '0',
          'style' => 'font-size:0.85rem;text-decoration:none;color:#2563eb;']
 );
 echo html_writer::end_div();
@@ -1044,7 +1044,7 @@ echo '<table id="gq-student-table" class="generaltable" style="width:100%;">';
 echo '<thead><tr style="background:#f1f5f9;">';
 echo '<th style="width:36px;padding:10px 8px;" title="Select students to generate certificates for">'
     . '<input type="checkbox" id="gq-selectall" title="Select/deselect all eligible students"'
-    . ' onchange="document.querySelectorAll(\'.gq-cbx:not(:disabled)\').forEach(function (cb){cb.checked=this.checked;}.bind(this));"'
+    . ' data-rtoc-checkall=".gq-cbx"'
     . ($gqeligible > 0 ? ' checked' : ' disabled') . '>'
     . '</th>';
 echo '<th style="padding:10px 8px;" title="Student name and account status">Student</th>';
@@ -1132,28 +1132,11 @@ foreach ($allcompleters as $student) {
 
 echo '</tbody></table>';
 echo html_writer::end_div(); // overflow-x:auto
-echo '<script>
-(function () {
-    var input = document.getElementById("gq-student-search");
-    var table = document.getElementById("gq-student-table");
-    var count = document.getElementById("gq-student-count");
-    if (!input || !table) { return; }
-    var rows = Array.prototype.slice.call(table.querySelectorAll("tbody tr[data-student-search]"));
-    function filterRows() {
-        var query = input.value.toLowerCase().trim();
-        var shown = 0;
-        rows.forEach(function (row) {
-            var matches = !query
-                || (row.getAttribute("data-student-search") || "").toLowerCase().indexOf(query) !== -1;
-            row.style.display = matches ? "" : "none";
-            if (matches) { shown++; }
-        });
-        if (count) { count.textContent = shown + " of " + rows.length + " students shown"; }
-    }
-    input.addEventListener("input", filterRows);
-    filterRows();
-}());
-</script>';
+$PAGE->requires->js_call_amd(
+    'local_rtocompliance/widgets',
+    'rowFilter',
+    ['gq-student-search', 'gq-student-table', 'gq-student-count', 'tbody tr[data-student-search]', 'data-student-search', 'students']
+);
 
 // Submit buttons
 echo html_writer::start_div('', ['style' => 'margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;']);
@@ -1167,10 +1150,13 @@ echo html_writer::empty_tag(
         'value'   => 'Generate Testamur + Record of Results',
         'class'   => 'btn btn-success btn-lg',
         'title'   => 'Issue a Testamur and Record of Results for each ticked student',
-        'onclick' => 'var n=document.querySelectorAll(".gq-cbx:not(:disabled):checked").length;'
-            . 'if(!n){alert("Select at least one student with a verified USI first.\\n\\nStudents without a verified USI cannot be ticked — a Testamur or Record of Results cannot be issued without one.");return false;}'
-            . 'var certs=n*2, cr=certs*5;'
-            . 'return confirm("Generate certificates for "+n+" student(s)?\\n\\nEach student receives a Testamur + Record of Results (2 certificates), and every certificate costs 5 credits (about A$0.50).\\n\\nThis will charge "+cr+" credits (about A$"+(cr*0.10).toFixed(2)+") in total.\\n\\nContinue?");',
+        'data-rtoc-countconfirm' => '.gq-cbx',
+        'data-rtoc-per' => 10,
+        'data-rtoc-none' => "Select at least one student with a verified USI first.\n\nStudents without a verified USI cannot be"
+            . ' ticked — a Testamur or Record of Results cannot be issued without one.',
+        'data-rtoc-message' => "Generate certificates for {n} student(s)?\n\nEach student receives a Testamur + Record of"
+            . " Results (2 certificates), and every certificate costs 5 credits (about A$0.50).\n\nThis will charge {credits}"
+            . " credits (about A\${cost}) in total.\n\nContinue?",
     ]
 );
 echo '<span style="font-size:12.5px;color:#64748b;">Each certificate costs 5 credits (&#8776; A$0.50). Testamur + Record of Results = 2 per student.</span>';

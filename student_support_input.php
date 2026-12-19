@@ -218,7 +218,7 @@ echo html_writer::select(
     'studentid',
     $studentid,
     ['' => 'Choose a student…'],
-    ['id' => 'studentid', 'onchange' => 'this.form.submit();', 'style' => 'min-width:280px;']
+    ['id' => 'studentid', 'data-rtoc-autosubmit' => '1', 'style' => 'min-width:280px;']
 );
 echo '<noscript><button type="submit" class="btn btn-primary btn-sm">Go</button></noscript>';
 echo '</form>';
@@ -392,7 +392,7 @@ if ($selectedstudent) {
             echo '<td style="padding:8px 10px;white-space:nowrap;">' . s($outlabel) . '</td>';
             echo '<td style="padding:8px 10px;white-space:nowrap;">' . s($rbname) . '</td>';
             echo '<td style="padding:8px 6px;white-space:nowrap;">';
-            echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/student_support_input.php'))->out() . '" onsubmit="return confirm(\'Delete this support record permanently?\');" style="display:inline;">';
+            echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/student_support_input.php'))->out() . '" data-rtoc-confirm="' . s('Delete this support record permanently?') . '" style="display:inline;">';
             echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
             echo '<input type="hidden" name="action" value="delete">';
             echo '<input type="hidden" name="studentid" value="' . (int)$studentid . '">';
@@ -417,125 +417,5 @@ echo '</div>';
 echo html_writer::end_div();
 
 echo html_writer::end_div(); // compliance-container
-?>
-<script>
-(function () {
-    'use strict';
-
-    // Keep the native Moodle-compatible selector, but make large student lists
-    // practical to navigate without changing the server-side selection flow.
-    var studentSearch = document.getElementById('student-search');
-    var studentSelect = document.getElementById('studentid');
-    if (studentSearch && studentSelect) {
-        studentSearch.addEventListener('input', function () {
-            var query = this.value.toLowerCase().trim();
-            Array.prototype.forEach.call(studentSelect.options, function (option) {
-                if (!option.value) {
-                    option.hidden = false;
-                    return;
-                }
-                option.hidden = query !== ''
-                    && option.textContent.toLowerCase().indexOf(query) === -1;
-            });
-        });
-    }
-
-    // ---------------------------------------------------------------
-    // AI Auto-Fill — calls /api/rto/ai-support-autofill (50 credits).
-    // Drafts ASQA-compliant text and drops it into the detail field.
-    // Trainer reviews and edits before saving to the server.
-    // ---------------------------------------------------------------
-    var _rtocCfg = document.getElementById('rtocSupportInputConfig');
-    if (!_rtocCfg) { return; }
-    var STUDENT  = _rtocCfg.getAttribute('data-student-name') || '';
-    // The request goes to this site (byok_ai.php): on Bring your own AI it runs on the site's own AI and uses
-    // no LMS Labs credits; on credits the site sends it on to LMS Labs with the key, which is never in the page.
-    var AI_URL   = _rtocCfg.getAttribute('data-ai-url') || '';
-    var AI_READY = _rtocCfg.getAttribute('data-ai-ready') === '1';
-    var BYOK_URL = _rtocCfg.getAttribute('data-byok-url') || '';
-    var SESSKEY  = _rtocCfg.getAttribute('data-sesskey') || '';
-
-    function stripMd(s) {
-        return String(s)
-            .replace(/#{1,6}\s*/g, '')
-            .replace(/\*{1,3}([^*]+)\*{1,3}/g, '$1')
-            .replace(/_{1,3}([^_]+)_{1,3}/g, '$1')
-            .replace(/`{1,3}[^`]*`{1,3}/g, '')
-            .replace(/^[-*+]\s+/gm, '')
-            .replace(/^\d+\.\s+/gm, '')
-            .replace(/\n{3,}/g, '\n\n')
-            .trim();
-    }
-
-    function autoFillSupport() {
-        var llnLevel = document.getElementById('llnLevel').value;
-        var risk     = document.getElementById('risk').value;
-        var status   = document.getElementById('autofillStatus');
-
-        if (!AI_READY) {
-            status.textContent = 'API key not configured — check Plugin Settings.';
-            status.style.color = '#b91c1c';
-            setTimeout(function () { status.textContent = ''; }, 5000);
-            return;
-        }
-
-        var btn = document.getElementById('autoFillBtn');
-        btn.disabled    = true;
-        btn.textContent = 'Generating…';
-        status.textContent = BYOK_URL ? 'Calling AI…' : 'Calling AI (50 credits)…';
-        status.style.color  = '#6b7280';
-
-        var request = { studentName: STUDENT, llnLevel: llnLevel, riskLevel: risk };
-        new Promise(function (resolve, reject) { require(['local_rtocompliance/ai_request'], function (AiRequest) { AiRequest.post('/api/rto/ai-support-autofill', request).then(resolve, reject); }); })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-            btn.disabled    = false;
-            btn.textContent = '⚡ Auto Fill (AI)';
-            if (!data.success) {
-                status.textContent = data.error || 'Auto-fill failed. Please try again.';
-                status.style.color  = '#b91c1c';
-                setTimeout(function () { status.textContent = ''; }, 8000);
-                return;
-            }
-            var f = data.fields || {};
-            var labels = {
-                lln:           'LLN observations & support (Standard 2.3)',
-                adjustments:   'Reasonable adjustments (Standard 2.4)',
-                referrals:     'Support service referrals',
-                interventions: 'Intervention strategies',
-                diversity:     'Diversity & inclusion considerations (Standard 2.5)',
-                wellbeing:     'Wellbeing notes (Standard 2.6)'
-            };
-            var parts = [];
-            ['lln','adjustments','referrals','interventions','diversity','wellbeing'].forEach(function (k) {
-                if (f[k]) { parts.push(labels[k] + ':\n' + stripMd(f[k])); }
-            });
-            if (parts.length) {
-                document.getElementById('detail').value = parts.join('\n\n');
-            }
-
-            var credMsg = '';
-            if (data.creditsRemaining !== undefined && data.creditsRemaining !== -1) {
-                credMsg = ' • ' + data.creditsRemaining + ' credits remaining';
-            } else if (data.creditsRemaining === -1) {
-                credMsg = ' • Unlimited credits';
-            }
-            status.textContent = (BYOK_URL ? 'Done' : '50 credits used' + credMsg) + ' — review and edit before saving.';
-            status.style.color  = '#166534';
-            setTimeout(function () { status.textContent = ''; }, 8000);
-        })
-        .catch(function () {
-            btn.disabled    = false;
-            btn.textContent = '⚡ Auto Fill (AI)';
-            status.textContent = 'Connection error. Check your internet connection and try again.';
-            status.style.color  = '#b91c1c';
-            setTimeout(function () { status.textContent = ''; }, 6000);
-        });
-    }
-
-    var afBtn = document.getElementById('autoFillBtn');
-    if (afBtn) { afBtn.addEventListener('click', autoFillSupport); }
-})();
-</script>
-<?php
+$PAGE->requires->js_call_amd('local_rtocompliance/student_support_input', 'init');
 echo $OUTPUT->footer();

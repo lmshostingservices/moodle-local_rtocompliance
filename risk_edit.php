@@ -285,7 +285,7 @@ if ($id) {
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
         'Delete',
-        ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete this risk record?")']
+        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this risk record?']
     );
 }
 echo html_writer::end_div();

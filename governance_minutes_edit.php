@@ -204,7 +204,7 @@ if ($id) {
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/governance_minutes_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
         'Delete',
-        ['class' => 'btn btn-danger', 'onclick' => 'return confirm("Delete these minutes?")']
+        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete these minutes?']
     );
 }
 echo html_writer::end_div();

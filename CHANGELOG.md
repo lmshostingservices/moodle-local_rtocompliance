@@ -1,3 +1,29 @@
+## [v6.8.9] - 2026-12-19
+
+**Moodle Marketplace review follow-up (MMRT-166): no inline JavaScript left.**
+
+### Changed
+
+- Every inline `<script>` block (37 blocks in 26 pages), the two `js_init_code()` calls, the
+  `html_writer::script()` calls and all inline event handler attributes (`onclick`, `onchange`,
+  `onsubmit`, `oninput`) moved into AMD modules loaded with `js_call_amd()`.
+- New shared module `local_rtocompliance/actions` (loaded on every plugin page) carries out small
+  behaviours described by `data-rtoc-*` attributes: confirmations, auto-submit selects, show and
+  hide toggles, select all, busy and spinner buttons, print, and adding ticked suggestions to a
+  text field. Confirmations and notices now use Moodle's own modal dialogues instead of the
+  browser's `confirm()` and `alert()`.
+- New page modules for the Statement of Attainment issuer, certificates, students, data import,
+  qualification certificate hub, results, reconciliation, workforce management, student support,
+  trainer, validation, TAS and suitability pages, built as DOM nodes with no `innerHTML`.
+- Large page data (certificate template editor, Qualification Builder) now travels in an escaped
+  `data-payload` attribute instead of an inline script element.
+- The marketing cards page renders from a new `marketing_cards` Mustache template.
+- The TAS export page now uses the Moodle print layout (`$OUTPUT->header()`/`footer()`), with its
+  stylesheet scoped to that page.
+- New language strings for the texts these modules show.
+
+Nothing to do after upgrading.
+
 ## [v6.8.8] - 2026-12-18
 
 **Moodle Marketplace review fixes (MMRT-166, round 3 follow-up): the Qualification Builder edit page.**

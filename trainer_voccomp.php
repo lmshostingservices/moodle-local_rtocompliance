@@ -448,7 +448,7 @@ if ($action === 'add' || $id) {
             $deletelink = html_writer::link(
                 new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]),
                 'Delete',
-                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this vocational competency activity', 'onclick' => "return confirm('Delete this vocational competency activity?');"]
+                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this vocational competency activity', 'data-rtoc-confirm' => 'Delete this vocational competency activity?']
             );
 
             echo '<li class="rtoc-vc-list-item">';
@@ -512,78 +512,12 @@ echo html_writer::end_div();
 // FIX-RTO-TESTER-FEEDBACK-MAY1 #5 (v4.2.42): wire the "AI Generate Description"
 // button.  Posts seed fields to ajax.php?action=ai_draft_text and writes the
 // returned text into the textarea.
-echo html_writer::script(
-    '
-(function () {
-    var btn = document.getElementById("rtoc-ai-voccomp-desc");
-    if (!btn) return;
-    var status = document.getElementById("rtoc-ai-voccomp-desc-status");
-    var target = document.getElementById("id_description");
-    if (!target) { if (status) { status.textContent = "Error: textarea not found."; status.classList.add("is-error"); } return; }
-
-    function val(id) { var el = document.getElementById(id); return el ? (el.value || "") : ""; }
-    function txtOf(sel) {
-        var el = document.querySelector(sel);
-        if (!el) return "";
-        if (el.tagName === "SELECT") {
-            var opt = el.options[el.selectedIndex];
-            return opt ? opt.text : "";
-        }
-        return el.value || "";
-    }
-    function dateText(name) {
-        // date_selector renders id_<name>_day / _month / _year hidden fields + visible selects.
-        var d = document.querySelector("[name=\\"" + name + "[day]\\"]");
-        var m = document.querySelector("[name=\\"" + name + "[month]\\"]");
-        var y = document.querySelector("[name=\\"" + name + "[year]\\"]");
-        if (!d || !m || !y) return "";
-        return d.value + "/" + m.value + "/" + y.value;
-    }
-
-    btn.addEventListener("click", function () {
-        if (target && target.value && target.value.length > 30) {
-            if (!confirm("This will replace the existing description.  Continue?")) return;
-        }
-        btn.disabled = true;
-        status.textContent = "Generating...";
-        status.classList.remove("is-error");
-
-        var fd = {seed: [], append: function (k, v) { var m = /^seed\\[(\\w+)\\]$/.exec(k); if (m) { this.seed.push({name: m[1], value: String(v)}); } else if (k === "contexttype") { this.contexttype = v; } }};
-        fd.append("contexttype", "voccomp_description");
-        fd.append("seed[activitytype]",  txtOf("[name=activitytype]"));
-        fd.append("seed[title]",         val("id_title"));
-        fd.append("seed[qualification]", val("id_qualification"));
-        fd.append("seed[organisation]",  val("id_organisation"));
-        fd.append("seed[startdate]",     dateText("startdate"));
-        fd.append("seed[enddate]",       dateText("enddate"));
-        fd.append("seed[totalhours]",    val("id_totalhours"));
-
-        new Promise(function (resolve, reject) {
-                require(["core/ajax"], function (Ajax) {
-                    Ajax.call([{methodname: "local_rtocompliance_ai_draft_text",
-                        args: {contexttype: fd.contexttype, seed: fd.seed}}])[0].then(resolve).catch(reject);
-                });
-            })
-            .then(function (j) {
-                btn.disabled = false;
-                if (j && j.success && j.text) {
-                    target.value = j.text;
-                    target.dispatchEvent(new Event("input", { bubbles: true }));
-                    status.textContent = "Draft inserted - please review and edit before saving.";
-                } else {
-                    var msg = (j && j.error) || ("AI request failed (HTTP " + (j && j.__httpStatus || "?") + ")");
-                    status.textContent = "Error: " + msg;
-                    status.classList.add("is-error");
-                }
-            })
-            .catch(function (e) {
-                btn.disabled = false;
-                status.textContent = "Network error: " + e.message;
-                status.classList.add("is-error");
-            });
-    });
-})();
-'
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/ai_draft', 'voccomp', [[
+    'replace' => get_string('ai_replace_confirm', 'local_rtocompliance'),
+    'generating' => get_string('ai_generating', 'local_rtocompliance'),
+    'inserted' => get_string('ai_draft_inserted', 'local_rtocompliance'),
+    'failed' => get_string('ai_draft_failed', 'local_rtocompliance'),
+    'network' => get_string('ai_draft_network', 'local_rtocompliance'),
+]]);
 
 echo $OUTPUT->footer();
