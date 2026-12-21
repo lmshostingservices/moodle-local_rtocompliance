@@ -1,0 +1,312 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_results_roster
+
+    Master Student Roster (qualbuilder_results.php with no id).
+
+    Context variables required for this template:
+    * statcards - Stat cards HTML rendered by local_rtocompliance_render_stat_cards().
+    * formaction - Filter form action.
+    * search - Current search text.
+    * qualoptions - Qualification options: value, label, selected.
+    * hascascade - Whether the parent/sub-category/course cascade is shown.
+    * parentoptions - Parent category options: value, label, selected.
+    * suboptions - Sub-category options: value, parent, label, selected.
+    * courseoptions - Course options: value, sub, catpath, label, selected.
+    * hascatfallback - Whether the legacy category select is shown.
+    * catoptions - Category options: value, label, selected.
+    * statusoptions - Status options: value, label, selected.
+    * usioptions - USI options: value, label, selected.
+    * sortoptions - Sort options: value, label, selected.
+    * hasfilters - Whether any filter is active.
+    * clearurl - URL that clears the filters.
+    * exporturl - CSV export URL.
+    * showing - "Showing X of Y" text.
+    * hasrows - Whether any roster rows exist.
+    * rows - Roster rows: name, username, clientid, email, hasusi, usi, usiverified, dob, state, chips (code, url),
+      haschips, morecount, pct, barclass, unitsprogress, last, profileurl, unitsurl, unitstitle.
+    * dash - Placeholder for empty cells.
+    * pagingbar - Paging bar HTML.
+    * haspivot - Whether the qualification pivot has rows.
+    * pivot - Pivot rows: url, code, name, studs, width, barclass.
+    * pivotmore - Number of qualifications not shown.
+    * qualbuilderurl - Qualification Builder URL.
+    * coursemapurl - Course Map URL.
+    * dataimporturl - Data Import URL.
+    * usibars - USI health bars: url, label, count, width, barclass.
+    * hasoutcomes - Whether outcome rows exist.
+    * outcomes - Outcome rows: label, badge, count, width.
+    * reconcileurl - Reconcile form action.
+    * sesskey - Session key.
+    * unmappedurl - Unmapped completions CSV URL.
+
+    Example context (json):
+    {
+        "statcards": "",
+        "formaction": "",
+        "search": "",
+        "qualoptions": [{"value": "BSB40120", "label": "BSB40120 Certificate IV in Business", "selected": false}],
+        "hascascade": true,
+        "parentoptions": [{"value": 1, "label": "Business", "selected": false}],
+        "suboptions": [{"value": 2, "parent": 1, "label": "2026", "selected": false}],
+        "courseoptions": [{"value": 3, "sub": 2, "catpath": "/1/2", "label": "BSBWHS411", "selected": false}],
+        "hascatfallback": false,
+        "catoptions": [],
+        "statusoptions": [{"value": "all", "label": "All statuses", "selected": true}],
+        "usioptions": [{"value": "all", "label": "Any USI", "selected": true}],
+        "sortoptions": [{"value": "name", "label": "Sort: Name", "selected": true}],
+        "hasfilters": false,
+        "clearurl": "https://example.com/local/rtocompliance/qualbuilder_results.php",
+        "exporturl": "https://example.com/local/rtocompliance/qualbuilder_results.php?export=csv",
+        "showing": "Showing 1 of 1 students",
+        "hasrows": true,
+        "rows": [{"name": "Sam Student", "username": "stu1", "clientid": "", "email": "stu1@example.com", "hasusi": true,
+            "usi": "ABCDE12345", "usiverified": false, "dob": "", "state": "", "chips": [{"code": "BSB40120", "url": "#"}],
+            "haschips": true, "morecount": 0, "pct": 66, "barclass": "cqr-bar-mid", "unitsprogress": "2 / 3 units",
+            "last": "21 December 2026", "profileurl": "#", "unitsurl": "#", "unitstitle": "Open the grid"}],
+        "dash": "-",
+        "pagingbar": "",
+        "haspivot": true,
+        "pivot": [{"url": "#", "code": "BSB40120", "name": "Certificate IV in Business", "studs": 1, "width": 100, "barclass": "cqr-bar-draft"}],
+        "pivotmore": 0,
+        "qualbuilderurl": "#",
+        "coursemapurl": "#",
+        "dataimporturl": "#",
+        "usibars": [{"url": "#", "label": "Verified", "count": "0 (0%)", "width": 0, "barclass": "cqr-bar-good"}],
+        "hasoutcomes": true,
+        "outcomes": [{"label": "Competent", "badge": "badge-success", "count": 2, "width": 100}],
+        "reconcileurl": "#",
+        "sesskey": "abc",
+        "unmappedurl": "#"
+    }
+}}
+<div class="compliance-container cqr-roster">
+    <div class="compliance-header">
+        <h2>{{#str}} student_results, local_rtocompliance {{/str}}</h2>
+    </div>
+
+    <div class="cqr-intro">
+        <div class="cqr-intro-title">{{#str}} cqr_intro_title, local_rtocompliance {{/str}}</div>
+        <div class="cqr-intro-body">{{#str}} cqr_intro_body, local_rtocompliance {{/str}}</div>
+    </div>
+
+    {{{statcards}}}
+
+    <div>
+        <div class="cqr-main">
+            <div class="rtoc-results-filterbar">
+                <form method="get" action="{{formaction}}" class="rtoc-rf-form">
+                    <input type="text" name="search" class="form-control rtoc-rf-search" placeholder="{{#cleanstr}} cqr_search_placeholder, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} cqr_search_placeholder, local_rtocompliance {{/cleanstr}}" value="{{search}}">
+                    <div class="rtoc-rf-grid">
+                        <select name="rqual" class="form-control" data-rtoc-autosubmit="1" aria-label="{{#cleanstr}} cqr_allquals, local_rtocompliance {{/cleanstr}}">
+                            <option value="">{{#str}} cqr_allquals, local_rtocompliance {{/str}}</option>
+                            {{#qualoptions}}
+                            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/qualoptions}}
+                        </select>
+                        {{#hascascade}}
+                        <select id="rtoc-rf-parent" name="rparent" class="form-control cqr-minw-150" aria-label="{{#cleanstr}} cqr_allcategories, local_rtocompliance {{/cleanstr}}">
+                            <option value="0">{{#str}} cqr_allcategories, local_rtocompliance {{/str}}</option>
+                            {{#parentoptions}}
+                            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/parentoptions}}
+                        </select>
+                        <select id="rtoc-rf-sub" name="rsub" class="form-control cqr-minw-150" aria-label="{{#cleanstr}} cqr_allsubcategories, local_rtocompliance {{/cleanstr}}">
+                            <option value="0" data-parent="0">{{#str}} cqr_allsubcategories, local_rtocompliance {{/str}}</option>
+                            {{#suboptions}}
+                            <option value="{{value}}" data-parent="{{parent}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/suboptions}}
+                        </select>
+                        <select id="rtoc-rf-course" name="rcourse" class="form-control cqr-minw-170" aria-label="{{#cleanstr}} cqr_allcourses, local_rtocompliance {{/cleanstr}}">
+                            <option value="0" data-sub="0" data-catpath="">{{#str}} cqr_allcourses, local_rtocompliance {{/str}}</option>
+                            {{#courseoptions}}
+                            <option value="{{value}}" data-sub="{{sub}}" data-catpath="{{catpath}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/courseoptions}}
+                        </select>
+                        {{/hascascade}}
+                        {{#hascatfallback}}
+                        <select name="rcat" class="form-control cqr-minw-150" data-rtoc-autosubmit="1" aria-label="{{#cleanstr}} cqr_allcategories, local_rtocompliance {{/cleanstr}}">
+                            <option value="0">{{#str}} cqr_allcategories, local_rtocompliance {{/str}}</option>
+                            {{#catoptions}}
+                            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/catoptions}}
+                        </select>
+                        {{/hascatfallback}}
+                        <select name="filter" class="form-control cqr-minw-140" data-rtoc-autosubmit="1" aria-label="{{#cleanstr}} status, local_rtocompliance {{/cleanstr}}">
+                            {{#statusoptions}}
+                            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/statusoptions}}
+                        </select>
+                        <select name="rusi" class="form-control cqr-minw-130" data-rtoc-autosubmit="1" aria-label="{{#cleanstr}} cqr_usi_any, local_rtocompliance {{/cleanstr}}">
+                            {{#usioptions}}
+                            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/usioptions}}
+                        </select>
+                        <select name="rsort" class="form-control cqr-minw-150" data-rtoc-autosubmit="1" aria-label="{{#cleanstr}} cqr_sort_name, local_rtocompliance {{/cleanstr}}">
+                            {{#sortoptions}}
+                            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                            {{/sortoptions}}
+                        </select>
+                    </div>
+                    <div class="rtoc-rf-actions">
+                        <button type="submit" class="btn btn-primary">{{#str}} cqr_apply, local_rtocompliance {{/str}}</button>
+                        {{#hasfilters}}
+                        <a href="{{clearurl}}" class="btn btn-outline-secondary">{{#str}} cqr_clear, local_rtocompliance {{/str}}</a>
+                        {{/hasfilters}}
+                        <a href="{{exporturl}}" class="btn btn-outline-secondary">{{#str}} cqr_exportcsv, local_rtocompliance {{/str}}</a>
+                    </div>
+                </form>
+            </div>
+
+            <p class="text-muted cqr-showing">{{showing}}</p>
+
+            {{^hasrows}}
+            <div class="no-students-message">
+                <div class="cqr-empty">
+                    <p class="cqr-empty-title">{{#str}} cqr_nomatch, local_rtocompliance {{/str}}</p>
+                    <p class="cqr-empty-body">{{#str}} cqr_nomatch_help, local_rtocompliance {{/str}}</p>
+                </div>
+            </div>
+            {{/hasrows}}
+            {{#hasrows}}
+            <div class="cqr-tablewrap">
+                <table class="table table-striped cqr-table">
+                    <thead class="cqr-thead">
+                        <tr>
+                            <th class="cqr-minw-180" title="{{#cleanstr}} cqr_th_student_tip, local_rtocompliance {{/cleanstr}}">{{#str}} student, local_rtocompliance {{/str}}</th>
+                            <th title="{{#cleanstr}} cqr_th_usi_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_usi, local_rtocompliance {{/str}}</th>
+                            <th title="{{#cleanstr}} cqr_th_dob_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_dob, local_rtocompliance {{/str}}</th>
+                            <th title="{{#cleanstr}} cqr_th_state_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_state, local_rtocompliance {{/str}}</th>
+                            <th class="cqr-minw-150" title="{{#cleanstr}} cqr_th_quals_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_quals, local_rtocompliance {{/str}}</th>
+                            <th class="text-center cqr-minw-130" title="{{#cleanstr}} cqr_th_competency_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_competency, local_rtocompliance {{/str}}</th>
+                            <th class="text-center" title="{{#cleanstr}} cqr_th_last_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_last, local_rtocompliance {{/str}}</th>
+                            <th class="text-center cqr-minw-120" title="{{#cleanstr}} cqr_th_actions_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_actions, local_rtocompliance {{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#rows}}
+                        <tr>
+                            <td>
+                                <strong>{{name}}</strong>
+                                {{#username}}<br><small class="text-muted">{{#str}} cqr_username, local_rtocompliance, {{username}} {{/str}}</small>{{/username}}
+                                {{#clientid}}<br><small class="text-muted">{{#str}} cqr_clientid, local_rtocompliance, {{clientid}} {{/str}}</small>{{/clientid}}
+                                {{#email}}<br><small class="text-muted">{{email}}</small>{{/email}}
+                            </td>
+                            <td>
+                                {{#hasusi}}
+                                    {{#usiverified}}<span class="badge badge-success" title="{{#cleanstr}} cqr_usiverified_tip, local_rtocompliance {{/cleanstr}}">{{usi}}</span>{{/usiverified}}
+                                    {{^usiverified}}<span class="badge badge-warning" title="{{#cleanstr}} cqr_usinotverified_tip, local_rtocompliance {{/cleanstr}}">{{usi}}</span>{{/usiverified}}
+                                {{/hasusi}}
+                                {{^hasusi}}<span class="badge badge-danger" title="{{#cleanstr}} cqr_usimissing_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_missing, local_rtocompliance {{/str}}</span>{{/hasusi}}
+                            </td>
+                            <td class="text-nowrap">{{#dob}}{{dob}}{{/dob}}{{^dob}}<span class="text-muted">{{dash}}</span>{{/dob}}</td>
+                            <td>{{#state}}{{state}}{{/state}}{{^state}}<span class="text-muted">{{dash}}</span>{{/state}}</td>
+                            <td>
+                                {{#chips}}<a href="{{url}}" class="badge badge-light cqr-chip" title="{{#cleanstr}} cqr_filterby, local_rtocompliance, {{code}} {{/cleanstr}}">{{code}}</a> {{/chips}}
+                                {{#morecount}}<span class="text-muted cqr-small">{{#str}} cqr_more, local_rtocompliance, {{morecount}} {{/str}}</span>{{/morecount}}
+                                {{^haschips}}<span class="text-muted">{{dash}}</span>{{/haschips}}
+                            </td>
+                            <td class="text-center">
+                                <div class="cqr-bar cqr-bar-90"><div class="cqr-bar-fill {{barclass}}" style="width: {{pct}}%;"></div></div>
+                                <small class="font-weight-bold">{{unitsprogress}}</small>
+                            </td>
+                            <td class="text-center text-nowrap cqr-small12">{{#last}}{{last}}{{/last}}{{^last}}<span class="text-muted">{{dash}}</span>{{/last}}</td>
+                            <td class="text-center text-nowrap">
+                                {{#profileurl}}<a href="{{profileurl}}" class="btn btn-sm btn-outline-primary" title="{{#cleanstr}} cqr_profile_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_profile, local_rtocompliance {{/str}}</a> {{/profileurl}}
+                                {{#unitsurl}}<a href="{{unitsurl}}" class="btn btn-sm btn-outline-secondary" title="{{unitstitle}}">{{#str}} cqr_units, local_rtocompliance {{/str}}</a>{{/unitsurl}}
+                            </td>
+                        </tr>
+                        {{/rows}}
+                    </tbody>
+                </table>
+            </div>
+            {{{pagingbar}}}
+            {{/hasrows}}
+        </div>
+
+        <div class="cqr-side">
+            <div class="cqr-panel">
+                <div class="cqr-panel-title">{{#str}} cqr_byqual, local_rtocompliance {{/str}}</div>
+                {{^haspivot}}
+                <div class="text-muted cqr-small12">{{#str}} cqr_noquals, local_rtocompliance {{/str}} <a href="{{qualbuilderurl}}">{{#str}} cqr_openqb, local_rtocompliance {{/str}}</a>.</div>
+                {{/haspivot}}
+                {{#pivot}}
+                <div class="cqr-pivot-row">
+                    <div class="cqr-pivot-head">
+                        <a href="{{url}}" class="cqr-pivot-link" title="{{name}}">{{code}}</a>
+                        <span class="cqr-muted">{{studs}}</span>
+                    </div>
+                    <div class="cqr-minibar"><div class="cqr-bar-fill {{barclass}}" style="width: {{width}}%;"></div></div>
+                </div>
+                {{/pivot}}
+                {{#pivotmore}}
+                <div class="text-muted cqr-small">{{#str}} cqr_morequals, local_rtocompliance, {{pivotmore}} {{/str}}</div>
+                {{/pivotmore}}
+            </div>
+
+            <div class="cqr-panel">
+                <div class="cqr-panel-title">{{#str}} cqr_usihealth, local_rtocompliance {{/str}}</div>
+                {{#usibars}}
+                <div class="cqr-pivot-row">
+                    <div class="cqr-pivot-head">
+                        <a href="{{url}}" class="cqr-plainlink">{{label}}</a>
+                        <span class="cqr-muted">{{count}}</span>
+                    </div>
+                    <div class="cqr-minibar"><div class="cqr-bar-fill {{barclass}}" style="width: {{width}}%;"></div></div>
+                </div>
+                {{/usibars}}
+            </div>
+
+            <div class="cqr-panel">
+                <div class="cqr-panel-title">{{#str}} cqr_outcomemix, local_rtocompliance {{/str}}</div>
+                {{^hasoutcomes}}
+                <div class="text-muted cqr-small12">{{#str}} cqr_noresults, local_rtocompliance {{/str}}</div>
+                {{/hasoutcomes}}
+                {{#outcomes}}
+                <div class="cqr-pivot-row">
+                    <div class="cqr-pivot-head">
+                        <span><span class="badge {{badge}} cqr-badge10" title="{{#cleanstr}} cqr_outcome_tip, local_rtocompliance {{/cleanstr}}">{{label}}</span></span>
+                        <span class="cqr-muted">{{count}}</span>
+                    </div>
+                    <div class="cqr-minibar"><div class="cqr-bar-fill cqr-bar-slate" style="width: {{width}}%;"></div></div>
+                </div>
+                {{/outcomes}}
+            </div>
+
+            <div class="cqr-panel cqr-panel-soft">
+                <div class="cqr-panel-title">{{#str}} cqr_jumpto, local_rtocompliance {{/str}}</div>
+                <div class="cqr-jumplinks">
+                    <a href="{{qualbuilderurl}}" class="btn btn-sm btn-outline-primary" title="{{#cleanstr}} cqr_jump_qb_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qualificationbuilder, local_rtocompliance {{/str}}</a>
+                    <a href="{{coursemapurl}}" class="btn btn-sm btn-outline-secondary" title="{{#cleanstr}} cqr_jump_map_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_coursemap, local_rtocompliance {{/str}}</a>
+                    <a href="{{dataimporturl}}" class="btn btn-sm btn-outline-secondary" title="{{#cleanstr}} cqr_jump_import_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_dataimport, local_rtocompliance {{/str}}</a>
+                </div>
+            </div>
+
+            <div class="cqr-panel cqr-panel-sync">
+                <div class="cqr-sync-title">{{#str}} cqr_pullcompletions, local_rtocompliance {{/str}}</div>
+                <div class="cqr-sync-help">{{#str}} reconcile_completions_help, local_rtocompliance {{/str}}</div>
+                <form method="post" action="{{reconcileurl}}" data-rtoc-confirm="{{#cleanstr}} cqr_sync_confirm, local_rtocompliance {{/cleanstr}}">
+                    <input type="hidden" name="action" value="reconcile_completions">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button type="submit" class="btn btn-sm btn-success w-100" title="{{#cleanstr}} cqr_sync_tip, local_rtocompliance {{/cleanstr}}">{{#str}} reconcile_completions_btn, local_rtocompliance {{/str}}</button>
+                </form>
+                <a href="{{unmappedurl}}" class="btn btn-sm btn-outline-secondary w-100 mt-2" title="{{#cleanstr}} cqr_unmapped_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_unmapped, local_rtocompliance {{/str}}</a>
+            </div>
+        </div>
+    </div>
+</div>

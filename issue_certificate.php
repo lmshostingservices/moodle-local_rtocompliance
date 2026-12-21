@@ -66,11 +66,15 @@ class issue_certificate_form extends moodleform {
             10000
         );
 
-        $useroptions = ['' => 'Select a student...'];
+        $useroptions = ['' => get_string('ccrt_ic_selectstudent', 'local_rtocompliance')];
         foreach ($users as $user) {
             // Moodle's autocomplete element escapes option labels when rendering.
             // Include the live username so name-only matches remain distinguishable.
-            $useroptions[$user->id] = fullname($user) . ' (' . $user->username . ' · ' . $user->email . ')';
+            $useroptions[$user->id] = get_string(
+                'ccrt_ic_useroption',
+                'local_rtocompliance',
+                ['name' => fullname($user), 'username' => $user->username, 'email' => $user->email]
+            );
         }
         $mform->addElement('autocomplete', 'userid', get_string('certificate_student', 'local_rtocompliance'), $useroptions);
         $mform->addRule('userid', null, 'required', null, 'client');
@@ -105,37 +109,62 @@ class issue_certificate_form extends moodleform {
 
         $mform->addElement('header', 'qualification', get_string('certificate_qualification', 'local_rtocompliance'));
 
-        $mform->addElement('text', 'qualificationcode', 'Qualification Code', ['size' => 20, 'placeholder' => 'e.g. BSB50420']);
+        $mform->addElement(
+            'text',
+            'qualificationcode',
+            get_string('csoa_qualcode', 'local_rtocompliance'),
+            ['size' => 20, 'placeholder' => get_string('ccrt_ic_qualcode_ph', 'local_rtocompliance')]
+        );
         $mform->setType('qualificationcode', PARAM_ALPHANUMEXT);
 
-        $mform->addElement('text', 'qualificationname', 'Qualification Name', ['size' => 60, 'placeholder' => 'e.g. Diploma of Leadership and Management']);
+        $mform->addElement(
+            'text',
+            'qualificationname',
+            get_string('csoa_qualname', 'local_rtocompliance'),
+            ['size' => 60, 'placeholder' => get_string('ccrt_ic_qualname_ph', 'local_rtocompliance')]
+        );
         $mform->setType('qualificationname', PARAM_TEXT);
 
         $mform->addElement(
             'textarea',
             'units',
-            'Units of Competency (for Statement of Attainment)',
-            ['rows' => 6, 'cols' => 60, 'placeholder' => "Enter one unit per line in format: CODE - Name\nBSBLDR411 - Demonstrate leadership in the workplace\nBSBLDR412 - Communicate effectively as a workplace leader"]
+            get_string('ccrt_ic_units', 'local_rtocompliance'),
+            ['rows' => 6, 'cols' => 60, 'placeholder' => get_string('ccrt_ic_units_ph', 'local_rtocompliance')]
         );
         $mform->setType('units', PARAM_TEXT);
         $mform->disabledIf('units', 'certtype', 'neq', 'statement');
 
-        $mform->addElement('header', 'options', 'Options');
+        $mform->addElement('header', 'options', get_string('ccrt_ic_options', 'local_rtocompliance'));
 
         $mform->addElement('date_selector', 'issuedate', get_string('certificate_issuedate', 'local_rtocompliance'));
         $mform->setDefault('issuedate', time());
 
-        $mform->addElement('date_selector', 'expirydate', 'Expiry Date (optional)', ['optional' => true]);
+        $mform->addElement(
+            'date_selector',
+            'expirydate',
+            get_string('ccrt_ic_expiry', 'local_rtocompliance'),
+            ['optional' => true]
+        );
 
         // FIX-SENDEMAIL-LABEL (v5.0.5): This sends a Moodle in-platform notification,
         // not a PDF email. The PDF email is a separate per-cert action from Certificates.
-        $mform->addElement('advcheckbox', 'sendemail', 'Notify Student', 'Send a Moodle notification to the student when the certificate is issued');
+        $mform->addElement(
+            'advcheckbox',
+            'sendemail',
+            get_string('ccrt_ic_notify', 'local_rtocompliance'),
+            get_string('ccrt_ic_notify_desc', 'local_rtocompliance')
+        );
         $mform->setDefault('sendemail', 1);
 
-        $mform->addElement('advcheckbox', 'bypassvalidation', 'Bypass Validation', 'Issue certificate despite validation warnings (not recommended)');
+        $mform->addElement(
+            'advcheckbox',
+            'bypassvalidation',
+            get_string('ccrt_ic_bypass', 'local_rtocompliance'),
+            get_string('ccrt_ic_bypass_desc', 'local_rtocompliance')
+        );
         $mform->setDefault('bypassvalidation', 0);
 
-        $mform->addElement('textarea', 'notes', 'Notes', ['rows' => 2, 'cols' => 60]);
+        $mform->addElement('textarea', 'notes', get_string('ccrt_docs_th_notes', 'local_rtocompliance'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
         $this->add_action_buttons(true, get_string('issue_certificate', 'local_rtocompliance'));
@@ -145,21 +174,21 @@ class issue_certificate_form extends moodleform {
         $errors = parent::validation($data, $files);
 
         if (empty($data['userid'])) {
-            $errors['userid'] = 'Please select a student';
+            $errors['userid'] = get_string('ccrt_ic_err_student', 'local_rtocompliance');
             return $errors;
         }
 
         if ($data['certtype'] === 'testamur' || $data['certtype'] === 'record') {
             if (empty($data['qualificationcode'])) {
-                $errors['qualificationcode'] = 'Qualification code is required for this certificate type';
+                $errors['qualificationcode'] = get_string('ccrt_ic_err_qualcode', 'local_rtocompliance');
             }
             if (empty($data['qualificationname'])) {
-                $errors['qualificationname'] = 'Qualification name is required for this certificate type';
+                $errors['qualificationname'] = get_string('ccrt_ic_err_qualname', 'local_rtocompliance');
             }
         }
 
         if ($data['certtype'] === 'statement' && empty($data['units'])) {
-            $errors['units'] = 'At least one unit of competency is required for Statement of Attainment';
+            $errors['units'] = get_string('ccrt_ic_err_units', 'local_rtocompliance');
         }
 
         $unitsarray = [];
@@ -262,7 +291,7 @@ if ($form->is_cancelled()) {
     if (!$validation['can_issue'] && empty($data->bypassvalidation)) {
         redirect(
             $PAGE->url,
-            'Certificate cannot be issued: ' . implode(', ', $validation['errors']),
+            get_string('ccrt_ic_cannotissue', 'local_rtocompliance', implode(', ', $validation['errors'])),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -275,8 +304,7 @@ if ($form->is_cancelled()) {
     if (!empty($missingrtoset)) {
         redirect(
             $PAGE->url,
-            'Certificate cannot be issued — required RTO details are not configured: '
-                . implode(', ', $missingrtoset) . '. Set them in RTO Settings first.',
+            get_string('ccrt_ic_missingrto', 'local_rtocompliance', implode(', ', $missingrtoset)),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -381,14 +409,15 @@ if ($form->is_cancelled()) {
         if (!empty($creditresult['buyUrl'])) {
             $buymsg = ' ' . html_writer::link(
                 $creditresult['buyUrl'],
-                'How credits work',
-                ['class' => 'btn btn-sm btn-primary', 'target' => '_blank', 'title' => 'Open the credits documentation in a new tab']
+                get_string('csoa_howcredits', 'local_rtocompliance'),
+                ['class' => 'btn btn-sm btn-primary', 'target' => '_blank',
+                    'title' => get_string('ccrt_ic_howcredits_tip', 'local_rtocompliance')]
             );
         }
         redirect(
             $PAGE->url,
-            'Cannot issue certificate: insufficient credits. Each certificate costs 5 credits -- your current balance is ' .
-            (int) $creditresult['credits'] . '.' . $buymsg,
+            get_string('ccrt_ic_nocredits', 'local_rtocompliance', ['cost' => 5, 'balance' => (int) $creditresult['credits']])
+                . $buymsg,
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -415,8 +444,7 @@ if ($form->is_cancelled()) {
         );
         redirect(
             $PAGE->url,
-            'Certificate database insert failed after credits were deducted — '
-            . 'please contact your administrator. Error: ' . s($eins->getMessage()),
+            get_string('ccrt_ic_insertfailed', 'local_rtocompliance', s($eins->getMessage())),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -434,11 +462,14 @@ if ($form->is_cancelled()) {
     if (function_exists('local_rtocompliance_teams_notify')) {
         $teamscerttypes2 = local_rtocompliance_get_certificate_types();
         $teamstypelabel2 = $teamscerttypes2[$data->certtype] ?? strtoupper($data->certtype);
-        $teamsstudent2   = $certissueuser ? fullname($certissueuser) : ('User #' . $data->userid);
-        local_rtocompliance_teams_notify(
-            '✅ Certificate issued: **' . $certnumber . '** — ' . $teamstypelabel2
-            . ' for ' . $teamsstudent2 . ' (' . ($data->qualificationcode ?? '') . ' ' . ($data->qualificationname ?? '') . ').'
-        );
+        $teamsstudent2   = $certissueuser
+            ? fullname($certissueuser) : get_string('ccrt_usernumber', 'local_rtocompliance', $data->userid);
+        local_rtocompliance_teams_notify(get_string('ccrt_teams_issued', 'local_rtocompliance', [
+            'number' => $certnumber,
+            'type' => $teamstypelabel2,
+            'student' => $teamsstudent2,
+            'qual' => trim(($data->qualificationcode ?? '') . ' ' . ($data->qualificationname ?? '')),
+        ]));
     }
 
     $logdetails = [
@@ -495,7 +526,8 @@ if ($form->is_cancelled()) {
                     'certnumber'   => $certnumber,
                     'qualification' => $qualname,
                     'downloadlink' => $downloadurl->out(false),
-                    'rtoname'      => get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation',
+                    'rtoname'      => get_config('local_rtocompliance', 'rtoname')
+                        ?: get_string('ccrt_trainingorg', 'local_rtocompliance'),
                 ]
             );
 
@@ -524,10 +556,17 @@ if ($form->is_cancelled()) {
         }
     }
 
-    $message = get_string('certificate_issued', 'local_rtocompliance') . ' (' . $certnumber . ')';
-
     if (!empty($validation['warnings'])) {
-        $message .= ' - Warnings: ' . implode(', ', $validation['warnings']);
+        $message = get_string('ccrt_ic_issuedwarnings', 'local_rtocompliance', [
+            'msg' => get_string('certificate_issued', 'local_rtocompliance'),
+            'number' => $certnumber,
+            'warnings' => implode(', ', $validation['warnings']),
+        ]);
+    } else {
+        $message = get_string('ccrt_ic_issued', 'local_rtocompliance', [
+            'msg' => get_string('certificate_issued', 'local_rtocompliance'),
+            'number' => $certnumber,
+        ]);
     }
 
     redirect(
@@ -543,18 +582,17 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('issue_certificate', 'local_rtocompliance'), get_string('certificates', 'local_rtocompliance'), '/local/rtocompliance/certificates.php', 'certificates');
 echo local_rtocompliance_page_banner(get_string('issue_certificate', 'local_rtocompliance'));
 
-echo html_writer::start_div('', ['style' => 'max-width: 800px; margin: 0 auto; padding: 20px;']);
-
 $rtoname = get_config('local_rtocompliance', 'rtoname');
 $rtocode = get_config('local_rtocompliance', 'rtocode');
 
+$notice = '';
 if (empty($rtoname) || empty($rtocode)) {
-    echo $OUTPUT->notification(
-        'Please configure your RTO details before issuing certificates. ' .
+    $notice = $OUTPUT->notification(
+        get_string('ccrt_ic_configure', 'local_rtocompliance') . ' ' .
         html_writer::link(
             new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']),
-            'Configure RTO Settings',
-            ['class' => 'btn btn-sm btn-primary ml-2', 'title' => 'Open RTO Settings to enter your provider name and code']
+            get_string('csoa_configure_rto_btn', 'local_rtocompliance'),
+            ['class' => 'btn btn-sm btn-primary ml-2', 'title' => get_string('ccrt_ic_configure_tip', 'local_rtocompliance')]
         ),
         'warning'
     );
@@ -565,132 +603,38 @@ $credpanelclient  = new usi_platform_client();
 $credpanelbalance = $credpanelclient->get_credit_balance();
 
 $certcost = 5;
-
-if (!$credpanelbalance['configured']) {
-    // Platform not configured -- soft advisory only.
-    $credhtml = html_writer::tag(
-        'div',
-        html_writer::tag(
-            'h4',
-            '&#128179; Credit Cost -- Certificate Issuance',
-            ['style' => 'margin: 0 0 8px; font-size: 15px; color: #0369a1;']
-        ) .
-            html_writer::tag(
-                'p',
-                '<strong>Each certificate issued costs ' . $certcost . ' credits.</strong> ' .
-                    'Connect your RTO Compliance Platform account in the plugin settings to manage credits.',
-                ['style' => 'margin: 0; color: #374151;']
-            ),
-        ['style' => 'background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 4px;']
-    );
-} else {
+$credit = ['configured' => !empty($credpanelbalance['configured']), 'cost' => $certcost];
+if ($credit['configured']) {
     $balanceval = $credpanelbalance['balance'] ?? 0;
-    $unlimited   = $credpanelbalance['unlimited'];
+    $unlimited  = $credpanelbalance['unlimited'];
     $balanceok  = $unlimited || ($balanceval >= $certcost);
-
+    $credit['balanceok'] = $balanceok;
+    $credit['showbuy'] = !$unlimited;
+    $credit['buyurl'] = !$unlimited ? local_rtocompliance_credits_info_url() : '';
     if ($unlimited) {
-        $badgehtml = html_writer::tag(
-            'span',
-            'UNLIMITED',
-            ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']
-        );
-        $afterhtml = '';
+        $credit['badgeclass'] = 'csoa-bal-ok';
+        $credit['badge'] = get_string('csoa_unlimited', 'local_rtocompliance');
+        $credit['after'] = '';
     } else if ($balanceok) {
-        $badgehtml = html_writer::tag(
-            'span',
-            number_format($balanceval) . ' credits',
-            ['style' => 'background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']
-        );
-        $after      = $balanceval - $certcost;
-        $afterhtml = html_writer::tag(
-            'span',
-            'After issue: ' . number_format($after) . ' remaining',
-            ['style' => 'color:#4b5563;font-size:12px;']
-        );
+        $credit['badgeclass'] = 'csoa-bal-ok';
+        $credit['badge'] = get_string('csoa_credits', 'local_rtocompliance', number_format($balanceval));
+        $credit['after'] = get_string('ccrt_ic_after', 'local_rtocompliance', number_format($balanceval - $certcost));
     } else {
-        $badgehtml = html_writer::tag(
-            'span',
-            number_format($balanceval) . ' credits (insufficient)',
-            ['style' => 'background:#fee2e2;color:#991b1b;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;']
-        );
-        $afterhtml = '';
-    }
-
-    $buylink = '';
-    if (!$unlimited) {
-        $buyurl  = local_rtocompliance_credits_info_url();
-        $buylink = '&ensp;' . html_writer::link(
-            $buyurl,
-            'How credits work',
-            ['target' => '_blank',
-            'style'  => 'font-size:13px;color:#0369a1;text-decoration:underline;white-space:nowrap;']
+        $credit['badgeclass'] = 'csoa-bal-low';
+        $credit['badge'] = get_string('ccrt_ic_insufficient', 'local_rtocompliance', number_format($balanceval));
+        $credit['after'] = '';
+        $credit['warning'] = get_string(
+            'ccrt_ic_lowwarning',
+            'local_rtocompliance',
+            ['cost' => $certcost, 'balance' => number_format($balanceval)]
         );
     }
-
-    $warnhtml = '';
-    if (!$balanceok) {
-        $warnhtml = html_writer::tag(
-            'div',
-            '&#9888; You do not have enough credits to issue a certificate. Each certificate costs <strong>' .
-                $certcost . ' credits</strong> and your current balance is <strong>' . number_format($balanceval) .
-                '</strong>. Top up your LMS Labs credits before proceeding.',
-            ['style' => 'background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:10px 12px;margin-top:8px;font-size:13px;color:#7f1d1d;']
-        );
-    }
-
-    $credhtml = html_writer::tag(
-        'div',
-        html_writer::tag(
-            'div',
-            html_writer::tag(
-                'div',
-                html_writer::tag(
-                    'h4',
-                    '&#128179; Certificate Cost',
-                    ['style' => 'margin:0;font-size:15px;color:#0369a1;']
-                ) .
-                            html_writer::tag(
-                                'p',
-                                'Issuing a certificate deducts <strong>' . $certcost . ' credits</strong> from your account balance.',
-                                ['style' => 'margin:4px 0 0;color:#374151;font-size:13px;']
-                            ),
-                ['style' => 'flex:1;']
-            ) .
-                    html_writer::tag(
-                        'div',
-                        html_writer::tag(
-                            'div',
-                            html_writer::tag('span', 'Current balance:&nbsp;', ['style' => 'font-size:12px;color:#6b7280;']) .
-                                    $badgehtml . $buylink,
-                            ['style' => 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;']
-                        ) .
-                            ($afterhtml ? html_writer::tag('div', $afterhtml, ['style' => 'margin-top:4px;text-align:right;']) : ''),
-                        ['style' => 'text-align:right;white-space:nowrap;']
-                    ),
-            ['style' => 'display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;']
-        ) .
-            $warnhtml,
-        ['style' => 'background:#f0f9ff;border:1px solid ' . ($balanceok ? '#bae6fd' : '#fca5a5') . ';border-radius:8px;padding:14px 16px;margin-bottom:18px;']
-    );
 }
-echo $credhtml;
-// ── /Credit cost information panel ───────────────────────────────────────────
 
-echo html_writer::tag(
-    'div',
-    html_writer::tag('h4', 'Certificate Issuance Rules', ['style' => 'margin-bottom: 12px;']) .
-        html_writer::tag(
-            'ul',
-            html_writer::tag('li', '<strong>Testamur/Qualification:</strong> Requires valid USI and complete AVETMISS profile. Student must have completed all core and required elective units.') .
-                html_writer::tag('li', '<strong>Statement of Attainment:</strong> Requires valid USI. At least one unit must have a competent outcome &mdash; 20 (competency achieved), 51 (RPL granted), 60 (credit transfer) or 81 (non-assessable, satisfactorily completed). 52 (RPL not granted) and 82 (not satisfactorily completed) are NOT competent.') .
-                html_writer::tag('li', '<strong>Record of Results:</strong> Issued with Testamur. Lists all units and outcomes.') .
-                html_writer::tag('li', '<strong>Certificate of Attendance:</strong> For non-accredited training only. No USI or competency requirements.')
-        ),
-    ['style' => 'background: #f0f9ff; border: 1px solid #0ea5e9; border-radius: 8px; padding: 16px; margin-bottom: 24px;']
-);
-
-$form->display();
-
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/issue_certificate', [
+    'notice' => $notice,
+    'credit' => $credit,
+    'form' => $form->render(),
+]);
 
 echo $OUTPUT->footer();

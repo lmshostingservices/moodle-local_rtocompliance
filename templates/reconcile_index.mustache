@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/reconcile_index
+
+    NAT reconciliation tool start page: import selector, optional trace / backup / mapping uploads and report guide.
+
+    Context variables required for this template:
+    * noimports - True when there are no NAT imports
+    * dataimporturl - Data Import page URL
+    * sesskey - Session key
+    * hasdups - True when duplicate imports were detected
+    * dupyears - Duplicate year lines (text, HTML built from get_string)
+    * imports - Import options (id, label, selected)
+    * tracevalue - Pre-filled trace client ids
+    * reportdocs - Report guide cards (filename, btnclass, title, desc)
+
+    Example context (json):
+    {"noimports": false, "dataimporturl": "#", "sesskey": "x", "hasdups": true, "dupyears": [{"text": "Collection year <strong>2025</strong> has 2 imports (#1, #2)."}], "imports": [{"id": 1, "label": "Import #1", "selected": true}], "tracevalue": "", "reportdocs": [{"filename": "audit_report.csv", "btnclass": "btn-dark", "title": "Full Audit Report", "desc": "One row per enrolment."}]}
+}}
+<h3>&#128202; {{#str}} drc_idx_heading, local_rtocompliance {{/str}}</h3>
+<div class="alert alert-info drc-idx-intro">{{#str}} drc_idx_intro, local_rtocompliance {{/str}}</div>
+{{#noimports}}
+<div class="alert alert-warning">{{#str}} drc_idx_noimports, local_rtocompliance, {{dataimporturl}} {{/str}}</div>
+{{/noimports}}
+{{^noimports}}
+<form method="post" action="" enctype="multipart/form-data" class="drc-w-720">
+    <input type="hidden" name="action" value="analyse">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <div class="form-group">
+        <label for="importid" class="drc-fw-600">{{#str}} drc_idx_select, local_rtocompliance {{/str}}</label>
+        {{#hasdups}}
+        <div class="alert alert-warning drc-dupalert">
+            <strong>&#9888; {{#str}} drc_idx_dup_title, local_rtocompliance {{/str}}</strong><br>
+            {{#dupyears}}{{{text}}} {{/dupyears}}
+            {{#str}} drc_idx_dup_advice, local_rtocompliance {{/str}}
+        </div>
+        {{/hasdups}}
+        <select name="importid" id="importid" class="form-control" required>
+            <option value="">{{#str}} drc_idx_choose, local_rtocompliance {{/str}}</option>
+            {{#imports}}
+            <option value="{{id}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+            {{/imports}}
+        </select>
+        <small class="form-text text-muted">{{#str}} drc_idx_select_help, local_rtocompliance {{/str}}</small>
+    </div>
+    <div class="form-group mt-3">
+        <label for="traceclientids" class="drc-fw-600">{{#str}} drc_idx_trace, local_rtocompliance {{/str}} <span class="drc-labelnote">{{#str}} drc_idx_trace_note, local_rtocompliance {{/str}}</span></label>
+        <textarea name="traceclientids" id="traceclientids" class="form-control drc-mono" rows="4" placeholder="{{#str}} drc_idx_trace_placeholder, local_rtocompliance {{/str}}">{{tracevalue}}</textarea>
+        <small class="form-text text-muted">{{#str}} drc_idx_trace_help, local_rtocompliance {{/str}}</small>
+    </div>
+    <div class="form-group mt-3 drc-box drc-box-grey">
+        <label for="fridaybackup" class="drc-fw-600">{{#str}} drc_idx_backup, local_rtocompliance {{/str}} <span class="drc-labelnote">{{#str}} drc_idx_backup_note, local_rtocompliance {{/str}}</span></label>
+        <div class="drc-mt-04"><input type="file" name="fridaybackup" id="fridaybackup" class="form-control-file" accept=".csv"></div>
+        <small class="form-text text-muted drc-help-block">{{#str}} drc_idx_backup_help, local_rtocompliance {{/str}}</small>
+    </div>
+    <div class="form-group mt-3 drc-box drc-box-blue">
+        <label for="mapping_csv" class="drc-fw-600">&#128196; {{#str}} drc_idx_mapping, local_rtocompliance {{/str}} <span class="drc-labelnote drc-labelnote-dark">{{#str}} drc_idx_mapping_note, local_rtocompliance {{/str}}</span></label>
+        <p class="drc-mapintro">{{#str}} drc_idx_mapping_intro, local_rtocompliance {{/str}}</p>
+        <div class="drc-mt-05"><input type="file" name="mapping_csv" id="mapping_csv" class="form-control-file" accept=".csv,.txt"></div>
+        <small class="form-text text-muted drc-help-block drc-mt-06">{{#str}} drc_idx_mapping_help, local_rtocompliance {{/str}}</small>
+    </div>
+    <button type="submit" class="btn btn-primary" title="{{#str}} drc_idx_run_title, local_rtocompliance {{/str}}">&#128202; {{#str}} drc_idx_run, local_rtocompliance {{/str}}</button>
+    <a href="{{dataimporturl}}" class="btn btn-outline-secondary drc-ml-05">&#8592; {{#str}} drc_idx_back, local_rtocompliance {{/str}}</a>
+</form>
+<hr class="drc-mt-2">
+<h5 class="drc-mt-15">&#128203; {{#str}} drc_idx_reports_heading, local_rtocompliance {{/str}}</h5>
+<div class="row drc-w-900">
+    {{#reportdocs}}
+    <div class="col-md-6 drc-mb-1">
+        <div class="card h-100">
+            <div class="card-body drc-fs-088">
+                <p class="drc-mb-03"><strong class="badge {{btnclass}} drc-fs-085">{{filename}}</strong></p>
+                <p class="drc-doctitle">{{title}}</p>
+                <p class="drc-docdesc">{{{desc}}}</p>
+            </div>
+        </div>
+    </div>
+    {{/reportdocs}}
+</div>
+{{/noimports}}

@@ -1,0 +1,63 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/data_import_detail
+
+    Import detail header of the NAT data import: actions, summary cards, metadata, tabs and search box.
+
+    Context variables required for this template:
+    * backurl, deleteurl, unmatchedurl - Action links.
+    * cards - Summary cards: label, value, class.
+    * meta - Import metadata line.
+    * tabs - Tabs: label, url, active, flagged (badge count on the Data Quality tab).
+    * showsearch, searchurl, importid, tab, search, placeholder - Search form.
+
+    Example context (json):
+    {
+        "backurl": "#", "deleteurl": "#", "unmatchedurl": "#",
+        "cards": [{"label": "Students", "value": 2, "class": "text-primary"}],
+        "meta": "RTO: 99999 · Imported: 1 January 2026",
+        "tabs": [{"label": "Students (2)", "url": "#", "active": true}, {"label": "Data Quality", "url": "#", "flagged": 1}],
+        "showsearch": true, "searchurl": "#", "importid": 1, "tab": "students", "search": "", "placeholder": "Search"
+    }
+}}
+<div class="rto-flex rto-flex-between rto-mb-4">
+    <a href="{{backurl}}" class="btn btn-secondary btn-sm">&larr; {{#str}} dataimport_back, local_rtocompliance {{/str}}</a>
+    <a href="{{deleteurl}}" class="btn btn-danger btn-sm" title="{{#str}} di_dt_delete_title, local_rtocompliance {{/str}}" data-rtoc-confirm="{{#str}} dataimport_confirm_delete, local_rtocompliance {{/str}}">{{#str}} dataimport_delete, local_rtocompliance {{/str}}</a>
+    <a href="{{unmatchedurl}}" class="btn btn-outline-secondary btn-sm" title="{{#str}} di_dt_unmatched_title, local_rtocompliance {{/str}}">&#8681; {{#str}} di_dt_unmatched, local_rtocompliance {{/str}}</a>
+</div>
+<div class="rto-grid-4 rto-mb-4">
+    {{#cards}}
+    <div class="card"><div class="card-body py-3">
+        <div class="h4 mb-0 {{class}}">{{value}}</div>
+        <small class="text-muted">{{label}}</small>
+    </div></div>
+    {{/cards}}
+</div>
+<p class="text-muted small mb-4">{{meta}}</p>
+<ul class="nav nav-tabs mb-3">
+    {{#tabs}}
+    <li class="nav-item"><a class="nav-link{{#active}} active{{/active}}" href="{{url}}">{{{label}}}{{#flagged}} <span class="badge badge-warning di-tab-badge" title="{{#str}} di_dt_flagged_title, local_rtocompliance {{/str}}">{{flagged}}</span>{{/flagged}}</a></li>
+    {{/tabs}}
+</ul>
+{{#showsearch}}
+<form method="get" action="{{searchurl}}" class="mb-3">
+    <input type="hidden" name="importid" value="{{importid}}">
+    <input type="hidden" name="tab" value="{{tab}}">
+    <input type="text" name="search" value="{{search}}" placeholder="{{placeholder}}" aria-label="{{placeholder}}" class="form-control di-maxw-400">
+</form>
+{{/showsearch}}

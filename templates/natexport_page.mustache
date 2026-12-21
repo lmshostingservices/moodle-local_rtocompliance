@@ -1,0 +1,160 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/natexport_page
+
+    NAT/AVETMISS export page: portal reference IDs, period selector, validation results, files list and recent exports.
+
+    Context variables required for this template:
+    * hasportalids, portalids - Configured state portal IDs: label, value, url.
+    * statefundingurl - Link to the state funding settings.
+    * unconfigured - Prompt shown when no portal ID is configured (HTML).
+    * formurl, years - Period selector: years (value, selected).
+    * validation - Optional validation result: haserrors, errors, haswarnings, warnings, passed, hascounts, counts.
+    * natfiles - NAT files: code, name, desc.
+    * blankprogramcode - Warning heading when VET enrolments have no qualification code.
+    * skippedurl, validateurl, generateurl - Links.
+    * hasexports, exports - Recent exports: date, period, records, errors, warnings, passed, downloadurl.
+
+    Example context (json):
+    {"hasportalids": true, "portalids": [{"label": "QLD RTO ID", "value": "1234", "url": "https://example.com"}],
+     "statefundingurl": "#", "unconfigured": "", "formurl": "#", "years": [{"value": 2026, "selected": true}],
+     "validation": {"haserrors": false, "errors": [], "haswarnings": false, "warnings": [], "passed": true, "hascounts": true, "counts": ["NAT00080: 2 records"]},
+     "natfiles": [{"code": "NAT00010", "name": "Training Organisation", "desc": "RTO details"}],
+     "blankprogramcode": "", "skippedurl": "#", "validateurl": "#", "generateurl": "#",
+     "hasexports": true, "exports": [{"date": "01 Jan 2026 10:00", "period": "2025", "records": 10, "errors": "", "warnings": "", "passed": true, "downloadurl": "#"}]}
+}}
+<div class="natexport-container">
+    <div class="compliance-header">
+        <h2>{{#str}} nat_export_title, local_rtocompliance {{/str}}</h2>
+    </div>
+    <p class="text-muted dnx-mb-24">{{#str}} nat_export_desc, local_rtocompliance {{/str}}</p>
+
+    {{#hasportalids}}
+    <details class="dnx-portal" open>
+        <summary class="dnx-portal-summary">&#128193; {{#str}} portal_reference_ids_heading, local_rtocompliance {{/str}}</summary>
+        <div class="dnx-portal-body">
+            <p class="dnx-portal-desc">{{#str}} portal_reference_ids_desc, local_rtocompliance {{/str}} <a href="{{statefundingurl}}" class="dnx-fs-085">{{#str}} portal_reference_ids_edit_link, local_rtocompliance {{/str}}</a></p>
+            <table class="dnx-portal-table">
+                {{#portalids}}
+                <tr>
+                    <td class="dnx-portal-label">{{label}}:</td>
+                    <td class="dnx-portal-value"><code class="dnx-portal-code">{{value}}</code></td>
+                    <td class="dnx-portal-link"><a href="{{url}}" target="_blank" rel="noopener noreferrer" class="dnx-portal-go">{{#str}} portal_go_to_portal, local_rtocompliance {{/str}} →</a></td>
+                </tr>
+                {{/portalids}}
+            </table>
+        </div>
+    </details>
+    {{/hasportalids}}
+    {{^hasportalids}}
+    <div class="dnx-portal-none">{{{unconfigured}}}</div>
+    {{/hasportalids}}
+
+    <form method="get" action="{{formurl}}" class="dnx-mb-24">
+        <div class="form-group dnx-period">
+            <label for="year">{{#str}} nat_period, local_rtocompliance {{/str}}</label>
+            <select id="year" name="year" class="form-control dnx-year" data-rtoc-autosubmit="1">
+                {{#years}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{value}}</option>{{/years}}
+            </select>
+        </div>
+    </form>
+
+    {{#validation}}
+    <div class="dnx-mb-24">
+        {{#haserrors}}
+        <div class="dnx-box dnx-box-error">
+            <h4>{{#str}} dnx_validation_errors, local_rtocompliance {{/str}}</h4>
+            <ul>{{#errors}}<li>{{.}}</li>{{/errors}}</ul>
+        </div>
+        {{/haserrors}}
+        {{#haswarnings}}
+        <div class="dnx-box dnx-box-warning">
+            <h4>{{#str}} dnx_validation_warnings, local_rtocompliance {{/str}}</h4>
+            <ul>{{#warnings}}<li>{{.}}</li>{{/warnings}}</ul>
+        </div>
+        {{/haswarnings}}
+        {{#passed}}
+        <div class="dnx-box dnx-box-ok"><strong>{{#str}} dnx_validation_passed, local_rtocompliance {{/str}}</strong> - {{#str}} dnx_validation_ready, local_rtocompliance {{/str}}</div>
+        {{/passed}}
+        {{#hascounts}}
+        <h4 class="dnx-mt-16">{{#str}} dnx_record_counts, local_rtocompliance {{/str}}</h4>
+        <ul>{{#counts}}<li>{{.}}</li>{{/counts}}</ul>
+        {{/hascounts}}
+    </div>
+    {{/validation}}
+
+    <h3>{{#str}} dnx_files_heading, local_rtocompliance {{/str}}</h3>
+    <div class="nat-files-list">
+        {{#natfiles}}
+        <div class="nat-file-item">
+            <div class="nat-file-info"><span class="nat-file-code">{{code}}</span><span class="nat-file-desc">{{name}}</span></div>
+            <small class="text-muted">{{desc}}</small>
+        </div>
+        {{/natfiles}}
+    </div>
+
+    {{#blankprogramcode}}
+    <div class="dnx-blankwarn">
+        <strong><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" class="dnx-warn-icon" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{blankprogramcode}}</strong>
+        <p class="dnx-blankwarn-body">{{#str}} nat_warn_blank_programcode_body, local_rtocompliance {{/str}} <a href="{{skippedurl}}" class="dnx-blankwarn-link">{{#str}} nat_warn_blank_programcode_link, local_rtocompliance {{/str}}</a></p>
+    </div>
+    {{/blankprogramcode}}
+
+    <div class="dnx-actions">
+        <a href="{{validateurl}}" class="btn btn-secondary" title="{{#str}} dnx_validate_title, local_rtocompliance {{/str}}">{{#str}} nat_validate, local_rtocompliance {{/str}}</a>
+        <a href="{{generateurl}}" class="btn btn-primary" title="{{#str}} dnx_generate_title, local_rtocompliance {{/str}}">{{#str}} nat_generate, local_rtocompliance {{/str}}</a>
+    </div>
+
+    {{#hasexports}}
+    <h3 class="dnx-mt-32">{{#str}} dnx_recent_exports, local_rtocompliance {{/str}}</h3>
+    <div class="dnx-legend">
+        <div class="dnx-legend-title">{{#str}} dnx_recent_exports, local_rtocompliance {{/str}}</div>
+        <div class="dnx-legend-grid">
+            <div>{{#str}} dnx_legend_date, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} dnx_legend_period, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} dnx_legend_records, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} dnx_legend_validation, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} dnx_legend_download, local_rtocompliance {{/str}}</div>
+        </div>
+    </div>
+    <table class="table dnx-exports">
+        <thead><tr>
+            <th title="{{#str}} dnx_th_date_title, local_rtocompliance {{/str}}">{{#str}} dnx_th_date, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} dnx_th_period_title, local_rtocompliance {{/str}}">{{#str}} dnx_th_period, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} dnx_th_records_title, local_rtocompliance {{/str}}">{{#str}} dnx_th_records, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} dnx_th_validation_title, local_rtocompliance {{/str}}">{{#str}} dnx_th_validation, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} dnx_th_download_title, local_rtocompliance {{/str}}"><span class="sr-only">{{#str}} nat_download, local_rtocompliance {{/str}}</span></th>
+        </tr></thead>
+        <tbody>
+        {{#exports}}
+            <tr>
+                <td>{{date}}</td>
+                <td>{{period}}</td>
+                <td>{{records}}</td>
+                <td>
+                    {{#errors}}<span class="status-badge status-urgent" title="{{#str}} dnx_errors_title, local_rtocompliance {{/str}}">{{errors}}</span>{{/errors}}
+                    {{#warnings}} <span class="status-badge status-warning" title="{{#str}} dnx_warnings_title, local_rtocompliance {{/str}}">{{warnings}}</span>{{/warnings}}
+                    {{#passed}}<span class="status-badge status-ok" title="{{#str}} dnx_passed_title, local_rtocompliance {{/str}}">{{#str}} dnx_passed, local_rtocompliance {{/str}}</span>{{/passed}}
+                </td>
+                <td><a href="{{downloadurl}}" class="btn btn-sm btn-primary" title="{{#str}} dnx_download_title, local_rtocompliance {{/str}}">{{#str}} nat_download, local_rtocompliance {{/str}}</a></td>
+            </tr>
+        {{/exports}}
+        </tbody>
+    </table>
+    {{/hasexports}}
+</div>

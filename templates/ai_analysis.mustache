@@ -1,0 +1,191 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/ai_analysis
+
+    AI survey analysis: type and year pickers, the latest result, the run form and previous analyses.
+
+    Context variables required for this template:
+    * typegoto, yeargoto - URL prefixes the type and year selects go to.
+    * learnerselected, employerselected - Which survey type is selected.
+    * years - Year options: value, selected.
+    * notice - Notification HTML shown above the results, may be empty.
+    * results - false, or donetext, statcards (HTML), trendsummary (HTML), fullanalysis (HTML), hasstrengths,
+      strengths, hasimprovements, improvements, hasrecommendations, recommendations, hasthemes, themes.
+    * notconfigured - Whether the platform API key is missing.
+    * notconfiguredtext - Text of the not-configured card.
+    * settingsurl - Plugin settings URL.
+    * insightstitle - Title of the information card.
+    * insightstext - Text of the information card (HTML from the language file).
+    * formtitle, available, costbadge - Run card header texts.
+    * canrun - Whether the run form is shown.
+    * formaction, sesskey, type, year, runlabel - Run form values.
+    * noresptext - Warning HTML shown when there are no completed responses.
+    * sendurl, sendlabel - Send survey link.
+    * hasrecent - Whether there are previous analyses.
+    * recent - Previous analyses: date, period, responses, sentiment, badge, satisfaction, viewurl.
+    * surveysurl - Surveys page URL.
+
+    Example context (json):
+    {
+        "typegoto": "?year=2026&type=",
+        "yeargoto": "?type=learner&year=",
+        "learnerselected": true,
+        "employerselected": false,
+        "years": [{"value": 2026, "selected": true}],
+        "notice": "",
+        "results": false,
+        "notconfigured": false,
+        "notconfiguredtext": "",
+        "settingsurl": "https://example.com/settings",
+        "insightstitle": "AI-Powered Survey Insights",
+        "insightstext": "Analyse your survey responses.",
+        "formtitle": "Learner Survey - 2026",
+        "available": "1 completed responses available for analysis",
+        "costbadge": "5 credits per analysis",
+        "canrun": true,
+        "formaction": "https://example.com/ai",
+        "sesskey": "abc",
+        "type": "learner",
+        "year": "2026",
+        "runlabel": "Run AI Analysis - 5 Credits",
+        "noresptext": "",
+        "sendurl": "https://example.com/send",
+        "sendlabel": "Send learner survey",
+        "hasrecent": true,
+        "recent": [{"date": "01 Dec 2026", "period": "2026", "responses": 3, "sentiment": "Positive",
+            "badge": "badge-success", "satisfaction": "80%", "viewurl": "https://example.com/view"}],
+        "surveysurl": "https://example.com/surveys"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} qai_title, local_rtocompliance {{/str}}</h2>
+        <select data-rtoc-goto="{{typegoto}}" class="form-control rtoc-select-inline" aria-label="{{#cleanstr}} qai_type, local_rtocompliance {{/cleanstr}}">
+            <option value="learner"{{#learnerselected}} selected="selected"{{/learnerselected}}>{{#str}} qai_type_learner, local_rtocompliance {{/str}}</option>
+            <option value="employer"{{#employerselected}} selected="selected"{{/employerselected}}>{{#str}} qai_type_employer, local_rtocompliance {{/str}}</option>
+        </select>
+        <select data-rtoc-goto="{{yeargoto}}" class="form-control rtoc-select-inline" aria-label="{{#cleanstr}} year {{/cleanstr}}">
+            {{#years}}
+            <option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{value}}</option>
+            {{/years}}
+        </select>
+    </div>
+    {{{notice}}}
+    {{#results}}
+    <div class="alert alert-success qai-done">
+        <strong class="qai-done-title">{{#str}} qai_done_title, local_rtocompliance {{/str}}</strong>{{donetext}}
+    </div>
+    <h3 class="section-title">{{#str}} qai_results, local_rtocompliance {{/str}}</h3>
+    <div class="form-card">
+        {{{statcards}}}
+        {{#trendsummary}}
+        <h4 class="rtoc-section-heading">{{#str}} qai_trend, local_rtocompliance {{/str}}</h4>
+        <p>{{{trendsummary}}}</p>
+        {{/trendsummary}}
+        {{#hasstrengths}}
+        <h4 class="rtoc-strength-heading">{{#str}} qai_strengths, local_rtocompliance {{/str}}</h4>
+        <ul>{{#strengths}}<li>{{{.}}}</li>{{/strengths}}</ul>
+        {{/hasstrengths}}
+        {{#hasimprovements}}
+        <h4 class="rtoc-improvement-heading">{{#str}} qai_improvements, local_rtocompliance {{/str}}</h4>
+        <ul>{{#improvements}}<li>{{{.}}}</li>{{/improvements}}</ul>
+        {{/hasimprovements}}
+        {{#hasrecommendations}}
+        <h4 class="rtoc-section-heading">{{#str}} qai_recommendations, local_rtocompliance {{/str}}</h4>
+        <ol>{{#recommendations}}<li>{{{.}}}</li>{{/recommendations}}</ol>
+        {{/hasrecommendations}}
+        {{#hasthemes}}
+        <h4 class="rtoc-section-heading">{{#str}} qai_themes, local_rtocompliance {{/str}}</h4>
+        <div class="rtoc-flex-row">{{#themes}}<span class="rtoc-theme-badge">{{{.}}}</span>{{/themes}}</div>
+        {{/hasthemes}}
+        {{#fullanalysis}}
+        <h4 class="rtoc-section-heading">{{#str}} qai_fullreport, local_rtocompliance {{/str}}</h4>
+        <div class="rtoc-analysis-report">{{{fullanalysis}}}</div>
+        {{/fullanalysis}}
+    </div>
+    {{/results}}
+    {{#notconfigured}}
+    <div class="alert-card warning">
+        <h4>{{#str}} qai_notconfigured_title, local_rtocompliance {{/str}}</h4>
+        <p>{{notconfiguredtext}}</p>
+        <a href="{{settingsurl}}" class="btn btn-primary">{{#str}} qai_configure, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/notconfigured}}
+    <div class="info-card">
+        <h4>{{insightstitle}}</h4>
+        <p>{{{insightstext}}}</p>
+    </div>
+    <div class="form-card">
+        <div class="rtoc-form-card-header">
+            <div>
+                <h4>{{formtitle}}</h4>
+                <p class="text-muted">{{available}}</p>
+            </div>
+            <div class="rtoc-form-card-actions">
+                <span class="rtoc-credit-badge"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="qai-badge-icon" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> {{costbadge}}</span>
+                {{#canrun}}
+                <form method="post" action="{{formaction}}" class="qsv-inline-form">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="analyze">
+                    <input type="hidden" name="type" value="{{type}}">
+                    <input type="hidden" name="year" value="{{year}}">
+                    <button type="submit" class="btn btn-primary" data-rtoc-spin="{{#cleanstr}} qsv_spin, local_rtocompliance {{/cleanstr}}">{{runlabel}}</button>
+                </form>
+                {{/canrun}}
+                {{^canrun}}
+                {{#notconfigured}}
+                <div class="alert alert-warning qai-wide-alert">{{#str}} qai_disabled, local_rtocompliance {{/str}}</div>
+                {{/notconfigured}}
+                {{^notconfigured}}
+                <div class="alert alert-warning qai-wide-alert">{{{noresptext}}} <a href="{{sendurl}}" class="btn btn-primary btn-sm qai-send-btn">{{sendlabel}}</a></div>
+                {{/notconfigured}}
+                {{/canrun}}
+            </div>
+        </div>
+    </div>
+    {{#hasrecent}}
+    <h3 class="section-title">{{#str}} qai_previous, local_rtocompliance {{/str}}</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>{{#str}} qai_th_date, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} qai_th_period, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} qai_th_responses, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} qai_th_sentiment, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} qai_th_satisfaction, local_rtocompliance {{/str}}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#recent}}
+            <tr>
+                <td>{{date}}</td>
+                <td>{{period}}</td>
+                <td>{{responses}}</td>
+                <td><span class="badge {{badge}}">{{sentiment}}</span></td>
+                <td>{{satisfaction}}</td>
+                <td><a href="{{viewurl}}" class="btn btn-sm btn-secondary">{{#str}} qai_view, local_rtocompliance {{/str}}</a></td>
+            </tr>
+            {{/recent}}
+        </tbody>
+    </table>
+    {{/hasrecent}}
+    <div class="rtoc-action-row">
+        <a href="{{surveysurl}}" class="btn btn-secondary">{{#str}} qi_backtosurveys, local_rtocompliance {{/str}}</a>
+    </div>
+</div>

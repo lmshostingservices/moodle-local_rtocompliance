@@ -33,64 +33,35 @@ $PAGE->set_title(get_string('surveys', 'local_rtocompliance'));
 $PAGE->set_heading(get_string('surveys', 'local_rtocompliance'));
 
 /**
- * BUG-SURVEY-AI-2CLICK (v4.2.34): one-click POST form helper that submits
- * directly to ai_analysis.php?action=analyze with sesskey + type + year, so
- * the user no longer has to click through to a confirmation page first.  A
- * JS confirm() dialog guards the 5-credit spend, and the same spinner UX
- * as the ai_analysis.php submit button (v4.2.33 BUG-SURVEY-AI-NORESP-2)
- * runs during the 30-60s OpenAI round-trip so the button never feels dead.
+ * BUG-SURVEY-AI-2CLICK (v4.2.34): template data for the one-click POST form that submits
+ * directly to ai_analysis.php?action=analyze with sesskey + type + year, so the user no
+ * longer has to click through to a confirmation page first. A confirm dialog guards the
+ * 5-credit spend, and the same spinner UX as the ai_analysis.php submit button runs during
+ * the 30-60s round-trip so the button never feels dead.
  *
  * @param string $type   'learner' or 'employer'
  * @param int    $year   Survey period year (e.g. 2026)
  * @param int    $count  Number of completed responses available for analysis
+ * @return array
  */
-function local_rtocompliance_render_run_analysis_form($type, $year, $count) {
-    $confirmmsg = "Run AI analysis on {$count} completed " . ($type === 'employer' ? 'employer' : 'learner')
-                . " survey response" . ($count === 1 ? '' : 's') . " for {$year}?\n\n"
-                . "This will deduct 5 platform credits from your balance and may take 30-60 seconds.";
-    echo html_writer::start_tag(
-        'form',
-        [
-            'method' => 'post',
-            'action' => (new \moodle_url('/local/rtocompliance/ai_analysis.php'))->out(false),
-            'style'  => 'display:inline;margin:0;',
-        ]
-    );
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'analyze']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'type', 'value' => $type]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'year', 'value' => (string)$year]);
-    echo html_writer::tag(
-        'button',
-        'Run AI Analysis (' . (int)$count . ' response' . ($count === 1 ? '' : 's') . ')',
-        [
-                'type'    => 'submit',
-                'class'   => 'btn btn-primary',
-                'title'   => 'Runs the AI analysis directly. You will be asked to confirm the 5-credit cost first.',
-                'data-rtoc-confirm' => $confirmmsg,
-                'data-rtoc-spin' => 'Analysing responses (please wait 30-60 seconds)...',
-            ]
-    );
-    echo html_writer::end_tag('form');
-    // Inject keyframes once per page render — duplicate-safe, browsers ignore
-    // identical @keyframes blocks.
-    static $styleinjected = false;
-    if (!$styleinjected) {
-        $styleinjected = true;
-    }
+function local_rtocompliance_run_analysis_form_data($type, $year, $count) {
+    $type = $type === 'employer' ? 'employer' : 'learner';
+    $plural = ((int)$count === 1) ? 'one' : 'many';
+    return [
+        'action' => (new \moodle_url('/local/rtocompliance/ai_analysis.php'))->out(false),
+        'sesskey' => sesskey(),
+        'type' => $type,
+        'year' => (string)$year,
+        'label' => get_string('qsv_run_' . $plural, 'local_rtocompliance', (int)$count),
+        // The question and the cost note are two paragraphs of the confirmation dialog.
+        'confirm' => get_string(
+            'qsv_confirm_' . $type . '_' . $plural,
+            'local_rtocompliance',
+            (object)['count' => (int)$count, 'year' => $year]
+        ) . "\n\n" . get_string('qsv_confirm_cost', 'local_rtocompliance'),
+    ];
 }
 
-
-$PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('surveys', 'local_rtocompliance'), null, null, 'surveys');
-
-echo html_writer::start_div('surveys-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('surveys', 'local_rtocompliance'));
-echo html_writer::end_div();
-echo html_writer::tag('p', 'Quality Indicator surveys are required annually under the AQTF Quality Indicators framework. This feature uses the standard AQTF Learner Questionnaire (LQ) and Employer Questionnaire (EQ), each answered on the 4-point agreement scale, and reports the Learner Engagement, Competency Development and Employer Satisfaction indicators.', ['class' => 'text-muted', 'style' => 'margin-bottom:1.5rem;']);
 
 $currentyear = date('Y');
 
@@ -144,7 +115,7 @@ $icoclock  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="
 $icobar    = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>';
 $icoaward  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
 
-echo local_rtocompliance_render_stat_cards([
+$statcards = local_rtocompliance_render_stat_cards([
     [
         'label' => get_string('surveys_card1', 'local_rtocompliance', $currentyear),
         'value' => $learnertotal,
@@ -195,141 +166,41 @@ echo local_rtocompliance_render_stat_cards([
     ],
 ], 'stats-cards');
 
-echo html_writer::start_div('survey-type-card');
-echo html_writer::tag('h3', get_string('survey_learner', 'local_rtocompliance'));
-echo html_writer::tag('p', 'The standard AQTF Learner Questionnaire (LQ) collects feedback across the Learner Engagement and Competency Development indicators — trainer quality, effective assessment, clarity of expectations, learning stimulation, active learning, training relevance, learning resources and effective support.');
-
-echo html_writer::start_div('rtoc-flex-row');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/survey_send.php', ['type' => 'learner']),
-    get_string('survey_send', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary', 'title' => 'Send the AQTF Learner Questionnaire to selected learners']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/survey_responses.php', ['type' => 'learner']),
-    get_string('survey_responses', 'local_rtocompliance'),
-    ['class' => 'btn btn-secondary', 'title' => 'View individual completed learner survey responses']
-);
-// BUG-SURVEY-AI FIX: Add per-type Run AI Analysis buttons inside each survey card so
-// users can navigate directly to the analysis page for the correct survey type.
-// BUG-SURVEY-BTN-PURPLE: removed inline indigo→purple gradient — the button now uses
-// the standard btn-primary blue so it matches Send Survey on the same row.
-// BUG-SURVEY-AI-NORESP (v4.2.32): when there are zero completed responses for the
-// year, the button on ai_analysis.php silently renders as a disabled grey "No
-// responses to analyse" span — to a manager who clicks the surveys.php link
-// without first checking that surveys have been sent AND completed, this looks
-// exactly like "Run AI Analysis does nothing".  Pre-check responsecount here
-// and render a tooltip-rich disabled button when responsecount === 0 so the
-// reason is obvious without needing to navigate.
-// BUG-SURVEY-AI-2CLICK (v4.2.34, 1 May 2026): a customer's screenshot showed the per-card
-// "Run AI Analysis (N responses)" buttons just navigate to ai_analysis.php where
-// she has to click ANOTHER "Run AI Analysis — 5 Credits" button to actually run
-// it.  Two clicks for one action — the per-card buttons looked like they should
-// run the analysis themselves.  Fix: turn the per-card button into a real POST
-// form that goes straight to action=analyze with sesskey+type+year, with a
-// JS confirm() guarding the 5-credit spend, and the same spinner UX as the
-// ai_analysis.php submit button so she sees the 30-60 second OpenAI round-trip
-// is in progress.  The standalone "AI Survey Analysis" button at the bottom
-// of the page is left as a plain navigation link because it's a generic entry
-// point that lets her switch survey type / year before running.
-if ($learnercount > 0) {
-    local_rtocompliance_render_run_analysis_form('learner', $currentyear, $learnercount);
-} else {
-    echo html_writer::tag(
-        'span',
-        'AI Analysis — no responses yet',
-        ['class' => 'btn btn-secondary disabled', 'title' => 'Send the learner survey and wait for at least one completed response before running AI analysis.', 'aria-disabled' => 'true']
-    );
+// BUG-SURVEY-AI-NORESP (v4.2.32): when there are zero completed responses for the year, the
+// per-type AI button is shown disabled with a tooltip so the reason is obvious without
+// navigating. BUG-SURVEY-AI-2CLICK (v4.2.34): when there are responses, the button is a
+// real POST form that goes straight to action=analyze (see the helper above).
+$typecards = [];
+foreach (['learner' => $learnercount, 'employer' => $employercount] as $type => $completedcount) {
+    $typecards[] = [
+        'title' => get_string('survey_' . $type, 'local_rtocompliance'),
+        'description' => get_string('qsv_' . $type . '_desc', 'local_rtocompliance'),
+        'sendurl' => (new moodle_url('/local/rtocompliance/survey_send.php', ['type' => $type]))->out(false),
+        'sendtip' => get_string('qsv_send_tip_' . $type, 'local_rtocompliance'),
+        'responsesurl' => (new moodle_url('/local/rtocompliance/survey_responses.php', ['type' => $type]))->out(false),
+        'responsestip' => get_string('qsv_responses_tip_' . $type, 'local_rtocompliance'),
+        'runform' => $completedcount > 0 ? local_rtocompliance_run_analysis_form_data($type, $currentyear, $completedcount) : false,
+        'norespstip' => get_string('qsv_noresp_tip_' . $type, 'local_rtocompliance'),
+        'responses' => $completedcount,
+        'pending' => $DB->count_records(
+            'local_rtocompliance_surveys',
+            [
+                'surveytype' => $type,
+                'year' => $currentyear,
+                'status' => 'pending',
+            ]
+        ),
+    ];
 }
-echo html_writer::end_div();
 
-echo html_writer::start_div('survey-stats');
-echo html_writer::start_div('survey-stat');
-echo html_writer::tag('div', $learnercount, ['class' => 'survey-stat-value']);
-echo html_writer::tag('div', 'Responses ' . $currentyear, ['class' => 'survey-stat-label']);
-echo html_writer::end_div();
-
-$pending = $DB->count_records(
-    'local_rtocompliance_surveys',
-    [
-        'surveytype' => 'learner',
-        'year' => $currentyear,
-        'status' => 'pending',
-    ]
-);
-echo html_writer::start_div('survey-stat');
-echo html_writer::tag('div', $pending, ['class' => 'survey-stat-value']);
-echo html_writer::tag('div', 'Pending', ['class' => 'survey-stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-
-echo html_writer::start_div('survey-type-card');
-echo html_writer::tag('h3', get_string('survey_employer', 'local_rtocompliance'));
-echo html_writer::tag('p', 'The standard AQTF Employer Questionnaire (EQ) collects feedback for the Employer Satisfaction indicator — trainer quality, effective assessment, training relevance, competency development, training resources, effective support and overall satisfaction.');
-
-echo html_writer::start_div('rtoc-flex-row');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/survey_send.php', ['type' => 'employer']),
-    get_string('survey_send', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary', 'title' => 'Send the AQTF Employer Questionnaire to selected employers']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/survey_responses.php', ['type' => 'employer']),
-    get_string('survey_responses', 'local_rtocompliance'),
-    ['class' => 'btn btn-secondary', 'title' => 'View individual completed employer survey responses']
-);
-// BUG-SURVEY-AI FIX: Per-type Run AI Analysis button for employer surveys.
-// BUG-SURVEY-BTN-PURPLE: removed inline indigo→purple gradient — see learner button above.
-// BUG-SURVEY-AI-NORESP (v4.2.32): same disabled-state pre-check as learner — see comment above.
-// BUG-SURVEY-AI-2CLICK (v4.2.34): one-click POST form, see learner comment above.
-if ($employercount > 0) {
-    local_rtocompliance_render_run_analysis_form('employer', $currentyear, $employercount);
-} else {
-    echo html_writer::tag(
-        'span',
-        'AI Analysis — no responses yet',
-        ['class' => 'btn btn-secondary disabled', 'title' => 'Send the employer survey and wait for at least one completed response before running AI analysis.', 'aria-disabled' => 'true']
-    );
-}
-echo html_writer::end_div();
-
-echo html_writer::start_div('survey-stats');
-echo html_writer::start_div('survey-stat');
-echo html_writer::tag('div', $employercount, ['class' => 'survey-stat-value']);
-echo html_writer::tag('div', 'Responses ' . $currentyear, ['class' => 'survey-stat-label']);
-echo html_writer::end_div();
-
-$pending = $DB->count_records(
-    'local_rtocompliance_surveys',
-    [
-        'surveytype' => 'employer',
-        'year' => $currentyear,
-        'status' => 'pending',
-    ]
-);
-echo html_writer::start_div('survey-stat');
-echo html_writer::tag('div', $pending, ['class' => 'survey-stat-value']);
-echo html_writer::tag('div', 'Pending', ['class' => 'survey-stat-label']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-
-echo html_writer::start_div('rtoc-action-row');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/qi_report.php'),
-    get_string('survey_summary', 'local_rtocompliance'),
-    ['class' => 'btn btn-outline-primary', 'title' => 'Open the Quality Indicator summary report of all survey results']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/ai_analysis.php'),
-    'AI Survey Analysis',
-    ['class' => 'btn btn-primary', 'style' => 'background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none;', 'title' => 'Open the AI survey analysis page to choose a survey type and year before running']
-);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-
+$PAGE->add_body_class("path-local-rtocompliance");
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('surveys', 'local_rtocompliance'), null, null, 'surveys');
+echo $OUTPUT->render_from_template('local_rtocompliance/surveys', [
+    'statcards' => $statcards,
+    'year' => $currentyear,
+    'typecards' => $typecards,
+    'summaryurl' => (new moodle_url('/local/rtocompliance/qi_report.php'))->out(false),
+    'aiurl' => (new moodle_url('/local/rtocompliance/ai_analysis.php'))->out(false),
+]);
 echo $OUTPUT->footer();

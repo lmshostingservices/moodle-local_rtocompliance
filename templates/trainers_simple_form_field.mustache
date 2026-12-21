@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers_simple_form_field
+
+    One field of local_rtocompliance/trainers_simple_form.
+
+    Context variables required for this template:
+    * groupclass - Wrapper class.
+    * label, labelclass - Label text and extra label class.
+    * fieldname, fieldid - Input name and id.
+    * istext, inputtype - Input element and its type.
+    * isarea, rows - Textarea and its rows.
+    * isselect, options - Select and its options (value, label, selected).
+    * ischeck, checked - Checkbox.
+    * isnote, notetext - Muted note paragraph instead of a field.
+    * value, placeholder, required - Field value, placeholder, required flag.
+
+    Example context (json):
+    {
+        "groupclass": "form-group",
+        "label": "Location",
+        "fieldname": "location",
+        "fieldid": "location",
+        "istext": true,
+        "inputtype": "text",
+        "value": "",
+        "placeholder": "e.g. Head Office",
+        "required": false
+    }
+}}
+        {{#isnote}}<p class="text-muted gove-note">{{notetext}}</p>{{/isnote}}
+        {{^isnote}}
+        <div class="{{groupclass}}">
+            {{#ischeck}}
+            <label class="gove-checklabel"><input type="checkbox" name="{{fieldname}}" value="1" class="gove-check"{{#checked}} checked="checked"{{/checked}}>{{label}}</label>
+            {{/ischeck}}
+            {{^ischeck}}
+            <label{{#fieldid}} for="{{fieldid}}"{{/fieldid}} class="form-label{{#labelclass}} {{labelclass}}{{/labelclass}}">{{label}}</label>
+            {{#istext}}<input type="{{inputtype}}" name="{{fieldname}}"{{#fieldid}} id="{{fieldid}}"{{/fieldid}} class="form-control" value="{{value}}"{{#placeholder}} placeholder="{{placeholder}}"{{/placeholder}}{{#required}} required="required"{{/required}}>{{/istext}}
+            {{#isarea}}<textarea name="{{fieldname}}"{{#fieldid}} id="{{fieldid}}"{{/fieldid}} class="form-control" rows="{{rows}}"{{#placeholder}} placeholder="{{placeholder}}"{{/placeholder}}{{#required}} required="required"{{/required}}>{{value}}</textarea>{{/isarea}}
+            {{#isselect}}<select name="{{fieldname}}"{{#fieldid}} id="{{fieldid}}"{{/fieldid}} class="form-control"{{#required}} required="required"{{/required}}>{{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}</select>{{/isselect}}
+            {{/ischeck}}
+        </div>
+        {{/isnote}}

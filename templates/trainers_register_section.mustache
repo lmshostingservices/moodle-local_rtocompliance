@@ -1,0 +1,62 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers_register_section
+
+    One section of a register page: optional sub-heading, notice cards, a table or an empty state.
+    All visible text arrives already translated from PHP.
+
+    Context variables required for this template:
+    * sectionhtml - Optional trusted HTML built by core/plugin renderers (e.g. stat cards), shown first.
+    * subheading - Optional h3 heading.
+    * notices - Cards: noticeclass (e.g. "warning"), noticetitle, noticetext.
+    * table - Optional table (local_rtocompliance/trainers_register_table) plus scroll (wrap in a scroll div).
+    * empty - Optional empty state: iconhtml, emptytitle, emptytext, emptybutton (url, label, tooltip).
+
+    Example context (json):
+    {
+        "subheading": "Coverage Gaps",
+        "notices": [{"noticeclass": "warning", "noticetitle": "", "noticetext": "Read-only section."}],
+        "table": {"scroll": true, "tableclass": "data-table", "headers": [{"label": "Code"}], "rows": [{"cells": [{"text": "BSB30120"}]}]},
+        "empty": null
+    }
+}}
+{{{sectionhtml}}}
+{{#subheading}}
+<div class="compliance-header">
+    <h3>{{subheading}}</h3>
+</div>
+{{/subheading}}
+{{#notices}}
+<div class="info-card{{#noticeclass}} {{noticeclass}}{{/noticeclass}}">
+    {{#noticetitle}}<h4>{{noticetitle}}</h4>{{/noticetitle}}
+    <p>{{noticetext}}</p>
+</div>
+{{/notices}}
+{{#table}}
+{{#scroll}}<div class="rtoc-table-scroll">{{/scroll}}
+{{> local_rtocompliance/trainers_register_table }}
+{{#scroll}}</div>{{/scroll}}
+{{/table}}
+{{#empty}}
+<div class="empty-state">
+    {{{iconhtml}}}
+    <h3>{{emptytitle}}</h3>
+    <p>{{emptytext}}</p>
+    {{#emptybutton}}<a href="{{url}}" class="btn btn-primary"{{#tooltip}} title="{{tooltip}}"{{/tooltip}}>{{label}}</a>{{/emptybutton}}
+</div>
+{{/empty}}

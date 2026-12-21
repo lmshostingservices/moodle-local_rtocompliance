@@ -42,11 +42,11 @@ class reissue_cert {
         try {
             $source = $DB->get_record('local_rtocompliance_certs', ['id' => $sourceid], '*', MUST_EXIST);
         } catch (\Throwable $e) {
-            return (['ok' => false, 'error' => 'Source certificate not found']);
+            return (['ok' => false, 'error' => get_string('ccrt_err_sourcenotfound', 'local_rtocompliance')]);
         }
 
         if ($source->status !== 'issued') {
-            return (['ok' => false, 'error' => 'Source certificate is not in issued status (current: ' . s($source->status) . ')']);
+            return (['ok' => false, 'error' => get_string('ccrt_err_sourcenotissued', 'local_rtocompliance', s($source->status))]);
         }
 
         // USI compliance gate (Clause 12) — testamur and statement reissues require
@@ -59,7 +59,7 @@ class reissue_cert {
                     return (
                         [
                             'ok' => false,
-                            'error' => 'USI not verified for this student — Clause 12 blocks reissue of testamur/statement until USI verification is complete.',
+                            'error' => get_string('ccrt_err_reissueusi', 'local_rtocompliance'),
                         ]);
                 }
             }
@@ -85,8 +85,16 @@ class reissue_cert {
         );
         if (!$creditresult['ok']) {
             $errmsg = ($creditresult['error'] ?? '') === 'INSUFFICIENT_CREDITS'
-                ? 'Insufficient credits — reissue costs 5 credits. Current balance: ' . (int)($creditresult['credits'] ?? 0) . '.'
-                : 'Credit charge failed: ' . s($creditresult['error'] ?? 'unknown');
+                ? get_string(
+                    'ccrt_err_reissuecredits',
+                    'local_rtocompliance',
+                    ['cost' => 5, 'balance' => (int)($creditresult['credits'] ?? 0)]
+                )
+                : get_string(
+                    'ccrt_err_creditcharge',
+                    'local_rtocompliance',
+                    s($creditresult['error'] ?? get_string('ccrt_bulk_unknownerror', 'local_rtocompliance'))
+                );
             return (['ok' => false, 'error' => $errmsg, 'buyUrl' => $creditresult['buyUrl'] ?? null]);
         }
 
@@ -110,7 +118,11 @@ class reissue_cert {
         $newcert->verifytoken       = local_rtocompliance_generate_certificate_token();
         $newcert->status            = 'issued';
         $newcert->issuedby          = $USER->id;
-        $newcert->notes             = trim(($source->notes ? $source->notes . "\n\n" : '') . 'Reissued from ' . $source->certnumber . ' (originally issued ' . userdate($source->issuedate, '%d %b %Y') . ')');
+        $newcert->notes             = trim(($source->notes ? $source->notes . "\n\n" : '') . get_string(
+            'ccrt_note_reissuedfrom',
+            'local_rtocompliance',
+            ['cert' => $source->certnumber, 'date' => userdate($source->issuedate, '%d %b %Y')]
+        ));
         $newcert->emailsent         = 0;
         $newcert->emailsentdate     = null;
         $newcert->replacement_of    = $source->id;
@@ -121,7 +133,7 @@ class reissue_cert {
         try {
             $newcert->id = $DB->insert_record('local_rtocompliance_certs', $newcert);
         } catch (\Throwable $e) {
-            return (['ok' => false, 'error' => 'Database insert failed: ' . s($e->getMessage())]);
+            return (['ok' => false, 'error' => get_string('ccrt_err_dbinsert', 'local_rtocompliance', s($e->getMessage()))]);
         }
 
         // Mark the source cert as superseded — ORIGINAL row is preserved untouched
@@ -193,8 +205,12 @@ class reissue_cert {
                 'new_id'         => (int)$newcert->id,
                 'new_certnumber' => $newcertnumber,
                 'source_id'      => (int)$source->id,
-                'message'        => 'Reissued as ' . $newcertnumber . '. Original ' . $source->certnumber . ' preserved for audit trail.',
+                'message'        => get_string(
+                    'ccrt_reissued_msg',
+                    'local_rtocompliance',
+                    ['new' => $newcertnumber, 'old' => $source->certnumber]
+                ),
             ]);
-        return ['ok' => false, 'error' => 'No response'];
+        return ['ok' => false, 'error' => get_string('ccrt_err_noresponse', 'local_rtocompliance')];
     }
 }

@@ -50,16 +50,16 @@ class governance_form extends \moodleform {
             'ceo' => get_string('position_ceo', 'local_rtocompliance'),
             'secretary' => get_string('position_secretary', 'local_rtocompliance'),
             'public_officer' => get_string('position_public_officer', 'local_rtocompliance'),
-            'cfo' => 'Chief Financial Officer',
-            'chair' => 'Board Chair/Chairperson',
-            'high_managerial_agent' => 'High Managerial Agent',
-            'rto_manager' => 'RTO Manager/Compliance Manager',
-            'training_manager' => 'Training Manager',
-            'quality_manager' => 'Quality/Audit Manager',
-            'sole_trader' => 'Sole Trader/Owner',
-            'partner' => 'Partner (Partnership)',
-            'trustee' => 'Trustee',
-            'other' => 'Other (specify in notes)',
+            'cfo' => get_string('govf_chieffinanciaofficer', 'local_rtocompliance'),
+            'chair' => get_string('govf_boardchairchairper', 'local_rtocompliance'),
+            'high_managerial_agent' => get_string('govf_highmanageriagent', 'local_rtocompliance'),
+            'rto_manager' => get_string('govf_rtomanagercomplianmanage', 'local_rtocompliance'),
+            'training_manager' => get_string('govf_trainingmanager', 'local_rtocompliance'),
+            'quality_manager' => get_string('govf_qualityauditmanager', 'local_rtocompliance'),
+            'sole_trader' => get_string('govf_soletraderowner', 'local_rtocompliance'),
+            'partner' => get_string('govf_partnerpartners', 'local_rtocompliance'),
+            'trustee' => get_string('govf_trustee', 'local_rtocompliance'),
+            'other' => get_string('govf_otherspecifynotes', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'positiontype', get_string('position_type', 'local_rtocompliance'), $positionoptions);
         $mform->addRule('positiontype', get_string('required'), 'required', null, 'client');
@@ -84,7 +84,7 @@ class governance_form extends \moodleform {
         $mform->addElement('date_selector', 'cessationdate', get_string('cessation_date', 'local_rtocompliance'), ['optional' => true]);
         $mform->addHelpButton('cessationdate', 'cessationdate', 'local_rtocompliance');
 
-        $mform->addElement('header', 'declarations', 'Fit & Proper Person Declaration');
+        $mform->addElement('header', 'declarations', get_string('govf_fitproperpersondeclarat', 'local_rtocompliance'));
         $mform->addHelpButton('declarations', 'declarations_header', 'local_rtocompliance');
 
         $mform->addElement('advcheckbox', 'fitproperdeclared', get_string('fit_proper_declared', 'local_rtocompliance'));
@@ -95,16 +95,14 @@ class governance_form extends \moodleform {
         $mform->hideIf('fitproperdeclareddate', 'fitproperdeclared', 'notchecked');
         $mform->addHelpButton('fitproperdeclareddate', 'fitproperdeclareddate', 'local_rtocompliance');
 
-        $mform->addElement('header', 'suitability', 'Suitability Assessment');
+        $mform->addElement('header', 'suitability', get_string('govf_suitabilassessme', 'local_rtocompliance'));
         $mform->addHelpButton('suitability', 'suitability_header', 'local_rtocompliance');
 
         $mform->addElement(
             'static',
             'suitabilityhelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">
-            <strong>ASQA Requirement:</strong> RTOs must assess the suitability of all high managerial agents before they take up their role. 
-            This includes examining character, experience, qualifications, and any convictions/prohibitions that may affect their fitness.</div>'
+            \html_writer::div(get_string('govf_alert1', 'local_rtocompliance'), 'alert alert-info govf-alert')
         );
 
         $mform->addElement('advcheckbox', 'suitabilityassessed', get_string('suitability_assessed', 'local_rtocompliance'));
@@ -115,11 +113,11 @@ class governance_form extends \moodleform {
         $mform->hideIf('suitabilityassesseddate', 'suitabilityassessed', 'notchecked');
         $mform->addHelpButton('suitabilityassesseddate', 'suitabilityassesseddate', 'local_rtocompliance');
 
-        $mform->addElement('text', 'suitabilityevidencefile', 'Evidence Document (filename)', ['size' => 80, 'maxlength' => 255, 'placeholder' => 'e.g., Suitability_Assessment_JohnSmith_2024.pdf']);
+        $mform->addElement('text', 'suitabilityevidencefile', get_string('govf_evidencedocumentfilename', 'local_rtocompliance'), ['size' => 80, 'maxlength' => 255, 'placeholder' => get_string('govf_egsuitabilassessme', 'local_rtocompliance')]);
         $mform->setType('suitabilityevidencefile', PARAM_TEXT);
         $mform->hideIf('suitabilityevidencefile', 'suitabilityassessed', 'notchecked');
 
-        $mform->addElement('header', 'policecheck', 'Police Check');
+        $mform->addElement('header', 'policecheck', get_string('govf_policecheck', 'local_rtocompliance'));
         $mform->addHelpButton('policecheck', 'policecheck_header', 'local_rtocompliance');
 
         $mform->addElement('date_selector', 'policecheckdate', get_string('police_check_date', 'local_rtocompliance'), ['optional' => true]);
@@ -127,17 +125,17 @@ class governance_form extends \moodleform {
 
         $policecheckstatusoptions = [
             '' => get_string('choosedots'),
-            'clear' => 'Clear',
-            'disclosures' => 'Disclosures Present',
-            'pending' => 'Pending',
-            'not_required' => 'Not Required',
+            'clear' => get_string('govf_clear', 'local_rtocompliance'),
+            'disclosures' => get_string('govf_disclosupresent', 'local_rtocompliance'),
+            'pending' => get_string('govf_pending', 'local_rtocompliance'),
+            'not_required' => get_string('govf_notrequired', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'policecheckstatus', get_string('police_check_status', 'local_rtocompliance'), $policecheckstatusoptions);
         $mform->addHelpButton('policecheckstatus', 'policecheckstatus', 'local_rtocompliance');
 
         $statusoptions = [
-            'active' => 'Active',
-            'inactive' => 'Inactive',
+            'active' => get_string('govf_active', 'local_rtocompliance'),
+            'inactive' => get_string('govf_inactive', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'status', get_string('status', 'local_rtocompliance'), $statusoptions);
         $mform->setDefault('status', 'active');

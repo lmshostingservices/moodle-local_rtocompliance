@@ -22,6 +22,7 @@
  */
 
 import {ready} from 'local_rtocompliance/actions';
+import {fmt} from 'local_rtocompliance/lang';
 
 /**
  * Keep a button disabled until every matching checkbox is ticked.
@@ -94,9 +95,9 @@ export const busySubmit = (buttonid, text) => {
  * @param {string} countid Id of the element that shows "x of y shown" (may be empty).
  * @param {string} rowselector Row selector inside the table.
  * @param {string} attribute Attribute holding the search text; empty uses the row text.
- * @param {string} noun Word after the count, e.g. "students".
+ * @param {string} countText Translated count text with {$a->shown} and {$a->total} placeholders.
  */
-export const rowFilter = (inputid, tableid, countid, rowselector, attribute, noun) => {
+export const rowFilter = (inputid, tableid, countid, rowselector, attribute, countText) => {
     ready(() => {
         const input = document.getElementById(inputid);
         const table = document.getElementById(tableid);
@@ -117,7 +118,7 @@ export const rowFilter = (inputid, tableid, countid, rowselector, attribute, nou
                 }
             });
             if (count) {
-                count.textContent = shown + ' of ' + rows.length + ' ' + noun + ' shown';
+                count.textContent = fmt(countText, {shown: shown, total: rows.length});
             }
         };
         input.addEventListener('input', filterRows);

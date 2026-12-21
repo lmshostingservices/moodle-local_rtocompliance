@@ -42,83 +42,83 @@ class certificate_validator {
     private const AQF_TEMPLATE_REQUIREMENTS = [
         'testamur' => [
             'required_fields' => [
-                'organisationName'      => 'Organisation (RTO) name is required',
-                'rtoCode'               => 'RTO code (TOID) must appear on a testamur',
-                'signatoryName'         => 'An authorised signatory name is required',
-                'qualificationCode'     => 'Qualification code is required',
-                'qualificationName'     => 'Qualification name is required',
-                'certifyStatement'      => 'The "This is to certify that" line is required on a testamur',
-                'attainedStatement'     => 'The "has fulfilled the requirements for" line is required on a testamur',
-                'aqfStatementText'      => 'AQF recognition statement is required for testamur certificates',
-                'nrtLogo'               => 'The Nationally Recognised Training (NRT) logo is required on a testamur',
-                'issueDate'             => 'A date of issue is required on a testamur (ASQA Sample Forms fact sheet p.2)',
-                'authenticityMeasure'   => 'An authenticity measure (organisation seal, verification URL or QR) is required',
+                'organisationName'      => 'cval_organisationname',
+                'rtoCode'               => 'cval_rtocode',
+                'signatoryName'         => 'cval_signatoryname',
+                'qualificationCode'     => 'cval_qualificationcode',
+                'qualificationName'     => 'cval_qualificationname',
+                'certifyStatement'      => 'cval_certifystatement',
+                'attainedStatement'     => 'cval_attainedstatement',
+                'aqfStatementText'      => 'cval_aqfstatementtext',
+                'nrtLogo'               => 'cval_nrtlogo',
+                'issueDate'             => 'cval_issuedate',
+                'authenticityMeasure'   => 'cval_authenticitymeasure',
             ],
             'recommended_fields' => [
-                'rtoLogo'            => 'RTO logo enhances professional appearance — upload via the Branding panel',
-                'aqfLogo'           => 'AQF logo is permitted (and recommended) on a testamur',
-                'signatoryTitle'    => 'Including the signatory position/title strengthens the authorised person section',
-                'signatorySignature' => 'A signatory signature image adds authenticity (ASQA mandates the authorised person; a signature is optional)',
-                'organisationSeal'  => 'An organisation seal / corporate identifier is one accepted form of the authenticity measure',
-                'includeQrCode'     => 'QR code verification improves certificate security',
+                'rtoLogo'            => 'cval_rtologo',
+                'aqfLogo'           => 'cval_aqflogo',
+                'signatoryTitle'    => 'cval_signatorytitle',
+                'signatorySignature' => 'cval_signatorysignature',
+                'organisationSeal'  => 'cval_organisationseal',
+                'includeQrCode'     => 'cval_includeqrcode',
             ],
             'mandatory_statement' => null,
         ],
         'statement' => [
             'required_fields' => [
-                'organisationName'           => 'Organisation (RTO) name is required',
-                'rtoCode'                    => 'RTO code (TOID) must appear on a Statement of Attainment',
-                'signatoryName'              => 'An authorised signatory name is required',
-                'unitsOfCompetency'          => 'Units of competency table must be on a Statement of Attainment',
-                'soaHeading'                 => 'The "Statement of Attainment" heading is required',
-                'soaIntroStatement'          => 'The "This is a statement that" opening phrase is required on a Statement of Attainment (ASQA fact sheet p.4)',
-                'soaAttainedStatement'       => 'The "has attained" phrase is required on a Statement of Attainment (ASQA fact sheet p.4)',
-                'headerText'                 => 'The mandatory NOT-A-TESTAMUR statement is required',
-                'nrtLogo'                    => 'The Nationally Recognised Training (NRT) logo is required',
-                'issueDate'                  => 'A date of issue is required on a Statement of Attainment (ASQA fact sheet p.4)',
-                'authenticityMeasure'        => 'An authenticity measure (organisation seal, verification URL or QR) is required',
+                'organisationName'           => 'cval_organisationname',
+                'rtoCode'                    => 'cval_rtocode_statement',
+                'signatoryName'              => 'cval_signatoryname',
+                'unitsOfCompetency'          => 'cval_unitsofcompetency',
+                'soaHeading'                 => 'cval_soaheading',
+                'soaIntroStatement'          => 'cval_soaintrostatement',
+                'soaAttainedStatement'       => 'cval_soaattainedstatement',
+                'headerText'                 => 'cval_headertext',
+                'nrtLogo'                    => 'cval_nrtlogo_statement',
+                'issueDate'                  => 'cval_issuedate_statement',
+                'authenticityMeasure'        => 'cval_authenticitymeasure',
             ],
             'recommended_fields' => [
-                'rtoLogo'                              => 'RTO logo enhances professional appearance',
-                'signatoryTitle'                       => 'Including the signatory position/title strengthens the authorised person section',
-                'signatorySignature'                   => 'A signatory signature image adds authenticity (ASQA mandates the authorised person; a signature is optional)',
-                'organisationSeal'                     => 'An organisation seal / corporate identifier is one accepted form of the authenticity measure',
-                'qualificationPartOfStatement'         => 'A "These competencies form part of [code and title of qualification]" line is the ASQA-recommended statement showing how the units relate to a qualification (Sample forms of AQF certification documentation). This is the only relationship statement needed on a Statement of Attainment.',
-                'includeQrCode'                        => 'QR code verification improves certificate security',
+                'rtoLogo'                              => 'cval_rtologo_statement',
+                'signatoryTitle'                       => 'cval_signatorytitle',
+                'signatorySignature'                   => 'cval_signatorysignature',
+                'organisationSeal'                     => 'cval_organisationseal',
+                'qualificationPartOfStatement'         => 'cval_qualificationpartofstatement',
+                'includeQrCode'                        => 'cval_includeqrcode',
             ],
-            'mandatory_statement' => 'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.',
+            'mandatory_statement' => 'cval_soamandatorystatement',
         ],
         'record' => [
             'required_fields' => [
-                'organisationName'      => 'Organisation (RTO) name is required',
+                'organisationName'      => 'cval_organisationname',
                 // ASQA fact sheet p.3: "RTO NAME, CODE and LOGO" are all listed as
                 // mandatory elements on the Record of Results.
-                'rtoCode'               => 'RTO code (TOID) must appear on a Record of Results (ASQA fact sheet p.3)',
+                'rtoCode'               => 'cval_rtocode_record',
                 // ASQA fact sheet p.3: "Name of qualification: CODE and FULL TITLE of
                 // VET qualification" is mandatory on the Record of Results.
-                'qualificationCode'     => 'Qualification code is required on a Record of Results (ASQA fact sheet p.3)',
-                'qualificationName'     => 'Qualification name is required on a Record of Results (ASQA fact sheet p.3)',
-                'signatoryName'         => 'An authorised signatory name is required',
-                'unitsOfCompetency'     => 'Units of competency table must be on a Record of Results',
-                'rorHeading'            => 'The "Record of Results" heading is required',
-                'issueDate'             => 'A date of issue is required on a Record of Results (ASQA fact sheet p.3)',
-                'authenticityMeasure'   => 'An authenticity measure (organisation seal, verification URL or QR) is required',
+                'qualificationCode'     => 'cval_qualificationcode_record',
+                'qualificationName'     => 'cval_qualificationname_record',
+                'signatoryName'         => 'cval_signatoryname',
+                'unitsOfCompetency'     => 'cval_unitsofcompetency_record',
+                'rorHeading'            => 'cval_rorheading',
+                'issueDate'             => 'cval_issuedate_record',
+                'authenticityMeasure'   => 'cval_authenticitymeasure',
             ],
             'recommended_fields' => [
-                'rtoLogo'        => 'RTO logo enhances professional appearance (ASQA fact sheet p.3 includes logo)',
-                'signatoryTitle' => 'Including the signatory position/title strengthens the authorised person section',
-                'studentUSI'     => 'Student USI (or ID number) may be included on a Record of Results to authenticate the student — optional (ASQA fact sheet p.3)',
-                'includeQrCode'  => 'QR code verification improves certificate security',
+                'rtoLogo'        => 'cval_rtologo_record',
+                'signatoryTitle' => 'cval_signatorytitle',
+                'studentUSI'     => 'cval_studentusi',
+                'includeQrCode'  => 'cval_includeqrcode',
             ],
             'mandatory_statement' => null,
         ],
         'attendance' => [
             'required_fields' => [
-                'organisationName' => 'Organisation name is required for all certificates',
+                'organisationName' => 'cval_organisationname_attendance',
             ],
             'recommended_fields' => [
-                'signatoryName'       => 'Including signatory name adds credibility',
-                'includeQrCode'       => 'QR code verification improves certificate security',
+                'signatoryName'       => 'cval_signatoryname_attendance',
+                'includeQrCode'       => 'cval_includeqrcode',
                 // AUTHENTICITY-MEASURE-COMPLETION (v4.4.9): ASQA fact sheet
                 // "Sample forms of AQF certification documentation" specifies
                 // AUTHENTICITY MEASURE on all cert types as a fraud-reduction
@@ -126,7 +126,7 @@ class certificate_validator {
                 // Completion/attendance are non-accredited so it is RECOMMENDED,
                 // not required. The authenticity_measure dynamic field renders
                 // the certificate verification URL automatically.
-                'authenticityMeasure' => 'An authenticity measure (cert number, verification URL, or organisational seal) reduces fraud risk — the RTO must supply this. Add the "Authenticity measure" field from the Dynamic fields palette; it will render as a verification URL. For a physical seal or watermark, upload via the Branding panel.',
+                'authenticityMeasure' => 'cval_authenticitymeasure_attendance',
             ],
             'mandatory_statement' => null,
         ],
@@ -136,14 +136,14 @@ class certificate_validator {
         // student name + course/activity name + completion date + RTO.
         'completion' => [
             'required_fields' => [
-                'organisationName' => 'Organisation name is required for all certificates',
+                'organisationName' => 'cval_organisationname_attendance',
             ],
             'recommended_fields' => [
-                'signatoryName'       => 'Including a signatory name adds credibility',
-                'signatoryTitle'      => 'Including the signatory position improves clarity',
-                'includeQrCode'       => 'QR code verification improves certificate security',
+                'signatoryName'       => 'cval_signatoryname_completion',
+                'signatoryTitle'      => 'cval_signatorytitle_completion',
+                'includeQrCode'       => 'cval_includeqrcode',
                 // AUTHENTICITY-MEASURE-COMPLETION (v4.4.9): see attendance note above.
-                'authenticityMeasure' => 'An authenticity measure (cert number, verification URL, or organisational seal) reduces fraud risk — the RTO must supply this. Add the "Authenticity measure" field from the Dynamic fields palette; it will render as a verification URL. For a physical seal or watermark, upload via the Branding panel.',
+                'authenticityMeasure' => 'cval_authenticitymeasure_attendance',
             ],
             'mandatory_statement' => null,
         ],
@@ -216,8 +216,8 @@ class certificate_validator {
         if (!isset(self::AQF_TEMPLATE_REQUIREMENTS[$certtype])) {
             $errors[] = [
                 'field' => 'certtype',
-                'rule' => 'Valid certificate type required',
-                'message' => 'Unknown certificate type: ' . $certtype,
+                'rule' => 'certtype',
+                'message' => get_string('cval_unknowncerttype', 'local_rtocompliance', $certtype),
                 'severity' => 'error',
             ];
             return ['isCompliant' => false, 'errors' => $errors, 'warnings' => $warnings];
@@ -257,10 +257,11 @@ class certificate_validator {
         $rules = self::AQF_TEMPLATE_REQUIREMENTS[$certtype];
 
         // Required: each rule field maps to a dynamickey that must be on the canvas.
-        foreach ($rules['required_fields'] as $rulekey => $message) {
+        foreach ($rules['required_fields'] as $rulekey => $messagekey) {
             if (!isset(self::REQUIREMENT_TO_DYNAMICKEY[$rulekey])) {
                 continue; // Site-config check, not a canvas check.
             }
+            $message = get_string($messagekey, 'local_rtocompliance');
             $needed = self::REQUIREMENT_TO_DYNAMICKEY[$rulekey];
 
             // RTO-IDENTITY-IN-LOGO (v6.2.27): when the admin has confirmed (in RTO / Branding
@@ -292,21 +293,22 @@ class certificate_validator {
             if (!$satisfied) {
                 $errors[] = [
                     'field' => $needed,
-                    'rule' => 'AQF Mandatory Requirement',
+                    'rule' => 'aqf_mandatory',
                     'message' => $rulekey === 'authenticityMeasure'
-                        ? $message . ' — add either the "Authenticity measure" field (renders as a verification URL) OR the "Verification QR code" field to the canvas.'
-                        : $message . ' — drag the "' . $needed . '" field onto the canvas.',
+                        ? get_string('cval_fix_authenticity', 'local_rtocompliance', $message)
+                        : get_string('cval_fix_dragfield', 'local_rtocompliance', ['message' => $message, 'field' => $needed]),
                     'severity' => 'error',
-                    'aqfReference' => 'AQF Qualifications Issuance Policy',
+                    'aqfReference' => get_string('cval_ref_aqfissuance', 'local_rtocompliance'),
                 ];
             }
         }
 
         // Recommended: produce warnings only.
-        foreach ($rules['recommended_fields'] as $rulekey => $message) {
+        foreach ($rules['recommended_fields'] as $rulekey => $messagekey) {
             if (!isset(self::REQUIREMENT_TO_DYNAMICKEY[$rulekey])) {
                 continue;
             }
+            $message = get_string($messagekey, 'local_rtocompliance');
             $needed = self::REQUIREMENT_TO_DYNAMICKEY[$rulekey];
 
             // FIX-QR-AUTHENTICITY (v5.0.3): same OR-logic for recommended authenticityMeasure.
@@ -327,8 +329,12 @@ class certificate_validator {
             if (!$satisfied) {
                 $warnings[] = [
                     'field' => $needed,
-                    'rule' => 'Recommended Practice',
-                    'message' => $message . ' — consider dragging the "' . $needed . '" field onto the canvas.',
+                    'rule' => 'recommended',
+                    'message' => get_string(
+                        'cval_fix_considerfield',
+                        'local_rtocompliance',
+                        ['message' => $message, 'field' => $needed]
+                    ),
                     'severity' => 'warning',
                 ];
             }
@@ -338,10 +344,10 @@ class certificate_validator {
         if (empty($dynamickeysoncanvas['student.fullname'])) {
             $errors[] = [
                 'field' => 'student.fullname',
-                'rule' => 'AQF Mandatory Requirement',
-                'message' => 'The student\'s full name must appear on every certificate — drag the "student.fullname" field onto the canvas.',
+                'rule' => 'aqf_mandatory',
+                'message' => get_string('cval_studentfullname', 'local_rtocompliance'),
                 'severity' => 'error',
-                'aqfReference' => 'AQF Qualifications Issuance Policy',
+                'aqfReference' => get_string('cval_ref_aqfissuance', 'local_rtocompliance'),
             ];
         }
 
@@ -361,13 +367,16 @@ class certificate_validator {
             if (in_array($certtype, $forbidden, true) && !empty($dynamickeysoncanvas[$dynkey])) {
                 $errors[] = [
                     'field' => $dynkey,
-                    'rule' => 'ASQA Compliance — field forbidden on this certificate type',
-                    'message' => 'The "' . ($meta['label'] ?? $dynkey) . '" field is not permitted on a '
-                        . $certtype . ' template — remove it from the canvas.',
+                    'rule' => 'forbidden_field',
+                    'message' => get_string(
+                        'cval_forbiddenfield',
+                        'local_rtocompliance',
+                        ['field' => ($meta['label'] ?? $dynkey), 'certtype' => $certtype]
+                    ),
                     'severity' => 'error',
                     'aqfReference' => $dynkey === 'nrt_logo'
-                        ? 'NRT Logo Specifications and Conditions of Use'
-                        : 'ASQA Practice Guide',
+                        ? get_string('cval_ref_nrtlogo', 'local_rtocompliance')
+                        : get_string('cval_ref_asqaguide', 'local_rtocompliance'),
                 ];
             }
         }
@@ -382,12 +391,13 @@ class certificate_validator {
         ) {
             $errors[] = [
                 'field' => 'student.usi',
-                'rule' => 'ASQA Compliance — USI must NOT appear',
-                'message' => 'The Unique Student Identifier (USI) must NOT appear on a '
-                    . ($certtype === 'testamur' ? 'testamur' : 'Statement of Attainment')
-                    . '. Remove the "student.usi" field from the canvas. (USI is recorded internally and may only appear on a Record of Results.)',
+                'rule' => 'usi_forbidden',
+                'message' => get_string(
+                    $certtype === 'testamur' ? 'cval_usiforbidden_testamur' : 'cval_usiforbidden_statement',
+                    'local_rtocompliance'
+                ),
                 'severity' => 'error',
-                'aqfReference' => 'ASQA Issuing AQF Qualifications Fact Sheet',
+                'aqfReference' => get_string('cval_ref_asqafactsheet', 'local_rtocompliance'),
             ];
         }
 
@@ -397,8 +407,8 @@ class certificate_validator {
         if (($page['format'] ?? '') !== 'A4') {
             $warnings[] = [
                 'field' => 'page.format',
-                'rule' => 'Recommended Practice',
-                'message' => 'A4 is the standard page size for Australian VET certificates.',
+                'rule' => 'recommended',
+                'message' => get_string('cval_a4', 'local_rtocompliance'),
                 'severity' => 'warning',
             ];
         }
@@ -415,8 +425,12 @@ class certificate_validator {
                 if ($x < 0 || $y < 0 || ($x + $fw) > $w + 0.5 || ($y + $fh) > $h + 0.5) {
                     $warnings[] = [
                         'field' => $field['id'] ?? '?',
-                        'rule' => 'Layout',
-                        'message' => 'Field "' . ($field['dynamickey'] ?? $field['kind'] ?? 'untitled') . '" extends outside the page boundary.',
+                        'rule' => 'layout',
+                        'message' => get_string(
+                            'cval_outsidepage',
+                            'local_rtocompliance',
+                            ($field['dynamickey'] ?? $field['kind'] ?? get_string('cval_untitled', 'local_rtocompliance'))
+                        ),
                         'severity' => 'warning',
                     ];
                 }
@@ -457,7 +471,7 @@ class certificate_validator {
             $hasfield = is_string($key) && $key !== '' && isset($catalogue[$key]);
             // Never offer a "Fix" (add-the-field) button for a "must NOT appear"
             // error — the remedy there is to REMOVE the field, not add it.
-            $isnotusierror = !(strpos((string)($item['rule'] ?? ''), 'USI must NOT appear') !== false);
+            $isnotusierror = !((string)($item['rule'] ?? '') === 'usi_forbidden');
             $btn = '';
             if ($hasfield && $isnotusierror) {
                 $btn = ' ' . \html_writer::tag(
@@ -465,9 +479,8 @@ class certificate_validator {
                     $fixlabel,
                     [
                         'type'        => 'button',
-                        'class'       => 'btn btn-sm btn-outline-primary py-0 px-2 ml-1',
+                        'class'       => 'btn btn-sm btn-outline-primary py-0 px-2 ml-1 rtoc-cval-fixbtn',
                         'data-fix-key' => $key,
-                        'style'       => 'font-size:0.75rem;line-height:1.2;',
                     ]
                 );
             }
@@ -512,8 +525,8 @@ class certificate_validator {
         if (!isset(self::AQF_TEMPLATE_REQUIREMENTS[$templatetype])) {
             $errors[] = [
                 'field' => 'templateType',
-                'rule' => 'Valid template type required',
-                'message' => 'Please select a valid certificate type (Testamur, Statement of Attainment, Record of Results, or Certificate of Attendance)',
+                'rule' => 'templatetype',
+                'message' => get_string('cval_selectcerttype', 'local_rtocompliance'),
                 'severity' => 'error',
             ];
             return [
@@ -525,24 +538,24 @@ class certificate_validator {
 
         $rules = self::AQF_TEMPLATE_REQUIREMENTS[$templatetype];
 
-        foreach ($rules['required_fields'] as $field => $message) {
+        foreach ($rules['required_fields'] as $field => $messagekey) {
             if (empty($template[$field])) {
                 $errors[] = [
                     'field' => $field,
-                    'rule' => 'AQF Mandatory Requirement',
-                    'message' => $message,
+                    'rule' => 'aqf_mandatory',
+                    'message' => get_string($messagekey, 'local_rtocompliance'),
                     'severity' => 'error',
-                    'aqfReference' => 'AQF Qualifications Issuance Policy',
+                    'aqfReference' => get_string('cval_ref_aqfissuance', 'local_rtocompliance'),
                 ];
             }
         }
 
-        foreach ($rules['recommended_fields'] as $field => $message) {
+        foreach ($rules['recommended_fields'] as $field => $messagekey) {
             if (empty($template[$field])) {
                 $warnings[] = [
                     'field' => $field,
-                    'rule' => 'Recommended Practice',
-                    'message' => $message,
+                    'rule' => 'recommended',
+                    'message' => get_string($messagekey, 'local_rtocompliance'),
                     'severity' => 'warning',
                 ];
             }
@@ -552,10 +565,10 @@ class certificate_validator {
             if (empty($template['headerText'])) {
                 $errors[] = [
                     'field' => 'headerText',
-                    'rule' => 'AQF Statement of Attainment Requirement',
-                    'message' => 'Statement of Attainment must include the mandatory header text',
+                    'rule' => 'soa_requirement',
+                    'message' => get_string('cval_soaheader_missing', 'local_rtocompliance'),
                     'severity' => 'error',
-                    'aqfReference' => 'AQF Statement of Attainment Policy',
+                    'aqfReference' => get_string('cval_ref_aqfsoa', 'local_rtocompliance'),
                 ];
             } else if (
                 stripos($template['headerText'], 'STATEMENT OF ATTAINMENT') === false ||
@@ -564,10 +577,10 @@ class certificate_validator {
             ) {
                 $errors[] = [
                     'field' => 'headerText',
-                    'rule' => 'AQF Statement of Attainment Requirement',
-                    'message' => 'Statement of Attainment must include: (1) "Statement of Attainment is issued when an individual has completed one or more accredited units" AND (2) "This is not a testamur" disclaimer',
+                    'rule' => 'soa_requirement',
+                    'message' => get_string('cval_soaheader_incomplete', 'local_rtocompliance'),
                     'severity' => 'error',
-                    'aqfReference' => 'AQF Statement of Attainment Policy',
+                    'aqfReference' => get_string('cval_ref_aqfsoa', 'local_rtocompliance'),
                 ];
             }
         }
@@ -581,8 +594,8 @@ class certificate_validator {
                 ) {
                     $warnings[] = [
                         'field' => 'aqfStatementText',
-                        'rule' => 'AQF Recognition',
-                        'message' => 'AQF statement should reference the Australian Qualifications Framework',
+                        'rule' => 'aqf_recognition',
+                        'message' => get_string('cval_aqfreference', 'local_rtocompliance'),
                         'severity' => 'warning',
                     ];
                 }
@@ -606,26 +619,26 @@ class certificate_validator {
         $warnings = [];
 
         if (empty($rtoname)) {
-            $issues[] = 'Organisation name is not configured - certificates cannot be issued without this';
+            $issues[] = get_string('cval_sum_noorgname', 'local_rtocompliance');
         }
         if (empty($rtocode)) {
-            $warnings[] = 'RTO Code is not configured - recommended for AQF compliance';
+            $warnings[] = get_string('cval_sum_nortocode', 'local_rtocompliance');
         }
         if (empty($signatoryname)) {
-            $issues[] = 'Authorised signatory name is not configured - required for testamur and statement certificates';
+            $issues[] = get_string('cval_sum_nosignatory', 'local_rtocompliance');
         }
         if (empty($signatorytitle)) {
-            $warnings[] = 'Signatory title is not configured - recommended for professional presentation';
+            $warnings[] = get_string('cval_sum_nosigtitle', 'local_rtocompliance');
         }
 
         $logopath = get_config('local_rtocompliance', 'logopath');
         if (empty($logopath) || !file_exists($logopath)) {
-            $warnings[] = 'Organisation logo is not configured or file not found';
+            $warnings[] = get_string('cval_sum_nologo', 'local_rtocompliance');
         }
 
         $sealpath = get_config('local_rtocompliance', 'sealpath');
         if (empty($sealpath) || !file_exists($sealpath)) {
-            $warnings[] = 'Organisation seal is not configured or file not found';
+            $warnings[] = get_string('cval_sum_noseal', 'local_rtocompliance');
         }
 
         return [
@@ -656,7 +669,7 @@ class certificate_validator {
         foreach ($errors as $error) {
             $msg = $error['message'];
             if (!empty($error['aqfReference'])) {
-                $msg .= ' (Reference: ' . $error['aqfReference'] . ')';
+                $msg = get_string('cval_withreference', 'local_rtocompliance', ['message' => $msg, 'ref' => $error['aqfReference']]);
             }
             $formatted[] = $msg;
         }
@@ -716,7 +729,7 @@ class certificate_validator {
         // be configured, or the certificate would render those AQF-required fields blank.
         if (function_exists('local_rtocompliance_missing_cert_settings')) {
             foreach (local_rtocompliance_missing_cert_settings() as $missingsetting) {
-                $errors[] = 'Required RTO detail not configured: ' . $missingsetting;
+                $errors[] = get_string('cval_missingsetting', 'local_rtocompliance', $missingsetting);
             }
         }
 
@@ -833,7 +846,7 @@ class certificate_validator {
         // F3 (v5.9.389): mandatory RTO identity must be configured (see can_issue_testamur).
         if (function_exists('local_rtocompliance_missing_cert_settings')) {
             foreach (local_rtocompliance_missing_cert_settings() as $missingsetting) {
-                $errors[] = 'Required RTO detail not configured: ' . $missingsetting;
+                $errors[] = get_string('cval_missingsetting', 'local_rtocompliance', $missingsetting);
             }
         }
 

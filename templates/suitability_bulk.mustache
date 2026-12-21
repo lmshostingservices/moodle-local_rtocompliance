@@ -1,0 +1,51 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/suitability_bulk
+
+    Fill Compliance Gaps: send a Student Suitability Check to every student with no record for a qualification.
+
+    Context variables required for this template:
+    * notas - Warning notification HTML when there is no approved TAS, else empty.
+    * form - false, or action, tasoptions (value, label), gaps (JSON map of TAS id to student count), cancelurl.
+
+    Example context (json):
+    {
+        "notas": "",
+        "form": {
+            "action": "https://example.com/local/rtocompliance/suitability_bulk.php",
+            "tasoptions": [{"value": 1, "label": "BSB30120: Certificate III in Business"}],
+            "gaps": "{\"1\":4}",
+            "cancelurl": "https://example.com/local/rtocompliance/students.php"
+        }
+    }
+}}
+{{{notas}}}
+{{#form}}
+<div class="generalbox mb-4 p-4">
+    <p>{{#str}} suitability_fill_gaps_desc, local_rtocompliance {{/str}}</p>
+    <form method="post" action="{{action}}">
+        <label for="tasid" class="d-block mb-1 font-weight-bold">{{#str}} suitability_select_tas, local_rtocompliance {{/str}}</label>
+        <select id="tasid" name="tasid" class="form-control mb-2 kst-bk-select">
+            {{#tasoptions}}<option value="{{value}}">{{label}}</option>{{/tasoptions}}
+        </select>
+        <p id="gap-count" class="text-muted small mt-1 mb-3" data-gaps="{{gaps}}"></p>
+        <button type="submit" class="btn btn-warning" title="{{#cleanstr}} kst_bk_fill_tip, local_rtocompliance {{/cleanstr}}" data-rtoc-confirm="{{#cleanstr}} suitability_fill_gaps_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} suitability_fill_gaps_btn, local_rtocompliance {{/str}}</button>
+        <a href="{{cancelurl}}" class="btn btn-outline-secondary ml-2">{{#str}} cancel {{/str}}</a>
+    </form>
+</div>
+{{/form}}

@@ -1,0 +1,125 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/risk_edit
+
+    Add / edit risk form (plain POST form handled by risk_edit.php).
+
+    Context variables required for this template:
+    * heading - Page heading.
+    * backurl - Risk register URL.
+    * actionurl - Form action URL.
+    * sesskey - Session key.
+    * id - Record id (0 for new).
+    * risktitle, riskdescription, riskowner, mitigationplan, reviewdate, notes - Field values.
+    * categories, likelihoods, impacts, statuses - Select options: value, label, selected.
+    * submitlabel - Submit button label.
+    * deleteurl - Delete URL (empty for new records).
+
+    Example context (json):
+    {
+        "heading": "Add Risk to Register",
+        "backurl": "https://example.com/risk.php",
+        "actionurl": "https://example.com/risk_edit.php",
+        "sesskey": "abc",
+        "id": 0,
+        "risktitle": "",
+        "categories": [{"value": "operational", "label": "Operational", "selected": true}],
+        "riskdescription": "",
+        "likelihoods": [{"value": 3, "label": "3 — Possible", "selected": true}],
+        "impacts": [{"value": 3, "label": "3 — Moderate", "selected": true}],
+        "riskowner": "",
+        "mitigationplan": "",
+        "reviewdate": "",
+        "statuses": [{"value": "open", "label": "Open — Active risk", "selected": true}],
+        "notes": "",
+        "submitlabel": "Save Risk",
+        "deleteurl": ""
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+        <a href="{{backurl}}" class="btn btn-secondary">{{#str}} grke_back, local_rtocompliance {{/str}}</a>
+    </div>
+    <form method="post" action="{{actionurl}}" class="grke-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="save">
+        <input type="hidden" name="id" value="{{id}}">
+        <div class="form-group">
+            <label for="risktitle" class="form-label">{{#str}} grke_risktitle, local_rtocompliance {{/str}}</label>
+            <input type="text" name="risktitle" id="risktitle" value="{{risktitle}}" class="form-control" required="required" placeholder="{{#cleanstr}} grke_risktitle_ph, local_rtocompliance {{/cleanstr}}">
+        </div>
+        <div class="form-group grke-mt12">
+            <label for="riskcategory" class="form-label">{{#str}} grke_category, local_rtocompliance {{/str}}</label>
+            <select name="riskcategory" id="riskcategory" class="form-control" required="required">
+                {{#categories}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/categories}}
+            </select>
+        </div>
+        <div class="form-group grke-mt12">
+            <label for="riskdescription" class="form-label">{{#str}} grke_description, local_rtocompliance {{/str}}</label>
+            <textarea name="riskdescription" id="riskdescription" class="form-control" rows="3" placeholder="{{#cleanstr}} grke_description_ph, local_rtocompliance {{/cleanstr}}">{{riskdescription}}</textarea>
+        </div>
+        <div class="form-section grke-matrix">
+            <h4 class="grke-matrix-title">{{#str}} grke_matrix, local_rtocompliance {{/str}}</h4>
+            <p class="text-muted grke-matrix-help">{{#str}} grke_matrix_help, local_rtocompliance {{/str}}</p>
+            <div class="grke-grid2">
+                <div class="form-group">
+                    <label for="likelihood" class="form-label">{{#str}} grke_likelihood, local_rtocompliance {{/str}}</label>
+                    <select name="likelihood" id="likelihood" class="form-control" required="required">
+                        {{#likelihoods}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/likelihoods}}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="impact" class="form-label">{{#str}} grke_impact, local_rtocompliance {{/str}}</label>
+                    <select name="impact" id="impact" class="form-control" required="required">
+                        {{#impacts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/impacts}}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="form-group grke-mt16">
+            <label for="riskowner" class="form-label">{{#str}} grke_owner, local_rtocompliance {{/str}}</label>
+            <input type="text" name="riskowner" id="riskowner" value="{{riskowner}}" class="form-control" placeholder="{{#cleanstr}} grke_owner_ph, local_rtocompliance {{/cleanstr}}">
+        </div>
+        <div class="form-group grke-mt12">
+            <label for="mitigationplan" class="form-label">{{#str}} grke_mitigation, local_rtocompliance {{/str}}</label>
+            <textarea name="mitigationplan" id="mitigationplan" class="form-control" rows="4" placeholder="{{#cleanstr}} grke_mitigation_ph, local_rtocompliance {{/cleanstr}}">{{mitigationplan}}</textarea>
+        </div>
+        <div class="grke-grid2 grke-grid2-tight grke-mt12">
+            <div class="form-group">
+                <label for="reviewdate" class="form-label">{{#str}} grke_reviewdate, local_rtocompliance {{/str}}</label>
+                <input type="date" name="reviewdate" id="reviewdate" value="{{reviewdate}}" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="status" class="form-label">{{#str}} grke_status, local_rtocompliance {{/str}}</label>
+                <select name="status" id="status" class="form-control" required="required">
+                    {{#statuses}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/statuses}}
+                </select>
+            </div>
+        </div>
+        <div class="form-group grke-mt12">
+            <label for="notes" class="form-label">{{#str}} grke_notes, local_rtocompliance {{/str}}</label>
+            <textarea name="notes" id="notes" class="form-control" rows="3" placeholder="{{#cleanstr}} grke_notes_ph, local_rtocompliance {{/cleanstr}}">{{notes}}</textarea>
+        </div>
+        <div class="grke-actions">
+            <button type="submit" class="btn btn-primary">{{submitlabel}}</button>
+            <a href="{{backurl}}" class="btn btn-secondary">{{#str}} cancel {{/str}}</a>
+            {{#deleteurl}}<a href="{{deleteurl}}" class="btn btn-danger" data-rtoc-confirm="{{#cleanstr}} grke_delete_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} delete {{/str}}</a>{{/deleteurl}}
+        </div>
+    </form>
+</div>

@@ -25,6 +25,7 @@ import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import {ready, tell} from 'local_rtocompliance/actions';
 import {h, fill} from 'local_rtocompliance/dom';
+import {loadStrings, fmt, fmtNodes} from 'local_rtocompliance/lang';
 
 let allUnits = [];
 let allGroups = [];
@@ -32,15 +33,111 @@ let sortCol = 'code';
 let sortDir = 1;
 // Selected user id, kept here because the native select is hidden behind the typeahead.
 let selectedUserId = '';
+// Language strings (js_soa_issue_*), loaded once in init().
+let S = {};
 
 const OUTCOME_SHORT = {
-    "20": {label: 'Competent', bg: '#d1fae5', fg: '#065f46'},
-    "51": {label: 'RPL', bg: '#dbeafe', fg: '#1e40af'},
-    "52": {label: 'Credit', bg: '#ede9fe', fg: '#5b21b6'},
-    "81": {label: 'Superseded', bg: '#f3f4f6', fg: '#374151'},
-    "82": {label: 'Superseded', bg: '#f3f4f6', fg: '#374151'},
-    "53": {label: 'RPL denied', bg: '#fee2e2', fg: '#991b1b'},
+    "20": {label: 'outcome_competent', bg: '#d1fae5', fg: '#065f46'},
+    "51": {label: 'outcome_rpl', bg: '#dbeafe', fg: '#1e40af'},
+    "52": {label: 'outcome_credit', bg: '#ede9fe', fg: '#5b21b6'},
+    "81": {label: 'outcome_superseded', bg: '#f3f4f6', fg: '#374151'},
+    "82": {label: 'outcome_superseded', bg: '#f3f4f6', fg: '#374151'},
+    "53": {label: 'outcome_rpldenied', bg: '#fee2e2', fg: '#991b1b'},
 };
+const STRINGS = [
+    'active',
+    'allcompliant',
+    'allquals',
+    'autofilled',
+    'autofilled_one',
+    'blocked',
+    'certnumber',
+    'cleartitle',
+    'completedunits',
+    'compliant',
+    'couldnot',
+    'counter',
+    'counter_filter',
+    'counter_filters',
+    'credits',
+    'creditstitle',
+    'detected',
+    'download',
+    'downloadtitle',
+    'eg',
+    'eg_qualname',
+    'eg_skillsetname',
+    'errgate',
+    'errgate_one',
+    'existingsoas',
+    'from',
+    'generate',
+    'generate_many',
+    'generate_one',
+    'groupblocked',
+    'groupcompliant',
+    'heading',
+    'issued',
+    'loading',
+    'loadingstudent',
+    'loadingunits',
+    'multidetected',
+    'multidetected_help',
+    'nblocked',
+    'nogroups',
+    'nomapping',
+    'nomapping_help',
+    'nomatch',
+    'nostudents',
+    'nounits',
+    'nwarnings',
+    'nwarnings_one',
+    'onexisting',
+    'outcome_competent',
+    'outcome_credit',
+    'outcome_rpl',
+    'outcome_rpldenied',
+    'outcome_superseded',
+    'outcometitle',
+    'pickerplaceholder',
+    'qualcode',
+    'qualcodetitle',
+    'qualname',
+    'selectall',
+    'selectalltitle',
+    'selectcomp',
+    'selectcomptitle',
+    'selectstudent',
+    'selectunit',
+    'skillsetcode',
+    'skillsetname',
+    'status',
+    'studentnotfound',
+    'students',
+    'students_one',
+    'studentsmatching',
+    'studentsmatching_one',
+    'suspended',
+    'tptitle',
+    'unitslisted',
+    'unitslisted_one',
+    'unitsselected',
+    'unitsselected_one',
+    'unmapped',
+    'unmappednote',
+    'unmappednote_one',
+    'unmappedtitle',
+    'usi',
+    'usiexempt',
+    'usinotrecorded',
+    'usinotverified',
+    'usiverified',
+    'viewall',
+    'viewalltitle',
+    'warngate',
+    'warngate_one',
+    'warning',
+];
 const FILTER_IDS = [
     '#rtoc-unit-search',
     '#rtoc-unit-filter-group',
@@ -120,9 +217,9 @@ const outcomeChip = (oc) => {
                 ';color:' +
                 info.fg +
                 ';',
-            title: 'Outcome ' + oc,
+            title: fmt(S.outcometitle, oc),
         },
-        info.label
+        S[info.label]
     );
 };
 
@@ -139,17 +236,17 @@ const complianceBadge = (unit) => {
         return h(
             'span',
             {className: 'rtoc-comp-badge rtoc-comp-err', title: errs.concat(warns).join(' | ')},
-            '\u2717 Blocked (' + errs.length + ')'
+            fmt(S.blocked, errs.length)
         );
     }
     if (warns.length > 0) {
         return h(
             'span',
             {className: 'rtoc-comp-badge rtoc-comp-warn', title: warns.join(' | ')},
-            '\u26A0 Warning (' + warns.length + ')'
+            fmt(S.warning, warns.length)
         );
     }
-    return h('span', {className: 'rtoc-comp-badge rtoc-comp-ok'}, '\u2713 Compliant');
+    return h('span', {className: 'rtoc-comp-badge rtoc-comp-ok'}, S.compliant);
 };
 
 /**
@@ -167,7 +264,7 @@ const tpBadge = (unitcode) => {
                   style:
                       'font-size:10px;font-family:monospace;background:#f1f5f9;color:#475569;padding:1px 5px;' +
                       'border-radius:3px;margin-right:4px;vertical-align:middle;',
-                  title: 'Training Package: ' + tp,
+                  title: fmt(S.tptitle, tp),
               },
               tp
           )
@@ -228,14 +325,10 @@ const applyDocType = (value) => {
         refFields.style.display = '';
     }
     const skillset = value === 'skillset';
-    set('#rtoc-soa-refcode-label', 'textContent', skillset ? 'Skill Set Code' : 'Qualification Code');
-    set('#rtoc-soa-refname-label', 'textContent', skillset ? 'Skill Set Name' : 'Qualification Name');
-    set('#rtoc-soa-qualcode', 'placeholder', skillset ? 'e.g. HLTSS00049' : 'e.g. CHC33021');
-    set(
-        '#rtoc-soa-qualname',
-        'placeholder',
-        skillset ? 'e.g. Support Worker Skill Set' : 'e.g. Certificate III in Early Childhood Education'
-    );
+    set('#rtoc-soa-refcode-label', 'textContent', skillset ? S.skillsetcode : S.qualcode);
+    set('#rtoc-soa-refname-label', 'textContent', skillset ? S.skillsetname : S.qualname);
+    set('#rtoc-soa-qualcode', 'placeholder', fmt(S.eg, skillset ? 'HLTSS00049' : 'CHC33021'));
+    set('#rtoc-soa-qualname', 'placeholder', skillset ? S.eg_skillsetname : S.eg_qualname);
 };
 
 /**
@@ -306,23 +399,23 @@ const updateSelectionSummary = () => {
     const bypass = qs('#rtoc-soa-bypass').checked;
     const plural = (n, one, many) => (n !== 1 ? many : one);
     if (!selected.length) {
-        fill(qs('#rtoc-soa-selection-summary'), h('span', {style: 'color:#6b7280;'}, 'No units selected'));
+        fill(qs('#rtoc-soa-selection-summary'), h('span', {style: 'color:#6b7280;'}, S.nounits));
     } else {
         fill(
             qs('#rtoc-soa-selection-summary'),
             h(
                 'strong',
                 {style: 'color:#1e3a5f;'},
-                selected.length + ' unit' + plural(selected.length, '', 's') + ' selected'
+                fmt(plural(selected.length, S.unitsselected_one, S.unitsselected), selected.length)
             ),
-            errCount ? [' \u00a0', h('span', {style: 'color:#dc2626;'}, '\u2717 ' + errCount + ' blocked')] : null,
+            errCount ? [' \u00a0', h('span', {style: 'color:#dc2626;'}, fmt(S.nblocked, errCount))] : null,
             warnCount
                 ? [
                       ' \u00a0',
-                      h('span', {style: 'color:#d97706;'}, '\u26A0 ' + warnCount + ' warning' + plural(warnCount, '', 's')),
+                      h('span', {style: 'color:#d97706;'}, fmt(plural(warnCount, S.nwarnings_one, S.nwarnings), warnCount)),
                   ]
                 : null,
-            !errCount && !warnCount ? [' \u00a0', h('span', {style: 'color:#059669;'}, '\u2713 All compliant')] : null
+            !errCount && !warnCount ? [' \u00a0', h('span', {style: 'color:#059669;'}, S.allcompliant)] : null
         );
     }
     const box = 'border-radius:5px;padding:8px 10px;font-size:0.82rem;';
@@ -333,11 +426,7 @@ const updateSelectionSummary = () => {
             h(
                 'div',
                 {style: box + 'background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;'},
-                '\u2717 ' +
-                    errCount +
-                    ' selected unit' +
-                    plural(errCount, ' has', 's have') +
-                    ' compliance errors. Resolve errors or tick "Override" to proceed.'
+                fmt(plural(errCount, S.errgate_one, S.errgate), errCount)
             )
         );
     } else if (warnCount) {
@@ -346,7 +435,7 @@ const updateSelectionSummary = () => {
             h(
                 'div',
                 {style: box + 'background:#fffbeb;border:1px solid #fcd34d;color:#92400e;'},
-                '\u26A0 ' + warnCount + ' unit' + plural(warnCount, ' has', 's have') + ' warnings. Review before generating.'
+                fmt(plural(warnCount, S.warngate_one, S.warngate), warnCount)
             )
         );
     } else {
@@ -355,8 +444,8 @@ const updateSelectionSummary = () => {
     const button = qs('#rtoc-soa-generate-btn');
     button.disabled = !selected.length || (errCount > 0 && !bypass);
     button.textContent = selected.length
-        ? 'Generate SOA (' + selected.length + ' unit' + plural(selected.length, '', 's') + ')'
-        : 'Generate SOA';
+        ? fmt(plural(selected.length, S.generate_one, S.generate_many), selected.length)
+        : S.generate;
 };
 
 /**
@@ -469,7 +558,7 @@ const unitRow = (u, checked) => {
               h('div', {style: 'color:#9ca3af;font-size:0.72rem;margin-top:1px;'}, u.semesterlabel || ''),
           ]
         : [
-              h('div', {style: 'color:#b45309;font-size:0.8rem;'}, 'Unmapped'),
+              h('div', {style: 'color:#b45309;font-size:0.8rem;'}, S.unmapped),
               h('div', {style: 'color:#9ca3af;font-size:0.72rem;margin-top:1px;'}, u.semesterlabel || u.categoryname || ''),
           ];
     const cb = h('input', {type: 'checkbox', className: 'rtoc-unit-cb', 'data-unitkey': u.unitkey});
@@ -500,7 +589,7 @@ const unitRow = (u, checked) => {
                               style:
                                   'font-size:10px;background:#e0e7ff;color:#4338ca;padding:1px 6px;' + 'border-radius:999px;',
                           },
-                          'On existing SOA'
+                          S.onexisting
                       ),
                   ]
                 : null
@@ -530,17 +619,15 @@ const renderTable = () => {
     if (qs('#rtoc-unit-hide-issued').checked) {
         active++;
     }
-    qs('#rtoc-unit-heading').textContent = 'Eligible Units (' + allUnits.length + ')';
-    qs('#rtoc-table-counter').textContent =
-        'Showing ' +
-        filtered.length +
-        ' of ' +
-        allUnits.length +
-        ' units' +
-        (active ? '  (' + active + ' filter' + (active > 1 ? 's' : '') + ' active)' : '');
+    qs('#rtoc-unit-heading').textContent = fmt(S.heading, allUnits.length);
+    let counter = S.counter;
+    if (active) {
+        counter = active > 1 ? S.counter_filters : S.counter_filter;
+    }
+    qs('#rtoc-table-counter').textContent = fmt(counter, {shown: filtered.length, total: allUnits.length, active: active});
     const tbody = qs('#rtoc-unit-tbody');
     if (!filtered.length) {
-        fill(tbody, messageRow('No units match the current filters', '#9ca3af'));
+        fill(tbody, messageRow(S.nomatch, '#9ca3af'));
         return;
     }
     const checked = checkedKeys();
@@ -556,7 +643,7 @@ const renderTable = () => {
 const populateGroupFilter = () => {
     const sel = qs('#rtoc-unit-filter-group');
     const seen = {};
-    const options = [h('option', {value: ''}, 'All qualifications')];
+    const options = [h('option', {value: ''}, S.allquals)];
     allUnits.forEach((u) => {
         const key = u.qualgroupkey || 'cat:' + u.categoryid;
         if (!seen[key]) {
@@ -591,7 +678,7 @@ const groupCard = (g) => {
                   style:
                       'font-size:11px;font-family:monospace;background:#eff6ff;color:#1d4ed8;padding:1px 7px;' +
                       'border-radius:3px;margin-right:6px;',
-                  title: 'Qualification code',
+                  title: S.qualcodetitle,
               },
               code
           )
@@ -599,9 +686,9 @@ const groupCard = (g) => {
               'span',
               {
                   style: 'font-size:11px;background:#fef3c7;color:#92400e;padding:1px 7px;border-radius:3px;margin-right:6px;',
-                  title: 'These units are not mapped to a qualification in your Course Map / Qualification Builder',
+                  title: S.unmappedtitle,
               },
-              'Unmapped'
+              S.unmapped
           );
     const ns = 'http://www.w3.org/2000/svg';
     const chevron = document.createElementNS(ns, 'svg');
@@ -661,7 +748,7 @@ const groupCard = (g) => {
                             'font-size:11px;background:#d1fae5;color:#065f46;padding:1px' +
                             ' 8px;border-radius:999px;margin-left:6px;',
                     },
-                    compliant + '/' + total + ' compliant'
+                    fmt(S.groupcompliant, {compliant: compliant, total: total})
                 ),
                 total - compliant > 0
                     ? h(
@@ -671,12 +758,12 @@ const groupCard = (g) => {
                                   'font-size:11px;background:#fee2e2;color:#991b1b;padding:1px 8px;' +
                                   'border-radius:999px;margin-left:4px;',
                           },
-                          total - compliant + ' blocked'
+                          fmt(S.groupblocked, total - compliant)
                       )
                     : null
             ),
             g.semesters && g.semesters.length
-                ? h('div', {style: 'color:#9ca3af;font-size:0.72rem;margin-top:2px;'}, 'from: ' + g.semesters.join(', '))
+                ? h('div', {style: 'color:#9ca3af;font-size:0.72rem;margin-top:2px;'}, fmt(S.from, g.semesters.join(', ')))
                 : null,
             h(
                 'div',
@@ -695,9 +782,9 @@ const groupCard = (g) => {
                     type: 'button',
                     className: 'btn btn-sm btn-secondary rtoc-grp-select-btn',
                     'data-groupkey': g.groupkey || '',
-                    title: 'Select every unit in this qualification group',
+                    title: S.selectalltitle,
                 },
-                'Select all'
+                S.selectall
             ),
             h(
                 'button',
@@ -705,9 +792,9 @@ const groupCard = (g) => {
                     type: 'button',
                     className: 'btn btn-sm btn-primary rtoc-grp-select-ok-btn',
                     'data-groupkey': g.groupkey || '',
-                    title: 'Select only compliant units in this group',
+                    title: S.selectcomptitle,
                 },
-                'Select compliant'
+                S.selectcomp
             ),
             chevron
         )
@@ -728,14 +815,7 @@ const groupCard = (g) => {
 const renderGroups = () => {
     const container = qs('#rtoc-groups-list');
     if (!allGroups.length) {
-        fill(
-            container,
-            h(
-                'div',
-                {style: 'color:#9ca3af;font-size:0.85rem;'},
-                'No qualification groups detected. Ensure courses are placed inside category folders in Moodle.'
-            )
-        );
+        fill(container, h('div', {style: 'color:#9ca3af;font-size:0.85rem;'}, S.nogroups));
         return;
     }
     fill(container, allGroups.map(groupCard));
@@ -796,14 +876,7 @@ const autoDetectQualification = () => {
     const resolved = allGroups.filter((g) => g.source && g.source !== 'none');
     const unmapped = allUnits.filter((u) => !u.qualcode).length;
     const note = unmapped
-        ? [
-              ' ',
-              h(
-                  'span',
-                  {style: 'color:#b45309;'},
-                  unmapped + ' unit' + (unmapped !== 1 ? 's are' : ' is') + ' not mapped to a qualification.'
-              ),
-          ]
+        ? [' ', h('span', {style: 'color:#b45309;'}, fmt(unmapped !== 1 ? S.unmappednote : S.unmappednote_one, unmapped))]
         : null;
     box.style.display = 'block';
     if (resolved.length === 1) {
@@ -828,52 +901,17 @@ const autoDetectQualification = () => {
                 '#ecfdf5',
                 '#6ee7b7',
                 '#065f46',
-                [
-                    '\u2713 Qualification detected: ',
-                    h('span', {style: 'font-family:monospace;'}, g.qualcode),
-                    ' ' + (g.qualname || ''),
-                ],
-                [
-                    'Step\u00a03 auto-filled and ',
-                    h('strong', null, String(picked)),
-                    ' compliant unit' + (picked !== 1 ? 's' : '') + ' pre-selected. Review below, then Generate.',
-                    note,
-                ]
+                [S.detected, ' ', h('span', {style: 'font-family:monospace;'}, g.qualcode), ' ' + (g.qualname || '')],
+                [fmtNodes(picked !== 1 ? S.autofilled : S.autofilled_one, h('strong', null, String(picked))), note]
             )
         );
     } else if (resolved.length > 1) {
         fill(
             box,
-            banner(
-                '#eff6ff',
-                '#bfdbfe',
-                '#1d4ed8',
-                [resolved.length + ' qualifications detected'],
-                [
-                    'A Statement of Attainment covers one qualification \u2014 pick a group below to select its units' +
-                        ' and auto-fill' +
-                        ' Step\u00a03.',
-                    note,
-                ]
-            )
+            banner('#eff6ff', '#bfdbfe', '#1d4ed8', [fmt(S.multidetected, resolved.length)], [S.multidetected_help, note])
         );
     } else {
-        fill(
-            box,
-            banner(
-                '#fffbeb',
-                '#fcd34d',
-                '#92400e',
-                ['No qualification mapping found for these units'],
-                [
-                    'You can still issue the SoA \u2014 select units and enter the qualification code & name in' +
-                        ' Step\u00a03, or choose' +
-                        ' \u201CStandalone Units\u201D. To auto-recognise qualifications next time, map these courses' +
-                        ' in the Course Map /' +
-                        ' Qualification Builder.',
-                ]
-            )
-        );
+        fill(box, banner('#fffbeb', '#fcd34d', '#92400e', [S.nomapping], [S.nomapping_help]));
     }
 };
 
@@ -885,20 +923,20 @@ const autoDetectQualification = () => {
 const loadStudentCard = async(userid) => {
     const card = qs('#rtoc-student-card');
     card.style.display = 'block';
-    fill(card, h('div', {style: 'color:#6b7280;font-size:0.82rem;'}, 'Loading student info...'));
+    fill(card, h('div', {style: 'color:#6b7280;font-size:0.82rem;'}, S.loadingstudent));
     const r = await post({action: 'getstudent', userid: userid});
     if (!r.ok || r.data.error) {
-        fill(card, h('div', {style: 'color:#dc2626;font-size:0.82rem;'}, 'Student not found'));
+        fill(card, h('div', {style: 'color:#dc2626;font-size:0.82rem;'}, S.studentnotfound));
         return;
     }
     const d = r.data;
-    let usi = ['#059669', '\u2713 USI verified'];
+    let usi = ['#059669', S.usiverified];
     if (d.usiexempt && !d.usiverified) {
-        usi = ['#1d4ed8', '\u2713 USI exempt'];
+        usi = ['#1d4ed8', S.usiexempt];
     } else if (!d.usi) {
-        usi = ['#dc2626', '\u2717 USI not recorded'];
+        usi = ['#dc2626', S.usinotrecorded];
     } else if (!d.usiverified) {
-        usi = ['#d97706', '\u26A0 USI not verified'];
+        usi = ['#d97706', S.usinotverified];
     }
     fill(
         card,
@@ -910,14 +948,14 @@ const loadStudentCard = async(userid) => {
             h(
                 'div',
                 null,
-                'Status: ',
+                S.status + ' ',
                 d.active
-                    ? h('span', {style: 'color:#059669;'}, '\u2713 Active')
-                    : h('span', {style: 'color:#dc2626;'}, '\u2717 Suspended/deleted')
+                    ? h('span', {style: 'color:#059669;'}, S.active)
+                    : h('span', {style: 'color:#dc2626;'}, S.suspended)
             ),
-            h('div', null, 'USI: ', h('span', {style: 'color:' + usi[0] + ';font-weight:600;'}, usi[1])),
-            h('div', {style: 'color:#374151;'}, 'Completed units: ', h('strong', null, String(d.completedunits))),
-            h('div', {style: 'color:#374151;'}, 'Existing SOAs: ', h('strong', null, String(d.existingsoas)))
+            h('div', null, S.usi + ' ', h('span', {style: 'color:' + usi[0] + ';font-weight:600;'}, usi[1])),
+            h('div', {style: 'color:#374151;'}, S.completedunits + ' ', h('strong', null, String(d.completedunits))),
+            h('div', {style: 'color:#374151;'}, S.existingsoas + ' ', h('strong', null, String(d.existingsoas)))
         )
     );
 };
@@ -929,9 +967,9 @@ const loadStudentCard = async(userid) => {
  */
 const loadUnits = async(userid) => {
     qs('#rtoc-soa-units-placeholder').style.display = 'none';
-    qs('#rtoc-unit-heading').textContent = 'Loading eligible units...';
+    qs('#rtoc-unit-heading').textContent = S.loadingunits;
     qs('#rtoc-soa-units-panel').style.display = 'block';
-    fill(qs('#rtoc-unit-tbody'), messageRow('Loading...', '#9ca3af'));
+    fill(qs('#rtoc-unit-tbody'), messageRow(S.loading, '#9ca3af'));
     const r = await post({action: 'getunits', userid: userid});
     if (!r.ok) {
         fill(qs('#rtoc-unit-tbody'), messageRow(r.error, '#dc2626'));
@@ -1130,7 +1168,7 @@ const buildPicker = () => {
     }
     const input = h('input', {
         type: 'text',
-        placeholder: 'Type surname, first name, username or email\u2026',
+        placeholder: S.pickerplaceholder,
         autocomplete: 'off',
         style:
             'width:100%;padding:7px 32px 7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:0.9rem;' +
@@ -1140,7 +1178,7 @@ const buildPicker = () => {
         'button',
         {
             type: 'button',
-            title: 'Clear — pick a different student',
+            title: S.cleartitle,
             style:
                 'position:absolute;right:8px;' +
                 'top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#9ca3af;font-size:1.2rem;' +
@@ -1190,10 +1228,15 @@ const buildPicker = () => {
     };
     const render = (q) => {
         const n = visible.length;
-        const header =
-            n === 0
-                ? 'No students found'
-                : n + (n === 80 ? '+' : '') + ' student' + (n !== 1 ? 's' : '') + (q ? ' matching \u201c' + q + '\u201d' : '');
+        let header = S.nostudents;
+        if (n > 0) {
+            const count = n + (n === 80 ? '+' : '');
+            if (q) {
+                header = fmt(n !== 1 ? S.studentsmatching : S.studentsmatching_one, {n: count, q: q});
+            } else {
+                header = fmt(n !== 1 ? S.students : S.students_one, count);
+            }
+        }
         fill(
             dropdown,
             h(
@@ -1344,12 +1387,12 @@ const showResult = (r, userid) => {
             h(
                 'div',
                 {style: 'background:#d1fae5;border:1px solid #6ee7b7;border-radius:6px;padding:14px;color:#065f46;'},
-                h('strong', null, '\u2713 SOA Issued Successfully!'),
+                h('strong', null, S.issued),
                 h('br'),
-                'Certificate number: ',
+                S.certnumber + ' ',
                 h('strong', null, r.certnumber),
                 h('br'),
-                r.unitcount + ' unit' + (r.unitcount !== 1 ? 's' : '') + ' listed on SOA.',
+                fmt(r.unitcount !== 1 ? S.unitslisted : S.unitslisted_one, r.unitcount),
                 h('br'),
                 h('br'),
                 h(
@@ -1358,9 +1401,9 @@ const showResult = (r, userid) => {
                         href: r.downloadurl,
                         className: 'btn btn-sm btn-primary',
                         target: '_blank',
-                        title: 'Download the generated Statement of Attainment PDF',
+                        title: S.downloadtitle,
                     },
-                    'Download PDF'
+                    S.download
                 ),
                 ' \u00a0',
                 h(
@@ -1368,9 +1411,9 @@ const showResult = (r, userid) => {
                     {
                         href: r.viewurl,
                         className: 'btn btn-sm btn-secondary',
-                        title: 'View all certificates issued for this learner',
+                        title: S.viewalltitle,
                     },
-                    'View All Certificates'
+                    S.viewall
                 )
             )
         );
@@ -1386,7 +1429,7 @@ const showResult = (r, userid) => {
         h(
             'div',
             {style: 'background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;padding:14px;color:#991b1b;'},
-            h('strong', null, '\u2717 Could not generate SOA'),
+            h('strong', null, S.couldnot),
             h('br'),
             r.error || '',
             r.detail && r.detail.length
@@ -1406,9 +1449,9 @@ const showResult = (r, userid) => {
                               href: r.buyUrl,
                               target: '_blank',
                               className: 'btn btn-sm btn-primary',
-                              title: 'How LMS Labs credits work',
+                              title: S.creditstitle,
                           },
-                          'How credits work'
+                          S.credits
                       ),
                   ]
                 : null
@@ -1423,12 +1466,12 @@ const showResult = (r, userid) => {
 const generate = async() => {
     const userid = selectedUserId || qs('#rtoc-soa-userid').value;
     if (!userid) {
-        await tell('Please select a student first.');
+        await tell(S.selectstudent);
         return;
     }
     const selected = selectedUnits();
     if (!selected.length) {
-        await tell('Please select at least one unit.');
+        await tell(S.selectunit);
         return;
     }
     const doctype = qs('#rtoc-soa-doctype').value;
@@ -1545,7 +1588,13 @@ export const init = () => {
         if (!qs('#rtoc-soa-userid') || !qs('#rtoc-unit-table')) {
             return;
         }
-        buildPicker();
-        wireControls();
+        loadStrings('js_soa_issue_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                buildPicker();
+                wireControls();
+                return S;
+            })
+            .catch(Notification.exception);
     });
 };

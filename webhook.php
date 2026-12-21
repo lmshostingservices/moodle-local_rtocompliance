@@ -50,13 +50,13 @@ $storedkey    = get_config('local_rtocompliance', 'webhookapikey');
 
 if (empty($storedkey)) {
     http_response_code(503);
-    echo json_encode(['ok' => false, 'error' => 'Platform webhook key not configured. Go to RTO Compliance → API Settings → Platform Webhook Key.']);
+    echo json_encode(['ok' => false, 'error' => get_string('lib_wh_notconfigured', 'local_rtocompliance')]);
     exit;
 }
 
 if (!hash_equals((string) $storedkey, (string) $incomingkey)) {
     http_response_code(401);
-    echo json_encode(['ok' => false, 'error' => 'Unauthorized -- webhook key mismatch.']);
+    echo json_encode(['ok' => false, 'error' => get_string('lib_wh_unauthorized', 'local_rtocompliance')]);
     exit;
 }
 
@@ -70,14 +70,14 @@ $body = stream_get_contents($rawinput, $maxbodybytes);
 fclose($rawinput);
 if (strlen($body) >= $maxbodybytes) {
     http_response_code(413);
-    echo json_encode(['ok' => false, 'error' => 'Payload too large (max 2 MB).']);
+    echo json_encode(['ok' => false, 'error' => get_string('lib_wh_toolarge', 'local_rtocompliance')]);
     exit;
 }
 $data = json_decode($body, true);
 
 if (!is_array($data) || !isset($data['configs']) || !is_array($data['configs'])) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Invalid body -- expected {"configs": {"key": "value", ...}}']);
+    echo json_encode(['ok' => false, 'error' => get_string('lib_wh_invalidbody', 'local_rtocompliance')]);
     exit;
 }
 
@@ -133,7 +133,7 @@ foreach ($data['configs'] as $key => $value) {
 // out of the Moodle server entirely.
 if (!empty($data['usi_cert_base64']) || !empty($data['usi_cert_ready'])) {
     set_config('usi_cert_uploaded', 1, 'local_rtocompliance');
-    $applied[] = 'usi_cert_uploaded (platform holds credential; keystore NOT stored in Moodle)';
+    $applied[] = get_string('lib_wh_certready', 'local_rtocompliance');
 }
 
 echo json_encode(
@@ -141,6 +141,6 @@ echo json_encode(
         'ok'      => true,
         'applied' => $applied,
         'skipped' => $skipped,
-        'message' => count($applied) . ' setting(s) updated successfully.',
+        'message' => get_string('lib_wh_updated', 'local_rtocompliance', count($applied)),
     ]
 );

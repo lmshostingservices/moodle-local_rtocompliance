@@ -1,0 +1,89 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_compliancehealth
+
+    Compliance Health command centre: audit-readiness ring, roll-up chips and one card per quality area
+    (compliance_health.php).
+
+    Context variables required for this template:
+    * ringradius, ringcirc, ringoffset, ringcolor - Score ring geometry and colour.
+    * score - Audit-readiness percentage.
+    * verdictclass - good, warn or alert.
+    * verdict, verdictblurb - Verdict text.
+    * clearcount, chipgood, chipwarn, chipalert - Roll-up text (HTML from the language pack).
+    * cards - Quality areas: color, title, ref, rows (status, value, label, pill, pilltip, meaning, fix, fixlabel).
+    * foot - Footer line.
+
+    Example context (json):
+    {
+        "ringradius": 84, "ringcirc": 527.8, "ringoffset": 52.8, "ringcolor": "#34d399", "score": 90,
+        "verdictclass": "good", "verdict": "On track", "verdictblurb": "You are audit-ready.",
+        "clearcount": "<strong>9 of 10</strong> audit-critical checks are currently clear.",
+        "chipgood": "<b>9</b> clear", "chipwarn": "<b>1</b> to watch", "chipalert": "<b>0</b> need action",
+        "cards": [{"color": "blue", "title": "Quality Area 1", "ref": "Std 1.1–1.5", "rows": [{"status": "good",
+            "value": "0", "label": "Validations overdue", "pill": "Clear", "pilltip": "Clear: passes.",
+            "meaning": "Every product is inside its cycle.", "fix": "https://example.com", "fixlabel": "Open"}]}],
+        "foot": "Read-only overview generated today."
+    }
+}}
+<div class="chc-wrap">
+    <p class="chc-lead">{{#str}} hchc_lead, local_rtocompliance {{/str}}</p>
+
+    <div class="chc-hero">
+        <div class="chc-ring">
+            <svg width="200" height="200" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="{{ringradius}}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="16"/>
+                <circle cx="100" cy="100" r="{{ringradius}}" fill="none" stroke="{{ringcolor}}" stroke-width="16" stroke-linecap="round"
+                        stroke-dasharray="{{ringcirc}}" stroke-dashoffset="{{ringoffset}}"/>
+            </svg>
+            <div class="chc-ring-num" title="{{#str}} hchc_ring_tip, local_rtocompliance {{/str}}"><b>{{score}}%</b><span>{{#str}} hchc_auditready, local_rtocompliance {{/str}}</span></div>
+        </div>
+        <div class="chc-hero-body">
+            <h2>{{#str}} hchc_readiness, local_rtocompliance {{/str}}</h2>
+            <div class="chc-verdict {{verdictclass}}" title="{{#str}} hchc_verdict_tip, local_rtocompliance {{/str}}"><span class="chc-dot"></span>{{verdict}}</div>
+            <p class="chc-blurb">{{verdictblurb}} {{{clearcount}}}</p>
+            <div class="chc-chips">
+                <span class="chc-chip" title="{{#str}} hchc_chip_good_tip, local_rtocompliance {{/str}}"><span class="cdot good"></span>{{{chipgood}}}</span>
+                <span class="chc-chip" title="{{#str}} hchc_chip_warn_tip, local_rtocompliance {{/str}}"><span class="cdot warn"></span>{{{chipwarn}}}</span>
+                <span class="chc-chip" title="{{#str}} hchc_chip_alert_tip, local_rtocompliance {{/str}}"><span class="cdot alert"></span>{{{chipalert}}}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="chc-grid">
+        {{#cards}}
+        <div class="chc-card chc-{{color}}">
+            <div class="chc-card-head"><span class="ct">{{title}}</span><span class="cr">{{ref}}</span></div>
+            <div class="chc-rows">
+                {{#rows}}
+                <div class="chc-row">
+                    <div class="chc-num {{status}}"><b>{{value}}</b></div>
+                    <div class="chc-body">
+                        <div class="chc-rowtop"><span class="chc-label">{{label}}</span><span class="chc-pill {{status}}" title="{{pilltip}}">{{pill}}</span></div>
+                        <p class="chc-mean">{{meaning}}</p>
+                        <a class="chc-fix" href="{{fix}}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>{{fixlabel}}</a>
+                    </div>
+                </div>
+                {{/rows}}
+            </div>
+        </div>
+        {{/cards}}
+    </div>
+
+    <p class="chc-foot">{{foot}}</p>
+</div>

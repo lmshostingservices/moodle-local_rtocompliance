@@ -23,8 +23,53 @@
  */
 /* Promise chains below come from the pre-AMD script and end in UI updates, not values. */
 /* eslint-disable promise/always-return, promise/catch-or-return */
-define([], function() {
+define(['core/str', 'core/notification'], function(Str, Notification) {
     var started = false;
+
+    // Language strings (js_saved_views_*), filled by loadStrings() before any control is built.
+    var S = {
+        choose: '', requestfailed: '', valuetoolong: '', sorttoolong: '', toolarge: '', entername: '',
+        nametoolong: '', updating: '', saving: '', updated: '', created: '', confirmdelete: '',
+        deleting: '', deleted: '', applying: '', restoring: '', clearing: '', sectionlabel: '',
+        label: '', selectlabel: '', nameplaceholder: '', namelabel: '', savenew: '', savenewtitle: '',
+        update: '', updatetitle: '', apply: '', applytitle: '', reset: '', resettitle: '', remove: '',
+        removetitle: '', loading: ''
+    };
+
+    /**
+     * Load every string above from the language pack into S.
+     *
+     * @return {Promise} resolved once the strings are in place
+     */
+    function loadStrings() {
+        var names = Object.keys(S);
+        return Str.get_strings(names.map(function(name) {
+            return {key: 'js_saved_views_' + name, component: 'local_rtocompliance'};
+        })).then(function(values) {
+            names.forEach(function(name, i) {
+                S[name] = values[i];
+            });
+            return S;
+        });
+    }
+
+    /**
+     * Fill the {$a} or {$a->name} placeholders of a loaded string.
+     *
+     * @param {String} template the loaded string
+     * @param {*} a a value for {$a}, or an object of values for {$a->name}
+     * @return {String}
+     */
+    function fmt(template, a) {
+        if (typeof a !== 'object') {
+            return String(template).replace(/\{\$a\}/g, function() {
+                return a;
+            });
+        }
+        return String(template).replace(/\{\$a->(\w+)\}/g, function(m, name) {
+            return a[name] !== undefined ? a[name] : m;
+        });
+    }
 
     return {
         /**
@@ -413,7 +458,7 @@ define([], function() {
                 function renderViews(instance, views, preserveId, lastViewId) {
                     instance.views = {};
                     instance.select.textContent = '';
-                    instance.select.appendChild(makeElement('option', '', 'Choose a saved view'));
+                    instance.select.appendChild(makeElement('option', '', S.choose));
                     (Array.isArray(views) ? views : []).forEach(function(view) {
                         if (!view || view.id === undefined || typeof view.name !== 'string') {
                             return;
@@ -494,7 +539,7 @@ define([], function() {
                         });
                     }).then(function(data) {
                         if (!data || data.ok !== true) {
-                            throw new Error((data && (data.message || data.error)) || 'Saved views request failed.');
+                            throw new Error((data && (data.message || data.error)) || S.requestfailed);
                         }
                         return data;
                     });
@@ -619,17 +664,16 @@ define([], function() {
                     var query = state && state.query && typeof state.query === 'object' ? state.query : {};
                     Object.keys(query).forEach(function(name) {
                         if (typeof query[name] === 'string' && query[name].length > QUERY_VALUE_MAX_LENGTH) {
-                            throw new Error('Filter value for "' + name + '" is too long (maximum ' +
-                                QUERY_VALUE_MAX_LENGTH + ' characters).');
+                            throw new Error(fmt(S.valuetoolong, {name: name, max: QUERY_VALUE_MAX_LENGTH}));
                         }
                     });
                     if (state && state.sort && typeof state.sort.column === 'string' &&
                             state.sort.column.length > 160) {
-                        throw new Error('The selected sort column identity is too long.');
+                        throw new Error(S.sorttoolong);
                     }
                     var encoded = JSON.stringify(state || {});
                     if (encoded.length > STATE_MAX_LENGTH) {
-                        throw new Error('This saved view is too large (maximum ' + STATE_MAX_LENGTH + ' characters).');
+                        throw new Error(fmt(S.toolarge, STATE_MAX_LENGTH));
                     }
                 }
 
@@ -641,12 +685,12 @@ define([], function() {
                 function saveState(instance, updateId) {
                     var name = instance.name.value.trim();
                     if (!name && !updateId) {
-                        setStatus(instance, 'Enter a name for the new saved view.', true);
+                        setStatus(instance, S.entername, true);
                         instance.name.focus();
                         return;
                     }
                     if (name.length > NAME_MAX_LENGTH) {
-                        setStatus(instance, 'Saved view names can be at most ' + NAME_MAX_LENGTH + ' characters.', true);
+                        setStatus(instance, fmt(S.nametoolong, NAME_MAX_LENGTH), true);
                         instance.name.focus();
                         return;
                     }
@@ -667,7 +711,7 @@ define([], function() {
                         extra.id = updateId;
                     }
                     var existingIds = Object.keys(instance.views);
-                    setStatus(instance, updateId ? 'Updating saved view…' : 'Saving saved view…', false);
+                    setStatus(instance, updateId ? S.updating : S.saving, false);
                     instance.save.disabled = true;
                     instance.update.disabled = true;
                     post(instance, updateId ? 'save' : 'save', extra).then(function(data) {
@@ -684,7 +728,7 @@ define([], function() {
                             }
                         }
                         updateActionState(instance);
-                        setStatus(instance, updateId ? 'Saved view updated.' : 'Saved view created.', false);
+                        setStatus(instance, updateId ? S.updated : S.created, false);
                     }).catch(function(error) {
                         setStatus(instance, error.message, true);
                     }).then(function() {
@@ -702,14 +746,14 @@ define([], function() {
                     if (!view) {
                         return;
                     }
-                    if (!window.confirm('Delete the saved view "' + view.name + '"?')) {
+                    if (!window.confirm(fmt(S.confirmdelete, view.name))) {
                         return;
                     }
-                    setStatus(instance, 'Deleting saved view…', false);
+                    setStatus(instance, S.deleting, false);
                     instance.delete.disabled = true;
                     post(instance, 'delete', {id: view.id}).then(function(data) {
                         renderViews(instance, data.views || [], '', data.lastview || '');
-                        setStatus(instance, 'Saved view deleted.', false);
+                        setStatus(instance, S.deleted, false);
                     }).catch(function(error) {
                         setStatus(instance, error.message, true);
                         updateActionState(instance);
@@ -836,7 +880,7 @@ define([], function() {
                     // visit. A failure to record must not block the apply itself - the
                     // view still opens, it just will not be remembered.
                     instance.apply.disabled = true;
-                    setStatus(instance, 'Applying saved view…', false);
+                    setStatus(instance, S.applying, false);
                     post(instance, 'remember', {id: view.id}).then(function() {
                         navigateToView(instance, target, state.sort);
                     }).catch(function() {
@@ -869,7 +913,7 @@ define([], function() {
                         return;
                     }
                     autoApplied = true;
-                    setStatus(instance, 'Restoring “' + view.name + '”…', false);
+                    setStatus(instance, fmt(S.restoring, view.name), false);
                     navigateToView(instance, target, state.sort);
                 }
 
@@ -888,7 +932,7 @@ define([], function() {
                         return;
                     }
                     instance.reset.disabled = true;
-                    setStatus(instance, 'Clearing saved view…', false);
+                    setStatus(instance, S.clearing, false);
                     post(instance, 'forget', {}).then(function() {
                         navigateToView(instance, target, null);
                     }).catch(function(error) {
@@ -904,12 +948,12 @@ define([], function() {
                 function createControls(instance) {
                     var title = nearestLabel(instance.table, instance.tableKey);
                     var section = makeElement('section', 'rtoc-savedviews');
-                    section.setAttribute('aria-label', 'Saved views for ' + title);
+                    section.setAttribute('aria-label', fmt(S.sectionlabel, title));
 
-                    var label = makeElement('label', 'rtoc-savedviews-label', 'Saved view');
+                    var label = makeElement('label', 'rtoc-savedviews-label', S.label);
                     var select = document.createElement('select');
                     select.className = 'rtoc-savedviews-select';
-                    select.setAttribute('aria-label', 'Choose a saved view for ' + title);
+                    select.setAttribute('aria-label', fmt(S.selectlabel, title));
                     label.appendChild(select);
                     section.appendChild(label);
 
@@ -917,33 +961,33 @@ define([], function() {
                     name.type = 'text';
                     name.maxLength = NAME_MAX_LENGTH;
                     name.className = 'rtoc-savedviews-name';
-                    name.placeholder = 'New view name';
-                    name.setAttribute('aria-label', 'New saved view name for ' + title);
+                    name.placeholder = S.nameplaceholder;
+                    name.setAttribute('aria-label', fmt(S.namelabel, title));
                     section.appendChild(name);
 
-                    var save = makeElement('button', 'rtoc-savedviews-button', 'Save new');
+                    var save = makeElement('button', 'rtoc-savedviews-button', S.savenew);
                     save.type = 'button';
-                    save.title = 'Save the current filters and sort as a new view';
+                    save.title = S.savenewtitle;
                     section.appendChild(save);
 
-                    var update = makeElement('button', 'rtoc-savedviews-button', 'Update');
+                    var update = makeElement('button', 'rtoc-savedviews-button', S.update);
                     update.type = 'button';
-                    update.title = 'Update the selected saved view with current filters and sort';
+                    update.title = S.updatetitle;
                     section.appendChild(update);
 
-                    var apply = makeElement('button', 'rtoc-savedviews-button rtoc-savedviews-apply', 'Apply');
+                    var apply = makeElement('button', 'rtoc-savedviews-button rtoc-savedviews-apply', S.apply);
                     apply.type = 'button';
-                    apply.title = 'Apply the selected saved view';
+                    apply.title = S.applytitle;
                     section.appendChild(apply);
 
-                    var reset = makeElement('button', 'rtoc-savedviews-button rtoc-savedviews-reset', 'Page default');
+                    var reset = makeElement('button', 'rtoc-savedviews-button rtoc-savedviews-reset', S.reset);
                     reset.type = 'button';
-                    reset.title = 'Stop reopening this table with the remembered saved view';
+                    reset.title = S.resettitle;
                     section.appendChild(reset);
 
-                    var remove = makeElement('button', 'rtoc-savedviews-button rtoc-savedviews-delete', 'Delete');
+                    var remove = makeElement('button', 'rtoc-savedviews-button rtoc-savedviews-delete', S.remove);
                     remove.type = 'button';
-                    remove.title = 'Delete the selected saved view';
+                    remove.title = S.removetitle;
                     section.appendChild(remove);
 
                     var status = makeElement('span', 'rtoc-savedviews-status', '');
@@ -994,7 +1038,7 @@ define([], function() {
                  * @param {Object} instance The saved-views instance for one table.
                  */
                 function loadViews(instance) {
-                    setStatus(instance, 'Loading saved views…', false);
+                    setStatus(instance, S.loading, false);
                     // Consume the one-shot client-sort handoff before the optional list
                     // request. A transient list/API failure must not lose an already
                     // applied, safe local sort.
@@ -1098,11 +1142,13 @@ define([], function() {
                     safeTarget: safeTarget
                 };
 
-                if (document.readyState === 'loading') {
-                    document.addEventListener('DOMContentLoaded', init);
-                } else {
-                    init();
-                }
+                loadStrings().then(function() {
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', init);
+                    } else {
+                        init();
+                    }
+                }).catch(Notification.exception);
             }(window, document));
         }
     };

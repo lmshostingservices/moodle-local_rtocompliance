@@ -1,0 +1,126 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/data_import_archive_wizard
+
+    Archive Linking Wizard of the NAT data import: upload step and match review step.
+
+    Context variables required for this template:
+    * upload - Show the upload form (first step).
+    * review - Show the match review form.
+    * error, warning - Messages shown instead of the review, with a back button.
+    * formurl, sesskey, cancelurl, backurl - Form and link targets.
+    * groupsjson - Uploaded JSON, resubmitted with the approvals.
+    * groups - Intake groups: periodlabel, offercode, coursecode, counts, nomatch, units (rowidx, unitcode, unitname,
+      options (value, label, selected), alreadylinked, qualunitid, periodlabel).
+    * hasanymatch - At least one unit can be linked.
+
+    Example context (json):
+    {
+        "review": true, "formurl": "#", "sesskey": "abc", "cancelurl": "#", "backurl": "#", "groupsjson": "[]",
+        "hasanymatch": true,
+        "groups": [{"periodlabel": "2025 S1", "offercode": "OFF1", "coursecode": "BSB40120", "counts": "3 student(s), 1 unit(s)",
+            "units": [{"rowidx": 0, "unitcode": "BSBWHS411", "unitname": "Implement WHS", "qualunitid": 1, "periodlabel": "2025 S1",
+                "options": [{"value": 2, "label": "WHS — Implement WHS", "selected": true}]}]}]
+    }
+}}
+<div class="rtoc-step-bar mb-4">
+    <div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">{{#str}} di_step_upload, local_rtocompliance {{/str}}</span></div>
+    <div class="rtoc-step-line rtoc-step-line-done"></div>
+    <div class="rtoc-step rtoc-step-active"><span class="rtoc-step-num">&#8734;</span><span class="rtoc-step-lbl">{{#str}} di_step_linkarchive, local_rtocompliance {{/str}}</span></div>
+</div>
+{{#upload}}
+<div class="card rtoc-explainer-card mb-4"><div class="card-body">
+    <h5 class="card-title mb-2">{{#str}} di_aw_title, local_rtocompliance {{/str}}</h5>
+    <p class="mb-1">{{#str}} di_aw_intro, local_rtocompliance {{/str}}</p>
+    <p class="mb-1">{{#str}} di_aw_will, local_rtocompliance {{/str}}</p>
+    <ul class="mb-2">
+        <li>{{#str}} di_aw_will_1, local_rtocompliance {{/str}}</li>
+        <li>{{#str}} di_aw_will_2, local_rtocompliance {{/str}}</li>
+        <li>{{#str}} di_aw_will_3, local_rtocompliance {{/str}}</li>
+    </ul>
+</div></div>
+<div class="card mb-4"><div class="card-body">
+    <h6 class="card-title">{{#str}} di_aw_upload_heading, local_rtocompliance {{/str}}</h6>
+    <p class="text-muted mb-3">{{#str}} di_aw_upload_desc, local_rtocompliance {{/str}}</p>
+    <form method="post" action="{{formurl}}" enctype="multipart/form-data">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <div class="form-group mb-3">
+            <label for="intake_json_file" class="form-label"><strong>intake_groups.json</strong></label>
+            <input type="file" class="form-control-file" id="intake_json_file" name="intake_json_file" accept=".json,application/json" required>
+        </div>
+        <button type="submit" class="btn btn-primary" title="{{#str}} di_aw_parse_title, local_rtocompliance {{/str}}">{{#str}} di_aw_parse, local_rtocompliance {{/str}}</button>
+        <a href="{{cancelurl}}" class="btn btn-secondary">{{#str}} cancel {{/str}}</a>
+    </form>
+</div></div>
+{{/upload}}
+{{#error}}
+<div class="alert alert-danger">{{error}}</div>
+<a href="{{backurl}}" class="btn btn-secondary">&larr; {{#str}} back {{/str}}</a>
+{{/error}}
+{{#warning}}
+<div class="alert alert-warning">{{warning}}</div>
+<a href="{{backurl}}" class="btn btn-secondary">&larr; {{#str}} back {{/str}}</a>
+{{/warning}}
+{{#review}}
+<p class="text-muted mb-3">{{#str}} di_aw_review_intro, local_rtocompliance {{/str}}</p>
+<form method="post" action="{{formurl}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="groups_json" value="{{groupsjson}}">
+    {{#groups}}
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between di-gap-8">
+            <div><strong>{{periodlabel}}</strong>
+                &nbsp;<span class="badge badge-secondary" title="{{#str}} di_aw_offercode_title, local_rtocompliance {{/str}}">{{offercode}}</span>
+                {{#coursecode}}&nbsp;<span class="badge badge-info" title="{{#str}} di_aw_coursecode_title, local_rtocompliance {{/str}}">{{coursecode}}</span>{{/coursecode}}
+                &nbsp;<small class="text-muted">{{counts}}</small>
+            </div>
+        </div>
+        <div class="card-body di-aw-body">
+            {{#nomatch}}<p class="text-muted mb-0"><em>{{nomatch}}</em></p>{{/nomatch}}
+            {{#units}}
+            <div class="d-flex align-items-start mb-2 p-2 border rounded di-aw-unit">
+                <div class="di-minw-200">
+                    <strong class="d-block di-small">{{unitcode}}</strong>
+                    <small class="text-muted">{{unitname}}</small>
+                </div>
+                <div class="di-flex1">
+                    <select name="approve_group[{{rowidx}}]" class="form-control form-control-sm mb-1" aria-label="{{unitcode}}">
+                        <option value="0">{{#str}} di_aw_skip_unit, local_rtocompliance {{/str}}</option>
+                        {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+                    </select>
+                    {{#alreadylinked}}<small class="text-success">&#10003; {{#str}} di_aw_already_linked, local_rtocompliance {{/str}}</small>{{/alreadylinked}}
+                </div>
+                <input type="hidden" name="qualunitid_{{rowidx}}" value="{{qualunitid}}">
+                <input type="hidden" name="semester_label_{{rowidx}}" value="{{periodlabel}}">
+            </div>
+            {{/units}}
+        </div>
+    </div>
+    {{/groups}}
+    {{#hasanymatch}}
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary btn-lg" title="{{#str}} di_aw_save_title, local_rtocompliance {{/str}}">{{#str}} di_aw_save, local_rtocompliance {{/str}}</button>
+        <a href="{{cancelurl}}" class="btn btn-secondary">{{#str}} cancel {{/str}}</a>
+    </div>
+    {{/hasanymatch}}
+    {{^hasanymatch}}
+    <div class="alert alert-warning">{{#str}} di_aw_no_units_any, local_rtocompliance {{/str}}</div>
+    <a href="{{backurl}}" class="btn btn-secondary">&larr; {{#str}} back {{/str}}</a>
+    {{/hasanymatch}}
+</form>
+{{/review}}

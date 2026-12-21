@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/lib_quickadd_helper
+
+    Collapsible "quick-add" checkbox list above a consultation textarea. The local_rtocompliance/actions
+    module appends the ticked labels to the textarea (data-rtoc-append-from / data-rtoc-append-to) or clears it
+    (data-rtoc-clear).
+
+    Context variables required for this template:
+    * detailsid - id of the details element.
+    * gridid - id of the checkbox list.
+    * textareaid - id of the destination textarea.
+    * heading - Summary heading.
+    * count - Number of suggestions.
+    * options - Suggestions: label.
+
+    Example context (json):
+    {
+        "detailsid": "fb-grid-details",
+        "gridid": "fb-grid",
+        "textareaid": "id_feedback",
+        "heading": "Common feedback themes",
+        "count": 2,
+        "options": [{"label": "Industry currency"}, {"label": "Workplace safety"}]
+    }
+}}
+<div class="rtoc-dropdown-helper rtoc-qa">
+    <details id="{{detailsid}}" class="rtoc-qa-details">
+        <summary class="rtoc-qa-summary">{{heading}} <span class="rtoc-qa-count">{{#str}}lib_qa_count, local_rtocompliance, {{count}}{{/str}}</span></summary>
+        <div class="rtoc-qa-inner">
+            <div class="rtoc-qa-buttons">
+                <button type="button" data-rtoc-append-from="{{gridid}}" data-rtoc-append-to="{{textareaid}}" class="btn btn-sm btn-primary rtoc-qa-btn">{{#str}}lib_qa_addselected, local_rtocompliance{{/str}} &rarr;</button>
+                <button type="button" data-rtoc-clear="{{textareaid}}" class="btn btn-sm btn-outline-secondary rtoc-qa-btn">{{#str}}lib_qa_clear, local_rtocompliance{{/str}}</button>
+            </div>
+            <div id="{{gridid}}" class="rtoc-qa-grid">
+                {{#options}}
+                <label class="rtoc-qa-option"><input type="checkbox" value="{{label}}" class="rtoc-qa-check"><span class="rtoc-qa-label">{{label}}</span></label>
+                {{/options}}
+            </div>
+            <p class="rtoc-qa-hint">{{#str}}lib_qa_hint, local_rtocompliance{{/str}}</p>
+        </div>
+    </details>
+</div>

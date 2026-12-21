@@ -48,29 +48,27 @@ $survey = $DB->get_record('local_rtocompliance_surveys', ['accesstoken' => $toke
 if (!$survey) {
     $PAGE->set_context(context_system::instance());
     $PAGE->set_url('/local/rtocompliance/survey_respond.php');
-    $PAGE->set_title('Survey Not Found');
+    $PAGE->set_title(get_string('qsr_notfound_title', 'local_rtocompliance'));
     echo $OUTPUT->header();
-    echo $OUTPUT->notification('This survey link is invalid or has expired. Please contact your training organisation for a new link.', 'error');
+    echo $OUTPUT->notification(get_string('qsr_notfound', 'local_rtocompliance'), 'error');
     echo $OUTPUT->footer();
     die();
 }
 
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url('/local/rtocompliance/survey_respond.php', ['token' => $token]);
-$PAGE->set_title('Training Survey');
-$PAGE->set_heading('Training Survey');
+$PAGE->set_title(get_string('qsr_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('qsr_title', 'local_rtocompliance'));
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // Already completed?
 if ($survey->status === 'completed') {
     echo $OUTPUT->header();
-    echo '<div class="compliance-container">';
-    echo '<div class="info-card" style="text-align:center;padding:3rem 2rem;">';
-    echo '<h2 style="color:#16a34a;margin-bottom:1rem;">Thank You!</h2>';
-    echo '<p>You have already completed this survey. Your response has been recorded.</p>';
-    echo '<p style="color:#6b7280;font-size:0.9rem;">If you have any questions please contact your training organisation directly.</p>';
-    echo '</div>';
-    echo '</div>';
+    echo $OUTPUT->render_from_template('local_rtocompliance/survey_respond', [
+        'thanks' => true,
+        'thanksparas' => [get_string('qsr_already', 'local_rtocompliance')],
+        'thanksnote' => get_string('qsr_contact', 'local_rtocompliance'),
+    ]);
     echo $OUTPUT->footer();
     die();
 }
@@ -81,119 +79,56 @@ if ($survey->status === 'completed') {
 // Answered on the standard AQTF 4-point agreement scale
 // (1 = Strongly Disagree .. 4 = Strongly Agree).
 if (!function_exists('local_rtocompliance_qi_item_bank')) {
+    /**
+     * The AQTF Quality Indicator item bank for one questionnaire, with its official wording from the language file.
+     *
+     * @param string $surveytype 'learner' or 'employer'.
+     * @return array indicators (key => label), scales (key => label, indicator, items (id => text)) and overall_item.
+     */
     function local_rtocompliance_qi_item_bank($surveytype) {
         if ($surveytype === 'employer') {
-            $indicators = ['employer_satisfaction' => 'Employer Satisfaction'];
-            $scales = [
-                'trainer_quality' => ['label' => 'Trainer Quality', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq17' => 'Trainers had good knowledge and experience of the industry.',
-                    'eq19' => 'Trainers were effective in their teaching.',
-                    'eq21' => 'Trainers were able to relate material to the workplace.',
-                ]],
-                'effective_assessment' => ['label' => 'Effective Assessment', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq4'  => 'Assessment was at an appropriate standard.',
-                    'eq15' => 'The training organisation gave appropriate recognition of existing knowledge and skills.',
-                    'eq16' => 'The way employees were assessed was a fair test of their skills and knowledge.',
-                    'eq18' => 'Assessments were based on realistic activities.',
-                ]],
-                'training_relevance' => ['label' => 'Training Relevance', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq6'  => 'The training reflected current industry practice.',
-                    'eq9'  => 'The training focused on relevant skills.',
-                    'eq11' => 'The training was effectively integrated into our organisation.',
-                    'eq20' => 'The training was an effective investment.',
-                    'eq22' => 'The training had a good mix of theory and practice.',
-                    'eq27' => 'The training prepared employees well for work.',
-                ]],
-                'competency_development' => ['label' => 'Competency Development', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq10' => 'Our employees gained the skills they needed from this training.',
-                    'eq24' => 'The training has helped our employees work with people.',
-                    'eq26' => 'The training helped employees identify how to build on their current knowledge and skills.',
-                    'eq28' => 'Our employees gained the knowledge they needed from this training.',
-                    'eq29' => 'The training prepared our employees for the demands of work.',
-                ]],
-                'training_resources' => ['label' => 'Training Resources', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq1'  => 'The training used up-to-date equipment, facilities and materials.',
-                    'eq5'  => 'The training resources were appropriate for learner needs.',
-                    'eq25' => 'Training resources and equipment were in good condition.',
-                ]],
-                'effective_support' => ['label' => 'Effective Support', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq2'  => 'The training organisation dealt satisfactorily with any issues or complaints.',
-                    'eq3'  => 'The training organisation was flexible enough to meet our needs.',
-                    'eq7'  => 'The training organisation developed customised programs.',
-                    'eq8'  => 'The training organisation provided good support for workplace training and assessment.',
-                    'eq23' => 'The training organisation acted on feedback from employers.',
-                    'eq30' => 'The training organisation clearly explained what was expected from employers.',
-                ]],
-                'overall_satisfaction' => ['label' => 'Overall Satisfaction', 'indicator' => 'employer_satisfaction', 'items' => [
-                    'eq12' => 'Overall, we are satisfied with the training.',
-                    'eq13' => 'We would recommend the training organisation to others.',
-                    'eq14' => 'We would recommend the training to others.',
-                ]],
+            $indicatorkeys = ['employer_satisfaction'];
+            $layout = [
+                'trainer_quality' => ['employer_satisfaction', ['eq17', 'eq19', 'eq21']],
+                'effective_assessment' => ['employer_satisfaction', ['eq4', 'eq15', 'eq16', 'eq18']],
+                'training_relevance' => ['employer_satisfaction', ['eq6', 'eq9', 'eq11', 'eq20', 'eq22', 'eq27']],
+                'competency_development' => ['employer_satisfaction', ['eq10', 'eq24', 'eq26', 'eq28', 'eq29']],
+                'training_resources' => ['employer_satisfaction', ['eq1', 'eq5', 'eq25']],
+                'effective_support' => ['employer_satisfaction', ['eq2', 'eq3', 'eq7', 'eq8', 'eq23', 'eq30']],
+                'overall_satisfaction' => ['employer_satisfaction', ['eq12', 'eq13', 'eq14']],
             ];
             $overall = 'eq12';
         } else {
-            $indicators = [
-                'learner_engagement'     => 'Learner Engagement',
-                'competency_development' => 'Competency Development',
-            ];
-            $scales = [
-                'trainer_quality' => ['label' => 'Trainer Quality', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq1' => 'Trainers encouraged learners to ask questions.',
-                    'lq2' => 'Trainers made the subject as interesting as possible.',
-                    'lq3' => 'Trainers had an excellent knowledge of the subject content.',
-                    'lq4' => 'Trainers explained things clearly.',
-                ]],
-                'effective_assessment' => ['label' => 'Effective Assessment', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq8'  => 'I received useful feedback on my assessments.',
-                    'lq9'  => 'Assessments were based on realistic activities.',
-                    'lq10' => 'The way I was assessed was a fair test of my skills and knowledge.',
-                    'lq11' => 'The training organisation gave appropriate recognition of existing knowledge and skills.',
-                ]],
-                'clarity_of_expectations' => ['label' => 'Clarity of Expectations', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq12' => 'It was always easy to know the standards expected.',
-                    'lq13' => 'I usually had a clear idea of what was expected of me.',
-                    'lq14' => 'Trainers made it clear right from the start what they expected from me.',
-                ]],
-                'learning_stimulation' => ['label' => 'Learning Stimulation', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq15' => 'I was given enough material to keep up my interest.',
-                    'lq16' => 'The amount of work I had to do was reasonable.',
-                    'lq17' => 'The training was at the right level of difficulty for me.',
-                ]],
-                'training_relevance' => ['label' => 'Training Relevance', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq18' => 'The training focused on relevant skills.',
-                    'lq19' => 'The training prepared me well for work.',
-                    'lq20' => 'The training had a good mix of theory and practice.',
-                ]],
-                'competency_development' => ['label' => 'Competency Development', 'indicator' => 'competency_development', 'items' => [
-                    'lq21' => 'I developed the skills expected from this training.',
-                    'lq22' => 'I learned to work with people.',
-                    'lq23' => 'I identified ways to build on my current knowledge and skills.',
-                    'lq24' => 'I developed the knowledge expected from this training.',
-                    'lq25' => 'I learned to plan and manage my work.',
-                ]],
-                'learning_resources' => ['label' => 'Learning Resources', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq26' => 'Training resources were available when I needed them.',
-                    'lq27' => 'The training used up-to-date equipment, facilities and materials.',
-                    'lq28' => 'Training facilities and materials were in good condition.',
-                ]],
-                'effective_support' => ['label' => 'Effective Support', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq29' => 'Training organisation staff respected my background and needs.',
-                    'lq30' => 'The training was flexible enough to meet my needs.',
-                    'lq31' => 'The training organisation had a range of services to support learners.',
-                ]],
-                'active_learning' => ['label' => 'Active Learning', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq32' => 'I set high standards for myself in this training.',
-                    'lq33' => 'I pushed myself to understand things I found confusing.',
-                    'lq34' => 'I looked for my own resources to help me learn.',
-                    'lq35' => 'I approached trainers if I needed help.',
-                ]],
-                'overall_satisfaction' => ['label' => 'Overall Satisfaction', 'indicator' => 'learner_engagement', 'items' => [
-                    'lq5' => 'Overall, I am satisfied with the training.',
-                    'lq6' => 'I would recommend the training to others.',
-                    'lq7' => 'I would recommend the training organisation to others.',
-                ]],
+            $indicatorkeys = ['learner_engagement', 'competency_development'];
+            $layout = [
+                'trainer_quality' => ['learner_engagement', ['lq1', 'lq2', 'lq3', 'lq4']],
+                'effective_assessment' => ['learner_engagement', ['lq8', 'lq9', 'lq10', 'lq11']],
+                'clarity_of_expectations' => ['learner_engagement', ['lq12', 'lq13', 'lq14']],
+                'learning_stimulation' => ['learner_engagement', ['lq15', 'lq16', 'lq17']],
+                'training_relevance' => ['learner_engagement', ['lq18', 'lq19', 'lq20']],
+                'competency_development' => ['competency_development', ['lq21', 'lq22', 'lq23', 'lq24', 'lq25']],
+                'learning_resources' => ['learner_engagement', ['lq26', 'lq27', 'lq28']],
+                'effective_support' => ['learner_engagement', ['lq29', 'lq30', 'lq31']],
+                'active_learning' => ['learner_engagement', ['lq32', 'lq33', 'lq34', 'lq35']],
+                'overall_satisfaction' => ['learner_engagement', ['lq5', 'lq6', 'lq7']],
             ];
             $overall = 'lq5';
+        }
+        $indicators = [];
+        foreach ($indicatorkeys as $ik) {
+            $indicators[$ik] = get_string('qi_ind_' . $ik, 'local_rtocompliance');
+        }
+        $scales = [];
+        foreach ($layout as $sk => [$indicator, $itemids]) {
+            $items = [];
+            foreach ($itemids as $itemid) {
+                $items[$itemid] = get_string('qi_item_' . $itemid, 'local_rtocompliance');
+            }
+            $scales[$sk] = [
+                'label' => get_string('qi_scale_' . $sk, 'local_rtocompliance'),
+                'indicator' => $indicator,
+                'items' => $items,
+            ];
         }
         return ['indicators' => $indicators, 'scales' => $scales, 'overall_item' => $overall];
     }
@@ -201,7 +136,10 @@ if (!function_exists('local_rtocompliance_qi_item_bank')) {
 $bank = local_rtocompliance_qi_item_bank($survey->surveytype);
 
 // Standard AQTF 4-point agreement scale.
-$scalelabels = [1 => 'Strongly Disagree', 2 => 'Disagree', 3 => 'Agree', 4 => 'Strongly Agree'];
+$scalelabels = [];
+for ($i = 1; $i <= 4; $i++) {
+    $scalelabels[$i] = get_string('qsr_scale_' . $i, 'local_rtocompliance');
+}
 
 // Handle form submission.
 $submitted = optional_param('submit', '', PARAM_ALPHA);
@@ -234,74 +172,43 @@ if ($submitted === 'yes' && confirm_sesskey()) {
     );
 
     echo $OUTPUT->header();
-    echo '<div class="compliance-container">';
-    echo '<div class="info-card" style="text-align:center;padding:3rem 2rem;">';
-    echo '<h2 style="color:#16a34a;margin-bottom:1rem;">Thank You!</h2>';
-    echo '<p>Your response has been recorded. We appreciate your feedback.</p>';
-    if ($survey->surveytype === 'learner') {
-        echo '<p>Your feedback helps us improve our training and assessment practices for future learners.</p>';
-    } else {
-        echo '<p>Your feedback helps us ensure our training meets industry needs and employer expectations.</p>';
-    }
-    echo '<p style="color:#6b7280;font-size:0.9rem;margin-top:1.5rem;">If you have further questions, please contact your training organisation directly.</p>';
-    echo '</div>';
-    echo '</div>';
+    echo $OUTPUT->render_from_template('local_rtocompliance/survey_respond', [
+        'thanks' => true,
+        'thanksparas' => [
+            get_string('qsr_recorded', 'local_rtocompliance'),
+            get_string($survey->surveytype === 'learner' ? 'qsr_helps_learner' : 'qsr_helps_employer', 'local_rtocompliance'),
+        ],
+        'thanksnote' => get_string('qsr_contact_further', 'local_rtocompliance'),
+    ]);
     echo $OUTPUT->footer();
     die();
 }
 
 // Render survey form.
-echo $OUTPUT->header();
-
-$surveylabel = ($survey->surveytype === 'employer') ? 'Employer Satisfaction Survey' : 'Learner Satisfaction Survey';
-$yearlabel   = date('Y', $survey->timecreated);
-
-echo '<div class="compliance-container">';
-echo '<div class="compliance-header">';
-echo html_writer::tag('h2', $surveylabel);
-echo html_writer::tag('p', 'Quality Indicator Survey — ' . $yearlabel, ['class' => 'text-muted']);
-echo '</div>';
-
-if (!empty($survey->respondentname)) {
-    echo '<div class="info-card" style="margin-bottom:1.5rem;">';
-    echo '<p>Hello <strong>' . s($survey->respondentname) . '</strong>,</p>';
-    echo '<p>Please take a few minutes to complete this survey. Your answers are confidential and help us improve our training services.</p>';
-    echo '<p>For each statement, please indicate how much you agree on the scale <strong>Strongly Disagree, Disagree, Agree, Strongly Agree</strong>.</p>';
-    echo '</div>';
-}
-
-echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/survey_respond.php', ['token' => $token]))->out() . '" style="margin-top:1rem;">';
-echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-echo '<input type="hidden" name="submit" value="yes">';
-
 $qnum = 0;
+$scales = [];
 foreach ($bank['scales'] as $scalekey => $scale) {
-    echo '<h3 style="margin:1.5rem 0 0.5rem;color:#374151;font-size:1.05rem;">' . s($scale['label']) . '</h3>';
+    $items = [];
     foreach ($scale['items'] as $itemid => $itemtext) {
         $qnum++;
-        echo '<div class="info-card" style="margin-bottom:1rem;">';
-        echo '<p style="font-weight:600;margin-bottom:0.75rem;"><span style="color:#6b7280;">' . $qnum . '.</span> ' . s($itemtext) . '</p>';
-        echo '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">';
-        for ($i = 1; $i <= 4; $i++) {
-            echo '<label style="display:flex;flex-direction:column;align-items:center;gap:0.25rem;cursor:pointer;padding:0.5rem 0.75rem;border:1px solid #d1d5db;border-radius:6px;min-width:110px;text-align:center;">';
-            echo '<input type="radio" name="' . $itemid . '" value="' . $i . '" required style="margin:0;">';
-            echo '<span style="font-size:0.8rem;color:#374151;font-weight:600;">' . s($scalelabels[$i]) . '</span>';
-            echo '</label>';
+        $options = [];
+        foreach ($scalelabels as $value => $label) {
+            $options[] = ['value' => $value, 'label' => $label];
         }
-        echo '</div>';
-        echo '</div>';
+        $items[] = ['id' => $itemid, 'number' => $qnum, 'text' => $itemtext, 'options' => $options];
     }
+    $scales[] = ['label' => $scale['label'], 'items' => $items];
 }
 
-echo '<div class="info-card" style="margin-bottom:1.5rem;">';
-echo '<p style="font-weight:600;margin-bottom:0.5rem;">Additional Comments (optional)</p>';
-echo '<textarea name="comments" rows="4" style="width:100%;border:1px solid #d1d5db;border-radius:6px;padding:0.5rem;" placeholder="Please share any additional feedback about your training experience..."></textarea>';
-echo '</div>';
-
-echo '<div style="text-align:right;">';
-echo '<button type="submit" class="btn btn-primary" style="min-width:160px;">Submit Survey</button>';
-echo '</div>';
-echo '</form>';
-echo '</div>';
-
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_rtocompliance/survey_respond', [
+    'form' => true,
+    'heading' => get_string($survey->surveytype === 'employer' ? 'qsr_heading_employer' : 'qsr_heading_learner', 'local_rtocompliance'),
+    'subheading' => get_string('qsr_subheading', 'local_rtocompliance', date('Y', $survey->timecreated)),
+    'hello' => !empty($survey->respondentname)
+        ? get_string('qsr_hello', 'local_rtocompliance', html_writer::tag('strong', s($survey->respondentname))) : '',
+    'action' => (new moodle_url('/local/rtocompliance/survey_respond.php', ['token' => $token]))->out(false),
+    'sesskey' => sesskey(),
+    'scales' => $scales,
+]);
 echo $OUTPUT->footer();

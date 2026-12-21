@@ -71,10 +71,10 @@ class improvement_form extends \moodleform {
             'static',
             'linkinghelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">If this improvement action originated from a complaint, appeal or validation finding, you can link it below for audit trail purposes.</div>'
+            \html_writer::div(get_string('gimf_alert1', 'local_rtocompliance'), 'alert alert-info gimf-alert')
         );
 
-        $complaintsoptions = ['' => 'No linked complaint'];
+        $complaintsoptions = ['' => get_string('gimf_nolinkedcomplain', 'local_rtocompliance')];
         $tableexists = $DB->get_manager()->table_exists('local_rtocompliance_complaints');
         if ($tableexists) {
             $complaints = $DB->get_records('local_rtocompliance_complaints', [], 'timecreated DESC', 'id, reference, subject', 0, 50);
@@ -82,11 +82,11 @@ class improvement_form extends \moodleform {
                 $complaintsoptions[$c->id] = $c->reference . ' - ' . substr($c->subject, 0, 40) . (strlen($c->subject) > 40 ? '...' : '');
             }
         }
-        $mform->addElement('select', 'linkedcomplaintid', 'Linked Complaint', $complaintsoptions);
+        $mform->addElement('select', 'linkedcomplaintid', get_string('gimf_linkedcomplain', 'local_rtocompliance'), $complaintsoptions);
         $mform->hideIf('linkedcomplaintid', 'sourcetype', 'neq', 'complaint');
         $mform->addHelpButton('linkedcomplaintid', 'linked_complaint_improvement', 'local_rtocompliance');
 
-        $validationsoptions = ['' => 'No linked validation'];
+        $validationsoptions = ['' => get_string('gimf_nolinkedvalidati', 'local_rtocompliance')];
         $valtableexists = $DB->get_manager()->table_exists('local_rtocompliance_validations');
         if ($valtableexists) {
             $validations = $DB->get_records('local_rtocompliance_validations', [], 'timecreated DESC', 'id, reference, productname', 0, 50);
@@ -94,7 +94,7 @@ class improvement_form extends \moodleform {
                 $validationsoptions[$v->id] = $v->reference . ' - ' . substr($v->productname, 0, 40) . (strlen($v->productname) > 40 ? '...' : '');
             }
         }
-        $mform->addElement('select', 'linkedvalidationid', 'Linked Validation', $validationsoptions);
+        $mform->addElement('select', 'linkedvalidationid', get_string('gimf_linkedvalidati', 'local_rtocompliance'), $validationsoptions);
         $mform->hideIf('linkedvalidationid', 'sourcetype', 'neq', 'validation');
         $mform->addHelpButton('linkedvalidationid', 'linked_validation_improvement', 'local_rtocompliance');
 

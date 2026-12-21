@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/certificates_actions
+
+    Action buttons for one certificate on the certificate register (certificates.php).
+
+    Context variables required for this template:
+    * id - Certificate id.
+    * certnumber - Certificate number.
+    * fullname - Student full name.
+    * sesskey - Session key.
+    * replaced - Whether this original was reissued (actions disabled).
+    * usimissing - Whether the student's USI is required but not verified.
+    * usiwarn - USI reminder shown as a toast, empty when not needed.
+    * downloadurl - PDF download URL.
+    * verifyurl - Public verification URL.
+    * emailsent - Whether the certificate has been emailed.
+    * sentdate - Date it was emailed.
+    * showpack - Whether the Testamur + Record of Results pack link is shown.
+    * packurl - Pack download URL.
+
+    Example context (json):
+    {
+        "id": 1, "certnumber": "CERT-0001", "fullname": "Sam Student", "sesskey": "abc", "replaced": false,
+        "usimissing": false, "usiwarn": "", "downloadurl": "#", "verifyurl": "#", "emailsent": false,
+        "sentdate": "", "showpack": false, "packurl": "#"
+    }
+}}
+{{#replaced}}
+<button class="btn btn-sm btn-secondary ccrt-reg-disabled" disabled="disabled" title="{{#cleanstr}} ccrt_reg_t_replaced, local_rtocompliance {{/cleanstr}}">{{#str}} certificates_action_download, local_rtocompliance {{/str}}</button>
+<button class="btn btn-sm btn-secondary ccrt-reg-disabled" disabled="disabled" title="{{#cleanstr}} ccrt_reg_t_replaced, local_rtocompliance {{/cleanstr}}">{{#str}} certificates_action_email, local_rtocompliance {{/str}}</button>
+<button class="btn btn-sm btn-secondary ccrt-reg-disabled" disabled="disabled" title="{{#cleanstr}} ccrt_reg_t_alreadyreissued, local_rtocompliance {{/cleanstr}}">{{#str}} certificates_action_reissue, local_rtocompliance {{/str}}</button>
+{{/replaced}}
+{{^replaced}}
+<a href="{{downloadurl}}" class="btn btn-sm btn-primary" title="{{#cleanstr}} ccrt_reg_t_download, local_rtocompliance {{/cleanstr}}" data-testid="link-download-{{#usimissing}}warn-{{/usimissing}}{{id}}"{{#usiwarn}} data-rtoc-usiwarn="{{usiwarn}}"{{/usiwarn}}>{{#str}} certificates_action_download, local_rtocompliance {{/str}}</a>
+{{#emailsent}}
+<span class="badge ccrt-reg-emailedbadge" title="{{#cleanstr}} ccrt_reg_emailedon, local_rtocompliance, {{sentdate}} {{/cleanstr}}">{{#str}} ccrt_reg_emailed, local_rtocompliance, {{sentdate}} {{/str}}</span>
+{{/emailsent}}
+{{^emailsent}}
+<button type="button" class="btn btn-sm btn-secondary rtoc-cert-email-btn" title="{{#cleanstr}} ccrt_reg_t_email, local_rtocompliance {{/cleanstr}}" data-cert-id="{{id}}" data-sesskey="{{sesskey}}" data-testid="button-email-{{#usimissing}}warn-{{/usimissing}}{{id}}"{{#usiwarn}} data-rtoc-usiwarn="{{usiwarn}}"{{/usiwarn}}>{{#str}} certificates_action_email, local_rtocompliance {{/str}}</button>
+{{/emailsent}}
+<button type="button" class="btn btn-sm btn-warning rtoc-cert-reissue-btn" title="{{#cleanstr}} ccrt_reg_t_reissue, local_rtocompliance {{/cleanstr}}" data-cert-id="{{id}}" data-cert-number="{{certnumber}}" data-fullname="{{fullname}}" data-sesskey="{{sesskey}}" data-testid="button-reissue-{{id}}">{{#str}} certificates_action_reissue, local_rtocompliance {{/str}}</button>
+{{#showpack}}
+<a href="{{packurl}}" class="btn btn-sm btn-outline-primary" title="{{#cleanstr}} ccrt_reg_t_pack, local_rtocompliance {{/cleanstr}}" data-testid="link-pack-{{id}}"{{#usiwarn}} data-rtoc-usiwarn="{{usiwarn}}"{{/usiwarn}}>{{#str}} ccrt_reg_pack, local_rtocompliance {{/str}}</a>
+{{/showpack}}
+<a href="{{downloadurl}}" class="btn btn-sm btn-link" target="_blank" title="{{#cleanstr}} ccrt_reg_t_view, local_rtocompliance {{/cleanstr}}" data-testid="link-view-{{#usimissing}}warn-{{/usimissing}}{{id}}"{{#usiwarn}} data-rtoc-usiwarn="{{usiwarn}}"{{/usiwarn}}>{{#str}} certificates_action_view, local_rtocompliance {{/str}}</a>
+{{/replaced}}
+<a href="{{verifyurl}}" class="btn btn-sm btn-link" target="_blank" data-testid="link-verify-{{id}}" title="{{#cleanstr}} ccrt_reg_t_verify, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_verify, local_rtocompliance {{/str}}</a>
+<button type="button" class="btn btn-sm btn-outline-danger rtoc-cert-delete-btn" data-cert-id="{{id}}" data-cert-number="{{certnumber}}" data-fullname="{{fullname}}" data-sesskey="{{sesskey}}" data-testid="button-delete-{{id}}" title="{{#cleanstr}} ccrt_reg_t_delete, local_rtocompliance {{/cleanstr}}">{{#str}} certificates_action_delete, local_rtocompliance {{/str}}</button>

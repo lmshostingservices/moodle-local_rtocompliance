@@ -176,37 +176,37 @@ class audit_logger {
         return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '0.0.0.0';
     }
 
+    /**
+     * Human-readable, translated label for an audit action.
+     *
+     * @param string $action Action code (create, update...).
+     * @return string
+     */
     public static function format_action_label(string $action): string {
-        $labels = [
-            self::ACTION_CREATE => 'Created',
-            self::ACTION_UPDATE => 'Updated',
-            self::ACTION_DELETE => 'Deleted',
-            self::ACTION_VIEW => 'Viewed',
-            self::ACTION_EXPORT => 'Exported',
-            self::ACTION_APPROVE => 'Approved',
-            self::ACTION_REJECT => 'Rejected',
+        $known = [
+            self::ACTION_CREATE, self::ACTION_UPDATE, self::ACTION_DELETE, self::ACTION_VIEW,
+            self::ACTION_EXPORT, self::ACTION_APPROVE, self::ACTION_REJECT,
         ];
-
-        return $labels[$action] ?? ucfirst($action);
+        return in_array($action, $known, true)
+            ? get_string('gal_action_' . $action, 'local_rtocompliance')
+            : ucfirst($action);
     }
 
+    /**
+     * Human-readable, translated label for an audit entity type.
+     *
+     * @param string $entitytype Entity type code (student, tas...).
+     * @return string
+     */
     public static function format_entity_label(string $entitytype): string {
-        $labels = [
-            self::ENTITY_STUDENT => 'Student Profile',
-            self::ENTITY_ENROLMENT => 'Enrolment',
-            self::ENTITY_TRAINER => 'Trainer/Assessor',
-            self::ENTITY_CERTIFICATE => 'Certificate',
-            self::ENTITY_NAT_EXPORT => 'AVETMISS Export',
-            self::ENTITY_TAS => 'Training & Assessment Strategy',
-            self::ENTITY_VALIDATION => 'Validation Event',
-            self::ENTITY_GOVERNANCE => 'Governance Record',
-            self::ENTITY_THIRDPARTY => 'Third-Party Arrangement',
-            self::ENTITY_DEADLINE => 'Regulatory Deadline',
-            self::ENTITY_ALERT => 'Compliance Alert',
-            self::ENTITY_SURVEY => 'QI Survey',
-            self::ENTITY_FEE => 'Fee Record',
+        $known = [
+            self::ENTITY_STUDENT, self::ENTITY_ENROLMENT, self::ENTITY_TRAINER, self::ENTITY_CERTIFICATE,
+            self::ENTITY_NAT_EXPORT, self::ENTITY_TAS, self::ENTITY_VALIDATION, self::ENTITY_GOVERNANCE,
+            self::ENTITY_THIRDPARTY, self::ENTITY_DEADLINE, self::ENTITY_ALERT, self::ENTITY_SURVEY,
+            self::ENTITY_FEE,
         ];
-
-        return $labels[$entitytype] ?? ucfirst(str_replace('_', ' ', $entitytype));
+        return in_array($entitytype, $known, true)
+            ? get_string('gal_entity_' . $entitytype, 'local_rtocompliance')
+            : ucfirst(str_replace('_', ' ', $entitytype));
     }
 }

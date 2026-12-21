@@ -1,0 +1,90 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qual_cert_hub_partial
+
+    Qualification Certificate Hub, Partially Complete tab (read-only).
+
+    Context variables required for this template:
+    * nocourses - Whether no linked courses exist.
+    * capped - Cap warning text, empty when not capped.
+    * noenrolled - Whether nobody is actively enrolled.
+    * filters (url, label, active), filtercount - Units-remaining filter.
+    * haspartials, nopartials, partialsummary - Result texts.
+    * rows - Students: fullname, username, email, percent, barclass, done, hasmissing, missingsummary,
+      missing (code, name, hasname).
+
+    Example context (json):
+    {
+        "nocourses": false, "capped": "", "noenrolled": false,
+        "filters": [{"url": "#", "label": "All students", "active": true}], "filtercount": "",
+        "haspartials": true, "nopartials": "", "partialsummary": "1 student(s) with partial progress",
+        "rows": [{"fullname": "Sam Student", "username": "stu1", "email": "stu1@example.com", "percent": 66,
+            "barclass": "chub-bar-mid", "done": "2 / 3", "hasmissing": true, "missingsummary": "1 unit still needed",
+            "missing": [{"code": "BSBCRT411", "name": "Apply critical thinking", "hasname": true}]}]
+    }
+}}
+{{#nocourses}}
+<div class="no-deadlines"><p>{{#str}} chub_partial_nocourses, local_rtocompliance {{/str}}</p></div>
+{{/nocourses}}
+{{^nocourses}}
+{{#capped}}<div class="chub-warnbox">{{capped}}</div>{{/capped}}
+{{#noenrolled}}
+<div class="no-deadlines"><p>{{#str}} chub_partial_noenrolled, local_rtocompliance {{/str}}</p></div>
+{{/noenrolled}}
+{{^noenrolled}}
+<div class="chub-filterbar">
+    <span class="chub-filterbar-label">{{#str}} chub_partial_filter, local_rtocompliance {{/str}}</span>
+    {{#filters}}<a href="{{url}}" class="btn btn-sm {{#active}}btn-primary{{/active}}{{^active}}btn-outline-secondary{{/active}}">{{label}}</a>{{/filters}}
+    {{#filtercount}}<span class="chub-filtercount">{{filtercount}}</span>{{/filtercount}}
+</div>
+{{^haspartials}}
+<div class="no-deadlines"><p>{{nopartials}}</p></div>
+{{/haspartials}}
+{{#haspartials}}
+<p class="chub-hint chub-mb10">{{partialsummary}}</p>
+<table class="generaltable">
+    <thead><tr><th>{{#str}} cgcc_col_student, local_rtocompliance {{/str}}</th><th>{{#str}} cgqc_col_username, local_rtocompliance {{/str}}</th><th>{{#str}} ccrt_reg_col_email, local_rtocompliance {{/str}}</th><th>{{#str}} chub_col_progress, local_rtocompliance {{/str}}</th><th>{{#str}} chub_col_unitsdone, local_rtocompliance {{/str}}</th><th>{{#str}} chub_col_stillneeded, local_rtocompliance {{/str}}</th></tr></thead>
+    <tbody>
+        {{#rows}}
+        <tr>
+            <td>{{fullname}}</td>
+            <td>{{username}}</td>
+            <td>{{email}}</td>
+            <td class="chub-progresscell">
+                <div class="chub-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}"><div class="chub-progress-fill {{barclass}}" style="width:{{percent}}%;"></div></div>
+                <span class="chub-progress-pct">{{percent}}%</span>
+            </td>
+            <td>{{done}}</td>
+            <td class="chub-missingcell">
+                {{^hasmissing}}<span class="chub-alldone">{{#str}} chub_partial_alldone, local_rtocompliance {{/str}}</span>{{/hasmissing}}
+                {{#hasmissing}}
+                <details class="chub-details">
+                    <summary class="chub-missingsummary">&#9656; {{missingsummary}}</summary>
+                    <ul class="chub-missinglist">
+                        {{#missing}}<li><strong>{{code}}</strong>{{#hasname}} — {{name}}{{/hasname}}</li>{{/missing}}
+                    </ul>
+                </details>
+                {{/hasmissing}}
+            </td>
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>
+{{/haspartials}}
+{{/noenrolled}}
+{{/nocourses}}

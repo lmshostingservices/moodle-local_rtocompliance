@@ -79,8 +79,7 @@ if (!empty($result['ok'])) {
             get_string('versionrepair_gotonotifications', 'local_rtocompliance'),
             ['class' => 'btn btn-primary']
         ),
-        '',
-        ['style' => 'margin-top:12px;']
+        'mt-3'
     );
 } else {
     echo $OUTPUT->notification($result['message'], \core\output\notification::NOTIFY_WARNING);

@@ -1,0 +1,156 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/data_import_tab_quality
+
+    Data Quality tab of the NAT import detail view.
+
+    Context variables required for this template:
+    * clean - No issues found.
+    * issues - Issue summary line.
+    * cards, compcards - Summary cards: value, label, tip, bad.
+    * hasflagged, flaggedcount, flagged - Flagged students: clientid, name, email, nousi, nodob, nosex, findurl.
+    * exporturl, studentsurl, recordsurl, compurl - Links.
+    * hasbadoutcomes, badoutcomecount, badoutcomes - Unrecognised outcome codes: code, count.
+    * hascomps - The import has completion records.
+
+    Example context (json):
+    {"clean": false, "issues": "1 student with incomplete data",
+     "cards": [{"value": 1, "label": "Flagged Students", "tip": "Tip", "bad": true}],
+     "hasflagged": true, "flaggedcount": 1, "exporturl": "#", "studentsurl": "#", "recordsurl": "#", "compurl": "#",
+     "flagged": [{"clientid": "C002", "name": "Tom Brown", "email": "—", "nousi": true, "findurl": "#"}],
+     "hasbadoutcomes": false, "badoutcomecount": 0, "badoutcomes": [], "hascomps": true,
+     "compcards": [{"value": 1, "label": "Total Completions", "tip": "Tip", "bad": false}]}
+}}
+{{#clean}}
+<div class="alert alert-success">{{#str}} di_dq_clean, local_rtocompliance {{/str}}</div>
+{{/clean}}
+{{^clean}}
+<div class="alert alert-warning py-2 px-3 mb-4"><strong>&#9888; {{issues}}</strong> — {{#str}} di_dq_fix_before, local_rtocompliance {{/str}}</div>
+{{/clean}}
+<div class="row mb-4">
+    {{#cards}}
+    <div class="col-6 col-md-2 mb-2">
+        <div class="card h-100 text-center {{#bad}}di-dq-bad{{/bad}}{{^bad}}di-dq-ok{{/bad}}" title="{{tip}}">
+            <div class="card-body py-3">
+                <div class="di-dq-value">{{value}}</div>
+                <div class="small di-dq-label">{{label}}</div>
+            </div>
+        </div>
+    </div>
+    {{/cards}}
+</div>
+{{#hasflagged}}
+<div class="mb-4 d-flex flex-wrap align-items-center di-gap-8">
+    <a href="{{exporturl}}" class="btn btn-warning btn-sm">&#11015; {{#str}} di_dq_export, local_rtocompliance {{/str}}</a>
+    <a href="{{studentsurl}}" class="btn btn-outline-secondary btn-sm" title="{{#str}} di_dq_viewstudents_title, local_rtocompliance {{/str}}">{{#str}} di_dq_viewstudents, local_rtocompliance {{/str}}</a>
+    <a href="{{recordsurl}}" class="btn btn-outline-secondary btn-sm" title="{{#str}} di_dq_openrecords_title, local_rtocompliance {{/str}}">{{#str}} di_dq_openrecords, local_rtocompliance {{/str}}</a>
+    <span class="text-muted small">{{#str}} di_dq_fixhint, local_rtocompliance {{/str}}</span>
+</div>
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center di-gap-12">
+        <strong>&#9888; {{#str}} di_dq_incomplete, local_rtocompliance {{/str}}</strong>
+        <span class="badge badge-warning" title="{{#str}} di_dq_incomplete_title, local_rtocompliance {{/str}}">{{flaggedcount}}</span>
+        <span class="text-muted small ml-auto">{{#str}} di_dq_ncver_reject, local_rtocompliance {{/str}}</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+            <thead class="thead-light"><tr>
+                <th title="{{#str}} di_th_clientid_title, local_rtocompliance {{/str}}">{{#str}} dataimport_clientid, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_th_name_title, local_rtocompliance {{/str}}">{{#str}} dataimport_name, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_th_email_title, local_rtocompliance {{/str}}">{{#str}} dataimport_email, local_rtocompliance {{/str}}</th>
+                <th class="text-center" title="{{#str}} di_dq_th_usi_title, local_rtocompliance {{/str}}"><span class="badge badge-danger">{{#str}} dataimport_usi, local_rtocompliance {{/str}}</span></th>
+                <th class="text-center" title="{{#str}} di_dq_th_dob_title, local_rtocompliance {{/str}}"><span class="badge badge-warning">{{#str}} dataimport_dob, local_rtocompliance {{/str}}</span></th>
+                <th class="text-center" title="{{#str}} di_dq_th_sex_title, local_rtocompliance {{/str}}"><span class="badge badge-warning">{{#str}} di_dq_th_sex, local_rtocompliance {{/str}}</span></th>
+                <th title="{{#str}} di_dq_th_fix_title, local_rtocompliance {{/str}}">{{#str}} di_dq_th_fix, local_rtocompliance {{/str}}</th>
+            </tr></thead>
+            <tbody>
+            {{#flagged}}
+                <tr class="table-warning">
+                    <td><code class="small text-muted">{{clientid}}</code></td>
+                    <td><strong>{{name}}</strong></td>
+                    <td class="text-muted small">{{email}}</td>
+                    <td class="text-center">{{#nousi}}<span class="text-danger font-weight-bold">&#10007;</span>{{/nousi}}{{^nousi}}<span class="text-success">&#10003;</span>{{/nousi}}</td>
+                    <td class="text-center">{{#nodob}}<span class="text-danger font-weight-bold">&#10007;</span>{{/nodob}}{{^nodob}}<span class="text-success">&#10003;</span>{{/nodob}}</td>
+                    <td class="text-center">{{#nosex}}<span class="text-danger font-weight-bold">&#10007;</span>{{/nosex}}{{^nosex}}<span class="text-success">&#10003;</span>{{/nosex}}</td>
+                    <td><a href="{{findurl}}" class="btn btn-outline-secondary di-btn-xs" title="{{#str}} di_dq_find_title, local_rtocompliance {{/str}}">{{#str}} di_dq_find, local_rtocompliance {{/str}}</a></td>
+                </tr>
+            {{/flagged}}
+            </tbody>
+        </table></div>
+    </div>
+</div>
+{{/hasflagged}}
+{{#hasbadoutcomes}}
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center di-gap-12">
+        <strong>&#10007; {{#str}} di_dq_badoutcomes, local_rtocompliance {{/str}}</strong>
+        <span class="badge badge-danger" title="{{#str}} di_dq_badoutcomes_title, local_rtocompliance {{/str}}">{{badoutcomecount}}</span>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">{{#str}} di_dq_badoutcomes_desc, local_rtocompliance {{/str}}</p>
+        <table class="table table-sm mb-0">
+            <thead class="thead-light"><tr>
+                <th title="{{#str}} di_dq_th_code_title, local_rtocompliance {{/str}}">{{#str}} di_au_th_code, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_dq_th_affected_title, local_rtocompliance {{/str}}">{{#str}} di_dq_th_affected, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_dq_th_action_title, local_rtocompliance {{/str}}">{{#str}} di_dq_th_action, local_rtocompliance {{/str}}</th>
+            </tr></thead>
+            <tbody>
+            {{#badoutcomes}}
+                <tr class="table-danger">
+                    <td><code>{{code}}</code></td>
+                    <td>{{count}}</td>
+                    <td class="small text-muted">{{#str}} di_dq_badoutcome_action, local_rtocompliance {{/str}}</td>
+                </tr>
+            {{/badoutcomes}}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{/hasbadoutcomes}}
+{{#hascomps}}
+<div class="card mb-4">
+    <div class="card-header"><strong>&#9432; {{#str}} di_dq_compquality, local_rtocompliance {{/str}}</strong></div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">{{#str}} di_dq_compquality_desc, local_rtocompliance {{/str}}</p>
+        <div class="row mb-3">
+            {{#compcards}}
+            <div class="col-md-4 mb-2">
+                <div class="card text-center {{#bad}}di-dq-bad{{/bad}}{{^bad}}di-dq-ok{{/bad}}" title="{{tip}}">
+                    <div class="card-body py-2">
+                        <div class="di-dq-value di-dq-value-sm">{{value}}</div>
+                        <div class="small di-dq-label">{{label}}</div>
+                    </div>
+                </div>
+            </div>
+            {{/compcards}}
+        </div>
+        <a href="{{compurl}}" class="btn btn-sm btn-outline-secondary" title="{{#str}} di_dq_viewcomps_title, local_rtocompliance {{/str}}">{{#str}} di_dq_viewcomps, local_rtocompliance {{/str}}</a>
+    </div>
+</div>
+{{/hascomps}}
+<div class="card mb-4 di-howto-card">
+    <div class="card-header di-howto-header"><strong>&#128196; {{#str}} di_dq_howto, local_rtocompliance {{/str}}</strong></div>
+    <div class="card-body small">
+        <ol class="mb-0">
+            <li class="mb-2">{{#str}} di_dq_howto_1, local_rtocompliance {{/str}}</li>
+            <li class="mb-2">{{#str}} di_dq_howto_2, local_rtocompliance {{/str}}</li>
+            <li class="mb-2">{{#str}} di_dq_howto_3, local_rtocompliance {{/str}}</li>
+            <li>{{#str}} di_dq_howto_4, local_rtocompliance {{/str}}</li>
+        </ol>
+    </div>
+</div>

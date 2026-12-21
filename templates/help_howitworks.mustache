@@ -1,0 +1,135 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_howitworks
+
+    Plain-English overview of the whole system (how_it_works.php).
+
+    Context variables required for this template:
+    * faqurl - URL of the FAQ page.
+    * steps - "Getting started" list items (HTML from the language pack, with links).
+    * questions - Key questions: q (text), a (HTML from the language pack, with links).
+
+    Example context (json):
+    {
+        "faqurl": "https://example.com/local/rtocompliance/faq.php",
+        "steps": ["Build your qualifications in the <a href=\"#\">Qualification Builder</a>."],
+        "questions": [{"q": "How do I check if we're audit-ready?", "a": "Open <a href=\"#\">Compliance Health</a>."}]
+    }
+}}
+<a href="{{faqurl}}" class="rtoc-hsup-faqlink rtoc-hhiw-faqlink">
+    <span class="rtoc-hsup-faqlink-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h8M8 14h5"/><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+    <span class="rtoc-hsup-faqlink-text"><span class="rtoc-hsup-faqlink-title">{{#str}} hhiw_faqlink_title, local_rtocompliance {{/str}}</span><span class="rtoc-hsup-faqlink-sub">{{#str}} hhiw_faqlink_sub, local_rtocompliance {{/str}}</span></span>
+    <span class="rtoc-hsup-faqlink-open">{{#str}} hsup_faqlink_open, local_rtocompliance {{/str}} &rarr;</span>
+</a>
+<div class="hiw-wrap">
+    <div class="hiw-hero">
+        <h1>{{#str}} howitworks_title, local_rtocompliance {{/str}}</h1>
+        <p>{{#str}} hhiw_hero_sub, local_rtocompliance {{/str}}</p>
+    </div>
+    <div class="hiw-oneline">{{#str}} hhiw_oneline, local_rtocompliance {{/str}}</div>
+
+    <div class="hiw-h2">{{#str}} hhiw_blocks, local_rtocompliance {{/str}}</div>
+    <div class="hiw-cards">
+        <div class="hiw-card">
+            <div class="ico">&#128218;</div>
+            <h3>{{#str}} hhiw_block1_title, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} hhiw_block1_text, local_rtocompliance {{/str}}</p>
+        </div>
+        <div class="hiw-card">
+            <div class="ico">&#127891;</div>
+            <h3>{{#str}} hhiw_block2_title, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} hhiw_block2_text, local_rtocompliance {{/str}}</p>
+        </div>
+        <div class="hiw-card">
+            <div class="ico">&#128203;</div>
+            <h3>{{#str}} hhiw_block3_title, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} hhiw_block3_text, local_rtocompliance {{/str}}</p>
+        </div>
+    </div>
+
+    <div class="hiw-h2">{{#str}} hhiw_connect, local_rtocompliance {{/str}}</div>
+    <div class="hiw-flow">
+        <div class="hiw-step">
+            <div class="hiw-num">1</div>
+            <div>
+                <h3>{{#str}} hhiw_step1_title, local_rtocompliance {{/str}}</h3>
+                <p>{{#str}} hhiw_step1_text, local_rtocompliance {{/str}}</p>
+            </div>
+        </div>
+        <div class="hiw-arrow">&#8595;</div>
+        <div class="hiw-step">
+            <div class="hiw-num">2</div>
+            <div>
+                <h3>{{#str}} hhiw_step2_title, local_rtocompliance {{/str}}</h3>
+                <p>{{#str}} hhiw_step2_text, local_rtocompliance {{/str}}</p>
+            </div>
+        </div>
+        <div class="hiw-arrow">&#8595;</div>
+        <div class="hiw-step">
+            <div class="hiw-num">3</div>
+            <div>
+                <h3>{{#str}} hhiw_step3_title, local_rtocompliance {{/str}}</h3>
+                <p>{{#str}} hhiw_step3_text, local_rtocompliance {{/str}}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="hiw-h2">{{#str}} hhiw_twoways, local_rtocompliance {{/str}}</div>
+    <div class="hiw-two">
+        <h3>&#9889; {{#str}} hhiw_live_title, local_rtocompliance {{/str}}</h3>
+        <p>{{#str}} hhiw_live_text, local_rtocompliance {{/str}}</p>
+        <h3>&#128230; {{#str}} hhiw_history_title, local_rtocompliance {{/str}}</h3>
+        <p>{{#str}} hhiw_history_text, local_rtocompliance {{/str}}</p>
+    </div>
+
+    <div class="hiw-h2">{{#str}} hhiw_outputs, local_rtocompliance {{/str}}</div>
+    <div class="hiw-cards">
+        <div class="hiw-card">
+            <div class="ico">&#128202;</div>
+            <h3>{{#str}} student_results, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} hhiw_out1_text, local_rtocompliance {{/str}}</p>
+        </div>
+        <div class="hiw-card">
+            <div class="ico">&#127942;</div>
+            <h3>{{#str}} certificates, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} hhiw_out2_text, local_rtocompliance {{/str}}</p>
+        </div>
+        <div class="hiw-card">
+            <div class="ico">&#128196;</div>
+            <h3>{{#str}} hhiw_out3_title, local_rtocompliance {{/str}}</h3>
+            <p>{{#str}} hhiw_out3_text, local_rtocompliance {{/str}}</p>
+        </div>
+    </div>
+
+    <div class="hiw-h2">{{#str}} hhiw_order, local_rtocompliance {{/str}}</div>
+    <ol class="hiw-do">
+        {{#steps}}<li>{{{.}}}</li>{{/steps}}
+    </ol>
+
+    <div class="hiw-h2">{{#str}} hhiw_keyq, local_rtocompliance {{/str}}</div>
+    <div class="hiw-qa">
+        {{#questions}}
+        <div class="hiw-q">
+            <div class="q"><span class="qmark">{{#str}} hhiw_qmark, local_rtocompliance {{/str}}</span> {{q}}</div>
+            <div class="a">{{{a}}}</div>
+        </div>
+        {{/questions}}
+    </div>
+
+    <p class="hiw-note">{{#str}} hhiw_note, local_rtocompliance {{/str}}</p>
+</div>

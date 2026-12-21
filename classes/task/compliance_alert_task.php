@@ -35,16 +35,26 @@ namespace local_rtocompliance\task;
 
 defined('MOODLE_INTERNAL') || die();
 
+/**
+ * Weekly compliance-alert digest email to administrators.
+ *
+ * @package    local_rtocompliance
+ */
 class compliance_alert_task extends \core\task\scheduled_task {
+    /**
+     * Task name shown in the scheduled tasks admin page.
+     *
+     * @return string
+     */
     public function get_name() {
-        if (get_string_manager()->string_exists('task_compliance_alert', 'local_rtocompliance')) {
-            return get_string('task_compliance_alert', 'local_rtocompliance');
-        }
-        return 'RTO compliance weekly alert digest';
+        return get_string('task_compliance_alert', 'local_rtocompliance');
     }
 
+    /**
+     * Run the compliance checks and email the digest when something needs attention.
+     */
     public function execute() {
-        global $DB, $CFG;
+        global $DB, $CFG, $OUTPUT;
 
         // Master on/off (default on). Set config 'compliancealerts' to 0 to disable.
         $enabled = get_config('local_rtocompliance', 'compliancealerts');
@@ -77,7 +87,7 @@ class compliance_alert_task extends \core\task\scheduled_task {
             ['now' => $now]
         );
         if ($n > 0) {
-            $alerts[] = [$n, 'assessment validation(s) overdue for their five-year cycle',
+            $alerts[] = [$n, get_string('tca_alert_validations', 'local_rtocompliance'),
                 '/local/rtocompliance/validation.php'];
         }
 
@@ -88,7 +98,7 @@ class compliance_alert_task extends \core\task\scheduled_task {
             ['wt' => 'Working Towards', 'now' => $now]
         );
         if ($n > 0) {
-            $alerts[] = [$n, 'working-towards trainer(s) past their 2-year TAE completion deadline',
+            $alerts[] = [$n, get_string('tca_alert_wtdeadline', 'local_rtocompliance'),
                 '/local/rtocompliance/supervision.php'];
         }
 
@@ -99,7 +109,7 @@ class compliance_alert_task extends \core\task\scheduled_task {
             ['cut' => $now - (365 * 86400), 'inactive' => 'inactive']
         );
         if ($n > 0) {
-            $alerts[] = [$n, 'trainer(s) whose industry currency is stale or unrecorded (>12 months)',
+            $alerts[] = [$n, get_string('tca_alert_currency', 'local_rtocompliance'),
                 '/local/rtocompliance/trainers.php'];
         }
 
@@ -116,7 +126,7 @@ class compliance_alert_task extends \core\task\scheduled_task {
                       WHERE s.usi IS NOT NULL AND s.usi <> '' AND s.usiverified = 0"
                 );
                 if ($blocked > 0) {
-                    $alerts[] = [$blocked, 'student(s) with results but an UNVERIFIED USI — their certificates cannot be issued',
+                    $alerts[] = [$blocked, get_string('tca_alert_usi', 'local_rtocompliance'),
                         '/local/rtocompliance/students.php'];
                 }
             }
@@ -131,14 +141,14 @@ class compliance_alert_task extends \core\task\scheduled_task {
             ['cut' => $now - (30 * 86400)]
         );
         if ($n > 0) {
-            $alerts[] = [$n, 'certificate(s) past the ASQA 30-day issuance rule',
+            $alerts[] = [$n, get_string('tca_alert_certs', 'local_rtocompliance'),
                 '/local/rtocompliance/certificates.php'];
         }
 
         // QA2 — incomplete AVETMISS student profiles.
         $n = $count('local_rtocompliance_students', 'profilecomplete = 0', []);
         if ($n > 0) {
-            $alerts[] = [$n, 'student profile(s) with incomplete AVETMISS data',
+            $alerts[] = [$n, get_string('tca_alert_avetmiss', 'local_rtocompliance'),
                 '/local/rtocompliance/students.php'];
         }
 
@@ -178,31 +188,31 @@ class compliance_alert_task extends \core\task\scheduled_task {
         // ── Build message ────────────────────────────────────────────────────
         $healthurl = $CFG->wwwroot . '/local/rtocompliance/compliance_health.php';
         $rtoname   = trim((string) get_config('local_rtocompliance', 'rtoname'));
-        $subject   = 'RTO Compliance — ' . count($alerts) . ' area(s) need attention'
-            . ($rtoname !== '' ? ' (' . $rtoname . ')' : '');
+        $subject   = get_string(
+            $rtoname !== '' ? 'tca_subject_rto' : 'tca_subject',
+            'local_rtocompliance',
+            (object) ['count' => count($alerts), 'rtoname' => $rtoname]
+        );
 
-        $textlines = ['These RTO compliance items need attention:', ''];
-        $htmlrows  = '';
+        $textlines = [get_string('tca_text_intro', 'local_rtocompliance'), ''];
+        $rows = [];
         foreach ($alerts as [$num, $desc, $path]) {
             $textlines[] = '  • ' . $num . ' ' . $desc;
-            $htmlrows .= '<tr><td style="padding:6px 12px;font-weight:700;color:#b91c1c;text-align:right;">' . (int) $num . '</td>'
-                . '<td style="padding:6px 12px;">' . s($desc)
-                . ' &nbsp;<a href="' . $CFG->wwwroot . s($path) . '">review</a></td></tr>';
+            $rows[] = ['num' => (int) $num, 'desc' => $desc, 'url' => $CFG->wwwroot . $path];
         }
         $textlines[] = '';
-        $textlines[] = 'Open the Compliance Health page for the full picture: ' . $healthurl;
+        $textlines[] = get_string('tca_text_health', 'local_rtocompliance', $healthurl);
         $textbody = implode("\n", $textlines);
 
-        $htmlbody = '<div style="font-family:sans-serif;max-width:640px;">'
-            . '<h2 style="color:#0f172a;">RTO Compliance — action needed</h2>'
-            . '<p style="color:#475569;">The weekly compliance check found ' . count($alerts)
-            . ' area(s) that need attention' . ($rtoname !== '' ? ' at <strong>' . s($rtoname) . '</strong>' : '') . ':</p>'
-            . '<table style="border-collapse:collapse;width:100%;border:1px solid #e2e8f0;">' . $htmlrows . '</table>'
-            . '<p style="margin-top:18px;"><a href="' . $healthurl . '" '
-            . 'style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600;">'
-            . 'Open Compliance Health →</a></p>'
-            . '<p style="color:#94a3b8;font-size:12px;margin-top:16px;">Automated weekly digest from the RTO Compliance plugin. '
-            . 'To turn this off, set the plugin config <code>compliancealerts</code> to 0.</p></div>';
+        $htmlbody = $OUTPUT->render_from_template('local_rtocompliance/compliance_alert_email', [
+            'intro' => get_string(
+                $rtoname !== '' ? 'tca_html_intro_rto' : 'tca_html_intro',
+                'local_rtocompliance',
+                (object) ['count' => count($alerts), 'rtoname' => s($rtoname)]
+            ),
+            'rows' => $rows,
+            'healthurl' => $healthurl,
+        ]);
 
         $from = \core_user::get_noreply_user();
         $sent = 0;

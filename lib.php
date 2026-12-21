@@ -429,7 +429,7 @@ function local_rtocompliance_inject_sidebar_once(): string {
  * @return string HTML for the navigation header
  */
 function local_rtocompliance_render_nav_header($currentpage, $parentpage = null, $parenturl = null, $helpanchor = '') {
-    global $PAGE;
+    global $PAGE, $OUTPUT;
 
     // NOTE: Do NOT call $PAGE->requires->css() here - it crashes after header output
     // CSS is automatically loaded by Moodle from styles.css in the plugin folder
@@ -445,51 +445,25 @@ function local_rtocompliance_render_nav_header($currentpage, $parentpage = null,
     // Open the two-column flex layout wrapper.
     // rtoc-layout-wrap and rtoc-main-content are intentionally left UNCLOSED here.
     // The browser auto-closes them when #region-main ends — this produces valid layout.
-    $wrap = '<div class="rtoc-layout-wrap">' . $sidebarhtml . '<div class="rtoc-main-content">';
+    $wrap = html_writer::start_div('rtoc-layout-wrap') . $sidebarhtml . html_writer::start_div('rtoc-main-content');
 
     // Dashboard: no breadcrumb header — just open the layout and return.
     if ($isdashboard) {
         return $wrap;
     }
 
-    $html = $wrap . '<div class="rtoc-nav-header">';
-    $html .= '<div class="rtoc-nav-left">';
-
-    // Dashboard button
-    $html .= '<a href="' . $dashboardurl->out() . '" class="rtoc-nav-dashboard-btn">';
-    $html .= '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-nav-icon"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>';
-    $html .= '<span>Dashboard</span>';
-    $html .= '</a>';
-
-    // Breadcrumb separator and trail
-    $html .= '<span class="rtoc-nav-separator">/</span>';
-
-    if ($parentpage && $parenturl) {
-        $html .= '<a href="' . $parenturl . '" class="rtoc-nav-breadcrumb-link">' . s($parentpage) . '</a>';
-        $html .= '<span class="rtoc-nav-separator">/</span>';
-    }
-
-    $html .= '<span class="rtoc-nav-current">' . s($currentpage) . '</span>';
-
-    $html .= '</div>';
-
-    // Right side - Help button
     $supporturl = new moodle_url('/local/rtocompliance/support.php');
-    $helplink = $supporturl->out() . ($helpanchor ? '#' . $helpanchor : '');
-    $html .= '<div class="rtoc-nav-right">';
-    // FAQ link — on every page so users are always one click from the 100-question FAQ.
-    $faqurl = (new moodle_url('/local/rtocompliance/faq.php'))->out();
-    $html .= '<a href="' . $faqurl . '" class="rtoc-nav-help-btn rtoc-nav-faq-btn" title="Frequently Asked Questions — plain-English answers">';
-    $html .= '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-nav-icon"><path d="M8 10h8M8 14h5"/><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-    $html .= '<span>FAQ</span>';
-    $html .= '</a>';
-    $html .= '<a href="' . $helplink . '" class="rtoc-nav-help-btn" target="_blank" title="Help &amp; Support">';
-    $html .= '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-nav-icon"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
-    $html .= '<span>Help</span>';
-    $html .= '</a>';
-    $html .= '</div>';
-
-    $html .= '</div>';
+    $data = [
+        'dashboardurl' => $dashboardurl->out(false),
+        'hasparent' => ($parentpage && $parenturl),
+        'parenturl' => (string)$parenturl,
+        'parentpage' => (string)$parentpage,
+        'currentpage' => (string)$currentpage,
+        // FAQ link — on every page so users are always one click from the 100-question FAQ.
+        'faqurl' => (new moodle_url('/local/rtocompliance/faq.php'))->out(false),
+        'helpurl' => $supporturl->out(false) . ($helpanchor ? '#' . $helpanchor : ''),
+    ];
+    $html = $wrap . $OUTPUT->render_from_template('local_rtocompliance/lib_nav_header', $data);
 
     // PAGE HELP CARD (v5.9.425): a consistent What / Why / How explainer directly under
     // the breadcrumb on every page that has content registered, so a first-time user
@@ -512,18 +486,14 @@ function local_rtocompliance_render_nav_header($currentpage, $parentpage = null,
  * @return string HTML
  */
 function local_rtocompliance_page_banner($title, $subtitle = '', $actionshtml = '') {
-    $h  = '<div class="compliance-header rtoc-page-banner">';
-    $h .= '<div class="rtoc-page-banner-text">';
-    $h .= '<h2>' . s($title) . '</h2>';
-    if ($subtitle !== '') {
-        $h .= '<p class="rtoc-page-banner-sub">' . s($subtitle) . '</p>';
-    }
-    $h .= '</div>';
-    if ($actionshtml !== '') {
-        $h .= '<div class="rtoc-page-banner-actions">' . $actionshtml . '</div>';
-    }
-    $h .= '</div>';
-    return $h;
+    global $OUTPUT;
+    return $OUTPUT->render_from_template('local_rtocompliance/lib_page_banner', [
+        'title' => (string)$title,
+        'hassubtitle' => $subtitle !== '',
+        'subtitle' => (string)$subtitle,
+        'hasactions' => $actionshtml !== '',
+        'actionshtml' => (string)$actionshtml,
+    ]);
 }
 
 /**
@@ -536,119 +506,82 @@ function local_rtocompliance_page_banner($title, $subtitle = '', $actionshtml = 
  * @return string HTML (empty if no content)
  */
 function local_rtocompliance_render_help_card($script) {
-    $all = local_rtocompliance_page_help_content();
+    global $PAGE, $OUTPUT;
+    $spec = local_rtocompliance_page_help_content_spec();
     // TAB-AWARE (v5.9.430): the settings page hosts many sections under one script; resolve
     // a section-specific entry (script:section) so each settings tab gets its own card.
     $lookup = $script;
     if ($script === 'plugin_settings.php') {
         $sec = optional_param('section', '', PARAM_ALPHANUMEXT);
-        if ($sec !== '' && isset($all[$script . ':' . $sec])) {
+        if ($sec !== '' && isset($spec[$script . ':' . $sec])) {
             $lookup = $script . ':' . $sec;
         }
     }
-    if (empty($all[$lookup])) {
+    // Only the entry for this page is resolved from the language file.
+    $c = local_rtocompliance_page_help_content_entry($lookup);
+    if (empty($c)) {
         return '';
     }
-    $c = $all[$lookup];
     // RICH CONTENT OVERLAY (v5.9.430): layer page-specific, button-level "how" steps and
     // the top-3 "Key Features" over the base entry without editing the base registry.
-    $overlay = local_rtocompliance_page_help_overlay();
-    if (!empty($overlay[$lookup]) && is_array($overlay[$lookup])) {
-        $c = array_merge($c, $overlay[$lookup]);
+    $overlay = local_rtocompliance_page_help_overlay_entry($lookup);
+    if (!empty($overlay)) {
+        $c = array_merge($c, $overlay);
     }
     // Unique, CSS-safe key per page for the radio group + input ids.
     $key = preg_replace('/[^a-z0-9]+/', '', strtolower(str_replace(['.php', ':'], '', $lookup)));
-    $name = 'rtochelp-' . $key;
-
-    // PAGE HELP CARD (v5.9.429): the standard pill links to the relevant ASQA 2025
-    // practice guide when one maps to this page (opens in a new tab). Falls back to a
-    // plain pill otherwise.
-    $badge = '';
-    if (!empty($c['standard'])) {
-        $guideurl = local_rtocompliance_practice_guide_url($lookup);
-        if ($guideurl) {
-            $extic = '<svg class="rtoc-help-badge-ic" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-            $badge = '<a class="rtoc-help-badge rtoc-help-badge-link" href="' . $guideurl . '" target="_blank" rel="noopener noreferrer" title="Open the official reference for this standard (ASQA practice guide, or NCVER for AVETMISS) — opens in a new tab">'
-                . s($c['standard']) . ' ' . $extic . '</a>';
-        } else {
-            $badge = '<span class="rtoc-help-badge">' . s($c['standard']) . '</span>';
-        }
-    }
 
     // Each panel accepts a short string or an array of bullet points.
     $panel = function ($body) {
         if (is_array($body)) {
-            $out = '<ul class="rtoc-help-list">';
-            foreach ($body as $li) {
-                $out .= '<li>' . s($li) . '</li>';
-            }
-            return $out . '</ul>';
+            return ['islist' => true, 'items' => array_values(array_map('strval', $body)), 'text' => ''];
         }
-        return '<p>' . s((string)$body) . '</p>';
+        return ['islist' => false, 'items' => [], 'text' => (string)$body];
     };
 
-    $title = !empty($c['title']) ? $c['title'] : '';
-    // Distinct, relevant icon per page (v5.9.430).
-    $iconname = !empty($c['icon']) ? $c['icon'] : local_rtocompliance_help_icon_name($lookup);
-    $iconsvg = local_rtocompliance_help_icon($iconname);
-
-    $h  = '<div class="rtoc-help-card" data-rtoc-help="1">';
-    $h .= '<div class="rtoc-help-head">';
-    $h .= $iconsvg;
-    $h .= '<span class="rtoc-help-title">' . s($title) . '</span>';
-    $h .= $badge;
-    $h .= '</div>';
-
     // KEY FEATURES (v5.9.430): optional 4th tab highlighting the top time-saving /
-    // compliance features of the page as a numbered 1-2-3 list. Renders only when the
-    // entry supplies a 'features' array (each item: a string, or ['title'=>,'desc'=>]).
-    $hasfeat = !empty($c['features']) && is_array($c['features']);
-
-    $h .= '<div class="rtoc-help-tabs">';
-    // Radios first (siblings of panels) so the pure-CSS :checked ~ panel rules work.
-    $h .= '<input type="radio" class="rtoc-help-radio rtoc-help-radio-what" name="' . $name . '" id="' . $name . '-what" checked>';
-    $h .= '<input type="radio" class="rtoc-help-radio rtoc-help-radio-why" name="' . $name . '" id="' . $name . '-why">';
-    $h .= '<input type="radio" class="rtoc-help-radio rtoc-help-radio-how" name="' . $name . '" id="' . $name . '-how">';
-    if ($hasfeat) {
-        $h .= '<input type="radio" class="rtoc-help-radio rtoc-help-radio-feat" name="' . $name . '" id="' . $name . '-feat">';
-    }
-    $h .= '<div class="rtoc-help-tabbar">';
-    $h .= '<label for="' . $name . '-what" class="rtoc-help-tab rtoc-help-tab-what">What it is</label>';
-    $h .= '<label for="' . $name . '-why" class="rtoc-help-tab rtoc-help-tab-why">Why it matters</label>';
-    $h .= '<label for="' . $name . '-how" class="rtoc-help-tab rtoc-help-tab-how">How to use it</label>';
-    if ($hasfeat) {
-        $h .= '<label for="' . $name . '-feat" class="rtoc-help-tab rtoc-help-tab-feat">'
-            . '<svg class="rtoc-help-tab-ic" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>'
-            . 'Key Features</label>';
-    }
-    $h .= '</div>';
-    $h .= '<div class="rtoc-help-panel rtoc-help-panel-what">' . $panel($c['what'] ?? '') . '</div>';
-    $h .= '<div class="rtoc-help-panel rtoc-help-panel-why">' . $panel($c['why'] ?? '') . '</div>';
-    $h .= '<div class="rtoc-help-panel rtoc-help-panel-how">' . $panel($c['how'] ?? '') . '</div>';
-    if ($hasfeat) {
-        // Each Key Feature is led by a small check icon (clean, not a heavy number badge).
-        $ficon = '<span class="rtoc-help-feat-ic"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>';
-        $fh = '<ul class="rtoc-help-featlist">';
+    // compliance features of the page as a list. Renders only when the entry supplies a
+    // 'features' array (each item: a string, or ['title'=>,'desc'=>]).
+    $features = [];
+    if (!empty($c['features']) && is_array($c['features'])) {
         foreach ($c['features'] as $feat) {
             if (is_array($feat)) {
                 $ft = trim((string)($feat['title'] ?? ''));
-                $fd = trim((string)($feat['desc'] ?? ''));
-                $fh .= '<li>' . $ficon . '<span>' . ($ft !== '' ? '<span class="rtoc-help-feat-t">' . s($ft) . '.</span> ' : '')
-                    . '<span class="rtoc-help-feat-d">' . s($fd) . '</span></span></li>';
+                $features[] = ['hastitle' => $ft !== '', 'title' => $ft, 'desc' => trim((string)($feat['desc'] ?? ''))];
             } else {
-                $fh .= '<li>' . $ficon . '<span class="rtoc-help-feat-d">' . s((string)$feat) . '</span></li>';
+                $features[] = ['hastitle' => false, 'title' => '', 'desc' => (string)$feat];
             }
         }
-        $fh .= '</ul>';
-        $h .= '<div class="rtoc-help-panel rtoc-help-panel-feat">' . $fh . '</div>';
     }
-    $h .= '</div>';
-    $h .= '</div>';
+
+    // PAGE HELP CARD (v5.9.429): the standard pill links to the relevant ASQA 2025
+    // practice guide when one maps to this page (opens in a new tab). Falls back to a
+    // plain pill otherwise.
+    $standard = !empty($c['standard']) ? (string)$c['standard'] : '';
+    $guideurl = $standard !== '' ? local_rtocompliance_practice_guide_url($lookup) : null;
+
+    // Distinct, relevant icon per page (v5.9.430).
+    $iconname = !empty($c['icon']) ? $c['icon'] : local_rtocompliance_help_icon_name($lookup);
+
+    $data = [
+        'name' => 'rtochelp-' . $key,
+        'iconsvg' => local_rtocompliance_help_icon($iconname),
+        'title' => !empty($c['title']) ? (string)$c['title'] : '',
+        'hasstandard' => $standard !== '',
+        'standard' => $standard,
+        'hasguideurl' => !empty($guideurl),
+        'guideurl' => (string)$guideurl,
+        'what' => $panel($c['what'] ?? ''),
+        'why' => $panel($c['why'] ?? ''),
+        'how' => $panel($c['how'] ?? ''),
+        'hasfeatures' => !empty($features),
+        'features' => $features,
+    ];
+    $h = $OUTPUT->render_from_template('local_rtocompliance/lib_help_card', $data);
 
     // REORDER (v5.9.430): drop the help card directly BELOW the page's main banner (so the
     // banner stays at the top of the page). Pure DOM move on load; if a page has no banner
     // the card keeps its position under the breadcrumb. Runs once.
-    global $PAGE;
     $PAGE->requires->js_call_amd('local_rtocompliance/help_card', 'init');
 
     return $h;
@@ -777,1918 +710,143 @@ function local_rtocompliance_page_help_overlay() {
     if ($o !== null) {
         return $o;
     }
-    $o = [
-        'qualbuilder.php' => [
-            'how' => [
-                'Click "Add Training Product" (the blue button top-right) to start a new qualification, skill set or single unit.',
-                'Use the Type filter tabs — All, Qualification, Skill Set, Single Unit — to narrow the list to the product type you are working on.',
-                'Read the "What the columns mean" legend, then check each row\'s Units, Linked Courses and Course Map counts to see how close a product is to auto-certificate readiness.',
-                'Click "Edit" on a product to open the Smart Builder and attach Moodle delivery courses to its units via the inline dropdowns.',
-                'Click the coloured Course Map badge (e.g. "8/12" or "All") to jump straight to the Course Map filtered to that qualification and fix any unconfirmed units.',
-                'Click "Build Course Map from Links" (top-right) to fill the Course Map automatically from the delivery courses already attached to each unit — the one-click way to turn a "Course Map: None" or partial count into full coverage after creating or importing products. It only adds missing mappings and changes nothing else.',
-                'Use the "View Results", "Certs" or "Delete" row actions to open the student progress grid, issue certificates, or remove a product.',
-            ],
-            'features' => [
-                ['title' => 'See what is ready', 'desc' => 'The Units, Linked Courses, and Course Map columns show in one row how much of each product is set up for certificate issue.'],
-                ['title' => 'Fill the map in one click', 'desc' => 'The Build Course Map from Links button fills in the Course Map from links you already have, so you do not map each unit by hand.'],
-                ['title' => 'Rules pass tick', 'desc' => 'A green tick next to the status shows the product\'s unit rules have passed the check before you make it Active.'],
-            ],
-        ],
-        'qualbuilder_results.php' => [
-            'how' => [
-                'Type into the "Search name, email, USI or client ID" box to find a specific student across every qualification.',
-                'Use the cascading Parent category, Sub-category and Course filters — plus the qualification, status and USI dropdowns — to narrow the Master Student Roster, then click "Apply" (or "Clear" to reset). The three cascade filters come from the courses students actually hold results in, so choosing a category or course narrows both the roster and every stat card together.',
-                'Click a qualification bar in the "Students by qualification" panel, or a slice of the "USI health" panel, to instantly re-filter the roster.',
-                'Click "Sync from completions" in the green card to pull the latest Moodle course completions into the results register, then "Download unmapped completions (CSV)" to see courses that could not be matched to a unit.',
-                'Click a student\'s "Profile" button to open their full profile, or "Units" to open the unit-by-unit AVETMISS outcome grid.',
-                'Click "Export CSV" to download the filtered roster with USI, DOB, state and competency counts for AVETMISS reporting.',
-            ],
-            'features' => [
-                ['title' => 'One student list', 'desc' => 'It shows each student\'s imported and current Moodle results together in one table, so you never match up two systems by hand.'],
-                ['title' => 'Flags missing ID numbers', 'desc' => 'Cards show which students lack a verified student ID number (USI is the student ID number) so you can fix it before reporting.'],
-                ['title' => 'Matches completions', 'desc' => 'The sync scans all Moodle completions, including archived courses, and the download shows which courses still need linking.'],
-            ],
-        ],
-        'course_map.php' => [
-            'how' => [
-                'Click "Scan & Seed All Quals" to auto-detect course-to-unit mappings from your Qualification Builder records and the Moodle category tree.',
-                'Type a qualification code into the "Filter by qual code…" box and click "Filter" to show only that qualification\'s mappings.',
-                'Review each row\'s Source badge (QB, Auto or Manual) and Status badge, and click the green confirm action to accept an Unconfirmed auto-detected mapping.',
-                'Click the remove action to delete a wrong mapping, which excludes that course from completion detection until re-added.',
-                'For a course that cannot be auto-detected, fill in the Qual Code, Unit Code and Moodle Course ID fields under "Add Manual Mapping" and click "Add Mapping".',
-            ],
-            'features' => [
-                ['title' => 'One place for links', 'desc' => 'This one table decides which course counts for which unit, so results and certificates always match up correctly.'],
-                ['title' => 'Fills itself in', 'desc' => 'The Scan and Seed button sets up the course-to-unit links for you in one click instead of adding each by hand.'],
-                ['title' => 'You confirm each link', 'desc' => 'You decide which suggested links to accept, and links you add by hand are never wiped out by a later scan.'],
-            ],
-        ],
-        'tas.php' => [
-            'how' => [
-                'Click "Create New TAS" (top-right) to start a new Training and Assessment Strategy document.',
-                'Click any of the 9 numbered section cards (e.g. "Section 4 — Delivery Structure & Volume of Learning") to jump straight into editing that mandated section.',
-                'Check the Completeness percentage badge on each row in the "Existing TAS Documents" table to see how much is still to be filled in.',
-                'Use the Status badge (Draft, Review or Approved) and Last Modified date to identify which documents need attention.',
-                'Click "Edit" to continue a document, "Export" to produce the finished TAS, or "Delete" to remove an obsolete one.',
-            ],
-            'features' => [
-                ['title' => 'Nine-part template', 'desc' => 'The nine section cards make sure your plan covers everything the rules require, from industry input to trainer qualifications.'],
-                ['title' => 'Completeness tracker', 'desc' => 'Each document shows a percentage complete, so you can see which plans are ready and which still have gaps.'],
-                ['title' => 'Auto calculations', 'desc' => 'Learning-hours and trainer-qualification checks are worked out for you, removing manual maths and mistakes.'],
-            ],
-        ],
-        'nominalhours_import.php' => [
-            'how' => [
-                'Check the info banner to see how many nominal-hours values the reference table currently holds.',
-                'Choose the jurisdiction from the "Jurisdiction (state) for this import" dropdown — NAT for the NCVER national baseline or a state (e.g. VIC, WA) for an override.',
-                'Enter a "Source reference (provenance)" such as "NCVER Nationally-agreed 2026Q2" so the import is traceable.',
-                'Use the "Data file" chooser to select the NCVER tab-delimited .txt (or a .csv/.tsv with a unit code and hours column).',
-                'Click "Import" and read the confirmation showing how many values were created, updated and skipped.',
-            ],
-            'features' => [
-                ['title' => 'National standard hours', 'desc' => 'Load the free national list of set hours per unit as your baseline, which then feeds other tools automatically.'],
-                ['title' => 'State overrides', 'desc' => 'Load a state file on top of the national one, so each unit uses the correct funded hours for your state.'],
-                ['title' => 'Smart file reader', 'desc' => 'The importer reads your file, skips the heading row, and updates existing values instead of making duplicates when you import again.'],
-            ],
-        ],
-        'transitions.php' => [
-            'how' => [
-                'Click "Add Transition Plan" (top-right) to record a superseded or deleted training product.',
-                'Scan the table\'s "Teach-Out Deadline" and colour-coded Status column, where products show "Overdue", "X days left" or "Completed".',
-                'Read the "Enrolments" column to see whether self-enrolment is "Closed in Moodle", "Still Open" (a risk past deadline), or has "No Moodle control".',
-                'Check the "Students Affected" count to gauge the size of each teach-out cohort.',
-                'Click "Manage" on a row to edit the plan and link a Moodle course so self-enrolment is disabled automatically when enrolments are closed.',
-            ],
-            'features' => [
-                ['title' => 'Deadline warnings', 'desc' => 'The status column turns overdue plans red and near-deadline ones amber, so you see who must finish before a qualification expires.'],
-                ['title' => 'Stops new enrolments', 'desc' => 'Linking a course lets the plan close off self-enrolment automatically, so no one signs up for a replaced qualification.'],
-                ['title' => 'Still-open alert', 'desc' => 'A red "Still Open" badge flags any expired product where students can still enrol, catching a common audit problem.'],
-            ],
-        ],
-        'students.php' => [
-            'how' => [
-                'Review the Quick Statistics cards at the top (Total Students, USI Missing, USI Has No DOB, Certificates Issued) to gauge roster health at a glance.',
-                'Use the "Filter by status" dropdown to isolate problem cohorts such as "USI Present, DOB Missing" or "USI Verification Failed", optionally narrowing by "Filter by state", then click Search.',
-                'When the DOB-sync bar appears, click "Choose NAT00080 file…" then "Upload & Sync DOBs" to backfill dates of birth so USI verification can proceed.',
-                'In any student row click the amber "Verify via usi.gov.au →" button to run inline USI verification, watching the badge update in place.',
-                'Pick a qualification in the bulk bar\'s TAS dropdown, tick students, then click "Send Selected" to issue eligibility checklists in bulk.',
-                'Open a row\'s "Actions" menu to jump to Edit Profile, Enrolments, Certificates or Results.',
-            ],
-            'features' => [
-                ['title' => 'Check student ID numbers', 'desc' => 'Each row has a Verify button that checks the student\'s ID number against the official service and updates the badge on the spot.'],
-                ['title' => 'Fill in missing birthdays', 'desc' => 'Upload a national report file and the tool fills in missing dates of birth for all matching students at once.'],
-                ['title' => 'Find students with gaps', 'desc' => 'Filters show exactly which students are missing details that would block their reporting or certificates.'],
-            ],
-        ],
-        'student_profile.php' => [
-            'how' => [
-                'Read the blue hero header to confirm the student\'s Client ID, USI and the verification and profile-completeness pills.',
-                'Check the "Pre-enrolment readiness" card\'s four Standard 2 gates and the amber "fields missing" list to see what still blocks the student.',
-                'Scan the "Demographics (AVETMISS)" grid and per-qualification "Training results" progress bars, noting any units tagged "via Moodle" that need syncing.',
-                'Use the action buttons — "Issue Statement of Attainment", "Issue Qualification Certificate" or "Record / edit results" — to act on competent units.',
-                'Complete the editable AVETMISS form below the summary, filling required fields such as USI, date of birth, sex, suburb, postcode and state code, then click Save.',
-                'On save, the profile auto-marks complete and, when USI and DOB are present, triggers an immediate USI verification.',
-            ],
-            'features' => [
-                ['title' => 'Shows if they are ready', 'desc' => 'A readiness card brings together the checks you need to do before training starts, so staff spot anything missing early.'],
-                ['title' => 'Live progress bars', 'desc' => 'Progress bars and coloured tags show how far each student has got and flag results still to be synced.'],
-                ['title' => 'Checks before saving', 'desc' => 'The form checks all the required student details before saving, so you never end up with an incomplete record.'],
-            ],
-        ],
-        'student_support.php' => [
-            'how' => [
-                'Read the "Standards 2.3 to 2.6" intro card to confirm these selections form the RTO\'s standing organisation-level support evidence.',
-                'In the "Training Support Services (Standard 2.3)" card, tick every support the RTO offers, such as "Individual LLN support".',
-                'In the "Reasonable Adjustments (Standard 2.4)" card, tick the standing adjustments available, such as "Extended time" or "Assistive technology".',
-                'In the "Wellbeing Support (Standard 2.6)" card, tick supports like "Counselling referrals".',
-                'Watch the green "Live Compliance Dashboard" recalculate coverage counts and the overall cover percentage as each box is ticked.',
-                'Follow the "Trainer Input" link under Related pages to record per-student support against individual profiles.',
-            ],
-            'features' => [
-                ['title' => 'Saved for everyone', 'desc' => 'Your ticks save to the site, not your browser, so the record is shared and visible on any computer.'],
-                ['title' => 'Live coverage total', 'desc' => 'A running percentage shows how much support the RTO offers, so you can spot gaps early.'],
-                ['title' => 'Grouped by area', 'desc' => 'Each list is tied to a support area, so what you offer lines up clearly with what is expected.'],
-            ],
-        ],
-        'marketing_info.php' => [
-            'how' => [
-                'Read the "Standard 2.1" clause card confirming information must be disclosed before the student enrols and before they pay.',
-                'Check the "Pre-enrolment disclosure coverage" hero percentage and progress bar to see how many mandatory items are marked provided.',
-                'In the disclosure register, tick the "Provided" checkbox for each mandatory item (fees, refunds, USI requirement, complaints process, RPL/credit transfer, privacy).',
-                'Enter where each item is disclosed in the "Where it is provided" field, e.g. "Website + Student Handbook v3".',
-                'Tick the fee & obligation acknowledgement box confirming students sign and you retain it before payment, and set the "Marketing materials last reviewed" date.',
-                'Click "Save disclosure register" to persist the Standard 2.1 evidence.',
-            ],
-            'features' => [
-                ['title' => 'Shows how complete you are', 'desc' => 'A live percentage over the required items shows at a glance whether you are telling students everything they need before enrolling.'],
-                ['title' => 'Records where you say it', 'desc' => 'Writing down exactly where each item is given builds the clear evidence a regulator looks for, not just a tick.'],
-                ['title' => 'Proof before payment', 'desc' => 'It keeps a record that fees and obligations were explained to students before they paid, along with the review date.'],
-            ],
-        ],
-        'complaints.php' => [
-            'how' => [
-                'Review the statistics cards (Open Complaints, Open Appeals, High / Critical Priority, Logged This Year) to gauge the register\'s current load.',
-                'Click "Lodge New Complaint" to open the complaint form, or use the "Complaints", "Appeals" and "Continuous Improvement" tabs to switch registers.',
-                'On the Complaints tab, scan the table\'s Reference, Status and Priority columns and click "View" on any row to open its full record.',
-                'Switch to the Appeals tab and use "Lodge New Appeal" to record an appeal against a complaint decision.',
-                'On the Continuous Improvement tab, click "Add Improvement Action" to log a corrective action with a Source, Date Identified and Target Date.',
-                'Use each row\'s "View" or "Edit" button to progress an item from receipt to resolution.',
-            ],
-            'features' => [
-                ['title' => 'Three lists in one', 'desc' => 'Complaints, appeals, and improvement actions all sit under one set of tabs so you can track each matter from start to finish.'],
-                ['title' => 'See what\'s urgent', 'desc' => 'Cards for open and high-priority matters show serious or overdue items right away so nothing is missed.'],
-                ['title' => 'Link the fixes', 'desc' => 'Improvement actions let you record a lasting fix for a complaint, showing the problem was properly closed out.'],
-            ],
-        ],
-        'suitability_view.php' => [
-            'how' => [
-                'Read the summary header to confirm the student, qualification, current Status badge, and sent/completed dates.',
-                'Work through Sections 1 to 5 — LLN self-report, Digital Literacy, Prior Skills, any Entry Requirements Gap Note, and disclosed Support Needs.',
-                'Confirm the Student Declaration panel shows the typed electronic signature and signed-at timestamp.',
-                'In the "Trainer Decision" panel, choose an outcome from "Suitable to Enrol", "Suitable with Support" or "Not Currently Suitable".',
-                'Write the required "Advice to student" (emailed) and the separate "Trainer justification" (retained for audit), then tick the trainer declaration checkbox.',
-                'Click "Save Decision & Notify Student" to record the judgement and email the student, or "Download PDF Report" to export the record.',
-            ],
-            'features' => [
-                ['title' => 'Trainer decision saved', 'desc' => 'The required decision, advice, and reason with a ticked box create the recorded human judgement that is expected.'],
-                ['title' => 'Student told automatically', 'desc' => 'Saving the decision emails the advice to the student, showing the outcome was shared with them.'],
-                ['title' => 'Full record in one view', 'desc' => 'The five sections plus the student\'s signature give a complete, ready-to-show record before enrolment.'],
-            ],
-        ],
-        'certificates.php' => [
-            'how' => [
-                'Use the filter bar to narrow the register by Search (name, email, or CERT-...), Cert type, Qualification, Issue year, date range, USI status, or Email status, then click "Apply".',
-                'Toggle between the "Table" and "Cards" view buttons, and click a column header such as "Issued" or "Cert #" to sort.',
-                'On a certificate row, click "Email" for one-click delivery to the student, "Download" or "Pack" for the PDF, or "Verify" to open the public QR page.',
-                'To bulk-issue, click "Generate by Qualification" (Testamur + Record of Results) or "Generate by Course", pick from the dropdown, and click "Go".',
-                'Tick the row checkboxes and use the floating bar\'s "Email", "Download ZIP", or "Export CSV" buttons to act on multiple certificates at once.',
-                'Click "Reissue" to supersede a certificate with a fresh number, or "Delete" to revoke it, confirming the prompt.',
-            ],
-            'features' => [
-                ['title' => 'Flags missing student ID', 'desc' => 'It clearly marks any certificate issued without a checked USI (the student\'s unique ID number) so nothing slips through before an audit.'],
-                ['title' => 'Email many at once', 'desc' => 'Tick several students and press Email to send their certificates together, and it skips ones already sent or waiting on a student ID.'],
-                ['title' => 'Keeps a full history', 'desc' => 'When you replace a certificate, the old one is kept and marked as replaced, so there is always a clear record for auditors.'],
-            ],
-        ],
-        'cert_templates.php' => [
-            'how' => [
-                'If the quick-setup banner appears, click "Seed starter templates" to create and activate ASQA-compliant defaults for any certificate type missing an active template.',
-                'Click a tab in the live preview panel (Testamur, Statement of Attainment, Record of Results, Certificate of Completion) to render a sample PDF with your current branding.',
-                'In the create form, choose a Cert type, Orientation, Audience, and Name, then click "New template" to open the drag-and-drop editor.',
-                'In the template table, use the row\'s "Edit", "Preview", and "Submit" buttons to move a draft toward approval.',
-                'On an approved template, click "Activate" to make it the live layout for new certificates of that type.',
-                'Use "Duplicate", "Deactivate", "Archive", or the "Show archived" toggle to manage older templates.',
-            ],
-            'features' => [
-                ['title' => 'Ready-made designs', 'desc' => 'One click adds standard certificate designs for you to start from, and it never overwrites anything you have already built.'],
-                ['title' => 'Built-in checks', 'desc' => 'Each template shows a simple badge telling you whether it is fine or has errors, so you catch problems before going live.'],
-                ['title' => 'Branding reminder', 'desc' => 'A warning lists any missing logo, signature, or seal so your certificates never print with blank boxes in front of students.'],
-            ],
-        ],
-        'qual_cert_hub.php' => [
-            'how' => [
-                'On the hub home, use the search box and the cascading Parent category, Sub-category and Course filters, then click "Search" to find a qualification, reading its Enrolled / Complete / Issued / Pending / Queue funnel columns. The cascade narrows the list to qualifications delivered in the chosen category or course.',
-                'Click "Issue Pending" on a qualification row to bulk-issue Testamurs to every completed student who lacks one, or click "Detail" to open its tabs.',
-                'In the qualification detail, work the "Ready to Issue" tab: tick students, optionally set the email checkbox, and click the issue button to generate Testamur + Record of Results.',
-                'Open the "Autocert Queue" tab and click "Process Queue", "Retry", or "Retry all failed" — this is what actually issues queued certificates; nothing does it on a schedule entries.',
-                'Click "Run Global Scan" (or "Scan This Qual" on the queue tab) to catch historical completers and add them to the pending queue.',
-                'Click "Refresh All Stats" after recording new results to update the cached funnel numbers.',
-            ],
-            'features' => [
-                ['title' => 'See who is ready', 'desc' => 'Counts of enrolled, complete, issued and pending students show instantly who has finished but is still waiting on a certificate.'],
-                ['title' => 'Finds every finisher', 'desc' => 'It spots finished students from both course results and prior-skills records (RPL, meaning credit for skills students already have), so no one is missed.'],
-                ['title' => 'Waits for the student ID', 'desc' => 'When issuing in bulk, it holds back anyone whose USI (the student\'s unique ID number) is not verified, and leaves them in the queue so nothing is lost. Nothing is issued on its own — once the USI is verified, run Process Queue or the generation page again.'],
-            ],
-        ],
-        'soa_issue.php' => [
-            'how' => [
-                'In Step 1, narrow the student list with the cascading filters — Parent category, then Sub-category (shows only children of the chosen parent), then Course — or just start typing in the student search box. Choosing a Parent category also auto-fills the Step 3 Qualification Code and Name, because the parent categories are named after the qualification they deliver.',
-                'Select the student and confirm their USI status on the info card.',
-                'In the Step 2 eligible units table, use the search box, Qualification, Compliance, and Outcome filters, then tick the competency-achieved units to include. Each unit appears once even if the student completed it across several semesters — the latest completed date is kept — and the Unit Code column shows the national unit code read from the course.',
-                'Click a chip under "Suggested SOA Groups" to auto-select a qualification\'s units and auto-fill the Step 3 code and name, or use "Select all compliant".',
-                'In Step 3, set the Document Type (Part of Qualification, Skill Set, or Standalone), check the Qualification Code and Name, and add any internal notes.',
-                'Review the selection and compliance summary, then click "Generate SOA" to produce the single PDF listing all selected units.',
-            ],
-            'features' => [
-                ['title' => 'Fills itself in', 'desc' => 'The steps recognise the student\'s qualification, tick the right units and fill in the details, leaving you to just review and generate.'],
-                ['title' => 'One row per unit', 'desc' => 'When a unit was completed in more than one semester, only the most recent competent result is shown, so the same unit is never listed twice on a Statement of Attainment.'],
-                ['title' => 'Reads the real unit code', 'desc' => 'The national unit code comes from the course itself (its ID number or the code at the start of its name), so the document shows the recognised code, not a semester label.'],
-                ['title' => 'Checks each unit', 'desc' => 'Green, amber and red badges flag problems on each unit and stop you generating a document that breaks the rules.'],
-            ],
-        ],
-        'rpl.php' => [
-            'how' => [
-                'Click the "RPL Applications (Standard 1.6)", "Credit Transfers (Standard 1.7)", or "All Records" tab to switch the register view.',
-                'Click "Add RPL Application" or "Add Credit Transfer" (the button follows the active tab) to record a new decision.',
-                'Scan the table\'s Decision column badges (Approved, Partially Approved, Not Approved, Pending) to find records needing action.',
-                'Check the "Student Notified" column to confirm the outcome was communicated, and on the Credit tab check the "USI Verified" column.',
-                'Click "Edit" on any row to update the assessor, evidence, decision, or notification details.',
-                'Review the top stat cards for Pending Decision and Not Approved counts to track outstanding assessments.',
-            ],
-            'features' => [
-                ['title' => 'Two clear registers', 'desc' => 'Separate tabs for prior skills and credit transfers keep each type of evidence organised and easy to find.'],
-                ['title' => 'Checks the student ID', 'desc' => 'The Verified tag records that the student\'s ID and past results were checked before you granted any credit.'],
-                ['title' => 'Shows if the student was told', 'desc' => 'A column marks whether each finished decision was sent to the student in writing, so nothing is forgotten.'],
-            ],
-        ],
-        'mycerts.php' => [
-            'how' => [
-                'Review the stat cards at the top to see your total certificates and a count for each certificate type held.',
-                'If certificates span multiple years, click a year tab (or "All Years") to filter the portfolio.',
-                'Scroll to the relevant section grouped by type (Testamur, Record of Results, Statement of Attainment, Completion) to find a certificate.',
-                'On a Statement of Attainment card, click the "units of competency" link to expand and view the listed units.',
-                'Click "Download PDF" on a certificate card to save your certificate, or "Verify" to open its public verification page.',
-            ],
-            'features' => [
-                ['title' => 'Sorted by year', 'desc' => 'Your certificates are grouped by type and year so you can find a specific one quickly.'],
-                ['title' => 'Easy to verify', 'desc' => 'The "Verify" link opens a public check page, so an employer can confirm your certificate is genuine without calling the college.'],
-                ['title' => 'See the units', 'desc' => 'A Statement of Attainment can be opened up to show every unit it covers, giving you a full record.'],
-            ],
-        ],
-        'compliance_health.php' => [
-            'how' => [
-                'Read the Audit Readiness ring at the top to see your overall percentage score and the \'On track\', \'Needs attention\' or \'Action required\' verdict.',
-                'Scan the coloured chips beneath the verdict to see how many key checks are \'clear\', \'to watch\' or \'need action\'.',
-                'Work through the five Quality-Area cards and read each row\'s count and \'Clear\', \'Watch\' or \'Action\' pill.',
-                'Read the plain-English meaning line under any red or amber row to understand the exact audit exposure.',
-                'Click the fix link on a flagged row (for example \'Open validation schedule\' or \'Verify student USIs\') to jump straight to the page that resolves it.',
-                'Reload the page after making fixes to recompute every metric and confirm the score has improved.',
-            ],
-            'features' => [
-                ['title' => 'Single readiness score', 'desc' => 'One live percentage tells you at a glance how ready you are for an audit, without opening every other page.'],
-                ['title' => 'Direct fix links', 'desc' => 'Every flagged item links straight to the page that clears it, so you never have to guess where to go.'],
-                ['title' => 'Safe to open anytime', 'desc' => 'This page only reads your data and never changes it, so you can safely refresh it even during an audit.'],
-            ],
-        ],
-        'trainers.php' => [
-            'how' => [
-                'If the \'Moodle teacher(s) have no RTO compliance profile\' banner appears, click \'Import Moodle Teachers as RTO Trainer Profiles\' to create their register entries.',
-                'Review the Quick Statistics cards (Total Trainer Profiles, TAE Current, TAE Expiring in 30 Days, TAE Expired, Missing TAE Credential) for a workforce snapshot.',
-                'Use the \'Filter by status\' dropdown to narrow the list to Current, Expiring, Expired or \'Credential Policy Approved\' trainers.',
-                'Click the sortable \'Trainer Name\' column header to order the register A-Z or Z-A.',
-                'Check both the \'Status under TGA\' and \'Status under Credential Policy\' columns before any staffing decision, and hover the info icon to see why a status was calculated.',
-                'Click the \'Edit\' action button on a row to update that trainer\'s credentials or delete the profile.',
-            ],
-            'features' => [
-                ['title' => 'One-click import', 'desc' => 'The page spots teachers with no compliance profile and adds them together, so no trainer is left off the register.'],
-                ['title' => 'Two status views', 'desc' => 'It shows both the official credential status and your own policy approval side by side for each trainer.'],
-                ['title' => 'Explains the status', 'desc' => 'An info tooltip explains why each credential status was given, saving you time if you need to justify it.'],
-            ],
-        ],
-        'workforce_management.php' => [
-            'how' => [
-                'In \'Step 1 — Core Workforce Inputs\', enter your number of active trainers/assessors and total enrolled students, then choose a \'Primary delivery mode\' to set the benchmark ratio.',
-                'In \'Step 2 — Assessment Load Calculator\', enter qualifications delivered, assessments per qualification, hours per assessment, delivery weeks and trainer weekly capacity.',
-                'In \'Step 3 — Unit-to-Trainer Assignment Checker\', list one unit per row as \'UNIT CODE | Trainer Name\', leaving the trainer blank to mark a coverage gap.',
-                'Read the live result card for your ratio, benchmark capacity, utilisation and \'Sufficient Capacity\', \'Near Capacity\' or \'Over Benchmark\' verdict.',
-                'Review the red, amber and green alert banners and the Trainer Load Breakdown table for overload or unassigned-unit warnings.',
-                'Copy the DRAFT \'Workforce Planning Summary\' into your own workforce plan or TAS Section 6 as a starting point — then confirm the figures and verify each trainer\'s vocational competency in the Trainer & Assessor Register before relying on it.',
-            ],
-            'features' => [
-                ['title' => 'Live staffing calculator', 'desc' => 'It works out whether your staffing is enough as you type, using planning benchmarks you can adjust, with no page reload.'],
-                ['title' => 'Spots unit gaps', 'desc' => 'It flags any unit with no trainer named, so you catch coverage gaps early and can confirm the details in your trainer register.'],
-                ['title' => 'Draft planning summary', 'desc' => 'It turns your inputs into a clearly-labelled draft planning worksheet that states on its face it is not audit evidence by itself.'],
-            ],
-        ],
-        'validation.php' => [
-            'how' => [
-                'Click \'Schedule Validation\' in the header to plan a new risk-based validation event.',
-                'Use the \'Validation Schedule\' tab to see upcoming events with their Scheduled Date, Risk Level and assigned Validator, and click \'Manage\' on any row to update it.',
-                'Open the \'Completed Events\' tab to review Sample Size, Findings and Next Due dates, watching for the red \'OVERDUE\' and amber \'DUE SOON\' badges.',
-                'Scroll to the \'Coverage Gaps\' panel to spot on-scope products with no completed validation or a lapsed cycle.',
-                'Switch to the \'Validators\' tab to confirm each validator\'s 3A/3B role type and TAE credential before assigning them.',
-                'Click \'View Report\' on a row to open its linked external validation report evidence.',
-            ],
-            'features' => [
-                ['title' => 'Warns when due', 'desc' => 'Overdue and Due Soon tags on the next due dates help you keep every assessment tool checked on time.'],
-                ['title' => 'Finds the gaps', 'desc' => 'It compares your active courses against completed checks to point out any course that has no current validation.'],
-                ['title' => 'Checks the validators', 'desc' => 'It records each validator\'s role and qualifications so you only assign people who are eligible to take part.'],
-            ],
-        ],
-        'surveys.php' => [
-            'how' => [
-                'Review the Quick Statistics cards for surveys sent, responses received, \'Awaiting Response\' and Learner/Employer Response Rate for the current year.',
-                'In the AQTF Learner Questionnaire card, click \'Send Survey\' to issue the LQ, or \'View Responses\' to inspect returns.',
-                'In the AQTF Employer Questionnaire card, click \'Send Survey\' to issue the EQ to employers.',
-                'Once at least one response is completed, click the \'Run AI Analysis\' button and confirm the credit spend to analyse that survey type.',
-                'Click \'View Summary Report\' to open the consolidated Quality Indicator report for AQTF submission.',
-                'Use the standalone \'AI Survey Analysis\' button to switch survey type or year before running an analysis.',
-            ],
-            'features' => [
-                ['title' => 'One-click analysis', 'desc' => 'You can run AI analysis on the replies straight from the survey card with a single confirmed click.'],
-                ['title' => 'Live response rates', 'desc' => 'The page shows learner and employer response rates in colour against the 50% guide, so you can see health at a glance.'],
-                ['title' => 'Standard forms', 'desc' => 'The page uses the official learner and employer questionnaires, so replies line up with the required measures.'],
-            ],
-        ],
-        'nat_validate.php' => [
-            'how' => [
-                'Read the hero banner to see whether records are \'Ready to submit\' or how many \'errors to fix\' remain before export.',
-                'Check the four stat tiles for Students checked, Enrolments checked, Errors and Warnings totals.',
-                'Expand each collapsible finding category card (error cards open automatically) to read the ERROR and WARNING rows with their Client ID/Unit, Field and message.',
-                'Fix each flagged record in the student or enrolment source data, prioritising ERROR-severity items that NCVER will reject.',
-                'Click \'Export all findings (CSV)\' to download the complete finding set for offline remediation.',
-                'Click \'Re-run validation\' after making corrections to confirm the errors are cleared.',
-            ],
-            'features' => [
-                ['title' => 'Checks before you send', 'desc' => 'It checks every student and enrolment against the national reporting rules so your quarterly national report files (called NAT files) aren\'t rejected.'],
-                ['title' => 'Sorts errors first', 'desc' => 'It separates blocking errors from minor warnings and lists errors first, so you fix the ones that stop submission before the rest.'],
-                ['title' => 'Safe download', 'desc' => 'It saves the full findings list to a spreadsheet without changing any data, giving you a safe worklist.'],
-            ],
-        ],
-        'data_import.php' => [
-            'how' => [
-                'Under \'How should students be matched to their Moodle accounts?\', select either the \'By email address\' or \'By student number\' radio button.',
-                'Click \'Select NAT files to upload\' and Ctrl/Cmd-click every .txt file from the same SMS export batch (NAT00080, NAT00085, NAT00120, etc.) so they import together.',
-                'Click \'Upload & Import\' to stage the files, confirm the detected format, and write the records into your student profiles and results register.',
-                'Optionally click \'Verify NAT Data\' first to run a read-only check of which students in your files already exist in your system.',
-                'In the import history table, click a row\'s \'View\' button to open the import detail and review the flagged records count.',
-                'Use the Prev/Next pagination links beneath the history table to reopen older imports.',
-            ],
-            'features' => [
-                ['title' => 'Upload all at once', 'desc' => 'You can upload a whole set of national report files (NAT files) together instead of one at a time, keeping each student\'s details and results matched up.'],
-                ['title' => 'Won\'t touch accounts', 'desc' => 'The import only fills in student profiles and results inside the plugin and never creates or deletes any online course accounts.'],
-                ['title' => 'Flags bad rows', 'desc' => 'The history table shows a badge on records that have a problem so you can fix them before they reach the regulator.'],
-            ],
-        ],
-        'natexport.php' => [
-            'how' => [
-                'Choose the reporting period from the Collection Period year dropdown, which auto-loads that year\'s data.',
-                'Click \'Validate\' to run the AVETMISS checks and read the Validation Errors, Validation Warnings and Record Counts panels.',
-                'Resolve any listed errors — for example, follow a blank-qualification-code warning\'s \'review these enrolments\' link — before proceeding.',
-                'Click \'Generate\' to build all ten NAT files (NAT00010 through NAT00130) and download them as a single timestamped ZIP.',
-                'Copy your state portal reference IDs from the \'Portal Reference IDs\' panel and use each \'Go to portal\' link to upload the ZIP.',
-                'Re-download any prior submission from the \'Recent Exports\' table using its \'Download\' button.',
-            ],
-            'features' => [
-                ['title' => 'Checks before you send', 'desc' => 'It checks your data for errors before building the report file, so you do not send bad national reporting data (the AVETMISS standard) to the authorities.'],
-                ['title' => 'Portal shortcuts', 'desc' => 'It shows your saved portal reference numbers and direct links right on the page, so you do not have to hunt for them while submitting.'],
-                ['title' => 'Keeps a record of exports', 'desc' => 'Every report file you make is listed with its year, record count and check status, and you can download it again any time.'],
-            ],
-        ],
-        'reconcile.php' => [
-            'how' => [
-                'From the \'Select NAT Import\' dropdown pick the most recent import for the collection year, heeding any duplicate-import warning.',
-                'Optionally paste one or more NAT Client IDs into the \'Trace students\' box for a per-student unit-by-unit coverage panel.',
-                'Optionally attach a Backup File CSV to enable RESTORE detection, or a Qualification Mapping CSV to override automatic discovery.',
-                'Click \'Run Reconciliation Analysis\' to compare each student\'s NAT unit codes against their actual Moodle enrolments.',
-                'Review the KEEP / ADD / REMOVE / POST-IMPORT / REVIEW classifications, then download the relevant CSV report.',
-                'Use \'Download All as ZIP\' to grab every CSV report at once.',
-            ],
-            'features' => [
-                ['title' => 'Safe to run', 'desc' => 'The check only looks at your data and never changes anything, so you can review problems without risk of deleting records.'],
-                ['title' => 'Protects new enrolments', 'desc' => 'Enrolments added after the import are marked and kept safe, so valid recent records are never removed.'],
-                ['title' => 'Clear reports', 'desc' => 'The result files sort each issue by likely cause so you know exactly what to check and fix.'],
-            ],
-        ],
-        'qi_report.php' => [
-            'how' => [
-                'Select the reporting year from the dropdown to reload all figures for that period.',
-                'Read the Learner Questionnaire (LQ) cards for Completed Responses, the Learner Engagement average and the response rate.',
-                'Read the Employer Questionnaire (EQ) section for the Employer Satisfaction indicator score and its scale averages.',
-                'Check the \'Competency Completion Rate\' panel for Total Enrolments, Competencies Achieved and the Completion Rate percentage.',
-                'Click \'View Detailed Responses\' under either questionnaire to drill into individual records.',
-                'Click \'Export QI Report (CSV)\' to produce the file supporting your Annual Declaration of Compliance.',
-            ],
-            'features' => [
-                ['title' => 'Scores worked out for you', 'desc' => 'It calculates the survey averages automatically from completed learner and employer answers, with no manual adding up.'],
-                ['title' => 'Shows response rates', 'desc' => 'Each measure shows how many people answered out of those invited, so you can prove good survey coverage.'],
-                ['title' => 'Ready-to-file export', 'desc' => 'The download packages the results ready for your yearly compliance declaration.'],
-            ],
-        ],
-        'deadlines.php' => [
-            'how' => [
-                'Scan the pending-deadlines table, using the colour-coded \'Days Left\' badge (Overdue, amber, or green) to spot what needs attention first.',
-                'Under \'Add New Deadline\', enter a Title and optional Description and choose a Type (TVA Submission, Quality Indicator Data, Annual Declaration, Audit or Other).',
-                'Set the Due Date and adjust \'Reminder Days Before\' (defaults to 30) to control when you are alerted.',
-                'Tick \'Recurring\' and pick a Repeat Period (Yearly, Quarterly or Monthly) for obligations that repeat, then click \'Save Deadline\'.',
-                'Click a row\'s \'Complete\' button to mark a deadline done — recurring items automatically regenerate the next occurrence.',
-                'Click \'Delete\' and confirm to remove a deadline that no longer applies.',
-            ],
-            'features' => [
-                ['title' => 'Repeating deadlines', 'desc' => 'When you complete a repeating deadline, the next one is created for you automatically, so yearly tasks are never forgotten.'],
-                ['title' => 'Colour warnings', 'desc' => 'The days-left badges turn amber then red as a due date gets closer, so urgent tasks stand out instantly.'],
-                ['title' => 'Ready-made categories', 'desc' => 'Built-in deadline types for your common reporting tasks keep every obligation neatly grouped in one place.'],
-            ],
-        ],
-        'alerts.php' => [
-            'how' => [
-                'Click \'Run Compliance Scan\' to execute the predictive analysis and generate or update alerts.',
-                'Read the summary cards for Overall Status, Risk Score and the Critical/High/Medium/Low severity counts.',
-                'Use the All / Critical / High / Medium / Low filter tabs to narrow the alert list to a severity band.',
-                'Open an alert card to read its title, description and \'Recommended Action\', and note any days-left or risk percentage.',
-                'Click \'Acknowledge\' to mark an active alert as seen while you work on it.',
-                'Click \'Resolve\' once the issue is fixed, or \'Dismiss\' to clear alerts that don\'t apply.',
-            ],
-            'features' => [
-                ['title' => 'One-click check', 'desc' => 'The "Run Compliance Scan" button looks through your data and points out problems early, before an auditor would find them.'],
-                ['title' => 'See urgent first', 'desc' => 'Each alert shows how serious it is, so you can fix the most important ones before the rest.'],
-                ['title' => 'Actions are saved', 'desc' => 'When you acknowledge, resolve or dismiss an alert, the system records it so you have proof the issue was handled.'],
-            ],
-        ],
-        'auditlog.php' => [
-            'how' => [
-                'View the chronological table sorted newest-first across the Time, User, Component, Action and Details columns.',
-                'Read the User column to see who performed each action, or \'System\' for automated events.',
-                'Use the Component badge to identify which module an entry came from.',
-                'Read the Action and Details columns to see exactly what changed, such as generated NAT files or record counts.',
-                'Use the paging bar beneath the table to move through history 50 entries at a time.',
-            ],
-            'features' => [
-                ['title' => 'Full record of changes', 'desc' => 'Every certificate issued, report file exported, and trainer change is saved with the user, time, and computer address.'],
-                ['title' => 'Who did what', 'desc' => 'Each entry shows the person who did the action, so you can answer who did what and when in one place.'],
-                ['title' => 'Easy to browse', 'desc' => 'The list shows 50 entries per page so a long history stays easy to read without losing older records.'],
-            ],
-        ],
-        'cert_test.php' => [
-            'how' => [
-                'Choose the certificate layout from the \'Certificate type\' dropdown, which shows whether each option has an active approved template or a default fallback.',
-                'Set the \'Orientation\' dropdown to Auto, Portrait or Landscape to override the default page orientation.',
-                'Type a name into the \'Student name\' field, or leave it blank to use the \'Jane Citizen\' placeholder.',
-                'Tick \'Send a copy to my email\' if you also want the sample PDF mailed to your admin address.',
-                'Click \'Generate test certificate\' to open the sample PDF in a new tab for layout QA.',
-            ],
-            'features' => [
-                ['title' => 'No real data used', 'desc' => 'It makes a sample certificate without saving any record, so you can check the layout safely.'],
-                ['title' => 'Shows template status', 'desc' => 'The Certificate Type list marks each type as active or default, so you know which design a real certificate would use.'],
-                ['title' => 'Safe sample details', 'desc' => 'Test certificates use a fake student ID number (USI is the student ID number) and code, so no real details are used.'],
-            ],
-        ],
-        'cert_template_edit.php' => [
-            'how' => [
-                'Add fields to the A4 canvas by clicking or dragging chips from the left \'Fields\' panel, using \'Search fields…\' to find student, qualification, compliance or mandatory-phrase elements.',
-                'Select any placed element and adjust its Position & Size, Typography and Appearance in the right-hand \'Field properties\' panel.',
-                'Use the top toolbar to Save draft, one-click \'Save & Approve\' (saves then runs the ASQA validation and submits if it passes), or Preview. The live preview of the finished PDF sits in the right column beside the canvas.',
-                'Optionally click \'Floating properties\' in the toolbar to lift the Field properties into a draggable floating toolbar (drag it by its header) so the canvas and preview get the full width; click it again to dock the panel back. Your choice is remembered.',
-                'Open the \'Branding\' and \'Page Design\' panels to upload the RTO logo, signature, STA logo, organisation seal and background and set orientation.',
-                'Watch the \'ASQA validator\' panel and click any inline \'Fix\' button to auto-add a missing required field.',
-                'For a draft click \'Submit for approval\', then once approved click \'Activate\' to make it the live template.',
-            ],
-            'features' => [
-                ['title' => 'Built-in checker', 'desc' => 'The checker warns you if a required field is missing or not allowed, and offers a one-click fix so your certificate follows the rules.'],
-                ['title' => 'True preview beside the canvas', 'desc' => 'The live preview builds the certificate the same way students receive it and sits next to the canvas, so what you see is exactly what they get.'],
-                ['title' => 'Floating settings toolbar', 'desc' => 'Turn the field settings into a movable floating toolbar so the canvas and preview fill the screen while you design — like a word processor toolbar.'],
-                ['title' => 'One-click Save & Approve', 'desc' => 'A single button saves the draft and runs the compliance checks, submitting it for approval when it passes.'],
-            ],
-        ],
-        'issue_certificate.php' => [
-            'how' => [
-                'Select the recipient from the searchable \'Student\' autocomplete field, which filters the user list as you type.',
-                'Choose the \'Certificate type\' and \'Audience\' that pins the correct testamur/SoA/RoR design onto this issuance.',
-                'Enter the \'Qualification Code\' and \'Qualification Name\' (required for Testamur and Record of Results), or for a Statement of Attainment list units one per line in the \'Units of Competency\' box.',
-                'Set the \'Issue Date\' and optional \'Expiry Date\', and leave \'Notify Student\' ticked to send a notification.',
-                'Review the credit cost panel and \'Certificate Issuance Rules\', then click \'Issue Certificate\' to validate USI/AVETMISS requirements and create the record.',
-            ],
-            'features' => [
-                ['title' => 'Checks before issuing', 'desc' => 'The page will not issue a certificate until the student\'s ID number, required details, and unit results are all in place.'],
-                ['title' => 'Saved as issued', 'desc' => 'It saves a copy of the student\'s details and the template as they were, so later edits never change a certificate already given out.'],
-                ['title' => 'Online check', 'desc' => 'Each certificate is added to a verification list, so its QR code can still be scanned even away from this site.'],
-            ],
-        ],
-        'email_cert.php' => [
-            'how' => [
-                'Open the certificate from the Certificates list and trigger the \'Email\' action for the student.',
-                'Confirm the send on the dialog, which names the recipient, their email, the certificate type and number.',
-                'Note any USI advisory: for testamur or statement certs with an unverified USI a Clause 12 reminder appears, but the send still proceeds.',
-                'Rely on the already-emailed guard, which stops a second send and warns if the PDF was previously dispatched.',
-                'Return to the Certificates list where the row shows the \'Emailed\' badge once the send succeeds.',
-            ],
-            'features' => [
-                ['title' => 'Send in one click', 'desc' => 'It creates the certificate and emails it to the student in a single step, with no download or attaching to do.'],
-                ['title' => 'Stops double sends', 'desc' => 'It blocks sending a certificate that has already been sent, so students don\'t get confusing duplicates.'],
-                ['title' => 'Reminds you to check ID', 'desc' => 'It shows a reminder when the student\'s ID number is not verified so you can follow up, while still letting the email go.'],
-            ],
-        ],
-        'generate_course_certs.php' => [
-            'how' => [
-                'Type in the \'Type to search courses or categories\' box, select a course, and click \'Go\' (or click \'Select a Qualification\' to switch generators).',
-                'Review the \'Smart Detection\' banner showing whether the course is nationally recognised and which certificate type(s) will be auto-issued.',
-                'Use the \'Filter by Group\' and \'Filter by Student\' selectors with \'Apply Filter\', or the \'Switch Archive Course\' dropdown.',
-                'Choose the generation mode radio: \'Issue Missing Certificates\' or \'Force Regenerate\'.',
-                'Tick students with the checkboxes or use \'Select All Needing Certs\', and keep \'Email certificates to students\' ticked if desired.',
-                'Click \'Generate / Regenerate Selected\', review the credit-cost modal, then click \'Confirm & Generate\'.',
-            ],
-            'features' => [
-                ['title' => 'Picks the right type', 'desc' => 'The system works out which certificate each student should get, so you don\'t have to choose the type yourself.'],
-                ['title' => 'Shows the cost first', 'desc' => 'Before you generate, a popup shows the total cost and your balance, and stops the run if you don\'t have enough credits.'],
-                ['title' => 'Clean reissue record', 'desc' => 'When you remake a certificate, the old one is cancelled and linked to the new one so there is a clear history of the change.'],
-            ],
-        ],
-        'generate_qual_certs.php' => [
-            'how' => [
-                'Choose an active qualification from the \'Select a qualification\' dropdown and click \'Go\' (or use \'Generate by Unit\' for the single-course generator).',
-                'Review the qualification summary banner showing linked unit-course count, total units, and that Testamur + Record of Results will be issued.',
-                'Read the amber notice if one appears: it says how many students cannot be issued because they have no verified USI.',
-                'Check the student table listing everyone who completed every unit, noting any SUSPENDED badges and the USI column.',
-                'For any student shown as Missing or Not verified, click \'Add / verify USI\' on their row to fix their profile — their tick box stays disabled until the USI is verified.',
-                'Tick \'Force regenerate (void existing)\' to replace existing certs, and leave \'Notify students\' ticked.',
-                'Select students using the per-row checkboxes or the \'Select all eligible\' / \'None\' links (held students are never selected).',
-                'Click \'Generate Testamur + Record of Results\' and confirm to issue both certificates for each selected student.',
-                'Read the summary banner after the page reloads: it reports what was issued, what was skipped, and anything refused with the reason.',
-            ],
-            'features' => [
-                ['title' => 'Genuine finishers only', 'desc' => 'The list only shows students who have actually completed every unit, so you never certify someone by mistake.'],
-                ['title' => 'Cannot certify someone illegally', 'desc' => 'A student without a USI verified with the USI Registry cannot be ticked at all. The row says why and links straight to their profile, so you never pay for a certificate that will be refused.'],
-                ['title' => 'Both documents together', 'desc' => 'Each student gets their full certificate (the Testamur) and their Record of Results made together in one go.'],
-                ['title' => 'Long-list warning', 'desc' => 'If a student\'s list of units is too long for one page, you get a warning so you can adjust the design first.'],
-            ],
-        ],
-        'qualbuilder_edit.php' => [
-            'how' => [
-                'Set the Product Type dropdown to Qualification, Skill Set or Single Unit, then type the national code (e.g. BSB30120) into the Code field.',
-                'Click Load from TGA to auto-fill the qualification name, AQF level and packaging rules from training.gov.au.',
-                'Choose the qualification root in the Moodle Category picker, then select the matching Semester / Intake to filter linkable courses.',
-                'Tick the required core and elective units in the unit builder, using the Search box and All/Core only/Electives only filters.',
-                'Click Map All Courses on the green TGA banner to auto-match every selected unit to a Moodle course.',
-                'Click Save Qualification, then open Full Validation Report to confirm the build meets packaging rules.',
-            ],
-            'features' => [
-                ['title' => 'Auto-fill from the register', 'desc' => 'Loading the code from the national training register fills in the units and rules for you, so you never type them out.'],
-                ['title' => 'Live compliance check', 'desc' => 'The panel recounts your required and optional units as you tick them, so any gaps show up before you save.'],
-                ['title' => 'Match every course at once', 'desc' => 'One click links every unit to its course, so student enrolments feed into your national reporting data without extra work.'],
-            ],
-        ],
-        'qualbuilder_unit.php' => [
-            'how' => [
-                'Type the Unit Code and Unit Name, letting the nominal-hours auto-fill populate hours from the reference table.',
-                'Set the Unit Type to Core, Elective or Imported, and pick an Elective Group (A-D) when the unit belongs to a grouped bank.',
-                'Enter Nominal Hours, Credit Points and Sequence Order to control roll-up totals and display order.',
-                'Under Course Linking, choose the Linked Course from courses in the qualification\'s category.',
-                'Click Save changes to store the unit, or Cancel to return without altering it.',
-            ],
-            'features' => [
-                ['title' => 'Fills in the hours', 'desc' => 'Typing the unit code fills in the standard learning hours for you, so the numbers stay correct and consistent.'],
-                ['title' => 'Groups electives', 'desc' => 'Putting electives into groups lets the system check that students take the right mix of units for the qualification.'],
-                ['title' => 'Links to the course', 'desc' => 'Linking each unit to its course means student enrolments are picked up for national reporting without extra typing.'],
-            ],
-        ],
-        'qualbuilder_courses.php' => [
-            'how' => [
-                'Confirm the blue category notice shows the correct qualification category, since it scopes which courses appear.',
-                'Click Auto-Detect Courses to bulk-match unlinked units to Moodle courses by matching unit codes against course shortnames.',
-                'For any remaining gaps, pick the correct course from each unit\'s Linked Course dropdown.',
-                'Click Save Course Links and check that the linked count (e.g. 12 / 12 units linked) turns green.',
-                'In the Archive Courses section, select a prior-semester course, add a label such as Archive S2, and click Link.',
-                'Use the Remove button beside any archive entry to unlink a course added in error.',
-            ],
-            'features' => [
-                ['title' => 'Auto matching', 'desc' => 'One click matches each unit to its course by code, so you don\'t have to pick every course by hand.'],
-                ['title' => 'Progress counter', 'desc' => 'A colour-coded counter shows how many units are linked, so you can see at a glance whether any are left.'],
-                ['title' => 'Keep old semesters', 'desc' => 'Linking past courses means students from earlier intakes still get correct records.'],
-            ],
-        ],
-        'qualbuilder_validate.php' => [
-            'how' => [
-                'Open the page from the product\'s Full Validation Report link, which runs the packaging-rules check on load.',
-                'Read the top banner to see whether the qualification is Compliant or Non-Compliant.',
-                'Check the source badge to confirm whether rules were sourced live from TGA or fall back to stored values.',
-                'Work down the Validation Checks table, comparing each Expected count against the Actual with its tick or cross.',
-                'Resolve any items listed under Validation Errors or Warnings, then click Back to Product to adjust units.',
-                'Re-open the report after editing to refresh the stored pass/fail result and validation date.',
-            ],
-            'features' => [
-                ['title' => 'Automatic rules check', 'desc' => 'The page checks all the unit rules in one go, instead of you comparing them by hand.'],
-                ['title' => 'Uses current rules', 'desc' => 'A badge shows when the rules came straight from the national training website, so the check uses up-to-date requirements.'],
-                ['title' => 'Saved results', 'desc' => 'Each check is saved with a pass or fail and a time stamp, giving you dated proof the qualification was checked.'],
-            ],
-        ],
-        'tas_edit.php' => [
-            'how' => [
-                'In Section 1, enter the Qualification Code, Qualification Name and Training.gov.au Link, noting the release in Revision Notes.',
-                'In Section 2, use the Smart Cohort Builder: select the AQF Qualification Level, tick applicable cohorts, and click Apply to Section 2 to auto-fill cohort, entry and LLN fields.',
-                'In Section 4, enter a Delivery Start Date and click Generate Delivery Plan to calculate volume of learning, weekly schedule and hour breakdown.',
-                'In Section 5, tick assessment methods from the checklist and paste your Assessment Mapping Document Link.',
-                'Open Manage Industry Consultations in Section 3 to attach evidence, then set Document Status, Version Number and Next Review Date in Section 9.',
-                'Click Update TAS (or Create TAS) to save; the completeness score recalculates across all 9 sections.',
-            ],
-            'features' => [
-                ['title' => 'Cohort helper', 'desc' => 'Choosing a level and student groups drafts the target-group, entry, and skills text for you, saving hours of writing.'],
-                ['title' => 'Schedule builder', 'desc' => 'It works out the required amount of learning and a week-by-week schedule that skips public holidays automatically.'],
-                ['title' => 'Progress score', 'desc' => 'A percentage across the nine sections shows which parts of the plan still need attention before an audit.'],
-            ],
-        ],
-        'tas_consultation.php' => [
-            'how' => [
-                'Click Download Industry Consultation Log Template (DOCX) to get a Word log pre-filled with the qualification code and method options.',
-                'Click Log New Consultation Record, then enter the Industry Representative Name, Organisation, Role and Consultation Method.',
-                'Set the Consultation Date and use the quick-add checkboxes or the AI: Generate buttons to draft Key Feedback, Impact on Training Delivery and Impact on Assessment Design.',
-                'Use Upload Evidence Document to attach the signed log or minutes, then click Add Consultation Record.',
-                'Check the compliance badge (OK, DUE, OVERDUE or NO EVIDENCE) to confirm the latest consultation is within 12 months.',
-                'Review the Auto-Generated TAS Narrative, which is written back into the TAS Industry Consultation Evidence field.',
-            ],
-            'features' => [
-                ['title' => 'Ready-filled log', 'desc' => 'The Word log downloads already filled with the qualification code and common consultation methods, ready for your meetings.'],
-                ['title' => 'Writes it up for you', 'desc' => 'Your consultation records are gathered into the industry evidence text for your training plan automatically.'],
-                ['title' => 'Keeps it current', 'desc' => 'A simple badge based on a 12-month rule tells you when your consultation evidence is out of date and needs refreshing.'],
-            ],
-        ],
-        'trainer_dashboard.php' => [
-            'how' => [
-                'Review the My Current Classes table to see each course you teach with its short name, full name and enrolled student count, then click View.',
-                'Scroll to My Students and click the Name column header to sort learners A-Z or Z-A, checking each row\'s USI and ID number.',
-                'Click a student\'s name to open their Moodle profile to verify or follow up on their details.',
-                'In My Currency Profile, click Open My Currency Record to review and update your own TAE, vocational currency and PD evidence.',
-                'In the validation events panel, click the open button to view the validation activities you are assigned to.',
-            ],
-            'features' => [
-                ['title' => 'Just your view', 'desc' => 'You only see your own classes, students, and records, not management-only areas or other trainers\' data.'],
-                ['title' => 'ID status at a glance', 'desc' => 'Each student\'s ID number status shows right in your list, so you spot missing ones before certificates are issued.'],
-                ['title' => 'Manage your own records', 'desc' => 'A direct link lets you keep your own qualification and development records current without waiting on an administrator.'],
-            ],
-        ],
-        'supervision.php' => [
-            'how' => [
-                'Read the Working Towards TAE deadline alerts at the top and click any trainer flagged OVERDUE or DUE SOON.',
-                'Use the All Logs, Pending Validation, Validated and Overdue Actions filter tabs to narrow the list.',
-                'Scan the log table\'s Date, Trainer, Supervisor, Type, Qualification, Duration and Status columns.',
-                'Click View on a row to open the full supervision record and its validation controls.',
-                'Click Add Supervision Log to record an observation, feedback, assessment review, QA check or mentoring session.',
-                'Open the ASQA Trainer Credential Policy link to confirm which roles require documented supervision.',
-            ],
-            'features' => [
-                ['title' => 'Deadline warnings', 'desc' => 'Trainers still earning their teaching qualification are flagged when their deadline is close or overdue, so you can act in time.'],
-                ['title' => 'Quick filters', 'desc' => 'One-click buttons show only pending, validated or overdue logs, saving you time finding the ones that need attention.'],
-                ['title' => 'Supervision record', 'desc' => 'Keeps a dated, checked log of supervision, which is the proof you need for trainers being supervised.'],
-            ],
-        ],
-        'trainer_edit.php' => [
-            'how' => [
-                'For a new record, choose the person from the Trainer Name dropdown, then pick their qualification in the TAE Credential field.',
-                'If you select Working Towards TAE, set the commencement date so the system computes the 2-year completion deadline.',
-                'Tick the applicable Credential Role checkboxes (1A-3B) and the Vocational Competency Evidence checkboxes.',
-                'Complete the WWCC / Blue Card and National Police Certificate sections and record LLN Capability, VET Currency Date and Approved Delivery Scope.',
-                'Tick the Manager Sign-off checkbox to confirm credentials are verified, then click Save changes.',
-                'After saving, use Manage Vocational Competency Activities and Manage Industry Currency Activities to attach evidence.',
-            ],
-            'features' => [
-                ['title' => 'Works out deadlines', 'desc' => 'It calculates the two-year deadline for the teaching qualification from the start date, so you don\'t do the date maths.'],
-                ['title' => 'Sign-off safeguards', 'desc' => 'It blocks manager approval when a trainer has no qualification or a missed working-towards deadline, preventing unsound approvals.'],
-                ['title' => 'One full record', 'desc' => 'It keeps the teaching qualification, work evidence, background checks, and what they can deliver in one record, ready for audit.'],
-            ],
-        ],
-        'trainer_currency.php' => [
-            'how' => [
-                'Click Add Currency Activity to open the activity form for the selected trainer.',
-                'Choose an Activity Type such as Ongoing industry employment or Industry consulting, then enter the Activity Title/Role and Organisation.',
-                'Set the Start Date and tick Still Ongoing, or enter an End Date, and record approximate Hours per Week.',
-                'Choose an Evidence Type and use Upload Evidence to attach the document, then click Add Activity.',
-                'Review the saved list, using Edit or Delete on any row, and check the Currency Summary counts.',
-            ],
-            'features' => [
-                ['title' => 'Log each activity', 'desc' => 'Records jobs, consulting, memberships and conferences as separate dated entries, building stronger proof that a trainer keeps up with their industry.'],
-                ['title' => 'Date kept current', 'desc' => 'The trainer\'s currency date updates from their most recent activity on its own, so their profile is always up to date.'],
-                ['title' => 'Proof attached', 'desc' => 'Uploaded evidence shows which activities have documents attached, giving an auditor a record they can check.'],
-            ],
-        ],
-        'trainer_voccomp.php' => [
-            'how' => [
-                'Click Add Vocational Competency Activity to open the form for the current trainer.',
-                'Select an Activity Type, enter the Activity Title / Context, list Related Qualification(s) codes, and name the Organisation.',
-                'Set the Start Date and tick Still Ongoing or add an End Date, and enter Total Hours where applicable.',
-                'Optionally click AI Generate Description to draft the Description of Vocational Practice, then review and edit it.',
-                'Choose an Evidence Type, attach a file via Upload Evidence, then click Add Activity.',
-                'Check the Vocational Competency Summary and add evidence to any activity still marked No evidence attached.',
-            ],
-            'features' => [
-                ['title' => 'Drafts the write-up', 'desc' => 'It can draft the activity description from the details you entered, saving writing time while you stay in control of the wording.'],
-                ['title' => 'Links to qualifications', 'desc' => 'It links each activity to specific qualifications, showing that trainers keep their industry skills current for what they teach.'],
-                ['title' => 'One tidy record', 'desc' => 'It keeps qualifications, work history and training in one place with attached files, making your records easy to show at audit.'],
-            ],
-        ],
-        'supervision_edit.php' => [
-            'how' => [
-                'Select the trainer being supervised from the Trainer Supervised dropdown, then choose a fully credentialled trainer in the Supervisor field.',
-                'Set the Supervision Date and pick the Supervision Type (Observation, Feedback, Assessment Review, QA Check or Mentoring).',
-                'Enter the Qualification Code and Duration, then complete Activities, Feedback Provided and Development Needs.',
-                'Under Follow-up Actions, record Action Items, an Actions Due Date and tick Actions Completed, plus any Next Supervision Date.',
-                'Click Save changes to store the log.',
-                'On an existing record, click Validate as RTO Manager to confirm the log, or Delete to remove it.',
-            ],
-            'features' => [
-                ['title' => 'Qualified supervisors only', 'desc' => 'The supervisor list leaves out anyone still training or with expired credentials, so only fully qualified staff supervise.'],
-                ['title' => 'Manager sign-off', 'desc' => 'A one-click manager check stamps who approved the record and when, giving you a clear, accountable sign-off.'],
-                ['title' => 'Track follow-ups', 'desc' => 'Due dates and completion ticks on follow-up actions highlight anything overdue, so nothing slips through the cracks.'],
-            ],
-        ],
-        'validation_edit.php' => [
-            'how' => [
-                'Enter the validation Reference, Product Code, Product Name and Unit Codes, then choose the Validation Type (Initial, Ongoing or Post-assessment).',
-                'Set the Risk Level and tick the applicable Risk Factors, adding any Additional Risk Notes.',
-                'Set the Scheduled Date and, once held, the Actual Date, and select the Status.',
-                'Pick a Lead Validator and any Panel Members, then tick the Validation Methods Used (optionally clicking AI Suggest to draft methodology notes).',
-                'In the Independence section, tick the validator-independence confirmation and complete the declaration before marking the event Completed.',
-                'Record the Outcome, Rectification Actions, Findings and Report Document URL, tick Link to ADC if applicable, then click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Sets the next date', 'desc' => 'The risk level you choose sets the next due date on a 2-year or 5-year cycle, keeping your schedule on track.'],
-                ['title' => 'Independence check', 'desc' => 'The page will not let you mark a validation finished until the independence declaration is confirmed.'],
-                ['title' => 'Trainer-course reminder', 'desc' => 'It spots trainer-training products and shows a reminder about the required independent check, so a common gap is avoided.'],
-            ],
-        ],
-        'validator_edit.php' => [
-            'how' => [
-                'Enter the validator\'s Full Name, Email and Phone in the register details.',
-                'Leave Is Internal ticked for in-house validators, or untick it and complete the Organisation field for external validators.',
-                'Select the Role Type (3a Lead Validator or 3b Panel Validator) and record their TAE Credential and TAE Date Achieved.',
-                'Complete the Vocational Qualifications, Industry Experience, years, Current Industry Engagement and Specialisations fields.',
-                'Enter Validations Led, Validations Participated and Last Validation Date, set Status to Active or Inactive, then click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Validator list', 'desc' => 'Keeps one central list of your internal and external validators with their qualifications and experience recorded as proof.'],
-                ['title' => 'Skills recorded', 'desc' => 'Records each validator\'s teaching qualification, other qualifications and recent industry work so their suitability is easy to defend.'],
-                ['title' => 'Ready to reuse', 'desc' => 'Active validators show up automatically in the validation dropdowns, saving you re-typing and making sure only checked people are picked.'],
-            ],
-        ],
-        'student_enrolments.php' => [
-            'how' => [
-                'If a blue panel with the Moodle-enrolments-found notice appears, review the listed courses and click Import Moodle Enrolments to pull them into AVETMISS records.',
-                'Click the blue Add Enrolment button to create a new unit enrolment, or click Edit in a row\'s Actions column to amend an existing one.',
-                'In the form set the Unit, Activity start date, Outcome and Enrolment status (plus the Contract slot for QLD state-funded rows) and click Save.',
-                'For a finished unit not yet completed, click the green Complete button to stamp outcome 20 (Competency Achieved).',
-                'To remove an incorrect record, click the red Delete button and confirm.',
-                'Read the success toast, which echoes the persisted outcome and status.',
-            ],
-            'features' => [
-                ['title' => 'Import from Moodle', 'desc' => 'It pulls Moodle course enrolments into per-unit records that meet the national data standard, saving hours of re-typing.'],
-                ['title' => 'Valid codes by default', 'desc' => 'Every field is set to a valid national-standard code, so records don\'t fail the checks when submitted to the state.'],
-                ['title' => 'Quick complete', 'desc' => 'The green Complete button sets the Competency Achieved outcome and end date in one click.'],
-            ],
-        ],
-        'student_support_input.php' => [
-            'how' => [
-                'In the Select student card choose the learner from the Student dropdown to load their support history.',
-                'In the New Support Record card pick a Record type (mapped to Standards 2.3-2.6) and optionally enter a Category.',
-                'Optionally set the LLN level (ACSF) and Risk level dropdowns, then click Auto Fill (AI) to draft compliance-aligned text into the Detail field.',
-                'Complete the required Support detail field and any Action taken, and leave Mark as confidential ticked if sensitive.',
-                'Set the Outcome status to Open, In progress or Closed, then click Save Support Record.',
-                'Confirm the entry appears in the Saved Support Records table below.',
-            ],
-            'features' => [
-                ['title' => 'AI draft help', 'desc' => 'The auto-fill button drafts the support notes for you from your choices, turning minutes of writing into seconds.'],
-                ['title' => 'Ready for audit', 'desc' => 'Each record type is matched to the rules an auditor checks, so your notes line up with what they ask for.'],
-                ['title' => 'Safe record trail', 'desc' => 'Every note is saved against the student with who wrote it and when, giving you a lasting record.'],
-            ],
-        ],
-        'my_profile.php' => [
-            'how' => [
-                'Review the enrolled-in-accredited-course panel and the red action-required banner explaining why your AVETMISS details are needed.',
-                'Enter your USI, date of birth, sex, and full residential address including suburb, postcode and state.',
-                'Complete the demographic dropdowns — Indigenous status, country of birth, language at home, labour force status and highest school level.',
-                'If applicable, set the At school and Disability flags to reveal and complete the extra fields.',
-                'Click Save profile and check for the green Profile saved confirmation.',
-                'If any mandatory field is still flagged, return and fill the highlighted field to clear the warning.',
-            ],
-            'features' => [
-                ['title' => 'Enter your own details', 'desc' => 'You fill in your own details once, which saves staff time and keeps your record accurate from the source.'],
-                ['title' => 'Checks for gaps', 'desc' => 'The page checks all required fields are filled before marking your profile finished, so nothing is missed later.'],
-                ['title' => 'Protects your ID check', 'desc' => 'The check on your student ID number cannot be faked and resets if you change the number, keeping it correct.'],
-            ],
-        ],
-        'mydocs.php' => [
-            'how' => [
-                'Open the document portal to see the Certificates and Documents stat tiles at the top.',
-                'In the Issued Certificates table, click Download PDF for a testamur or statement, or click Verify to open its public verification page.',
-                'Scroll to the Uploaded Documents table to review existing evidence files with their type, uploader and date.',
-                'In the Upload Document panel, choose a Document Type (e.g. RPL Decision, USI Verification Letter, Enrolment Agreement) and add optional Notes.',
-                'Select a File (max 20 MB) and click Upload Document to store it against the student.',
-                'To remove an incorrect file, click its red Delete button and confirm.',
-            ],
-            'features' => [
-                ['title' => 'One place for records', 'desc' => 'Certificates and uploaded documents sit together on one page per student, so any record is easy to find during an audit.'],
-                ['title' => 'Labelled documents', 'desc' => 'Document-type labels, such as credit for prior skills or student ID number letters, keep every file sorted and easy to find.'],
-                ['title' => 'Students help themselves', 'desc' => 'Students can download their own certificates and documents, while only staff can upload or delete, cutting reissue requests.'],
-            ],
-        ],
-        'marketing_cards.php' => [
-            'how' => [
-                'Read the compliance status banner at the top, which lists any missing website, handbook or policy URLs.',
-                'Review the auto-populated cards for Training Product Information, Support Services, Fees & Refunds and Changes to Training.',
-                'Click a card\'s Show Evidence button to open the linked public website, Student Handbook or supporting page.',
-                'On the Student Obligations card, click Send Declaration to Students to launch the declaration workflow.',
-                'Resolve any red issues flagged in the banner by following its Configure or Set URL in RTO Settings links.',
-                'Use the Related pages buttons to jump to Marketing Information, Student Support, Fee Protection or Transitions.',
-            ],
-            'features' => [
-                ['title' => 'Automatic check', 'desc' => 'It flags missing website, handbook, and policy links so you can fix them before an auditor finds them.'],
-                ['title' => 'Fills cards for you', 'desc' => 'It pulls course, fee, and support details from your existing records, so the information stays current with no re-typing.'],
-                ['title' => 'Quick evidence links', 'desc' => 'The "Show Evidence" buttons open the public course list and handbook to prove the information was really provided.'],
-            ],
-        ],
-        'suitability_bulk.php' => [
-            'how' => [
-                'Open the Fill Compliance Gaps page (or arrive from the Students list checkbox action to bulk-send to a selection).',
-                'Choose a qualification from the Select TAS dropdown, which lists only approved TAS records with entry requirements.',
-                'Read the live gap-count line stating how many students have not yet received a Student Suitability Check.',
-                'Click the amber Fill Compliance Gaps button and confirm the prompt to email every student with no record.',
-                'Wait for the redirect to Students and read the result toast showing how many were sent versus skipped.',
-                'Note that already-suitable students are skipped and pending records are refreshed with a new secure link.',
-            ],
-            'features' => [
-                ['title' => 'Finds who is missing', 'desc' => 'It counts and targets exactly the students who still need a suitability check for that qualification.'],
-                ['title' => 'Sends to many at once', 'desc' => 'It emails the check links to lots of students in a single confirmed click, instead of dozens of separate sends.'],
-                ['title' => 'Skips the done ones', 'desc' => 'It leaves students already marked suitable alone and only chases pending ones, avoiding duplicate emails.'],
-            ],
-        ],
-        'suitability_send.php' => [
-            'how' => [
-                'Review any existing suitability records table, using View to inspect or Resend to re-issue a pending link.',
-                'Under Send new, choose the course from the Select TAS dropdown.',
-                'Set the Required prerequisite qualification and Required LLN level (ACSF) — usually Level 3 for Certificate III/IV.',
-                'If the manual LLN adapter is active, record the student\'s assessed LLN level if already known.',
-                'Click the Send button to email the student the structured evidence-collection link.',
-                'Read the confirmation and check the What the student will see panel to understand the 4-stage flow.',
-            ],
-            'features' => [
-                ['title' => 'Collects real evidence', 'desc' => 'It sends the student a proper evidence form instead of a simple yes or no question, so you get what you need to prove suitability.'],
-                ['title' => 'Works out the result', 'desc' => 'It compares the student\'s evidence to your entry requirements and works out whether they are suitable, suitable with support, or not suitable.'],
-                ['title' => 'Protects existing checks', 'desc' => 'It stops you from accidentally writing over a check the student has already submitted or passed.'],
-            ],
-        ],
-        'student_declaration_send.php' => [
-            'how' => [
-                'Read the What this sends card listing the seven obligation items each student will confirm.',
-                'Use the All, Not Sent, Sent — Pending and Completed filter buttons, or the Search box, to narrow the student list.',
-                'Tick the checkbox beside each target student, or use the header Select all checkbox.',
-                'Note that students marked Completed are locked and cannot be re-selected.',
-                'Click the sticky Send Declaration to N selected student(s) button at the top of the list.',
-                'After the redirect, read the result message showing how many declarations were sent, skipped or failed.',
-            ],
-            'features' => [
-                ['title' => 'Send to the right students', 'desc' => 'Tick boxes and status filters let you email the form to exactly the right students instead of everyone at once.'],
-                ['title' => 'See who has replied', 'desc' => 'Each student shows a Not Sent, Pending, or Completed badge so you can tell at a glance who has replied.'],
-                ['title' => 'Signed and dated reply', 'desc' => 'Each student sends back a typed-signature form with a date and time saved to their record, showing they agreed.'],
-            ],
-        ],
-        'governance.php' => [
-            'how' => [
-                'Select the tab for the record you need: Governing Persons, Roles & Responsibilities, Meeting Minutes, Material Changes, or Annual Declaration.',
-                'Click the primary button (its label changes per tab, e.g. Add Governing Person or Record Material Change) to open the editor.',
-                'In the Governing Persons table, check the Fit & Proper and Suitability Assessment badges and click Edit on any row showing Required or Pending.',
-                'On the Material Changes tab, watch the Notification Deadline and Notified columns to keep every change inside the 10 business day ASQA window.',
-                'On the Meeting Minutes tab, use View / Edit to confirm the Compliance Items badge reads Yes.',
-                'On the Annual Declaration tab, open a year\'s View action to confirm submitted-by, date and Evidence Attached count.',
-            ],
-            'features' => [
-                ['title' => 'Flags missing checks', 'desc' => 'Coloured badges show at a glance which people still need a fit and proper declaration or suitability check.'],
-                ['title' => 'Tracks change deadlines', 'desc' => 'The Material Changes tab works out the 10 business day deadline to notify the regulator, so you never miss it.'],
-                ['title' => 'Keeps meeting records', 'desc' => 'Saving meeting notes with the compliance topics discussed builds strong proof of active oversight.'],
-            ],
-        ],
-        'risk.php' => [
-            'how' => [
-                'Choose a tab (Risk Register, Financial Oversight, Conflicts of Interest, or Under-18 Safety) to filter the register to that category.',
-                'Click the primary button, whose label pre-selects the category (e.g. Add Financial Risk), to open a ready-to-use form.',
-                'Read the summary stat cards for Open, Critical (score >= 16) and High (score 9-15) counts to prioritise.',
-                'Scan the Risk Level and Review Date columns and click Edit on any risk showing a red Critical or OVERDUE badge.',
-                'Work through the Standard 4.2 Risk Management Compliance Checklist at the foot of the page.',
-            ],
-            'features' => [
-                ['title' => 'Automatic risk rating', 'desc' => 'Likelihood times impact sorts every risk into critical, high, medium, or low for you, so serious ones stand out on their own.'],
-                ['title' => 'Separate risk areas', 'desc' => 'Dedicated tabs for financial, conflicts of interest, and under-18 risks keep your register split into clear, tidy areas.'],
-                ['title' => 'Overdue review flags', 'desc' => 'Risks that are past their review date get a red overdue badge, so your register stays up to date instead of stale.'],
-            ],
-        ],
-        'feeprotection.php' => [
-            'how' => [
-                'Review the Fee Protection Arrangement card to confirm your protection type (Protected Account, Bank Guarantee, TAS Arrangement, or Threshold Compliant) is recorded.',
-                'If it shows unconfigured, click Configure Fee Protection (or Update Settings), or ask a site administrator when that button is not available.',
-                'Click Add Student Fee Record to log a student\'s prepaid fees and mark whether the amount is protected.',
-                'Check the Students Approaching/Exceeding Threshold table for any red Exceeds Threshold or amber Approaching badges.',
-                'Click View on a flagged row to open the fee record and apply protection before accepting more than $1,500 in prepaid fees.',
-            ],
-            'features' => [
-                ['title' => 'Warns before the limit', 'desc' => 'It flags any student getting close to or over the 1,500 dollar prepaid fee limit so you never go past it by mistake.'],
-                ['title' => 'Records your protection', 'desc' => 'One card stores the details of how you protect student fees, ready to show as evidence at any time.'],
-                ['title' => 'Colour-coded warnings', 'desc' => 'Simple colour tags for OK, Approaching and Exceeds Threshold let you spot at-risk accounts in a second.'],
-            ],
-        ],
-        'insurance.php' => [
-            'how' => [
-                'Check the three coverage stat cards for Public Liability, Professional Indemnity and Workers Compensation, noting any showing a red Missing.',
-                'Click Add Insurance Policy to record a policy for any missing or newly renewed cover.',
-                'In the policy table, review the Status column for Expired, Expiring Soon (under 30 days) or day-count badges.',
-                'Click Edit on any expiring or expired policy to update its provider, policy number, coverage amount and expiry date.',
-                'Confirm each required type shows a green Active card so your delivery modes and locations stay covered.',
-            ],
-            'features' => [
-                ['title' => 'Spots missing cover', 'desc' => 'The status cards show any of the three required insurance types you don\'t yet have, before the regulator does.'],
-                ['title' => 'Warns before expiry', 'desc' => 'It marks policies as Expiring Soon or Expired based on the expiry date, so cover never lapses by accident.'],
-                ['title' => 'One policy list', 'desc' => 'Provider, policy number, cover amount, and expiry all sit in one table, making audit evidence easy to find.'],
-            ],
-        ],
-        'thirdparty.php' => [
-            'how' => [
-                'Click Add Arrangement to record each organisation delivering training or assessment on your behalf.',
-                'In the register, check the Clauses Verified column for any Incomplete badge indicating a missing mandatory clause.',
-                'Click Edit to confirm the third party cannot use the NRT logo, cannot issue AQF certification, and that students are told of their involvement.',
-                'Review the ASQA Notified column and update records where changes still need reporting.',
-                'Watch the End Date and Status columns and re-verify or close arrangements marked Expired or Terminated.',
-            ],
-            'features' => [
-                ['title' => 'Checks the agreement', 'desc' => 'A Complete or Incomplete tag confirms the written agreement includes all the clauses it must have.'],
-                ['title' => 'One place for partners', 'desc' => 'Every delivery, assessment and support arrangement sits in one place, so you can show you still oversee the work.'],
-                ['title' => 'Tracks the dates', 'desc' => 'Start and end dates with Active, Expired and Terminated tags stop an out-of-date agreement from covering ongoing work.'],
-            ],
-        ],
-        'governance_edit.php' => [
-            'how' => [
-                'For a governing person, enter their full name, position type and appointment date, then tick Fit & Proper and Suitability Assessment with their dates.',
-                'For a Material Change, pick the Change type and set the Effective date so the 10 business day notification deadline is calculated automatically.',
-                'Tick ASQA has been notified and acknowledged, adding the notification date and ASQA reference as confirmed.',
-                'For an Annual Declaration, enter the declaration year, due date, declarant name and position, and the count of evidence items.',
-                'Click Save (or Update when editing), or use Cancel to return without changes.',
-                'Use the red Delete button, confirming the prompt, only to permanently remove a record.',
-            ],
-            'features' => [
-                ['title' => 'Works out the deadline', 'desc' => 'When you enter the date of a big change, it works out the deadline to tell the regulator, so you do not miss the window.'],
-                ['title' => 'One form for all records', 'desc' => 'The same form changes its fields to suit each record type and files it in the right place for you.'],
-                ['title' => 'Builds your yearly record', 'desc' => 'It captures who declared what, along with the evidence, to build a solid yearly compliance record.'],
-            ],
-        ],
-        'risk_edit.php' => [
-            'how' => [
-                'Enter a clear Risk Title and choose the matching Category (pre-selected from the tab you came from).',
-                'Describe the risk, its causes and consequences in the Description field.',
-                'Set Likelihood and Impact in the Risk Rating Matrix, using the guide that Score = Likelihood x Impact.',
-                'Name the Risk Owner and document controls in the Mitigation Plan field.',
-                'Set a Review Date and Status (Open, Mitigated or Closed), then click Save Risk or Update Risk.',
-                'Use Back to Risk Register or Cancel to exit, or the red Delete button to remove an existing risk.',
-            ],
-            'features' => [
-                ['title' => 'Guided scoring', 'desc' => 'Clear 1-to-5 scales for likelihood and impact, with an on-screen key, give consistent risk scores every time.'],
-                ['title' => 'Records owner and plan', 'desc' => 'Saving a named owner, a plan, and a review date shows the risk is being actively managed.'],
-                ['title' => 'Right category ready', 'desc' => 'The form opens on the category you came from, saving clicks and keeping risks filed correctly.'],
-            ],
-        ],
-        'feeprotection_edit.php' => [
-            'how' => [
-                'Under Student & Course, pick the person from the Student dropdown and the qualification from Course/Qualification.',
-                'In Fee Details enter the Fee Amount, choose the Fee Type, set the Payment Date, Payment Method and Receipt Reference.',
-                'If the payment is covered, tick Fee Protected, then select a Protection Method and enter the Protection Reference/Policy Number.',
-                'Read the $1,500 Threshold warning and add any context in Notes to explain unprotected balances.',
-                'Click Save Fee Record; amounts over $1,500 are automatically flagged.',
-            ],
-            'features' => [
-                ['title' => 'Automatic warning', 'desc' => 'Any fee over the $1,500 upfront limit is flagged for you, so you do not have to check the amount by hand.'],
-                ['title' => 'Proof of protection', 'desc' => 'The page saves how the fee is protected and the policy number, so anyone can see how a student\'s money is kept safe.'],
-                ['title' => 'Running total', 'desc' => 'On saved records the page adds up a student\'s other fees and warns you if the total goes over the limit unprotected.'],
-            ],
-        ],
-        'insurance_edit.php' => [
-            'how' => [
-                'Select the Insurance Type (Public Liability, Professional Indemnity or Workers Comp) and enter the Provider and Policy Number.',
-                'In Coverage Details record the Coverage Amount, Premium, Excess Amount, plus coverage details and exclusions.',
-                'Under Coverage Mapping list the Qualifications Covered (TAS Link), Delivery Modes and Locations the policy protects.',
-                'In Policy Period set the Start Date and Expiry Date and adjust the Renewal Reminder Days (default 30).',
-                'Set the Status, add any Notes and click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Reminds you to renew', 'desc' => 'It stores the expiry date and warns you ahead of time so your cover never runs out unexpectedly.'],
-                ['title' => 'Shows what is covered', 'desc' => 'It links each policy to the courses, delivery modes and locations it covers, so you can show everything is insured.'],
-                ['title' => 'One record per policy', 'desc' => 'It keeps the provider, policy number, amounts and excess in one place as a ready record of your current cover.'],
-            ],
-        ],
-        'thirdparty_edit.php' => [
-            'how' => [
-                'Enter the Organisation Name, Trading Name and ABN, then choose the Arrangement Type (e.g. Subcontract, Auspice, Assessment Only).',
-                'Record the Contact Name, Email and Phone and set the Agreement Start Date, optional End Date and Qualifications Covered.',
-                'Tick ASQA Notified and enter the ASQA Notification Date to record when ASQA was notified of the arrangement as part of your material-change process (there is no fixed 30-day advance-notice rule).',
-                'Under Mandatory Clauses, tick every clause confirmed in the written agreement and paste the Agreement Document link.',
-                'Set the Monitoring Frequency, monitoring dates, Risk Rating, tick Staff Credentials Verified with its date, then click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Required clause list', 'desc' => 'The page records which required terms are confirmed in the written agreement, so anyone can see they are there.'],
-                ['title' => 'Notification record', 'desc' => 'It saves whether the regulator was told and the date, so notifying them of this arrangement is on record.'],
-                ['title' => 'Ongoing checks', 'desc' => 'It logs how often you review the arrangement, the next review date, the risk rating, and trainer credential checks.'],
-            ],
-        ],
-        'transition_edit.php' => [
-            'how' => [
-                'Under Superseded/Deleted Product enter the Old Product Code, Old Product Name and the Transition Type.',
-                'In Replacement Product record the New Product Code and Name where a replacement qualification applies.',
-                'Set the TGA Notification Date and the Teach-Out Deadline, and enter Students Affected and Students Contacted.',
-                'Write the Transition Plan (or use AI: Generate Transition Plan) and add the Mapping Document reference.',
-                'Tick Scope Updated, choose a Linked Course and tick Enrolments Closed to auto-disable self-enrolment, then click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Teach-out dates', 'desc' => 'Records the notice date and teach-out deadline so an old course is wound down within the required timeframes.'],
-                ['title' => 'Stops new sign-ups', 'desc' => 'Ticking "Enrolments Closed" on a linked course turns off self sign-up, so no new students join a closed course.'],
-                ['title' => 'Student record', 'desc' => 'Tracks how many students were affected and contacted along with the plan, showing they were looked after.'],
-            ],
-        ],
-        'location_edit.php' => [
-            'how' => [
-                'Under Location Identifier enter a unique alphanumeric Location ID and the Location Name.',
-                'In Location Address complete the building name, street number and name, suburb, 4-digit postcode and State.',
-                'Add the site\'s Phone and Email under Location Contact and set the Status to Active or Inactive.',
-                'Under the ASQA Rule 9B section, tick Rule 9B Approved if the site is approved and upload the 9B certificate.',
-                'Click Save changes; the Location ID is checked for duplicates and the postcode must be exactly four digits.',
-            ],
-            'features' => [
-                ['title' => 'Address kept correct', 'desc' => 'Stores the site address in the standard format and keeps postcodes that start with zero, so your reporting stays valid.'],
-                ['title' => 'Building approval proof', 'desc' => 'Records whether the building is approved and lets you attach the approval certificate as proof for the site.'],
-                ['title' => 'Change history', 'desc' => 'Every time you add or change a location it is written to a log, giving you a full history of the site\'s records.'],
-            ],
-        ],
-        'rpl_edit.php' => [
-            'how' => [
-                'Choose the Application Type (RPL or Credit Transfer) and select the Student, whose name auto-fills if left blank.',
-                'Enter the Unit Code/Name and Qualification, and for a superseded unit record the Superseded unit held and its Equivalence.',
-                'For Credit Transfer add the Source Qualification Code, Source RTO Identifier, tick USI Transcript Verified and upload the source certificate.',
-                'Pick the Assessor from the registered-trainer dropdown, describe the evidence and complete the evidence-to-criteria matrix rows.',
-                'Set the Decision, Decision Date and the required Decision Reason, tick Outcome communicated with its date and method, then click Save Record.',
-            ],
-            'features' => [
-                ['title' => 'Written reason saved', 'desc' => 'The page makes you write a reason and choose a student before saving, so every credit decision is backed up.'],
-                ['title' => 'Match the evidence', 'desc' => 'You can line up each piece of evidence with a unit requirement and the assessor\'s judgement in one place.'],
-                ['title' => 'Result added for you', 'desc' => 'An approved decision with verified evidence adds the credit result straight into the student\'s results.'],
-            ],
-        ],
-        'complaint_edit.php' => [
-            'how' => [
-                'Enter a unique complaint Reference and choose the Complainant Type, ticking Anonymous to suppress the contact fields.',
-                'Under Issue Information pick the Category and Subcategory, then enter the Subject and a full Description.',
-                'Record the Respondent name and their response, set the Priority, Status, Assigned To manager and Date Received.',
-                'In Resolution Details capture the acknowledged, target and actual resolution dates and write the Resolution (or use Generate with AI).',
-                'Set Outcome Satisfactory, tick Systemic if it signals a wider issue, add Notes and click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Fair process record', 'desc' => 'You can record the person the complaint is about, their chance to respond, and the date the outcome was shared.'],
-                ['title' => 'Track the dates', 'desc' => 'The page saves when the complaint came in, was acknowledged, and was resolved, so you can check timeframes at a glance.'],
-                ['title' => 'Flag bigger issues', 'desc' => 'A tick box marks complaints that point to a wider problem to review and improve.'],
-            ],
-        ],
-        'appeal_edit.php' => [
-            'how' => [
-                'Enter a unique appeal Reference, optionally link the originating Complaint, and select the Appeal Type.',
-                'Record the Appellant\'s name, email and phone, then write the Grounds for Appeal and the Original Decision and decision-maker.',
-                'Set the Status and Date Lodged, add acknowledgement and hearing dates, list the Panel Members and tick that the reviewer is independent.',
-                'Record the Outcome and Outcome Reason, and for an upheld assessment appeal tick Underlying record corrected.',
-                'Complete the External Review fields if offered, add Notes and click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Fair, separate review', 'desc' => 'You record who made the first decision and confirm a different person is reviewing it, which shows the appeal was handled fairly.'],
-                ['title' => 'Fixing the record', 'desc' => 'If an appeal about a mark is successful, ticking the correction box makes sure the student\'s result is updated everywhere it appears.'],
-                ['title' => 'Full appeal history', 'desc' => 'You can note whether an outside review was offered and used, so there is a complete record of how the appeal was handled.'],
-            ],
-        ],
-        'improvement_edit.php' => [
-            'how' => [
-                'Enter a unique Reference and a Title, then describe the improvement in the Description field.',
-                'Select the Source Type and, for a complaint or validation source, pick the Linked Complaint or Linked Validation.',
-                'Choose the Category and Priority, set the Status, and record the Date Identified with optional target and completion dates.',
-                'Document the Action Plan and Outcome of the corrective action.',
-                'Tick Effectiveness Verified and enter the verification date and method, add Notes, then click Save changes.',
-            ],
-            'features' => [
-                ['title' => 'Link to the source', 'desc' => 'You can tie each improvement back to the complaint or review that raised it, showing a proper end-to-end process.'],
-                ['title' => 'Proof it worked', 'desc' => 'You record that the fix was checked and actually worked, with the date and method, not just that it was attempted.'],
-                ['title' => 'Full progress trail', 'desc' => 'You track each improvement from first spotted through to closed, with target and completion dates, keeping the register tidy.'],
-            ],
-        ],
-        'survey_send.php' => [
-            'how' => [
-                'Use the Send To dropdown to choose your audience — for learner surveys: All active students, Students who completed this year, Students in a specific course, or Enter emails manually; for employer surveys: Registered employer contacts or manual entry.',
-                'If you chose Students in a specific course, pick the qualification from the Select Course dropdown.',
-                'If you chose Enter email addresses manually, type one email per line into the Email Addresses box.',
-                'Edit the Email Subject and Email Message, keeping the {FIRSTNAME} and {SURVEY_LINK} placeholders.',
-                'Click Send Surveys to dispatch the AQTF Learner or Employer Questionnaire and record every invitation for response-rate tracking.',
-            ],
-            'features' => [
-                ['title' => 'Picks the right people', 'desc' => 'It can pull up all active students, this year\'s finishers, one course group, or employer contacts, so you never build a list by hand.'],
-                ['title' => 'Personal survey links', 'desc' => 'The {FIRSTNAME} and {SURVEY_LINK} tags add each person\'s name and their own private survey link automatically.'],
-                ['title' => 'Ready-made surveys', 'desc' => 'It sends the standard learner and employer surveys, giving you the feedback you need for continuous improvement.'],
-            ],
-        ],
-        'survey_responses.php' => [
-            'how' => [
-                'Use the year dropdown beside the heading to select the survey year to review.',
-                'Read the four stat cards — Completed Responses, Pending, Response Rate and Avg Satisfaction — for that year\'s campaign.',
-                'Scan the Individual Responses table to see each respondent\'s name, email, colour-coded satisfaction badge and completion date.',
-                'If the page shows No Responses Yet, click Send Survey Invitations to launch a new send.',
-                'Click Analyse with AI to run automated theme and sentiment analysis, or Back to Surveys to return.',
-            ],
-            'features' => [
-                ['title' => 'Live response rate', 'desc' => 'It works out how many people answered out of those invited, so you can show survey reach without a spreadsheet.'],
-                ['title' => 'Colour-coded scores', 'desc' => 'Each response is coloured green, amber, or red, so unhappy people stand out for follow-up.'],
-                ['title' => 'Yearly record', 'desc' => 'Filtering by year gives a dated record of survey collection for the regulator.'],
-            ],
-        ],
-        'ai_analysis.php' => [
-            'how' => [
-                'Choose the survey type (Learner Survey or Employer Survey) and the year from the two dropdowns.',
-                'Check the count of completed responses shown — AI analysis needs at least one completed response.',
-                'Note the credit-cost badge, then click Run AI Analysis to start; the button shows a please-wait state while it works.',
-                'Review the results — Overall Sentiment, Satisfaction Index, Strengths, Areas for Improvement, AI Recommendations, Key Themes and the Full Analysis Report.',
-                'Open any earlier run from the Previous Analyses table by clicking its View button.',
-            ],
-            'features' => [
-                ['title' => 'Reads the comments for you', 'desc' => 'It reads all the written survey answers and sorts them into strengths, things to improve, and common themes in about a minute.'],
-                ['title' => 'Shows how happy people are', 'desc' => 'It gives an overall happiness score so you can see how satisfied your students or employers are at a glance.'],
-                ['title' => 'Keeps past results', 'desc' => 'Every analysis you run is saved in a list so you can look back and compare results over time.'],
-            ],
-        ],
-        'ai_usage_report.php' => [
-            'how' => [
-                'Click a date-range pill — All Time, Last 7 Days, Last 30 Days, Last 90 Days or Last Year — to set the reporting window.',
-                'Read the summary stat cards for Total AI Calls, Credits Used, Credits Remaining and estimated cost in AUD.',
-                'Review the Usage by Feature table to see which plugin tools consumed credits and each feature\'s percentage share.',
-                'Study the Daily Activity chart to spot spikes in AI calls and credit consumption over time.',
-                'Check Recent Activity for the last events and the Local Moodle Audit Log for admin actions on this site.',
-            ],
-            'features' => [
-                ['title' => 'Track your spending', 'desc' => 'See how many AI credits you have used and how many are left, in dollars, so you do not run out partway through your work.'],
-                ['title' => 'See what used credits', 'desc' => 'A table shows exactly which tool spent each credit, so you know where your AI use is going.'],
-                ['title' => 'Record of admin actions', 'desc' => 'The page keeps a separate list of admin actions on this site, giving you a record of who did what.'],
-            ],
-        ],
-        'asqa_standards_map.php' => [
-            'how' => [
-                'Read the four summary tiles — Outcomes mapped, Covered, Partial and Gap — for your overall self-assurance position.',
-                'Work through each Quality Area section (QA1 to QA4) and the Compliance Requirements section, reading the clause reference and obligation on each row.',
-                'Check the colour-coded status badge on every row — green Covered, amber Partial or red Gap.',
-                'Read the italic note under Partial and Gap rows to understand the named improvement still in progress.',
-                'Click the Open link on any row to jump straight to the feature that provides that evidence.',
-            ],
-            'features' => [
-                ['title' => 'Honest coverage view', 'desc' => 'It marks each rule as covered, partly covered, or missing instead of showing everything as done, so you get a true picture.'],
-                ['title' => 'Direct rule links', 'desc' => 'Each rule links straight to the tool that holds its proof, so you spend less time searching.'],
-                ['title' => 'Shows what\'s left', 'desc' => 'It names the work still needed on partial and missing items so you can fix those first.'],
-            ],
-        ],
-        'locations.php' => [
-            'how' => [
-                'Click Add Location (or Add your first location when empty) to register a new delivery site.',
-                'Read the table columns — Location ID, Name, Suburb, Postcode, State, Status and the Rule 9B classification.',
-                'Check the Rule 9B badge and any attached Class 9B certificate download link to confirm each site\'s building classification.',
-                'Click Edit on a row to update a location\'s details or Class 9B status, or Delete (confirming) to remove one.',
-                'Use the Related pages links to jump to TAS Section 7 or the ASQA Facilities Practice Guide.',
-            ],
-            'features' => [
-                ['title' => 'Building evidence', 'desc' => 'Each site records its building classification and lets you attach the certificate that proves it is fit for training.'],
-                ['title' => 'One site register', 'desc' => 'Every training location, its state, and its status sit in one sortable table so your sites are always documented.'],
-                ['title' => 'Feeds your training plan', 'desc' => 'Your sites flow straight into your training and assessment strategy, so you do not have to type them in twice.'],
-            ],
-        ],
-        'course_settings.php' => [
-            'how' => [
-                'Tick the Nationally Recognised Training checkbox to reveal the qualification fields for this course.',
-                'Enter the Qualification Code, Qualification Name and Nominal Hours that identify the training product.',
-                'If the course is delivered to overseas students, tick CRICOS Registered and enter the CRICOS Code.',
-                'Click Save changes to store the course\'s compliance settings.',
-                'Use Generate Certificates for This Course under Certificate Actions to bulk-issue certificates for completed students.',
-            ],
-            'features' => [
-                ['title' => 'Label the course', 'desc' => 'Saving the national code, name, and hours means certificates and national report files pull the right course details for you.'],
-                ['title' => 'International courses', 'desc' => 'You can mark a course as being for international students and save its CRICOS code with it.'],
-                ['title' => 'Issue many at once', 'desc' => 'One click creates certificates for every student who has finished the course, with the right type chosen for you.'],
-            ],
-        ],
-        'compliance_map.php' => [
-            'how' => [
-                'Read the intro line confirming the directory is organised by the Standards for RTOs 2025 Quality Areas.',
-                'Scroll through each colour-coded Quality Area section to see its feature cards.',
-                'Read each card\'s title, one-line description and the Clauses reference showing which Standards it supports.',
-                'Click any feature card to open that module directly.',
-                'Use the responsive full-width layout to browse the complete feature set on any screen size.',
-            ],
-            'features' => [
-                ['title' => 'Tool directory', 'desc' => 'It puts every tool in one place so staff can find what they need quickly.'],
-                ['title' => 'Grouped by topic', 'desc' => 'Tools are grouped by topic, making it clear which one to use and which rules it covers.'],
-                ['title' => 'Opens in one click', 'desc' => 'Each card opens its tool straight away, so the map doubles as a launch point for daily tasks.'],
-            ],
-        ],
-        'practice_guides.php' => [
-            'how' => [
-                'Browse the guide cards grouped by Quality Area (1-4), the Compliance Standards and the Credential Policy.',
-                'Click a guide card to open its self-assurance detail page, noting the Standards reference and question count.',
-                'Read each numbered self-assurance question in the left column and the How RTO Compliance Helps mapping on the right.',
-                'Click Open Module beside any question to jump to the register that provides that evidence.',
-                'Use View on ASQA to read the official guide online or Download PDF to save ASQA\'s source document.',
-            ],
-            'features' => [
-                ['title' => 'Question-to-tool guide', 'desc' => 'Every official self-check question is paired with the exact page in this tool that answers it, so preparing is straightforward.'],
-                ['title' => 'Links to the source', 'desc' => 'Each guide links straight to the official web page and PDF, keeping the exact wording one click away.'],
-                ['title' => 'Step-by-step self-review', 'desc' => 'The guides are organised by Quality Area and standard, helping you review your own practice in a clear order.'],
-            ],
-        ],
-        'governance_minutes_edit.php' => [
-            'how' => [
-                'Enter a descriptive Meeting Title such as Board Meeting March 2026.',
-                'Set the Meeting Type dropdown (Board, Management, Quality, Staff or Other), pick the Date, and enter the Location.',
-                'Fill the Attendees, Agenda Items, Decisions Made and Action Items boxes, recording responsible parties and due dates.',
-                'Complete the Compliance / Regulatory Items box with risk reviews, financial monitoring and ASQA updates — key audit evidence.',
-                'Click Save (or Update when editing) to store the minutes, or Delete to remove an existing record.',
-            ],
-            'features' => [
-                ['title' => 'Ready for audit', 'desc' => 'The page saves decisions, action items, and a compliance section as dated proof of how the RTO is run.'],
-                ['title' => 'Clear action items', 'desc' => 'Each action asks who is responsible and when it is due, turning notes into a to-do list you can follow up.'],
-                ['title' => 'Meeting history', 'desc' => 'Every meeting is saved by type and date, so you can show a full record whenever it is needed.'],
-            ],
-        ],
-        'governance_roles_edit.php' => [
-            'how' => [
-                'Enter the Role Title (e.g. RTO Manager or CEO) and the name of the Current Role Holder.',
-                'Record the Department/Team and Reports To fields to place the role in your organisational structure.',
-                'Detail the Key Responsibilities, including how the role contributes to ASQA compliance.',
-                'Complete the How Holder is Kept Informed of Regulatory Changes box, and set a Review Date.',
-                'Click Save (or Update when editing) to store the role, or Delete to remove it.',
-            ],
-            'features' => [
-                ['title' => 'Who does what', 'desc' => 'Records each role\'s person, reporting line and duties so it is clear who is responsible for what.'],
-                ['title' => 'Staying up to date', 'desc' => 'Captures how each person keeps up with rule changes, which is proof you can show an auditor.'],
-                ['title' => 'Review reminders', 'desc' => 'Setting a review date on every role keeps the duties current so you don\'t forget to check them.'],
-            ],
-        ],
-    ];
+    $o = [];
+    foreach (array_keys(local_rtocompliance_page_help_overlay_spec()) as $lookup) {
+        $o[$lookup] = local_rtocompliance_page_help_overlay_entry($lookup);
+    }
+    return $o;
+}
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // HOW-TO REWRITE (v5.9.437) — first-time, page-specific MUST-DO steps that name
-    // the EXACT on-page controls (button labels, field names, tabs), replacing the
-    // older generic guidance. Each entry overrides ONLY the 'how' list for that page;
-    // the What/Why text, icon, standard pill and Key Features are left untouched.
-    // Written from each page's real UI so a brand-new user gets the precise initial
-    // sequence ("enter X, choose Y, click Z") the way they would from a quick-start.
-    // ─────────────────────────────────────────────────────────────────────────────
-    $howrewrite = [
-        'usi_settings.php' => [
-                'This page shows how your whole cohort is tracking on student ID (USI) checking and lets you work through the gaps — filter, re-verify and export. Record an individual student\'s USI on their own profile.',
-                'Check that the "Current status" panel has no "API Connection required" warning; if it does, add the Platform API details (API URL, Site ID, API Key) in Plugin Settings first.',
-                'Read the status panel to see whether your checking credential is set up and the connection is working.',
-                'To add or update the credential, sign in to the lms-labs.com admin panel; for security it is kept only there and never in Moodle.',
-                'Once a valid credential is in place, this page shows "Ready" and you can check student ID numbers from the student records page.',
-            ],
-        'plugin_settings.php' => [
-                'Click the "Platform API" tab first and enter your API URL, Site ID and API Key.',
-                'Click the other tabs as you need them, such as "RTO Details", "Certificates", "USI Settings" (student ID number settings), "Auto-Survey", "ASQA 2025", "State Funding" or "Maintenance".',
-                'Fill in or update the fields on the tab you are on.',
-                'Click "Save changes" before moving to another tab.',
-                'Do the same for each tab, because every tab saves on its own.',
-            ],
-        'locations.php' => [
-                'Click "Add Delivery Location" to add your first training site.',
-                'For a site already listed, click "Edit" to update its address, status, or building details.',
-                'In the building-classification column, click an attached certificate file to download the building evidence.',
-                'Click "Delete" and confirm to remove a site you no longer deliver at.',
-                'Use the training and assessment strategy link (labelled TAS Section 7) to carry these sites into your training plan.',
-            ],
-        'location_edit.php' => [
-                'Enter a short "Location ID" (1 to 10 letters or numbers) and a "Location Name" - both are needed.',
-                'Fill in the "Address Details" and pick the "State" from the dropdown.',
-                'Add a phone and email under "Contact Details" if you have them.',
-                'Set "Status" to "Active" or "Inactive".',
-                'Tick "Building Approved (Class 9B)" if the site has that building approval.',
-                'Upload proof under "Class 9B Certificate(s)" (PDF, JPG or PNG, up to 3 files).',
-                'Click "Save changes" (or "Add" for a new location) to store it.',
-            ],
-        'feeprotection.php' => [
-                '1. Click Configure Fee Protection (or Update Settings) to record how you protect student fees. Only site administrators can do this.',
-                '2. Click Add Student Fee Record to log the fees a student has paid in advance.',
-                '3. Look at the table for any student marked Approaching or Exceeds Threshold.',
-                '4. Click View on a flagged student to check their fees against the 1,500 dollar limit.',
-            ],
-        'insurance.php' => [
-                'Check the status cards to see which required cover, Public Liability, Professional Indemnity, or Workers Compensation, shows "Missing".',
-                'Click "Add Insurance Policy" to record a policy.',
-                'Add a policy for each type still marked "Missing" until all three show "Active".',
-                'Check the "Status" column in the policy table for "Expiring Soon" or "Expired" entries.',
-                'Click "Edit" on a row to update a policy\'s provider, cover amount, or expiry date.',
-            ],
-        'workforce_management.php' => [
-                'Under Step 1, enter your number of active trainers and your total current students.',
-                'Choose your main delivery mode and set the teaching hours per trainer per week.',
-                'Under Step 2, fill in your qualifications, assessments each, hours per assessment, delivery weeks, and trainer capacity.',
-                'Under Step 3, list each unit in the box as unit code, then trainer name, leaving the trainer blank to flag a gap.',
-                'Read the result card, the alerts, and the trainer load breakdown to see if your staffing is enough.',
-                'Copy the auto-written summary into your training plan or workforce evidence folder.',
-            ],
-        'trainers.php' => [
-                'Look at the stat cards at the top for a quick view of trainer numbers and credential status.',
-                'If a notice says some teachers have no compliance profile, click the Import button to add them to the register.',
-                'Click Add Trainer to create a new trainer profile from a Moodle user.',
-                'Use the Filter by status dropdown to show Current, Expiring, or Expired trainers.',
-                'Click the Edit button at the end of a trainer\'s row to open, update, or delete that profile.',
-            ],
-        'trainer_edit.php' => [
-                'For a new trainer, under "Trainer Name" choose the person from the "Select a user…" dropdown.',
-                'Under "TAE Credential" choose the trainer\'s teaching qualification, set "Date Achieved", and leave "TAE Expiry Date" blank unless it really expires.',
-                'Tick the "Credential Role" boxes that apply; roles 1C, 1D, 2A, and 2B need documented supervision.',
-                'Fill in the Vocational Qualifications, Industry Currency, language and skills, Working With Children Check, and National Police Certificate sections.',
-                'Upload the trainer\'s file under "Resume/CV Document" and enter their professional development hours.',
-                'Tick "Manager Sign-off" and set the review date if needed, then click "Save changes" (or "Add" for a new trainer).',
-            ],
-        'trainer_currency.php' => [
-                'Click "Add Currency Activity" to open the form.',
-                'Pick an "Activity Type" and enter the "Activity Title/Role" and "Organisation/Employer".',
-                'Set the "Start Date", then tick "Still Ongoing?" or set an "End Date", and add "Hours per Week (approx)".',
-                'Fill in "Description of Activities", pick an "Evidence Type", and attach proof with "Upload Evidence".',
-                'Click "Add Activity" (or "Update Activity") to save it.',
-                'Back on the list, use "Edit" or "Delete" on each activity and check the "Currency Summary" banner.',
-            ],
-        'supervision.php' => [
-                'Check the "Working Towards TAE - Deadline Alerts" panel for trainers marked overdue or due soon.',
-                'Click "Add Supervision Log" to record a new supervision or check.',
-                'Use the filter buttons ("All Logs", "Pending Validation", "Validated", "Overdue Actions") to shorten the list.',
-                'Look at each row\'s status to see if it is pending, validated, or has overdue actions.',
-                'Click "View" on a row to open a log you saved before.',
-            ],
-        'supervision_edit.php' => [
-                'Pick the trainer being supervised from the "Select trainer" dropdown.',
-                'Pick a supervisor from the list; only fully qualified trainers appear there.',
-                'Set the Supervision Date and choose a Supervision Type, such as observation or mentoring.',
-                'Type the Qualification Code and Duration, then fill in the activities, feedback given, and any development needs.',
-                'Under Follow-up Actions, list the action items, set a due date, and tick "Actions Completed" when they are done.',
-                'Click "Add" or "Save changes". On an existing record you can also click "Validate as RTO Manager" or "Delete".',
-            ],
-        'qualbuilder.php' => [
-                'Click Add Training Product to create one by hand, or use the bulk buttons at the top right to build several from your Moodle courses.',
-                'Use the filter tabs (All, Qualification, Skill Set, Single Unit) to narrow the list.',
-                'Read the "What the columns mean" note to understand the Units, Linked Courses, Course Map, and Status columns.',
-                'Click Edit on a product to set up its units and courses.',
-                'Click Build Course Map from Links to fill the Course Map automatically from the courses already linked to each unit.',
-                'Get the Linked Courses and Course Map counts to full green, then set the product to Active.',
-            ],
-        'qualbuilder_edit.php' => [
-                'Choose the Product Type: a full qualification, a skill set, or a single unit.',
-                'Type the code (for example BSB30120) and click "Load from TGA" to fill in the name and unit list automatically.',
-                'Set the course category, and the semester or intake if needed, so the right courses show up.',
-                'Tick the units you need, then attach a course to each one, or click "Map All Courses" to match them all at once.',
-                'Set the Status and check the compliance panel for any missing pieces.',
-                'Click "Save Qualification", then open the full report to confirm everything passes.',
-            ],
-        'qualbuilder_courses.php' => [
-                'Click "Auto-Detect Courses" to match each unit to an online course by its unit code.',
-                'For any unit, pick the course that teaches it from the "Linked Course" dropdown.',
-                'Click "Save Links" to store the matches and update the linked count.',
-                'In "Archive Courses", pick an old course, type a label like "Archive S2 2010", and click "Link" to keep past semesters.',
-                'Click "Remove" to undo a wrong archive link.',
-                'Click "Back to Product" to return to the qualification.',
-            ],
-        'course_map.php' => [
-                '1. Click Scan and Seed All Quals to let the system fill in the links between your units and courses automatically.',
-                '2. To look at one qualification, type its code in the filter box and click Filter.',
-                '3. Check each row, then click the green tick to confirm any link that is still unconfirmed.',
-                '4. Click the red cross to remove a link that is wrong.',
-                '5. For a course the system could not find, fill in the Add Manual Mapping form with the qualification code, unit code and course ID, then click Add Mapping.',
-            ],
-        'tas.php' => [
-                'Click "Create New TAS" to start a new training and assessment strategy (your plan for how a course is taught and marked).',
-                'Click any of the 9 "Required TAS Sections" cards to jump straight to that part.',
-                'Fill in and save each section; the "Existing TAS Documents" table shows how complete each one is.',
-                'Click "Edit" on a document to keep working on it.',
-                'Click "Export" to produce the finished document.',
-                'Click "Delete" to remove a document you no longer need.',
-            ],
-        'nominalhours_import.php' => [
-                'Choose the Jurisdiction (state): pick NAT for the national standard hours, or a state code to override them.',
-                'Type a Source reference that says where the file came from, such as the year and source.',
-                'Choose the Data file to upload (a text or spreadsheet file with a unit code column and an hours column).',
-                'Click Import to load the values.',
-                'Read the "Import complete" message to check how many were added, updated, or skipped.',
-            ],
-        'data_import.php' => [
-                'First click "Open Qual Builder" and set up each qualification, its units, and the online course that teaches each unit.',
-                'Under "How should students be matched to their Moodle accounts?", choose "By email address" or "By student number".',
-                'At "Select NAT files to upload", pick your national report files (hold Ctrl or Cmd to select the whole set at once).',
-                'Click "Upload & Import".',
-                'On the review page, check the students grouped by qualification and semester, then click "Confirm & Import".',
-                'Open "Student Results" to check the results loaded, then click "Verify NAT Data" to confirm nothing is missing.',
-            ],
-        'students.php' => [
-                'Set "Filter by Status" (for example, all students, or only those missing a student ID number) to narrow the list.',
-                'You can also set "Filter by State", type in the search box, then click "Search".',
-                'Click a student\'s name to open their profile.',
-                'To send checks in bulk, tick the row boxes (or the header box for all), then pick a qualification in the bulk check dropdown.',
-                'Click "Send to Selected" to email those students their suitability check.',
-                'Or click "Fill Compliance Gaps" to email every student who does not have a check yet.',
-            ],
-        'student_profile.php' => [
-                '1. Fill in the required student details across the Personal, Address, Demographic and Education sections, such as the USI (unique ID number), date of birth and postcode.',
-                '2. Click Save changes to create or update the profile and clear the incomplete warning.',
-                '3. Look at the Training results section to see how many units the student has passed.',
-                '4. Click Record or edit results to add or change the student\'s unit results.',
-                '5. Once units show as Competent, click Issue Statement of Attainment (a record of the units passed) or Issue Qualification Certificate.',
-            ],
-        'student_enrolments.php' => [
-                'Click "Add Enrolment" to record a unit for this student.',
-                'In the form, choose the Course, enter the Unit code, set the Outcome, delivery, and enrolment status, then Save.',
-                'If Moodle enrolments are found, click "Import Moodle Enrolment(s) as AVETMISS Records" (AVETMISS is the national VET data standard), then edit each row to correct the details.',
-                'In the table, click "Complete" on a row to mark it Competency Achieved.',
-                'Click "Edit" to change a row\'s outcome or dates, or "Delete" to remove it.',
-                'Click "Edit Profile" to go back to the student\'s personal details.',
-            ],
-        'suitability_send.php' => [
-                '1. Check the student name and email shown at the top of the form.',
-                '2. In the course dropdown, choose the course you want to check the student against.',
-                '3. Set the required entry qualification and the required reading and writing level for that course.',
-                '4. If you know it, enter the student\'s assessed reading and writing level, or leave it as Not yet assessed.',
-                '5. Click Send Student Suitability Check to email the student a link to send back their evidence.',
-                '6. To send a pending check again, use Resend Email in the records table.',
-            ],
-        'suitability_bulk.php' => [
-                'Choose the qualification in the "Select Training and Assessment Strategy (qualification)" dropdown (the training and assessment strategy is the plan for how a course is taught and assessed).',
-                'Read the line under the dropdown showing how many students will be emailed.',
-                'Click "Send to All Uncontacted Students".',
-                'Confirm the pop-up to send the checks; students already marked suitable are skipped.',
-            ],
-        'qualbuilder_results.php' => [
-                'Click the green "Sync results from Moodle completions" button to update the list from Moodle course completions.',
-                'Click "Download unmapped completions (CSV)" to find courses the sync could not match, then link or rename them.',
-                'Use the search box and the dropdowns to narrow the list, then click "Apply".',
-                'Click "Profile" to open a student, or "Units" to see their unit-by-unit results.',
-                'Click "Export CSV" to download the list you are currently viewing.',
-            ],
-        'qual_cert_hub.php' => [
-                '1. Find the qualification using the search box and category dropdown, then click Search.',
-                '2. Click Detail on the qualification row to open it, or Issue Pending to go straight to issuing.',
-                '3. On the Ready to Issue tab, tick the students who have finished every unit, or use Select all.',
-                '4. Choose whether to tick Email certificate to student.',
-                '5. Click Issue Selected Certificates to create the certificates.',
-                '6. Check the Certs Issued tab, and use the queue tab\'s Process Queue to catch anyone missed.',
-            ],
-        'certificates.php' => [
-                '1. Choose how you want to issue a certificate using the buttons at the top, such as Issue Certificate or Generate by Qualification.',
-                '2. To find an existing certificate, type a name, email or certificate number in the search box and click Apply filters.',
-                '3. On a certificate row, click View to open the PDF, or Email to send it to the student.',
-                '4. Click Pack to download the certificate and results together as a zip file.',
-                '5. To send many at once, tick the boxes on several rows, then use the Email or Download Zip button that appears.',
-                '6. Click Verify to open the public check page, or Delete to cancel a certificate.',
-            ],
-        'cert_templates.php' => [
-                'If you see a banner offering to add starter certificate designs, click it to create ready-made defaults for any certificate type you are missing.',
-                'If you see a branding warning, click "Open RTO Settings" and add your logo, signature, seal, and the nationally recognised training logo.',
-                'In the create form, choose a Certificate Type, a page layout, and an audience, type a Name, then click "New template".',
-                'On your new template\'s row, click "Edit" to design it, then click "Submit for approval".',
-                'Once it is approved, click "Activate" so it becomes the live design for that certificate type.',
-                'Click "Preview" to see the finished document before you print any real certificates.',
-            ],
-        'generate_qual_certs.php' => [
-                'Choose a qualification from the dropdown and click "Go".',
-                'Look at the list of students who finished every unit, and tick each one you want to certify (or use "Select all").',
-                'If you need to replace certificates already issued, tick "Force regenerate", and tick "Notify students" to email them.',
-                'Click "Generate Testamur + Record of Results" and confirm the prompt.',
-                'Use "Change Qualification" to switch to another, or "Refresh" to check for newly finished students.',
-            ],
-        'soa_issue.php' => [
-                'In Step 1, type a name or email in the picker (use the filters to narrow it) and pick the student.',
-                'In Step 2, check the units that loaded and tick the ones to include, or click "Select all compliant".',
-                'If you want, click a card under "Suggested SOA Groups" to pick a qualification\'s units and fill Step 3 for you.',
-                'In Step 3, set the "Document Type" and enter the "Qualification Code" and "Qualification Name" if not already filled.',
-                'Fix any units shown in red (only tick "Override compliance warnings" if you have a good reason).',
-                'Click "Generate SOA" to make the Statement of Attainment (proof-of-units document) as a PDF.',
-            ],
-        'compliance_health.php' => [
-                'Look at the round score at the top of the page and its verdict: on track, needs attention, or action required.',
-                'Check the three summary chips showing how many checks are clear, need watching, or need action.',
-                'Look down the Quality Area cards for any row marked with an Action or Watch tag.',
-                'Click the fix link under a flagged row (such as "Verify student ID numbers") to jump straight to the page that sorts it out.',
-                'After you fix items, reload this page to see your score update.',
-            ],
-        'nat_validate.php' => [
-                'Read the top banner to see if records are "Ready to submit" or how many errors need fixing.',
-                'Check the tiles for students checked, enrolments checked, errors, and warnings.',
-                'Open each finding card to see the affected record, field, and message.',
-                'Fix the flagged records on their own pages, then click "Re-run validation".',
-                'Click "Export all findings (CSV)" to download the full list to work on offline.',
-            ],
-        'natexport.php' => [
-                '1. Pick the reporting year from the dropdown, which loads on its own.',
-                '2. Click Validate and read any errors, warnings and record counts that appear.',
-                '3. If a warning shows a missing qualification code, open its link and fix those enrolments first.',
-                '4. Click Generate to build and download the report file. This is blocked while errors remain.',
-                '5. Copy any state portal reference numbers from the panel, using the Go to portal link when you upload.',
-                '6. To get an earlier file again, download it from the Recent Exports table.',
-            ],
-        'rpl.php' => [
-                '1. Choose a tab: RPL Applications, Credit Transfers, or All Records. RPL means credit for skills a student already has.',
-                '2. Click Add RPL Application (or Add Credit Transfer on the Credit tab) to start a new record.',
-                '3. Enter the student, the unit, the evidence, the assessor and the decision in the form.',
-                '4. For credit transfers, check the USI Verified column reads Verified before you grant credit. USI is the student\'s unique ID number.',
-                '5. Check the Student Notified column and tell each student their result in writing.',
-                '6. Click Edit on any row to update a decision or its evidence.',
-            ],
-        'complaints.php' => [
-                'Click "Lodge New Complaint" and enter its type, how urgent it is, and who will handle it.',
-                'Click "View" on a complaint to work through it from investigation to being resolved.',
-                'Open the "Appeals" tab and click "Lodge New Appeal" to record someone appealing a decision.',
-                'Open the "Continuous Improvement" tab and click "Add Improvement Action" to record a fix that stops the problem happening again.',
-                'Watch the "Open Complaints" and "High / Critical Priority" cards to see what needs attention first.',
-            ],
-        'governance.php' => [
-                'On the "Governing Persons" tab, click "Add Governing Person" and record their fit and proper declaration and suitability check.',
-                'On the "Roles & Responsibilities" tab, click "Add Role" and record each key role and who holds it.',
-                'On the "Meeting Minutes" tab, click "Add Meeting Minutes" and note what was discussed.',
-                'On the "Material Changes" tab, click "Record Material Change" and enter the date it took effect so the 10 business day deadline is tracked.',
-                'On the "Annual Declaration" tab, click "Start ADC Submission" to log your yearly compliance declaration with its evidence.',
-            ],
-        'risk.php' => [
-                'On the Risk Register tab, click "Add Risk" and set how likely it is and how bad it would be to work out its level.',
-                'Give the risk an owner and a review date so overdue reviews get flagged.',
-                'On the Financial Oversight tab, click "Add Financial Risk" to record money-related risks.',
-                'On the Conflicts of Interest tab, click "Add Conflict of Interest" to log any declarations.',
-                'On the Under-18 Safety tab, click "Add Under-18 Risk", and check the All Risks view for anything saved in the wrong place.',
-                'Watch the Open, Critical, and High stat cards and clear any overdue reviews.',
-            ],
-        'validation.php' => [
-                '1. Open the Validators tab and click Add Validator to record each validator\'s role and qualifications.',
-                '2. On the Validation Schedule tab, click Schedule Validation and set the date, risk level and lead validator.',
-                '3. Click Manage on a scheduled row to run the session and record the result.',
-                '4. Open the Completed Events tab to review the sample size, findings and next due date.',
-                '5. Check the Coverage Gaps table for any course with no current validation.',
-            ],
-        'issue_certificate.php' => [
-                'Start typing the student\'s name in the Student box and pick them from the list.',
-                'Choose the Certificate Type and the Audience, which sets the template design.',
-                'Type the Qualification Code and Qualification Name.',
-                'For a Statement of Attainment (a certificate for finished units), list each unit on its own line as \'CODE - Name\'.',
-                'Set the Issue Date, add an Expiry Date if needed, and leave Notify Student ticked to email them.',
-                'Click Issue Certificate to create and save it.',
-            ],
-        'email_cert.php' => [
-                'Check the details shown: the student\'s name, email, certificate type, and certificate number.',
-                'Read any warning that the student ID number (USI is the student ID number) is not verified; the email still sends, but check the number afterwards.',
-                'Click Continue to email the certificate to the student.',
-                'Click Cancel to go back to the Certificates list without sending.',
-            ],
-        'generate_course_certs.php' => [
-                'Under "Generate by Unit of Competency", search for a course, pick it and click "Go" (or use "Select a Qualification" for a full qualification).',
-                'To shorten the list, use "Filter by Group" or "Filter by Student", then click "Apply Filter".',
-                'Choose "Issue Missing Certificates" to only make the ones not yet issued, or "Force Regenerate" to remake them.',
-                'Tick each student you want, or click "Select All Needing Certs" or "Select All Shown".',
-                'Leave "Email certificates to students" ticked if you want them emailed, then click "Generate / Regenerate Selected".',
-                'Check the cost in the popup, then click "Confirm & Generate".',
-            ],
-        'cert_test.php' => [
-                'Choose the page direction: Auto, Portrait, or Landscape.',
-                'Choose the Certificate Type you want to preview.',
-                'Type a Student Name, or leave it blank to use the sample name Jane Citizen.',
-                'Tick "Send to my email" if you also want the sample sent to your inbox.',
-                'Click Generate to open the sample certificate as a PDF in a new tab.',
-            ],
-        'cert_template_edit.php' => [
-                'In the "Template Info" panel, type a name and pick who the certificate is for.',
-                'Drag fields from the "Fields" list onto the certificate to place them.',
-                'Click a field you placed, then change its text, font, colour or position in the "Properties" panel.',
-                'Click "Save" to keep your design.',
-                'Click "Preview" to open a sample copy in a new tab and check it looks right.',
-                'Click "Submit for approval", then click "Activate" once approved to start using it.',
-            ],
-        'mycerts.php' => [
-                'Use the year tabs ("All Years" or a single year) to filter your certificates.',
-                'For a Statement of Attainment (a proof-of-units document), click the "units of competency" link to see the units.',
-                'Click "Download PDF" to save a certificate to your device.',
-                'Click "Verify" to open that certificate\'s public check page in a new tab.',
-            ],
-        'my_profile.php' => [
-                'Fill in every required field shown, such as your student ID number (USI), date of birth, and postcode.',
-                'Fill in any extra fields that appear, such as disability or school details.',
-                'Type your student ID number carefully, as changing it clears any check already done on it.',
-                'Click Save changes; all required fields must be filled for your profile to count as finished.',
-            ],
-        'mydocs.php' => [
-                'Look at the Issued Certificates table and click Download PDF or Verify on any row.',
-                'In the Upload Document panel, choose a Document Type from the dropdown.',
-                'Type an optional note in the Notes field.',
-                'Choose a File (any type, up to 20 MB) and click Upload Document.',
-                'To remove an item, click Delete on its row and confirm.',
-            ],
-        'qualbuilder_unit.php' => [
-                '1. Type the unit code and unit name in the Unit Details section. Both are required, and the hours may fill in on their own.',
-                '2. Choose the unit type (Core, Elective or Imported). If it is an elective, pick its group.',
-                '3. Set the nominal hours, credit points and order as needed.',
-                '4. Under Course Linking, pick the matching course from the dropdown.',
-                '5. Click Save changes to add the unit.',
-            ],
-        'qualbuilder_validate.php' => [
-                'Read the top banner to see if the qualification passed or failed its rules check.',
-                'Look at the checks table and compare the Expected and Actual columns for any failed check.',
-                'Read the errors and warnings boxes to see exactly what to fix.',
-                'Change the qualification\'s units, then click Check Packaging Rules to check again.',
-                'Click Back to Product to go back to the editor.',
-            ],
-        'tas_edit.php' => [
-                'In Section 1, fill in the Qualification Code and Qualification Name, and paste the Training.gov.au link.',
-                'In Section 2, choose a Qualification Level, tick the student groups that apply, then click "Apply to Section 2".',
-                'In Section 4, set the Delivery Start Date and click "Generate Delivery Plan" to build the schedule automatically.',
-                'In Section 5, tick the Assessment Methods that apply and paste the Assessment Mapping Document link.',
-                'In Section 9, set the Document Status and Version Number, then click "Create TAS" to save your training and assessment strategy (the plan for how a course is taught and assessed).',
-            ],
-        'tas_consultation.php' => [
-                'Click Download Industry Consultation Log Template to get a Word log already filled in for this qualification.',
-                'Click Log New Consultation Record to open the entry form.',
-                'Type the industry contact\'s name, add their organisation and role, and choose how and when you consulted them.',
-                'Fill in the key feedback and its impact on your delivery and assessment; you can use the quick-add tick boxes to help.',
-                'Use Upload Evidence Document to attach the completed log, then click Add Consultation Record.',
-            ],
-        'transitions.php' => [
-                'Click Add Transition Plan to record a training product that has been replaced or removed.',
-                'Look down the register at the teach-out deadline, status, and enrolment columns to spot anything overdue or still open.',
-                'Click Manage on any row to edit that plan or link a course to control who can enrol.',
-            ],
-        'transition_edit.php' => [
-                'Under "Superseded/Deleted Product", enter the required old product code and name, and choose a "Transition Type".',
-                'If there is a replacement, add its new product code and name.',
-                'Under "Transition Timeline", set the required regulator notice date and teach-out deadline.',
-                'Enter how many students are affected and contacted, then write the transition plan (or click "AI: Generate Transition Plan").',
-                'Pick a "Linked Course", tick "Enrolments Closed" to turn off sign-ups, set the "Status", then click "Save changes".',
-            ],
-        'course_settings.php' => [
-                'Tick Nationally Recognised to show the qualification fields for this course.',
-                'Type the Qualification Code, Qualification Name, and Nominal Hours.',
-                'If this course is for international students, tick CRICOS Registered and type the CRICOS Code.',
-                'Click Save changes to store these settings.',
-                'To issue certificates for students who have finished, click Generate Certificates for This Course.',
-            ],
-        'trainer_dashboard.php' => [
-                'Look at the My current classes list and click View to open any course you teach.',
-                'In My students, click the Full name heading to sort, then click a student\'s name to open their profile and check their ID number.',
-                'Under My currency profile, click Open My Currency Record to log your qualifications and professional development.',
-                'Under Validation events, click Open Validation to see the reviews you are assigned to.',
-            ],
-        'trainer_voccomp.php' => [
-                '1. Click Add Vocational Competency Activity to open the form.',
-                '2. Choose an activity type and enter the title and context, plus the related qualifications and the organisation. The title and context are required.',
-                '3. Set the start date, tick Still Ongoing or set an end date, and add the total hours if you have them.',
-                '4. Write the description yourself, or click AI Generate Description to draft it and then check the text.',
-                '5. Choose an evidence type, click Upload Evidence to attach a file (up to 10 MB), then click Add Activity.',
-            ],
-        'validation_edit.php' => [
-                'Type the Reference, Product Code, Product Name, and Unit Codes, then choose the Validation Type and Risk Level.',
-                'Tick the validation methods used, then click AI Suggest to draft notes and check them.',
-                'Choose the Risk Factors, set the Lead Validator and Panel Members, and set the Scheduled Date.',
-                'For trainer-training products, complete the independence declaration and tick the confirmation before finishing.',
-                'Set the Status and click Save changes.',
-            ],
-        'validator_edit.php' => [
-                'Enter the validator\'s full name, email and phone.',
-                'Tick "Internal" if they work for you, or enter their organisation if they are external.',
-                'Choose the "Role type" and record their teaching qualification, the date they got it, and their other qualifications and experience.',
-                'Set the "Status", add any notes, then click "Save changes".',
-            ],
-        'student_support.php' => [
-                'Under Training Support Services, tick each support service this RTO offers.',
-                'Under Reasonable Adjustments, tick the standing adjustments available to learners.',
-                'Under Wellbeing Support, tick the wellbeing supports the RTO provides.',
-                'Watch the dashboard update your coverage percentage as you tick items.',
-                'Click the Trainer Input button to record support for individual students.',
-            ],
-        'student_support_input.php' => [
-                'Pick a student from the "Student" dropdown to load their support records.',
-                'Choose a "Record type", and set a "Category" and "Outcome" if you want.',
-                'If helpful, set the reading/writing level and risk level, click "Auto Fill (AI)" to draft the notes, then read them over.',
-                'Fill in the required detail field and any "Action taken", and tick "Mark as confidential" if needed.',
-                'Click "Save Support Record" to store it against the student.',
-            ],
-        'student_declaration_send.php' => [
-                'Use the filter buttons or the Search box to narrow the student list.',
-                'Tick each student you want, or use the header box to select every student shown.',
-                'Check the count in the bar at the bottom, then click Send Declaration to the selected students.',
-            ],
-        'feeprotection_edit.php' => [
-                'Under Student and Course, choose the Student and their Course.',
-                'In Fee Details, type the Fee Amount, choose the Fee Type and Payment Method, and set the Payment Date.',
-                'Type a Receipt Reference if you have one.',
-                'If this payment is protected, tick Fee Protected, choose a Protection Method, and type the policy or reference number.',
-                'Click Save Fee Record.',
-            ],
-        'insurance_edit.php' => [
-                '1. Choose the insurance type, such as Public Liability or Workers Compensation.',
-                '2. Type in the provider name and policy number.',
-                '3. Fill in the coverage amount, premium and excess amount.',
-                '4. List the qualifications, delivery modes and locations this policy covers.',
-                '5. Set the start date, expiry date and status.',
-                '6. Click Save changes.',
-            ],
-        'thirdparty.php' => [
-                '1. Read the notice at the top about written agreements and the clauses they must include.',
-                '2. Click Add Arrangement to register a new third party you work with.',
-                '3. In the table, check each row\'s tags for whether the regulator was told and the clauses were checked.',
-                '4. Click Edit on a row to update an existing arrangement.',
-            ],
-        'thirdparty_edit.php' => [
-                'Type the Organisation Name and choose the Arrangement Type.',
-                'Add the contact details and set the Agreement Start Date.',
-                'Under ASQA Notification, tick ASQA Notified and type the date if this applies.',
-                'Under Mandatory Clauses, tick each clause confirmed in the written agreement.',
-                'Paste the agreement link, then set the Monitoring Frequency, Risk Rating, and Status, and click Save changes.',
-            ],
-        'governance_edit.php' => [
-                '1. Type the person\'s full name and choose their position type.',
-                '2. Set the date they started, and add an end date if they have left.',
-                '3. Tick the Fit and Proper Person declaration and set its date.',
-                '4. Tick Suitability Assessed and type the name of the evidence document.',
-                '5. Enter the police check date and its status.',
-                '6. Click Save changes.',
-            ],
-        'governance_minutes_edit.php' => [
-                'Type the Meeting Title.',
-                'Choose the Meeting Type, set the Date, and add a Location if there is one.',
-                'Fill in the Attendees, Agenda Items, Decisions Made, and Action Items.',
-                'Fill in the Compliance section, as this is important evidence for an audit.',
-                'Click Save.',
-            ],
-        'governance_roles_edit.php' => [
-                'Type the "Role Title".',
-                'Add the person in the role now, their "Department / Team" and who they "Report To".',
-                'Describe the "Key Responsibilities" of the role.',
-                'Fill in "How Holder is Kept Informed of Regulatory Changes" to show how they stay up to date.',
-                'Set a "Review Date", then click "Save".',
-            ],
-        'risk_edit.php' => [
-                'Enter the Risk Title and choose a Category.',
-                'Describe the risk, its causes, and its effects in the Description field.',
-                'Set the Likelihood and Impact to work out the risk score.',
-                'Enter the Risk Owner and the Mitigation Plan.',
-                'Set the Review Date and Status, then click Save Risk.',
-            ],
-        'rpl_edit.php' => [
-                'Choose the Application Type: RPL (credit for skills you already have) or Credit Transfer.',
-                'Choose the Student; the name fills in for you if you leave it blank.',
-                'Type the Unit Code and Name and the Qualification Code and Name.',
-                'For a Credit Transfer, type the source qualification and tick the transcript verified box, then save and re-open to upload the certificate.',
-                'Choose the Assessor, write the Evidence Description, and use Add evidence row to match evidence to each requirement.',
-                'Set the Decision, fill in the reason for it, then click Save Record.',
-            ],
-        'complaint_edit.php' => [
-                'Type a Reference for this complaint (this must be filled in and not repeat another one).',
-                'Choose the Complainant type, then either tick the anonymous box or type the person\'s name, email, and phone.',
-                'Pick a Category, then fill in the Subject and Description.',
-                'Type who the complaint is about and their response, then set the Priority, Status, Assigned to, and Date received.',
-                'Fill in the resolution details, then click Save changes.',
-            ],
-        'appeal_edit.php' => [
-                'In the Reference field, type your own short code for this appeal (any code, as long as you have not used it before).',
-                'Choose the Appeal type, then type the person\'s name in the Appellant name field, plus their email and phone.',
-                'Fill in the Grounds for appeal box (why they are appealing), the Original decision, and who made it.',
-                'Choose a Status, set the Date lodged, and tick the box confirming the reviewer is not the person who made the first decision.',
-                'Fill in the Outcome and the reason for it. If you are overturning a marking decision, tick "Underlying record corrected".',
-                'Click Save changes.',
-            ],
-        'improvement_edit.php' => [
-                'Type your own short Reference code, a Title, and a Description (all needed).',
-                'Choose where the improvement came from. If it came from a complaint or a review, pick the matching one from the linked list.',
-                'Choose a Category, set the Priority and Status, and set the date you identified it.',
-                'Write out the Action Plan and the Outcome, and set a target date and completion date if you have them.',
-                'If the fix has been checked and it worked, tick "Effectiveness verified", add the date and how you checked, then click Save changes.',
-            ],
-        'marketing_info.php' => [
-                '1. In the checklist, tick Provided for each required item you actually tell students before they enrol.',
-                '2. In the Where it is provided box, write where you give it (for example, Website plus Student Handbook version 3).',
-                '3. Tick the box confirming students sign before any payment is taken.',
-                '4. Set the date your marketing materials were last reviewed.',
-                '5. Click Save disclosure register.',
-            ],
-        'marketing_cards.php' => [
-                'Read the banner at the top for any issues it has found.',
-                'Go through each card and click "Show Evidence" to open the linked website, handbook, or record.',
-                'If the banner says a website or handbook link is missing, click "Configure RTO Website URL" and add the web addresses in Plugin Settings.',
-                'On the Student Obligations card, click "Send Declaration to Students" to send the student checklist.',
-                'Use the Related pages buttons to add the underlying details.',
-            ],
-        'suitability_view.php' => [
-                'Read the summary and sections 1 to 5 covering language, digital skills, prior skills, and support needs, plus the student\'s declaration.',
-                'Choose a Decision: Suitable to Enrol, Suitable with Support, or Not Currently Suitable.',
-                'Write the Advice to student (this is emailed to them).',
-                'Write the Trainer justification (this is kept for audit and not sent to the student).',
-                'Tick the trainer declaration box, then click Save Decision and Notify Student.',
-                'If you want a copy, click Download PDF Report.',
-            ],
-        'survey_send.php' => [
-                '1. Choose who gets the survey from the Send To dropdown, such as All active students.',
-                '2. If you picked a specific course, choose it in Select Course. If you are typing addresses, list one email per line.',
-                '3. Edit the email subject and message, but leave the {FIRSTNAME} and {SURVEY_LINK} tags in place.',
-                '4. Click Send Surveys to email the invitations.',
-            ],
-        'survey_responses.php' => [
-                'Choose the reporting year from the dropdown at the top.',
-                'Review the cards for completed responses, pending, response rate, and average satisfaction.',
-                'Read the "Individual Responses" table for each person\'s name, email, satisfaction, and completion date.',
-                'Click "Analyse with AI" to run the analysis, or "Back to Surveys" to return.',
-            ],
-        'surveys.php' => [
-                'Look at the Quick Statistics cards for this year to see surveys sent, responses received, and response rates.',
-                'In the Learner or Employer card, click Send Survey to invite people.',
-                'Click Survey Responses to read the completed replies for that survey.',
-                'Once you have replies, click Run AI Analysis on the card and confirm the 5-credit charge.',
-                'Open the QI Summary Report for the yearly summary.',
-            ],
-        'qi_report.php' => [
-                'Choose the reporting year from the dropdown at the top.',
-                'Read the learner survey and employer survey scores and their tables.',
-                'Check the "Competency Completion Rate" section for total enrolments, competencies achieved, and the rate.',
-                'Click "View Detailed Responses" under a survey to see individual answers.',
-                'Click "Export QI Report (CSV)" to download the summary.',
-            ],
-        'reconcile.php' => [
-                'Pick the import to check from the "Select NAT Import" dropdown (use the most recent one for each year).',
-                'If you want, enter student IDs in "Trace students" to see what happens to each one.',
-                'If you want, attach a "Backup File CSV" and/or a "Qualification Mapping CSV" to help the check.',
-                'Click "Run Reconciliation Analysis".',
-                'Download the result files, such as "Missing Units", "Genuine Mismatches", "Manual Review" and "Full Audit Report".',
-            ],
-        'deadlines.php' => [
-                'Look at the pending deadlines table and the "Days Left" badges to spot anything overdue or due soon.',
-                'Click "Complete" to tick a deadline off, or "Delete" to remove one you no longer need.',
-                'Under "Add New Deadline", type a Title and Description and choose a Type.',
-                'Set the Due Date and how many days before you want a reminder, then tick "Recurring" and a repeat period if it happens regularly.',
-                'Click "Save Deadline".',
-            ],
-        'alerts.php' => [
-                'Click "Run Compliance Scan" to check your data and list any problems.',
-                'Read the cards at the top to see how many issues are urgent or minor.',
-                'Click the "All", "Critical", "High", "Medium" or "Low" tab to show only those alerts.',
-                'Open an alert, read the "Recommended Action", then click "Acknowledge", "Resolve" or "Dismiss".',
-            ],
-        'auditlog.php' => [
-                'Read down the table columns to find the entry you want: Time, User, what part of the system, the Action, and Details.',
-                'Click into the Details cell to see the specifics saved with that action.',
-                'Use the page buttons at the bottom to look at older entries (50 show per page).',
-            ],
-        'ai_analysis.php' => [
-                '1. Pick the survey type (Learner Survey or Employer Survey) and the year from the two dropdown menus at the top.',
-                '2. Check that the survey card shows some finished responses to work with.',
-                '3. Click the Run AI Analysis button and wait about a minute for the results.',
-                '4. Read the results to see what students liked, what to improve, and the main themes.',
-                '5. To open a past result, click View on any row in the Previous Analyses list.',
-            ],
-        'ai_usage_report.php' => [
-                'Pick a time period using the tabs at the top (such as Last 7 Days or All Time).',
-                'Look at the summary cards to see how many AI actions ran, how many credits you have used, and how many are left.',
-                'Read the "Usage by Feature" table to see which tools used your credits.',
-                'Scroll down to the recent activity list to see the latest AI actions and admin actions.',
-            ],
-        'asqa_standards_map.php' => [
-                'Look at the summary cards at the top to see how many rules are fully covered, partly covered, or missing.',
-                'Go through each section row by row and read the coloured badge showing Covered, Partial, or Gap.',
-                'Read the note next to a row to see what work is still needed.',
-                'Click the "Open" link on a row to jump to the tool that handles that rule.',
-            ],
-        'compliance_map.php' => [
-                'Browse the list of tools, which are grouped into sections.',
-                'Read each card\'s title, short description, and rule reference.',
-                'Click any card to open that tool.',
-            ],
-        'practice_guides.php' => [
-                'Browse the guides grouped by Quality Area and pick a card (each shows its standards and how many questions it covers).',
-                'On the guide page, read each self-check question and the note beside it explaining how this tool helps.',
-                'Click "Open Module" on any row to jump to the feature that covers that requirement.',
-                'Click "View on ASQA" or "Download PDF" to open the official guide.',
-            ],
-        'audit.php' => [
-                '1. Pick a type of change from the Action dropdown (such as create, update, delete, export, approve or reject).',
-                '2. To see just one person\'s changes, type their user ID number in the User ID box, then click Filter (or Clear to start over).',
-                '3. Read the Time, User, Action and Details columns to see exactly what changed and who did it.',
-                '4. Use the page buttons at the bottom to look through older entries.',
-            ],
+/**
+ * PAGE HELP CARD (6.9.0) — string map for the rich overlay. Each entry is
+ * [string-key prefix, number of "how" steps, number of key features]; the text itself lives in
+ * the language file as lib_ho_<prefix>_how_<n>, lib_ho_<prefix>_feat_<n>_t and _feat_<n>_d.
+ *
+ * @return array
+ */
+function local_rtocompliance_page_help_overlay_spec(): array {
+    return [
+        'qualbuilder.php' => ['qualbuilder', 6, 3],
+        'qualbuilder_results.php' => ['qualbuilder_results', 5, 3],
+        'course_map.php' => ['course_map', 5, 3],
+        'tas.php' => ['tas', 6, 3],
+        'nominalhours_import.php' => ['nominalhours_import', 5, 3],
+        'transitions.php' => ['transitions', 3, 3],
+        'students.php' => ['students', 6, 3],
+        'student_profile.php' => ['student_profile', 5, 3],
+        'student_support.php' => ['student_support', 5, 3],
+        'marketing_info.php' => ['marketing_info', 5, 3],
+        'complaints.php' => ['complaints', 5, 3],
+        'suitability_view.php' => ['suitability_view', 6, 3],
+        'certificates.php' => ['certificates', 6, 3],
+        'cert_templates.php' => ['cert_templates', 6, 3],
+        'qual_cert_hub.php' => ['qual_cert_hub', 6, 3],
+        'soa_issue.php' => ['soa_issue', 6, 4],
+        'rpl.php' => ['rpl', 6, 3],
+        'mycerts.php' => ['mycerts', 4, 3],
+        'compliance_health.php' => ['compliance_health', 5, 3],
+        'trainers.php' => ['trainers', 5, 3],
+        'workforce_management.php' => ['workforce_management', 6, 3],
+        'validation.php' => ['validation', 5, 3],
+        'surveys.php' => ['surveys', 5, 3],
+        'nat_validate.php' => ['nat_validate', 5, 3],
+        'data_import.php' => ['data_import', 6, 3],
+        'natexport.php' => ['natexport', 6, 3],
+        'reconcile.php' => ['reconcile', 5, 3],
+        'qi_report.php' => ['qi_report', 5, 3],
+        'deadlines.php' => ['deadlines', 5, 3],
+        'alerts.php' => ['alerts', 4, 3],
+        'auditlog.php' => ['auditlog', 3, 3],
+        'cert_test.php' => ['cert_test', 5, 3],
+        'cert_template_edit.php' => ['cert_template_edit', 6, 4],
+        'issue_certificate.php' => ['issue_certificate', 6, 3],
+        'email_cert.php' => ['email_cert', 4, 3],
+        'generate_course_certs.php' => ['generate_course_certs', 6, 3],
+        'generate_qual_certs.php' => ['generate_qual_certs', 5, 4],
+        'qualbuilder_edit.php' => ['qualbuilder_edit', 6, 3],
+        'qualbuilder_unit.php' => ['qualbuilder_unit', 5, 3],
+        'qualbuilder_courses.php' => ['qualbuilder_courses', 6, 3],
+        'qualbuilder_validate.php' => ['qualbuilder_validate', 5, 3],
+        'tas_edit.php' => ['tas_edit', 5, 3],
+        'tas_consultation.php' => ['tas_consultation', 5, 3],
+        'trainer_dashboard.php' => ['trainer_dashboard', 4, 3],
+        'supervision.php' => ['supervision', 5, 3],
+        'trainer_edit.php' => ['trainer_edit', 6, 3],
+        'trainer_currency.php' => ['trainer_currency', 6, 3],
+        'trainer_voccomp.php' => ['trainer_voccomp', 5, 3],
+        'supervision_edit.php' => ['supervision_edit', 6, 3],
+        'validation_edit.php' => ['validation_edit', 5, 3],
+        'validator_edit.php' => ['validator_edit', 4, 3],
+        'student_enrolments.php' => ['student_enrolments', 6, 3],
+        'student_support_input.php' => ['student_support_input', 5, 3],
+        'my_profile.php' => ['my_profile', 4, 3],
+        'mydocs.php' => ['mydocs', 5, 3],
+        'marketing_cards.php' => ['marketing_cards', 5, 3],
+        'suitability_bulk.php' => ['suitability_bulk', 4, 3],
+        'suitability_send.php' => ['suitability_send', 6, 3],
+        'student_declaration_send.php' => ['student_declaration_send', 3, 3],
+        'governance.php' => ['governance', 5, 3],
+        'risk.php' => ['risk', 6, 3],
+        'feeprotection.php' => ['feeprotection', 4, 3],
+        'insurance.php' => ['insurance', 5, 3],
+        'thirdparty.php' => ['thirdparty', 4, 3],
+        'governance_edit.php' => ['governance_edit', 6, 3],
+        'risk_edit.php' => ['risk_edit', 5, 3],
+        'feeprotection_edit.php' => ['feeprotection_edit', 5, 3],
+        'insurance_edit.php' => ['insurance_edit', 6, 3],
+        'thirdparty_edit.php' => ['thirdparty_edit', 5, 3],
+        'transition_edit.php' => ['transition_edit', 5, 3],
+        'location_edit.php' => ['location_edit', 7, 3],
+        'rpl_edit.php' => ['rpl_edit', 6, 3],
+        'complaint_edit.php' => ['complaint_edit', 5, 3],
+        'appeal_edit.php' => ['appeal_edit', 6, 3],
+        'improvement_edit.php' => ['improvement_edit', 5, 3],
+        'survey_send.php' => ['survey_send', 4, 3],
+        'survey_responses.php' => ['survey_responses', 4, 3],
+        'ai_analysis.php' => ['ai_analysis', 5, 3],
+        'ai_usage_report.php' => ['ai_usage_report', 4, 3],
+        'asqa_standards_map.php' => ['asqa_standards_map', 4, 3],
+        'locations.php' => ['locations', 5, 3],
+        'course_settings.php' => ['course_settings', 5, 3],
+        'compliance_map.php' => ['compliance_map', 3, 3],
+        'practice_guides.php' => ['practice_guides', 4, 3],
+        'governance_minutes_edit.php' => ['governance_minutes_edit', 5, 3],
+        'governance_roles_edit.php' => ['governance_roles_edit', 5, 3],
+        'usi_settings.php' => ['usi_settings', 5, 0],
+        'plugin_settings.php' => ['plugin_settings', 5, 0],
+        'audit.php' => ['audit', 4, 0],
     ];
-    foreach ($howrewrite as $rwk => $rwsteps) {
-        if (isset($o[$rwk]) && is_array($o[$rwk])) {
-            $o[$rwk]['how'] = $rwsteps;
-        } else {
-            $o[$rwk] = ['how' => $rwsteps];
+}
+
+/**
+ * PAGE HELP CARD (6.9.0) — resolve the overlay entry for one page from the language file.
+ *
+ * @param string $lookup script or 'script:section'
+ * @return array|null ['how' => string[], 'features' => array[]] or null when not registered
+ */
+function local_rtocompliance_page_help_overlay_entry(string $lookup): ?array {
+    $spec = local_rtocompliance_page_help_overlay_spec();
+    if (!isset($spec[$lookup])) {
+        return null;
+    }
+    [$p, $hows, $feats] = $spec[$lookup];
+    $entry = [];
+    if ($hows > 0) {
+        $entry['how'] = [];
+        for ($i = 1; $i <= $hows; $i++) {
+            $entry['how'][] = get_string('lib_ho_' . $p . '_how_' . $i, 'local_rtocompliance');
         }
     }
-
-    return $o;
+    if ($feats > 0) {
+        $entry['features'] = [];
+        for ($i = 1; $i <= $feats; $i++) {
+            $entry['features'][] = [
+                'title' => get_string('lib_ho_' . $p . '_feat_' . $i . '_t', 'local_rtocompliance'),
+                'desc' => get_string('lib_ho_' . $p . '_feat_' . $i . '_d', 'local_rtocompliance'),
+            ];
+        }
+    }
+    return $entry;
 }
 
 /**
@@ -2837,15 +995,15 @@ function local_rtocompliance_cert_table_headings(): array {
  */
 function local_rtocompliance_cert_table_heading_defaults(): array {
     return [
-        'code'           => 'UNIT CODE',
-        'title'          => 'UNIT TITLE',
-        'date'           => 'DATE',
-        'result'         => 'RESULT',
-        'enroldate'      => 'ENROLMENT DATE',
-        'completiondate' => 'COMPLETION DATE',
-        'student'        => 'STUDENT NAME',
-        'usi'            => 'USI',
-        'qual'           => 'QUALIFICATION',
+        'code'           => get_string('lib_certhead_code', 'local_rtocompliance'),
+        'title'          => get_string('lib_certhead_title', 'local_rtocompliance'),
+        'date'           => get_string('lib_certhead_date', 'local_rtocompliance'),
+        'result'         => get_string('lib_certhead_result', 'local_rtocompliance'),
+        'enroldate'      => get_string('lib_certhead_enroldate', 'local_rtocompliance'),
+        'completiondate' => get_string('lib_certhead_completiondate', 'local_rtocompliance'),
+        'student'        => get_string('lib_certhead_student', 'local_rtocompliance'),
+        'usi'            => get_string('lib_certhead_usi', 'local_rtocompliance'),
+        'qual'           => get_string('lib_certhead_qual', 'local_rtocompliance'),
     ];
 }
 
@@ -2933,9 +1091,8 @@ function local_rtocompliance_usi_issue_status_map(array $userids): array {
             'usi'      => '',
             'status'   => 'norecord',
             'canissue' => false,
-            'label'    => 'No student record',
-            'reason'   => 'This student has no RTO Compliance student record, so no USI is on file. '
-                . 'Open Student Records, add the student, and record a verified USI.',
+            'label'    => get_string('lib_usi_norecord', 'local_rtocompliance'),
+            'reason'   => get_string('lib_usi_norecord_reason', 'local_rtocompliance'),
         ];
     }
 
@@ -2963,10 +1120,8 @@ function local_rtocompliance_usi_issue_status_map(array $userids): array {
                 'usi'      => '',
                 'status'   => 'ambiguous',
                 'canissue' => false,
-                'label'    => 'Duplicate student record',
-                'reason'   => 'This user has more than one RTO Compliance student record, so their USI '
-                    . 'cannot be resolved reliably. Merge or remove the duplicate in Student Records '
-                    . 'before issuing.',
+                'label'    => get_string('lib_usi_ambiguous', 'local_rtocompliance'),
+                'reason'   => get_string('lib_usi_ambiguous_reason', 'local_rtocompliance'),
             ];
             continue;
         }
@@ -2982,10 +1137,10 @@ function local_rtocompliance_usi_issue_status_map(array $userids): array {
                 'usi'      => $usi,
                 'status'   => 'exempt',
                 'canissue' => true,
-                'label'    => 'USI exempt',
+                'label'    => get_string('lib_usi_exempt', 'local_rtocompliance'),
                 'reason'   => trim((string) ($r->usiexemptreason ?? '')) !== ''
                     ? trim((string) $r->usiexemptreason)
-                    : 'Recorded as exempt from the USI requirement.',
+                    : get_string('lib_usi_exempt_reason', 'local_rtocompliance'),
             ];
             continue;
         }
@@ -2994,25 +1149,23 @@ function local_rtocompliance_usi_issue_status_map(array $userids): array {
                 'usi'      => '',
                 'status'   => 'missing',
                 'canissue' => false,
-                'label'    => 'Missing',
-                'reason'   => 'No USI recorded. Under the Student Identifiers Act a verified USI is required '
-                    . 'before a Testamur, Record of Results or Statement of Attainment can be issued.',
+                'label'    => get_string('lib_usi_missing', 'local_rtocompliance'),
+                'reason'   => get_string('lib_usi_missing_reason', 'local_rtocompliance'),
             ];
         } else if (!local_rtocompliance_usi_is_verified($r->usiverified)) {
             $out[$uid] = [
                 'usi'      => $usi,
                 'status'   => 'unverified',
                 'canissue' => false,
-                'label'    => 'Not verified',
-                'reason'   => 'The USI on file has not been verified with the USI Registry. '
-                    . 'Verify it on the USI Verification page before issuing.',
+                'label'    => get_string('lib_usi_unverified', 'local_rtocompliance'),
+                'reason'   => get_string('lib_usi_unverified_reason', 'local_rtocompliance'),
             ];
         } else {
             $out[$uid] = [
                 'usi'      => $usi,
                 'status'   => 'verified',
                 'canissue' => true,
-                'label'    => 'Verified',
+                'label'    => get_string('lib_usi_verified', 'local_rtocompliance'),
                 'reason'   => '',
             ];
         }
@@ -3029,32 +1182,22 @@ function local_rtocompliance_usi_issue_status_map(array $userids): array {
  */
 function local_rtocompliance_usi_status_badge(array $st): string {
     $map = [
-        'verified'   => ['#dcfce7', '#15803d', 'Verified'],
-        'exempt'     => ['#dbeafe', '#1d4ed8', 'USI exempt'],
-        'unverified' => ['#fef3c7', '#b45309', 'Not verified'],
-        'missing'    => ['#fee2e2', '#b91c1c', 'Missing'],
-        'norecord'   => ['#fee2e2', '#b91c1c', 'No student record'],
-        'ambiguous'  => ['#fee2e2', '#b91c1c', 'Duplicate student record'],
+        'verified'   => 'lib_usi_verified',
+        'exempt'     => 'lib_usi_exempt',
+        'unverified' => 'lib_usi_unverified',
+        'missing'    => 'lib_usi_missing',
+        'norecord'   => 'lib_usi_norecord',
+        'ambiguous'  => 'lib_usi_ambiguous',
     ];
     $key = isset($st['status'], $map[$st['status']]) ? $st['status'] : 'norecord';
-    [$bg, $fg, $text] = $map[$key];
 
     $html = html_writer::tag(
         'span',
-        $text,
-        [
-            'style' => "background:$bg;color:$fg;padding:2px 8px;border-radius:4px;"
-                . "font-size:0.78rem;font-weight:600;white-space:nowrap;display:inline-block;",
-        ]
+        get_string($map[$key], 'local_rtocompliance'),
+        ['class' => 'rtoc-usi-badge rtoc-usi-badge-' . $key]
     );
     if ($key === 'verified' && !empty($st['usi'])) {
-        $html .= html_writer::tag(
-            'div',
-            s($st['usi']),
-            [
-                'style' => 'font-size:0.72rem;color:#6b7280;margin-top:2px;font-family:monospace;',
-            ]
-        );
+        $html .= html_writer::tag('div', s($st['usi']), ['class' => 'rtoc-usi-badge-usi']);
     }
     return $html;
 }
@@ -3064,17 +1207,20 @@ function local_rtocompliance_usi_status_badge(array $st): string {
  * admin can fix a blocked row without hunting through Student Records.
  *
  * @param  int    $userid Moodle user id
- * @param  string $label  link text
+ * @param  string $label  link text (default: the lib_usi_fixlink string)
  * @return string HTML
  */
-function local_rtocompliance_usi_fix_link(int $userid, string $label = 'Add / verify USI'): string {
+function local_rtocompliance_usi_fix_link(int $userid, string $label = ''): string {
+    if ($label === '') {
+        $label = get_string('lib_usi_fixlink', 'local_rtocompliance');
+    }
     $url = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $userid]);
     return html_writer::link(
         $url,
         $label . ' &rarr;',
         [
-            'style'  => 'font-size:0.78rem;font-weight:600;color:#b45309;text-decoration:underline;white-space:nowrap;',
-            'title'  => 'Open this student\'s AVETMISS profile to record and verify their USI',
+            'class'  => 'rtoc-usi-fixlink',
+            'title'  => get_string('lib_usi_fixlink_title', 'local_rtocompliance'),
             'target' => '_blank',
             'rel'    => 'noopener',
         ]
@@ -3093,21 +1239,14 @@ function local_rtocompliance_usi_blocked_callout(int $blocked, int $total, ?stri
     if ($blocked <= 0) {
         return '';
     }
-    $usiurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
-    $html  = '<div style="background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #f59e0b;'
-        . 'border-radius:8px;padding:14px 18px;margin-bottom:16px;">';
-    $html .= '<div style="font-weight:700;color:#92400e;margin-bottom:6px;font-size:15px;">'
-        . $blocked . ' of ' . $total . ' student' . ($total === 1 ? '' : 's')
-        . ' cannot be issued — no verified USI</div>';
-    $html .= '<div style="font-size:14px;color:#78350f;line-height:1.55;">'
-        . 'These students are listed below with their tick box disabled, so they cannot be selected. '
-        . 'A Testamur, Record of Results or Statement of Attainment cannot be issued without a USI that has '
-        . 'been verified with the USI Registry — the certificate would be refused and nothing would be created. '
-        . 'No credits are charged for a refused certificate.'
-        . ($extra ? ' ' . $extra : '')
-        . ' <a href="' . s($usiurl) . '" style="font-weight:600;">Open USI Verification &rarr;</a></div>';
-    $html .= '</div>';
-    return $html;
+    global $OUTPUT;
+    $a = (object) ['blocked' => $blocked, 'total' => $total];
+    return $OUTPUT->render_from_template('local_rtocompliance/lib_usi_blocked_callout', [
+        'title' => get_string($total === 1 ? 'lib_usi_blocked_title_one' : 'lib_usi_blocked_title', 'local_rtocompliance', $a),
+        'hasextra' => !empty($extra),
+        'extra' => (string) $extra,
+        'usiurl' => (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false),
+    ]);
 }
 
 /**
@@ -3302,1054 +1441,143 @@ function local_rtocompliance_page_help_content() {
     if ($content !== null) {
         return $content;
     }
-    $content = [
-        'compliance_health.php' => [
-            'title' => 'Compliance Health',
-            'standard' => 'Self-assurance · Std 4.1–4.2',
-            'what' => 'Your home dashboard that gives one simple score showing how ready you are if an auditor turned up today.',
-            'why' => 'It saves you digging through every list to answer one worry: are we in good shape right now?',
-            'how' => [
-                'Read the headline readiness score and the per-quality-area cards.',
-                'Any amber or red metric has a one-click "fix" link to the page that resolves it.',
-                'Work the flagged items down until the score is green.',
-            ],
-        ],
-        'students.php' => [
-            'title' => 'Student Records',
-            'standard' => 'AVETMISS · Std 1.8',
-            'what' => 'The master list of every student, with their personal details, USI (Unique Student Identifier) status, and a summary of their enrolments and results.',
-            'why' => 'Your national VET (Vocational Education and Training) reports and certificates are only valid if student details are complete and correct here first.',
-            'how' => [
-                'Use the filters to find incomplete profiles or unverified USIs.',
-                'Click a student name to open their full profile and pre-enrolment readiness.',
-                'Verify USIs and complete missing AVETMISS fields before reporting or issuing certificates.',
-            ],
-        ],
-        'student_support.php' => [
-            'title' => 'Student Support',
-            'standard' => 'Standard 2.3–2.6',
-            'what' => 'This is where you record the extra help, adjustments and wellbeing services you offer students who need them.',
-            'why' => 'You must find out what help each learner needs, give it, and be able to show you did.',
-            'how' => [
-                'Record the support services and reasonable adjustments available.',
-                'Capture per-student support needs from the suitability review.',
-                'Keep the record current so an auditor can see support was actually provided.',
-            ],
-        ],
-        'qualbuilder.php' => [
-            'title' => 'Qualification Builder',
-            'standard' => 'Scope · Std 1.1–1.4',
-            'what' => 'This is where you set up each course you\'re approved to deliver: its units, the rules for how they fit together, and which Moodle courses teach them.',
-            'why' => 'Almost everything else builds on this, so if the course structure is wrong, completions, certificates and government reporting all go wrong too.',
-            'how' => [
-                'Add a qualification by code; the builder pulls its units and packaging rules from training.gov.au.',
-                'Link each unit to the Moodle course that delivers it.',
-                'Click "Build Course Map from Links" to fill the Course Map from those links — this is what makes the Course Map column match Linked Courses after creating or importing products.',
-                'Nominal hours roll up automatically from the authoritative reference table.',
-            ],
-        ],
-        'qualbuilder_results.php' => [
-            'title' => 'Student Results',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'Shows which units each student has passed in a qualification, pulled together from Moodle, imports, and recognised prior skills.',
-            'why' => 'It is the one place that decides who has finished and can get a certificate, and it feeds your national reporting.',
-            'how' => [
-                'Pick a qualification to see every student and their unit outcomes.',
-                'A student competent in all required units can be issued a certificate.',
-                'Record or edit outcomes here; RPL and credit transfer appear as competent.',
-            ],
-        ],
-        'course_map.php' => [
-            'title' => 'Moodle Course Map',
-            'standard' => 'Delivery mapping',
-            'what' => 'Where you link each online course to the real qualification and subject it teaches.',
-            'why' => 'Without this link the system cannot tell which student results belong to which subject, so nothing counts.',
-            'how' => [
-                'Review the discovered mapping between categories, courses and units.',
-                'Resolve any unmapped or ambiguous courses in the Qualification Builder.',
-                'Use it to confirm the delivery structure before reporting.',
-            ],
-        ],
-        'data_import.php' => [
-            'title' => 'Data Import',
-            'standard' => 'AVETMISS NAT',
-            'what' => 'Where you load past student details and results from AVETMISS report files (the national VET data files) so they show up here for reporting and certificates.',
-            'why' => 'It brings historical enrolments and results into the system without touching any existing Moodle accounts or enrolments.',
-            'how' => [
-                'Upload your NAT file set (including NAT00090/NAT00100 if you report disability and prior education).',
-                'Review the student groups by qualification and semester.',
-                'Confirm to write demographics, outcomes, disability and prior-education detail into your results register.',
-            ],
-        ],
-        'nat_validate.php' => [
-            'title' => 'AVETMISS Validation',
-            'standard' => 'NCVER edit rules',
-            'what' => 'This checks your student and enrolment data for errors before you send your official reporting files to the government.',
-            'why' => 'One bad field can make the government reject your whole report, so fixing it here gets it accepted the first time.',
-            'how' => [
-                'Run the validation and read the "ready to submit / N errors" verdict.',
-                'Fix each ERROR (they will fail NCVER); review WARNINGs.',
-                'Re-run until clear, then export.',
-            ],
-        ],
-        'natexport.php' => [
-            'title' => 'NAT Export',
-            'standard' => 'AVETMISS 2.3',
-            'what' => 'This creates the AVETMISS report files (the national standard for VET data) that you send to your regulator or NCVER.',
-            'why' => 'Sending this data is a legal requirement for every training organisation, and this makes the files in the exact format they ask for.',
-            'how' => [
-                'Validate first (AVETMISS Validation) to avoid rejections.',
-                'Choose the reporting period and collection scope.',
-                'Download the NAT file set and submit it to your regulator.',
-            ],
-        ],
-        'certificates.php' => [
-            'title' => 'Certificates',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'A list of every certificate, statement of attainment, and record of results your training organisation has issued.',
-            'why' => 'Certificates are your legal proof that a student is competent, so they must be accurate and only go to genuinely qualified students.',
-            'how' => [
-                'Review issued certificates and their public verification tokens.',
-                'Issue new certificates from Student Results or the Certificate Hub.',
-                'Reissue or revoke here; revoked certificates verify as revoked publicly.',
-            ],
-        ],
-        'cert_templates.php' => [
-            'title' => 'Certificate Templates',
-            'standard' => 'AQF issuance',
-            'what' => 'Where you design how your certificates look, including logos, signatures and the wording that must appear.',
-            'why' => 'It makes sure every certificate you hand out is correct and looks the same, without redoing the layout each time.',
-            'how' => [
-                'Edit a template to place your RTO branding and mandatory fields.',
-                'Branding pulls automatically from your RTO / Certificate Settings.',
-                'Activate a template; issued certificates snapshot it so they never change retroactively.',
-            ],
-        ],
-        'cert_test.php' => [
-            'title' => 'Test Certificate',
-            'standard' => 'Template QA',
-            'what' => 'Where you print a sample certificate from a template using fake student details, so you can check the layout before issuing real ones.',
-            'why' => 'Spotting a branding or layout mistake on a test copy saves you reissuing real certificates to students later.',
-            'how' => [
-                'Pick a template and certificate type.',
-                'Generate the sample and review every field and image.',
-                'Return to Certificate Templates to fix anything, then re-test.',
-            ],
-        ],
-        'qual_cert_hub.php' => [
-            'title' => 'Qualification Certificate Hub',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'This is where you print and hand out full qualification certificates to many students at once.',
-            'why' => 'It stops you issuing a certificate to anyone who has not truly passed or lacks a checked student number (USI, the Unique Student Identifier).',
-            'how' => [
-                'Search a qualification and review the Ready column.',
-                'Issue individually or in bulk; students missing a USI are skipped (not failed).',
-                'Once the USI is verified, run Process Queue or the generation page again — nothing issues on its own.',
-            ],
-        ],
-        'soa_issue.php' => [
-            'title' => 'Issue Statement of Attainment',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'This issues a Statement of Attainment (an official record of the units a student finished) for students who completed some units but not the whole qualification.',
-            'why' => 'Students have a right to a record of the units they passed, even if they don\'t finish the full course.',
-            'how' => [
-                'Find the student (only those with recorded results appear).',
-                'Select the competent units to include.',
-                'Issue; the USI-verified and RTO-identity gates are enforced automatically.',
-            ],
-        ],
-        'mycerts.php' => [
-            'title' => 'My Certificates',
-            'standard' => 'Learner access',
-            'what' => 'The page where a student can view and download their own certificates.',
-            'why' => 'Students have a right to their certificates, and letting them get their own saves your staff answering requests.',
-            'how' => [
-                'Students see only their own certificates here.',
-                'Each certificate can be downloaded as a PDF.',
-                'The public QR code lets a third party verify it.',
-            ],
-        ],
-        'trainers.php' => [
-            'title' => 'Trainers',
-            'standard' => 'Standard 3.1–3.4',
-            'what' => 'Your list of teachers and assessors, showing their teaching qualifications and up-to-date industry skills.',
-            'why' => 'The rules say only properly qualified, current staff can teach, and this is where you prove it.',
-            'how' => [
-                'Add each trainer and record their TAE qualification and expiry.',
-                'Capture vocational competencies and industry currency with evidence.',
-                'Watch for expiry and currency warnings and act before they lapse.',
-            ],
-        ],
-        'trainer_dashboard.php' => [
-            'title' => 'Trainer Dashboard',
-            'standard' => 'Standard 3',
-            'what' => 'A single view for each trainer showing their qualifications, whether they are current, what they are approved to teach, and any tasks due.',
-            'why' => 'It keeps you and your trainers on top of the rules about who is qualified to deliver, and any looming deadlines.',
-            'how' => [
-                'Select a trainer to see their credential and currency status.',
-                'Follow the action prompts for anything overdue or due soon.',
-                'Use it in supervision and professional-development conversations.',
-            ],
-        ],
-        'workforce_management.php' => [
-            'title' => 'Workforce Management',
-            'standard' => 'Standard 3.1–3.4',
-            'what' => 'This works out whether you have enough trainers and assessors for your students and workload.',
-            'why' => 'You must have enough qualified staff for the students you teach, and this helps you plan and prove it.',
-            'how' => [
-                'Enter delivery mode, trainer/student numbers and assessment load; read the live ratio, capacity and utilisation result.',
-                'List your units as "UNIT CODE | Trainer Name" to flag any unit with no nominated trainer.',
-                'Use the DRAFT Workforce Planning Summary as a starting point, then confirm competency in the Trainer & Assessor Register.',
-            ],
-        ],
-        'supervision.php' => [
-            'title' => 'Supervision',
-            'standard' => 'Standard 3.2',
-            'what' => 'This records the supervision setup for trainers who are still finishing their teaching qualification (the TAE) and can\'t yet teach on their own.',
-            'why' => 'These trainers can only teach while supervised by a fully qualified trainer, and auditors check this closely.',
-            'how' => [
-                'Record who supervises each working-towards trainer.',
-                'Confirm the supervisor holds a full, current credential.',
-                'Monitor the two-year completion deadline.',
-            ],
-        ],
-        'validation.php' => [
-            'title' => 'Assessment Validation',
-            'standard' => 'Standard 1.5',
-            'what' => 'Your plan and records for regularly checking that your assessments and marking are fair and correct.',
-            'why' => 'The rules require you to check your assessments on a schedule and fix any problems, and auditors look closely at this.',
-            'how' => [
-                'Schedule validations across your products on the five-year cycle.',
-                'Record the independent validator and the outcome.',
-                'Capture and complete any rectification actions.',
-            ],
-        ],
-        'rpl.php' => [
-            'title' => 'RPL & Credit Transfer',
-            'standard' => 'Standard 1.6–1.7',
-            'what' => 'Where you record when a student is given credit for skills they already have instead of doing the training again.',
-            'why' => 'Giving credit without proper evidence is risky, so this keeps the reasons and paperwork ready to show.',
-            'how' => [
-                'Create a record linked to the student and unit.',
-                'Attach evidence, map it to the unit criteria, and record the assessor and decision.',
-                'An approved decision posts the competent outcome into Student Results.',
-            ],
-        ],
-        'marketing_info.php' => [
-            'title' => 'Marketing Information',
-            'standard' => 'Standard 2.1',
-            'what' => 'A checklist of the information you must give people before they enrol and pay, whether you provide each item and where, plus their acknowledgement.',
-            'why' => 'The rules require students to get clear, honest details about the course, all fees and refunds, and to confirm they saw them before paying.',
-            'how' => [
-                'Tick each mandatory item as disclosed and note where it is provided (website, handbook, enrolment form).',
-                'Confirm you retain a signed fee/obligation acknowledgement taken before payment.',
-                'Record the materials review date and save; the coverage bar tracks completeness.',
-            ],
-        ],
-        'complaints.php' => [
-            'title' => 'Complaints & Appeals',
-            'standard' => 'Standard 2.7–2.8',
-            'what' => 'This is your record of student complaints and appeals, how you handled them, and how they ended.',
-            'why' => 'You must deal with complaints and appeals fairly and show everyone was told the outcome.',
-            'how' => [
-                'Log each complaint or appeal with dates and parties.',
-                'Record the respondent, the review, and the outcome communicated.',
-                'Track against the resolution timeframe so none go overdue.',
-            ],
-        ],
-        'surveys.php' => [
-            'title' => 'Quality Indicator Surveys',
-            'standard' => 'Standard 4.4',
-            'what' => 'This is where you send out and collect the yearly Learner and Employer surveys about the quality of your training.',
-            'why' => 'You\'re required to gather this feedback and report the results every year.',
-            'how' => [
-                'Send the official Learner and Employer questionnaires.',
-                'Monitor response rates.',
-                'Use the QI Summary Report for your annual submission.',
-            ],
-        ],
-        'qi_report.php' => [
-            'title' => 'QI Summary Report',
-            'standard' => 'Standard 4.4',
-            'what' => 'A combined summary of your student and employer survey results for the yearly Quality Indicator report.',
-            'why' => 'Your regulator wants the overall totals, not individual survey answers, so this gives you the right figures.',
-            'how' => [
-                'Review the learner and employer scale scores.',
-                'Check response rates for representativeness.',
-                'Export the summary for your regulator submission.',
-            ],
-        ],
-        'governance.php' => [
-            'title' => 'Governance',
-            'standard' => 'Standard 4.1',
-            'what' => 'Your list of the owners and senior people who run the training organisation, with their approval declarations.',
-            'why' => 'Regulators want to know who is in charge and be told when that changes, and this keeps it all in one place.',
-            'how' => [
-                'Record each governing person and their fit-and-proper declaration.',
-                'Log material changes and the annual declaration of compliance.',
-                'Keep the register current as people and structures change.',
-            ],
-        ],
-        'risk.php' => [
-            'title' => 'Risk Management',
-            'standard' => 'Standard 4.2',
-            'what' => 'Your risk register, listing the things that could go wrong, how likely and serious they are, what you do about them, and when to review.',
-            'why' => 'Spotting and actively managing risks keeps small problems from growing into quality or compliance failures.',
-            'how' => [
-                'Record each risk with its likelihood and impact.',
-                'Document the mitigation and the owner.',
-                'Review open risks on their review date.',
-            ],
-        ],
-        'feeprotection.php' => [
-            'title' => 'Fee Protection',
-            'standard' => 'Standard 2.1',
-            'what' => 'This tracks fees students paid in advance and how you keep that money safe.',
-            'why' => 'If students pay you upfront above a set limit, you must protect their money and tell them how.',
-            'how' => [
-                'Review students with prepaid fees, including those approaching the threshold.',
-                'Confirm the fee-protection measure in place.',
-                'Keep the register current for audit.',
-            ],
-        ],
-        'insurance.php' => [
-            'title' => 'Insurance',
-            'standard' => 'Standard 4.1',
-            'what' => 'This is the list of your organisation\'s insurance policies and whether each one is still in date.',
-            'why' => 'Having proper, up-to-date insurance is part of proving your organisation is well run and financially sound.',
-            'how' => [
-                'Record each policy, its cover and expiry.',
-                'Watch for policies approaching expiry.',
-                'Attach or reference the certificate of currency.',
-            ],
-        ],
-        'thirdparty.php' => [
-            'title' => 'Third-Party Arrangements',
-            'standard' => 'Standard 4.1',
-            'what' => 'A list of the outside organisations that deliver training or services for you, and the written agreements with them.',
-            'why' => 'You are still responsible for training others deliver on your behalf, so you must have signed agreements and keep oversight.',
-            'how' => [
-                'Record each third party and the written agreement.',
-                'Confirm the RTO retains quality oversight and NRT-logo/AQF controls.',
-                'Ensure students are told when a third party is involved.',
-            ],
-        ],
-        'transitions.php' => [
-            'title' => 'Training Product Transitions',
-            'standard' => 'Standard 1.4',
-            'what' => 'Where you track courses that have been replaced by a newer version and move students over in time.',
-            'why' => 'When a course is retired you usually have twelve months to switch students across, and missing that causes problems.',
-            'how' => [
-                'Review products flagged as superseded.',
-                'Plan the teach-out or transition of affected students.',
-                'Update your scope and delivery to the current product.',
-            ],
-        ],
-        'asqa_standards_map.php' => [
-            'title' => 'ASQA Compliance Mapping',
-            'standard' => '2025 Standards',
-            'what' => 'A table linking each 2025 Standard for RTOs to the plugin feature that supports it, marked Covered, Partial, or Gap.',
-            'why' => 'It shows exactly where your proof for each rule lives, which saves hours when preparing for an audit or self-check.',
-            'how' => [
-                'Browse the Standards and the feature that addresses each.',
-                'Follow the link to the page that holds the evidence.',
-                'Note any Partial or Gap items to work on.',
-            ],
-        ],
-        'tas.php' => [
-            'title' => 'Training & Assessment Strategies',
-            'standard' => 'Standard 1.1–1.2',
-            'what' => 'This holds your training and assessment strategies (TAS): the plan for how each course is taught, assessed, resourced and timed.',
-            'why' => 'A current plan for each course is a core rule and one of the first things an auditor asks to see.',
-            'how' => [
-                'Create a TAS per qualification you deliver.',
-                'Complete all sections; nominal hours and volume of learning pre-fill from your data.',
-                'Review and version it when the product or delivery changes.',
-            ],
-        ],
-        'usi_settings.php' => [
-            'title' => 'USI Settings',
-            'standard' => 'Clause 12',
-            'what' => 'This connects you to the national USI system (Unique Student Identifier, the ID number every student needs) so you can check a student\'s USI before issuing a certificate.',
-            'why' => 'By law you can\'t issue a certificate without a verified USI, and this is what makes those checks possible.',
-            'how' => [
-                'Confirm the verification status shown here; the machine credential itself is configured on the lms-labs.com platform, not on this page.',
-                'Confirm the connection reports as ready.',
-                'Students\' USIs then verify automatically where DOB is present.',
-            ],
-        ],
-        'deadlines.php' => [
-            'title' => 'Upcoming Deadlines',
-            'standard' => 'Self-assurance',
-            'what' => 'One calendar showing all your compliance due dates, like validations, staff credential expiries, and reporting dates.',
-            'why' => 'A missed due date is an easy way to breach the rules, and seeing them together helps you stay ahead.',
-            'how' => [
-                'Scan what is due soon and what is overdue.',
-                'Click through to the page that resolves each item.',
-                'Check it regularly as part of your routine.',
-            ],
-        ],
-        'locations.php' => [
-            'title' => 'Delivery Locations',
-            'standard' => 'Scope',
-            'what' => 'Your list of the places, in person or online, where you deliver training.',
-            'why' => 'These locations are part of your official registration and national reporting, so they must be right.',
-            'how' => [
-                'Record each delivery site and its details.',
-                'Keep it aligned with your scope of registration.',
-                'Reference locations in AVETMISS reporting.',
-            ],
-        ],
-        'reconcile.php' => [
-            'title' => 'NAT Reconciliation',
-            'standard' => 'AVETMISS',
-            'what' => 'Where you compare your imported national VET records against what happened in Moodle, to spot gaps and mismatches before you report.',
-            'why' => 'Checking this prevents reporting too few or too many enrolments in your national VET submission.',
-            'how' => [
-                'Run the reconciliation for the collection period.',
-                'Review the trace of matched and unmatched records.',
-                'Resolve gaps in the Qualification Builder or Student Results.',
-            ],
-        ],
-        'nominalhours_import.php' => [
-            'title' => 'Import Nominal Hours',
-            'standard' => 'AVETMISS NAT00120',
-            'what' => 'This loads the official list of set teaching hours for each unit into the plugin in bulk.',
-            'why' => 'These hours drive your government reports and course planning, and there is no other single source for them.',
-            'how' => [
-                'Download the NCVER nationally-agreed nominal-hours file.',
-                'Upload it here; the importer upserts one value per unit per jurisdiction.',
-                'The Qualification Builder and TAS then resolve hours automatically.',
-            ],
-        ],
-        'course_settings.php' => [
-            'title' => 'Course Compliance Settings',
-            'standard' => 'Configuration',
-            'what' => 'This sets the compliance details for one Moodle course: whether it\'s nationally recognised training, its qualification code, name, hours, and any overseas-student (CRICOS) registration.',
-            'why' => 'Getting these details right is what lets student completions count properly and certificates be issued from that course.',
-            'how' => [
-                'Tick "Nationally Recognised" and enter the qualification code, name and nominal hours for this course.',
-                'Set the CRICOS registration and code if the course is delivered to overseas students.',
-                'Use "Generate Certificates for This Course" to issue from here. (Org-wide legal identity, branding and USI live in Plugin Settings, not this page.)',
-            ],
-        ],
-
-        // ── Qualification Builder sub-pages ──────────────────────────────
-        'qualbuilder_edit.php' => [
-            'title' => 'Add / Edit Qualification',
-            'standard' => 'Scope · Std 1.1',
-            'what' => 'Where you set up a course: its code, units, rules, hours, and the Moodle courses that teach each unit.',
-            'why' => 'Getting this setup right is what lets the system spot who has finished, decide certificates, and report data correctly.',
-            'how' => [
-                'Enter the qualification code and fetch its units from training.gov.au.',
-                'Select the semester, then link each unit to its Moodle course.',
-                'Review the rolled-up nominal-hours total and save.',
-            ],
-        ],
-        'qualbuilder_unit.php' => [
-            'title' => 'Add / Edit Unit',
-            'standard' => 'Scope · Std 1.1',
-            'what' => 'Where you add or edit a single subject inside a qualification, including its code, name and study hours.',
-            'why' => 'Getting each subject right means student passes count toward the qualification and the hours report correctly.',
-            'how' => [
-                'Enter or confirm the unit code and name.',
-                'Set the unit type and elective group if applicable.',
-                'Nominal hours auto-fill from the reference table; link the delivery course and save.',
-            ],
-        ],
-        'qualbuilder_courses.php' => [
-            'title' => 'Link Units to Courses',
-            'standard' => 'Delivery mapping',
-            'what' => 'Where you link each unit of competency to the Moodle course that teaches it.',
-            'why' => 'The plugin reads course completions to mark a unit complete, so an unlinked unit can never be marked off automatically.',
-            'how' => [
-                'For each unit, choose the Moodle course that teaches it.',
-                'Add variant courses where the same unit runs in multiple streams.',
-                'Save so the reconciler watches every linked course.',
-            ],
-        ],
-        'qualbuilder_validate.php' => [
-            'title' => 'Check Packaging Rules',
-            'standard' => 'Scope · Std 1.1',
-            'what' => 'This checks that the units you picked add up to a real qualification under the training package rules.',
-            'why' => 'Giving out a qualification with the wrong mix of units is a serious compliance mistake.',
-            'how' => [
-                'Run the check for the qualification.',
-                'A green pass confirms the combination is valid for certification.',
-                'A red fail shows exactly which rule is not met — fix the unit selection.',
-            ],
-        ],
-
-        // ── Students & support sub-pages ─────────────────────────────────
-        'student_profile.php' => [
-            'title' => 'Student Profile',
-            'standard' => 'AVETMISS · Std 1.8',
-            'what' => 'This is one student\'s full record in one place: their personal and reporting details, USI (their student ID number) status, unit results and any certificates issued.',
-            'why' => 'Complete, correct student information is what makes your government reporting valid and your certificates trustworthy.',
-            'how' => [
-                'Review the readiness and completeness cards for any gaps.',
-                'Complete missing AVETMISS fields and verify the USI.',
-                'Save; the profile feeds Student Results, certificates and reporting.',
-            ],
-        ],
-        'student_enrolments.php' => [
-            'title' => 'Student Enrolments',
-            'standard' => 'AVETMISS NAT00120',
-            'what' => 'A student\'s unit-by-unit enrolment records, showing their result, how they studied, dates, and hours.',
-            'why' => 'These records are exactly what your national data reports contain, so they need to be accurate and complete.',
-            'how' => [
-                'Review each unit enrolment and its outcome.',
-                'Scheduled hours default from the authoritative nominal hours when left blank.',
-                'Correct any dates or outcomes before reporting.',
-            ],
-        ],
-        'student_support_input.php' => [
-            'title' => 'Student Support Input',
-            'standard' => 'Standard 2.3–2.6',
-            'what' => 'Where a teacher notes the extra help or adjustments a student was given.',
-            'why' => 'The rules say you must spot what a student needs and show the help you actually gave them.',
-            'how' => [
-                'Record the support needs and reasonable adjustments for the student.',
-                'Note wellbeing referrals where relevant.',
-                'Save; the record is retained and auditable.',
-            ],
-        ],
-        'my_profile.php' => [
-            'title' => 'My AVETMISS Profile',
-            'standard' => 'Learner data',
-            'what' => 'The form where students fill in and check their own personal details and USI (Unique Student Identifier).',
-            'why' => 'When students supply their own details it means less chasing for you and cleaner data for your national VET reports.',
-            'how' => [
-                'Complete every highlighted mandatory field.',
-                'Enter or confirm your USI.',
-                'Save so your record is ready for reporting and certificates.',
-            ],
-        ],
-        'mydocs.php' => [
-            'title' => 'My Documents',
-            'standard' => 'Learner access',
-            'what' => 'This is the student\'s own area where they can view documents you have shared with them.',
-            'why' => 'Letting students get their own documents saves time and cuts down admin requests.',
-            'how' => [
-                'Browse the documents shared with you.',
-                'Download any document you need.',
-                'Check back when new documents are issued.',
-            ],
-        ],
-        'marketing_cards.php' => [
-            'title' => 'Pre-Enrolment Information',
-            'standard' => 'Standard 2.1',
-            'what' => 'This is the information you show people before they enrol, covering the training, fees, their obligations and likely outcomes.',
-            'why' => 'You\'re required to give people accurate, clear information before they sign up so they know what they\'re committing to.',
-            'how' => [
-                'Review each information card for accuracy and currency.',
-                'Ensure fees, refunds, support and complaints information are covered.',
-                'Keep the set reviewed and version-controlled.',
-            ],
-        ],
-        'suitability_bulk.php' => [
-            'title' => 'Send Suitability Reviews',
-            'standard' => 'Standard 2.2',
-            'what' => 'Sends the before-you-start suitability check to a group of students at the same time.',
-            'why' => 'You must check each student is ready for the course before they enrol, and doing it in bulk makes sure no one is missed.',
-            'how' => [
-                'Select the students to send the review to.',
-                'Send; each student receives a secure form link.',
-                'Track completion on the suitability records.',
-            ],
-        ],
-        'suitability_send.php' => [
-            'title' => 'Send Suitability Review',
-            'standard' => 'Standard 2.2',
-            'what' => 'Where you send one student the pre-enrolment check that asks if a course is right for them.',
-            'why' => 'It gives you proof that you checked a course suited the student before they signed up.',
-            'how' => [
-                'Confirm the student and qualification.',
-                'Send the secure form link.',
-                'Review the outcome and any support needs when completed.',
-            ],
-        ],
-        'suitability_view.php' => [
-            'title' => 'Suitability Review',
-            'standard' => 'Standard 2.2',
-            'what' => 'The completed check of whether a student is ready for the course, covering their schooling, reading and maths level, computer skills, support needs, and the trainer\'s decision.',
-            'why' => 'It is your proof that the student was assessed as suitable, with support if needed, before they enrolled.',
-            'how' => [
-                'Read the student\'s responses and self-reported levels.',
-                'Record the trainer decision and any support to be provided.',
-                'Record the decision, advice and justification, then tick the declaration to finalise.',
-            ],
-        ],
-        'student_declaration_send.php' => [
-            'title' => 'Send Student Declaration',
-            'standard' => 'Standard 2.1',
-            'what' => 'This sends a student the pre-enrolment form to sign, confirming they understood the course information.',
-            'why' => 'A signed form proves the student made an informed choice before enrolling.',
-            'how' => [
-                'Confirm the student and the information provided.',
-                'Send the declaration for signature.',
-                'The signed declaration appears on the student\'s pre-enrolment readiness.',
-            ],
-        ],
-
-        // ── Workforce sub-pages ──────────────────────────────────────────
-        'trainer_edit.php' => [
-            'title' => 'Add / Edit Trainer',
-            'standard' => 'Standard 3.1',
-            'what' => 'This is a trainer or assessor\'s record: their teaching qualification and its expiry, plus their industry skills and how current they are.',
-            'why' => 'Training must be delivered by properly qualified, up-to-date people, and this keeps the evidence on file.',
-            'how' => [
-                'Record the TAE qualification and its expiry.',
-                'Add vocational competencies and industry currency with evidence.',
-                'Save; expiry and currency warnings then track automatically.',
-            ],
-        ],
-        'trainer_currency.php' => [
-            'title' => 'Industry Currency',
-            'standard' => 'Standard 3.1',
-            'what' => 'A record of a trainer\'s up-to-date, real-world industry skills, with evidence to back it up.',
-            'why' => 'Trainers must keep current industry skills, not just a teaching qualification, and auditors often check this.',
-            'how' => [
-                'Describe the recent industry engagement or activity.',
-                'Attach the supporting evidence file.',
-                'Keep it current so the currency status stays green.',
-            ],
-        ],
-        'trainer_voccomp.php' => [
-            'title' => 'Vocational Competency',
-            'standard' => 'Standard 3.1',
-            'what' => 'Where you record the hands-on skills a trainer has, matched to the subjects they teach, with proof.',
-            'why' => 'A trainer must actually hold the skills for every subject they teach or assess, and this shows it.',
-            'how' => [
-                'Record the qualifications and competencies the trainer holds.',
-                'Attach evidence of each.',
-                'Confirm they cover the units the trainer delivers.',
-            ],
-        ],
-        'supervision_edit.php' => [
-            'title' => 'Edit Supervision',
-            'standard' => 'Standard 3.2',
-            'what' => 'The supervision setup for a trainer who does not yet hold the full trainer qualification and teaches under someone who does.',
-            'why' => 'A not-yet-qualified trainer may only teach while supervised, and must finish their trainer qualification within two years.',
-            'how' => [
-                'Assign a supervisor who holds a full, current credential.',
-                'Record the arrangement and the TAE completion deadline.',
-                'Monitor the two-year window.',
-            ],
-        ],
-        'validation_edit.php' => [
-            'title' => 'Record a Validation',
-            'standard' => 'Standard 1.5',
-            'what' => 'This records one assessment check: the course, the independent reviewers, what they found, and any fixes made.',
-            'why' => 'You must have someone independent regularly check your assessments and act on what they find.',
-            'how' => [
-                'Record the product validated and the validators (confirming independence).',
-                'Capture the outcome and any issues found.',
-                'Log rectification actions and complete them.',
-            ],
-        ],
-        'validator_edit.php' => [
-            'title' => 'Edit Validator',
-            'standard' => 'Standard 1.5',
-            'what' => 'This is the record for one person on your validation panel and the qualifications that make them fit to check your assessments.',
-            'why' => 'Assessment checks only count when done by people with the right skills who weren\'t involved in the original marking.',
-            'how' => [
-                'Record the validator\'s name and credentials.',
-                'Note their independence from the delivery being validated.',
-                'Save so they can be selected on a validation record.',
-            ],
-        ],
-
-        // ── RPL / register edit pages ────────────────────────────────────
-        'rpl_edit.php' => [
-            'title' => 'RPL / Credit Transfer Record',
-            'standard' => 'Standard 1.6–1.7',
-            'what' => 'One record of giving a student credit for skills they already have, showing the evidence, assessor, and result.',
-            'why' => 'Awarding a unit without teaching it must be justified, so the evidence and student notification all need recording.',
-            'how' => [
-                'Link the student and unit, and choose the assessor (their TAE currency is checked).',
-                'Attach evidence, complete the evidence-to-criteria matrix, and record any superseded-unit mapping.',
-                'Set the decision and tick "outcome communicated"; approval posts the outcome to Student Results.',
-            ],
-        ],
-        'complaint_edit.php' => [
-            'title' => 'Complaint Record',
-            'standard' => 'Standard 2.7',
-            'what' => 'Where you record a single complaint: who was involved, what happened, and how it was sorted out.',
-            'why' => 'You must handle complaints fairly and on time, and show everyone was told the result.',
-            'how' => [
-                'Record the complainant, respondent and the issue.',
-                'Log the handling steps and the resolution.',
-                'Record the outcome communicated and the date.',
-            ],
-        ],
-        'appeal_edit.php' => [
-            'title' => 'Appeal Record',
-            'standard' => 'Standard 2.8',
-            'what' => 'One appeal record showing the original decision, who independently reviewed it, and whether the record was corrected.',
-            'why' => 'Appeals must be reviewed by someone independent, and a successful appeal means the original result must be fixed.',
-            'how' => [
-                'Record the decision being appealed and the reviewer (confirming independence).',
-                'Capture the review outcome.',
-                'If upheld, correct the underlying assessment record.',
-            ],
-        ],
-        'improvement_edit.php' => [
-            'title' => 'Continuous Improvement',
-            'standard' => 'Standard 4.1–4.2',
-            'what' => 'This records one improvement: a problem or idea, what you did about it, and the result.',
-            'why' => 'Always looking for ways to improve is central to running a quality RTO and showing it works.',
-            'how' => [
-                'Record the issue or opportunity and its source.',
-                'Document the action and who is responsible.',
-                'Close it out with the result achieved.',
-            ],
-        ],
-
-        // ── Governance sub-pages ─────────────────────────────────────────
-        'governance_edit.php' => [
-            'title' => 'Governance Record',
-            'standard' => 'Standard 4.1',
-            'what' => 'This records a person in charge, a major change, or a yearly compliance declaration in your governance register.',
-            'why' => 'The regulator requires suitable, accountable people running your organisation and expects to be told about major changes.',
-            'how' => [
-                'Record the governing person and their fit-and-proper declaration, or the material change.',
-                'Capture dates and supporting detail.',
-                'Keep the register current as people and structures change.',
-            ],
-        ],
-        'governance_minutes_edit.php' => [
-            'title' => 'Governance Minutes',
-            'standard' => 'Standard 4.1',
-            'what' => 'The written minutes of one of your organisation\'s management or governance meetings.',
-            'why' => 'Minutes prove your leadership is actively meeting, making decisions, and recording them.',
-            'how' => [
-                'Record the meeting date and attendees.',
-                'Capture the decisions and actions.',
-                'Save as governance evidence.',
-            ],
-        ],
-        'governance_roles_edit.php' => [
-            'title' => 'Governance Roles',
-            'standard' => 'Standard 4.1',
-            'what' => 'Where you set out the jobs and responsibilities of the people who run your organisation.',
-            'why' => 'Making clear who is responsible for what is part of showing the organisation is well run.',
-            'how' => [
-                'Define each role and who holds it.',
-                'Record the responsibilities attached to it.',
-                'Keep it aligned with your actual structure.',
-            ],
-        ],
-
-        // ── Other register edit pages ────────────────────────────────────
-        'risk_edit.php' => [
-            'title' => 'Risk Record',
-            'standard' => 'Standard 4.2',
-            'what' => 'One risk in detail: how likely and serious it is, what you do about it, who owns it, and when to review it.',
-            'why' => 'Managing each risk actively keeps small problems from growing into quality or compliance failures.',
-            'how' => [
-                'Describe the risk and rate its likelihood and impact.',
-                'Record the mitigation and the owner.',
-                'Set a review date and revisit it.',
-            ],
-        ],
-        'feeprotection_edit.php' => [
-            'title' => 'Fee Record',
-            'standard' => 'Standard 2.1',
-            'what' => 'This is one student\'s record of fees paid in advance and how that money is kept safe.',
-            'why' => 'Fees paid upfront above a set limit must be protected, and the student must be told how.',
-            'how' => [
-                'Record the prepaid amount and the protection measure.',
-                'Confirm the student was informed.',
-                'Keep it current for audit.',
-            ],
-        ],
-        'insurance_edit.php' => [
-            'title' => 'Insurance Policy',
-            'standard' => 'Standard 4.1',
-            'what' => 'This is where you add or edit one insurance policy: what it covers, who provides it and when it expires.',
-            'why' => 'Keeping insurance current and adequate is part of proving your organisation is well run and financially sound.',
-            'how' => [
-                'Record the policy, cover and expiry.',
-                'Attach or reference the certificate of currency.',
-                'Renew before expiry.',
-            ],
-        ],
-        'thirdparty_edit.php' => [
-            'title' => 'Third-Party Arrangement',
-            'standard' => 'Standard 4.1',
-            'what' => 'The details of one outside organisation delivering training or services for you, and its written agreement.',
-            'why' => 'You stay responsible for what they deliver, so you must have a written agreement and keep oversight of their work.',
-            'how' => [
-                'Record the third party and the written agreement.',
-                'Confirm quality oversight and NRT-logo / AQF controls.',
-                'Ensure students are told when a third party is involved.',
-            ],
-        ],
-        'transition_edit.php' => [
-            'title' => 'Product Transition',
-            'standard' => 'Standard 1.4',
-            'what' => 'Where you write the plan for moving students off a retired course onto its newer version.',
-            'why' => 'When a course is replaced you must move students across in time, and this keeps that plan on record.',
-            'how' => [
-                'Record the superseded product and the current replacement.',
-                'Set the teach-out end date.',
-                'Document how affected students complete or transition.',
-            ],
-        ],
-        'location_edit.php' => [
-            'title' => 'Delivery Location',
-            'standard' => 'Scope',
-            'what' => 'The details for one place you deliver training, whether a campus, a workplace, or online.',
-            'why' => 'Your delivery locations are part of your registration and national VET reporting, so they must be accurate.',
-            'how' => [
-                'Record the location and its details.',
-                'Note the environment type and any WHS status.',
-                'Keep it aligned with your scope.',
-            ],
-        ],
-
-        // ── Certificate sub-pages ────────────────────────────────────────
-        'issue_certificate.php' => [
-            'title' => 'Issue Certificate',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'This gives one student their certificate for a completed qualification or set of units.',
-            'why' => 'A certificate is your legal proof a student is competent, so it can only go to someone who truly passed and has a checked student number (USI).',
-            'how' => [
-                'Confirm the student and what they have completed.',
-                'The verified-USI and RTO-identity gates are enforced automatically.',
-                'Issue; the certificate is registered and independently verifiable.',
-            ],
-        ],
-        'cert_template_edit.php' => [
-            'title' => 'Certificate Template Editor',
-            'standard' => 'AQF issuance',
-            'what' => 'This is the drag-and-drop designer for how a certificate looks: your branding, signatures, required wording and the verification code.',
-            'why' => 'There are set rules for what must appear on each certificate, and this makes sure every one you issue meets them.',
-            'how' => [
-                'Place fields and branding; images pull from your RTO / Certificate Settings.',
-                'Keep the mandatory statements and QR in place.',
-                'Save and activate; issued certificates snapshot the template.',
-            ],
-        ],
-        'email_cert.php' => [
-            'title' => 'Email Certificate',
-            'standard' => 'Learner access',
-            'what' => 'Emails a student their certificate as a PDF.',
-            'why' => 'Getting the certificate to the student quickly makes finishing the course a smooth experience.',
-            'how' => [
-                'Confirm the student and certificate.',
-                'Send; the PDF is attached to the email.',
-                'The student can also self-serve from My Certificates.',
-            ],
-        ],
-        'generate_course_certs.php' => [
-            'title' => 'Generate Certificates by Course',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'Where you print certificates for a whole class of finished students in one go.',
-            'why' => 'It saves issuing them one by one while still checking each student actually passed and has a valid student number.',
-            'how' => [
-                'Select the course and review the eligible students.',
-                'Students missing a USI are skipped, not failed.',
-                'Generate; certificates are registered and verifiable.',
-            ],
-        ],
-        'generate_qual_certs.php' => [
-            'title' => 'Generate Certificates by Qualification',
-            'standard' => 'Std 1.8 · Clause 12',
-            'what' => 'Where you print full qualification certificates in bulk for students who have passed every required unit.',
-            'why' => 'It issues certificates quickly while only allowing genuinely finished, USI-verified students through.',
-            'how' => [
-                'Select the qualification and review who is ready.',
-                'Check the USI column: a student without a verified USI cannot be ticked, and their row says why and links to their profile.',
-                'Generate; the register and verification update. Refused certificates cost nothing.',
-            ],
-        ],
-
-        // ── Surveys / QI sub-pages ───────────────────────────────────────
-        'survey_send.php' => [
-            'title' => 'Send Survey',
-            'standard' => 'Standard 4.4',
-            'what' => 'This sends the official learner or employer satisfaction survey to the right people.',
-            'why' => 'You must collect learner and employer feedback each year for your required quality reporting.',
-            'how' => [
-                'Choose the questionnaire and recipients.',
-                'Send the secure survey links.',
-                'Track responses on Survey Responses.',
-            ],
-        ],
-        'survey_responses.php' => [
-            'title' => 'Survey Responses',
-            'standard' => 'Standard 4.4',
-            'what' => 'This shows the answers you collected from your Learner and Employer surveys, plus how many people replied.',
-            'why' => 'Having enough real responses is what makes your yearly quality report believable.',
-            'how' => [
-                'Review responses and the response rate.',
-                'Follow up where the rate is low.',
-                'Use the QI Summary Report for your submission.',
-            ],
-        ],
-
-        // ── TAS sub-pages ────────────────────────────────────────────────
-        'tas_edit.php' => [
-            'title' => 'Edit Training & Assessment Strategy',
-            'standard' => 'Standard 1.1–1.2',
-            'what' => 'The full training and assessment strategy for one course, covering delivery, assessment, resources, and study hours.',
-            'why' => 'An up-to-date strategy for each course is a core requirement and one of the first documents auditors ask to see.',
-            'how' => [
-                'Complete each of the nine sections (the progress bar tracks you).',
-                'Nominal hours and volume of learning pre-fill from your data.',
-                'Preview, then export to HTML or PDF as audit evidence.',
-            ],
-        ],
-        'tas_consultation.php' => [
-            'title' => 'Industry Consultation',
-            'standard' => 'Standard 1.3',
-            'what' => 'Where you record talking to employers and industry to shape how a course is taught and assessed.',
-            'why' => 'The rules say industry input must guide your training, and this is where you prove that happened.',
-            'how' => [
-                'Record who you consulted and when.',
-                'Capture the feedback and how it shaped delivery/assessment.',
-                'Keep it with the TAS as evidence.',
-            ],
-        ],
-
-        // ── Reporting / admin sub-pages ──────────────────────────────────
-        'alerts.php' => [
-            'title' => 'Compliance Alerts',
-            'standard' => 'Self-assurance',
-            'what' => 'An on-demand scan that flags compliance problems needing attention, which you can then acknowledge, resolve, or dismiss.',
-            'why' => 'Finding issues yourself means they get fixed before they turn into audit findings.',
-            'how' => [
-                'Click "Run Compliance Scan" to check for current risks.',
-                'Work each alert with Acknowledge, Resolve or Dismiss.',
-                'Re-run the scan after fixing issues to confirm they clear.',
-            ],
-        ],
-        'ai_analysis.php' => [
-            'title' => 'AI Survey Analysis',
-            'standard' => 'Standard 4.4',
-            'what' => 'This uses AI to read your survey comments and pull out the main themes and mood.',
-            'why' => 'Turning lots of written comments into clear themes helps you act on feedback and improve.',
-            'how' => [
-                'Select the survey set to analyse.',
-                'Review the surfaced themes and sentiment.',
-                'Feed insights into your continuous-improvement register.',
-            ],
-        ],
-        'ai_usage_report.php' => [
-            'title' => 'AI Usage Report',
-            'standard' => 'Transparency',
-            'what' => 'This shows which AI-assisted features in the plugin have been used and how much.',
-            'why' => 'Seeing where AI was used keeps things open and helps you keep proper oversight.',
-            'how' => [
-                'Review where AI assistance has been used.',
-                'Use it for internal oversight and reporting.',
-            ],
-        ],
-        'auditlog.php' => [
-            'title' => 'Audit Log',
-            'standard' => 'Integrity',
-            'what' => 'A time-stamped list of every time a compliance record was created, changed, or deleted in the plugin.',
-            'why' => 'This trail proves your records were not quietly altered, which your regulator expects to see.',
-            'how' => [
-                'Filter the log by record type, user or date.',
-                'Use it to trace who changed what and when.',
-            ],
-        ],
-        'audit.php' => [
-            'title' => 'Audit Log',
-            'standard' => 'Integrity',
-            'what' => 'A time-stamped history of every change made to your records in this tool.',
-            'why' => 'It proves nothing was quietly changed, so your records can be trusted.',
-            'how' => [
-                'Filter by Entity Type (Student, Certificate, TAS, Trainer…), Action or User ID.',
-                'Trace who changed what and when.',
-            ],
-        ],
-        'practice_guides.php' => [
-            'title' => 'Practice Guides',
-            'standard' => 'Reference',
-            'what' => 'A plain-English library summarising the regulator\'s practice guides for each part of the plugin.',
-            'why' => 'Understanding what each rule is really for helps you meet it properly, not just tick a box.',
-            'how' => [
-                'Browse the guide relevant to your task.',
-                'Follow the links to the pages that hold the evidence.',
-            ],
-        ],
-        'plugin_settings.php' => [
-            'title' => 'Plugin Settings',
-            'standard' => 'Configuration',
-            'what' => 'This is where you set up how the plugin works: its links to other systems, defaults and options.',
-            'why' => 'Getting these settings right makes the plugin behave the way your RTO needs on every page.',
-            'how' => [
-                'Use the tabs (RTO Details, Platform API, Certificates, USI Settings, and more) to reach each area.',
-                'Adjust the settings on the active tab.',
-                'Click Save changes; they apply across the plugin.',
-            ],
-        ],
-        // Per-tab cards for the settings page (resolved via ?section=).
-        'plugin_settings.php:local_rtocompliance_settings' => [
-            'title' => 'RTO Details', 'standard' => 'Configuration',
-            'what' => 'This holds your organisation\'s identity: legal name, provider code (your official RTO number), the person who signs off, and contact details.',
-            'why' => 'These print on every certificate and show up across reports, so they must be exact, and certificates can\'t be issued while the required ones are blank.',
-            'how' => ['Enter your legal name and national provider code exactly as registered.', 'Set the authorised signatory name and title.', 'Click Save changes.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_api' => [
-            'title' => 'Platform API', 'standard' => 'Integration',
-            'what' => 'The connection settings that link this plugin to the RTO Compliance platform, using a web address, Site ID, and key.',
-            'why' => 'Some features, like checking a student\'s Unique Student Identifier and credit balance, only work once this is set up.',
-            'how' => ['Enter the API URL, Site ID and API Key from your platform account.', 'Save changes.', 'Confirm the credit balance appears in the sidebar.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_certs' => [
-            'title' => 'Certificate Settings', 'standard' => 'AQF issuance',
-            'what' => 'Where you set the default look and required wording used on every certificate you issue.',
-            'why' => 'Setting these once means every certificate starts correct and on-brand without you redoing it each time.',
-            'how' => ['Upload your logos, signatory signature and organisation seal.', 'Set the certificate number prefix and mandatory statements.', 'Save; the certificate templates and editor pick them up.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_usi' => [
-            'title' => 'USI Settings', 'standard' => 'Clause 12',
-            'what' => 'Where you set up how the plugin checks each student\'s USI (Unique Student Identifier) against the national registry.',
-            'why' => 'A verified USI is legally required before you can issue any nationally recognised certificate.',
-            'how' => ['Confirm the USI verification method and configuration.', 'Save changes.', 'Students with a USI and DOB then verify automatically.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_autosurvey' => [
-            'title' => 'Auto-Survey', 'standard' => 'Standard 4.4',
-            'what' => 'This sets the surveys to send themselves automatically to learners and employers.',
-            'why' => 'Sending surveys automatically gets more replies and keeps your yearly feedback data up to date.',
-            'how' => ['Enable auto-survey and set the timing/triggers.', 'Confirm the recipient rules.', 'Save changes.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_asqa2025' => [
-            'title' => 'ASQA 2025', 'standard' => '2025 Standards',
-            'what' => 'This is where you switch on and adjust the features for the 2025 training standards, such as self-checks and compliance alerts.',
-            'why' => 'These settings control how the plugin helps you meet the newer 2025 rules for training organisations.',
-            'how' => ['Review each 2025-Standards option.', 'Adjust to your self-assurance approach.', 'Save changes.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_statefunding' => [
-            'title' => 'State Funding', 'standard' => 'AVETMISS below-the-line',
-            'what' => 'Default funding details for each state, used to fill the government-funding fields in your national data reports.',
-            'why' => 'Funded training needs state-specific codes, so setting defaults here fills them in automatically and cuts down mistakes.',
-            'how' => ['Complete only the states where your RTO holds a funded contract.', 'Enter the STA identifier and purchasing contract codes.', 'Save; trainers can override per enrolment.'],
-        ],
-        'plugin_settings.php:local_rtocompliance_maintenance' => [
-            'title' => 'Maintenance', 'standard' => 'Administration',
-            'what' => 'Where you run tidy-up tasks that refresh the tool\'s saved data.',
-            'why' => 'Running these now and then keeps figures and links accurate after big imports or setting changes.',
-            'how' => ['Read each maintenance action before running it.', 'Run the relevant tool (e.g. rebuild caches after a big import).', 'Purge all caches afterwards if prompted.'],
-        ],
-        'compliance_map.php' => [
-            'title' => 'Compliance Modules',
-            'standard' => '2025 Standards',
-            'what' => 'An overview of the plugin\'s compliance tools, grouped by quality area.',
-            'why' => 'It shows you everything the plugin covers and lets you jump straight to the right tool.',
-            'how' => [
-                'Browse the modules by quality area.',
-                'Open the module you need.',
-                'For a Standard-by-Standard view, use ASQA Compliance Mapping.',
-            ],
-        ],
-    ];
+    $content = [];
+    foreach (array_keys(local_rtocompliance_page_help_content_spec()) as $lookup) {
+        $content[$lookup] = local_rtocompliance_page_help_content_entry($lookup);
+    }
     return $content;
+}
+
+/**
+ * PAGE HELP CARD (6.9.0) — string map for the base help card registry. Each entry is
+ * [string-key prefix, number of "how" steps]; the text lives in the language file as
+ * lib_hc_<prefix>_title, _standard, _what, _why and _how_<n>.
+ *
+ * @return array
+ */
+function local_rtocompliance_page_help_content_spec(): array {
+    return [
+        'compliance_health.php' => ['compliance_health', 3],
+        'students.php' => ['students', 3],
+        'student_support.php' => ['student_support', 3],
+        'qualbuilder.php' => ['qualbuilder', 4],
+        'qualbuilder_results.php' => ['qualbuilder_results', 3],
+        'course_map.php' => ['course_map', 3],
+        'data_import.php' => ['data_import', 3],
+        'nat_validate.php' => ['nat_validate', 3],
+        'natexport.php' => ['natexport', 3],
+        'certificates.php' => ['certificates', 3],
+        'cert_templates.php' => ['cert_templates', 3],
+        'cert_test.php' => ['cert_test', 3],
+        'qual_cert_hub.php' => ['qual_cert_hub', 3],
+        'soa_issue.php' => ['soa_issue', 3],
+        'mycerts.php' => ['mycerts', 3],
+        'trainers.php' => ['trainers', 3],
+        'trainer_dashboard.php' => ['trainer_dashboard', 3],
+        'workforce_management.php' => ['workforce_management', 3],
+        'supervision.php' => ['supervision', 3],
+        'validation.php' => ['validation', 3],
+        'rpl.php' => ['rpl', 3],
+        'marketing_info.php' => ['marketing_info', 3],
+        'complaints.php' => ['complaints', 3],
+        'surveys.php' => ['surveys', 3],
+        'qi_report.php' => ['qi_report', 3],
+        'governance.php' => ['governance', 3],
+        'risk.php' => ['risk', 3],
+        'feeprotection.php' => ['feeprotection', 3],
+        'insurance.php' => ['insurance', 3],
+        'thirdparty.php' => ['thirdparty', 3],
+        'transitions.php' => ['transitions', 3],
+        'asqa_standards_map.php' => ['asqa_standards_map', 3],
+        'tas.php' => ['tas', 3],
+        'usi_settings.php' => ['usi_settings', 3],
+        'deadlines.php' => ['deadlines', 3],
+        'locations.php' => ['locations', 3],
+        'reconcile.php' => ['reconcile', 3],
+        'nominalhours_import.php' => ['nominalhours_import', 3],
+        'course_settings.php' => ['course_settings', 3],
+        'qualbuilder_edit.php' => ['qualbuilder_edit', 3],
+        'qualbuilder_unit.php' => ['qualbuilder_unit', 3],
+        'qualbuilder_courses.php' => ['qualbuilder_courses', 3],
+        'qualbuilder_validate.php' => ['qualbuilder_validate', 3],
+        'student_profile.php' => ['student_profile', 3],
+        'student_enrolments.php' => ['student_enrolments', 3],
+        'student_support_input.php' => ['student_support_input', 3],
+        'my_profile.php' => ['my_profile', 3],
+        'mydocs.php' => ['mydocs', 3],
+        'marketing_cards.php' => ['marketing_cards', 3],
+        'suitability_bulk.php' => ['suitability_bulk', 3],
+        'suitability_send.php' => ['suitability_send', 3],
+        'suitability_view.php' => ['suitability_view', 3],
+        'student_declaration_send.php' => ['student_declaration_send', 3],
+        'trainer_edit.php' => ['trainer_edit', 3],
+        'trainer_currency.php' => ['trainer_currency', 3],
+        'trainer_voccomp.php' => ['trainer_voccomp', 3],
+        'supervision_edit.php' => ['supervision_edit', 3],
+        'validation_edit.php' => ['validation_edit', 3],
+        'validator_edit.php' => ['validator_edit', 3],
+        'rpl_edit.php' => ['rpl_edit', 3],
+        'complaint_edit.php' => ['complaint_edit', 3],
+        'appeal_edit.php' => ['appeal_edit', 3],
+        'improvement_edit.php' => ['improvement_edit', 3],
+        'governance_edit.php' => ['governance_edit', 3],
+        'governance_minutes_edit.php' => ['governance_minutes_edit', 3],
+        'governance_roles_edit.php' => ['governance_roles_edit', 3],
+        'risk_edit.php' => ['risk_edit', 3],
+        'feeprotection_edit.php' => ['feeprotection_edit', 3],
+        'insurance_edit.php' => ['insurance_edit', 3],
+        'thirdparty_edit.php' => ['thirdparty_edit', 3],
+        'transition_edit.php' => ['transition_edit', 3],
+        'location_edit.php' => ['location_edit', 3],
+        'issue_certificate.php' => ['issue_certificate', 3],
+        'cert_template_edit.php' => ['cert_template_edit', 3],
+        'email_cert.php' => ['email_cert', 3],
+        'generate_course_certs.php' => ['generate_course_certs', 3],
+        'generate_qual_certs.php' => ['generate_qual_certs', 3],
+        'survey_send.php' => ['survey_send', 3],
+        'survey_responses.php' => ['survey_responses', 3],
+        'tas_edit.php' => ['tas_edit', 3],
+        'tas_consultation.php' => ['tas_consultation', 3],
+        'alerts.php' => ['alerts', 3],
+        'ai_analysis.php' => ['ai_analysis', 3],
+        'ai_usage_report.php' => ['ai_usage_report', 2],
+        'auditlog.php' => ['auditlog', 2],
+        'audit.php' => ['audit', 2],
+        'practice_guides.php' => ['practice_guides', 2],
+        'plugin_settings.php' => ['plugin_settings', 3],
+        'plugin_settings.php:local_rtocompliance_settings' => ['plugin_settings_settings', 3],
+        'plugin_settings.php:local_rtocompliance_api' => ['plugin_settings_api', 3],
+        'plugin_settings.php:local_rtocompliance_certs' => ['plugin_settings_certs', 3],
+        'plugin_settings.php:local_rtocompliance_usi' => ['plugin_settings_usi', 3],
+        'plugin_settings.php:local_rtocompliance_autosurvey' => ['plugin_settings_autosurvey', 3],
+        'plugin_settings.php:local_rtocompliance_asqa2025' => ['plugin_settings_asqa2025', 3],
+        'plugin_settings.php:local_rtocompliance_statefunding' => ['plugin_settings_statefunding', 3],
+        'plugin_settings.php:local_rtocompliance_maintenance' => ['plugin_settings_maintenance', 3],
+        'compliance_map.php' => ['compliance_map', 3],
+    ];
+}
+
+/**
+ * PAGE HELP CARD (6.9.0) — resolve the base help card entry for one page from the language file.
+ *
+ * @param string $lookup script or 'script:section'
+ * @return array|null ['title', 'standard', 'what', 'why', 'how'] or null when not registered
+ */
+function local_rtocompliance_page_help_content_entry(string $lookup): ?array {
+    $spec = local_rtocompliance_page_help_content_spec();
+    if (!isset($spec[$lookup])) {
+        return null;
+    }
+    [$p, $hows] = $spec[$lookup];
+    $entry = [];
+    foreach (['title', 'standard', 'what', 'why'] as $field) {
+        $entry[$field] = get_string('lib_hc_' . $p . '_' . $field, 'local_rtocompliance');
+    }
+    $entry['how'] = [];
+    for ($i = 1; $i <= $hows; $i++) {
+        $entry['how'][] = get_string('lib_hc_' . $p . '_how_' . $i, 'local_rtocompliance');
+    }
+    return $entry;
 }
 
 function local_rtocompliance_myprofile_navigation(core_user\output\myprofile\tree $tree, $user, $iscurrentuser, $course) {
@@ -4445,7 +1673,7 @@ function local_rtocompliance_publish_cert_to_registry(stdClass $cert, stdClass $
             'studentLastInitial' => substr((string) ($user->lastname ?? ''), 0, 1),
             'rtoName'            => (string) (get_config('local_rtocompliance', 'rtoname')
                                         ?: get_config('moodle', 'fullname')
-                                        ?: 'Training Organisation'),
+                                        ?: get_string('lib_default_rtoname', 'local_rtocompliance')),
             'issueDate'          => (int) ($cert->issuedate ?? time()),
             'expiryDate'         => !empty($cert->expirydate) ? (int) $cert->expirydate : null,
             'status'             => $certstatusmap[$cert->status ?? 'issued'] ?? 'active',
@@ -4539,19 +1767,19 @@ function local_rtocompliance_update_registry_status(string $verifytoken, string 
 function local_rtocompliance_get_state_regulators() {
     return [
         // National regulator — covers QLD, NSW, SA, ACT, NT, TAS (and international) for RTO registration.
-        'asqa'          => 'ASQA (Australian Skills Quality Authority — National)',
+        'asqa'          => get_string('lib_regulator_asqa', 'local_rtocompliance'),
         // State-based RTO registration regulators.
-        'vrqa_vic'      => 'VRQA (Victorian Registration and Qualifications Authority — VIC)',
-        'tac_wa'        => 'TAC (Training Accreditation Council — WA)',
+        'vrqa_vic'      => get_string('lib_regulator_vrqa_vic', 'local_rtocompliance'),
+        'tac_wa'        => get_string('lib_regulator_tac_wa', 'local_rtocompliance'),
         // State/territory training authorities — relevant for state-funded training and AVETMISS reporting.
-        'desbt_qld'     => 'DESBT (Dept of Employment, Small Business & Training — QLD)',
-        'skills_nsw'    => 'Skills NSW (Department of Education — NSW)',
-        'sa_skills'     => 'SA Skills (Dept for Innovation and Skills — SA)',
-        'dtwd_wa'       => 'DTWD (Dept of Training and Workforce Development — WA)',
-        'tasc_tas'      => 'TASC (Tasmanian Assessment, Standards and Certification — TAS)',
-        'skills_tas'    => 'Skills Tasmania (TAS)',
-        'skills_act'    => 'Skills Canberra (ACT)',
-        'nt_ditt'       => 'NT DITT (Dept of Industry, Tourism and Trade — NT)',
+        'desbt_qld'     => get_string('lib_regulator_desbt_qld', 'local_rtocompliance'),
+        'skills_nsw'    => get_string('lib_regulator_skills_nsw', 'local_rtocompliance'),
+        'sa_skills'     => get_string('lib_regulator_sa_skills', 'local_rtocompliance'),
+        'dtwd_wa'       => get_string('lib_regulator_dtwd_wa', 'local_rtocompliance'),
+        'tasc_tas'      => get_string('lib_regulator_tasc_tas', 'local_rtocompliance'),
+        'skills_tas'    => get_string('lib_regulator_skills_tas', 'local_rtocompliance'),
+        'skills_act'    => get_string('lib_regulator_skills_act', 'local_rtocompliance'),
+        'nt_ditt'       => get_string('lib_regulator_nt_ditt', 'local_rtocompliance'),
     ];
 }
 
@@ -5882,74 +3110,81 @@ function local_rtocompliance_generate_cert_number(string $certtype): string {
  * @return array List of ['title', 'color', 'modules' => [['url','icon','title','desc','standards'?], ...]].
  */
 function local_rtocompliance_compliance_modules(): array {
+    // Titles and descriptions are returned as HTML (the caller prints them as markup).
+    $txt = function (string $key): string {
+        return s(get_string($key, 'local_rtocompliance'));
+    };
+    $cat = function (string $key) use ($txt): string {
+        return $txt('lib_cm_cat_' . $key) . '<br>' . html_writer::span($txt('lib_cm_cat_' . $key . '_ref'), 'clause-ref');
+    };
     return [
         [
-            'title' => 'Quality Area 1: Training &amp; Assessment<br><span class="clause-ref">(Part 1, Divisions 1–4)</span>',
+            'title' => $cat('qa1'),
             'color' => 'amber',
             'modules' => [
-                ['url' => '/local/rtocompliance/tas.php', 'icon' => 'clipboard-list', 'title' => 'Training', 'desc' => 'Standard 1.1–1.2: TAS, industry consultation', 'standards' => '1.1, 1.2'],
-                ['url' => '/local/rtocompliance/tas.php', 'icon' => 'check-circle', 'title' => 'Assessment Plan', 'desc' => 'Standard 1.3–1.4: Assessment practices & methods (see Section 5 of your TAS)', 'standards' => '1.3, 1.4'],
-                ['url' => '/local/rtocompliance/validation.php', 'icon' => 'badge-check', 'title' => 'Validation', 'desc' => 'Standard 1.5: Validation of assessment', 'standards' => '1.5'],
-                ['url' => '/local/rtocompliance/rpl.php', 'icon' => 'repeat', 'title' => 'Recognition of Prior Learning &amp; Credit Transfer', 'desc' => 'Standard 1.6–1.7: RPL and credit transfer pathways', 'standards' => '1.6, 1.7'],
-                ['url' => '/local/rtocompliance/transitions.php', 'icon' => 'refresh-cw', 'title' => 'Training Product Transitions', 'desc' => 'Clause 14: Manage superseded &amp; deleted training products, teach-out planning &amp; student notifications', 'standards' => 'Clause 14'],
-                ['url' => '/local/rtocompliance/tas.php#tas-section-7', 'icon' => 'building-2', 'title' => 'Facilities, Resources &amp; Equipment', 'desc' => 'Standard 1.8: Delivery locations, tools & learning resources (TAS Section 7)', 'standards' => '1.8'],
+                ['url' => '/local/rtocompliance/tas.php', 'icon' => 'clipboard-list', 'title' => $txt('lib_cm_training'), 'desc' => $txt('lib_cm_training_desc'), 'standards' => '1.1, 1.2'],
+                ['url' => '/local/rtocompliance/tas.php', 'icon' => 'check-circle', 'title' => $txt('lib_cm_assessmentplan'), 'desc' => $txt('lib_cm_assessmentplan_desc'), 'standards' => '1.3, 1.4'],
+                ['url' => '/local/rtocompliance/validation.php', 'icon' => 'badge-check', 'title' => $txt('lib_cm_validation'), 'desc' => $txt('lib_cm_validation_desc'), 'standards' => '1.5'],
+                ['url' => '/local/rtocompliance/rpl.php', 'icon' => 'repeat', 'title' => $txt('lib_cm_recognitionofpriorlearni'), 'desc' => $txt('lib_cm_recognitionofpriorlearni_desc'), 'standards' => '1.6, 1.7'],
+                ['url' => '/local/rtocompliance/transitions.php', 'icon' => 'refresh-cw', 'title' => $txt('lib_cm_trainingproducttransitio'), 'desc' => $txt('lib_cm_trainingproducttransitio_desc'), 'standards' => 'Clause 14'],
+                ['url' => '/local/rtocompliance/tas.php#tas-section-7', 'icon' => 'building-2', 'title' => $txt('lib_cm_facilitiesresourcesandeq'), 'desc' => $txt('lib_cm_facilitiesresourcesandeq_desc'), 'standards' => '1.8'],
             ],
         ],
         [
-            'title' => 'Quality Area 2: VET Student Support<br><span class="clause-ref">(Part 2, Divisions 1–5)</span>',
+            'title' => $cat('qa2'),
             'color' => 'blue',
             'modules' => [
-                ['url' => '/local/rtocompliance/marketing_info.php', 'icon' => 'info', 'title' => 'Marketing Information', 'desc' => 'Standard 2.1: Marketing Information — accurate and accessible information about training products and services', 'standards' => '2.1'],
-                ['url' => '/local/rtocompliance/students.php', 'icon' => 'clipboard-check', 'title' => 'Pre-enrolment Suitability', 'desc' => 'Standard 2.2: Student Eligibility — pre-enrolment checks, suitability assessment and enrolment evidence', 'standards' => '2.2'],
-                ['url' => '/local/rtocompliance/student_support.php', 'icon' => 'users', 'title' => 'Student Support', 'desc' => 'Standard 2.3–2.6: Training support, learner support, diversity, wellbeing & reasonable adjustment', 'standards' => '2.3, 2.4, 2.5, 2.6'],
-                ['url' => '/local/rtocompliance/complaints.php', 'icon' => 'message-circle', 'title' => 'Feedback, Complaints &amp; Appeals', 'desc' => 'Standard 2.7–2.8: Feedback processes & appeals', 'standards' => '2.7, 2.8'],
+                ['url' => '/local/rtocompliance/marketing_info.php', 'icon' => 'info', 'title' => $txt('lib_cm_marketinginformation'), 'desc' => $txt('lib_cm_marketinginformation_desc'), 'standards' => '2.1'],
+                ['url' => '/local/rtocompliance/students.php', 'icon' => 'clipboard-check', 'title' => $txt('lib_cm_preenrolmentsuitability'), 'desc' => $txt('lib_cm_preenrolmentsuitability_desc'), 'standards' => '2.2'],
+                ['url' => '/local/rtocompliance/student_support.php', 'icon' => 'users', 'title' => $txt('lib_cm_studentsupport'), 'desc' => $txt('lib_cm_studentsupport_desc'), 'standards' => '2.3, 2.4, 2.5, 2.6'],
+                ['url' => '/local/rtocompliance/complaints.php', 'icon' => 'message-circle', 'title' => $txt('lib_cm_feedbackcomplaintsandapp'), 'desc' => $txt('lib_cm_feedbackcomplaintsandapp_desc'), 'standards' => '2.7, 2.8'],
             ],
         ],
         [
-            'title' => 'Quality Area 3: VET Workforce<br><span class="clause-ref">(Part 3, Divisions 1–2)</span>',
+            'title' => $cat('qa3'),
             'color' => 'green',
             'modules' => [
-                ['url' => '/local/rtocompliance/workforce_management.php', 'icon' => 'user-check', 'title' => 'VET Workforce Management', 'desc' => 'Standard 3.1: Appropriate staffing levels & workforce planning', 'standards' => '3.1'],
-                ['url' => '/local/rtocompliance/trainers.php', 'icon' => 'graduation-cap', 'title' => 'Trainer &amp; Assessor Competencies', 'desc' => 'Standard 3.2–3.3: TAE qualifications, supervision & currency', 'standards' => '3.2, 3.3'],
+                ['url' => '/local/rtocompliance/workforce_management.php', 'icon' => 'user-check', 'title' => $txt('lib_cm_vetworkforcemanagement'), 'desc' => $txt('lib_cm_vetworkforcemanagement_desc'), 'standards' => '3.1'],
+                ['url' => '/local/rtocompliance/trainers.php', 'icon' => 'graduation-cap', 'title' => $txt('lib_cm_trainerandassessorcompet'), 'desc' => $txt('lib_cm_trainerandassessorcompet_desc'), 'standards' => '3.2, 3.3'],
             ],
         ],
         [
-            'title' => 'Quality Area 4: Governance<br><span class="clause-ref">(Part 4, Divisions 1–3)</span>',
+            'title' => $cat('qa4'),
             'color' => 'purple',
             'modules' => [
-                ['url' => '/local/rtocompliance/governance.php', 'icon' => 'building', 'title' => 'Leadership &amp; Accountability', 'desc' => 'Standard 4.1–4.2: Governing persons, accountability obligations', 'standards' => '4.1, 4.2'],
-                ['url' => '/local/rtocompliance/risk.php', 'icon' => 'alert-triangle', 'title' => 'Risk Management', 'desc' => 'Standard 4.3: Risk register, financial oversight, conflicts of interest', 'standards' => '4.3'],
-                ['url' => '/local/rtocompliance/complaints.php?tab=improvement', 'icon' => 'refresh-cw', 'title' => 'Continuous Improvement', 'desc' => 'Standard 4.4: Systematic quality improvement processes', 'standards' => '4.4'],
+                ['url' => '/local/rtocompliance/governance.php', 'icon' => 'building', 'title' => $txt('lib_cm_leadershipandaccountabil'), 'desc' => $txt('lib_cm_leadershipandaccountabil_desc'), 'standards' => '4.1, 4.2'],
+                ['url' => '/local/rtocompliance/risk.php', 'icon' => 'alert-triangle', 'title' => $txt('lib_cm_riskmanagement'), 'desc' => $txt('lib_cm_riskmanagement_desc'), 'standards' => '4.3'],
+                ['url' => '/local/rtocompliance/complaints.php?tab=improvement', 'icon' => 'refresh-cw', 'title' => $txt('lib_cm_continuousimprovement'), 'desc' => $txt('lib_cm_continuousimprovement_desc'), 'standards' => '4.4'],
             ],
         ],
         [
-            'title' => 'Practice Guides – Compliance Standards<br><span class="clause-ref">(Information, Integrity, Accountability)</span>',
+            'title' => $cat('pg'),
             'color' => 'rose',
             'modules' => [
-                ['url' => '/local/rtocompliance/thirdparty.php', 'icon' => 'link', 'title' => 'Third-Party Arrangements', 'desc' => 'Standard 2.1, 4.2: Third-party delivery agreements', 'standards' => '2.1, 4.2'],
-                ['url' => '/local/rtocompliance/feeprotection.php', 'icon' => 'wallet', 'title' => 'Fee Protection', 'desc' => 'Part 2/Div 3: Prepaid fee threshold & refund policy', 'standards' => '2.3, 2.4'],
-                ['url' => '/local/rtocompliance/insurance.php', 'icon' => 'shield', 'title' => 'Insurance Register', 'desc' => 'Part 2/Div 3: Public liability & professional indemnity', 'standards' => '2.3'],
-                ['url' => '/local/rtocompliance/certificates.php', 'icon' => 'award', 'title' => 'Certificates &amp; Integrity', 'desc' => 'Integrity of Nationally Recognised Training: 30-day issuance, 30-year records', 'standards' => '2.3, 2.4'],
-                ['url' => '/local/rtocompliance/governance.php?tab=adc', 'icon' => 'clipboard-check', 'title' => 'Fit &amp; Proper Person Requirements', 'desc' => 'Standard 4.1–4.2: ADC, governing persons declarations', 'standards' => '4.1, 4.2'],
+                ['url' => '/local/rtocompliance/thirdparty.php', 'icon' => 'link', 'title' => $txt('lib_cm_thirdpartyarrangements'), 'desc' => $txt('lib_cm_thirdpartyarrangements_desc'), 'standards' => '2.1, 4.2'],
+                ['url' => '/local/rtocompliance/feeprotection.php', 'icon' => 'wallet', 'title' => $txt('lib_cm_feeprotection'), 'desc' => $txt('lib_cm_feeprotection_desc'), 'standards' => '2.3, 2.4'],
+                ['url' => '/local/rtocompliance/insurance.php', 'icon' => 'shield', 'title' => $txt('lib_cm_insuranceregister'), 'desc' => $txt('lib_cm_insuranceregister_desc'), 'standards' => '2.3'],
+                ['url' => '/local/rtocompliance/certificates.php', 'icon' => 'award', 'title' => $txt('lib_cm_certificatesandintegrity'), 'desc' => $txt('lib_cm_certificatesandintegrity_desc'), 'standards' => '2.3, 2.4'],
+                ['url' => '/local/rtocompliance/governance.php?tab=adc', 'icon' => 'clipboard-check', 'title' => $txt('lib_cm_fitandproperpersonrequir'), 'desc' => $txt('lib_cm_fitandproperpersonrequir_desc'), 'standards' => '4.1, 4.2'],
             ],
         ],
         [
-            'title' => 'Data Provision<br><span class="clause-ref">(NCVER/AVETMISS)</span>',
+            'title' => $cat('data'),
             'color' => 'teal',
             'modules' => [
-                ['url' => '/local/rtocompliance/natexport.php', 'icon' => 'download', 'title' => 'NAT/AVETMISS Export', 'desc' => 'Total VET Activity reporting', 'standards' => 'Data Provision'],
-                ['url' => '/local/rtocompliance/surveys.php', 'icon' => 'bar-chart-2', 'title' => 'Quality Indicator Surveys', 'desc' => 'Learner & employer questionnaires', 'standards' => 'QI Data'],
+                ['url' => '/local/rtocompliance/natexport.php', 'icon' => 'download', 'title' => $txt('lib_cm_natavetmissexport'), 'desc' => $txt('lib_cm_natavetmissexport_desc'), 'standards' => get_string('lib_cm_std_dataprovision', 'local_rtocompliance')],
+                ['url' => '/local/rtocompliance/surveys.php', 'icon' => 'bar-chart-2', 'title' => $txt('lib_cm_qualityindicatorsurveys'), 'desc' => $txt('lib_cm_qualityindicatorsurveys_desc'), 'standards' => get_string('lib_cm_std_qidata', 'local_rtocompliance')],
             ],
         ],
         [
-            'title' => 'Administration',
+            'title' => s(get_string('lib_cm_cat_admin', 'local_rtocompliance')),
             'color' => 'slate',
             'modules' => [
-                ['url' => '/local/rtocompliance/qualbuilder.php', 'icon' => 'briefcase', 'title' => 'Qualification Builder', 'desc' => 'Build quals, skill sets & auto-certs'],
-                ['url' => '/local/rtocompliance/audit.php', 'icon' => 'file-clock', 'title' => 'Audit Log', 'desc' => 'Full activity trail with filters'],
-                ['url' => '/local/rtocompliance/deadlines.php', 'icon' => 'calendar', 'title' => 'Deadlines', 'desc' => 'Regulatory dates'],
-                ['url' => '/admin/settings.php?section=local_rtocompliance_settings', 'icon' => 'settings', 'title' => 'Settings', 'desc' => 'RTO configuration'],
-                ['url' => '/local/rtocompliance/support.php', 'icon' => 'book-open', 'title' => 'Support Docs', 'desc' => 'Help & compliance guides'],
+                ['url' => '/local/rtocompliance/qualbuilder.php', 'icon' => 'briefcase', 'title' => $txt('lib_cm_qualificationbuilder'), 'desc' => $txt('lib_cm_qualificationbuilder_desc')],
+                ['url' => '/local/rtocompliance/audit.php', 'icon' => 'file-clock', 'title' => $txt('lib_cm_auditlog'), 'desc' => $txt('lib_cm_auditlog_desc')],
+                ['url' => '/local/rtocompliance/deadlines.php', 'icon' => 'calendar', 'title' => $txt('lib_cm_deadlines'), 'desc' => $txt('lib_cm_deadlines_desc')],
+                ['url' => '/admin/settings.php?section=local_rtocompliance_settings', 'icon' => 'settings', 'title' => $txt('lib_cm_settings'), 'desc' => $txt('lib_cm_settings_desc')],
+                ['url' => '/local/rtocompliance/support.php', 'icon' => 'book-open', 'title' => $txt('lib_cm_supportdocs'), 'desc' => $txt('lib_cm_supportdocs_desc')],
             ],
         ],
     ];
@@ -6342,10 +3577,14 @@ function local_rtocompliance_preenrolment_readiness(int $userid): array {
     global $DB;
 
     $gates = [
-        'suitability'  => ['label' => 'Suitability assessed', 'ok' => false, 'detail' => 'No suitability review on file', 'warn' => false],
-        'declaration'  => ['label' => 'Student declaration signed', 'ok' => false, 'detail' => 'Not signed', 'warn' => false],
-        'usi'          => ['label' => 'USI verified', 'ok' => false, 'detail' => 'USI not verified', 'warn' => false],
-        'information'  => ['label' => 'Pre-enrolment information provided', 'ok' => false, 'detail' => 'Not evidenced', 'warn' => false],
+        'suitability'  => ['label' => get_string('lib_pre_suit', 'local_rtocompliance'), 'ok' => false,
+            'detail' => get_string('lib_pre_suit_none', 'local_rtocompliance'), 'warn' => false],
+        'declaration'  => ['label' => get_string('lib_pre_decl', 'local_rtocompliance'), 'ok' => false,
+            'detail' => get_string('lib_pre_decl_none', 'local_rtocompliance'), 'warn' => false],
+        'usi'          => ['label' => get_string('lib_pre_usi', 'local_rtocompliance'), 'ok' => false,
+            'detail' => get_string('lib_pre_usi_none', 'local_rtocompliance'), 'warn' => false],
+        'information'  => ['label' => get_string('lib_pre_info', 'local_rtocompliance'), 'ok' => false,
+            'detail' => get_string('lib_pre_info_none', 'local_rtocompliance'), 'warn' => false],
     ];
 
     // --- Suitability + declaration + information (from the latest suitability review) ---
@@ -6361,33 +3600,46 @@ function local_rtocompliance_preenrolment_readiness(int $userid): array {
                     // Reviewed, but the outcome was "not suitable" — a genuine flag, not a pass.
                     $gates['suitability']['ok'] = false;
                     $gates['suitability']['warn'] = true;
-                    $gates['suitability']['detail'] = 'Reviewed — assessed NOT suitable';
+                    $gates['suitability']['detail'] = get_string('lib_pre_suit_notsuitable', 'local_rtocompliance');
                 } else {
                     $gates['suitability']['ok'] = true;
-                    $lbl = ($outcome === 'suitable_with_support') ? 'Suitable with support' : 'Suitable';
-                    $gates['suitability']['detail'] = $lbl
-                        . (!empty($s->timecompleted) ? ' — ' . userdate($s->timecompleted, '%d %b %Y') : '');
+                    $lbl = get_string(
+                        ($outcome === 'suitable_with_support') ? 'lib_pre_suit_withsupport' : 'lib_pre_suit_suitable',
+                        'local_rtocompliance'
+                    );
+                    $gates['suitability']['detail'] = !empty($s->timecompleted)
+                        ? get_string(
+                            'lib_pre_suit_dated',
+                            'local_rtocompliance',
+                            (object) ['outcome' => $lbl, 'date' => userdate($s->timecompleted, '%d %b %Y')]
+                        )
+                        : $lbl;
                 }
             } else if (!empty($s->timesent)) {
                 $gates['suitability']['warn'] = true;
-                $gates['suitability']['detail'] = 'Form sent — awaiting completion';
+                $gates['suitability']['detail'] = get_string('lib_pre_suit_sent', 'local_rtocompliance');
             }
 
             // Declaration: student typed-name signature on the attestation.
             if (!empty($s->declaration_signed_at)) {
                 $gates['declaration']['ok'] = true;
-                $gates['declaration']['detail'] = 'Signed ' . userdate($s->declaration_signed_at, '%d %b %Y')
-                    . (!empty($s->declaration_name) ? ' by ' . s($s->declaration_name) : '');
+                $gates['declaration']['detail'] = !empty($s->declaration_name)
+                    ? get_string(
+                        'lib_pre_decl_signedby',
+                        'local_rtocompliance',
+                        (object) ['date' => userdate($s->declaration_signed_at, '%d %b %Y'), 'name' => s($s->declaration_name)]
+                    )
+                    : get_string('lib_pre_decl_signed', 'local_rtocompliance', userdate($s->declaration_signed_at, '%d %b %Y'));
             }
 
             // Information provided: the suitability form was issued to the student and it
             // carries the informed-decision content — completion evidences receipt.
             if (!empty($s->timecompleted)) {
                 $gates['information']['ok'] = true;
-                $gates['information']['detail'] = 'Suitability form completed ' . userdate($s->timecompleted, '%d %b %Y');
+                $gates['information']['detail'] = get_string('lib_pre_info_completed', 'local_rtocompliance', userdate($s->timecompleted, '%d %b %Y'));
             } else if (!empty($s->timesent)) {
                 $gates['information']['warn'] = true;
-                $gates['information']['detail'] = 'Information issued ' . userdate($s->timesent, '%d %b %Y') . ' — not yet acknowledged';
+                $gates['information']['detail'] = get_string('lib_pre_info_issued', 'local_rtocompliance', userdate($s->timesent, '%d %b %Y'));
             }
         }
     }
@@ -6402,15 +3654,15 @@ function local_rtocompliance_preenrolment_readiness(int $userid): array {
         if ($stu) {
             if (local_rtocompliance_usi_is_verified($stu->usiverified)) {
                 $gates['usi']['ok'] = true;
-                $gates['usi']['detail'] = 'Verified with USI Registry';
+                $gates['usi']['detail'] = get_string('lib_pre_usi_verified', 'local_rtocompliance');
             } else if (!empty($stu->usiexempt)) {
                 // USI-EXEMPTION (v6.3.19): an exempt student meets this gate.
                 $gates['usi']['ok'] = true;
-                $gates['usi']['label'] = 'USI verified or exempt';
-                $gates['usi']['detail'] = 'Exempt from the USI requirement';
+                $gates['usi']['label'] = get_string('lib_pre_usi_orexempt', 'local_rtocompliance');
+                $gates['usi']['detail'] = get_string('lib_pre_usi_exempt', 'local_rtocompliance');
             } else if (!empty($stu->usi)) {
                 $gates['usi']['warn'] = true;
-                $gates['usi']['detail'] = 'USI recorded but not yet verified';
+                $gates['usi']['detail'] = get_string('lib_pre_usi_unverified', 'local_rtocompliance');
             }
         }
     }
@@ -6555,13 +3807,13 @@ function local_rtocompliance_usi_is_configured(): bool {
 function local_rtocompliance_missing_cert_settings(): array {
     $missing = [];
     if (trim((string) get_config('local_rtocompliance', 'rtoname')) === '') {
-        $missing[] = 'RTO legal name';
+        $missing[] = get_string('lib_missing_rtoname', 'local_rtocompliance');
     }
     if (trim((string) get_config('local_rtocompliance', 'rtocode')) === '') {
-        $missing[] = 'RTO (national provider) code';
+        $missing[] = get_string('lib_missing_rtocode', 'local_rtocompliance');
     }
     if (trim((string) get_config('local_rtocompliance', 'signatoryname')) === '') {
-        $missing[] = 'Authorised signatory name';
+        $missing[] = get_string('lib_missing_signatory', 'local_rtocompliance');
     }
     return $missing;
 }
@@ -6916,8 +4168,7 @@ function local_rtocompliance_programmatic_issue_cert(
             'certnumber' => null,
             'error'      => 'NO_UNITS',
             'skipped'    => true,
-            'reason'     => 'Refused to issue an empty ' . $certtype
-                . ' — no units and no qualification code for this course/student.',
+            'reason'     => get_string('lib_refuse_empty', 'local_rtocompliance', $certtype),
         ];
     }
 
@@ -6950,8 +4201,7 @@ function local_rtocompliance_programmatic_issue_cert(
                 'certnumber' => null,
                 'error'      => 'NO_USI',
                 'skipped'    => true,
-                'reason'     => 'Refused to issue ' . $certtype . ' — no USI recorded for this student. '
-                    . 'A verified USI is required before issuing (or mark the student USI-exempt / override).',
+                'reason'     => get_string('lib_refuse_nousi', 'local_rtocompliance', $certtype),
             ];
         } else if (!local_rtocompliance_usi_is_verified($stusi->usiverified)) {
             return [
@@ -6960,8 +4210,7 @@ function local_rtocompliance_programmatic_issue_cert(
                 'certnumber' => null,
                 'error'      => 'USI_UNVERIFIED',
                 'skipped'    => true,
-                'reason'     => 'Refused to issue ' . $certtype . ' — the USI on file has not been verified with '
-                    . 'the USI Registry. Verify the USI (or mark the student USI-exempt / override) before issuing.',
+                'reason'     => get_string('lib_refuse_usiunverified', 'local_rtocompliance', $certtype),
             ];
         }
     }
@@ -6978,8 +4227,11 @@ function local_rtocompliance_programmatic_issue_cert(
                 'certnumber' => null,
                 'error'      => 'MISSING_RTO_SETTINGS',
                 'skipped'    => true,
-                'reason'     => 'Refused to issue ' . $certtype . ' — required RTO details are not configured: '
-                    . implode(', ', $missingset) . '. Set them in RTO Settings before issuing.',
+                'reason'     => get_string(
+                    'lib_refuse_settings',
+                    'local_rtocompliance',
+                    (object) ['type' => $certtype, 'missing' => implode(', ', $missingset)]
+                ),
             ];
         }
     }
@@ -7036,7 +4288,7 @@ function local_rtocompliance_programmatic_issue_cert(
     $cert->verifytoken       = local_rtocompliance_generate_certificate_token();
     $cert->status            = 'issued';
     $cert->issuedby          = $USER->id ?? 0;
-    $cert->notes             = 'Bulk-issued via Generate Course Certificates';
+    $cert->notes             = get_string('lib_cert_notes_bulk', 'local_rtocompliance');
     $cert->emailsent         = 0;
     $cert->certtmplid        = $certtmplid;
     // INITIAL-COMPLETION-DATE-FIX (v5.9.232): store the EARLIEST completion
@@ -7068,11 +4320,15 @@ function local_rtocompliance_programmatic_issue_cert(
     // ── Microsoft Teams notification (best-effort, no-op unless enabled) ────────
     $teamscerttypes = local_rtocompliance_get_certificate_types();
     $teamstypelabel = $teamscerttypes[$certtype] ?? strtoupper($certtype);
-    $teamsstudent   = $certpublishuser ? fullname($certpublishuser) : ('User #' . $userid);
-    local_rtocompliance_teams_notify(
-        '✅ Certificate issued: **' . $certnumber . '** — ' . $teamstypelabel
-        . ' for ' . $teamsstudent . ' (' . $qualcode . ' ' . $qualname . ').'
-    );
+    $teamsstudent   = $certpublishuser ? fullname($certpublishuser)
+        : get_string('lib_teams_user', 'local_rtocompliance', $userid);
+    local_rtocompliance_teams_notify(get_string('lib_teams_certissued', 'local_rtocompliance', (object) [
+        'number' => $certnumber,
+        'type' => $teamstypelabel,
+        'student' => $teamsstudent,
+        'qualcode' => $qualcode,
+        'qualname' => $qualname,
+    ]));
 
     // ── Audit log ────────────────────────────────────────────────────────────
     $log              = new stdClass();
@@ -7104,7 +4360,7 @@ function local_rtocompliance_programmatic_issue_cert(
                         'certnumber'  => $certnumber,
                         'qualification' => $qualstr,
                         'downloadlink'  => $downloadurl->out(false),
-                        'rtoname'       => get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation',
+                        'rtoname'       => get_config('local_rtocompliance', 'rtoname') ?: get_string('lib_default_rtoname', 'local_rtocompliance'),
                     ]
                 );
                 $eventdata                    = new \core\message\message();
@@ -7797,7 +5053,6 @@ function local_rtocompliance_repair_stranded_version() {
  * @return string HTML, or '' when there is nothing to say.
  */
 function local_rtocompliance_version_banner() {
-    global $CFG;
 
     if (!is_siteadmin()) {
         return '';   // Only an administrator can act on this, so only they see it.
@@ -7807,24 +5062,14 @@ function local_rtocompliance_version_banner() {
         return '';
     }
 
+    global $OUTPUT;
     $url = new moodle_url('/local/rtocompliance/version_repair.php', ['sesskey' => sesskey()]);
-
-    $html  = '<div style="margin:12px;padding:14px 16px;border:2px solid #dc2626;border-radius:8px;'
-           . 'background:#fef2f2;color:#7f1d1d;font-size:14px;line-height:1.6;">';
-    $html .= '<strong style="font-size:15px;">RTO Compliance cannot be updated on this site</strong><br>';
-    $html .= 'Moodle has recorded version <code>' . s($state['stored']) . '</code> for this plugin, which is '
-           . 'higher than the <code>' . $state['declared'] . '</code> the installed files declare. That is a '
-           . 'legacy numbering fault, not a real newer version — Moodle will refuse every future update with '
-           . '<em>"A higher version of this plugin is already installed"</em>.';
-    $html .= '<div style="margin-top:10px;">';
-    $html .= '<a href="' . s($url->out(false)) . '" style="display:inline-block;padding:8px 16px;'
-           . 'background:#dc2626;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">'
-           . 'Fix this now</a>';
-    $html .= '<span style="margin-left:12px;font-size:13px;">Sets the recorded version to <code>'
-           . $state['target'] . '</code> so the normal upgrade can run. No student data is touched.</span>';
-    $html .= '</div></div>';
-
-    return $html;
+    return $OUTPUT->render_from_template('local_rtocompliance/lib_version_banner', [
+        'stored' => (string) $state['stored'],
+        'declared' => (string) $state['declared'],
+        'target' => (string) $state['target'],
+        'repairurl' => $url->out(false),
+    ]);
 }
 
 function local_rtocompliance_get_avetmiss_fields() {
@@ -7857,43 +5102,19 @@ function local_rtocompliance_render_quickadd_helper($gridid, $textareaid, $headi
     // Also rendered via $mform->addElement('html', ...) at the call site
     // instead of addElement('static', ...) so no Moodle form-row wrapper is
     // applied around the helper at all.
-    $optioncount = count($options);
-    $detailsid   = $gridid . '-details';
-    $html  = '<div class="rtoc-dropdown-helper" style="background:#f0f6ff;border:1px solid #b3d1ff;'
-           . 'border-radius:6px;padding:10px 12px;margin:0 0 12px 0;clear:both;'
-           . 'box-sizing:border-box;width:100%;max-width:100%;overflow:visible;display:block;">';
-    $html .= '<details id="' . s($detailsid) . '" style="margin:0;padding:0;">';
-    $html .= '<summary style="font-size:12px;font-weight:600;cursor:pointer;'
-           . 'list-style:revert;outline:none;padding:2px 0;user-select:none;">'
-           . s($heading) . ' <span style="font-weight:400;color:#666;">('
-           . (int)$optioncount . ' suggestions — click to expand)</span></summary>';
-    $html .= '<div style="margin:10px 0 0 0;">';
-    $html .= '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">';
-    $html .= '<button type="button" data-rtoc-append-from="' . s($gridid) . '" data-rtoc-append-to="'
-           . s($textareaid) . '" class="btn btn-sm btn-primary" style="font-size:12px;">'
-           . 'Add Selected &rarr;</button>';
-    $html .= '<button type="button" data-rtoc-clear="' . s($textareaid)
-           . '" class="btn btn-sm btn-outline-secondary" style="font-size:12px;">'
-           . 'Clear field</button>';
-    $html .= '</div>';
-    // Single-column block layout — every option is its own row, so the helper
-    // grows predictably with the number of items and can never wrap into a
-    // hidden second column that overlaps subsequent content.
-    $html .= '<div id="' . s($gridid) . '" style="display:block;font-size:12px;line-height:1.5;">';
-    foreach ($options as $val => $label) {
-        $html .= '<label style="display:flex;align-items:center;gap:6px;font-weight:normal;'
-               . 'margin:0 0 4px 0;padding:2px 0;cursor:pointer;width:100%;">'
-               . '<input type="checkbox" value="' . s($label) . '" style="margin:0;flex:0 0 auto;">'
-               . '<span style="flex:1 1 auto;">' . s($label) . '</span>'
-               . '</label>';
+    global $OUTPUT;
+    $items = [];
+    foreach ($options as $label) {
+        $items[] = ['label' => (string) $label];
     }
-    $html .= '</div>';
-    $html .= '<p style="font-size:11px;color:#666;margin:6px 0 0;">'
-           . 'Tick the categories you want, then click <strong>Add Selected</strong>.</p>';
-    $html .= '</div>'; // Close inner padding wrapper
-    $html .= '</details>';
-    $html .= '</div>'; // Close .rtoc-dropdown-helper
-    return $html;
+    return $OUTPUT->render_from_template('local_rtocompliance/lib_quickadd_helper', [
+        'detailsid' => $gridid . '-details',
+        'gridid' => (string) $gridid,
+        'textareaid' => (string) $textareaid,
+        'heading' => (string) $heading,
+        'count' => count($options),
+        'options' => $items,
+    ]);
 }
 
 function local_rtocompliance_generate_consultation_narrative($tas, $consultations) {
@@ -7905,21 +5126,25 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
     $qualnamevalue = $tas->qualificationname ?: $qualcodevalue;
 
     $methodlabels = [
-        'meeting' => 'an industry meeting',
-        'email' => 'email consultation',
-        'informal' => 'informal industry discussion',
-        'trainer' => 'trainer-industry discussion',
-        'review' => 'workplace documentation review',
-        'advisory' => 'industry advisory committee participation',
-        'site_visit' => 'a workplace site visit',
-        'survey' => 'an industry survey',
-        'other' => 'industry consultation',
+        'meeting' => get_string('lib_tasn_method_meeting', 'local_rtocompliance'),
+        'email' => get_string('lib_tasn_method_email', 'local_rtocompliance'),
+        'informal' => get_string('lib_tasn_method_informal', 'local_rtocompliance'),
+        'trainer' => get_string('lib_tasn_method_trainer', 'local_rtocompliance'),
+        'review' => get_string('lib_tasn_method_review', 'local_rtocompliance'),
+        'advisory' => get_string('lib_tasn_method_advisory', 'local_rtocompliance'),
+        'site_visit' => get_string('lib_tasn_method_sitevisit', 'local_rtocompliance'),
+        'survey' => get_string('lib_tasn_method_survey', 'local_rtocompliance'),
+        'other' => get_string('lib_tasn_method_other', 'local_rtocompliance'),
     ];
 
     $lines = [];
-    $lines[] = "Industry Consultation Evidence";
+    $lines[] = get_string('lib_tasn_heading', 'local_rtocompliance');
     $lines[] = "";
-    $lines[] = "The following industry consultations have been conducted to inform the training and assessment strategy for {$qualcodevalue} {$qualnamevalue}:";
+    $lines[] = get_string(
+        'lib_tasn_intro',
+        'local_rtocompliance',
+        (object) ['code' => $qualcodevalue, 'name' => $qualnamevalue]
+    );
     $lines[] = "";
 
     $feedbackthemes = [];
@@ -7929,11 +5154,21 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
 
     foreach ($consultations as $c) {
         $date = userdate($c->consultationdate, '%B %Y');
-        $method = $methodlabels[$c->consultationtype] ?? ($c->consultationtype ?: 'industry consultation');
-        $org = !empty($c->participantorg) ? $c->participantorg : 'an industry organisation';
-        $role = !empty($c->participantrole) ? " ({$c->participantrole})" : '';
+        $method = $methodlabels[$c->consultationtype] ?? ($c->consultationtype ?: $methodlabels['other']);
+        $org = !empty($c->participantorg) ? $c->participantorg : get_string('lib_tasn_org_default', 'local_rtocompliance');
+        $who = !empty($c->participantrole)
+            ? get_string(
+                'lib_tasn_who_role',
+                'local_rtocompliance',
+                (object) ['name' => $c->participantname, 'role' => $c->participantrole]
+            )
+            : $c->participantname;
 
-        $line = "- {$date}: {$c->participantname}{$role} from {$org} was consulted via {$method}.";
+        $line = get_string(
+            'lib_tasn_line',
+            'local_rtocompliance',
+            (object) ['date' => $date, 'who' => $who, 'org' => $org, 'method' => $method]
+        );
         if (!empty($c->feedback)) {
             $line .= " " . trim($c->feedback);
             $feedbackthemes[] = trim($c->feedback);
@@ -7947,13 +5182,14 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
             $assessmentimpacts[] = trim($c->impactassessment);
         }
         if (!empty($c->nextmeetingdate) && $c->nextmeetingdate > 0) {
-            $nextmeetings[] = userdate($c->nextmeetingdate, '%d %B %Y') . ' with ' . $c->participantname . ' (' . $org . ')';
+            $nextmeetings[] = get_string('lib_tasn_next', 'local_rtocompliance', (object) [
+                'date' => userdate($c->nextmeetingdate, '%d %B %Y'), 'name' => $c->participantname, 'org' => $org]);
         }
     }
 
     if ($trainingimpacts) {
         $lines[] = "";
-        $lines[] = "Impact on Training Delivery:";
+        $lines[] = get_string('lib_tasn_impacttraining', 'local_rtocompliance');
         foreach ($trainingimpacts as $impact) {
             $lines[] = "- " . $impact;
         }
@@ -7961,7 +5197,7 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
 
     if ($assessmentimpacts) {
         $lines[] = "";
-        $lines[] = "Impact on Assessment Design:";
+        $lines[] = get_string('lib_tasn_impactassessment', 'local_rtocompliance');
         foreach ($assessmentimpacts as $impact) {
             $lines[] = "- " . $impact;
         }
@@ -7969,7 +5205,7 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
 
     if ($feedbackthemes) {
         $lines[] = "";
-        $lines[] = "Key Feedback Themes:";
+        $lines[] = get_string('lib_tasn_themes', 'local_rtocompliance');
         $uniquethemes = array_unique($feedbackthemes);
         foreach ($uniquethemes as $theme) {
             $lines[] = "- " . $theme;
@@ -7982,18 +5218,18 @@ function local_rtocompliance_generate_consultation_narrative($tas, $consultation
     // complete it rather than fabricating a conclusion.
     $lines[] = "";
     if ($trainingimpacts || $assessmentimpacts) {
-        $lines[] = "The recorded industry feedback has informed the training and assessment design as documented above.";
+        $lines[] = get_string('lib_tasn_informed', 'local_rtocompliance');
     } else {
-        $lines[] = "[RTO to record how this industry feedback was incorporated into the training and assessment design.]";
+        $lines[] = get_string('lib_tasn_torecord', 'local_rtocompliance');
     }
 
     $lines[] = "";
-    $lines[] = "Ongoing Industry Engagement:";
-    $lines[] = "Industry consultation will continue throughout the delivery of this qualification through periodic meetings with industry representatives, employer feedback from workplaces hosting learners, trainer industry engagement and networking, and review of industry trends and practices.";
+    $lines[] = get_string('lib_tasn_ongoing', 'local_rtocompliance');
+    $lines[] = get_string('lib_tasn_ongoing_desc', 'local_rtocompliance');
 
     if ($nextmeetings) {
         $lines[] = "";
-        $lines[] = "Scheduled upcoming consultations:";
+        $lines[] = get_string('lib_tasn_upcoming', 'local_rtocompliance');
         foreach ($nextmeetings as $meeting) {
             $lines[] = "- " . $meeting;
         }
@@ -8040,13 +5276,10 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
         'diploma'    => 5, 'advdiploma' => 6,
         'bachelor'   => 7,
     ];
-    $quallabels = [
-        'school'     => 'schooling only', 'none' => 'no prior qualification',
-        'cert1'      => 'Certificate I', 'cert2' => 'Certificate II',
-        'cert3'      => 'Certificate III', 'cert4' => 'Certificate IV',
-        'diploma'    => 'Diploma', 'advdiploma' => 'Advanced Diploma',
-        'bachelor'   => 'a Bachelor degree or higher',
-    ];
+    $quallabels = [];
+    foreach (array_keys($quallevels) as $qk) {
+        $quallabels[$qk] = get_string('lib_suit_qual_' . $qk, 'local_rtocompliance');
+    }
 
     // 1. Entry-requirement (prerequisite qualification) check.
     $reqprereq   = $suit->req_prereq ?? 'none';
@@ -8056,10 +5289,11 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
         $stul = $quallevels[$studentqual] ?? 0;
         if ($stul < $reql) {
             $outcome   = 'not_suitable';
-            $reasons[] = 'Entry requirement not met: this course requires a minimum of ' .
-                         ($quallabels[$reqprereq] ?? $reqprereq) .
-                         ' but you have indicated ' . ($quallabels[$studentqual] ?? 'no prior qualification') . '.';
-            $support[] = 'Consider enrolling in a lower-level qualification first, or contact us about Recognition of Prior Learning (RPL) if you have equivalent industry experience.';
+            $reasons[] = get_string('lib_suit_r_prereq', 'local_rtocompliance', (object) [
+                'required' => $quallabels[$reqprereq] ?? $reqprereq,
+                'actual' => $quallabels[$studentqual] ?? $quallabels['none'],
+            ]);
+            $support[] = get_string('lib_suit_s_prereq', 'local_rtocompliance');
         }
     }
 
@@ -8072,14 +5306,18 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
         if ($outcome !== 'not_suitable') {
             $outcome = 'suitable_with_support';
         }
-        $reasons[] = 'Your Language, Literacy and Numeracy (LLN) level has not yet been assessed. This course requires ACSF Level ' . $reqlln . '.';
-        $support[] = 'You will be invited to complete a short LLN assessment before your enrolment is confirmed, so we can plan any support you may need.';
+        $reasons[] = get_string('lib_suit_r_llnnone', 'local_rtocompliance', (string) $reqlln);
+        $support[] = get_string('lib_suit_s_llnnone', 'local_rtocompliance');
     } else if ($actuallln < $reqlln) {
         if ($outcome !== 'not_suitable') {
             $outcome = 'suitable_with_support';
         }
-        $reasons[] = 'Your assessed LLN level (ACSF ' . $actuallln . ') is below the level required for this course (ACSF ' . $reqlln . ').';
-        $support[] = 'A Foundation Skills program or one-on-one LLN support will be arranged before you commence. Your trainer will discuss the options with you.';
+        $reasons[] = get_string(
+            'lib_suit_r_llnlow',
+            'local_rtocompliance',
+            (object) ['actual' => (string) $actuallln, 'required' => (string) $reqlln]
+        );
+        $support[] = get_string('lib_suit_s_llnlow', 'local_rtocompliance');
     }
 
     // 3. Digital literacy check (5 skills total, threshold = 3).
@@ -8092,14 +5330,14 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
         if ($outcome === 'suitable') {
             $outcome = 'suitable_with_support';
         }
-        $reasons[] = 'You indicated confidence with ' . $digitalcount . ' of 5 core digital skills, which is below the level expected for self-paced online learning.';
-        $support[] = 'A short digital-literacy orientation will be provided before you begin (covering email, file uploads and online forms).';
+        $reasons[] = get_string('lib_suit_r_digital', 'local_rtocompliance', $digitalcount);
+        $support[] = get_string('lib_suit_s_digital', 'local_rtocompliance');
     }
 
     // 4. Disability / reasonable-adjustment disclosure (informational —
     // never makes a student unsuitable, but always adds a support note).
     if (!empty(trim($suit->disability_disclosure ?? ''))) {
-        $support[] = 'You disclosed a learning need or disability. Your trainer will contact you to plan reasonable adjustments before enrolment, in line with the Disability Standards for Education 2005.';
+        $support[] = get_string('lib_suit_s_disability', 'local_rtocompliance');
     }
 
     return [
@@ -8126,59 +5364,65 @@ function local_rtocompliance_calculate_suitability(stdClass $suit): array {
  */
 function local_rtocompliance_format_suitability_advice(string $outcome, array $reasons, array $support, stdClass $tas, string $rtoname): string {
     $course = $tas->qualificationcode . ' ' . $tas->qualificationname;
+    $str = function (string $key) use ($course, $rtoname): string {
+        return get_string('lib_suitadv_' . $key, 'local_rtocompliance', (object) ['course' => $course, 'rto' => $rtoname]);
+    };
+    $bullet = function (string $text): string {
+        return "  • " . $text . "\n";
+    };
 
     switch ($outcome) {
         case 'suitable':
         case 'override_suitable':
-            $msg  = "Based on the information you have provided, you appear to be suitable to enrol in {$course}.\n\n";
-            $msg .= "Next steps:\n";
-            $msg .= "  • {$rtoname} will be in touch shortly to finalise your enrolment.\n";
-            $msg .= "  • You will receive separate emails for USI verification and pre-enrolment information.\n";
-            $msg .= "  • If you have not already completed an LLN assessment, this may still be requested as part of routine enrolment.\n";
+            $msg  = $str('suitable') . "\n\n";
+            $msg .= $str('nextsteps') . "\n";
+            $msg .= $bullet($str('suitable_n1'));
+            $msg .= $bullet($str('suitable_n2'));
+            $msg .= $bullet($str('suitable_n3'));
             break;
 
         case 'suitable_with_support':
         case 'override_suitable_with_support':
-            $msg  = "Based on the information you have provided, you appear suitable to enrol in {$course} with some additional support.\n\n";
+            $msg  = $str('support') . "\n\n";
             if (!empty($reasons)) {
-                $msg .= "Why we have flagged this:\n";
+                $msg .= $str('whyflagged') . "\n";
                 foreach ($reasons as $r) {
-                    $msg .= "  • " . $r . "\n";
+                    $msg .= $bullet($r);
                 }
                 $msg .= "\n";
             }
             if (!empty($support)) {
-                $msg .= "Support that will be arranged:\n";
+                $msg .= $str('arranged') . "\n";
                 foreach ($support as $s) {
-                    $msg .= "  • " . $s . "\n";
+                    $msg .= $bullet($s);
                 }
                 $msg .= "\n";
             }
-            $msg .= "Next steps:\n";
-            $msg .= "  • A trainer from {$rtoname} will contact you to discuss the support options above.\n";
-            $msg .= "  • Your enrolment can proceed once you and the trainer agree on a support plan.\n";
+            $msg .= $str('nextsteps') . "\n";
+            $msg .= $bullet($str('support_n1'));
+            $msg .= $bullet($str('support_n2'));
             break;
 
         case 'not_suitable':
         case 'override_not_suitable':
-            $msg  = "Based on the information you have provided, you do not currently meet all of the entry requirements for {$course}.\n\n";
+            $msg  = $str('notsuitable') . "\n\n";
             if (!empty($reasons)) {
-                $msg .= "Why:\n";
+                $msg .= $str('why') . "\n";
                 foreach ($reasons as $r) {
-                    $msg .= "  • " . $r . "\n";
+                    $msg .= $bullet($r);
                 }
                 $msg .= "\n";
             }
-            $msg .= "What you can do:\n";
+            $msg .= $str('whatyoucando') . "\n";
             foreach ($support as $s) {
-                $msg .= "  • " . $s . "\n";
+                $msg .= $bullet($s);
             }
-            $msg .= "  • A trainer from {$rtoname} will contact you to discuss alternative pathways — including lower-level qualifications, RPL, or building the prerequisite skills first.\n";
-            $msg .= "  • You are welcome to reapply once any prerequisite has been completed.\n";
+            $msg .= $bullet($str('notsuitable_n1'));
+            $msg .= $bullet($str('notsuitable_n2'));
             break;
 
         default:
-            $msg = "Your suitability is being reviewed by {$rtoname}. We will be in touch shortly.";
+            $msg = $str('pending');
     }
 
     return $msg;
@@ -8266,7 +5510,7 @@ function local_rtocompliance_send_suitability_email(object $user, object $tas, s
             'error',
             'local_rtocompliance',
             '',
-            'Cannot send suitability checklist: no valid student selected (got user id ' . (int)($user->id ?? 0) . ').'
+            get_string('lib_suitmail_nouser', 'local_rtocompliance', (int)($user->id ?? 0))
         );
     }
     if (!empty($user->deleted)) {
@@ -8274,7 +5518,7 @@ function local_rtocompliance_send_suitability_email(object $user, object $tas, s
             'error',
             'local_rtocompliance',
             '',
-            'Cannot send suitability checklist to ' . fullname($user) . ': account is deleted.'
+            get_string('lib_suitmail_deleted', 'local_rtocompliance', fullname($user))
         );
     }
     if (empty($user->email) || strpos($user->email, '@') === false) {
@@ -8282,30 +5526,34 @@ function local_rtocompliance_send_suitability_email(object $user, object $tas, s
             'error',
             'local_rtocompliance',
             '',
-            'Cannot send suitability checklist to ' . fullname($user) . ': missing or invalid email address.'
+            get_string('lib_suitmail_noemail', 'local_rtocompliance', fullname($user))
         );
     }
     $formurl = $CFG->wwwroot . '/local/rtocompliance/suitability_form.php?token=' . $token;
-    $rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
-    $subject = 'Student Suitability Check – ' . $tas->qualificationname;
-    $body  = 'Dear ' . $user->firstname . ",\n\n";
-    $body .= 'Before you can be enrolled in ' . $tas->qualificationcode . ' ' . $tas->qualificationname . ', ';
-    $body .= 'we need to confirm that you meet the entry requirements for this qualification.' . "\n\n";
-    $body .= 'Please click the link below to complete your Student Suitability Check. ';
-    $body .= 'It takes less than 5 minutes and covers your background, LLN, and a short declaration.' . "\n\n";
-    $body .= 'Your Student Suitability Check: ' . $formurl . "\n\n";
-    $body .= 'If you have any questions, please contact us directly.' . "\n\n";
-    $body .= 'Regards,' . "\n" . $rtoname;
+    global $OUTPUT;
+    $rtoname = get_config('local_rtocompliance', 'rtoname') ?: get_string('lib_suitmail_rtoname', 'local_rtocompliance');
+    $a = (object) [
+        'firstname' => $user->firstname,
+        'course' => $tas->qualificationcode . ' ' . $tas->qualificationname,
+        'qualname' => $tas->qualificationname,
+        'url' => $formurl,
+        'rto' => $rtoname,
+    ];
+    $subject = get_string('lib_suitmail_subject', 'local_rtocompliance', $a);
+    $body  = get_string('lib_suitmail_dear', 'local_rtocompliance', $a) . "\n\n";
+    $body .= get_string('lib_suitmail_intro', 'local_rtocompliance', $a) . "\n\n";
+    $body .= get_string('lib_suitmail_clicklink', 'local_rtocompliance') . ' ';
+    $body .= get_string('lib_suitmail_duration', 'local_rtocompliance') . "\n\n";
+    $body .= get_string('lib_suitmail_linktext', 'local_rtocompliance', $a) . "\n\n";
+    $body .= get_string('lib_suitmail_questions', 'local_rtocompliance') . "\n\n";
+    $body .= get_string('lib_suitmail_regards', 'local_rtocompliance') . "\n" . $rtoname;
 
-    $bodyhtml  = '<p>Dear ' . htmlspecialchars($user->firstname) . ',</p>';
-    $bodyhtml .= '<p>Before you can be enrolled in <strong>' . htmlspecialchars($tas->qualificationcode . ' ' . $tas->qualificationname) . '</strong>, ';
-    $bodyhtml .= 'we need to confirm that you meet the entry requirements for this qualification.</p>';
-    $bodyhtml .= '<p>Please click the button below to complete your Student Suitability Check. ';
-    $bodyhtml .= 'It takes less than 5 minutes and covers your background, LLN, and a short declaration.</p>';
-    $bodyhtml .= '<p style="margin:24px 0"><a href="' . $formurl . '" style="background:#0069d9;color:#fff;padding:12px 24px;text-decoration:none;border-radius:4px;font-weight:bold;display:inline-block">Complete Student Suitability Check</a></p>';
-    $bodyhtml .= '<p>Or copy this link: <a href="' . $formurl . '">' . $formurl . '</a></p>';
-    $bodyhtml .= '<p>If you have any questions, please contact us directly.</p>';
-    $bodyhtml .= '<p>Regards,<br>' . htmlspecialchars($rtoname) . '</p>';
+    $bodyhtml = $OUTPUT->render_from_template('local_rtocompliance/lib_suitability_email', [
+        'firstname' => $user->firstname,
+        'course' => $a->course,
+        'formurl' => $formurl,
+        'rtoname' => $rtoname,
+    ]);
 
     $noreply = core_user::get_noreply_user();
     email_to_user($user, $noreply, $subject, $body, $bodyhtml);
@@ -8379,7 +5627,7 @@ function local_rtocompliance_auto_send_suitability(int $userid, int $tasid): voi
  * @return string Full sidebar HTML + init script.
  */
 function local_rtocompliance_render_sidebar(): string {
-    global $PAGE, $CFG;
+    global $PAGE, $OUTPUT;
 
     $currentpath = $PAGE->has_set_url() ? $PAGE->url->get_path() : '';
     // Version 5.9.341: also capture the ?section= param so the four plugin_settings.php
@@ -8427,11 +5675,6 @@ function local_rtocompliance_render_sidebar(): string {
         'search'     => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     ];
 
-    $icon = function (string $name) use ($icons): string {
-        $svg = $icons[$name] ?? $icons['help'];
-        return '<span class="rtoc-sb-icon">' . $svg . '</span>';
-    };
-
     // ── Nav structure: [ label, [ [path, label, icon], ... ] ] ──────────────
     // v5.9.341 GETTING-STARTED-ORDER: reordered from the ASQA Quality-Area grouping
     // to a first-step -> last-step onboarding journey that mirrors the dashboard's
@@ -8443,75 +5686,75 @@ function local_rtocompliance_render_sidebar(): string {
         [
             'label' => '',
             'items' => [
-                ['/local/rtocompliance/how_it_works.php', 'How It Works', 'book'],
-                ['/local/rtocompliance/faq.php', 'FAQ', 'help'],
-                ['/local/rtocompliance/index.php', 'Dashboard', 'home'],
-                ['/local/rtocompliance/compliance_health.php', 'Compliance Health', 'shield'],
-                ['/local/rtocompliance/compliance_map.php', 'Compliance Map', 'layout'],
-                ['/local/rtocompliance/asqa_standards_map.php', 'ASQA Compliance Mapping', 'check-sq'],
+                ['/local/rtocompliance/how_it_works.php', 'lib_nav_how_it_works', 'book'],
+                ['/local/rtocompliance/faq.php', 'lib_nav_faq', 'help'],
+                ['/local/rtocompliance/index.php', 'lib_nav_dashboard', 'home'],
+                ['/local/rtocompliance/compliance_health.php', 'lib_nav_compliance_health', 'shield'],
+                ['/local/rtocompliance/compliance_map.php', 'lib_nav_compliance_map', 'layout'],
+                ['/local/rtocompliance/asqa_standards_map.php', 'lib_nav_asqa_compliance_mapping', 'check-sq'],
             ],
         ],
         [
             // STEP 1 — Configure the RTO before anything else.
-            'label' => '1. Set Up Your RTO',
+            'label' => 'lib_nav_grp_set_up_your_rto',
             'items' => [
-                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_settings', 'RTO Settings', 'settings'],
-                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_certs', 'Certificate Settings', 'award'],
-                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_api', 'Platform API Settings', 'link'],
-                ['/local/rtocompliance/integrations.php', 'Integrations', 'link'],
-                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_statefunding', 'State Funding', 'dollar'],
-                ['/local/rtocompliance/usi_settings.php', 'USI Verification', 'user-check'],
-                ['/local/rtocompliance/locations.php', 'Delivery Locations', 'building-2'],
+                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_settings', 'lib_nav_rto_settings', 'settings'],
+                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_certs', 'lib_nav_certificate_settings', 'award'],
+                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_api', 'lib_nav_platform_api_settings', 'link'],
+                ['/local/rtocompliance/integrations.php', 'lib_nav_integrations', 'link'],
+                ['/local/rtocompliance/plugin_settings.php?section=local_rtocompliance_statefunding', 'lib_nav_state_funding', 'dollar'],
+                ['/local/rtocompliance/usi_settings.php', 'lib_nav_usi_verification', 'user-check'],
+                ['/local/rtocompliance/locations.php', 'lib_nav_delivery_locations', 'building-2'],
             ],
         ],
         [
             // STEP 2 — VET workforce (QA3).
-            'label' => '2. Your Workforce',
+            'label' => 'lib_nav_grp_your_workforce',
             'items' => [
-                ['/local/rtocompliance/workforce_management.php', 'Workforce Management', 'users'],
-                ['/local/rtocompliance/trainers.php', 'Trainers & Assessors', 'user-check'],
-                ['/local/rtocompliance/supervision.php', 'Supervision Log', 'eye'],
+                ['/local/rtocompliance/workforce_management.php', 'lib_nav_workforce_management', 'users'],
+                ['/local/rtocompliance/trainers.php', 'lib_nav_trainers_and_assessors', 'user-check'],
+                ['/local/rtocompliance/supervision.php', 'lib_nav_supervision_log', 'eye'],
             ],
         ],
         [
             // STEP 3 — Training products (QA1).
-            'label' => '3. Training Products',
+            'label' => 'lib_nav_grp_training_products',
             'items' => [
-                ['/local/rtocompliance/qualbuilder.php', 'Qualification Builder', 'graduation'],
-                ['/local/rtocompliance/course_map.php', 'Moodle Course Map', 'network'],
-                ['/local/rtocompliance/tas.php', 'Training Strategies (TAS)', 'book'],
-                ['/local/rtocompliance/validation.php', 'Validation Register', 'check-sq'],
-                ['/local/rtocompliance/rpl.php', 'RPL & Credit Transfer', 'rpl'],
-                ['/local/rtocompliance/transitions.php', 'Training Transitions', 'refresh'],
+                ['/local/rtocompliance/qualbuilder.php', 'lib_nav_qualification_builder', 'graduation'],
+                ['/local/rtocompliance/course_map.php', 'lib_nav_moodle_course_map', 'network'],
+                ['/local/rtocompliance/tas.php', 'lib_nav_training_strategies_tas', 'book'],
+                ['/local/rtocompliance/validation.php', 'lib_nav_validation_register', 'check-sq'],
+                ['/local/rtocompliance/rpl.php', 'lib_nav_rpl_and_credit_transfer', 'rpl'],
+                ['/local/rtocompliance/transitions.php', 'lib_nav_training_transitions', 'refresh'],
             ],
         ],
         [
             // STEP 4 — Students & support (QA2).
-            'label' => '4. Students & Support',
+            'label' => 'lib_nav_grp_students_and_support',
             'items' => [
-                ['/local/rtocompliance/marketing_info.php', 'Marketing Information', 'info'],
-                ['/local/rtocompliance/students.php', 'Student Records', 'users'],
-                ['/local/rtocompliance/student_support.php', 'Student Support', 'shield'],
-                ['/local/rtocompliance/qualbuilder_results.php', 'Student Results', 'bar-chart'],
+                ['/local/rtocompliance/marketing_info.php', 'lib_nav_marketing_information', 'info'],
+                ['/local/rtocompliance/students.php', 'lib_nav_student_records', 'users'],
+                ['/local/rtocompliance/student_support.php', 'lib_nav_student_support', 'shield'],
+                ['/local/rtocompliance/qualbuilder_results.php', 'lib_nav_student_results', 'bar-chart'],
             ],
         ],
         [
             // STEP 5 — Certificates & statements of attainment.
-            'label' => '5. Certificates',
+            'label' => 'lib_nav_grp_certificates',
             'items' => [
-                ['/local/rtocompliance/qual_cert_hub.php', 'Qual Certificate Hub', 'award'],
-                ['/local/rtocompliance/certificates.php', 'Issued Certificates', 'file-check'],
-                ['/local/rtocompliance/generate_course_certs.php', 'Generate by Course', 'graduation'],
-                ['/local/rtocompliance/soa_issue.php', 'Issue Multi-Unit SOA', 'file-check'],
-                ['/local/rtocompliance/cert_templates.php', 'Certificate Templates', 'layout'],
-                ['/local/rtocompliance/cert_test.php', 'Test Certificate', 'play-sq'],
+                ['/local/rtocompliance/qual_cert_hub.php', 'lib_nav_qual_certificate_hub', 'award'],
+                ['/local/rtocompliance/certificates.php', 'lib_nav_issued_certificates', 'file-check'],
+                ['/local/rtocompliance/generate_course_certs.php', 'lib_nav_generate_by_course', 'graduation'],
+                ['/local/rtocompliance/soa_issue.php', 'lib_nav_issue_multi_unit_soa', 'file-check'],
+                ['/local/rtocompliance/cert_templates.php', 'lib_nav_certificate_templates', 'layout'],
+                ['/local/rtocompliance/cert_test.php', 'lib_nav_test_certificate', 'play-sq'],
             ],
         ],
         [
             // STEP 6 — Data provision & AVETMISS/NAT reporting.
-            'label' => '6. Data & Reporting',
+            'label' => 'lib_nav_grp_data_and_reporting',
             'items' => [
-                ['/local/rtocompliance/data_import.php', 'Data Import', 'upload'],
+                ['/local/rtocompliance/data_import.php', 'lib_nav_data_import', 'upload'],
                 // PROGRAM-RECOGNITION (v6.3.36): sits between import and validation
                 // because that is the order of the work - bring the data in, establish
                 // which programs are nationally recognised, then validate and export.
@@ -8519,56 +5762,44 @@ function local_rtocompliance_render_sidebar(): string {
                 // back - but it drives the USI count and the certificate type, and
                 // raises a warning in AVETMISS Validation, so this has to be findable
                 // rather than buried in Site administration.
-                ['/local/rtocompliance/program_recognition.php', 'Program Recognition', 'award'],
+                ['/local/rtocompliance/program_recognition.php', 'lib_nav_program_recognition', 'award'],
                 // CODELIST-AUDIT (v6.3.33): was registered in settings.php only and
                 // never added here, so the one report that lists records which cannot
                 // be lodged was reachable only through Site administration.
-                ['/local/rtocompliance/codelist_audit.php', 'AVETMISS Code-list Integrity', 'file-check'],
-                ['/local/rtocompliance/nat_validate.php', 'AVETMISS Validation', 'check-sq'],
-                ['/local/rtocompliance/natexport.php', 'AVETMISS Export', 'download'],
-                ['/local/rtocompliance/reconcile.php', 'NAT Reconciliation', 'search'],
-                ['/local/rtocompliance/ai_usage_report.php', 'AI Credit Usage', 'trending'],
+                ['/local/rtocompliance/codelist_audit.php', 'lib_nav_avetmiss_code_list_integrity', 'file-check'],
+                ['/local/rtocompliance/nat_validate.php', 'lib_nav_avetmiss_validation', 'check-sq'],
+                ['/local/rtocompliance/natexport.php', 'lib_nav_avetmiss_export', 'download'],
+                ['/local/rtocompliance/reconcile.php', 'lib_nav_nat_reconciliation', 'search'],
+                ['/local/rtocompliance/ai_usage_report.php', 'lib_nav_ai_credit_usage', 'trending'],
             ],
         ],
         [
             // STEP 7 — Ongoing quality assurance & governance (QA4 + compliance).
-            'label' => '7. Quality & Governance',
+            'label' => 'lib_nav_grp_quality_and_governance',
             'items' => [
-                ['/local/rtocompliance/surveys.php', 'Surveys & Quality Indicators', 'message'],
-                ['/local/rtocompliance/complaints.php', 'Complaints & Appeals', 'alert'],
-                ['/local/rtocompliance/governance.php', 'Leadership & Governance', 'building'],
-                ['/local/rtocompliance/risk.php', 'Risk Management', 'shield'],
-                ['/local/rtocompliance/thirdparty.php', 'Third-Party Arrangements', 'link'],
-                ['/local/rtocompliance/feeprotection.php', 'Fee Protection', 'dollar'],
-                ['/local/rtocompliance/insurance.php', 'Insurance Register', 'umbrella'],
+                ['/local/rtocompliance/surveys.php', 'lib_nav_surveys_and_quality_indicators', 'message'],
+                ['/local/rtocompliance/complaints.php', 'lib_nav_complaints_and_appeals', 'alert'],
+                ['/local/rtocompliance/governance.php', 'lib_nav_leadership_and_governance', 'building'],
+                ['/local/rtocompliance/risk.php', 'lib_nav_risk_management', 'shield'],
+                ['/local/rtocompliance/thirdparty.php', 'lib_nav_third_party_arrangements', 'link'],
+                ['/local/rtocompliance/feeprotection.php', 'lib_nav_fee_protection', 'dollar'],
+                ['/local/rtocompliance/insurance.php', 'lib_nav_insurance_register', 'umbrella'],
             ],
         ],
         [
             // Help & reference — always last.
-            'label' => 'Help',
+            'label' => 'lib_nav_grp_help',
             'items' => [
-                ['/local/rtocompliance/support.php', 'Support Centre', 'help'],
-                ['/local/rtocompliance/practice_guides.php', 'Practice Guides', 'scale'],
+                ['/local/rtocompliance/support.php', 'lib_nav_support_centre', 'help'],
+                ['/local/rtocompliance/practice_guides.php', 'lib_nav_practice_guides', 'scale'],
             ],
         ],
     ];
 
-    // ── Build HTML ─────────────────────────────────────────────────────────
-    $html  = '<div id="rtoc-sidebar-overlay"></div>';
-    $html .= '<button id="rtoc-mobile-btn" aria-label="Open navigation">' . $icons['menu'] . '</button>';
-    $html .= '<nav id="rtoc-sidebar" role="navigation" aria-label="RTO Compliance">';
-
-    // Header
-    $dashurl = (new moodle_url('/local/rtocompliance/index.php'))->out();
-    $html .= '<div class="rtoc-sb-header">';
-    $html .= '<a href="' . $dashurl . '" class="rtoc-sb-brand">';
-    $html .= '<div class="rtoc-sb-brand-icon">RTO</div>';
-    $html .= '<div class="rtoc-sb-brand-text">';
-    $html .= '<span class="rtoc-sb-brand-title">RTO Compliance</span>';
-    // Show the ACTUAL installed version on every page, so "did the upgrade run?" is answerable
-    // at a glance. The number shown is the version Moodle has recorded in its database (i.e. the
-    // version the DB has actually been upgraded to) — not merely what the files claim.
-    $rtocsub = 'ASQA 2025';
+    // ── Build the template context ─────────────────────────────────────────
+    // Brand subtitle: show the ACTUAL installed version on every page, so "did the upgrade run?"
+    // is answerable at a glance. The number is the version Moodle has recorded in its database.
+    $rtocsub = get_string('lib_sb_brand_sub', 'local_rtocompliance');
     $rtocdbver = '';
     try {
         $rtocdbver = (string) get_config('local_rtocompliance', 'version');
@@ -8578,98 +5809,65 @@ function local_rtocompliance_render_sidebar(): string {
             $rtocrel = trim((string) $rtocinfo->release);
         }
         if ($rtocrel !== '') {
-            $rtocsub .= ' &middot; v' . s($rtocrel);
+            $rtocsub = get_string('lib_sb_brand_sub_version', 'local_rtocompliance', $rtocrel);
         } else if ($rtocdbver !== '') {
-            $rtocsub .= ' &middot; v' . s($rtocdbver);
+            $rtocsub = get_string('lib_sb_brand_sub_version', 'local_rtocompliance', $rtocdbver);
         }
     } catch (\Throwable $e) {
-        $rtocsub = 'ASQA 2025';
+        $rtocsub = get_string('lib_sb_brand_sub', 'local_rtocompliance');
     }
-    $rtocsubtitleattr = $rtocdbver !== ''
-        ? ' title="Database version (what your Moodle has actually upgraded to): ' . s($rtocdbver) . '"'
-        : '';
-    $html .= '<span class="rtoc-sb-brand-sub"' . $rtocsubtitleattr . '>' . $rtocsub . '</span>';
-    $html .= '</div>';
-    $html .= '</a>';
-    $html .= '<button class="rtoc-sb-toggle" id="rtoc-sb-toggle-btn" aria-label="Collapse sidebar" title="Collapse sidebar">';
-    $html .= $icons['chevron-l'];
-    $html .= '</button>';
-    $html .= '</div>';
 
-    // Nav
-    $html .= '<div class="rtoc-sb-nav">';
-
+    $data = [
+        'menuicon' => $icons['menu'],
+        'collapseicon' => $icons['chevron-l'],
+        'dashurl' => (new moodle_url('/local/rtocompliance/index.php'))->out(false),
+        'brandsub' => $rtocsub,
+        'hasdbversion' => $rtocdbver !== '',
+        'dbversion' => $rtocdbver,
+        'groups' => [],
+        // Credits widget — links to the documentation on how credits work, hidden when collapsed.
+        'creditsurl' => local_rtocompliance_credits_info_url(),
+        // Hidden config div for the sidebar credit balance. The balance is fetched through byok_ai.php, which
+        // adds the LMS Labs API key on the server, so the key is never printed into the page.
+        'apiconfigattrs' => \local_rtocompliance\byok::page_attributes_html(),
+    ];
     $first = true;
     foreach ($groups as $group) {
-        if (!$first) {
-            $html .= '<div class="rtoc-sb-divider"></div>';
-        }
+        $g = [
+            'notfirst' => !$first,
+            'haslabel' => !empty($group['label']),
+            'label' => !empty($group['label']) ? get_string($group['label'], 'local_rtocompliance') : '',
+            'items' => [],
+        ];
         $first = false;
-
-        if (!empty($group['label'])) {
-            $html .= '<div class="rtoc-sb-group-label">' . htmlspecialchars($group['label']) . '</div>';
-        }
-
-        foreach ($group['items'] as [$path, $label, $iconname]) {
+        foreach ($group['items'] as [$path, $labelkey, $iconname]) {
             // Version 5.9.341: match on the resolved path, and when the menu item carries a
             // ?section= query (settings pages) require that section to match too.
             $itemparts = explode('?', $path, 2);
             $itempath  = $itemparts[0];
-            $active    = '';
+            $active    = false;
             if ($itempath !== '' && $itempath === $currentpath) {
                 if (isset($itemparts[1])) {
                     parse_str($itemparts[1], $itemquery);
-                    $active = (!empty($itemquery['section']) && $itemquery['section'] === $currentsection)
-                        ? ' rtoc-sb-active' : '';
+                    $active = (!empty($itemquery['section']) && $itemquery['section'] === $currentsection);
                 } else {
-                    $active = ' rtoc-sb-active';
+                    $active = true;
                 }
             }
-            $url    = (new moodle_url($path))->out();
-            $html .= '<a href="' . $url . '" class="rtoc-sb-item' . $active . '" data-label="' . htmlspecialchars($label) . '">';
-            $html .= $icon($iconname);
-            $html .= '<span class="rtoc-sb-label">' . htmlspecialchars($label) . '</span>';
-            $html .= '</a>';
+            $g['items'][] = [
+                'url' => (new moodle_url($path))->out(false),
+                'active' => $active,
+                'label' => get_string($labelkey, 'local_rtocompliance'),
+                'icon' => $icons[$iconname] ?? $icons['help'],
+            ];
         }
+        $data['groups'][] = $g;
     }
-
-    $html .= '</div>'; // .rtoc-sb-nav
-
-    // Footer: Credit balance widget + Settings link
-    $settingsurl  = (new moodle_url('/local/rtocompliance/plugin_settings.php', ['section' => 'local_rtocompliance_settings']))->out();
-    $purchaseurl  = local_rtocompliance_credits_info_url();
-
-    // Credit icon SVG (lightning bolt)
-    $creditsvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
-
-    $html .= '<div class="rtoc-sb-footer">';
-
-    // Credits widget — links to the documentation on how credits work, hidden when collapsed
-    $html .= '<a href="' . htmlspecialchars($purchaseurl) . '" class="rtoc-sb-credits" id="rtoc-sb-credits-widget"'
-           . ' title="Platform credits — how credits work" target="_blank" rel="noopener">';
-    $html .= '<div class="rtoc-sb-credits-icon">' . $creditsvg . '</div>';
-    $html .= '<div class="rtoc-sb-credits-text">';
-    $html .= '<span class="rtoc-sb-credits-val" id="rtoc-sb-credits-val">—</span>';
-    $html .= '<span class="rtoc-sb-credits-lbl">Platform credits</span>';
-    $html .= '</div>';
-    $html .= '</a>';
-
-    $html .= '</div>'; // .rtoc-sb-footer
-
-    // Hidden config div for the sidebar credit balance. The balance is fetched through byok_ai.php, which adds
-    // the LMS Labs API key on the server, so the key is never printed into the page.
-    $html .= '<div id="rtoc-sb-api-config" style="display:none"'
-           . \local_rtocompliance\byok::page_attributes_html()
-           . '></div>';
-
-    $html .= '</nav>'; // #rtoc-sidebar
+    $html = $OUTPUT->render_from_template('local_rtocompliance/lib_sidebar', $data);
 
     // The sidebar styles live in styles.css.
     // -- Sidebar JS v9 -------------------------------------------------------
-    // Loaded as an external file to comply with Moodle 4.3+ CSP 'self' directive.
-    // Inline <script> blocks are blocked by Moodle's Content-Security-Policy unless
-    // they carry a server-issued nonce. External same-origin scripts are always allowed.
-    global $PAGE;
+    // Loaded as an AMD module to comply with Moodle 4.3+ CSP 'self' directive.
     $PAGE->requires->js_call_amd('local_rtocompliance/sidebar', 'init');
     // Table scroll wrapper and full-screen expand.
     $PAGE->requires->js_call_amd('local_rtocompliance/tables', 'init');
@@ -8964,12 +6162,12 @@ function local_rtocompliance_send_certificate_email(object $cert, object $user):
         return [
             'ok'      => false,
             'email'   => $user->email ?? '',
-            'error'   => 'Certificate email delivery is disabled in RTO Settings → Certificate Settings.',
+            'error'   => get_string('lib_certemail_disabled', 'local_rtocompliance'),
             'reason'  => 'disabled',
         ];
     }
 
-    $rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation';
+    $rtoname = get_config('local_rtocompliance', 'rtoname') ?: get_string('lib_default_rtoname', 'local_rtocompliance');
     $certtypes = local_rtocompliance_get_certificate_types();
     $certtypename = $certtypes[$cert->certtype] ?? $cert->certtype;
 
@@ -9043,7 +6241,7 @@ function local_rtocompliance_send_certificate_email(object $cert, object $user):
     @unlink($temppath);
 
     if (!$sent) {
-        return ['ok' => false, 'email' => $user->email, 'error' => 'email_to_user() returned false'];
+        return ['ok' => false, 'email' => $user->email, 'error' => get_string('lib_certemail_failed', 'local_rtocompliance')];
     }
 
     $now = time();
@@ -9247,7 +6445,7 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     global $CFG;
     require_once($CFG->libdir . '/pdflib.php');
 
-    $rtoname        = get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation';
+    $rtoname        = get_config('local_rtocompliance', 'rtoname') ?: get_string('lib_default_rtoname', 'local_rtocompliance');
     $rtocode        = get_config('local_rtocompliance', 'rtocode') ?: '';
     $signatoryname  = get_config('local_rtocompliance', 'signatoryname') ?: '';
     $signatorytitle = get_config('local_rtocompliance', 'signatorytitle') ?: '';
@@ -9255,8 +6453,8 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     if (!$aqfstmt) {
         $code = $cert->qualificationcode ?: '';
         $aqfstmt = $code
-            ? ($code . ' is recognised within the Australian Qualifications Framework.')
-            : 'This qualification is recognised within the Australian Qualifications Framework.';
+            ? get_string('lib_pdf_aqf_code', 'local_rtocompliance', $code)
+            : get_string('lib_certfooter_default', 'local_rtocompliance');
     }
     $verifyurl = get_config('local_rtocompliance', 'verifyurl') ?: '';
 
@@ -9303,10 +6501,10 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     }
 
     $pdf = new pdf($orientation, 'mm', 'A4', true, 'UTF-8', false);
-    $pdf->SetCreator('RTO Compliance');
+    $pdf->SetCreator(get_string('pluginname', 'local_rtocompliance'));
     $pdf->SetAuthor($rtoname);
     $pdf->SetTitle($certtypename . ' - ' . fullname($user));
-    $pdf->SetSubject('Certificate');
+    $pdf->SetSubject(get_string('lib_pdf_subject', 'local_rtocompliance'));
     $pdf->setPrintHeader(false);
     $pdf->setPrintFooter(false);
     $pdf->SetMargins(20, 18, 20);
@@ -9337,7 +6535,7 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
         $pdf->MultiCell(
             $contentw - 4,
             4,
-            'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.',
+            get_string('lib_pdf_soanotice', 'local_rtocompliance'),
             0,
             'C'
         );
@@ -9404,7 +6602,7 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     if ($rtocode) {
         $pdf->SetFont('helvetica', '', 11);
         $pdf->SetTextColor(100, 100, 100);
-        $pdf->Cell($contentw, 6, 'RTO Code: ' . $rtocode, 0, 1, 'C');
+        $pdf->Cell($contentw, 6, get_string('lib_pdf_rtocode', 'local_rtocompliance', $rtocode), 0, 1, 'C');
     }
 
     $pdf->Ln(6);
@@ -9422,12 +6620,12 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     if ($cert->certtype === 'record') {
         $pdf->SetFont('helvetica', 'B', 11);
         $pdf->SetTextColor(0, 0, 0);
-        $pdf->Cell(45, 6, 'Name of student:', 0, 0, 'L');
+        $pdf->Cell(45, 6, get_string('lib_pdf_namestudent', 'local_rtocompliance'), 0, 0, 'L');
         $pdf->SetFont('helvetica', '', 11);
         $pdf->Cell($contentw - 45, 6, fullname($user), 0, 1, 'L');
         if ($cert->qualificationcode || $cert->qualificationname) {
             $pdf->SetFont('helvetica', 'B', 11);
-            $pdf->Cell(45, 6, 'Name of qualification:', 0, 0, 'L');
+            $pdf->Cell(45, 6, get_string('lib_pdf_namequal', 'local_rtocompliance'), 0, 0, 'L');
             $pdf->SetFont('helvetica', '', 11);
             $qualline = trim(($cert->qualificationcode ?? '') . ' ' . ($cert->qualificationname ?? ''));
             $pdf->Cell($contentw - 45, 6, $qualline, 0, 1, 'L');
@@ -9438,11 +6636,11 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
         $pdf->SetTextColor(60, 60, 60);
         if ($cert->certtype === 'statement') {
             // ASQA-COMPLIANCE-PASS-2 (v4.2.59): correct SoA wording.
-            $pdf->Cell($contentw, 7, 'This is a statement that', 0, 1, 'C');
+            $pdf->Cell($contentw, 7, get_string('lib_pdf_statementthat', 'local_rtocompliance'), 0, 1, 'C');
         } else if ($cert->certtype === 'completion') {
-            $pdf->Cell($contentw, 7, 'This certificate is awarded to', 0, 1, 'C');
+            $pdf->Cell($contentw, 7, get_string('lib_pdf_awardedto', 'local_rtocompliance'), 0, 1, 'C');
         } else {
-            $pdf->Cell($contentw, 7, 'This is to certify that', 0, 1, 'C');
+            $pdf->Cell($contentw, 7, get_string('lib_pdf_certifythat', 'local_rtocompliance'), 0, 1, 'C');
         }
 
         // ── Student fullname ───────────────────────────────────────────────
@@ -9456,12 +6654,12 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
         $pdf->SetFont('helvetica', 'I', 12);
         $pdf->SetTextColor(60, 60, 60);
         if ($cert->certtype === 'testamur') {
-            $pdf->Cell($contentw, 7, 'has fulfilled the requirements for', 0, 1, 'C');
+            $pdf->Cell($contentw, 7, get_string('lib_pdf_fulfilled', 'local_rtocompliance'), 0, 1, 'C');
         } else if ($cert->certtype === 'statement') {
             // ASQA-COMPLIANCE-PASS-2 (v4.2.59): correct SoA wording.
-            $pdf->Cell($contentw, 7, 'has attained', 0, 1, 'C');
+            $pdf->Cell($contentw, 7, get_string('lib_pdf_attained', 'local_rtocompliance'), 0, 1, 'C');
         } else if ($cert->certtype === 'completion') {
-            $pdf->Cell($contentw, 7, 'in recognition of completion of', 0, 1, 'C');
+            $pdf->Cell($contentw, 7, get_string('lib_pdf_recognition', 'local_rtocompliance'), 0, 1, 'C');
         }
 
         // ── Qualification code + name ──────────────────────────────────────
@@ -9472,7 +6670,7 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
             $pdf->Cell($contentw, 8, $cert->qualificationcode . ' ' . $cert->qualificationname, 0, 1, 'C');
         } else if ($cert->certtype === 'completion') {
             $coursetitle = !empty($cert->coursetitle) ? $cert->coursetitle
-                         : (!empty($cert->qualificationname) ? $cert->qualificationname : 'Course / activity');
+                         : (!empty($cert->qualificationname) ? $cert->qualificationname : get_string('lib_pdf_courseactivity', 'local_rtocompliance'));
             $pdf->SetFont('helvetica', 'B', 14);
             $pdf->SetTextColor(0, 51, 102);
             $pdf->Cell($contentw, 8, $coursetitle, 0, 1, 'C');
@@ -9487,8 +6685,8 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
             $pdf->SetFont('helvetica', 'B', 11);
             $pdf->SetTextColor(0, 0, 0);
             $label = ($cert->certtype === 'record')
-                ? 'Units / modules enrolled:'
-                : 'Units of competency:';
+                ? get_string('lib_pdf_unitsenrolled', 'local_rtocompliance')
+                : get_string('lib_pdf_unitscompetency', 'local_rtocompliance');
             $pdf->Cell($contentw, 6, $label, 0, 1, 'L');
             $pdf->SetFont('helvetica', '', 10);
             foreach ($units as $unit) {
@@ -9596,25 +6794,25 @@ function local_rtocompliance_render_certificate_legacy_pdf(object $cert, object 
     $pdf->SetXY(20, $bottomy + 1);
     $pdf->SetFont('helvetica', 'B', 10);
     $pdf->SetTextColor(0, 0, 0);
-    $pdf->Cell(70, 5, $signatoryname ?: 'Authorised Signatory', 0, 1, 'L');
+    $pdf->Cell(70, 5, $signatoryname ?: get_string('lib_pdf_signatory', 'local_rtocompliance'), 0, 1, 'L');
     $pdf->SetX(20);
     $pdf->SetFont('helvetica', '', 9);
     $pdf->SetTextColor(100, 100, 100);
-    $pdf->Cell(70, 5, $signatorytitle ?: ('Authorised by ' . $rtoname), 0, 1, 'L');
+    $pdf->Cell(70, 5, $signatorytitle ?: get_string('lib_pdf_authorisedby', 'local_rtocompliance', $rtoname), 0, 1, 'L');
 
     // ── Authenticity measure + cert metadata (bottom-right) — ASQA mandate ─
     $rightx = $pagew - 90;
     $pdf->SetXY($rightx, $bottomy + 1);
     $pdf->SetFont('helvetica', '', 9);
     $pdf->SetTextColor(60, 60, 60);
-    $pdf->Cell(70, 5, 'Certificate Number: ' . $cert->certnumber, 0, 1, 'R');
+    $pdf->Cell(70, 5, get_string('lib_pdf_certnumber', 'local_rtocompliance', $cert->certnumber), 0, 1, 'R');
     $pdf->SetX($rightx);
-    $pdf->Cell(70, 5, 'Date of Issue: ' . userdate($cert->issuedate, '%d %B %Y'), 0, 1, 'R');
+    $pdf->Cell(70, 5, get_string('lib_pdf_issuedate', 'local_rtocompliance', userdate($cert->issuedate, '%d %B %Y')), 0, 1, 'R');
     if ($verifyurl) {
         $pdf->SetX($rightx);
         $pdf->SetFont('helvetica', '', 8);
         $pdf->SetTextColor(120, 120, 120);
-        $pdf->Cell(70, 5, 'Verify at: ' . $verifyurl, 0, 1, 'R');
+        $pdf->Cell(70, 5, get_string('lib_pdf_verifyat', 'local_rtocompliance', $verifyurl), 0, 1, 'R');
     }
 
     return $pdf->Output('cert.pdf', 'S');
@@ -9995,7 +7193,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
                 [$qc]
             )
         ) {
-            $result['skipped'][] = ['qualcode' => $qc, 'reason' => 'A Qual Builder product already exists for this code'];
+            $result['skipped'][] = ['qualcode' => $qc, 'reason' => get_string('lib_autocreate_exists', 'local_rtocompliance')];
             continue;
         }
 
@@ -10034,7 +7232,7 @@ function local_rtocompliance_autocreate_quals_from_scan(array $codes, bool $uset
                     }
                 }
             } catch (\Throwable $ex) {
-                $result['errors'][] = ['qualcode' => $qc, 'reason' => 'TGA enrichment skipped: ' . $ex->getMessage()];
+                $result['errors'][] = ['qualcode' => $qc, 'reason' => get_string('lib_autocreate_tgaskipped', 'local_rtocompliance', $ex->getMessage())];
             }
         }
 
@@ -10632,7 +7830,7 @@ function local_rtocompliance_create_semester_intakes(array $intakes): array {
         $cand = $byid[$catid];
         $sem  = substr(trim((string)$cand['semester']), 0, 150);
         if ($qc === '') {
-            $result['skipped'][] = ['semester' => $sem, 'reason' => 'No qualification code assigned'];
+            $result['skipped'][] = ['semester' => $sem, 'reason' => get_string('lib_semester_nocode', 'local_rtocompliance')];
             continue;
         }
         if (
@@ -10642,7 +7840,11 @@ function local_rtocompliance_create_semester_intakes(array $intakes): array {
                 [$qc, $sem]
             )
         ) {
-            $result['skipped'][] = ['semester' => $sem, 'reason' => 'A ' . $qc . ' / ' . $sem . ' product already exists'];
+            $result['skipped'][] = ['semester' => $sem, 'reason' => get_string(
+                'lib_semester_exists',
+                'local_rtocompliance',
+                (object) ['qualcode' => $qc, 'semester' => $sem]
+            )];
             continue;
         }
         // Qualification name: an existing product's name for this code wins; otherwise the
@@ -11193,7 +8395,8 @@ function local_rtocompliance_assistant_ask(array $messages, string $page = '', a
         $clean[] = ['role' => $role, 'content' => $content];
     }
     if (empty($clean)) {
-        return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'none', 'error' => 'Empty question'];
+        return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'none',
+            'error' => get_string('lib_asst_empty', 'local_rtocompliance')];
     }
 
     $kb = local_rtocompliance_assistant_kb($page, $pageparams);
@@ -11216,7 +8419,7 @@ function local_rtocompliance_assistant_ask(array $messages, string $page = '', a
             return ['ok' => true, 'reply' => (string) $data['reply'], 'credits' => null, 'mode' => 'ownai', 'error' => ''];
         }
         return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'ownai',
-            'error' => is_array($data) && !empty($data['error']) ? (string) $data['error'] : 'Assistant unavailable'];
+            'error' => is_array($data) && !empty($data['error']) ? (string) $data['error'] : get_string('lib_asst_unavailable', 'local_rtocompliance')];
     }
 
     // ── Primary: platform broker (1 credit/question) ─────────────────────────────
@@ -11260,7 +8463,8 @@ function local_rtocompliance_assistant_ask(array $messages, string $page = '', a
         }
         // Out of credits / disabled — surface the platform's message cleanly.
         if ($code === 402 || (is_array($data) && !empty($data['error']))) {
-            $err = is_array($data) ? (string) ($data['error'] ?? 'Assistant unavailable') : 'Assistant unavailable';
+            $err = is_array($data) && isset($data['error']) ? (string) $data['error']
+                : get_string('lib_asst_unavailable', 'local_rtocompliance');
             // Fall through to direct key only if there is one; else report.
             if ($directkey === '') {
                 return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'platform', 'error' => $err];
@@ -11268,7 +8472,7 @@ function local_rtocompliance_assistant_ask(array $messages, string $page = '', a
         }
         if ($directkey === '') {
             return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'platform',
-                'error' => 'The assistant could not be reached (HTTP ' . $code . ').'];
+                'error' => get_string('lib_asst_unreachable', 'local_rtocompliance', $code)];
         }
     }
 
@@ -11300,12 +8504,12 @@ function local_rtocompliance_assistant_ask(array $messages, string $page = '', a
                 'credits' => null, 'mode' => 'direct', 'error' => ''];
         }
         $err = is_array($data) && !empty($data['error']['message'])
-            ? (string) $data['error']['message'] : ('Anthropic API error (HTTP ' . $code . ')');
+            ? (string) $data['error']['message'] : get_string('lib_asst_apierror', 'local_rtocompliance', $code);
         return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'direct', 'error' => $err];
     }
 
     return ['ok' => false, 'reply' => '', 'credits' => null, 'mode' => 'none',
-        'error' => 'The assistant is not configured yet. Connect the platform API (or add a Claude API key) in Plugin Settings.'];
+        'error' => get_string('lib_asst_notconfigured', 'local_rtocompliance')];
 }
 
 /**
@@ -11336,7 +8540,7 @@ function local_rtocompliance_cert_autodesign(
     $apikey = trim((string) get_config('local_rtocompliance', 'apikey'));
     if ($apiurl === '' || $siteid === '' || $apikey === '') {
         return ['ok' => false, 'fields' => [], 'credits' => null,
-            'error' => 'The platform API is not connected. Add your Site ID and API key in Plugin Settings to use auto-design.'];
+            'error' => get_string('lib_autodesign_notconnected', 'local_rtocompliance')];
     }
 
     $payload = json_encode(
@@ -11427,7 +8631,7 @@ function local_rtocompliance_cert_autodesign(
     }
     $err = (is_array($data) && !empty($data['error']))
         ? (string) $data['error']
-        : ('Auto-design could not be completed (HTTP ' . $code . ').');
+        : get_string('lib_autodesign_failed', 'local_rtocompliance', $code);
     return [
         'ok'      => false,
         'fields'  => [],

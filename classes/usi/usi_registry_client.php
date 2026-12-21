@@ -103,7 +103,7 @@ class usi_registry_client {
             return [
                 'verified' => false,
                 'status' => 'CREDENTIAL_ERROR',
-                'message' => 'Machine credential not configured or invalid',
+                'message' => get_string('usi_c_cred_invalid', 'local_rtocompliance'),
                 'details' => [],
             ];
         }
@@ -114,7 +114,7 @@ class usi_registry_client {
                 return [
                     'verified' => false,
                     'status' => 'TOKEN_ERROR',
-                    'message' => $this->lasterror ?: 'Failed to obtain security token',
+                    'message' => $this->lasterror ?: get_string('usi_c_token_failed', 'local_rtocompliance'),
                     'details' => [],
                 ];
             }
@@ -126,7 +126,7 @@ class usi_registry_client {
             return [
                 'verified' => false,
                 'status' => 'ERROR',
-                'message' => 'USI verification service error: ' . $e->getMessage(),
+                'message' => get_string('usi_c_service_error', 'local_rtocompliance', $e->getMessage()),
                 'details' => [],
             ];
         }
@@ -147,7 +147,7 @@ class usi_registry_client {
                 $results[$student['usi']] = [
                     'verified' => false,
                     'status' => 'CREDENTIAL_ERROR',
-                    'message' => 'Machine credential not configured',
+                    'message' => get_string('usi_c_cred_missing', 'local_rtocompliance'),
                 ];
             }
             return $results;
@@ -269,7 +269,7 @@ XML;
      */
     private function sign_request($request) {
         if (empty($this->certificatepath) || !file_exists($this->certificatepath)) {
-            $this->lasterror = 'Certificate file not found';
+            $this->lasterror = get_string('usi_c_certfile', 'local_rtocompliance');
             return $request;
         }
 
@@ -277,7 +277,7 @@ XML;
         $privatekey = openssl_pkey_get_private($cert, $this->certificatepassword);
 
         if (!$privatekey) {
-            $this->lasterror = 'Failed to load private key from certificate';
+            $this->lasterror = get_string('usi_c_privkey', 'local_rtocompliance');
             return $request;
         }
 
@@ -380,7 +380,7 @@ XML;
         }
 
         if ($httpcode !== 200) {
-            $this->lasterror = "HTTP error: $httpcode";
+            $this->lasterror = get_string('usi_c_http_error_short', 'local_rtocompliance', $httpcode);
             $this->log_error('send_soap_request', "HTTP $httpcode response: " . substr($response, 0, 500));
             return null;
         }
@@ -395,7 +395,7 @@ XML;
     private function parse_rstr_response($response) {
         $doc = new \DOMDocument();
         if (!@$doc->loadXML($response)) {
-            $this->lasterror = 'Failed to parse RSTR response';
+            $this->lasterror = get_string('usi_c_rstr', 'local_rtocompliance');
             return null;
         }
 
@@ -407,13 +407,13 @@ XML;
         $fault = $xpath->query('//s:Fault');
         if ($fault->length > 0) {
             $faultstring = $xpath->query('//s:Fault/s:Reason/s:Text')->item(0);
-            $this->lasterror = $faultstring ? $faultstring->nodeValue : 'Unknown SOAP fault';
+            $this->lasterror = $faultstring ? $faultstring->nodeValue : get_string('usi_c_soapfault', 'local_rtocompliance');
             return null;
         }
 
         $requestedsecuritytoken = $xpath->query('//trust:RequestedSecurityToken');
         if ($requestedsecuritytoken->length === 0) {
-            $this->lasterror = 'No security token in response';
+            $this->lasterror = get_string('usi_c_notoken', 'local_rtocompliance');
             return null;
         }
 
@@ -446,7 +446,7 @@ XML;
             return [
                 'verified' => false,
                 'status' => 'SERVICE_ERROR',
-                'message' => $this->lasterror ?: 'USI service unavailable',
+                'message' => $this->lasterror ?: get_string('usi_c_unavailable', 'local_rtocompliance'),
                 'details' => [],
             ];
         }
@@ -516,7 +516,7 @@ XML;
             return [
                 'verified' => false,
                 'status' => 'PARSE_ERROR',
-                'message' => 'Failed to parse verification response',
+                'message' => get_string('usi_c_parse', 'local_rtocompliance'),
                 'details' => [],
             ];
         }
@@ -531,7 +531,7 @@ XML;
             return [
                 'verified' => false,
                 'status' => 'FAULT',
-                'message' => $faultstring ? $faultstring->nodeValue : 'Verification service fault',
+                'message' => $faultstring ? $faultstring->nodeValue : get_string('usi_c_fault', 'local_rtocompliance'),
                 'details' => [],
             ];
         }
@@ -545,15 +545,15 @@ XML;
         $verified = (strtoupper($status) === 'ACTIVE' && strtoupper($match) === 'MATCH');
 
         $statusmessages = [
-            'ACTIVE' => 'USI is active and valid',
-            'INACTIVE' => 'USI has been deactivated',
-            'NOT_FOUND' => 'USI not found in registry',
-            'MATCH' => 'Student details match USI record',
-            'NO_MATCH' => 'Student details do not match USI record',
-            'PARTIAL_MATCH' => 'Partial match - some details differ',
+            'ACTIVE' => get_string('usi_c_st_active', 'local_rtocompliance'),
+            'INACTIVE' => get_string('usi_c_st_inactive', 'local_rtocompliance'),
+            'NOT_FOUND' => get_string('usi_c_st_notfound', 'local_rtocompliance'),
+            'MATCH' => get_string('usi_c_st_match', 'local_rtocompliance'),
+            'NO_MATCH' => get_string('usi_c_st_nomatch', 'local_rtocompliance'),
+            'PARTIAL_MATCH' => get_string('usi_c_st_partial', 'local_rtocompliance'),
         ];
 
-        $message = $statusmessages[$status] ?? $statusmessages[$match] ?? 'Unknown verification status';
+        $message = $statusmessages[$status] ?? $statusmessages[$match] ?? get_string('usi_c_st_unknown', 'local_rtocompliance');
 
         return [
             'verified' => $verified,
@@ -576,28 +576,28 @@ XML;
      */
     private function validate_input($usi, $firstname, $lastname, $dateofbirth) {
         if (empty($usi) || strlen($usi) !== 10) {
-            return ['valid' => false, 'error' => 'USI must be exactly 10 characters'];
+            return ['valid' => false, 'error' => get_string('usi_c_len', 'local_rtocompliance')];
         }
 
         if (!preg_match('/^[2-9A-HJ-NP-Z]{10}$/', strtoupper($usi))) {
-            return ['valid' => false, 'error' => 'USI contains invalid characters'];
+            return ['valid' => false, 'error' => get_string('usi_c_chars', 'local_rtocompliance')];
         }
 
         if (empty($firstname)) {
-            return ['valid' => false, 'error' => 'First name is required'];
+            return ['valid' => false, 'error' => get_string('usi_c_firstname', 'local_rtocompliance')];
         }
 
         if (empty($lastname)) {
-            return ['valid' => false, 'error' => 'Last name is required'];
+            return ['valid' => false, 'error' => get_string('usi_c_lastname', 'local_rtocompliance')];
         }
 
         if (empty($dateofbirth)) {
-            return ['valid' => false, 'error' => 'Date of birth is required'];
+            return ['valid' => false, 'error' => get_string('usi_c_dob', 'local_rtocompliance')];
         }
 
         $dob = strtotime($dateofbirth);
         if ($dob === false || $dob > time()) {
-            return ['valid' => false, 'error' => 'Invalid date of birth'];
+            return ['valid' => false, 'error' => get_string('usi_c_dob_invalid', 'local_rtocompliance')];
         }
 
         return ['valid' => true];
@@ -681,7 +681,7 @@ XML;
         if (!$this->has_valid_credential()) {
             return [
                 'success' => false,
-                'message' => 'No valid machine credential configured',
+                'message' => get_string('usi_c_nocred', 'local_rtocompliance'),
             ];
         }
 
@@ -690,18 +690,18 @@ XML;
             if ($token) {
                 return [
                     'success' => true,
-                    'message' => 'Successfully connected to MAS-ST and obtained security token',
+                    'message' => get_string('usi_c_connected', 'local_rtocompliance'),
                 ];
             } else {
                 return [
                     'success' => false,
-                    'message' => $this->lasterror ?: 'Failed to obtain security token',
+                    'message' => $this->lasterror ?: get_string('usi_c_token_failed', 'local_rtocompliance'),
                 ];
             }
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'message' => 'Connection error: ' . $e->getMessage(),
+                'message' => get_string('usi_c_conn_error', 'local_rtocompliance', $e->getMessage()),
             ];
         }
     }

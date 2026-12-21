@@ -38,8 +38,8 @@ admin_externalpage_setup('local_rtocompliance_risk');
 require_capability('local/rtocompliance:manage', context_system::instance());
 require_login();
 $PAGE->set_url('/local/rtocompliance/risk_edit.php', ['id' => $id]);
-$PAGE->set_title($id ? 'Edit Risk' : 'Add Risk');
-$PAGE->set_heading($id ? 'Edit Risk' : 'Add Risk');
+$PAGE->set_title(get_string($id ? 'grke_edit' : 'grk_add', 'local_rtocompliance'));
+$PAGE->set_heading(get_string($id ? 'grke_edit' : 'grk_add', 'local_rtocompliance'));
 
 $dbman = $DB->get_manager();
 
@@ -47,7 +47,7 @@ $record = null;
 if ($id && $dbman->table_exists('local_rtocompliance_risks')) {
     $record = $DB->get_record('local_rtocompliance_risks', ['id' => $id]);
     if (!$record) {
-        redirect(new moodle_url('/local/rtocompliance/risk.php'), 'Risk record not found.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect(new moodle_url('/local/rtocompliance/risk.php'), get_string('grke_notfound', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
 }
 
@@ -77,12 +77,12 @@ if ($action === 'save' && confirm_sesskey()) {
             $data->id = $id;
             $DB->update_record('local_rtocompliance_risks', $data);
             local_rtocompliance_log_action('update', 'governance', $id, ['risk' => $data->risktitle]);
-            redirect(new moodle_url('/local/rtocompliance/risk.php'), 'Risk updated successfully.', null, \core\output\notification::NOTIFY_SUCCESS);
+            redirect(new moodle_url('/local/rtocompliance/risk.php'), get_string('grke_updated', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
         } else {
             $data->timecreated = time();
             $DB->insert_record('local_rtocompliance_risks', $data);
             local_rtocompliance_log_action('create', 'governance', 0, ['risk' => $data->risktitle, 'category' => $data->riskcategory]);
-            redirect(new moodle_url('/local/rtocompliance/risk.php'), 'Risk added successfully.', null, \core\output\notification::NOTIFY_SUCCESS);
+            redirect(new moodle_url('/local/rtocompliance/risk.php'), get_string('grke_added', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
         }
     }
 }
@@ -91,7 +91,7 @@ if ($action === 'delete' && $id && confirm_sesskey()) {
     if ($dbman->table_exists('local_rtocompliance_risks')) {
         $DB->delete_records('local_rtocompliance_risks', ['id' => $id]);
         local_rtocompliance_log_action('delete', 'governance', $id, []);
-        redirect(new moodle_url('/local/rtocompliance/risk.php'), 'Risk deleted.', null, \core\output\notification::NOTIFY_SUCCESS);
+        redirect(new moodle_url('/local/rtocompliance/risk.php'), get_string('grke_deleted', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
 }
 
@@ -119,18 +119,7 @@ echo html_writer::tag(
     ]
 );
 
-echo local_rtocompliance_render_nav_header('Risk Management');
-
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', $id ? 'Edit Risk Record' : 'Add Risk to Register');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/risk.php'),
-    'Back to Risk Register',
-    ['class' => 'btn btn-secondary']
-);
-echo html_writer::end_div();
+echo local_rtocompliance_render_nav_header(get_string('grk_nav', 'local_rtocompliance'));
 
 $formdata = $record ?: new stdClass();
 if (!$id) {
@@ -140,156 +129,62 @@ if (!$id) {
     $formdata->status       = 'open';
 }
 
-echo html_writer::start_tag(
-    'form',
-    [
-        'method' => 'post',
-        'action' => $PAGE->url->out_omit_querystring(),
-        'style'  => 'max-width: 720px;',
-    ]
-);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
-
-$categoryoptions = [
-    'operational'          => 'Operational — Delivery, staffing, process risks',
-    'financial'            => 'Financial — Financial position, cashflow, fee protection',
-    'compliance'           => 'Compliance — Regulatory, ASQA audit risk',
-    'safety'               => 'Safety — Physical safety, WHS',
-    'reputational'         => 'Reputational — Brand, stakeholder perception',
-    'under18'              => 'Under-18 Safety & Wellbeing',
-    'conflict_of_interest' => 'Conflict of Interest',
-];
-
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Risk Title *', ['for' => 'risktitle', 'class' => 'form-label']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'text', 'name' => 'risktitle', 'id' => 'risktitle',
-        'value' => s($formdata->risktitle ?? ''),
-        'class' => 'form-control', 'required' => 'required',
-        'placeholder' => 'e.g. Cash flow insufficient to maintain operations',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
-echo html_writer::tag('label', 'Category *', ['for' => 'riskcategory', 'class' => 'form-label']);
-echo html_writer::select($categoryoptions, 'riskcategory', $formdata->riskcategory ?? 'operational', null, ['id' => 'riskcategory', 'class' => 'form-control', 'required' => 'required']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
-echo html_writer::tag('label', 'Description', ['for' => 'riskdescription', 'class' => 'form-label']);
-echo html_writer::tag(
-    'textarea',
-    s($formdata->riskdescription ?? ''),
-    [
-        'name' => 'riskdescription', 'id' => 'riskdescription',
-        'class' => 'form-control', 'rows' => '3',
-        'placeholder' => 'Describe the risk in detail, its causes, and potential consequences',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-section', ['style' => 'margin-top: 20px; padding: 16px; background: #f9fafb; border-radius: 8px;']);
-echo html_writer::tag('h4', 'Risk Rating Matrix', ['style' => 'margin-bottom: 12px; color: #374151;']);
-echo html_writer::tag('p', 'Risk Score = Likelihood × Impact. Critical (≥16), High (9-15), Medium (4-8), Low (1-3)', ['class' => 'text-muted', 'style' => 'font-size: 0.875rem; margin-bottom: 16px;']);
-
-echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 20px;']);
-
-$likelihoodoptions = [1 => '1 — Rare', 2 => '2 — Unlikely', 3 => '3 — Possible', 4 => '4 — Likely', 5 => '5 — Almost Certain'];
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Likelihood *', ['for' => 'likelihood', 'class' => 'form-label']);
-echo html_writer::select($likelihoodoptions, 'likelihood', $formdata->likelihood ?? 3, null, ['id' => 'likelihood', 'class' => 'form-control', 'required' => 'required']);
-echo html_writer::end_div();
-
-$impactoptions = [1 => '1 — Insignificant', 2 => '2 — Minor', 3 => '3 — Moderate', 4 => '4 — Major', 5 => '5 — Catastrophic'];
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Impact *', ['for' => 'impact', 'class' => 'form-label']);
-echo html_writer::select($impactoptions, 'impact', $formdata->impact ?? 3, null, ['id' => 'impact', 'class' => 'form-control', 'required' => 'required']);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-top: 16px;']);
-echo html_writer::tag('label', 'Risk Owner', ['for' => 'riskowner', 'class' => 'form-label']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'text', 'name' => 'riskowner', 'id' => 'riskowner',
-        'value' => s($formdata->riskowner ?? ''),
-        'class' => 'form-control', 'placeholder' => 'Name or role responsible for managing this risk',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
-echo html_writer::tag('label', 'Mitigation Plan', ['for' => 'mitigationplan', 'class' => 'form-label']);
-echo html_writer::tag(
-    'textarea',
-    s($formdata->mitigationplan ?? ''),
-    [
-        'name' => 'mitigationplan', 'id' => 'mitigationplan',
-        'class' => 'form-control', 'rows' => '4',
-        'placeholder' => 'Describe controls, actions, and treatments in place to reduce likelihood or impact of this risk',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px;']);
-
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Review Date', ['for' => 'reviewdate', 'class' => 'form-label']);
-$revdateval = !empty($formdata->reviewdate) ? date('Y-m-d', $formdata->reviewdate) : '';
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'date', 'name' => 'reviewdate', 'id' => 'reviewdate',
-        'value' => $revdateval, 'class' => 'form-control',
-    ]
-);
-echo html_writer::end_div();
-
-$statusoptions = ['open' => 'Open — Active risk', 'mitigated' => 'Mitigated — Controls in place', 'closed' => 'Closed — No longer applicable'];
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Status *', ['for' => 'status', 'class' => 'form-label']);
-echo html_writer::select($statusoptions, 'status', $formdata->status ?? 'open', null, ['id' => 'status', 'class' => 'form-control', 'required' => 'required']);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-top: 12px;']);
-echo html_writer::tag('label', 'Additional Notes', ['for' => 'notes', 'class' => 'form-label']);
-echo html_writer::tag(
-    'textarea',
-    s($formdata->notes ?? ''),
-    [
-        'name' => 'notes', 'id' => 'notes',
-        'class' => 'form-control', 'rows' => '3',
-        'placeholder' => 'Any additional context, escalation path, or external references',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('', ['style' => 'margin-top: 24px; display: flex; gap: 12px; align-items: center;']);
-echo html_writer::tag('button', $id ? 'Update Risk' : 'Save Risk', ['type' => 'submit', 'class' => 'btn btn-primary']);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/risk.php'),
-    'Cancel',
-    ['class' => 'btn btn-secondary']
-);
-if ($id) {
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
-        'Delete',
-        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this risk record?']
-    );
+/**
+ * Build select options for the risk_edit template.
+ *
+ * @param array $options value => label
+ * @param mixed $selected Selected value
+ * @return array List of [value, label, selected]
+ */
+function local_rtocompliance_risk_edit_options(array $options, $selected): array {
+    $out = [];
+    foreach ($options as $value => $label) {
+        $out[] = ['value' => $value, 'label' => $label, 'selected' => (string)$value === (string)$selected];
+    }
+    return $out;
 }
-echo html_writer::end_div();
 
-echo html_writer::end_tag('form');
-echo html_writer::end_div();
+$categoryoptions = [];
+foreach (['operational', 'financial', 'compliance', 'safety', 'reputational', 'under18', 'conflict_of_interest'] as $cat) {
+    $categoryoptions[$cat] = get_string('grke_cat_' . $cat, 'local_rtocompliance');
+}
+$likelihoodoptions = [];
+$impactoptions = [];
+for ($i = 1; $i <= 5; $i++) {
+    $likelihoodoptions[$i] = get_string('grke_option', 'local_rtocompliance', (object)[
+        'value' => $i,
+        'label' => get_string('grk_like_' . $i, 'local_rtocompliance'),
+    ]);
+    $impactoptions[$i] = get_string('grke_option', 'local_rtocompliance', (object)[
+        'value' => $i,
+        'label' => get_string('grk_imp_' . $i, 'local_rtocompliance'),
+    ]);
+}
+$statusoptions = [];
+foreach (['open', 'mitigated', 'closed'] as $st) {
+    $statusoptions[$st] = get_string('grke_status_' . $st, 'local_rtocompliance');
+}
+
+echo $OUTPUT->render_from_template('local_rtocompliance/risk_edit', [
+    'heading' => get_string($id ? 'grke_heading_edit' : 'grke_heading_add', 'local_rtocompliance'),
+    'backurl' => (new moodle_url('/local/rtocompliance/risk.php'))->out(false),
+    'actionurl' => $PAGE->url->out_omit_querystring(),
+    'sesskey' => sesskey(),
+    'id' => $id,
+    'risktitle' => $formdata->risktitle ?? '',
+    'categories' => local_rtocompliance_risk_edit_options($categoryoptions, $formdata->riskcategory ?? 'operational'),
+    'riskdescription' => $formdata->riskdescription ?? '',
+    'likelihoods' => local_rtocompliance_risk_edit_options($likelihoodoptions, $formdata->likelihood ?? 3),
+    'impacts' => local_rtocompliance_risk_edit_options($impactoptions, $formdata->impact ?? 3),
+    'riskowner' => $formdata->riskowner ?? '',
+    'mitigationplan' => $formdata->mitigationplan ?? '',
+    'reviewdate' => !empty($formdata->reviewdate) ? date('Y-m-d', $formdata->reviewdate) : '',
+    'statuses' => local_rtocompliance_risk_edit_options($statusoptions, $formdata->status ?? 'open'),
+    'notes' => $formdata->notes ?? '',
+    'submitlabel' => get_string($id ? 'grke_update' : 'grke_save', 'local_rtocompliance'),
+    'deleteurl' => $id ? (new moodle_url(
+        '/local/rtocompliance/risk_edit.php',
+        ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]
+    ))->out(false) : '',
+]);
 echo $OUTPUT->footer();

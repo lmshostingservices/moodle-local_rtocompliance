@@ -39,27 +39,9 @@ if (!in_array($type, ['learner', 'employer'])) {
 }
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/survey_responses.php', ['type' => $type, 'year' => $year]));
-$PAGE->set_title(ucfirst($type) . ' Survey Responses');
+$PAGE->set_title(get_string('qrs_title_' . $type, 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('surveys', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/surveys.php'));
-$PAGE->navbar->add(ucfirst($type) . ' Responses');
-
-$PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(ucfirst($type) . ' Survey Responses', get_string('surveys', 'local_rtocompliance'), '/local/rtocompliance/surveys.php', 'surveys');
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', ucfirst($type) . ' Survey Responses - ' . $year);
-
-$years = range(date('Y'), date('Y') - 5);
-$yearselect = html_writer::start_tag('select', ['data-rtoc-goto' => '?type=' . rawurlencode($type) . '&year=', 'class' => 'form-control', 'style' => 'width: auto; display: inline-block;']);
-foreach ($years as $y) {
-    $selected = ($y == $year) ? 'selected' : '';
-    $yearselect .= html_writer::tag('option', $y, ['value' => $y, 'selected' => ($y == $year)]);
-}
-$yearselect .= html_writer::end_tag('select');
-echo $yearselect;
-echo html_writer::end_div();
+$PAGE->navbar->add(get_string('qrs_nav_' . $type, 'local_rtocompliance'));
 
 $completed = $DB->get_records(
     'local_rtocompliance_surveys',
@@ -101,7 +83,7 @@ if ($completed) {
     }
 }
 
-echo local_rtocompliance_render_stat_cards([
+$statcards = local_rtocompliance_render_stat_cards([
     [
         'label' => get_string('surveyresp_card1', 'local_rtocompliance'),
         'value' => $totalresponses,
@@ -122,74 +104,53 @@ echo local_rtocompliance_render_stat_cards([
     ],
     [
         'label' => get_string('surveyresp_card4', 'local_rtocompliance'),
-        'value' => $avgsatisfaction . '/5',
+        'value' => get_string('qrs_outof5', 'local_rtocompliance', $avgsatisfaction),
         'color' => 'amber',
         'icon' => local_rtocompliance_stat_icon('star'),
     ],
 ], 'stats-cards');
 
-if ($completed) {
-    echo html_writer::tag('h3', 'Individual Responses', ['class' => 'section-title']);
-
-    echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Understanding this table</div><div style="font-size:14.5px;color:#334155;line-height:1.55;">Each row is one completed survey response for the selected year. Satisfaction shows the overall rating the respondent gave on a 1 to 5 scale, colour-coded green for high, amber for moderate and red for low. Use the year selector above to view other periods.</div></div>';
-
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Respondent', ['title' => 'Name of the person who completed the survey (Anonymous if not supplied)']);
-    echo html_writer::tag('th', 'Email', ['title' => 'Email address of the respondent, if provided']);
-    echo html_writer::tag('th', 'Satisfaction', ['title' => 'Overall satisfaction rating on a 1 to 5 scale']);
-    echo html_writer::tag('th', 'Completed', ['title' => 'Date the respondent completed the survey']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
-    foreach ($completed as $survey) {
-        $satclass = 'badge-success';
-        if ($survey->overallsatisfaction <= 2) {
-            $satclass = 'badge-danger';
-        } else if ($survey->overallsatisfaction <= 3) {
-            $satclass = 'badge-warning';
-        }
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', format_string($survey->respondentname) ?: 'Anonymous');
-        echo html_writer::tag('td', $survey->respondentemail ?: '-');
-        echo html_writer::tag(
-            'td',
-            html_writer::tag('span', $survey->overallsatisfaction . '/5', ['class' => 'badge ' . $satclass])
-        );
-        echo html_writer::tag('td', userdate($survey->timecompleted, '%d %b %Y'));
-        echo html_writer::end_tag('tr');
+$rows = [];
+foreach ($completed as $survey) {
+    $satclass = 'badge-success';
+    if ($survey->overallsatisfaction <= 2) {
+        $satclass = 'badge-danger';
+    } else if ($survey->overallsatisfaction <= 3) {
+        $satclass = 'badge-warning';
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-} else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/report', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No Responses Yet');
-    echo html_writer::tag('p', 'Survey responses for ' . $year . ' will appear here once respondents complete the survey.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/survey_send.php', ['type' => $type]),
-        'Send Survey Invitations',
-        ['class' => 'btn btn-primary', 'title' => 'Send survey invitation emails to learners or employers']
-    );
-    echo html_writer::end_div();
+    $rows[] = [
+        'name' => format_string($survey->respondentname) ?: get_string('qrs_anonymous', 'local_rtocompliance'),
+        'email' => $survey->respondentemail ?: '-',
+        'satisfaction' => get_string('qrs_outof5', 'local_rtocompliance', $survey->overallsatisfaction),
+        'satclass' => $satclass,
+        'completed' => userdate($survey->timecompleted, '%d %b %Y'),
+    ];
 }
 
-echo html_writer::start_div('', ['style' => 'margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;']);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/surveys.php'),
-    'Back to Surveys',
-    ['class' => 'btn btn-secondary']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/ai_analysis.php', ['type' => $type, 'year' => $year]),
-    'Analyse with AI',
-    ['class' => 'btn btn-primary', 'style' => 'background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border: none;', 'title' => 'Run AI analysis on these survey responses']
-);
-echo html_writer::end_div();
+$yearoptions = [];
+foreach (range(date('Y'), date('Y') - 5) as $y) {
+    $yearoptions[] = ['value' => $y, 'selected' => ($y == $year)];
+}
 
-echo html_writer::end_div();
+$PAGE->add_body_class("path-local-rtocompliance");
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(
+    get_string('qrs_title_' . $type, 'local_rtocompliance'),
+    get_string('surveys', 'local_rtocompliance'),
+    '/local/rtocompliance/surveys.php',
+    'surveys'
+);
+echo $OUTPUT->render_from_template('local_rtocompliance/survey_responses', [
+    'heading' => get_string('qrs_heading_' . $type, 'local_rtocompliance', $year),
+    'yeargoto' => '?type=' . rawurlencode($type) . '&year=',
+    'years' => $yearoptions,
+    'statcards' => $statcards,
+    'hasrows' => !empty($rows),
+    'rows' => $rows,
+    'emptytext' => get_string('qrs_empty', 'local_rtocompliance', $year),
+    'sendurl' => (new moodle_url('/local/rtocompliance/survey_send.php', ['type' => $type]))->out(false),
+    'surveysurl' => (new moodle_url('/local/rtocompliance/surveys.php'))->out(false),
+    'aiurl' => (new moodle_url('/local/rtocompliance/ai_analysis.php', ['type' => $type, 'year' => $year]))->out(false),
+    'emptyicon' => $OUTPUT->pix_icon('i/report', '', 'moodle', ['class' => 'empty-state-icon']),
+]);
 echo $OUTPUT->footer();

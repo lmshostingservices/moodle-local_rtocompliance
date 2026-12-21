@@ -87,14 +87,14 @@ if (!in_array($usiperpage, $usiperpageopts, true)) {
 $usisort = optional_param('usisort', 'name', PARAM_ALPHA);
 $usidir  = (strtoupper(optional_param('usidir', 'ASC', PARAM_ALPHA)) === 'DESC') ? 'DESC' : 'ASC';
 $usisortcols = [
-    'name'     => 'Name',
-    'email'    => 'Email',
-    'clientid' => 'Client ID',
-    'username' => 'Moodle username',
-    'usi'      => 'USI',
-    'dob'      => 'Date of birth',
-    'status'   => 'USI status',
-    'vdate'    => 'Verified date',
+    'name'     => get_string('usi_s_col_name', 'local_rtocompliance'),
+    'email'    => get_string('usi_s_col_email', 'local_rtocompliance'),
+    'clientid' => get_string('usi_s_col_clientid', 'local_rtocompliance'),
+    'username' => get_string('usi_s_col_username', 'local_rtocompliance'),
+    'usi'      => get_string('usi_s_col_usi', 'local_rtocompliance'),
+    'dob'      => get_string('usi_s_col_dob', 'local_rtocompliance'),
+    'status'   => get_string('usi_s_col_status', 'local_rtocompliance'),
+    'vdate'    => get_string('usi_s_col_vdate', 'local_rtocompliance'),
 ];
 if (!isset($usisortcols[$usisort])) {
     $usisort = 'name';
@@ -219,22 +219,37 @@ $usiscopecounts = function (string $search, int $catid, int $courseid, string $u
 // Human-readable, ASQA/AVETMISS-aligned label for each verification status code.
 $usistatuslabel = function ($code, $usi) {
     if ($usi === null || trim((string) $usi) === '') {
-        return 'No USI recorded';
+        return get_string('usi_s_status_nousi', 'local_rtocompliance');
     }
     switch ((int) $code) {
         case \local_rtocompliance\usi\usi_verification_service::STATUS_VERIFIED:
-            return 'Verified (usi.gov.au)';
+            return get_string('usi_s_status_verified', 'local_rtocompliance');
         case \local_rtocompliance\usi\usi_verification_service::STATUS_FAILED:
-            return 'Verification failed';
+            return get_string('usi_s_status_failed', 'local_rtocompliance');
         case \local_rtocompliance\usi\usi_verification_service::STATUS_PENDING:
-            return 'Pending / not yet verified';
+            return get_string('usi_s_status_pending', 'local_rtocompliance');
         case \local_rtocompliance\usi\usi_verification_service::STATUS_MANUAL_REVIEW:
-            return 'Manual review required';
+            return get_string('usi_s_status_review', 'local_rtocompliance');
         case \local_rtocompliance\usi\usi_verification_service::STATUS_UNVERIFIED:
         default:
-            return 'Not yet verified';
+            return get_string('usi_s_status_unverified', 'local_rtocompliance');
     }
 };
+
+// Status filter labels, shared by the PDF scope line, the filter dropdown and the chips.
+$filteropts = [
+    'all'        => get_string('usi_s_filter_all', 'local_rtocompliance'),
+    'withusi'    => get_string('usi_s_filter_withusi', 'local_rtocompliance'),
+    'verified'   => get_string('usi_s_status_verified', 'local_rtocompliance'),
+    'unverified' => get_string('usi_s_status_unverified', 'local_rtocompliance'),
+    'failed'     => get_string('usi_s_status_failed', 'local_rtocompliance'),
+    'review'     => get_string('usi_s_status_review', 'local_rtocompliance'),
+    'missingdob' => get_string('usi_s_filter_missingdob', 'local_rtocompliance'),
+    'nousi'      => get_string('usi_s_status_nousi', 'local_rtocompliance'),
+    'offshoreexempt' => get_string('usi_s_filter_offshoreexempt', 'local_rtocompliance'),
+    'nousiincludingexempt' => get_string('usi_s_filter_nousiincludingexempt', 'local_rtocompliance'),
+    'exemptany'  => get_string('usi_s_filter_exemptany', 'local_rtocompliance'),
+];
 
 // ── ACTION: live connection test (v6.2.47) — verify a dummy record to check the platform ↔
 // usi.gov.au link. A dummy USI that reaches the registry returns a "no match" (NOT an error) —
@@ -261,9 +276,7 @@ if ($usiaction === 'conntest' && confirm_sesskey()) {
     $conntestok = ($status !== '') && !in_array($status, $brokenstatuses, true)
         && stripos($tmsg, 'E2003') === false && stripos($tmsg, 'HTTP 5') === false && stripos($tmsg, '502') === false;
     if ($conntestok) {
-        $conntestmsg = 'USI connection test PASSED — the platform reached the USI registry and returned status "'
-            . s($status) . '" for the dummy record (an expected "no match"). Verification is working — '
-            . 'use "Re-verify all students" to process your backlog.';
+        $conntestmsg = get_string('usi_s_conntest_passed', 'local_rtocompliance', s($status));
     } else {
         // USI-DIAG (v6.2.57): decode the underlying cause so the admin sees the ACTUAL reason,
         // not just a raw SOAP envelope. The most common failure now is the ATO Machine-to-Machine
@@ -294,36 +307,17 @@ if ($usiaction === 'conntest' && confirm_sesskey()) {
             // party not recognised" almost always means the ATO has NOT AUTHORISED this software
             // credential for the USI Registry service. That is fixed in ATO Access Manager, on the
             // RTO's side — NOT in Moodle, and re-uploading the credential will not change it.
-            $conntestmsg = 'USI connection test FAILED with ATO error E2003 — "the relying party specified in the '
-                . 'AppliesTo element is not recognised". The platform is confirmed to be sending the CORRECT '
-                . 'production USI URL (https://portal.usi.gov.au/Service/v5/UsiService.svc), so this is almost '
-                . 'certainly an ATO AUTHORISATION issue on your side, not a Moodle or platform fault, and '
-                . 're-uploading the credential will not change it. THE FIX (about 5 minutes, in ATO Access Manager): '
-                . 'sign in at https://am.ato.gov.au with the myGovID used to create your machine credential, open '
-                . 'the software/credential for your ABN (TOID 30772), and make sure the "USI Registry" service is in '
-                . 'its list of authorised services — if it is missing, add it (Add / nominate service → USI Registry '
-                . '→ Save) and allow up to 24 hours to take effect, then run this test again. If "USI Registry" is '
-                . 'already listed, send lms-labs.com a screenshot of that screen plus this error and they will read '
-                . 'the ATO fault from the platform logs. (Rare alternative cause: a production credential being sent '
-                . 'to the EVTE environment — confirm TOID 30772 is production end-to-end.) No student data was changed.';
+            $conntestmsg = get_string('usi_s_conntest_e2003', 'local_rtocompliance');
         } else if ($isatosts) {
-            $conntestmsg = 'USI connection test FAILED at the ATO security-token step (status "' . s($status ?: 'ATO_ERROR')
-                . '"). The platform reached the ATO Machine-to-Machine (M2M) authentication service '
-                . '(softwareauthorisations.ato.gov.au) but it REJECTED the request'
-                . ($detail !== '' ? ' — ATO said: "' . s($detail) . '"' : '') . '. '
-                . 'This is almost always an ATO credential/authorisation problem, NOT a Moodle or template fault, '
-                . 'and re-uploading the same keystore will not change it. Check, in order: (1) the credential held '
-                . 'for TOID 30772 on lms-labs.com is a current ATO M2M "machine credential" (from myGovID / RAM) that '
-                . 'has NOT expired; (2) in ATO Access Manager the ABN that owns that credential has been granted the '
-                . 'USI Registry software authorisation (the "software provider" relationship) — a keystore alone is '
-                . 'not enough without this; (3) the credential\'s keystore password on the platform matches the file. '
-                . 'No student data was changed.';
+            $conntestmsg = get_string('usi_s_conntest_sts', 'local_rtocompliance', (object) [
+                'status' => s($status ?: 'ATO_ERROR'),
+                'detail' => ($detail !== '') ? get_string('usi_s_conntest_sts_detail', 'local_rtocompliance', s($detail)) : '',
+            ]);
         } else {
-            $conntestmsg = 'USI connection test FAILED — status "' . s($status ?: 'no response') . '"'
-                . ($detail !== '' ? (': ' . s($detail)) : '')
-                . '. This is a platform / credential / setup issue on lms-labs.com (most commonly: no credential '
-                . 'uploaded yet for your TOID, or the Site ID / API key is not set in Central Config) — not a Moodle '
-                . 'code fault. No student data was changed.';
+            $conntestmsg = get_string('usi_s_conntest_failed', 'local_rtocompliance', (object) [
+                'status' => s($status ?: get_string('usi_s_noresponse', 'local_rtocompliance')),
+                'detail' => ($detail !== '') ? get_string('usi_s_conntest_failed_detail', 'local_rtocompliance', s($detail)) : '',
+            ]);
         }
     }
 }
@@ -348,8 +342,7 @@ if ($usiaction === 'reverifyall' && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/usi_settings.php'),
-        'All eligible students queued for re-verification — the scheduled USI task re-attempts them (25 per run). '
-        . 'Students with a USI and date of birth now awaiting verification: ' . $failedcount . '.',
+        get_string('usi_s_reverify_queued', 'local_rtocompliance', $failedcount),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -460,40 +453,34 @@ if ($usiexport === 'pdf') {
     $prows = $DB->get_records_sql($psql, $pparams, 0, $pdfmax);
 
     // Human-readable description of the applied filters, printed under the title.
-    $filterlabels = [
-        'all' => 'All students', 'withusi' => 'Students with a USI',
-        'verified' => 'Verified (usi.gov.au)', 'unverified' => 'Not yet verified',
-        'failed' => 'Verification failed', 'review' => 'Manual review required',
-        'missingdob' => 'USI present, DOB missing', 'nousi' => 'No USI recorded',
-        'offshoreexempt' => 'Offshore Online Delivery USI Exempt',
-        'nousiincludingexempt' => 'No USI recorded (including exempt)',
-        'exemptany' => 'Any recorded USI exemption',
-    ];
-    $scopebits = ['Status: ' . ($filterlabels[$usifilter] ?? $usifilter)];
+    $scopebits = [get_string('usi_s_pdf_status', 'local_rtocompliance', $filteropts[$usifilter] ?? $usifilter)];
     $classlabels = \local_rtocompliance\usi\student_scope::classification_labels();
     if ($usiclass !== 'all') {
-        $scopebits[] = 'Course type: ' . ($classlabels[$usiclass] ?? $usiclass);
+        $scopebits[] = get_string('usi_s_pdf_coursetype', 'local_rtocompliance', $classlabels[$usiclass] ?? $usiclass);
     }
     if ($usicourse > 0) {
         $cxr = $DB->get_record('course', ['id' => $usicourse], 'fullname');
-        $scopebits[] = 'Course: ' . ($cxr ? format_string($cxr->fullname) : $usicourse);
+        $scopebits[] = get_string('usi_s_pdf_course', 'local_rtocompliance',
+            $cxr ? format_string($cxr->fullname) : $usicourse);
     } else if ($usisubcat > 0) {
         $scr = $DB->get_record('course_categories', ['id' => $usisubcat], 'name');
-        $scopebits[] = 'Sub-category: ' . ($scr ? format_string($scr->name) : $usisubcat) . ' (incl. everything below)';
+        $scopebits[] = get_string('usi_s_pdf_subcat', 'local_rtocompliance',
+            $scr ? format_string($scr->name) : $usisubcat);
     } else if ($usicat > 0) {
         $ccr = $DB->get_record('course_categories', ['id' => $usicat], 'name');
-        $scopebits[] = 'Category: ' . ($ccr ? format_string($ccr->name) : $usicat) . ' (incl. subcategories)';
+        $scopebits[] = get_string('usi_s_pdf_cat', 'local_rtocompliance',
+            $ccr ? format_string($ccr->name) : $usicat);
     }
     if ($usirule !== 'all') {
         $rulelabels = [
-            'post'    => 'Training on/after 1 Jan 2015 (USI required)',
-            'pre'     => 'Training before 1 Jan 2015 only (USI not required)',
-            'undated' => 'No dated training activity',
+            'post'    => get_string('usi_s_pdfrule_post', 'local_rtocompliance'),
+            'pre'     => get_string('usi_s_pdfrule_pre', 'local_rtocompliance'),
+            'undated' => get_string('usi_s_rule_undated', 'local_rtocompliance'),
         ];
-        $scopebits[] = 'USI rule: ' . ($rulelabels[$usirule] ?? $usirule);
+        $scopebits[] = get_string('usi_s_pdf_rule', 'local_rtocompliance', $rulelabels[$usirule] ?? $usirule);
     }
     if ($usisearch !== '') {
-        $scopebits[] = 'Search: "' . $usisearch . '"';
+        $scopebits[] = get_string('usi_s_pdf_search', 'local_rtocompliance', $usisearch);
     }
 
     $rtoname = get_config('local_rtocompliance', 'rtoname') ?: format_string($SITE->fullname);
@@ -502,55 +489,51 @@ if ($usiexport === 'pdf') {
     $pdf = new pdf('L', 'mm', 'A4', true, 'UTF-8', false);
     $pdf->SetCreator('Moodle / RTO Compliance');
     $pdf->SetAuthor($rtoname);
-    $pdf->SetTitle('USI verification report');
+    $pdf->SetTitle(get_string('usi_s_pdf_title', 'local_rtocompliance'));
     $pdf->setPrintHeader(false);
     $pdf->setPrintFooter(true);
     $pdf->SetMargins(10, 10, 10);
     $pdf->SetAutoPageBreak(true, 14);
     $pdf->AddPage();
 
-    $head = '<h1 style="font-size:15pt;margin:0;">USI verification report</h1>'
-        . '<p style="font-size:9pt;color:#444;margin:2px 0 0;">'
-        . htmlspecialchars($rtoname, ENT_QUOTES)
-        . ($rtocode ? ' &nbsp;·&nbsp; RTO code ' . htmlspecialchars($rtocode, ENT_QUOTES) : '')
-        . ' &nbsp;·&nbsp; Generated ' . userdate(time(), '%d/%m/%Y %H:%M')
-        . '</p>'
-        . '<p style="font-size:9pt;color:#444;margin:2px 0 6px;">'
-        // Escape each part, THEN join with the HTML separator — escaping the joined
-        // string would print the separator entity literally.
-        . implode(
-            ' &nbsp;|&nbsp; ', array_map(
-            function ($b) {
-                    return htmlspecialchars($b, ENT_QUOTES);
-                }, $scopebits))
-        . ' &nbsp;|&nbsp; ' . $ptotal . ' student(s) matched'
-        . ($ptotal > $pdfmax ? ' — first ' . $pdfmax . ' shown in this PDF (use the CSV export for the full list)' : '')
-        . '</p>';
-    $pdf->writeHTML($head, true, false, false, false, '');
-
-    $tbl = '<table border="0.4" cellpadding="3" style="font-size:7.6pt;">'
-        . '<thead><tr style="background-color:#f1f5f9;font-weight:bold;">'
-        . '<th width="16%">Name</th><th width="14%">Moodle username</th><th width="20%">Email</th>'
-        . '<th width="8%">Client ID</th><th width="11%">USI</th><th width="10%">Date of birth</th>'
-        . '<th width="13%">USI status</th><th width="8%">Verified date</th>'
-        . '</tr></thead><tbody>';
-    foreach ($prows as $r) {
-        $dob = (!empty($r->dateofbirth) && (int) $r->dateofbirth !== 0)
-            ? userdate((int) $r->dateofbirth, '%d/%m/%Y') : 'MISSING';
-        $vdate = (!empty($r->usiverifieddate) && (int) $r->usiverifieddate > 0)
-            ? userdate((int) $r->usiverifieddate, '%d/%m/%Y') : '-';
-        $tbl .= '<tr>'
-            . '<td>' . htmlspecialchars(trim($r->lastname . ', ' . $r->firstname), ENT_QUOTES) . '</td>'
-            . '<td>' . htmlspecialchars((string) $r->username, ENT_QUOTES) . '</td>'
-            . '<td>' . htmlspecialchars((string) $r->email, ENT_QUOTES) . '</td>'
-            . '<td>' . htmlspecialchars((string) $r->clientid, ENT_QUOTES) . '</td>'
-            . '<td>' . htmlspecialchars((string) $r->usi, ENT_QUOTES) . '</td>'
-            . '<td>' . $dob . '</td>'
-            . '<td>' . htmlspecialchars($usistatuslabel($r->usiverified, $r->usi), ENT_QUOTES) . '</td>'
-            . '<td>' . $vdate . '</td>'
-            . '</tr>';
+    // The PDF body is built by a template and handed to TCPDF (writeHTML), which needs
+    // its own inline styling — page CSS does not reach the PDF renderer.
+    $pdfmeta = [htmlspecialchars($rtoname, ENT_QUOTES)];
+    if ($rtocode) {
+        $pdfmeta[] = get_string('usi_s_pdf_rtocode', 'local_rtocompliance', htmlspecialchars($rtocode, ENT_QUOTES));
     }
-    $tbl .= '</tbody></table>';
+    $pdfmeta[] = get_string('usi_s_pdf_generated', 'local_rtocompliance', userdate(time(), '%d/%m/%Y %H:%M'));
+    $pdfscope = $scopebits;
+    $pdfscope[] = get_string('usi_s_pdf_matched', 'local_rtocompliance', $ptotal);
+    if ($ptotal > $pdfmax) {
+        $pdfscope[] = get_string('usi_s_pdf_capped', 'local_rtocompliance', $pdfmax);
+    }
+    $pdfrows = [];
+    foreach ($prows as $r) {
+        $pdfrows[] = [
+            'name' => trim($r->lastname . ', ' . $r->firstname),
+            'username' => (string) $r->username,
+            'email' => (string) $r->email,
+            'clientid' => (string) $r->clientid,
+            'usi' => (string) $r->usi,
+            'dob' => (!empty($r->dateofbirth) && (int) $r->dateofbirth !== 0)
+                ? userdate((int) $r->dateofbirth, '%d/%m/%Y') : get_string('usi_s_pdf_missing', 'local_rtocompliance'),
+            'status' => $usistatuslabel($r->usiverified, $r->usi),
+            'vdate' => (!empty($r->usiverifieddate) && (int) $r->usiverifieddate > 0)
+                ? userdate((int) $r->usiverifieddate, '%d/%m/%Y') : '-',
+        ];
+    }
+    $pdfctx = [
+        'meta' => implode(' &nbsp;·&nbsp; ', $pdfmeta),
+        // Escape each part, THEN join with the HTML separator.
+        'scope' => implode(' &nbsp;|&nbsp; ', array_map(function ($b) {
+            return htmlspecialchars($b, ENT_QUOTES);
+        }, $pdfscope)),
+        'rows' => $pdfrows,
+    ];
+    $pdf->writeHTML($OUTPUT->render_from_template('local_rtocompliance/usi_settings_pdfhead', $pdfctx),
+        true, false, false, false, '');
+    $tbl = $OUTPUT->render_from_template('local_rtocompliance/usi_settings_pdftable', $pdfctx);
     $pdf->writeHTML($tbl, true, false, false, false, '');
 
     $filename = 'usi-report-' . ($usifilter !== '' ? $usifilter : 'all') . '-' . date('Ymd-His') . '.pdf';
@@ -581,11 +564,11 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
     $upload = $_FILES['dobcsv'] ?? null;
     if (!$upload || (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($upload['tmp_name'])) {
         redirect(
-            $redirurl, 'No CSV file was received. Please choose a file and try again.',
+            $redirurl, get_string('usi_s_dob_nofile', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     if ((int) ($upload['size'] ?? 0) > 10 * 1024 * 1024) {
-        redirect($redirurl, 'File too large (max 10 MB).', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redirurl, get_string('usi_s_dob_toolarge', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
 
     // Parse a DOB string in the accepted formats → Unix timestamp (or 0 if invalid).
@@ -615,14 +598,14 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
 
     $handle = @fopen($upload['tmp_name'], 'r');
     if ($handle === false) {
-        redirect($redirurl, 'Could not read the uploaded file.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redirurl, get_string('usi_s_dob_unreadable', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
 
     // Read header row and locate the columns we care about (case-insensitive).
     $header = fgetcsv($handle);
     if ($header === false) {
         fclose($handle);
-        redirect($redirurl, 'The CSV appears to be empty.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redirurl, get_string('usi_s_dob_empty', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
     // Strip a UTF-8 BOM from the first header cell if present.
     if (isset($header[0])) { $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]); }
@@ -646,8 +629,7 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
         fclose($handle);
         redirect(
             $redirurl,
-                'CSV must have a "Date of birth" column and at least one of "Client identifier", "USI" or "Email". '
-                . 'Tip: use the "Export students without DOB" download, fill in the Date of birth column, then re-upload.',
+            get_string('usi_s_dob_badcols', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
 
@@ -812,22 +794,28 @@ if ($usiaction === 'uploaddob' && confirm_sesskey()) {
     }
     fclose($handle);
 
-    $msg = "DOB upload complete: {$updated} updated.";
     $extra = [];
-    if ($skipped > 0)     { $extra[] = "{$skipped} already had the same DOB"; }
-    if ($conflict > 0)    { $extra[] = "{$conflict} already had a DIFFERENT DOB on file and were left "
-                                     . "untouched — check which one is right before overwriting"; }
-    if ($nomatch > 0)     { $extra[] = "{$nomatch} not matched to a student"; }
-    if ($baddate > 0)     { $extra[] = "{$baddate} had an unreadable date"; }
-    if ($implausible > 0) { $extra[] = "{$implausible} had a date that is not believable (in the future, "
-                                     . "or an age under 10 or over 100) and were rejected"; }
-    if ($ambiguous > 0) {
-        $extra[] = "{$ambiguous} SKIPPED because the client ID, USI or email matched more "
-            . "than one student — these were NOT written, because guessing which student "
-            . "the date belongs to would corrupt the record. Give those rows a unique "
-            . "client identifier and upload them again";
+    if ($skipped > 0) {
+        $extra[] = get_string('usi_s_dob_same', 'local_rtocompliance', $skipped);
     }
-    if ($extra) { $msg .= ' (' . implode('; ', $extra) . ').'; }
+    if ($conflict > 0) {
+        $extra[] = get_string('usi_s_dob_conflict', 'local_rtocompliance', $conflict);
+    }
+    if ($nomatch > 0) {
+        $extra[] = get_string('usi_s_dob_nomatch', 'local_rtocompliance', $nomatch);
+    }
+    if ($baddate > 0) {
+        $extra[] = get_string('usi_s_dob_baddate', 'local_rtocompliance', $baddate);
+    }
+    if ($implausible > 0) {
+        $extra[] = get_string('usi_s_dob_implausible', 'local_rtocompliance', $implausible);
+    }
+    if ($ambiguous > 0) {
+        $extra[] = get_string('usi_s_dob_ambiguous', 'local_rtocompliance', $ambiguous);
+    }
+    $msg = $extra
+        ? get_string('usi_s_dob_done_extra', 'local_rtocompliance', (object) ['updated' => $updated, 'extra' => implode('; ', $extra)])
+        : get_string('usi_s_dob_done', 'local_rtocompliance', $updated);
     // An ambiguous row is a data-integrity problem, not a routine skip — never let it
     // hide behind a green success notice.
     $msgtype = ($ambiguous > 0 || $conflict > 0 || $implausible > 0)
@@ -862,31 +850,32 @@ if ($usiaction === 'uploadcert' && confirm_sesskey()) {
     $uerr = (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE);
     if (!$upload || $uerr !== UPLOAD_ERR_OK) {
         $errmap = [
-            UPLOAD_ERR_INI_SIZE   => 'The credential file exceeds this server\'s upload limit (upload_max_filesize). A myGovID keystore is only a few KB, so check you picked the right file.',
-            UPLOAD_ERR_FORM_SIZE  => 'The credential file exceeds the form size limit.',
-            UPLOAD_ERR_PARTIAL    => 'The upload was interrupted before it finished — please try again.',
-            UPLOAD_ERR_NO_FILE    => 'No credential file was chosen. Select your .pfx/.p12 (or ABR keystore.xml) and try again.',
-            UPLOAD_ERR_NO_TMP_DIR => 'The server has no temporary upload directory configured — contact your host.',
-            UPLOAD_ERR_CANT_WRITE => 'The server could not write the uploaded file to disk — contact your host.',
-            UPLOAD_ERR_EXTENSION  => 'A server extension blocked the upload.',
+            UPLOAD_ERR_INI_SIZE   => 'usi_s_cert_err_inisize',
+            UPLOAD_ERR_FORM_SIZE  => 'usi_s_cert_err_formsize',
+            UPLOAD_ERR_PARTIAL    => 'usi_s_cert_err_partial',
+            UPLOAD_ERR_NO_FILE    => 'usi_s_cert_err_nofile',
+            UPLOAD_ERR_NO_TMP_DIR => 'usi_s_cert_err_notmpdir',
+            UPLOAD_ERR_CANT_WRITE => 'usi_s_cert_err_cantwrite',
+            UPLOAD_ERR_EXTENSION  => 'usi_s_cert_err_extension',
         ];
         redirect(
-            $redir, $errmap[$uerr] ?? ('Credential upload failed (PHP upload error ' . $uerr . ').'),
+            $redir, isset($errmap[$uerr]) ? get_string($errmap[$uerr], 'local_rtocompliance')
+                : get_string('usi_s_cert_err_generic', 'local_rtocompliance', $uerr),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     if (empty($upload['tmp_name']) || !is_uploaded_file($upload['tmp_name'])) {
         redirect(
-            $redir, 'The uploaded credential could not be validated on the server. Please try again.',
+            $redir, get_string('usi_s_cert_err_notvalid', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     if ((int) ($upload['size'] ?? 0) > 5 * 1024 * 1024) {
         redirect(
-            $redir, 'Credential file too large (max 5 MB) — a myGovID keystore is only a few KB, so please check the file.',
+            $redir, get_string('usi_s_cert_err_toolarge', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     if ($orgid === '') {
         redirect(
-            $redir, 'RTO code (TOID) is required. Set it on the RTO Settings page or enter it in the upload form.',
+            $redir, get_string('usi_s_cert_err_noorg', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
 
@@ -902,12 +891,12 @@ if ($usiaction === 'uploadcert' && confirm_sesskey()) {
     }
     if ($bytes === false) {
         redirect(
-            $redir, 'The server could not read the uploaded credential file (check server file permissions / open_basedir). Nothing was sent to the platform.',
+            $redir, get_string('usi_s_cert_err_read', 'local_rtocompliance'),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     if (strlen($bytes) < 200) {
         redirect(
-            $redir, 'That file is empty or too small to be a keystore (' . strlen($bytes) . ' bytes). Upload your myGovID Machine Credential (.pfx/.p12) or ABR keystore.xml.',
+            $redir, get_string('usi_s_cert_err_small', 'local_rtocompliance', strlen($bytes)),
             null, \core\output\notification::NOTIFY_ERROR);
     }
     $b64 = base64_encode($bytes);
@@ -951,21 +940,30 @@ if ($usiaction === 'uploadcert' && confirm_sesskey()) {
             $keysaved = true;
         }
         $detail = '';
-        if (!empty($res['certBytes'])) { $detail .= ' (' . (int) $res['certBytes'] . ' bytes'; }
-        if (!empty($res['certExpiry'])) { $detail .= ($detail ? ', expires ' : ' (expires ') . s($res['certExpiry']); }
-        if ($detail && $detail[0] === ' ' && strpos($detail, '(') !== false) { $detail .= ')'; }
+        $hasbytes = !empty($res['certBytes']);
+        $hasexpiry = !empty($res['certExpiry']);
+        if ($hasbytes && $hasexpiry) {
+            $detail = get_string('usi_s_cert_ok_bytesexpires', 'local_rtocompliance',
+                (object) ['bytes' => (int) $res['certBytes'], 'expiry' => s($res['certExpiry'])]);
+        } else if ($hasbytes) {
+            $detail = get_string('usi_s_cert_ok_bytes', 'local_rtocompliance', (int) $res['certBytes']);
+        } else if ($hasexpiry) {
+            $detail = get_string('usi_s_cert_ok_expires', 'local_rtocompliance', s($res['certExpiry']));
+        }
         redirect(
             $redir,
-                'USI credential uploaded to the platform for TOID ' . s($orgid) . ' ('
-                . ($certtestmode ? 'test/EVTE' : 'production') . ' mode).' . $detail
-                . ($keysaved ? ' Your platform API key was updated automatically.' : '')
-                . ' Verification can now run — use "Re-verify all students" below.',
+            get_string('usi_s_cert_ok', 'local_rtocompliance', (object) [
+                'org' => s($orgid),
+                'mode' => get_string($certtestmode ? 'usi_s_cert_mode_test' : 'usi_s_cert_mode_prod', 'local_rtocompliance'),
+                'detail' => $detail,
+                'key' => $keysaved ? get_string('usi_s_cert_ok_key', 'local_rtocompliance') : '',
+            ]),
             null, \core\output\notification::NOTIFY_SUCCESS);
     } else {
         redirect(
             $redir,
-                'Credential upload failed: ' . s($res['error'] ?? $res['message'] ?? 'unknown error')
-                . '. Check the keystore password and that the file is a valid myGovID Machine Credential (ABR keystore .xml, or .pfx/.p12).',
+            get_string('usi_s_cert_fail', 'local_rtocompliance',
+                s($res['error'] ?? $res['message'] ?? get_string('usi_s_unknownerror', 'local_rtocompliance'))),
             null, \core\output\notification::NOTIFY_ERROR);
     }
 }
@@ -1014,131 +1012,75 @@ if ($conntestmsg !== '') {
     echo $OUTPUT->notification($conntestmsg, $conntestok ? 'notifysuccess' : 'notifyproblem');
 }
 
-// Header banner — shared royal-blue gradient so it matches every other main page banner.
-echo '<div class="support-header">';
-echo '<h2 style="margin:0;color:#fff;font-size:22px;">' . get_string('usi_pertenant_title', 'local_rtocompliance') . '</h2>';
-echo '<div style="opacity:.92;font-size:14px;margin-top:6px;color:#fff;">' . get_string('usi_pertenant_intro', 'local_rtocompliance') . '</div>';
-echo '</div>';
-
-// Where-managed note — credentials live only on the platform.
+// ── Credential panels: header banner, where-managed note, status, upload form ──
 $adminpanelurl = rtrim($apiurl, '/') . '/admin';
-echo '<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:16px 20px;margin-bottom:20px;">';
-echo '<div style="display:flex;align-items:flex-start;gap:12px;">';
-echo '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
-echo '<div style="flex:1;">';
-echo '<div style="font-weight:600;color:#065f46;margin-bottom:4px;">Your credential is held securely on the platform — never on this Moodle site</div>';
-echo '<div style="color:#065f46;font-size:13.5px;line-height:1.6;">Upload your myID Machine Credential keystore (.p12/.pfx) below and it is sent straight to the '
-    . '<a href="' . s($adminpanelurl) . '" target="_blank" rel="noopener noreferrer" style="color:#047857;text-decoration:underline;font-weight:600;">lms-labs.com</a> platform, '
-    . 'which signs each USI lookup against your TOID on your behalf. The keystore and its password are <strong>never written to this Moodle server</strong> — they pass through in memory only. '
-    . 'You can also rotate or manage the credential later here or in the platform admin panel.</div>';
-echo '</div></div></div>';
-
-// Current status panel (read-only).
-echo '<div style="background:white;border:1px solid #e5e7eb;border-radius:8px;padding:20px;margin-bottom:20px;">';
-echo '<h3 style="margin:0 0 12px 0;font-size:16px;">' . get_string('usi_pertenant_currentstatus', 'local_rtocompliance') . '</h3>';
+$credctx = [
+    'title' => get_string('usi_pertenant_title', 'local_rtocompliance'),
+    'intro' => get_string('usi_pertenant_intro', 'local_rtocompliance'),
+    'securebody' => get_string('usi_s_secure_body', 'local_rtocompliance', s($adminpanelurl)),
+    'hasstatus' => false,
+    'noapi' => false,
+    'statuserror' => false,
+];
 if ($status && !empty($status['ok'])) {
     $ready   = !empty($status['certReady']);
     $expired = !empty($status['expired']);
     $warn    = !empty($status['expiryWarn']) && !$expired;
     if ($expired) {
-        $colour = '#ef4444';
-        $label  = get_string('usi_pertenant_expired', 'local_rtocompliance');
+        $statecls = 'bad';
+        $label = get_string('usi_pertenant_expired', 'local_rtocompliance');
     } else if (!$ready) {
-        $colour = '#ef4444';
-        $label  = get_string('usi_pertenant_notready', 'local_rtocompliance');
+        $statecls = 'bad';
+        $label = get_string('usi_pertenant_notready', 'local_rtocompliance');
     } else {
-        $colour = '#10b981';
-        $label  = get_string('usi_pertenant_ready', 'local_rtocompliance');
+        $statecls = 'good';
+        $label = get_string('usi_pertenant_ready', 'local_rtocompliance');
     }
-    echo '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">';
-    echo '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' . $colour . ';"></span>';
-    echo '<strong style="color:' . $colour . ';">' . $label . '</strong>';
-    echo '</div>';
-
-    if ($warn) {
-        echo '<div class="alert alert-warning" style="margin-bottom:12px;">' . get_string('usi_pertenant_expirywarn', 'local_rtocompliance') . '</div>';
-    }
-
-    echo '<div style="font-size:13px;color:#374151;display:grid;grid-template-columns:200px 1fr;gap:6px 16px;">';
-    echo '<div><b>' . get_string('usi_pertenant_source', 'local_rtocompliance') . ':</b></div><div>' . s($status['source'] ?? '—') . '</div>';
-    echo '<div><b>' . get_string('usi_pertenant_orgid', 'local_rtocompliance') . ':</b></div><div>' . s((string)($status['orgId'] ?? '—')) . '</div>';
-    echo '<div><b>' . get_string('usi_pertenant_mode', 'local_rtocompliance') . ':</b></div><div>' . (!empty($status['testMode']) ? 'EVTE (test sandbox)' : 'PRODUCTION (live USI Registry)') . '</div>';
+    $facts = [];
+    $facts[] = ['label' => get_string('usi_pertenant_source', 'local_rtocompliance'), 'value' => $status['source'] ?? '—'];
+    $facts[] = ['label' => get_string('usi_pertenant_orgid', 'local_rtocompliance'), 'value' => (string) ($status['orgId'] ?? '—')];
+    $facts[] = ['label' => get_string('usi_pertenant_mode', 'local_rtocompliance'),
+        'value' => get_string(!empty($status['testMode']) ? 'usi_s_mode_evte' : 'usi_s_mode_prod', 'local_rtocompliance')];
     if (!empty($status['certSubject'])) {
-        echo '<div><b>' . get_string('usi_pertenant_certsubject', 'local_rtocompliance') . ':</b></div><div>' . s($status['certSubject']) . '</div>';
+        $facts[] = ['label' => get_string('usi_pertenant_certsubject', 'local_rtocompliance'), 'value' => $status['certSubject']];
     }
     if (!empty($status['certExpiry'])) {
         $expts = strtotime($status['certExpiry']);
-        $expdate = $expts ? userdate($expts, '%d %b %Y') : s($status['certExpiry']);
-        echo '<div><b>' . get_string('usi_pertenant_certexpiry', 'local_rtocompliance') . ':</b></div><div>' . s($expdate) . '</div>';
+        $facts[] = ['label' => get_string('usi_pertenant_certexpiry', 'local_rtocompliance'),
+            'value' => $expts ? userdate($expts, '%d %b %Y') : $status['certExpiry']];
     }
     if (isset($status['daysToExpiry']) && $status['daysToExpiry'] !== null) {
-        $days = (int)$status['daysToExpiry'];
-        $dcol = $expired ? '#ef4444' : ($warn ? '#f59e0b' : '#10b981');
-        echo '<div><b>' . get_string('usi_pertenant_daystoexpiry', 'local_rtocompliance') . ':</b></div><div style="color:' . $dcol . ';font-weight:600;">' . $days . '</div>';
+        $facts[] = ['label' => get_string('usi_pertenant_daystoexpiry', 'local_rtocompliance'),
+            'value' => (int) $status['daysToExpiry'],
+            'valueclass' => 'rtoc-usis-days rtoc-usis-' . ($expired ? 'bad' : ($warn ? 'warn' : 'good'))];
     }
     if (!empty($status['notificationEmail'])) {
-        echo '<div><b>' . get_string('usi_pertenant_notifemail', 'local_rtocompliance') . ':</b></div><div>' . s($status['notificationEmail']) . '</div>';
+        $facts[] = ['label' => get_string('usi_pertenant_notifemail', 'local_rtocompliance'), 'value' => $status['notificationEmail']];
     }
-    echo '</div>';
-
-    if (!empty($status['message'])) {
-        echo '<div style="margin-top:12px;padding-top:10px;border-top:1px solid #f3f4f6;color:#6b7280;font-size:12px;">' . s($status['message']) . '</div>';
-    }
+    $credctx['hasstatus'] = true;
+    $credctx['statecls'] = $statecls;
+    $credctx['statelabel'] = $label;
+    $credctx['expirywarn'] = $warn ? get_string('usi_pertenant_expirywarn', 'local_rtocompliance') : '';
+    $credctx['facts'] = $facts;
+    $credctx['statusmessage'] = !empty($status['message']) ? (string) $status['message'] : '';
 } else if (!$apiconfigured) {
-    echo '<div class="alert alert-warning" style="margin:0;">' . get_string('usi_pertenant_err_noapi', 'local_rtocompliance') . '</div>';
+    $credctx['noapi'] = true;
 } else {
-    echo '<div class="alert alert-warning" style="margin:0;">' . get_string('usi_pertenant_err_status', 'local_rtocompliance') . '</div>';
+    $credctx['statuserror'] = true;
 }
-echo '</div>';
 
 // ── SELF-SERVICE CREDENTIAL UPLOAD PANEL (v6.2.18) ───────────────────────────
 $statusready = ($status && !empty($status['ok']) && !empty($status['certReady']) && empty($status['expired']));
 $defaultorg = (string) (get_config('local_rtocompliance', 'usi_organization_id')
     ?: get_config('local_rtocompliance', 'rtocode') ?: '');
 $defaultprod = ((string) get_config('local_rtocompliance', 'usi_test_mode') === '0');
-$uploadposturl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
-
-echo '<div style="background:white;border:1px solid #e5e7eb;border-radius:8px;padding:20px;margin-bottom:20px;">';
-echo '<h3 style="margin:0 0 6px 0;font-size:16px;">' . ($statusready ? 'Rotate / re-upload your USI credential' : 'Upload your USI machine credential') . '</h3>';
-echo '<p style="font-size:13px;color:#475569;margin:0 0 14px;line-height:1.55;">'
-    . 'Upload your myGovID <strong>Machine Credential</strong> and its password. Both formats are accepted: the ABR keystore '
-    . '<strong>.xml</strong> file you download from RAM/myGovID, or a <strong>.pfx / .p12</strong> keystore. It is forwarded directly to the secure platform and '
-    . '<strong>never stored on this Moodle site</strong>. This registers your RTO so USI verification runs automatically — no need to contact support.</p>';
-
-echo '<form method="post" action="' . s($uploadposturl) . '" enctype="multipart/form-data" '
-    . 'data-rtoc-confirm="' . s(get_string('usi_upload_cert_confirm', 'local_rtocompliance')) . '" data-rtoc-confirm-if="certfile">';
-echo '<input type="hidden" name="usiaction" value="uploadcert">';
-echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
-echo '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start;">';
-
-echo '<div><label style="display:block;font-weight:600;font-size:12.5px;margin-bottom:4px;">Machine Credential file (.xml, .pfx or .p12)</label>'
-    . '<input type="file" name="certfile" accept=".xml,.pfx,.p12,application/x-pkcs12,text/xml,application/xml" required class="form-control-file" style="font-size:12.5px;"></div>';
-
-echo '<div><label style="display:block;font-weight:600;font-size:12.5px;margin-bottom:4px;">Keystore password</label>'
-    . '<input type="password" name="certpass" autocomplete="new-password" class="form-control" placeholder="Password for the keystore"></div>';
-
-echo '<div><label style="display:block;font-weight:600;font-size:12.5px;margin-bottom:4px;">RTO code (TOID)</label>'
-    . '<input type="text" name="certorgid" value="' . s($defaultorg) . '" class="form-control" placeholder="e.g. 30772"></div>';
-
-echo '<div><label style="display:block;font-weight:600;font-size:12.5px;margin-bottom:4px;">Environment</label>'
-    . '<select name="certenv" class="form-control">'
-    . '<option value="prod"' . ($defaultprod ? ' selected' : '') . '>Production (live USI Registry)</option>'
-    . '<option value="test"' . (!$defaultprod ? ' selected' : '') . '>Test / EVTE sandbox</option>'
-    . '</select></div>';
-
-echo '<div><label style="display:block;font-weight:600;font-size:12.5px;margin-bottom:4px;">Expiry reminder email (optional)</label>'
-    . '<input type="email" name="certemail" class="form-control" placeholder="alerts@yourrto.edu.au"></div>';
-
-echo '</div>'; // Grid
-
-echo '<div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">';
-echo '<button type="submit" class="btn btn-primary">'
-    . '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:6px" viewBox="0 0 24 24" fill="none"><path d="M12 3v13M7 8l5-5 5 5M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    . 'Upload credential to platform</button>';
-echo '<span style="font-size:12px;color:#64748b;">Sent over HTTPS to the platform; the file and password are wiped from memory immediately after and never saved here.</span>';
-echo '</div>';
-echo '</form>';
-echo '</div>';
+$credctx['uploadtitle'] = get_string($statusready ? 'usi_s_upload_rotate' : 'usi_s_upload_new', 'local_rtocompliance');
+$credctx['uploadurl'] = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
+$credctx['confirm'] = get_string('usi_upload_cert_confirm', 'local_rtocompliance');
+$credctx['sesskey'] = sesskey();
+$credctx['defaultorg'] = $defaultorg;
+$credctx['prodselected'] = $defaultprod;
+echo $OUTPUT->render_from_template('local_rtocompliance/usi_settings_credential', $credctx);
 
 // ═══════════════════════════════════════════════════════════════════════════
 // USI STUDENT DASHBOARD — coverage, actions, scoped stat cards, filter toolbar
@@ -1147,13 +1089,13 @@ echo '</div>';
 // v6.3.0 changes:
 //  • Stat cards are now SCOPED — they recount inside the current Category /
 //    Course / Search selection instead of always showing whole-of-site totals,
-//    and they are rendered directly above the filter toolbar (previously they
-//    sat above the DOB banner, far away from the controls they drive).
+//    and they are rendered directly above the filter toolbar.
 //  • Every card is a one-click status filter with a visible active state.
 //  • New: Clear filters, active-filter chips, per-page selector (25/50/100/200),
 //    sortable column headers, PDF export, and a proper empty state.
 //  • The Course dropdown is rebuilt (options added/removed, not just hidden) so
 //    it genuinely narrows to the selected Category in every browser.
+// All markup lives in templates/usi_settings_dashboard.mustache.
 // ═══════════════════════════════════════════════════════════════════════════
 
 // ── Scoped counts (category / course / search aware) ─────────────────────────
@@ -1176,6 +1118,7 @@ $usiscoped   = ($usicat > 0 || $usisubcat > 0 || $usicourse > 0 || $usisearch !=
 $usihasfilter = ($usiscoped || $usifilter !== 'all');
 
 // Friendly names for the current scope (used in chips and the coverage note).
+// format_string() output is already HTML-escaped, so it is rendered unescaped below.
 $usicatname = '';
 if ($usicat > 0 && ($cc = $DB->get_record('course_categories', ['id' => $usicat], 'id, name'))) {
     $usicatname = format_string($cc->name);
@@ -1221,48 +1164,39 @@ $usiurl = function (array $overrides = []) use ($usifilter, $usisearch, $usicat,
     return new moodle_url('/local/rtocompliance/usi_settings.php', $params);
 };
 
-// ── Page-scoped styles for the dashboard (kept here so the block is portable) ─
-
-echo '<div class="rtoc-usi-wrap">';
+$clearurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
+$dash = [
+    'hasfilter' => $usihasfilter,
+    'clearurl' => $clearurl,
+];
 
 // ── Verification coverage banner (scoped) ────────────────────────────────────
 $covtot = $scope['withusi'];
 $covver = $scope['verified'];
 $pctverified = $covtot > 0 ? round($covver / $covtot * 100, 1) : 0.0;
-$barcol = $pctverified >= 90 ? '#10b981' : ($pctverified >= 50 ? '#f59e0b' : '#ef4444');
-echo '<div class="rtoc-usi-card" style="padding:20px;margin-bottom:16px;">';
-echo '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;">';
-echo '<h3 style="margin:0;font-size:16px;">USI verification coverage'
-    . ($usiscoped ? ' <span style="font-size:12px;font-weight:500;color:#64748b;">(current filter)</span>' : '')
-    . '</h3>';
-echo '<div style="font-size:28px;font-weight:700;color:' . $barcol . ';">' . $pctverified
-    . '<span style="font-size:13px;color:#6b7280;font-weight:500;">% verified</span></div>';
-echo '</div>';
-echo '<div style="height:12px;background:#f1f5f9;border-radius:999px;overflow:hidden;margin:12px 0 6px;">';
-echo '<div style="height:100%;width:' . max(0, min(100, $pctverified)) . '%;background:' . $barcol
-    . ';border-radius:999px;transition:width .3s;"></div>';
-echo '</div>';
-echo '<div style="font-size:12.5px;color:#6b7280;">' . $covver . ' of ' . $covtot
-    . ' students with a USI have been verified against the Government USI Registry';
+$covwhere = '';
 if ($usicoursename !== '') {
-    echo ' — in <strong>' . $usicoursename . '</strong>';
+    $covwhere = get_string('usi_s_cov_incourse', 'local_rtocompliance', $usicoursename);
 } else if ($usisubcatname !== '') {
-    echo ' — in <strong>' . $usisubcatname . '</strong> (including everything below it)';
+    $covwhere = get_string('usi_s_cov_insubcat', 'local_rtocompliance', $usisubcatname);
 } else if ($usicatname !== '') {
-    echo ' — in <strong>' . $usicatname . '</strong> (including subcategories)';
+    $covwhere = get_string('usi_s_cov_incat', 'local_rtocompliance', $usicatname);
 }
 if ($usiclass !== 'all') {
     $coverageclasslabel = \local_rtocompliance\usi\student_scope::classification_labels()[$usiclass]
         ?? $usiclass;
-    echo ' — course type <strong>' . s($coverageclasslabel) . '</strong>';
+    $covwhere .= get_string('usi_s_cov_class', 'local_rtocompliance', s($coverageclasslabel));
 }
-echo '.</div>';
-echo '</div>';
+$dash['coverage'] = [
+    'scoped' => $usiscoped,
+    'pct' => $pctverified,
+    'width' => max(0, min(100, $pctverified)),
+    'level' => $pctverified >= 90 ? 'good' : ($pctverified >= 50 ? 'warn' : 'bad'),
+    'summary' => get_string('usi_s_cov_summary', 'local_rtocompliance', (object) ['verified' => $covver, 'total' => $covtot]),
+    'where' => $covwhere,
+];
 
 // ── Action bar ───────────────────────────────────────────────────────────────
-$svgdl = '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24" fill="none">'
-    . '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor"'
-    . ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 $reverifyurl = new moodle_url(
     '/local/rtocompliance/usi_settings.php',
     ['usiaction' => 'reverifyall', 'sesskey' => sesskey()]);
@@ -1273,197 +1207,90 @@ $exportcururl   = $usiurl(['usiexport' => 'csv', 'sesskey' => sesskey()]);
 $exportpdfurl   = $usiurl(['usiexport' => 'pdf', 'sesskey' => sesskey()]);
 $exportnodoburl = $usiurl(['usiexport' => 'nodob', 'sesskey' => sesskey()]);
 $fixdoburl      = new moodle_url('/local/rtocompliance/students.php', ['filter' => 'usimissingdob']);
-
-echo '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px;">';
-echo html_writer::link(
-    $conntesturl,
-        '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Run connection test',
-        ['class' => 'btn btn-info btn-sm',
-     'title' => 'Verify a dummy record to confirm the platform + usi.gov.au link is working (a "no match" result means it works)']);
-echo html_writer::link(
-    $reverifyurl,
-        '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24" fill="none"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Re-verify all students (global)',
-        ['class' => 'btn btn-primary btn-sm',
-      'title' => 'GLOBAL action: queue every student with a USI and date of birth; current filters are not applied']);
-echo html_writer::link(
-    $exportcururl, $svgdl . 'Export this view (CSV)',
-        ['class' => 'btn btn-outline-secondary btn-sm',
-     'title' => 'Download every student currently matched by the filters (not just this page) as a CSV']);
-echo html_writer::link(
-    $exportpdfurl, $svgdl . 'Export this view (PDF)',
-        ['class' => 'btn btn-outline-secondary btn-sm',
-     'title' => 'Download every student currently matched by the filters as a print-ready PDF report']);
-echo html_writer::link(
-    $exportnodoburl, $svgdl . 'Export students without DOB',
-        ['class' => 'btn btn-outline-warning btn-sm',
-     'title' => 'Download the students who have a USI but no date of birth — these can never be verified until a DOB is added']);
-echo html_writer::link(
-    $fixdoburl, 'Fix missing DOBs →',
-        ['class' => 'btn btn-link btn-sm',
-     'title' => 'Go to Student Records to backfill dates of birth from your NAT00080 file']);
-echo '</div>';
+$dash['conntesturl'] = $conntesturl->out(false);
+$dash['reverifyurl'] = $reverifyurl->out(false);
+$dash['csvurl'] = $exportcururl->out(false);
+$dash['pdfurl'] = $exportpdfurl->out(false);
+$dash['nodoburl'] = $exportnodoburl->out(false);
+$dash['fixdoburl'] = $fixdoburl->out(false);
 
 // ── Missing-DOB alert + round-trip CSV upload (whole-of-site count) ──────────
+$dash['dobalert'] = false;
 if ($nmissingdoball > 0) {
-    $uploaddoburl = (new moodle_url('/local/rtocompliance/usi_settings.php', [
-        'usiclass' => $usiclass,
-        'usicat' => $usicat,
-        'usisubcat' => $usisubcat,
-        'usicourse' => $usicourse,
-        'usirule' => $usirule,
-        'usisearch' => $usisearch,
-        'usiperpage' => $usiperpage,
-        'usisort' => $usisort,
-        'usidir' => $usidir,
-    ]))->out(false);
-    echo '<div class="alert alert-warning" style="padding:12px 14px;font-size:13px;margin-bottom:16px;">';
-    echo '<strong>' . $nmissingdoball . ' student(s) have a USI but no date of birth</strong>'
-        . ' — the USI Registry cannot verify them until a DOB is recorded.';
-    echo '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">';
-
-    // Step 1 — download the pre-filled template (this IS the correct upload format).
-    echo '<div style="background:#fff;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;min-width:250px;">';
-    echo '<div style="font-weight:700;font-size:12px;color:#78350f;margin-bottom:6px;">Step 1 — download the template</div>';
-    echo html_writer::link(
-        $exportnodoburl, $svgdl . 'Download DOB template (CSV)',
-            ['class' => 'btn btn-warning btn-sm',
-         'title' => 'A CSV of every student who has a USI but no date of birth, in the exact format this page accepts back']);
-    echo '<div style="font-size:11.5px;color:#78350f;margin-top:6px;line-height:1.5;">'
-        . 'Pre-filled with the students missing a DOB. Keep the column headings as they are.</div>';
-    echo '</div>';
-
-    // Step 2 — re-upload the same file with the Date of birth column filled in.
-    echo '<div style="background:#fff;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;">';
-    echo '<div style="font-weight:700;font-size:12px;color:#78350f;margin-bottom:6px;">Step 2 — fill in the dates and upload it back</div>';
-    echo '<form method="post" action="' . s($uploaddoburl) . '" enctype="multipart/form-data" '
-        . 'style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">';
-    echo '<input type="hidden" name="usiaction" value="uploaddob">';
-    echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
-    echo '<input type="file" name="dobcsv" accept=".csv,text/csv" required class="form-control-file" style="font-size:12.5px;">';
-    echo '<button type="submit" class="btn btn-warning btn-sm">Upload &amp; backfill</button>';
-    echo '</form>';
-    echo '<div style="font-size:11.5px;color:#78350f;margin-top:6px;line-height:1.6;">'
-        . 'Required columns: <code>Date of birth</code> plus at least one of <code>Client identifier</code>, '
-        . '<code>USI</code> or <code>Email</code> (matched in that order). '
-        . 'Dates accepted: <strong>DD/MM/YYYY</strong>, YYYY-MM-DD, DD-MM-YYYY or DDMMYYYY. '
-        . 'Column order does not matter and extra columns are ignored; only students whose DOB is currently blank are updated.'
-        . '</div>';
-    echo '</div>';
-
-    // Alternative — backfill straight from an already-imported NAT00080.
-    echo '<div style="font-size:12px;color:#78350f;max-width:260px;line-height:1.6;">'
-        . '<strong>No spreadsheet?</strong> Use <a href="' . s($fixdoburl->out(false)) . '">Fix missing DOBs</a> '
-        . 'to backfill automatically from your uploaded NAT00080 file instead.'
-        . '</div>';
-
-    echo '</div></div>';
+    $dash['dobalert'] = [
+        'count' => $nmissingdoball,
+        'uploadurl' => (new moodle_url('/local/rtocompliance/usi_settings.php', [
+            'usiclass' => $usiclass,
+            'usicat' => $usicat,
+            'usisubcat' => $usisubcat,
+            'usicourse' => $usicourse,
+            'usirule' => $usirule,
+            'usisearch' => $usisearch,
+            'usiperpage' => $usiperpage,
+            'usisort' => $usisort,
+            'usidir' => $usidir,
+        ]))->out(false),
+        'sesskey' => sesskey(),
+        'nospreadsheet' => get_string('usi_s_nospreadsheet', 'local_rtocompliance', s($fixdoburl->out(false))),
+    ];
 }
 
 // ── Scoped stat cards — each one is a status filter ─────────────────────────
+// Each card: [filter key, label, count, tooltip]. The card colour comes from a CSS class
+// named after the filter key (.rtoc-usis-card-<key>).
 $cards = [
-    ['All students',              $scope['total'],      '#334155', 'all',
-     'Every student profile in the current category / course / search scope.'],
-    ['Students with a USI',       $scope['withusi'],    '#0f172a', 'withusi',
-     'Students who have a USI recorded (verified or not).'],
-    ['Verified',                  $scope['verified'],   '#10b981', 'verified',
-     'Confirmed against the Government USI Registry.'],
-    ['Not yet verified',          $scope['unverified'], '#6b7280', 'unverified',
-     'A USI is on file but it has not been confirmed with the registry yet.'],
-    ['Verification failed',       $scope['failed'],     '#ef4444', 'failed',
-     'The registry rejected the USI + name + date of birth combination.'],
-    ['Manual review',             $scope['review'],     '#f59e0b', 'review',
-     'The registry returned a partial match that a person needs to check.'],
-    ['USI present, DOB missing',  $scope['missingdob'], '#b45309', 'missingdob',
-     'Cannot be verified until a date of birth is recorded.'],
-    ['No USI recorded',           $scope['nousi'],      '#64748b', 'nousi',
-     'No USI on file — results cannot be reported and certificates cannot be issued.'],
+    ['all', $filteropts['all'], $scope['total'], get_string('usi_s_card_all_tip', 'local_rtocompliance')],
+    ['withusi', $filteropts['withusi'], $scope['withusi'], get_string('usi_s_card_withusi_tip', 'local_rtocompliance')],
+    ['verified', get_string('usi_s_card_verified', 'local_rtocompliance'), $scope['verified'],
+        get_string('usi_s_card_verified_tip', 'local_rtocompliance')],
+    ['unverified', $filteropts['unverified'], $scope['unverified'], get_string('usi_s_card_unverified_tip', 'local_rtocompliance')],
+    ['failed', $filteropts['failed'], $scope['failed'], get_string('usi_s_card_failed_tip', 'local_rtocompliance')],
+    ['review', get_string('usi_s_card_review', 'local_rtocompliance'), $scope['review'],
+        get_string('usi_s_card_review_tip', 'local_rtocompliance')],
+    ['missingdob', $filteropts['missingdob'], $scope['missingdob'], get_string('usi_s_card_missingdob_tip', 'local_rtocompliance')],
+    ['nousi', $filteropts['nousi'], $scope['nousi'], get_string('usi_s_card_nousi_tip', 'local_rtocompliance')],
 ];
+$dash['cards'] = [];
+foreach ($cards as $c) {
+    $dash['cards'][] = [
+        'key' => $c[0],
+        'label' => $c[1],
+        'count' => (int) $c[2],
+        'tip' => $c[3],
+        'active' => ($usifilter === $c[0]),
+        'url' => $usiurl(['usifilter' => $c[0], 'usipage' => 0])->out(false),
+    ];
+}
 
 // EXEMPTIONS ARE A SLIM ROW, NOT A NINTH CARD. Eight cards fill a four-column grid in two
-// clean rows; a ninth would sit alone on a third row. These three are also secondary to the
-// eight above - an exemption explains an adjustment to "No USI recorded" rather than being
-// another status a student can be in - and two of them had previously existed only in the
-// filter dropdown, where nobody would find them.
+// clean rows; a ninth would sit alone on a third row. Rendered only when there is something
+// to say, so a site with no exemptions recorded sees nothing extra.
 $exemptchips = [
-    ['offshoreexempt', 'Offshore online delivery, USI exempt', $scope['offshoreexempt'],
-     'Studying wholly offshore with an overseas address. Exempt from holding a USI under the '
-     . 'Registrar\'s international exemption, and reported to NCVER with the INTOFF exemption '
-     . 'code rather than a blank identifier. These students are NOT counted in No USI recorded.'],
-    ['exemptany', 'Any recorded USI exemption', $scope['exemptany'] ?? null,
-     'Every student carrying a recorded exemption, offshore or individual.'],
-    ['nousiincludingexempt', 'No USI recorded (including exempt)', $scope['nousiincludingexempt'] ?? null,
-     'The unadjusted figure. The difference between this and No USI recorded is the exempt cohort.'],
+    ['offshoreexempt', get_string('usi_s_chip_offshore', 'local_rtocompliance'), $scope['offshoreexempt'],
+        get_string('usi_s_chip_offshore_tip', 'local_rtocompliance')],
+    ['exemptany', $filteropts['exemptany'], $scope['exemptany'] ?? null,
+        get_string('usi_s_chip_exemptany_tip', 'local_rtocompliance')],
+    ['nousiincludingexempt', $filteropts['nousiincludingexempt'], $scope['nousiincludingexempt'] ?? null,
+        get_string('usi_s_chip_inclexempt_tip', 'local_rtocompliance')],
 ];
-
-// Every card must be [label, count, colour, filter, tooltip] — four strings and a number.
-// A malformed row previously nested one card inside another, which put an ARRAY where the
-// tooltip string belongs and took the WHOLE PAGE down with a type error at output. PHP
-// accepts that shape silently and the file still lints, so the shape is checked here.
-// A bad card is DROPPED, not thrown: a broken definition must cost one card, never the
-// page, because this page is where an administrator goes to find out what is wrong.
-$cards = array_values(array_filter($cards, function ($cdef) {
-    if (!is_array($cdef) || count($cdef) !== 5
-            || !is_string($cdef[0]) || !is_string($cdef[2])
-            || !is_string($cdef[3]) || !is_string($cdef[4])
-            || !is_numeric($cdef[1])) {
-        debugging('local_rtocompliance: malformed USI stat card definition dropped',
-            DEBUG_DEVELOPER);
-        return false;
-    }
-    return true;
-}));
-echo '<div class="rtoc-usi-cards">';
-foreach ($cards as $c) {
-    $isactive = ($usifilter === $c[3]);
-    $curl = $usiurl(['usifilter' => $c[3], 'usipage' => 0]);
-    // Every interpolated value is escaped or cast, including the colour (an attribute
-    // context) and the count (cast, so a non-numeric value can never reach the markup).
-    $colour = preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $c[2]) ? (string) $c[2] : '#cbd5e1';
-    echo '<a href="' . s($curl->out(false)) . '" class="rtoc-usi-stat' . ($isactive ? ' is-active' : '') . '"'
-        . ' style="border-left-color:' . $colour . ';" title="' . s($c[4]) . '">';
-    echo '<div class="n" style="color:' . $colour . ';">' . (int) $c[1] . '</div>';
-    echo '<div class="l">' . s($c[0]) . '</div>';
-    echo '</a>';
-}
-echo '</div>';
-
-// Exemption views: a slim row under the eight cards, not a ninth card. Rendered only when
-// there is something to say, so a site with no exemptions recorded sees nothing extra.
 $anyexempt = false;
+$dash['exempts'] = [];
 foreach ($exemptchips as $chip) {
-    if ((int) $chip[2] > 0) {
+    list($key, $label, $count, $tip) = $chip;
+    if ((int) $count > 0) {
         $anyexempt = true;
-        break;
     }
+    $dash['exempts'][] = [
+        'label' => $label,
+        'count' => (int) $count,
+        'tip' => $tip,
+        'active' => ($usifilter === $key),
+        'url' => $usiurl(['usifilter' => $key, 'usipage' => 0])->out(false),
+    ];
 }
-if ($anyexempt || in_array($usifilter, ['offshoreexempt', 'exemptany', 'nousiincludingexempt'], true)) {
-    echo '<div class="rtoc-usi-exempts">';
-    echo '<span class="rtoc-usi-exempts-lead">USI exemptions:</span>';
-    foreach ($exemptchips as $chip) {
-        list($key, $label, $count, $tip) = $chip;
-        $active = ($usifilter === $key);
-        $churl = $usiurl(['usifilter' => $key, 'usipage' => 0]);
-        echo '<a href="' . s($churl->out(false)) . '" class="rtoc-usi-chip'
-            . ($active ? ' is-active' : '') . '" title="' . s($tip) . '">'
-            . s($label) . ' <b>' . (int) $count . '</b></a>';
-    }
-    echo '</div>';
-}
+$dash['showexempts'] = $anyexempt || in_array($usifilter, ['offshoreexempt', 'exemptany', 'nousiincludingexempt'], true);
 
 // ── Filter toolbar ───────────────────────────────────────────────────────────
-$filteropts = [
-    'all'        => 'All students',
-    'withusi'    => 'Students with a USI',
-    'verified'   => 'Verified (usi.gov.au)',
-    'unverified' => 'Not yet verified',
-    'failed'     => 'Verification failed',
-    'review'     => 'Manual review required',
-    'missingdob' => 'USI present, DOB missing',
-    'nousi'      => 'No USI recorded',
-    'offshoreexempt' => 'Offshore Online Delivery USI Exempt',
-    'nousiincludingexempt' => 'No USI recorded (including exempt)',
-    'exemptany'  => 'Any recorded USI exemption',
-];
 // SUBCATEGORY-FILTER (v6.3.3): three levels, not two.
 //   Category     — top-level categories only (depth 1)
 //   Sub-category — every category beneath the selected one, at any depth, indented
@@ -1471,36 +1298,34 @@ $filteropts = [
 // Each option carries its category path so the cascade can be done client-side using
 // exactly the same containment rule the server uses.
 //
-// ESCAPING (v6.3.3): format_string() already converts a bare "&" to "&amp;", so wrapping
-// it in s() escaped it a SECOND time and printed a literal "&amp;" on screen — visible in
-// every category and course name containing an ampersand. Category and course names are
-// therefore emitted through format_string() alone; s() is reserved for raw values and for
-// attribute contexts, where format_string() does not escape quotes.
+// ESCAPING (v6.3.3): format_string() already converts a bare "&" to "&amp;", so category
+// and course names are emitted unescaped ({{{ }}}) in the template; raw values use {{ }}.
 $usiallcats = $DB->get_records('course_categories', null, 'path', 'id, name, depth, parent, path');
-$usitopcats = [];
-$usisubmenu = [];
+$catopts = [];
+$subopts = [];
 foreach ($usiallcats as $cc) {
     if ((int) $cc->depth === 1) {
-        $usitopcats[$cc->id] = format_string($cc->name);
+        $catopts[] = ['value' => (int) $cc->id, 'label' => format_string($cc->name),
+            'selected' => ((int) $usicat === (int) $cc->id)];
     } else {
-        $usisubmenu[$cc->id] = [
+        $subopts[] = [
+            'value' => (int) $cc->id,
             'label' => str_repeat('— ', max(0, (int) $cc->depth - 2)) . format_string($cc->name),
             'path'  => (string) $cc->path,
+            'selected' => ((int) $usisubcat === (int) $cc->id),
         ];
     }
 }
 // Each course carries its category path so the Course dropdown can be narrowed to the
-// selected Category (and every subcategory below it) client-side, matching the
-// server-side scope exactly. The helper applies the selected course type here too:
-// classified dropdowns never suggest courses that cannot match the current view.
+// selected Category (and every subcategory below it) client-side. The helper applies the
+// selected course type here too.
 $usicoursemeta = $usiscope->get_course_options($usiclass);
 $usiclasslabels = \local_rtocompliance\usi\student_scope::classification_labels();
 $usicoursecompatibility = $usiscope->course_is_compatible($usicourse, $usiclass);
 
 // A bookmarked/hand-edited URL can name a course incompatible with the selected
 // type. Keep that option visible and selected, with an explicit warning, rather
-// than silently broadening the query to all compatible courses. The server
-// query remains an intersection and therefore returns no matches.
+// than silently broadening the query to all compatible courses.
 if ($usicourse > 0 && !isset($usicoursemeta[$usicourse])) {
     $allcoursemeta = $usiscope->get_course_options('all');
     if (isset($allcoursemeta[$usicourse])) {
@@ -1510,210 +1335,106 @@ if ($usicourse > 0 && !isset($usicoursemeta[$usicourse])) {
         $usicoursemeta[$usicourse] = $selectedcourse;
     }
 }
-foreach ($usicoursemeta as $co) {
-    if (!isset($co->compatible)) {
-        $co->compatible = true;
-    }
-}
-
-echo '<div class="rtoc-usi-card rtoc-usi-toolbar">';
-echo '<div class="alert alert-info" style="font-size:12.5px;line-height:1.55;margin:-2px 0 14px;">'
-    . '<strong>Course type scope:</strong> this uses recorded course recognition or an explicit '
-    . 'mapped training-unit link, never course titles. Courses without either are '
-    . '<strong>Unclassified</strong>; <strong>All</strong> still includes them and CPD. '
-    . 'This display filter does not change automatic USI verification.</div>';
-if ($usicourse > 0 && $usiclass !== 'all' && $usicoursecompatibility !== true) {
-    $mismatchlabel = ($usicoursecompatibility === null)
-        ? 'This course no longer exists.'
-        : 'This course does not have the selected classification.';
-    echo '<div class="alert alert-warning" style="font-size:12.5px;line-height:1.5;margin:-2px 0 14px;">'
-        . '<strong>Selected course does not match this course type filter.</strong> '
-        . s($mismatchlabel) . ' The query keeps both filters, so no students are broadened into '
-        . 'the result. Choose a compatible course or select All courses.</div>';
-}
-echo '<form method="get" action="" id="rtoc-usi-filterform">';
-// Sort state travels with the search so filtering never silently resets the sort.
-echo '<input type="hidden" name="usisort" value="' . s($usisort) . '">';
-echo '<input type="hidden" name="usidir" value="' . s($usidir) . '">';
-echo '<div class="rtoc-usi-grid">';
-
-echo '<div><label for="usifilter">USI status</label><select name="usifilter" id="usifilter" class="form-control">';
-foreach ($filteropts as $k => $lbl) {
-    echo '<option value="' . $k . '"' . ($usifilter === $k ? ' selected' : '') . '>' . s($lbl) . '</option>';
-}
-echo '</select></div>';
-
-echo '<div><label for="usiclass">Course type</label><select name="usiclass" id="usiclass" class="form-control">';
-foreach ($usiclasslabels as $k => $lbl) {
-    echo '<option value="' . s($k) . '"' . ($usiclass === $k ? ' selected' : '') . '>'
-        . s($lbl) . '</option>';
-}
-echo '</select></div>';
-
-echo '<div><label for="usicat">Category</label><select name="usicat" id="usicat" class="form-control">';
-echo '<option value="0">All categories</option>';
-foreach ($usitopcats as $cid => $cname) {
-    echo '<option value="' . (int) $cid . '"' . ((int) $usicat === (int) $cid ? ' selected' : '') . '>'
-        . $cname . '</option>';
-}
-echo '</select></div>';
-
-echo '<div><label for="usisubcat">Sub-category</label>'
-    . '<select name="usisubcat" id="usisubcat" class="form-control">';
-echo '<option value="0" data-catpath="">All sub-categories</option>';
-foreach ($usisubmenu as $sid => $sm) {
-    echo '<option value="' . (int) $sid . '" data-catpath="' . s($sm['path']) . '"'
-        . ((int) $usisubcat === (int) $sid ? ' selected' : '') . '>' . $sm['label'] . '</option>';
-}
-echo '</select></div>';
-
-echo '<div><label for="usicourse">Course</label><select name="usicourse" id="usicourse" class="form-control">';
-echo '<option value="0" data-catpath="">All courses</option>';
+$courseopts = [];
 foreach ($usicoursemeta as $co) {
     $incompatible = !empty($co->incompatible);
     $label = format_string($co->fullname);
     if ($incompatible) {
-        $label .= ' (does not match selected course type)';
+        $label = get_string('usi_s_course_incompatible', 'local_rtocompliance', $label);
     }
-    echo '<option value="' . (int) $co->id . '" data-catpath="' . s($co->catpath)
-        . '" data-compatible="' . ($incompatible ? '0' : '1') . '"'
-        . ((int) $usicourse === (int) $co->id ? ' selected' : '') . '>' . $label . '</option>';
+    $courseopts[] = [
+        'value' => (int) $co->id,
+        'label' => $label,
+        'path' => (string) $co->catpath,
+        'compatible' => $incompatible ? '0' : '1',
+        'selected' => ((int) $usicourse === (int) $co->id),
+    ];
 }
-echo '</select></div>';
-
-// USI-RULE-DATE-FILTER (v6.3.1): the USI became mandatory for nationally recognised
-// training on 1 January 2015. Combining this with the "No USI recorded" status filter is
-// the whole point of it — it turns a bucket that is mostly historical students into the
-// list that actually needs chasing.
+$mkopts = function (array $labels, string $current) {
+    $out = [];
+    foreach ($labels as $k => $lbl) {
+        $out[] = ['value' => $k, 'label' => $lbl, 'selected' => ((string) $current === (string) $k)];
+    }
+    return $out;
+};
 $usiruleopts = [
-    'all'     => 'All students (ignore the rule)',
-    'post'    => 'Training on/after 1 Jan 2015 — USI required',
-    'pre'     => 'Training before 1 Jan 2015 only — not required',
-    'undated' => 'No dated training activity — cannot tell',
+    'all'     => get_string('usi_s_rule_all', 'local_rtocompliance'),
+    'post'    => get_string('usi_s_rule_post', 'local_rtocompliance'),
+    'pre'     => get_string('usi_s_rule_pre', 'local_rtocompliance'),
+    'undated' => get_string('usi_s_rule_undatedopt', 'local_rtocompliance'),
 ];
-echo '<div><label for="usirule">USI rule (1 Jan 2015)</label>'
-    . '<select name="usirule" id="usirule" class="form-control"'
-    . ' title="The USI became mandatory for nationally recognised training on 1 January 2015. '
-    . 'Judged on the AVETMISS training activity start/end dates, not the student&#39;s age or record date.">';
-foreach ($usiruleopts as $k => $lbl) {
-    echo '<option value="' . $k . '"' . ($usirule === $k ? ' selected' : '') . '>' . s($lbl) . '</option>';
-}
-echo '</select></div>';
-
-echo '<div><label for="usisearch">Search name, Moodle username, email, USI or client ID</label>'
-    . '<input type="text" name="usisearch" id="usisearch" class="form-control" '
-    . 'placeholder="Name, username, email, USI or client ID" value="' . s($usisearch) . '">'
-    . '<small style="display:block;margin-top:4px;color:#64748b;">'
-    . 'Search includes the live Moodle username.</small></div>';
-
-echo '<div><label for="usiperpage">Show</label><select name="usiperpage" id="usiperpage" class="form-control">';
+$perpageopts = [];
 foreach ($usiperpageopts as $pp) {
-    echo '<option value="' . $pp . '"' . ($usiperpage === $pp ? ' selected' : '') . '>' . $pp . ' per page</option>';
+    $perpageopts[] = ['value' => $pp, 'label' => get_string('usi_s_perpage', 'local_rtocompliance', $pp),
+        'selected' => ($usiperpage === $pp)];
 }
-echo '</select></div>';
-echo '</div>'; // Grid
-
-echo '<div class="rtoc-usi-actions">';
-echo '<button type="submit" class="btn btn-primary btn-sm">'
-    . '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-    . 'Apply filters</button>';
-if ($usihasfilter) {
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/usi_settings.php'),
-            '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:5px" viewBox="0 0 24 24" fill="none"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Clear filters',
-        ['class' => 'btn btn-outline-secondary btn-sm', 'title' => 'Reset the status, category, course and search back to defaults']);
-} else {
-    echo '<span style="font-size:12px;color:#94a3b8;">No filters applied — showing every student.</span>';
+$mismatch = '';
+if ($usicourse > 0 && $usiclass !== 'all' && $usicoursecompatibility !== true) {
+    $mismatch = get_string('usi_s_mismatch', 'local_rtocompliance',
+        get_string(($usicoursecompatibility === null) ? 'usi_s_mismatch_gone' : 'usi_s_mismatch_class', 'local_rtocompliance'));
 }
-echo '<span style="margin-left:auto;font-size:12.5px;color:#475569;" id="rtoc-usi-coursehint"></span>';
-echo '</div>';
-echo '</form>';
-
-// DOWNLOAD-ROW (v6.3.6): the export links also live in the action bar higher up the page,
-// but that bar is a row of theme .btn elements — and a theme print stylesheet (or any rule
-// that hides .btn) makes them vanish, which is exactly what happened on a live site: the
-// admin could not find the CSV export at all.
-//
-// These duplicates sit INSIDE the filter card, immediately under the filters they act on,
-// which is where an admin looks for them anyway. They are styled entirely with inline
-// rules and carry no .btn class, so no theme stylesheet can hide or restyle them, and the
-// row states the exact number of rows the download will contain so there is no doubt that
-// it follows the filters rather than the current page.
-echo '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed #e5e7eb;'
-    . 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
-echo '<span style="font-size:13px;color:#334155;font-weight:600;">Download these results:</span>';
-
-$dlstyle = 'display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:6px;'
-    . 'font-size:13px;font-weight:600;text-decoration:none;border:1px solid #0f6cbf;'
-    . 'background:#0f6cbf;color:#ffffff;line-height:1.2;';
-$dlstyle2 = 'display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:6px;'
-    . 'font-size:13px;font-weight:600;text-decoration:none;border:1px solid #0f6cbf;'
-    . 'background:#ffffff;color:#0f6cbf;line-height:1.2;';
-
-echo '<a href="' . s($exportcururl->out(false)) . '" style="' . $dlstyle . '"'
-    . ' title="Download every student matching the filters above — all pages, not just this one">'
-    . '&#11015; CSV (Excel)</a>';
-echo '<a href="' . s($exportpdfurl->out(false)) . '" style="' . $dlstyle2 . '"'
-    . ' title="Download the same list as a print-ready PDF report">'
-    . '&#11015; PDF</a>';
-echo '<span style="font-size:12.5px;color:#64748b;">'
-    . number_format($usitotal) . ' row' . ($usitotal === 1 ? '' : 's')
-    . ' will be downloaded — every match, not just this page.</span>';
-echo '</div>';
-
-echo '</div>';
+$dash['toolbar'] = [
+    'mismatch' => $mismatch,
+    'usisort' => $usisort,
+    'usidir' => $usidir,
+    'statusopts' => $mkopts($filteropts, $usifilter),
+    'classopts' => $mkopts($usiclasslabels, $usiclass),
+    'catopts' => $catopts,
+    'subopts' => $subopts,
+    'courseopts' => $courseopts,
+    'ruleopts' => $mkopts($usiruleopts, $usirule),
+    'search' => $usisearch,
+    'perpageopts' => $perpageopts,
+    // DOWNLOAD-ROW (v6.3.6): duplicates of the export links inside the filter card. They
+    // carry no .btn class so no theme print stylesheet can hide them.
+    'dlcount' => get_string($usitotal === 1 ? 'usi_s_dl_count' : 'usi_s_dl_counts', 'local_rtocompliance',
+        number_format($usitotal)),
+];
 
 // ── Active filter chips (each chip removes just that one filter) ─────────────
+$chips = [];
 if ($usihasfilter) {
-    echo '<div class="rtoc-usi-chips">';
-    echo '<span style="font-size:12px;color:#64748b;font-weight:600;">Active filters:</span>';
     if ($usifilter !== 'all') {
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usifilter' => 'all', 'usipage' => 0])->out(false)) . '">'
-            . '<b>Status:</b> ' . s($filteropts[$usifilter] ?? $usifilter) . ' <span class="x">×</span></a>';
+        $chips[] = ['url' => $usiurl(['usifilter' => 'all', 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_status', 'local_rtocompliance'), 'value' => s($filteropts[$usifilter] ?? $usifilter)];
     }
     if ($usiclass !== 'all') {
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usiclass' => 'all', 'usipage' => 0])->out(false)) . '">'
-            . '<b>Course type:</b> ' . s($usiclasslabels[$usiclass] ?? $usiclass)
-            . ' <span class="x">×</span></a>';
+        $chips[] = ['url' => $usiurl(['usiclass' => 'all', 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_class', 'local_rtocompliance'), 'value' => s($usiclasslabels[$usiclass] ?? $usiclass)];
     }
     if ($usicat > 0) {
-        // $usicatname already came through format_string(), which escapes '&' — do NOT
-        // pass it through s() as well or an ampersand prints as a literal "&amp;".
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usicat' => 0, 'usisubcat' => 0, 'usipage' => 0])->out(false)) . '">'
-            . '<b>Category:</b> ' . $usicatname . ' <span class="x">×</span></a>';
+        // $usicatname already came through format_string(), which escapes '&'.
+        $chips[] = ['url' => $usiurl(['usicat' => 0, 'usisubcat' => 0, 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_cat', 'local_rtocompliance'), 'value' => $usicatname];
     }
     if ($usisubcat > 0) {
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usisubcat' => 0, 'usipage' => 0])->out(false)) . '">'
-            . '<b>Sub-category:</b> ' . $usisubcatname . ' <span class="x">×</span></a>';
+        $chips[] = ['url' => $usiurl(['usisubcat' => 0, 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_subcat', 'local_rtocompliance'), 'value' => $usisubcatname];
     }
     if ($usicourse > 0) {
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usicourse' => 0, 'usipage' => 0])->out(false)) . '">'
-            . '<b>Course:</b> ' . $usicoursename . ' <span class="x">×</span></a>';
+        $chips[] = ['url' => $usiurl(['usicourse' => 0, 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_course', 'local_rtocompliance'), 'value' => $usicoursename];
     }
     if ($usirule !== 'all') {
         $rulechip = [
-            'post'    => 'Training on/after 1 Jan 2015',
-            'pre'     => 'Training before 1 Jan 2015 only',
-            'undated' => 'No dated training activity',
+            'post'    => get_string('usi_s_chiprule_post', 'local_rtocompliance'),
+            'pre'     => get_string('usi_s_chiprule_pre', 'local_rtocompliance'),
+            'undated' => get_string('usi_s_rule_undated', 'local_rtocompliance'),
         ];
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usirule' => 'all', 'usipage' => 0])->out(false)) . '">'
-            . '<b>USI rule:</b> ' . s($rulechip[$usirule] ?? $usirule) . ' <span class="x">×</span></a>';
+        $chips[] = ['url' => $usiurl(['usirule' => 'all', 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_rule', 'local_rtocompliance'), 'value' => s($rulechip[$usirule] ?? $usirule)];
     }
     if ($usisearch !== '') {
-        echo '<a class="rtoc-usi-chip" href="' . s($usiurl(['usisearch' => '', 'usipage' => 0])->out(false)) . '">'
-            . '<b>Search:</b> "' . s($usisearch) . '" <span class="x">×</span></a>';
+        $chips[] = ['url' => $usiurl(['usisearch' => '', 'usipage' => 0])->out(false),
+            'label' => get_string('usi_s_chip_search', 'local_rtocompliance'), 'value' => '"' . s($usisearch) . '"'];
     }
-    echo '<a class="rtoc-usi-chip" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;" href="'
-        . s((new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false)) . '">Clear all</a>';
-    echo '</div>';
 }
+$dash['chips'] = $chips;
 
 // ── Dynamic Sub-category and Course dropdowns (v6.3.3) ──────────────────────
 // Three-level cascade: Category narrows Sub-category, and both narrow Course.
-// Options are REBUILT (nodes removed and re-added) rather than hidden — several
-// browsers ignore the hidden attribute on an <option> inside a native <select>,
-// which is why picking a category previously appeared to do nothing.
-// Containment is tested on the category path, exactly as the server does it.
+// Options are REBUILT (nodes removed and re-added) rather than hidden. Containment is
+// tested on the category path, exactly as the server does it.
 $PAGE->requires->js_call_amd('local_rtocompliance/pages', 'usiCascade', [[
     'nosubs' => get_string('usi_cascade_nosubs', 'local_rtocompliance'),
     'allsubs' => get_string('usi_cascade_allsubs', 'local_rtocompliance'),
@@ -1736,120 +1457,79 @@ if ($usipage > $usimaxpage) {
 $listsql = $usiscope->student_select_sql($twhere, $usiorderby);
 $rows = $DB->get_records_sql($listsql, $tparams, $usipage * $usiperpage, $usiperpage);
 
-// Status badge renderer.
-$usibadge = function ($code, $usi) {
+// Status pill: [css modifier, label] for each verification status code.
+$usipill = function ($code, $usi) {
     if ($usi === null || trim((string) $usi) === '') {
-        return '<span class="rtoc-usi-pill" style="background:#f1f5f9;color:#64748b;">No USI</span>';
+        return ['nousi', get_string('usi_s_pill_nousi', 'local_rtocompliance')];
     }
     switch ((int) $code) {
         case 1:
-            $bg = '#dcfce7';
-            $fg = '#166534';
-            $t = 'Verified';
-            break;
+            return ['verified', get_string('usi_s_card_verified', 'local_rtocompliance')];
         case 2:
-            $bg = '#fee2e2';
-            $fg = '#991b1b';
-            $t = 'Failed';
-            break;
+            return ['failed', get_string('usi_s_pill_failed', 'local_rtocompliance')];
         case 3:
-            $bg = '#e0f2fe';
-            $fg = '#075985';
-            $t = 'Pending';
-            break;
+            return ['pending', get_string('usi_s_pill_pending', 'local_rtocompliance')];
         case 4:
-            $bg = '#fef3c7';
-            $fg = '#92400e';
-            $t = 'Manual review';
-            break;
-        default
-            : $bg = '#f1f5f9';
-            $fg = '#475569';
-            $t = 'Not yet verified';
-            break;
+            return ['review', get_string('usi_s_card_review', 'local_rtocompliance')];
+        default:
+            return ['unverified', get_string('usi_s_status_unverified', 'local_rtocompliance')];
     }
-    return '<span class="rtoc-usi-pill" style="background:' . $bg . ';color:' . $fg . ';">' . $t . '</span>';
 };
 
-if (empty($rows)) {
-    echo '<div class="rtoc-usi-card rtoc-usi-empty">';
-    echo '<h4>No students match these filters</h4>';
-    echo '<p style="margin:0 0 14px;font-size:13px;">'
-        . ($usihasfilter
-            ? 'Try widening the category, clearing the search box, or resetting the filters.'
-            : 'There are no student profiles recorded yet.')
-        . '</p>';
-    if ($usihasfilter) {
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/usi_settings.php'),
-            'Clear filters', ['class' => 'btn btn-primary btn-sm']);
-    }
-    echo '</div>';
-} else {
-    // Sortable header helper: click to sort, click again to flip direction.
-    $sorthead = function (string $key, string $label) use ($usisort, $usidir, $usiurl) {
+$dash['hasrows'] = !empty($rows);
+$dash['emptytext'] = get_string($usihasfilter ? 'usi_s_empty_filtered' : 'usi_s_empty_none', 'local_rtocompliance');
+if (!empty($rows)) {
+    // Sortable headers: click to sort, click again to flip direction.
+    $heads = [];
+    foreach ($usisortcols as $key => $label) {
         $isactive = ($usisort === $key);
         $nextdir  = ($isactive && $usidir === 'ASC') ? 'DESC' : 'ASC';
-        $arrow    = $isactive ? ($usidir === 'ASC' ? '▲' : '▼') : '<span style="opacity:.3">↕</span>';
-        $url = $usiurl(['usisort' => $key, 'usidir' => $nextdir, 'usipage' => 0]);
-        return '<th><a href="' . s($url->out(false)) . '" title="Sort by ' . s($label) . '">'
-            . s($label) . ' <span style="font-size:10px;">' . $arrow . '</span></a></th>';
-    };
-
-    echo '<div class="rtoc-usi-tablewrap"><table class="rtoc-usi-table"><thead><tr>';
-    echo $sorthead('name', 'Name');
-    echo $sorthead('username', 'Moodle username');
-    echo $sorthead('email', 'Email');
-    echo $sorthead('clientid', 'Client ID');
-    echo $sorthead('usi', 'USI');
-    echo $sorthead('dob', 'Date of birth');
-    echo $sorthead('status', 'USI status');
-    echo $sorthead('vdate', 'Verified date');
-    echo '</tr></thead><tbody>';
-
-    foreach ($rows as $r) {
-        $name = s(trim($r->firstname . ' ' . $r->lastname));
-        $studenturl = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $r->userid]);
-        $dob = (!empty($r->dateofbirth) && (int) $r->dateofbirth !== 0)
-            ? userdate((int) $r->dateofbirth, '%d/%m/%Y')
-            : '<span style="color:#b45309;font-weight:600;">Missing</span>';
-        $vdate = (!empty($r->usiverifieddate) && (int) $r->usiverifieddate > 0)
-            ? userdate((int) $r->usiverifieddate, '%d/%m/%Y') : '—';
-        $usidisp = ($r->usi !== null && trim((string) $r->usi) !== '')
-            ? '<span class="rtoc-usi-mono">' . s($r->usi) . '</span>' : '—';
-        echo '<tr>';
-        echo '<td><a href="' . s($studenturl->out(false)) . '">' . $name . '</a></td>';
-        echo '<td><span class="rtoc-usi-mono">' . s((string) $r->username) . '</span></td>';
-        echo '<td>' . s($r->email) . '</td>';
-        echo '<td>' . s((string) $r->clientid) . '</td>';
-        echo '<td>' . $usidisp . '</td>';
-        echo '<td>' . $dob . '</td>';
-        echo '<td>' . $usibadge($r->usiverified, $r->usi) . '</td>';
-        echo '<td>' . $vdate . '</td>';
-        echo '</tr>';
+        $heads[] = [
+            'label' => $label,
+            'url' => $usiurl(['usisort' => $key, 'usidir' => $nextdir, 'usipage' => 0])->out(false),
+            'tip' => get_string('usi_s_sortby', 'local_rtocompliance', $label),
+            'active' => $isactive,
+            'asc' => ($isactive && $usidir === 'ASC'),
+        ];
     }
-    echo '</tbody></table></div>';
+    // Column order on screen differs from the sort-key order: name, username, email, ...
+    $order = ['name', 'username', 'email', 'clientid', 'usi', 'dob', 'status', 'vdate'];
+    $keyed = array_combine(array_keys($usisortcols), $heads);
+    $dash['heads'] = array_map(function ($k) use ($keyed) {
+        return $keyed[$k];
+    }, $order);
+
+    $trows = [];
+    foreach ($rows as $r) {
+        list($pillcls, $pilltext) = $usipill($r->usiverified, $r->usi);
+        $hasdob = (!empty($r->dateofbirth) && (int) $r->dateofbirth !== 0);
+        $trows[] = [
+            'name' => trim($r->firstname . ' ' . $r->lastname),
+            'url' => (new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $r->userid]))->out(false),
+            'username' => (string) $r->username,
+            'email' => (string) $r->email,
+            'clientid' => (string) $r->clientid,
+            'usi' => ($r->usi !== null && trim((string) $r->usi) !== '') ? (string) $r->usi : '',
+            'dob' => $hasdob ? userdate((int) $r->dateofbirth, '%d/%m/%Y') : '',
+            'pillcls' => $pillcls,
+            'pilltext' => $pilltext,
+            'vdate' => (!empty($r->usiverifieddate) && (int) $r->usiverifieddate > 0)
+                ? userdate((int) $r->usiverifieddate, '%d/%m/%Y') : '—',
+        ];
+    }
+    $dash['rows'] = $trows;
 
     // Pagination + range summary (both keep the full view state).
-    $baseurl = $usiurl();
-    echo '<div class="rtoc-usi-foot">';
-    echo '<div style="font-size:12.5px;color:#6b7280;">Showing '
-        . (min($usipage * $usiperpage + 1, $usitotal)) . '–' . min(($usipage + 1) * $usiperpage, $usitotal)
-        . ' of ' . $usitotal . ' student(s)'
-        . ($usihasfilter ? ' matching the current filters' : '') . '. '
-        // Repeated at the foot of the table: an admin who has just paged through the
-        // results is at the BOTTOM of the page, and should not have to scroll back up to
-        // find the download. Inline-styled and class-free for the same reason as above.
-        . '<a href="' . s($exportcururl->out(false)) . '" style="color:#0f6cbf;font-weight:600;'
-        . 'text-decoration:underline;">Download all ' . number_format($usitotal) . ' as CSV</a>'
-        . ' &nbsp;·&nbsp; '
-        . '<a href="' . s($exportpdfurl->out(false)) . '" style="color:#0f6cbf;font-weight:600;'
-        . 'text-decoration:underline;">PDF</a>'
-        . '</div>';
-    echo '<div>' . $OUTPUT->paging_bar($usitotal, $usipage, $usiperpage, $baseurl, 'usipage') . '</div>';
-    echo '</div>';
+    $range = (object) [
+        'from' => min($usipage * $usiperpage + 1, $usitotal),
+        'to' => min(($usipage + 1) * $usiperpage, $usitotal),
+        'total' => $usitotal,
+    ];
+    $dash['showing'] = get_string($usihasfilter ? 'usi_s_showing_filtered' : 'usi_s_showing', 'local_rtocompliance', $range);
+    $dash['dlall'] = get_string('usi_s_dlall_csv', 'local_rtocompliance', number_format($usitotal));
+    $dash['pagingbar'] = $OUTPUT->paging_bar($usitotal, $usipage, $usiperpage, $usiurl(), 'usipage');
 }
 
-echo '</div>'; // .rtoc-usi-wrap
+echo $OUTPUT->render_from_template('local_rtocompliance/usi_settings_dashboard', $dash);
 
 echo $OUTPUT->footer();

@@ -1,0 +1,209 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/suitability_form
+
+    Student-facing Student Eligibility Checklist: message cards, the submitted and result cards, and the form.
+
+    Context variables required for this template:
+    * message - false, or cls, iconcls, icon (HTML entity), title, body (HTML).
+    * review - false, or paras (paragraphs) and signed (see suitability_form_signed, or false).
+    * result - false, or studentline (HTML), outcome (see suitability_form_outcome), signed.
+    * page - false, or studentline (HTML), qualline (HTML), and either submitted (paras, signed) or form:
+      errors, haserrors, reqlln, llnevidence, digitaloptions and prioroptions (value, label, selected),
+      digitalevidence, priorevidence, entryreqsfor (HTML), entryreqs, coursereqnote,
+      supportneeds (value, label, checked, isdisability), disabilityhidden, disability,
+      declaration (HTML), declarationname.
+    * rtoname - RTO name for the footer line.
+
+    Example context (json):
+    {
+        "message": false,
+        "review": false,
+        "result": false,
+        "page": {
+            "studentline": "Student: <strong>Sam Lee</strong>",
+            "qualline": "Qualification: <span class=\"rtoc-suit-qual\">BSB30120 Certificate III in Business</span>",
+            "form": {
+                "haserrors": false,
+                "errors": [],
+                "reqlln": "3",
+                "llnevidence": "",
+                "digitaloptions": [{"value": "", "label": "Please select", "selected": true}],
+                "digitalevidence": "",
+                "prioroptions": [{"value": "", "label": "Please select", "selected": true}],
+                "priorevidence": "",
+                "entryreqsfor": "<strong>Entry requirements for BSB30120:</strong>",
+                "entryreqs": "Must be 18",
+                "coursereqnote": "",
+                "supportneeds": [{"value": "lln", "label": "LLN support", "checked": false, "isdisability": false}],
+                "disabilityhidden": true,
+                "disability": "",
+                "declaration": "<ol></ol>",
+                "declarationname": ""
+            }
+        },
+        "rtoname": "Example RTO"
+    }
+}}
+{{#message}}
+<div class="rtoc-suit-container">
+    <div class="rtoc-suit-card {{cls}}">
+        <div class="rtoc-suit-icon rtoc-suit-icon-{{iconcls}}">{{{icon}}}</div>
+        <h2 class="rtoc-suit-title">{{title}}</h2>
+        <div class="rtoc-suit-desc">{{{body}}}</div>
+    </div>
+</div>
+{{/message}}
+{{#review}}
+<div class="rtoc-suit-container">
+    <div class="rtoc-suit-card rtoc-suit-review">
+        <div class="rtoc-suit-icon rtoc-suit-icon-review">&#9203;</div>
+        <h2 class="rtoc-suit-title">{{#str}} kst_submitted_title, local_rtocompliance {{/str}}</h2>
+        <div class="rtoc-suit-desc">{{#paras}}<p>{{.}}</p>{{/paras}}</div>
+        {{#signed}}{{> local_rtocompliance/suitability_form_signed }}{{/signed}}
+    </div>
+    <p class="rtoc-suit-rto-footer">{{rtoname}}</p>
+</div>
+{{/review}}
+{{#result}}
+<div class="rtoc-suit-container">
+    <div class="rtoc-suit-card">
+        <h1 class="kst-result-title">{{#str}} kst_result_title, local_rtocompliance {{/str}}</h1>
+        <p class="text-muted kst-result-student">{{{studentline}}}</p>
+        {{#outcome}}{{> local_rtocompliance/suitability_form_outcome }}{{/outcome}}
+        {{#signed}}{{> local_rtocompliance/suitability_form_signed }}{{/signed}}
+        <p class="text-muted kst-note">{{#str}} kst_result_note, local_rtocompliance {{/str}}</p>
+    </div>
+    <p class="rtoc-suit-rto-footer">{{rtoname}}</p>
+</div>
+{{/result}}
+{{#page}}
+<div class="rtoc-suit-container">
+    <div class="rtoc-suit-card">
+        <div class="rtoc-suit-header">
+            <h1>{{#str}} kst_title, local_rtocompliance {{/str}}</h1>
+            <p>{{{studentline}}}</p>
+            <p>{{{qualline}}}</p>
+            <p>{{#str}} kst_hdr_reference, local_rtocompliance {{/str}}</p>
+        </div>
+        {{#submitted}}
+        <div class="rtoc-suit-review kst-postsubmit">
+            <div class="rtoc-suit-icon rtoc-suit-icon-review">&#9203;</div>
+            <h2 class="rtoc-suit-title">{{#str}} kst_submitted_title, local_rtocompliance {{/str}}</h2>
+            <div class="rtoc-suit-desc">{{#paras}}<p>{{.}}</p>{{/paras}}</div>
+        </div>
+        {{#signed}}{{> local_rtocompliance/suitability_form_signed }}{{/signed}}
+        <p class="text-muted kst-note">{{#str}} kst_copysent, local_rtocompliance {{/str}}</p>
+        {{/submitted}}
+        {{#form}}
+        <div class="rtoc-suit-intro">
+            <p>{{#str}} kst_intro1, local_rtocompliance {{/str}}</p>
+            <p class="mb-0">{{#str}} kst_intro2, local_rtocompliance {{/str}}</p>
+        </div>
+        {{#haserrors}}
+        <div class="rtoc-suit-error-msg">
+            <strong>{{#str}} kst_fixerrors, local_rtocompliance {{/str}}</strong>
+            <ul class="kst-errlist">{{#errors}}<li>{{.}}</li>{{/errors}}</ul>
+        </div>
+        {{/haserrors}}
+        <form method="post" action="" novalidate="novalidate">
+            <div class="rtoc-suit-section">
+                <h3><span class="rtoc-suit-stage-tag">{{#str}} kst_section, local_rtocompliance, 1 {{/str}}</span>{{#str}} kst_s1_title, local_rtocompliance {{/str}}</h3>
+                <p class="rtoc-suit-section-desc">{{#str}} kst_s1_desc, local_rtocompliance {{/str}}</p>
+                {{#reqlln}}
+                <div class="kst-reqbox">{{#str}} kst_s1_req, local_rtocompliance, {{reqlln}} {{/str}}</div>
+                {{/reqlln}}
+                <div class="rtoc-suit-field">
+                    <label class="rtoc-suit-field-label" for="lln_evidence">{{#str}} kst_s1_label, local_rtocompliance {{/str}} <span class="kst-req">*</span></label>
+                    <textarea id="lln_evidence" name="lln_evidence" rows="4" maxlength="2000" placeholder="{{#str}} kst_s1_ph, local_rtocompliance {{/str}}">{{llnevidence}}</textarea>
+                    <div class="rtoc-suit-help">{{#str}} kst_s1_help, local_rtocompliance {{/str}}</div>
+                </div>
+            </div>
+            <div class="rtoc-suit-section">
+                <h3><span class="rtoc-suit-stage-tag">{{#str}} kst_section, local_rtocompliance, 2 {{/str}}</span>{{#str}} kst_s2_title, local_rtocompliance {{/str}}</h3>
+                <p class="rtoc-suit-section-desc">{{#str}} kst_s2_desc, local_rtocompliance {{/str}}</p>
+                <div class="rtoc-suit-field">
+                    <label class="rtoc-suit-field-label" for="digital_literacy">{{#str}} kst_s2_label, local_rtocompliance {{/str}} <span class="kst-req">*</span></label>
+                    <select id="digital_literacy" name="digital_literacy">
+                        {{#digitaloptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/digitaloptions}}
+                    </select>
+                </div>
+                <div class="rtoc-suit-field">
+                    <label class="rtoc-suit-field-label" for="digital_literacy_evidence">{{#str}} kst_s2_evlabel, local_rtocompliance {{/str}} <span class="kst-opt">{{#str}} kst_optional, local_rtocompliance {{/str}}</span></label>
+                    <textarea id="digital_literacy_evidence" name="digital_literacy_evidence" rows="2" maxlength="2000" placeholder="{{#cleanstr}} kst_s2_ph, local_rtocompliance {{/cleanstr}}">{{digitalevidence}}</textarea>
+                </div>
+            </div>
+            <div class="rtoc-suit-section">
+                <h3><span class="rtoc-suit-stage-tag">{{#str}} kst_section, local_rtocompliance, 3 {{/str}}</span>{{#str}} kst_s3_title, local_rtocompliance {{/str}}</h3>
+                <p class="rtoc-suit-section-desc">{{#str}} kst_s3_desc, local_rtocompliance {{/str}}</p>
+                <div class="rtoc-suit-field">
+                    <label class="rtoc-suit-field-label" for="prior_skills">{{#str}} kst_s3_label, local_rtocompliance {{/str}} <span class="kst-req">*</span></label>
+                    <select id="prior_skills" name="prior_skills">
+                        {{#prioroptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/prioroptions}}
+                    </select>
+                </div>
+                <div class="rtoc-suit-field">
+                    <label class="rtoc-suit-field-label" for="prior_skills_evidence">{{#str}} kst_s3_evlabel, local_rtocompliance {{/str}} <span class="kst-opt">{{#str}} kst_optional, local_rtocompliance {{/str}}</span></label>
+                    <textarea id="prior_skills_evidence" name="prior_skills_evidence" rows="2" maxlength="2000" placeholder="{{#cleanstr}} kst_s3_ph, local_rtocompliance {{/cleanstr}}">{{priorevidence}}</textarea>
+                </div>
+            </div>
+            <div class="rtoc-suit-section">
+                <h3><span class="rtoc-suit-stage-tag">{{#str}} kst_section, local_rtocompliance, 4 {{/str}}</span>{{#str}} kst_s4_title, local_rtocompliance {{/str}}</h3>
+                <p class="rtoc-suit-section-desc">{{#str}} kst_s4_desc, local_rtocompliance {{/str}}</p>
+                <div class="kst-reqbox kst-reqbox-entry">{{{entryreqsfor}}}<br>{{#entryreqs}}{{entryreqs}}{{/entryreqs}}{{^entryreqs}}<em class="kst-muted">{{#str}} kst_s4_none, local_rtocompliance {{/str}}</em>{{/entryreqs}}</div>
+                <div class="rtoc-suit-field">
+                    <label class="rtoc-suit-field-label" for="course_req_note">{{#str}} kst_s4_label, local_rtocompliance {{/str}} <span class="kst-opt">{{#str}} kst_optional, local_rtocompliance {{/str}}</span></label>
+                    <textarea id="course_req_note" name="course_req_note" rows="2" maxlength="2000" placeholder="{{#cleanstr}} kst_s4_ph, local_rtocompliance {{/cleanstr}}">{{coursereqnote}}</textarea>
+                </div>
+            </div>
+            <div class="rtoc-suit-section">
+                <h3><span class="rtoc-suit-stage-tag">{{#str}} kst_section, local_rtocompliance, 5 {{/str}}</span>{{#str}} kst_s5_title, local_rtocompliance {{/str}}</h3>
+                <p class="rtoc-suit-section-desc">{{#str}} kst_s5_desc, local_rtocompliance {{/str}}</p>
+                <div class="rtoc-suit-checklist">
+                    {{#supportneeds}}
+                    <label><input type="checkbox" name="support_needs[]" value="{{value}}"{{#checked}} checked{{/checked}}{{#isdisability}} id="rtoc-suit-disability-cb"{{/isdisability}}> {{label}}</label>
+                    {{#isdisability}}
+                    <div id="rtoc-suit-disability-detail" class="kst-disability-detail"{{#disabilityhidden}} style="display:none"{{/disabilityhidden}}>
+                        <label for="disability_disclosure" class="kst-disability-label">{{#str}} kst_s5_statehere, local_rtocompliance {{/str}}</label>
+                        <textarea id="disability_disclosure" name="disability_disclosure" rows="2" maxlength="1000" placeholder="{{#cleanstr}} kst_s5_ph, local_rtocompliance {{/cleanstr}}" class="kst-disability-input">{{disability}}</textarea>
+                    </div>
+                    {{/isdisability}}
+                    {{/supportneeds}}
+                </div>
+            </div>
+            <div class="rtoc-suit-section">
+                <h3>{{#str}} kst_decl_title, local_rtocompliance {{/str}}</h3>
+                <p class="kst-decl-intro">{{#str}} kst_decl_intro, local_rtocompliance {{/str}}</p>
+                {{{declaration}}}
+                <div class="rtoc-suit-confirm">
+                    <label><input type="checkbox" name="declaration" value="1" required class="kst-decl-cb"> {{#str}} kst_decl_agree, local_rtocompliance {{/str}}</label>
+                </div>
+                <div class="rtoc-suit-signature">
+                    <label for="declaration_name">{{#str}} kst_decl_sig, local_rtocompliance {{/str}}</label>
+                    <input type="text" id="declaration_name" name="declaration_name" value="{{declarationname}}" maxlength="200" placeholder="{{#cleanstr}} kst_decl_sig_ph, local_rtocompliance {{/cleanstr}}" autocomplete="off">
+                </div>
+            </div>
+            <div class="rtoc-suit-submit">
+                <button type="submit" id="rtoc-suit-submit-btn" class="btn btn-primary">{{#str}} kst_submit, local_rtocompliance {{/str}}</button>
+            </div>
+        </form>
+        {{/form}}
+    </div>
+    <p class="rtoc-suit-rto-footer">{{rtoname}}</p>
+</div>
+{{/page}}

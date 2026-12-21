@@ -1,0 +1,135 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/rpl
+
+    RPL and credit transfer register.
+
+    Context variables required for this template:
+    * addurl - URL of the add record button.
+    * addlabel - Label of the add record button.
+    * statcards - Rendered statistics cards HTML.
+    * tabs - Tabs: url, label, active.
+    * hasrows - Whether there are records.
+    * rows - Records: student, unit (escaped HTML), typelabel, typeclass, typetitle, assessor (escaped HTML),
+      evidence (escaped HTML), decisionlabel, decisionclass, decisiontitle, decisiondate,
+      posted and notified (muted, label, cls, tip), usiverified, editurl.
+    * showusi - Whether the USI Verified column is shown.
+    * emptyicon - Empty-state icon HTML.
+    * emptyheading, emptytext, emptyurl, emptybtn, emptytip - Empty-state content.
+
+    Example context (json):
+    {
+        "addurl": "#",
+        "addlabel": "Add RPL Application",
+        "statcards": "",
+        "tabs": [{"url": "#", "label": "All Records", "active": true}],
+        "hasrows": true,
+        "showusi": true,
+        "rows": [{
+            "student": "Sam Student", "unit": "BSBWHS211 Contribute", "typelabel": "RPL",
+            "typeclass": "badge-blue", "typetitle": "RPL", "assessor": "Alex Assessor",
+            "evidence": "Portfolio", "decisionlabel": "Approved", "decisionclass": "badge-success",
+            "decisiontitle": "Approved", "decisiondate": "1 Jan 2026",
+            "posted": {"muted": false, "label": "Recorded (51)", "cls": "badge-success", "tip": "In the register"},
+            "notified": {"muted": true, "label": "-", "cls": "", "tip": ""},
+            "usiverified": true, "editurl": "#"
+        }],
+        "emptyicon": "",
+        "emptyheading": "No records",
+        "emptytext": "Nothing yet.",
+        "emptyurl": "#",
+        "emptybtn": "Add First Record",
+        "emptytip": "Add the first record"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}}rpl_e_title, local_rtocompliance{{/str}}</h2>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#cleanstr}}rpl_e_add_tip, local_rtocompliance{{/cleanstr}}">{{addlabel}}</a>
+    </div>
+    <div class="info-card">
+        <h4>{{#str}}rpl_e_intro_h, local_rtocompliance{{/str}}</h4>
+        <p>{{#str}}rpl_e_intro_p, local_rtocompliance{{/str}}</p>
+    </div>
+    {{{statcards}}}
+    <div class="tab-nav">
+        {{#tabs}}
+        <a href="{{url}}" class="{{#active}}active{{/active}}">{{label}}</a>
+        {{/tabs}}
+    </div>
+    {{#hasrows}}
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th title="{{#cleanstr}}rpl_e_th_student_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_student, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_unit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_unit, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_type_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_type, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_assessor_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_assessor, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_evidence_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_evidence, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_decision_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_decision, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_date_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_date, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_results_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_results, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}rpl_e_th_notified_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_notified, local_rtocompliance{{/str}}</th>
+                {{#showusi}}
+                <th title="{{#cleanstr}}rpl_e_th_usi_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_usi, local_rtocompliance{{/str}}</th>
+                {{/showusi}}
+                <th title="{{#cleanstr}}rpl_e_th_actions_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_th_actions, local_rtocompliance{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <td><strong>{{student}}</strong></td>
+                <td>{{{unit}}}</td>
+                <td><span class="badge {{typeclass}}" title="{{typetitle}}">{{typelabel}}</span></td>
+                <td>{{{assessor}}}</td>
+                <td>{{#evidence}}<small>{{{evidence}}}</small>{{/evidence}}{{^evidence}}<span class="text-muted">{{#str}}rpl_e_notrecorded, local_rtocompliance{{/str}}</span>{{/evidence}}</td>
+                <td><span class="badge {{decisionclass}}" title="{{decisiontitle}}">{{decisionlabel}}</span></td>
+                <td>{{#decisiondate}}{{decisiondate}}{{/decisiondate}}{{^decisiondate}}<span class="text-muted">{{#str}}rpl_e_dec_pending, local_rtocompliance{{/str}}</span>{{/decisiondate}}</td>
+                {{#posted}}
+                <td>{{#muted}}<span class="text-muted" title="{{tip}}">{{label}}</span>{{/muted}}{{^muted}}<span class="badge {{cls}}" title="{{tip}}">{{label}}</span>{{/muted}}</td>
+                {{/posted}}
+                {{#notified}}
+                <td>{{#muted}}<span class="text-muted">{{label}}</span>{{/muted}}{{^muted}}<span class="badge {{cls}}" title="{{tip}}">{{label}}</span>{{/muted}}</td>
+                {{/notified}}
+                {{#showusi}}
+                <td>{{#usiverified}}<span class="badge badge-success" title="{{#cleanstr}}rpl_e_verified_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_verified, local_rtocompliance{{/str}}</span>{{/usiverified}}{{^usiverified}}<span class="badge badge-warning" title="{{#cleanstr}}rpl_e_notverified_tip, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_notverified, local_rtocompliance{{/str}}</span>{{/usiverified}}</td>
+                {{/showusi}}
+                <td><a href="{{editurl}}" class="btn btn-sm btn-secondary" title="{{#cleanstr}}rpl_e_edit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}edit, core{{/str}}</a></td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+    {{/hasrows}}
+    {{^hasrows}}
+    <div class="empty-state">
+        {{{emptyicon}}}
+        <h3>{{emptyheading}}</h3>
+        <p>{{emptytext}}</p>
+        <a href="{{emptyurl}}" class="btn btn-primary" title="{{emptytip}}">{{emptybtn}}</a>
+    </div>
+    {{/hasrows}}
+    <div class="info-card info-accent-blue">
+        <h4>{{#str}}rpl_e_audit_h, local_rtocompliance{{/str}}</h4>
+        <ul>
+            <li>{{#str}}rpl_e_audit_1, local_rtocompliance{{/str}}</li>
+            <li>{{#str}}rpl_e_audit_2, local_rtocompliance{{/str}}</li>
+            <li>{{#str}}rpl_e_audit_3, local_rtocompliance{{/str}}</li>
+        </ul>
+    </div>
+</div>

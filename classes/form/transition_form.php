@@ -34,7 +34,7 @@ class transition_form extends \moodleform {
         $mform = $this->_form;
         $transition = $this->_customdata['transition'] ?? null;
 
-        $mform->addElement('header', 'oldproduct', 'Superseded/Deleted Product');
+        $mform->addElement('header', 'oldproduct', get_string('gtrf_superseddeletedproduct', 'local_rtocompliance'));
         $mform->addHelpButton('oldproduct', 'transition_header', 'local_rtocompliance');
 
         $mform->addElement('hidden', 'id');
@@ -59,7 +59,7 @@ class transition_form extends \moodleform {
         $mform->addRule('transitiontype', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('transitiontype', 'transitiontype', 'local_rtocompliance');
 
-        $mform->addElement('header', 'newproduct', 'Replacement Product');
+        $mform->addElement('header', 'newproduct', get_string('gtrf_replacemproduct', 'local_rtocompliance'));
         $mform->addHelpButton('newproduct', 'newproduct_header', 'local_rtocompliance');
 
         $mform->addElement('text', 'newproductcode', get_string('new_product_code', 'local_rtocompliance'), ['size' => 30, 'maxlength' => 30]);
@@ -70,7 +70,7 @@ class transition_form extends \moodleform {
         $mform->setType('newproductname', PARAM_TEXT);
         $mform->addHelpButton('newproductname', 'newproductname', 'local_rtocompliance');
 
-        $mform->addElement('header', 'timeline', 'Transition Timeline');
+        $mform->addElement('header', 'timeline', get_string('gtrf_transititimeline', 'local_rtocompliance'));
         $mform->addHelpButton('timeline', 'timeline_header', 'local_rtocompliance');
 
         $mform->addElement('date_selector', 'tganotificationdate', get_string('tga_notification_date', 'local_rtocompliance'));
@@ -81,7 +81,7 @@ class transition_form extends \moodleform {
         $mform->addRule('teachoutdeadline', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('teachoutdeadline', 'teachoutdeadline', 'local_rtocompliance');
 
-        $mform->addElement('header', 'impactedstudents', 'Impacted Students');
+        $mform->addElement('header', 'impactedstudents', get_string('gtrf_impactedstudents', 'local_rtocompliance'));
         $mform->addHelpButton('impactedstudents', 'impactedstudents_header', 'local_rtocompliance');
 
         $mform->addElement('text', 'studentsaffected', get_string('students_affected', 'local_rtocompliance'), ['size' => 10]);
@@ -94,7 +94,7 @@ class transition_form extends \moodleform {
         $mform->setDefault('studentscontacted', 0);
         $mform->addHelpButton('studentscontacted', 'studentscontacted', 'local_rtocompliance');
 
-        $mform->addElement('header', 'transitionplan_section', 'Transition Plan');
+        $mform->addElement('header', 'transitionplan_section', get_string('gtrf_transitiplan', 'local_rtocompliance'));
         $mform->addHelpButton('transitionplan_section', 'transitionplan_header', 'local_rtocompliance');
 
         $mform->addElement('textarea', 'transitionplan', get_string('transition_plan', 'local_rtocompliance'), ['rows' => 6, 'cols' => 80]);
@@ -135,7 +135,7 @@ class transition_form extends \moodleform {
         $mform->setType('mappingdocument', PARAM_TEXT);
         $mform->addHelpButton('mappingdocument', 'mappingdocument', 'local_rtocompliance');
 
-        $mform->addElement('header', 'actionstaken', 'Actions Taken');
+        $mform->addElement('header', 'actionstaken', get_string('gtrf_actionstaken', 'local_rtocompliance'));
         $mform->addHelpButton('actionstaken', 'actionstaken_header', 'local_rtocompliance');
 
         $mform->addElement('advcheckbox', 'scopeupdated', get_string('scope_updated', 'local_rtocompliance'));
@@ -162,10 +162,10 @@ class transition_form extends \moodleform {
         $mform->addHelpButton('enrolmentsclosed', 'enrolmentsclosed', 'local_rtocompliance');
 
         $statusoptions = [
-            'identified' => 'Identified',
-            'planning' => 'Planning',
-            'in_progress' => 'In Progress',
-            'completed' => 'Completed',
+            'identified' => get_string('gtrf_identifi', 'local_rtocompliance'),
+            'planning' => get_string('gtrf_planning', 'local_rtocompliance'),
+            'in_progress' => get_string('gtrf_progress', 'local_rtocompliance'),
+            'completed' => get_string('gtrf_complete', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'status', get_string('status', 'local_rtocompliance'), $statusoptions);
         $mform->setDefault('status', 'identified');

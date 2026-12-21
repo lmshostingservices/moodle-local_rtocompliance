@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/lib_usi_blocked_callout
+
+    Callout above a certificate generation worklist naming how many students are held back for want of a
+    verified USI.
+
+    Context variables required for this template:
+    * title - Heading text (counts already filled in).
+    * hasextra - Whether an extra sentence is shown.
+    * extra - Extra sentence (plain text).
+    * usiurl - USI Verification page URL.
+
+    Example context (json):
+    {
+        "title": "3 of 25 students cannot be issued — no verified USI",
+        "hasextra": true,
+        "extra": "Every student is currently held because the RTO details above are not set.",
+        "usiurl": "https://example.com/local/rtocompliance/usi_settings.php"
+    }
+}}
+<div class="rtoc-usi-callout">
+    <div class="rtoc-usi-callout-title">{{title}}</div>
+    <div class="rtoc-usi-callout-body">{{#str}}lib_usi_blocked_body, local_rtocompliance{{/str}}{{#hasextra}} {{extra}}{{/hasextra}} <a href="{{usiurl}}" class="rtoc-usi-callout-link">{{#str}}lib_usi_blocked_link, local_rtocompliance{{/str}} &rarr;</a></div>
+</div>

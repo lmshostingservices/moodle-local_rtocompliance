@@ -23,7 +23,7 @@
  */
 /* Promise chains below come from the pre-AMD script and end in UI updates, not values. */
 /* eslint-disable promise/always-return, promise/catch-or-return */
-define(['local_rtocompliance/icons'], function(Icons) {
+define(['local_rtocompliance/icons', 'core/str'], function(Icons, Str) {
     var started = false;
 
     return {
@@ -140,24 +140,33 @@ define(['local_rtocompliance/icons'], function(Icons) {
                         return;
                     }
                     // POST /api/credits — returns { credits, creditsRaw, isUnlimited }
+                    // The two balance texts ("Unlimited", "{$a} credits") come from the language pack.
+                    var labels = Str.get_strings([
+                        {key: 'js_sidebar_unlimited', component: 'local_rtocompliance'},
+                        {key: 'js_sidebar_credits', component: 'local_rtocompliance'}
+                    ]);
                     new Promise(function(resolve, reject) {
                         require(['local_rtocompliance/ai_request'], function(AiRequest) {
                             AiRequest.post('/api/credits', {}).then(resolve, reject);
                         });
                     })
                         .then(function(r) {
-                            return r.ok ? r.json() : null;
+                            return Promise.all([r.ok ? r.json() : null, labels]);
                         })
-                        .then(function(d) {
+                        .then(function(values) {
+                            var d = values[0];
+                            var text = values[1];
                             if (!d) {
                                 return;
                             }
                             if (d.isUnlimited || d.creditsRaw === -1) {
-                                valEl.textContent = 'Unlimited';
+                                valEl.textContent = text[0];
                                 valEl.style.color = '#34d399';
                             } else {
                                 var bal = d.credits !== undefined ? Number(d.credits) : 0;
-                                valEl.textContent = bal.toLocaleString() + ' credits';
+                                valEl.textContent = text[1].replace('{$a}', function() {
+                                    return bal.toLocaleString();
+                                });
                                 var balcolour = '#93c5fd';
                                 if (bal < 10) {
                                     balcolour = '#f87171';

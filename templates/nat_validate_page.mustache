@@ -1,0 +1,91 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/nat_validate_page
+
+    AVETMISS pre-submission validation report (nat_validate.php).
+
+    Context variables required for this template:
+    * ready, heading - Overall verdict.
+    * studentschecked, enrolmentschecked, errorcount, warningcount - Summary counts.
+    * csvurl, refreshurl - Toolbar links.
+    * dataerror - Non-fatal data read problems.
+    * caps - Working-set cap notes.
+    * hasfindings, cards - Finding groups: category, open, errors, warnings, more, rows (severity, severitylabel, ref, field, message).
+
+    Example context (json):
+    {"ready": false, "heading": "1 error to fix", "studentschecked": 1, "enrolmentschecked": 3, "errorcount": 1, "warningcount": 0,
+     "csvurl": "#", "refreshurl": "#", "dataerror": "", "caps": "", "hasfindings": true,
+     "cards": [{"category": "USI", "open": true, "errors": "1 error", "warnings": "", "more": "",
+       "rows": [{"severity": "ERROR", "severitylabel": "ERROR", "ref": "C001", "field": "usi", "message": "USI is missing."}]}]}
+}}
+<div class="natval-wrap">
+    <div class="natval-hero{{#ready}} is-ready{{/ready}}">
+        <h2>{{heading}}</h2>
+        <div class="verdict">{{#ready}}{{#str}} dnv_verdict_ready, local_rtocompliance {{/str}}{{/ready}}{{^ready}}{{#str}} dnv_verdict_errors, local_rtocompliance {{/str}}{{/ready}}</div>
+        <div class="natval-stats">
+            <div class="natval-stat" title="{{#str}} dnv_stat_students_title, local_rtocompliance {{/str}}"><div class="n">{{studentschecked}}</div><div class="l">{{#str}} dnv_stat_students, local_rtocompliance {{/str}}</div></div>
+            <div class="natval-stat" title="{{#str}} dnv_stat_enrolments_title, local_rtocompliance {{/str}}"><div class="n">{{enrolmentschecked}}</div><div class="l">{{#str}} dnv_stat_enrolments, local_rtocompliance {{/str}}</div></div>
+            <div class="natval-stat" title="{{#str}} dnv_stat_errors_title, local_rtocompliance {{/str}}"><div class="n">{{errorcount}}</div><div class="l">{{#str}} dnv_stat_errors, local_rtocompliance {{/str}}</div></div>
+            <div class="natval-stat" title="{{#str}} dnv_stat_warnings_title, local_rtocompliance {{/str}}"><div class="n">{{warningcount}}</div><div class="l">{{#str}} dnv_stat_warnings, local_rtocompliance {{/str}}</div></div>
+        </div>
+    </div>
+    <div class="natval-toolbar">
+        <a class="natval-btn natval-btn-primary" href="{{csvurl}}">{{#str}} dnv_export_csv, local_rtocompliance {{/str}}</a>
+        <a class="natval-btn natval-btn-ghost" href="{{refreshurl}}">{{#str}} dnv_rerun, local_rtocompliance {{/str}}</a>
+        <span class="natval-note">{{#str}} dnv_readonly, local_rtocompliance {{/str}}</span>
+    </div>
+    {{#dataerror}}
+    <div class="natval-alert"><strong>{{#str}} dnv_note, local_rtocompliance {{/str}}</strong> {{dataerror}}</div>
+    {{/dataerror}}
+    {{#caps}}
+    <div class="natval-alert">{{caps}}</div>
+    {{/caps}}
+    {{^hasfindings}}
+    <div class="natval-card"><div class="natval-empty">&#10003; {{#str}} dnv_none, local_rtocompliance {{/str}}</div></div>
+    {{/hasfindings}}
+    {{#cards}}
+    <details class="natval-card"{{#open}} open{{/open}}>
+        <summary class="natval-card-head">
+            <h3>{{category}}</h3>
+            {{#errors}}<span class="natval-pill pill-error" title="{{#str}} dnv_pill_error_title, local_rtocompliance {{/str}}">{{errors}}</span>{{/errors}}
+            {{#warnings}}<span class="natval-pill pill-warn" title="{{#str}} dnv_pill_warning_title, local_rtocompliance {{/str}}">{{warnings}}</span>{{/warnings}}
+        </summary>
+        <table class="natval-table">
+            <thead>
+                <tr>
+                    <th class="dnv-w-90" title="{{#str}} dnv_th_severity_title, local_rtocompliance {{/str}}">{{#str}} dnv_th_severity, local_rtocompliance {{/str}}</th>
+                    <th class="dnv-w-230" title="{{#str}} dnv_th_ref_title, local_rtocompliance {{/str}}">{{#str}} dnv_th_ref, local_rtocompliance {{/str}}</th>
+                    <th class="dnv-w-150" title="{{#str}} dnv_th_field_title, local_rtocompliance {{/str}}">{{#str}} dnv_th_field, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} dnv_th_message_title, local_rtocompliance {{/str}}">{{#str}} dnv_th_message, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+            {{#rows}}
+                <tr>
+                    <td><span class="sev-tag sev-{{severity}}">{{severitylabel}}</span></td>
+                    <td>{{ref}}</td>
+                    <td>{{field}}</td>
+                    <td>{{message}}</td>
+                </tr>
+            {{/rows}}
+            </tbody>
+        </table>
+        {{#more}}<div class="natval-more">{{{more}}}</div>{{/more}}
+    </details>
+    {{/cards}}
+</div>

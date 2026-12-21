@@ -411,7 +411,7 @@ class external extends external_api {
             ]
         );
 
-        return ['success' => true, 'message' => 'Enrolment outcome updated successfully'];
+        return ['success' => true, 'message' => get_string('ext_outcome_updated', 'local_rtocompliance')];
     }
 
     public static function update_enrolment_outcome_returns() {
@@ -467,7 +467,7 @@ class external extends external_api {
         return [
             'success' => true,
             'alerts_generated' => count($alerts),
-            'message' => count($alerts) . ' compliance checks completed',
+            'message' => get_string('ext_scan_done', 'local_rtocompliance', count($alerts)),
         ];
     }
 
@@ -516,7 +516,7 @@ class external extends external_api {
         if (empty($apikey)) {
             return [
                 'success' => false,
-                'error' => 'API key not configured. Please configure the Platform API key in Plugin Settings.',
+                'error' => get_string('ext_tga_nokey', 'local_rtocompliance'),
                 'qualification' => null,
                 'units' => [],
             ];
@@ -541,7 +541,7 @@ class external extends external_api {
         if ($error) {
             return [
                 'success' => false,
-                'error' => 'Network error: ' . $error,
+                'error' => get_string('ext_network_error', 'local_rtocompliance', $error),
                 'qualification' => null,
                 'units' => [],
             ];
@@ -551,7 +551,7 @@ class external extends external_api {
             $data = json_decode($response, true);
             return [
                 'success' => false,
-                'error' => $data['message'] ?? 'TGA lookup failed (HTTP ' . $httpcode . ')',
+                'error' => $data['message'] ?? get_string('ext_tga_lookup_failed', 'local_rtocompliance', $httpcode),
                 'qualification' => null,
                 'units' => [],
             ];
@@ -562,7 +562,7 @@ class external extends external_api {
         if (!$data || !isset($data['qualification'])) {
             return [
                 'success' => false,
-                'error' => 'Invalid response from TGA API',
+                'error' => get_string('ext_tga_invalid', 'local_rtocompliance'),
                 'qualification' => null,
                 'units' => [],
             ];
@@ -663,7 +663,7 @@ class external extends external_api {
         if (empty($apikey)) {
             return [
                 'success' => false,
-                'error' => 'API key not configured',
+                'error' => get_string('ext_tga_nokey_short', 'local_rtocompliance'),
                 'units' => [],
             ];
         }
@@ -683,7 +683,7 @@ class external extends external_api {
         if ($error) {
             return [
                 'success' => false,
-                'error' => 'Network error: ' . $error,
+                'error' => get_string('ext_network_error', 'local_rtocompliance', $error),
                 'units' => [],
             ];
         }
@@ -691,7 +691,7 @@ class external extends external_api {
         if ($httpcode !== 200) {
             return [
                 'success' => false,
-                'error' => 'TGA search failed (HTTP ' . $httpcode . ')',
+                'error' => get_string('ext_tga_search_failed', 'local_rtocompliance', $httpcode),
                 'units' => [],
             ];
         }
@@ -763,7 +763,7 @@ class external extends external_api {
 
         $unitsdata = json_decode($params['units'], true);
         if (!is_array($unitsdata)) {
-            return ['success' => false, 'imported' => 0, 'message' => 'Invalid units data'];
+            return ['success' => false, 'imported' => 0, 'message' => get_string('ext_units_invalid', 'local_rtocompliance')];
         }
 
         $now = time();
@@ -826,7 +826,9 @@ class external extends external_api {
         return [
             'success' => true,
             'imported' => $imported,
-            'message' => "Imported $imported units" . ($skipped > 0 ? ", skipped $skipped duplicates" : ''),
+            'message' => $skipped > 0
+                ? get_string('ext_units_imported_skipped', 'local_rtocompliance', ['imported' => $imported, 'skipped' => $skipped])
+                : get_string('ext_units_imported', 'local_rtocompliance', $imported),
         ];
     }
 
@@ -896,13 +898,13 @@ class external extends external_api {
         ];
 
         if ($httpcode !== 200 || empty($response)) {
-            $empty['error'] = 'TGA API unreachable (HTTP ' . $httpcode . '). Check API URL in plugin settings.';
+            $empty['error'] = get_string('ext_tga_unreachable', 'local_rtocompliance', $httpcode);
             return $empty;
         }
 
         $data = json_decode($response, true);
         if (!$data || empty($data['success'])) {
-            $empty['error'] = $data['message'] ?? 'Qualification not found on training.gov.au';
+            $empty['error'] = $data['message'] ?? get_string('ext_qual_notfound', 'local_rtocompliance');
             return $empty;
         }
 
@@ -1454,7 +1456,7 @@ class external extends external_api {
         return [
             'success'       => true,
             'qualbuilderid' => (int)$qualbuilderid,
-            'message'       => 'Qualification saved successfully',
+            'message'       => get_string('ext_qual_saved', 'local_rtocompliance'),
         ];
     }
 

@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/suitability_form_legacy
+
+    Legacy (pre v4.2.47) pre-enrolment suitability checklist: the result card or the Yes/Unsure/No form.
+
+    Context variables required for this template:
+    * done - false, or cls, iconcls, icon, title, message (HTML with values escaped in PHP).
+    * form - false, or studentline (HTML), qualline (HTML), error, questions (id, showev, number, question,
+      yes, unsure, no, evidence), rtoname.
+
+    Example context (json):
+    {
+        "done": false,
+        "form": {
+            "studentline": "Student: <strong>Sam Lee</strong>",
+            "qualline": "Qualification: BSB30120 Certificate III in Business",
+            "error": "",
+            "questions": [{"id": 4, "showev": "0", "number": "Requirement 1 of 1", "question": "Are you 18 or over?",
+                "yes": false, "unsure": false, "no": false, "evidence": ""}],
+            "rtoname": "Example RTO"
+        }
+    }
+}}
+{{#done}}
+<div class="rtoc-suit-container rtoc-suit-legacy">
+    <div class="rtoc-suit-card {{cls}}">
+        <div class="rtoc-suit-icon rtoc-suit-icon-{{iconcls}}">{{icon}}</div>
+        <h2 class="rtoc-suit-title">{{title}}</h2>
+        <p class="rtoc-suit-desc">{{{message}}}</p>
+    </div>
+</div>
+{{/done}}
+{{#form}}
+<div class="rtoc-suit-container rtoc-suit-legacy">
+    <div class="rtoc-suit-card">
+        <div class="rtoc-suit-header">
+            <h1>{{#str}} kst_lg_heading, local_rtocompliance {{/str}}</h1>
+            <p>{{{studentline}}}</p>
+            <p>{{{qualline}}}</p>
+        </div>
+        <div class="rtoc-suit-intro">
+            <p>{{#str}} kst_lg_intro, local_rtocompliance {{/str}}</p>
+        </div>
+        {{#error}}<div class="rtoc-suit-error-msg">{{error}}</div>{{/error}}
+        <form method="post" action="" novalidate="novalidate">
+            {{#questions}}
+            <div class="rtoc-suit-question" data-show-evidence="{{showev}}">
+                <div class="rtoc-suit-question-num">{{number}}</div>
+                <div class="rtoc-suit-question-text">{{question}}</div>
+                <div class="rtoc-suit-radio-group">
+                    <label class="rtoc-suit-radio-label"><input type="radio" name="q_{{id}}" value="1"{{#yes}} checked{{/yes}} required> {{#str}} yes {{/str}}</label>
+                    <label class="rtoc-suit-radio-label"><input type="radio" name="q_{{id}}" value="2"{{#unsure}} checked{{/unsure}}> {{#str}} kst_lg_unsure, local_rtocompliance {{/str}}</label>
+                    <label class="rtoc-suit-radio-label"><input type="radio" name="q_{{id}}" value="0"{{#no}} checked{{/no}}> {{#str}} no {{/str}}</label>
+                </div>
+                <div class="rtoc-suit-evidence">
+                    <label for="e_{{id}}">{{#str}} kst_lg_evlabel, local_rtocompliance {{/str}}</label>
+                    <textarea id="e_{{id}}" name="e_{{id}}" rows="2" maxlength="2000">{{evidence}}</textarea>
+                </div>
+            </div>
+            {{/questions}}
+            <div class="rtoc-suit-confirm">
+                <label><input type="checkbox" name="declaration" value="1" required> {{#str}} kst_lg_confirm, local_rtocompliance {{/str}}</label>
+            </div>
+            <div class="rtoc-suit-submit">
+                <button type="submit">{{#str}} kst_lg_submit, local_rtocompliance {{/str}}</button>
+            </div>
+        </form>
+    </div>
+    <p class="kst-lg-footer">{{rtoname}}</p>
+</div>
+{{/form}}

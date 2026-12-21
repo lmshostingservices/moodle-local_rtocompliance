@@ -117,18 +117,18 @@ class ajax_actions {
         $error    = $result['error'];
 
         if ($error) {
-            return (['success' => false, 'error' => 'Network error: ' . $error]);
+            return (['success' => false, 'error' => get_string('ext_network_error', 'local_rtocompliance', $error)]);
         }
 
         if ($httpcode !== 200) {
             $data = json_decode($response, true);
-            return (['success' => false, 'error' => $data['message'] ?? 'TGA lookup failed (HTTP ' . $httpcode . ')']);
+            return (['success' => false, 'error' => $data['message'] ?? get_string('ext_tga_lookup_failed', 'local_rtocompliance', $httpcode)]);
         }
 
         $data = json_decode($response, true);
 
         if (!$data || !isset($data['qualification'])) {
-            return (['success' => false, 'error' => 'Invalid response from TGA API']);
+            return (['success' => false, 'error' => get_string('ext_tga_invalid', 'local_rtocompliance')]);
         }
 
         $units = [];
@@ -239,7 +239,7 @@ class ajax_actions {
         }
 
         if ((empty($siteid) || empty($apikey)) && !\local_rtocompliance\byok::uses()) {
-            return (['success' => false, 'error' => 'AI assist is not configured. Ask your administrator to set up local_aiconfig.']);
+            return (['success' => false, 'error' => get_string('ajx_ai_notconfigured', 'local_rtocompliance')]);
         }
 
         $reference = clean_param($params['reference'] ?? '', PARAM_TEXT);
@@ -374,17 +374,17 @@ class ajax_actions {
         );
         $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestpayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
         if ($sr['error']) {
-            return (['success' => false, 'error' => 'Network error: ' . $sr['error']]);
+            return (['success' => false, 'error' => get_string('ext_network_error', 'local_rtocompliance', $sr['error'])]);
         }
         if ($sr['httpcode'] !== 200) {
             $rd = json_decode($sr['response'], true);
-            return (['success' => false, 'error' => ($rd['error'] ?: '') ?: 'AI request failed (HTTP ' . $sr['httpcode'] . ')']);
+            return (['success' => false, 'error' => ($rd['error'] ?: '') ?: get_string('ajx_ai_failed_http', 'local_rtocompliance', $sr['httpcode'])]);
         }
         $rd = json_decode($sr['response'], true);
         if (!empty($rd['suggestions']) && !empty($rd['suggestions'][0])) {
             return (['success' => true, 'text' => trim($rd['suggestions'][0])]);
         } else {
-            return (['success' => false, 'error' => $rd['error'] ?? 'AI generation returned no content']);
+            return (['success' => false, 'error' => $rd['error'] ?? get_string('ajx_ai_nocontent', 'local_rtocompliance')]);
         }
     }
 
@@ -447,7 +447,7 @@ class ajax_actions {
         }
 
         if ((empty($siteid) || empty($apikey)) && !\local_rtocompliance\byok::uses()) {
-            return (['success' => false, 'error' => 'AI assist is not configured. Ask your administrator to set up local_aiconfig.']);
+            return (['success' => false, 'error' => get_string('ajx_ai_notconfigured', 'local_rtocompliance')]);
         }
 
         // Build the prompt per contexttype.
@@ -578,7 +578,7 @@ class ajax_actions {
             $prompt .= "If zero students are affected, state that clearly and confirm no teach-out action is required. ";
             $prompt .= "Australian English, professional RTO compliance tone, no placeholders. 120-200 words.";
         } else {
-            return (['success' => false, 'error' => 'Unknown ai_draft_text contexttype: ' . $contexttype]);
+            return (['success' => false, 'error' => get_string('ajx_ai_unknowncontext', 'local_rtocompliance', $contexttype)]);
         }
 
         // FIX-CONSULT-AI-SUGGEST (v4.4.54): Industry consultation AI buttons now use
@@ -672,7 +672,7 @@ class ajax_actions {
             );
             $sr = self::http_post($apiurl . '/api/rto/ai-suggest', $suggestpayload, ['Content-Type: application/json', 'Accept: application/json'], 60);
             if ($sr['error']) {
-                return (['success' => false, 'error' => 'Network error: ' . $sr['error']]);
+                return (['success' => false, 'error' => get_string('ext_network_error', 'local_rtocompliance', $sr['error'])]);
             }
             if ($sr['httpcode'] !== 200) {
                 $rd = json_decode($sr['response'], true);
@@ -680,18 +680,18 @@ class ajax_actions {
                 // error field from the server also falls through to the HTTP-code fallback.
                 // The old ?? operator kept "" as-is, making j.error falsy in JS and
                 // showing the generic "AI request failed" with no diagnostic detail.
-                return (['success' => false, 'error' => ($rd['error'] ?: 'AI request failed (HTTP ' . $sr['httpcode'] . ')')]);
+                return (['success' => false, 'error' => ($rd['error'] ?: get_string('ajx_ai_failed_http', 'local_rtocompliance', $sr['httpcode']))]);
             }
             $rd = json_decode($sr['response'], true);
             if ($rd && !empty($rd['success']) && isset($rd['suggestions'][0])) {
                 $sugtext = trim($rd['suggestions'][0]);
                 if ($sugtext === '') {
-                    return (['success' => false, 'error' => 'AI returned an empty response. Please try again.']);
+                    return (['success' => false, 'error' => get_string('ajx_ai_empty', 'local_rtocompliance')]);
                 } else {
                     return (['success' => true, 'text' => $sugtext]);
                 }
             } else {
-                return (['success' => false, 'error' => ($rd['error'] ?: 'AI generation failed — please try again.')]);
+                return (['success' => false, 'error' => ($rd['error'] ?: get_string('ajx_ai_failed', 'local_rtocompliance'))]);
             }
         }
 
@@ -721,11 +721,11 @@ class ajax_actions {
         $error    = $result['error'];
 
         if ($error) {
-            return (['success' => false, 'error' => 'Network error: ' . $error]);
+            return (['success' => false, 'error' => get_string('ext_network_error', 'local_rtocompliance', $error)]);
         }
         if ($httpcode !== 200) {
             $rd = json_decode($response, true);
-            return (['success' => false, 'error' => ($rd['error'] ?: 'AI request failed (HTTP ' . $httpcode . ')')]);
+            return (['success' => false, 'error' => ($rd['error'] ?: get_string('ajx_ai_failed_http', 'local_rtocompliance', $httpcode))]);
         }
 
         $result = json_decode($response, true);
@@ -733,12 +733,12 @@ class ajax_actions {
             $text = $result['message'] ?? $result['response'] ?? $result['text'] ?? '';
             $text = trim($text);
             if ($text === '') {
-                return (['success' => false, 'error' => 'AI returned an empty response. Please try again.']);
+                return (['success' => false, 'error' => get_string('ajx_ai_empty', 'local_rtocompliance')]);
             } else {
                 return (['success' => true, 'text' => $text]);
             }
         } else {
-            return (['success' => false, 'error' => ($result['error'] ?: 'AI generation failed — please try again.')]);
+            return (['success' => false, 'error' => ($result['error'] ?: get_string('ajx_ai_failed', 'local_rtocompliance'))]);
         }
     }
 
@@ -765,12 +765,12 @@ class ajax_actions {
         // Load the qualification record.
         $qual = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualbuilderid]);
         if (!$qual) {
-            return (['success' => false, 'error' => 'Qualification not found']);
+            return (['success' => false, 'error' => get_string('ajx_qual_notfound', 'local_rtocompliance')]);
         }
 
         $user = core_user::get_user($userid);
         if (!$user) {
-            return (['success' => false, 'error' => 'User not found']);
+            return (['success' => false, 'error' => get_string('ajx_user_notfound', 'local_rtocompliance')]);
         }
 
         // Resolve the student record (needed for unit outcome lookup).
@@ -805,7 +805,7 @@ class ajax_actions {
             );
             // EXISTS returns true = there IS a unit without a final outcome → not complete.
             if ($iscomplete) {
-                return (['success' => false, 'error' => 'Student has not yet completed all units']);
+                return (['success' => false, 'error' => get_string('ajx_units_incomplete', 'local_rtocompliance')]);
             }
         }
 
@@ -879,14 +879,20 @@ class ajax_actions {
                 // after the loop, and only when nothing was refused. See below.
                 $issuedcount++;
             } else if ($result['error'] === 'INSUFFICIENT_CREDITS') {
-                return (['success' => false, 'error' => 'Insufficient credits to issue certificate']);
+                return (['success' => false, 'error' => get_string('ajx_nocredits', 'local_rtocompliance')]);
             } else if (!empty($result['skipped'])) {
                 // Refused before any credit was consumed (no verified USI, missing RTO details,
                 // or an empty unit list). Report the plain-English reason, not the error code.
                 $heldcount++;
-                $errors[] = $certtype . ': ' . ($result['reason'] ?? 'refused by a pre-issue check (no credits charged)');
+                $errors[] = get_string('ajx_cert_error', 'local_rtocompliance', [
+                    'type' => $certtype,
+                    'reason' => $result['reason'] ?? get_string('ajx_cert_refused', 'local_rtocompliance'),
+                ]);
             } else {
-                $errors[] = $certtype . ': ' . ($result['error'] ?? 'unknown error');
+                $errors[] = get_string('ajx_cert_error', 'local_rtocompliance', [
+                    'type' => $certtype,
+                    'reason' => $result['error'] ?? get_string('ajx_cert_unknown', 'local_rtocompliance'),
+                ]);
             }
         }
 

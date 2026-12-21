@@ -108,13 +108,17 @@ if (empty($qualbuilderid)) {
         \core_php_time_limit::raise(600);
         raise_memory_limit(MEMORY_HUGE);
         $rsum = \local_rtocompliance\completion_reconciler::reconcile();
-        $msg = get_string('reconcile_completions_btn', 'local_rtocompliance') . ': '
-            . $rsum['created'] . ' created, ' . $rsum['updated'] . ' updated, '
-            . $rsum['already_competent'] . ' already competent, '
-            . $rsum['manual_preserved'] . ' manual kept'
-            . ($rsum['skipped_nostudent'] ? ', ' . $rsum['skipped_nostudent'] . ' with no student record' : '')
-            . ($rsum['skipped_nomap'] ? ', ' . $rsum['skipped_nomap'] . ' unmapped courses' : '')
-            . '.';
+        $extra = ($rsum['skipped_nostudent']
+                ? get_string('cqr_reconcile_nostudent', 'local_rtocompliance', $rsum['skipped_nostudent']) : '')
+            . ($rsum['skipped_nomap'] ? get_string('cqr_reconcile_nomap', 'local_rtocompliance', $rsum['skipped_nomap']) : '');
+        $msg = get_string('cqr_reconcile_done', 'local_rtocompliance', [
+            'label' => get_string('reconcile_completions_btn', 'local_rtocompliance'),
+            'created' => $rsum['created'],
+            'updated' => $rsum['updated'],
+            'competent' => $rsum['already_competent'],
+            'manual' => $rsum['manual_preserved'],
+            'extra' => $extra,
+        ]);
         redirect(
             new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
             $msg,
@@ -557,23 +561,12 @@ if (empty($qualbuilderid)) {
         'qualresults'
     );
 
-    echo html_writer::start_div('compliance-container');
-    echo html_writer::start_div('compliance-header');
-    echo html_writer::tag('h2', 'Student Results');
-    echo html_writer::end_div();
-
-    // Plain-language "what is this" card.
-    echo '<div style="background:linear-gradient(180deg,#eff6ff,#f8fafc);border:1px solid #bfdbfe;border-radius:10px;padding:16px 20px;margin-bottom:20px;">'
-        . '<div style="font-weight:700;font-size:15px;color:#1e3a8a;margin-bottom:4px;">This is the master results table for every student.</div>'
-        . '<div style="color:#334155;font-size:13.5px;line-height:1.55;">Every row is one student and pulls straight from the results register — '
-        . 'both historical records imported from your old system and current Moodle completions, side by side. '
-        . 'Use the filters to narrow by qualification, category, status or USI, then click a student to open their full profile, '
-        . 'or open a qualification to see the unit-by-unit outcome grid. The qualification map on the right is the same link that '
-        . 'connects each unit to its Moodle delivery course in the Qualification Builder.</div></div>';
+    $resultsurl = new moodle_url('/local/rtocompliance/qualbuilder_results.php');
+    $dash = get_string('cqr_dash', 'local_rtocompliance');
 
     // ---- Headline stat cards ----
     $avgprogress = $totalunitresults > 0 ? round($totalcompetent / $totalunitresults * 100) : 0;
-    echo local_rtocompliance_render_stat_cards([
+    $statcards = local_rtocompliance_render_stat_cards([
         [
             'label' => get_string('qbres_students', 'local_rtocompliance'),
             'value' => $rtotal,
@@ -618,202 +611,135 @@ if (empty($qualbuilderid)) {
         ],
     ], 'stats-cards mb-4');
 
-    // FULL-WIDTH-RESULTS (v6.2.43): stack (was a 2-column flex with a 300px right rail that
-    // squeezed the table to a 820px min-width and forced a horizontal scrollbar). Now the table
-    // gets the full width and the "Students by qualification" pivot sits full-width below it.
-    echo '<div>';
-    echo '<div style="width:100%;min-width:0;">';
-
-    // Filter bar.
-    // RESULTS-FILTER-BAR (v6.2.57): proper responsive filter bar. The old flex row collapsed
-    // into a full-width vertical stack because Bootstrap's .form-control{width:100%} overrides
-    // flex sizing. A CSS grid lays the filters out across the page (equal columns, wrapping on
-    // narrow screens) with the search on top and the actions in their own row.
-    echo html_writer::start_div('rtoc-results-filterbar');
-    echo '<form method="get" action="" class="rtoc-rf-form">';
-    echo '<input type="text" name="search" class="form-control rtoc-rf-search" placeholder="Search name, username, email, USI or client ID" value="' . s($search) . '">';
-    echo '<div class="rtoc-rf-grid">';
-    // Qualification filter.
-    echo '<select name="rqual" class="form-control" data-rtoc-autosubmit="1">';
-    echo '<option value="">All qualifications</option>';
+    // ---- Filter bar data ----
+    $qualselect = [];
     foreach ($qualoptions as $qo) {
-        $sel = ($rqual === $qo->qualificationcode) ? ' selected' : '';
-        echo '<option value="' . s($qo->qualificationcode) . '"' . $sel . '>' . s($qo->qualificationcode) . ' ' . s(shorten_text($qo->qualificationname, 40)) . '</option>';
+        $qualselect[] = [
+            'value' => $qo->qualificationcode,
+            'label' => $qo->qualificationcode . ' ' . shorten_text($qo->qualificationname, 40),
+            'selected' => ($rqual === $qo->qualificationcode),
+        ];
     }
-    echo '</select>';
-    // Version 6.2.84 CASCADE: Parent category -> Sub-category -> Course, sourced from the students'
-    // actual result courses. Replaces the old near-empty $rcat dropdown (which read categoryid
-    // off qualbuilder, populated on only a handful of products). All options are rendered with
-    // data-parent / data-sub attributes; the small script below hides the ones that don't apply
-    // to the current upstream selection and resets downstream picks when an upstream changes.
-    if (!empty($rescourses)) {
-        // Parent category.
-        echo '<select id="rtoc-rf-parent" name="rparent" class="form-control" style="min-width:150px;">';
-        echo '<option value="0">All categories</option>';
-        foreach ($resparents as $pid => $pname) {
-            echo '<option value="' . (int)$pid . '"' . ($rparent == $pid ? ' selected' : '') . '>'
-                . s(shorten_text($pname, 30)) . '</option>';
+    $parentselect = [];
+    foreach ($resparents as $pid => $pname) {
+        $parentselect[] = ['value' => (int)$pid, 'label' => shorten_text($pname, 30), 'selected' => ($rparent == $pid)];
+    }
+    $subselect = [];
+    foreach ($ressubs as $sid => $sm) {
+        $subselect[] = [
+            'value' => (int)$sid,
+            'parent' => (int)$sm['parent'],
+            'label' => shorten_text($sm['name'], 30),
+            'selected' => ($rsub == $sid),
+        ];
+    }
+    $courseselect = [];
+    foreach ($rescourses as $coid => $cm) {
+        $courseselect[] = [
+            'value' => (int)$coid,
+            'sub' => (int)$cm['catid'],
+            'catpath' => $cm['catpath'],
+            'label' => shorten_text($cm['name'], 40),
+            'selected' => ($rcourse == $coid),
+        ];
+    }
+    $catselect = [];
+    foreach ($catoptions as $co) {
+        $catselect[] = ['value' => (int)$co->id, 'label' => shorten_text($co->name, 30), 'selected' => ($rcat == $co->id)];
+    }
+    $mkoptions = function (array $options, string $current): array {
+        $out = [];
+        foreach ($options as $value => $key) {
+            $out[] = [
+                'value' => $value,
+                'label' => get_string($key, 'local_rtocompliance'),
+                'selected' => ($current === $value),
+            ];
         }
-        echo '</select>';
-        // Sub-category.
-        echo '<select id="rtoc-rf-sub" name="rsub" class="form-control" style="min-width:150px;">';
-        echo '<option value="0" data-parent="0">All sub-categories</option>';
-        foreach ($ressubs as $sid => $sm) {
-            echo '<option value="' . (int)$sid . '" data-parent="' . (int)$sm['parent'] . '"'
-                . ($rsub == $sid ? ' selected' : '') . '>' . s(shorten_text($sm['name'], 30)) . '</option>';
-        }
-        echo '</select>';
-        // Course.
-        echo '<select id="rtoc-rf-course" name="rcourse" class="form-control" style="min-width:170px;">';
-        echo '<option value="0" data-sub="0" data-catpath="">All courses</option>';
-        foreach ($rescourses as $coid => $cm) {
-            echo '<option value="' . (int)$coid . '" data-sub="' . (int)$cm['catid'] . '"'
-                . ' data-catpath="' . s($cm['catpath']) . '"'
-                . ($rcourse == $coid ? ' selected' : '') . '>' . s(shorten_text($cm['name'], 40)) . '</option>';
-        }
-        echo '</select>';
-    } else if (!empty($catoptions)) {
-        // Fallback: no result courses carry a courseid — keep the legacy category dropdown.
-        echo '<select name="rcat" class="form-control" data-rtoc-autosubmit="1" style="min-width:150px;">';
-        echo '<option value="0">All categories</option>';
-        foreach ($catoptions as $co) {
-            $sel = ($rcat == $co->id) ? ' selected' : '';
-            echo '<option value="' . (int)$co->id . '"' . $sel . '>' . s(shorten_text($co->name, 30)) . '</option>';
-        }
-        echo '</select>';
-    }
-    // Status filter.
-    echo '<select name="filter" class="form-control" data-rtoc-autosubmit="1" style="min-width:140px;">';
-    foreach (['all' => 'All statuses', 'complete' => 'All competent', 'inprogress' => 'In progress'] as $fv => $fl) {
-        echo '<option value="' . $fv . '"' . ($filter === $fv ? ' selected' : '') . '>' . $fl . '</option>';
-    }
-    echo '</select>';
-    // USI filter.
-    echo '<select name="rusi" class="form-control" data-rtoc-autosubmit="1" style="min-width:130px;">';
-    foreach (['all' => 'Any USI', 'verified' => 'USI verified', 'unverified' => 'USI unverified', 'missing' => 'USI missing'] as $uv => $ul) {
-        echo '<option value="' . $uv . '"' . ($rusi === $uv ? ' selected' : '') . '>' . $ul . '</option>';
-    }
-    echo '</select>';
-    // Sort.
-    echo '<select name="rsort" class="form-control" data-rtoc-autosubmit="1" style="min-width:150px;">';
-    foreach (['name' => 'Sort: Name', 'progress' => 'Sort: Most competent', 'recent' => 'Sort: Recent activity', 'units' => 'Sort: Most units'] as $sv => $sl) {
-        echo '<option value="' . $sv . '"' . ($rsort === $sv ? ' selected' : '') . '>' . $sl . '</option>';
-    }
-    echo '</select>';
-    echo '</div>'; // End rtoc-rf-grid
-    echo '<div class="rtoc-rf-actions">';
-    echo '<button type="submit" class="btn btn-primary">Apply</button>';
+        return $out;
+    };
+    $statusselect = $mkoptions(
+        ['all' => 'cqr_status_all', 'complete' => 'cqr_status_complete', 'inprogress' => 'cqr_status_inprogress'],
+        $filter
+    );
+    $usiselect = $mkoptions(
+        ['all' => 'cqr_usi_any', 'verified' => 'cqr_usi_verified', 'unverified' => 'cqr_usi_unverified',
+            'missing' => 'cqr_usi_missing'],
+        $rusi
+    );
+    $sortselect = $mkoptions(
+        ['name' => 'cqr_sort_name', 'progress' => 'cqr_sort_progress', 'recent' => 'cqr_sort_recent',
+            'units' => 'cqr_sort_units'],
+        $rsort
+    );
     $hasfilters = ($search !== '' || $rqual !== '' || $rcat > 0 || $rusi !== 'all' || $filter !== 'all'
         || $rsort !== 'name' || $rparent > 0 || $rsub > 0 || $rcourse > 0);
-    if ($hasfilters) {
-        echo ' <a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out() . '" class="btn btn-outline-secondary">Clear</a>';
-    }
-    echo ' <a href="' . (new moodle_url(
+    $exporturl = new moodle_url(
         '/local/rtocompliance/qualbuilder_results.php',
         ['export' => 'csv', 'search' => $search, 'rqual' => $rqual, 'rcat' => $rcat, 'rusi' => $rusi, 'filter' => $filter,
         'rparent' => $rparent,
         'rsub' => $rsub,
         'rcourse' => $rcourse]
-    ))->out()
-        . '" class="btn btn-outline-secondary">Export CSV</a>';
-    echo '</div>'; // End rtoc-rf-actions
-    echo '</form>';
+    );
     // Version 6.2.84 cascade behaviour: keep the sub/course dropdowns showing only options that belong
     // to the current upstream selection, and clear downstream picks when an upstream changes.
     // Runs on load (to apply the server-selected state) and on every change (then submits).
     $PAGE->requires->js_call_amd('local_rtocompliance/cascade_filter', 'init', ['rtoc-rf-parent', 'rtoc-rf-sub', 'rtoc-rf-course']);
-    echo html_writer::end_div();
 
-    echo html_writer::tag('p', 'Showing ' . count($rosterrows) . ' of ' . $rtotal . ' students', ['class' => 'text-muted', 'style' => 'margin-bottom:10px;']);
-
-    if (empty($rosterrows)) {
-        echo html_writer::div(
-            '<div style="text-align:center;padding:40px;color:#6b7280;">'
-            . '<p style="font-size:16px;margin-bottom:8px;">No students match these filters.</p>'
-            . '<p style="font-size:14px;">Try clearing the filters, or import results in the Data Import tool. '
-            . 'Students appear here as soon as they have any unit result in the register.</p></div>',
-            'no-students-message'
-        );
-    } else {
-        echo '<div style="overflow-x:auto;background:white;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">';
-        echo '<table class="table table-striped" style="margin:0;width:100%;">';
-        echo '<thead style="background:#f1f5f9;"><tr>';
-        echo '<th style="min-width:180px;" title="Learner name, with client ID and email underneath">Student</th>';
-        echo '<th title="Unique Student Identifier and whether it is verified">USI</th><th title="Date of birth on record">DOB</th><th title="State or territory recorded for the learner">State</th>';
-        echo '<th style="min-width:150px;" title="Qualification codes this learner has results against; click a code to filter">Qualification(s)</th>';
-        echo '<th style="text-align:center;min-width:130px;" title="Units assessed as competent out of units attempted, shown as a progress bar">Competency</th>';
-        echo '<th style="text-align:center;" title="Date of the most recent recorded result for this learner">Last activity</th>';
-        echo '<th style="text-align:center;min-width:120px;" title="Open the full profile or the unit-by-unit results grid">Actions</th>';
-        echo '</tr></thead><tbody>';
-        foreach ($rosterrows as $r) {
-            $name = trim(trim((string)$r->dfirst) . ' ' . trim((string)$r->dlast));
-            if ($name === '') {
-                $name = $r->clientid ? ('Client ' . $r->clientid) : ('Student #' . $r->studentid);
-            }
-            // USI badge.
-            if (!empty($r->usi)) {
-                $usibadge = local_rtocompliance_usi_is_verified($r->usiverified)
-                    ? '<span class="badge badge-success" title="USI verified">' . s($r->usi) . '</span>'
-                    : '<span class="badge badge-warning" title="USI not verified">' . s($r->usi) . '</span>';
-            } else {
-                $usibadge = '<span class="badge badge-danger" title="No USI (national student ID number) on file. Collect it before issuing a certificate.">Missing</span>';
-            }
-            $dob   = $r->dateofbirth ? date('d/m/Y', (int)$r->dateofbirth) : '<span class="text-muted">—</span>';
-            $state = $statelabels[$r->statecode] ?? ($r->statecode ? s($r->statecode) : '<span class="text-muted">—</span>');
-            // Qualification chips.
-            $progs = $studentprograms[$r->studentid] ?? [];
-            $qchips = '';
-            $shown = array_slice($progs, 0, 3);
-            foreach ($shown as $pc) {
-                $qchips .= '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['rqual' => $pc]))->out()
-                    . '" class="badge badge-light" style="text-decoration:none;border:1px solid #e2e8f0;margin:1px;" title="Filter roster by ' . s($pc) . '">' . s($pc) . '</a> ';
-            }
-            if (count($progs) > 3) {
-                $qchips .= '<span class="text-muted" style="font-size:11px;">+' . (count($progs) - 3) . ' more</span>';
-            }
-            if ($qchips === '') {
-                $qchips = '<span class="text-muted">—</span>';
-            }
-            // Competency bar.
-            $att  = (int)$r->unitsattempted;
-            $comp = (int)$r->unitscompetent;
-            $pct  = $att > 0 ? round($comp / $att * 100) : 0;
-            $barcolor = $pct >= 100 ? '#22c55e' : ($pct >= 50 ? '#f59e0b' : '#ef4444');
-            $comptxt = '<div style="background:#e5e7eb;border-radius:4px;height:8px;width:90px;margin:0 auto 3px;">'
-                . '<div style="background:' . $barcolor . ';height:100%;width:' . $pct . '%;border-radius:4px;"></div></div>'
-                . '<small style="font-weight:600;">' . $comp . ' / ' . $att . ' units</small>';
-            $last = $r->lastactivity ? userdate((int)$r->lastactivity, get_string('strftimedate', 'core_langconfig')) : '<span class="text-muted">—</span>';
-
-            echo '<tr>';
-            echo '<td><strong>' . s($name) . '</strong>'
-                . ($r->username ? '<br><small class="text-muted">Username ' . s($r->username) . '</small>' : '')
-                . ($r->clientid ? '<br><small class="text-muted">ID ' . s($r->clientid) . '</small>' : '')
-                . ($r->email ? '<br><small class="text-muted">' . s($r->email) . '</small>' : '') . '</td>';
-            echo '<td>' . $usibadge . '</td>';
-            echo '<td style="white-space:nowrap;">' . $dob . '</td>';
-            echo '<td>' . $state . '</td>';
-            echo '<td>' . $qchips . '</td>';
-            echo '<td style="text-align:center;">' . $comptxt . '</td>';
-            echo '<td style="text-align:center;white-space:nowrap;font-size:12px;">' . $last . '</td>';
-            $profileurl = $r->userid
-                ? (new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $r->userid]))->out()
-                : '';
-            echo '<td style="text-align:center;white-space:nowrap;">';
-            if ($profileurl) {
-                echo '<a href="' . $profileurl . '" class="btn btn-sm btn-outline-primary" title="Full student profile">Profile</a> ';
-            }
-            if (!empty($progs)) {
-                $firstqual = $DB->get_field('local_rtocompliance_qualbuilder', 'id', ['qualificationcode' => $progs[0]]);
-                if ($firstqual) {
-                    echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $firstqual]))->out()
-                        . '" class="btn btn-sm btn-outline-secondary" title="Open the unit-by-unit grid for ' . s($progs[0]) . '">Units</a>';
-                }
-            }
-            echo '</td>';
-            echo '</tr>';
+    // ---- Roster rows ----
+    $rows = [];
+    foreach ($rosterrows as $r) {
+        $name = trim(trim((string)$r->dfirst) . ' ' . trim((string)$r->dlast));
+        if ($name === '') {
+            $name = $r->clientid
+                ? get_string('cqr_clientname', 'local_rtocompliance', $r->clientid)
+                : get_string('cqr_studentnumber', 'local_rtocompliance', $r->studentid);
         }
-        echo '</tbody></table></div>';
-        echo $OUTPUT->paging_bar(
+        $progs = $studentprograms[$r->studentid] ?? [];
+        $chips = [];
+        foreach (array_slice($progs, 0, 3) as $pc) {
+            $chips[] = [
+                'code' => $pc,
+                'url' => (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['rqual' => $pc]))->out(false),
+            ];
+        }
+        $att  = (int)$r->unitsattempted;
+        $comp = (int)$r->unitscompetent;
+        $pct  = $att > 0 ? round($comp / $att * 100) : 0;
+        $unitsurl = '';
+        if (!empty($progs)) {
+            $firstqual = $DB->get_field('local_rtocompliance_qualbuilder', 'id', ['qualificationcode' => $progs[0]]);
+            if ($firstqual) {
+                $unitsurl = (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $firstqual]))->out(false);
+            }
+        }
+        $rows[] = [
+            'name' => $name,
+            'username' => (string)$r->username,
+            'clientid' => (string)$r->clientid,
+            'email' => (string)$r->email,
+            'hasusi' => !empty($r->usi),
+            'usi' => (string)$r->usi,
+            'usiverified' => !empty($r->usi) && local_rtocompliance_usi_is_verified($r->usiverified),
+            'dob' => $r->dateofbirth ? date('d/m/Y', (int)$r->dateofbirth) : '',
+            'state' => $statelabels[$r->statecode] ?? ($r->statecode ? (string)$r->statecode : ''),
+            'chips' => $chips,
+            'haschips' => !empty($chips),
+            'morecount' => count($progs) > 3 ? count($progs) - 3 : 0,
+            'pct' => $pct,
+            'barclass' => $pct >= 100 ? 'cqr-bar-good' : ($pct >= 50 ? 'cqr-bar-mid' : 'cqr-bar-low'),
+            'unitsprogress' => get_string('cqr_unitsprogress', 'local_rtocompliance', ['comp' => $comp, 'att' => $att]),
+            'last' => $r->lastactivity ? userdate((int)$r->lastactivity, get_string('strftimedate', 'core_langconfig')) : '',
+            'profileurl' => $r->userid
+                ? (new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $r->userid]))->out(false)
+                : '',
+            'unitsurl' => $unitsurl,
+            'unitstitle' => $unitsurl !== '' ? get_string('cqr_unitsbtn_title', 'local_rtocompliance', $progs[0]) : '',
+        ];
+    }
+    $pagingbar = '';
+    if (!empty($rosterrows)) {
+        $pagingbar = $OUTPUT->paging_bar(
             $rtotal,
             $page,
             $perpage,
@@ -824,122 +750,92 @@ if (empty($qualbuilderid)) {
         );
     }
 
-    echo '</div>'; // Left column
-
-    // ---- Right column: pivots ----
-    echo '<div style="width:100%;margin-top:16px;">';
-
-    // Qualification pivot (the navigation map, tied to Qual Builder / Course Map).
-    echo '<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:16px;">';
-    echo '<div style="font-weight:700;font-size:14.5px;color:#334155;margin-bottom:8px;">Students by qualification</div>';
-    if (empty($qualpivot)) {
-        echo '<div class="text-muted" style="font-size:12px;">No qualifications built yet. <a href="' . (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out() . '">Open Qualification Builder</a>.</div>';
-    } else {
-        $maxstuds = 1;
-        foreach ($qualpivot as $qp) {
-            $maxstuds = max($maxstuds, (int)$qp->studs);
-        }
-        $shownpivot = array_slice($qualpivot, 0, 12);
-        foreach ($shownpivot as $qp) {
-            $w = round((int)$qp->studs / $maxstuds * 100);
-            $statuscolor = ($qp->status === 'active') ? '#22c55e' : (($qp->status === 'draft') ? '#94a3b8' : '#f59e0b');
-            echo '<div style="margin-bottom:8px;">';
-            echo '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:2px;">';
-            echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qp->id]))->out()
-                . '" style="font-weight:600;text-decoration:none;color:#1d4ed8;" title="' . s($qp->qualificationname) . '">'
-                . s($qp->qualificationcode) . '</a>';
-            echo '<span style="color:#64748b;">' . (int)$qp->studs . '</span>';
-            echo '</div>';
-            echo '<div style="background:#eef2f7;border-radius:3px;height:6px;overflow:hidden;">'
-                . '<div style="background:' . $statuscolor . ';height:100%;width:' . max($w, 3) . '%;"></div></div>';
-            echo '</div>';
-        }
-        if (count($qualpivot) > 12) {
-            echo '<div class="text-muted" style="font-size:11px;margin-top:4px;">+' . (count($qualpivot) - 12) . ' more qualifications</div>';
-        }
+    // ---- Pivots ----
+    $pivot = [];
+    $maxstuds = 1;
+    foreach ($qualpivot as $qp) {
+        $maxstuds = max($maxstuds, (int)$qp->studs);
     }
-    echo '</div>';
-
-    // USI health pivot.
+    foreach (array_slice($qualpivot, 0, 12) as $qp) {
+        $w = round((int)$qp->studs / $maxstuds * 100);
+        $pivot[] = [
+            'url' => (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qp->id]))->out(false),
+            'code' => $qp->qualificationcode,
+            'name' => $qp->qualificationname,
+            'studs' => (int)$qp->studs,
+            'width' => max($w, 3),
+            'barclass' => ($qp->status === 'active') ? 'cqr-bar-good' : (($qp->status === 'draft') ? 'cqr-bar-draft' : 'cqr-bar-mid'),
+        ];
+    }
     $uhtotal = (int)($usihealth->total ?? 0);
-    echo '<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:16px;">';
-    echo '<div style="font-weight:700;font-size:14.5px;color:#334155;margin-bottom:8px;">USI health</div>';
+    $usibars = [];
     foreach (
         [
-        ['Verified', (int)($usihealth->verified ?? 0), '#22c55e', 'verified'],
-        ['Unverified', (int)($usihealth->unverified ?? 0), '#f59e0b', 'unverified'],
-        ['Missing', (int)($usihealth->missing ?? 0), '#ef4444', 'missing'],
+        ['cqr_uh_verified', (int)($usihealth->verified ?? 0), 'cqr-bar-good', 'verified'],
+        ['cqr_uh_unverified', (int)($usihealth->unverified ?? 0), 'cqr-bar-mid', 'unverified'],
+        ['cqr_uh_missing', (int)($usihealth->missing ?? 0), 'cqr-bar-low', 'missing'],
         ] as $uh
     ) {
         $w = $uhtotal > 0 ? round($uh[1] / $uhtotal * 100) : 0;
-        echo '<div style="margin-bottom:8px;">';
-        echo '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['rusi' => $uh[3]]))->out()
-            . '" style="text-decoration:none;color:#334155;">' . $uh[0] . '</a>';
-        echo '<span style="color:#64748b;">' . $uh[1] . ' (' . $w . '%)</span>';
-        echo '</div>';
-        echo '<div style="background:#eef2f7;border-radius:3px;height:6px;overflow:hidden;">'
-            . '<div style="background:' . $uh[2] . ';height:100%;width:' . $w . '%;"></div></div>';
-        echo '</div>';
+        $usibars[] = [
+            'url' => (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['rusi' => $uh[3]]))->out(false),
+            'label' => get_string($uh[0], 'local_rtocompliance'),
+            'count' => get_string('cqr_countpct', 'local_rtocompliance', ['count' => $uh[1], 'pct' => $w]),
+            'width' => $w,
+            'barclass' => $uh[2],
+        ];
     }
-    echo '</div>';
-
-    // Outcome distribution pivot.
-    echo '<div style="background:white;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:16px;">';
-    echo '<div style="font-weight:700;font-size:14.5px;color:#334155;margin-bottom:8px;">Outcome mix (unit results)</div>';
-    if (empty($outcomedist)) {
-        echo '<div class="text-muted" style="font-size:12px;">No results yet.</div>';
-    } else {
-        $maxoc = 1;
-        foreach ($outcomedist as $od) {
-            $maxoc = max($maxoc, (int)$od->cnt);
-        }
-        foreach ($outcomedist as $od) {
-            $meta = $outcomelegend[$od->oc] ?? [$od->oc, 'badge-secondary'];
-            $w = round((int)$od->cnt / $maxoc * 100);
-            echo '<div style="margin-bottom:7px;">';
-            echo '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;">';
-            echo '<span><span class="badge ' . $meta[1] . '" title="A national reporting (AVETMISS) unit outcome. The number beside it is how many unit results have this outcome." style="font-size:10px;">' . s($meta[0]) . '</span></span>';
-            echo '<span style="color:#64748b;">' . (int)$od->cnt . '</span>';
-            echo '</div>';
-            echo '<div style="background:#eef2f7;border-radius:3px;height:6px;overflow:hidden;">'
-                . '<div style="background:#64748b;height:100%;width:' . max($w, 3) . '%;"></div></div>';
-            echo '</div>';
-        }
+    $outcomes = [];
+    $maxoc = 1;
+    foreach ($outcomedist as $od) {
+        $maxoc = max($maxoc, (int)$od->cnt);
     }
-    echo '</div>';
+    foreach ($outcomedist as $od) {
+        $meta = $outcomelegend[$od->oc] ?? [$od->oc, 'badge-secondary'];
+        $outcomes[] = [
+            'label' => $meta[0],
+            'badge' => $meta[1],
+            'count' => (int)$od->cnt,
+            'width' => max(round((int)$od->cnt / $maxoc * 100), 3),
+        ];
+    }
 
-    // Quick links — tie the components together.
-    echo '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;">';
-    echo '<div style="font-weight:700;font-size:14.5px;color:#334155;margin-bottom:8px;">Jump to</div>';
-    echo '<div style="display:flex;flex-direction:column;gap:6px;">';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out() . '" class="btn btn-sm btn-outline-primary" title="Build and edit qualifications, skill sets and units">Qualification Builder</a>';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/course_map.php'))->out() . '" class="btn btn-sm btn-outline-secondary" title="View and confirm how units map to Moodle delivery courses">Course Map</a>';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out() . '" class="btn btn-sm btn-outline-secondary" title="Import historical results and NAT files from your old system">Data Import</a>';
-    echo '</div></div>';
-
-    // Sync-from-completions action card (v5.9.374).
-    echo '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:14px;margin-top:16px;">';
-    echo '<div style="font-weight:700;font-size:13px;color:#166534;margin-bottom:6px;">Pull in Moodle completions</div>';
-    echo '<div style="font-size:11.5px;color:#3f6212;line-height:1.5;margin-bottom:10px;">'
-        . s(get_string('reconcile_completions_help', 'local_rtocompliance')) . '</div>';
-    echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out() . '" '
-        . 'data-rtoc-confirm="' . s('Sync the results register from all Moodle course completions now? This only writes to the plugin\'s own results table — it never changes Moodle accounts, enrolments or completions.') . '">';
-    echo '<input type="hidden" name="action" value="reconcile_completions">';
-    echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-    echo '<button type="submit" class="btn btn-sm btn-success" style="width:100%;" title="Scan Moodle course completions and add matching results into the plugin results register">'
-        . s(get_string('reconcile_completions_btn', 'local_rtocompliance')) . '</button>';
-    echo '</form>';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['export' => 'unmapped']))->out()
-        . '" class="btn btn-sm btn-outline-secondary" style="width:100%;margin-top:8px;" '
-        . 'title="Download the courses the sync could not match to a unit — link or rename these in the Qualification Builder / Course Map">'
-        . 'Download unmapped completions (CSV)</a>';
-    echo '</div>';
-
-    echo '</div>'; // Right column
-    echo '</div>'; // Flex wrapper
-
-    echo html_writer::end_div(); // .compliance-container
+    $data = [
+        'statcards' => $statcards,
+        'formaction' => '',
+        'search' => $search,
+        'qualoptions' => $qualselect,
+        'hascascade' => !empty($rescourses),
+        'parentoptions' => $parentselect,
+        'suboptions' => $subselect,
+        'courseoptions' => $courseselect,
+        'hascatfallback' => empty($rescourses) && !empty($catoptions),
+        'catoptions' => $catselect,
+        'statusoptions' => $statusselect,
+        'usioptions' => $usiselect,
+        'sortoptions' => $sortselect,
+        'hasfilters' => $hasfilters,
+        'clearurl' => $resultsurl->out(false),
+        'exporturl' => $exporturl->out(false),
+        'showing' => get_string('cqr_showing', 'local_rtocompliance', ['shown' => count($rosterrows), 'total' => $rtotal]),
+        'hasrows' => !empty($rows),
+        'rows' => $rows,
+        'dash' => $dash,
+        'pagingbar' => $pagingbar,
+        'haspivot' => !empty($pivot),
+        'pivot' => $pivot,
+        'pivotmore' => count($qualpivot) > 12 ? count($qualpivot) - 12 : 0,
+        'qualbuilderurl' => (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false),
+        'coursemapurl' => (new moodle_url('/local/rtocompliance/course_map.php'))->out(false),
+        'dataimporturl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+        'usibars' => $usibars,
+        'hasoutcomes' => !empty($outcomes),
+        'outcomes' => $outcomes,
+        'reconcileurl' => $resultsurl->out(false),
+        'sesskey' => sesskey(),
+        'unmappedurl' => (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['export' => 'unmapped']))->out(false),
+    ];
+    echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_results_roster', $data);
     echo $OUTPUT->footer();
     exit;
 }
@@ -1285,32 +1181,13 @@ echo local_rtocompliance_render_nav_header(
     'qualresults'
 );
 
-$producttypes = [
-    'qualification' => 'Qualification',
-    'skillset' => 'Skill Set',
-    'singleunit' => 'Single Unit',
+$producttypekeys = [
+    'qualification' => 'cqr_ptype_qualification',
+    'skillset' => 'cqr_ptype_skillset',
+    'singleunit' => 'cqr_ptype_singleunit',
 ];
-$producttype = $producttypes[$product->producttype] ?? 'Training Product';
+$producttypekey = $producttypekeys[$product->producttype] ?? 'cqr_ptype_product';
 
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('student_results', 'local_rtocompliance'));
-echo html_writer::end_div();
-echo html_writer::tag('p', $producttype . ': <strong>' . s($product->qualificationcode) . ' ' . s($product->qualificationname) . '</strong>', ['class' => 'text-muted', 'style' => 'margin: 0 0 0.5rem;']);
-// Version 5.9.373: link back up to the cross-qualification Master Roster.
-echo '<p style="margin:0 0 1rem;"><a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out()
-    . '" style="font-size:13px;text-decoration:none;">&larr; All students (Master Roster)</a></p>';
-
-// Plain-English explainer card for the unit-by-unit results grid.
-echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;">'
-    . '<div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">About this results grid</div>'
-    . '<div style="font-size:14.5px;color:#334155;line-height:1.55;margin-bottom:8px;">Every row is one learner enrolled in this training product. Each unit has its own column showing that learner outcome for the unit, so you can see progress across the whole qualification at a glance. Hover a unit column heading to see the full unit name. Here is what each column means:</div>'
-    . '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14.5px;color:#334155;line-height:1.5;">'
-    . '<div><strong>Student</strong> &mdash; the learner name and email.</div>'
-    . '<div><strong>USI</strong> &mdash; the Unique Student Identifier and whether it is verified.</div>'
-    . '<div><strong>Unit columns</strong> &mdash; the AVETMISS outcome for each unit; the C or E badge marks a core or elective unit.</div>'
-    . '<div><strong>Progress</strong> &mdash; the share of this product units the learner has completed.</div>'
-    . '<div><strong>Actions</strong> &mdash; issue or view certificates and open the learner profile.</div>'
-    . '</div></div>';
 
 // ── Quick Statistics ──────────────────────────────────────────────────────────
 // RESULTS-STATS-MATCH-FIX (v5.9.295): stats queries now use the same
@@ -1369,7 +1246,7 @@ $totalunitenrolments = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtoco
 // qualification-structure counts (Units in Product, Core Units, Elective Units, Total
 // Unit Enrolments) don't change per cohort and belong in the Qualification Builder
 // detail, not on the results roster.
-echo local_rtocompliance_render_stat_cards([
+$statcards = local_rtocompliance_render_stat_cards([
     [
         'label' => get_string('qbres_totalenrolled', 'local_rtocompliance'),
         'value' => $totalstudents,
@@ -1400,32 +1277,10 @@ echo local_rtocompliance_render_stat_cards([
     ],
 ], 'stats-cards mb-4');
 
-echo html_writer::start_div('filter-section', ['style' => 'background: #f8fafc; padding: 16px; border-radius: 8px; margin-bottom: 24px;']);
-echo '<form method="get" action="" class="form-inline" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
-    <input type="hidden" name="id" value="' . $qualbuilderid . '">
-    <div class="form-group">
-        <label for="filter" class="mr-2" style="font-weight: 500;">Status:</label>
-        <select name="filter" id="filter" class="form-control" data-rtoc-autosubmit="1">
-            <option value="all"' . ($filter === 'all' ? ' selected' : '') . '>All Students</option>
-            <option value="complete"' . ($filter === 'complete' ? ' selected' : '') . '>Completed Only</option>
-            <option value="inprogress"' . ($filter === 'inprogress' ? ' selected' : '') . '>In Progress Only</option>
-        </select>
-    </div>
-    <div class="form-group">
-        <input type="text" name="search" id="search" class="form-control" style="min-width: 200px;"
-               placeholder="Search by name, username, email, or USI"
-               value="' . s($search) . '">
-    </div>
-    <button type="submit" class="btn btn-primary">Search</button>
-    <a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qualbuilderid, 'export' => 'csv', 'filter' => $filter, 'search' => $search]))->out() . '" class="btn btn-outline-secondary">
-        Export CSV
-    </a>
-</form>';
-echo html_writer::end_div();
-
 // TASK-72 (v5.9.356): Course discovery summary panel.
 // Shows which units have no mapped courses so admins can catch gaps before
 // they affect certificate issuance, without having to scroll through the table.
+$coverage = null;
 if ($maptableexistsforresults && !empty($units)) {
     $zerounits    = [];  // Unit objects with no map entries
     $mappedtotal  = 0;
@@ -1433,157 +1288,102 @@ if ($maptableexistsforresults && !empty($units)) {
         $uc      = strtoupper($unit->unitcode);
         $mapinfo = $unitmapcounts[$uc] ?? null;
         if (!$mapinfo || $mapinfo['total'] === 0) {
-            $zerounits[] = $unit;
+            $zerounits[] = ['code' => (string)$unit->unitcode, 'name' => (string)$unit->unitname];
         } else {
             $mappedtotal++;
         }
     }
     $totalunitscount = count($units);
     $mapurl = new moodle_url('/local/rtocompliance/course_map.php', ['filterq' => strtoupper(trim($product->qualificationcode))]);
-
-    if (!empty($zerounits)) {
-        // At least one unit has no map entry — show amber warning panel.
-        echo '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:12px 16px;margin-bottom:16px;">';
-        echo '<strong style="color:#92400e;">&#9888; Course Coverage Gap</strong> &nbsp;';
-        echo '<span style="color:#78350f;font-size:0.9em;">'
-            . $mappedtotal . ' of ' . $totalunitscount . ' unit(s) have mapped courses; '
-            . count($zerounits) . ' unit(s) have <strong>no mapped courses</strong> — '
-            . 'completion detection for those units relies on enrolment outcome records only.</span>';
-        echo '<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">';
-        foreach ($zerounits as $zu) {
-            echo '<span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;'
-                . 'padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;" '
-                . 'title="' . htmlspecialchars((string)$zu->unitname, ENT_QUOTES) . '">'
-                . htmlspecialchars((string)$zu->unitcode, ENT_QUOTES) . '</span>';
-        }
-        echo '</div>';
-        echo '<div style="margin-top:8px;">';
-        echo '<a href="' . $mapurl->out(false) . '" class="btn btn-xs btn-warning btn-sm" style="font-size:12px;" title="Open the Course Map filtered to this qualification to add the missing unit-to-course mappings">'
-            . '&#9654; Open Course Map for ' . htmlspecialchars(strtoupper(trim($product->qualificationcode)), ENT_QUOTES)
-            . '</a>';
-        echo '</div>';
-        echo '</div>';
-    } else {
-        // All units have at least one mapped course — show a green summary.
-        echo '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:10px 16px;margin-bottom:16px;font-size:0.9em;color:#166534;">';
-        echo '&#10003; All ' . $totalunitscount . ' unit(s) have at least one mapped course. ';
-        echo '<a href="' . $mapurl->out(false) . '" style="color:#15803d;">Review on Course Map page &#8599;</a>';
-        echo '</div>';
-    }
+    $coverage = [
+        'hasgap' => !empty($zerounits),
+        'gapsummary' => get_string('cqr_gap_summary', 'local_rtocompliance', [
+            'mapped' => $mappedtotal,
+            'total' => $totalunitscount,
+            'zero' => count($zerounits),
+        ]),
+        'zerounits' => $zerounits,
+        'mapurl' => $mapurl->out(false),
+        'openmap' => get_string('cqr_gap_openmap', 'local_rtocompliance', strtoupper(trim($product->qualificationcode))),
+        'allmapped' => get_string('cqr_gap_allmapped', 'local_rtocompliance', $totalunitscount),
+    ];
 }
 
-if (empty($students)) {
-    echo html_writer::div(
-        '<div style="text-align: center; padding: 40px; color: #6b7280;">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.5;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            <p style="font-size: 16px; margin-bottom: 8px;">No students enrolled in this ' . strtolower($producttype) . '</p>
-            <p style="font-size: 14px;">Students will appear here once they have enrolments with unit codes matching this training product.</p>
-        </div>',
-        'no-students-message'
-    );
-} else {
+$unitheaders = [];
+$studentrows = [];
+if (!empty($students)) {
     // TASK-45 (v5.9.345): Pre-load existing issued certs for all students on this
     // page so the Actions column can show cert numbers without N+1 queries.
     // Keyed as [userid][certtype] = certnumber.
     $existingcertsmap = [];
-    if (!empty($students)) {
-        $pageuserids = array_column(array_values($students), 'userid');
-        [$certinsql, $certinparams] = $DB->get_in_or_equal($pageuserids, SQL_PARAMS_NAMED, 'cu');
-        $certinparams['certqcode'] = $product->qualificationcode;
-        $issuedcerts = $DB->get_records_sql(
-            "SELECT id, userid, certtype, certnumber, issuedate
-               FROM {local_rtocompliance_certs}
-              WHERE userid $certinsql
-                AND qualificationcode = :certqcode
-                AND status            = 'issued'
-                AND (reissued_at IS NULL OR reissued_at = 0)",
-            $certinparams
-        );
-        foreach ($issuedcerts as $ic) {
-            $existingcertsmap[$ic->userid][$ic->certtype] = $ic;
-        }
+    $pageuserids = array_column(array_values($students), 'userid');
+    [$certinsql, $certinparams] = $DB->get_in_or_equal($pageuserids, SQL_PARAMS_NAMED, 'cu');
+    $certinparams['certqcode'] = $product->qualificationcode;
+    $issuedcerts = $DB->get_records_sql(
+        "SELECT id, userid, certtype, certnumber, issuedate
+           FROM {local_rtocompliance_certs}
+          WHERE userid $certinsql
+            AND qualificationcode = :certqcode
+            AND status            = 'issued'
+            AND (reissued_at IS NULL OR reissued_at = 0)",
+        $certinparams
+    );
+    foreach ($issuedcerts as $ic) {
+        $existingcertsmap[$ic->userid][$ic->certtype] = $ic;
     }
 
     // Determine which cert types this product requires.
     $isqualification = ($product->producttype === 'qualification');
     $requiredcerttypes = $isqualification ? ['testamur', 'record'] : ['statement'];
 
-    echo html_writer::tag('p', 'Showing ' . count($students) . ' of ' . $totalcount . ' students', ['class' => 'text-muted', 'style' => 'margin-bottom: 12px;']);
-
-    // "Issue All Pending" bulk action button — shown when filter is complete or all.
-    if ($filter !== 'inprogress') {
-        echo '<div id="rto-bulk-cert-bar" style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">';
-        echo '<button type="button" id="rto-issue-all-btn" class="btn btn-success btn-sm"
-                      title="Issue certificates for every complete student on this page who does not yet have one">
-                  &#9654; Issue All Pending on This Page
-              </button>';
-        echo '<span id="rto-bulk-status" style="font-size:13px; color:#6b7280;"></span>';
-        echo '</div>';
-    }
-
-    echo '<div style="overflow-x: auto; background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">';
-    echo '<table class="table table-striped" style="margin: 0; min-width: 800px;">';
-    echo '<thead style="background: #f1f5f9;">';
-    echo '<tr>';
-    echo '<th style="position: sticky; left: 0; background: #f1f5f9; z-index: 10; min-width: 180px;" title="Learner name and email">Student</th>';
-    echo '<th style="min-width: 100px;" title="Unique Student Identifier and whether it is verified">USI</th>';
-
     foreach ($units as $unit) {
-        $typebadge = $unit->unittype === 'core' ? 'C' : 'E';
-        $typecolor = $unit->unittype === 'core' ? '#ef4444' : '#3b82f6';
-        $typetip   = $unit->unittype === 'core'
-            ? 'Core unit: a required unit that every learner must complete for this qualification.'
-            : 'Elective unit: an optional unit chosen to help make up this qualification.';
-
+        $iscore = ($unit->unittype === 'core');
         // TASK-72 (v5.9.356): Course discovery badge per unit header.
         // Green = courses found (shows breakdown); amber = zero map entries.
         $uc = strtoupper($unit->unitcode);
         $mapinfo = $unitmapcounts[$uc] ?? null;
-        $discoveryhtml = '';
-        $headerextra   = '';
+        $header = [
+            'code' => (string)$unit->unitcode,
+            'name' => (string)$unit->unitname,
+            'iscore' => $iscore,
+            'hasmap' => $maptableexistsforresults,
+            'nomap' => false,
+            'maplabel' => '',
+            'maptip' => '',
+        ];
         if ($maptableexistsforresults) {
             if (!$mapinfo || $mapinfo['total'] === 0) {
-                // No courses in the map for this unit — warn admins.
-                $discoveryhtml = '<br><span style="background:#fef3c7;color:#92400e;padding:1px 4px;'
-                    . 'border-radius:3px;font-size:9px;font-weight:600;" '
-                    . 'title="No courses mapped for this unit — completion detection uses enrolment outcome records only. '
-                    . 'Click Map Coverage on the Qual Builder list to add a mapping.">'
-                    . '&#9888; 0 courses</span>';
-                $headerextra = ' background:#fffbeb;';
+                $header['nomap'] = true;
             } else {
                 $parts = [];
                 if ($mapinfo['qb'] > 0) {
-                    $parts[] = $mapinfo['qb']     . ' QB-linked';
+                    $parts[] = get_string('cqr_map_qb', 'local_rtocompliance', $mapinfo['qb']);
                 }
                 if ($mapinfo['auto'] > 0) {
-                    $parts[] = $mapinfo['auto']   . ' auto';
+                    $parts[] = get_string('cqr_map_auto', 'local_rtocompliance', $mapinfo['auto']);
                 }
                 if ($mapinfo['manual'] > 0) {
-                    $parts[] = $mapinfo['manual'] . ' manual';
+                    $parts[] = get_string('cqr_map_manual', 'local_rtocompliance', $mapinfo['manual']);
                 }
-                $breakdown = implode(', ', $parts);
-                $tiptext = $mapinfo['total'] . ' course(s) found: ' . $breakdown
-                    . '. QB-linked = set in Qual Builder editor; auto = detected from category tree; manual = added on Course Map page.';
-                $label = $mapinfo['total'] . ' course' . ($mapinfo['total'] !== 1 ? 's' : '');
-                $discoveryhtml = '<br><span style="background:#d1fae5;color:#065f46;padding:1px 4px;'
-                    . 'border-radius:3px;font-size:9px;" '
-                    . 'title="' . htmlspecialchars($tiptext, ENT_QUOTES) . '">'
-                    . $label . '</span>';
+                $header['maptip'] = get_string(
+                    'cqr_map_tip',
+                    'local_rtocompliance',
+                    ['total' => $mapinfo['total'], 'breakdown' => implode(', ', $parts)]
+                );
+                $header['maplabel'] = get_string(
+                    $mapinfo['total'] !== 1 ? 'cqr_map_courses' : 'cqr_map_course',
+                    'local_rtocompliance',
+                    $mapinfo['total']
+                );
             }
         }
-
-        echo '<th style="text-align: center; min-width: 90px; font-size: 12px;' . $headerextra . '" title="' . s($unit->unitname) . '">'
-             . s($unit->unitcode) . '<br>'
-             . '<span title="' . s($typetip) . '" style="background: ' . $typecolor . '; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px;">' . $typebadge . '</span>'
-             . $discoveryhtml
-             . '</th>';
+        $unitheaders[] = $header;
     }
 
-    echo '<th style="text-align: center; min-width: 80px;" title="Share of this product units the learner has completed">Progress</th>';
-    echo '<th style="text-align: center; min-width: 100px;" title="Issue or view certificates and open the learner profile">Actions</th>';
-    echo '</tr>';
-    echo '</thead>';
-    echo '<tbody>';
+    // Version 5.9.373: surface key AVETMISS identity fields inline so the RTO can
+    // read client ID, DOB and state without leaving the grid.
+    $ddstatelabels = ['01' => 'NSW', '02' => 'VIC', '03' => 'QLD', '04' => 'SA', '05' => 'WA',
+                      '06' => 'TAS', '07' => 'NT', '08' => 'ACT', '09' => 'Other'];
 
     foreach ($students as $student) {
         // FIX: same duplicate-key handling as the CSV export above.
@@ -1629,45 +1429,18 @@ if (empty($students)) {
         // in-progress students without any extra database queries.
         $missingunits = [];
 
-        echo '<tr>';
-
-        echo '<td style="position: sticky; left: 0; background: white; z-index: 5;">';
-        echo '<strong>' . fullname($student) . '</strong><br>';
-        if (!empty($student->username)) {
-            echo '<small class="text-muted">Username ' . s($student->username) . '</small><br>';
-        }
-        echo '<small class="text-muted">' . s($student->email) . '</small>';
-        // Version 5.9.373: surface key AVETMISS identity fields inline so the RTO can
-        // read client ID, DOB and state without leaving the grid.
-        $ddstatelabels = ['01' => 'NSW', '02' => 'VIC', '03' => 'QLD', '04' => 'SA', '05' => 'WA',
-                          '06' => 'TAS', '07' => 'NT', '08' => 'ACT', '09' => 'Other'];
         $ddmeta = [];
         if (!empty($student->clientid)) {
-            $ddmeta[] = 'ID ' . s($student->clientid);
+            $ddmeta[] = get_string('cqr_clientid', 'local_rtocompliance', $student->clientid);
         }
         if (!empty($student->dateofbirth)) {
-            $ddmeta[] = 'DOB ' . date('d/m/Y', (int)$student->dateofbirth);
+            $ddmeta[] = get_string('cqr_dobvalue', 'local_rtocompliance', date('d/m/Y', (int)$student->dateofbirth));
         }
         if (!empty($student->statecode)) {
-            $ddmeta[] = $ddstatelabels[$student->statecode] ?? s($student->statecode);
+            $ddmeta[] = $ddstatelabels[$student->statecode] ?? $student->statecode;
         }
-        if (!empty($ddmeta)) {
-            echo '<br><small class="text-muted" style="font-size:11px;">' . implode(' &middot; ', $ddmeta) . '</small>';
-        }
-        echo '</td>';
 
-        $usibadge = '';
-        if (!empty($student->usi)) {
-            if (local_rtocompliance_usi_is_verified($student->usiverified)) {
-                $usibadge = '<span class="badge badge-success" title="USI Verified">' . s($student->usi) . '</span>';
-            } else {
-                $usibadge = '<span class="badge badge-warning" title="USI Not Verified">' . s($student->usi) . '</span>';
-            }
-        } else {
-            $usibadge = '<span class="badge badge-danger" title="No USI (national student ID number) on file. Collect it before issuing a certificate.">Missing</span>';
-        }
-        echo '<td>' . $usibadge . '</td>';
-
+        $cells = [];
         foreach ($units as $unit) {
             $enrolment = $enrolments[strtoupper(trim((string)$unit->unitcode))] ?? null;
             if ($enrolment) {
@@ -1677,66 +1450,37 @@ if (empty($students)) {
                 if ($ocode === '') {
                     $ocode = '00';
                 }
-                $outcome = $outcomecodes[$ocode] ?? ['label' => 'Outcome ' . $ocode, 'badge' => 'badge-secondary', 'short' => s($ocode)];
-                echo '<td style="text-align: center;"><span class="badge ' . $outcome['badge'] . '" title="' . $outcome['label'] . '">' . $outcome['short'] . '</span></td>';
+                $outcome = $outcomecodes[$ocode] ?? [
+                    'label' => get_string('cqr_outcomecode', 'local_rtocompliance', $ocode),
+                    'badge' => 'badge-secondary',
+                    'short' => $ocode,
+                ];
+                $cells[] = ['enrolled' => true, 'badge' => $outcome['badge'], 'label' => $outcome['label'],
+                    'short' => $outcome['short']];
                 // RPL-CT-FIX (v5.9.331): '51' RPL and '60' CT now count toward completion %.
                 if (in_array($enrolment->outcomeidentifier, ['20', '51', '60', '81'])) {
                     $completedunits++;
                 } else {
                     // TASK-89: outcome exists but is not a final resolved outcome — still needed.
-                    $missingunits[] = $unit;
+                    $missingunits[] = ['code' => (string)$unit->unitcode, 'name' => (string)$unit->unitname];
                 }
             } else {
-                echo '<td style="text-align: center;"><span class="badge badge-light" title="Not Enrolled">-</span></td>';
+                $cells[] = ['enrolled' => false];
                 // TASK-89: no enrolment record for this unit — still needed.
-                $missingunits[] = $unit;
+                $missingunits[] = ['code' => (string)$unit->unitcode, 'name' => (string)$unit->unitname];
             }
         }
 
         $percentage = $totalunits > 0 ? round(($completedunits / $totalunits) * 100) : 0;
-        $progresscolor = $percentage >= 100 ? '#22c55e' : ($percentage >= 50 ? '#f59e0b' : '#ef4444');
         $iscomplete = ($percentage >= 100 && $totalunits > 0);
-
-        // TASK-89 (v5.9.361): Build the expandable missing-units callout for in-progress
-        // students. Uses a plain HTML <details>/<summary> — no JS, no extra queries.
-        // The list shows each missing unit's code + name so admins can see the gap
-        // without having to open the Qual Cert Hub or scan across unit columns.
-        $missinghtml = '';
-        if (!$iscomplete && !empty($missingunits)) {
-            $mcount = count($missingunits);
-            $unitlistitems = '';
-            foreach ($missingunits as $mu) {
-                $unitlistitems .= '<li style="white-space:nowrap;">'
-                    . '<strong>' . s($mu->unitcode) . '</strong>'
-                    . ' <span style="color:#6b7280;">' . s($mu->unitname) . '</span>'
-                    . '</li>';
-            }
-            $missinghtml = '<details style="margin-top:6px;">'
-                . '<summary style="font-size:11px;font-weight:600;color:#dc2626;cursor:pointer;'
-                . 'list-style:none;display:inline-block;" '
-                . 'title="Click to expand the list of units still needed">'
-                . '&#9656; ' . $mcount . ' unit' . ($mcount !== 1 ? 's' : '') . ' still needed'
-                . '</summary>'
-                . '<ul style="margin:4px 0 0 4px;padding-left:14px;list-style:disc;'
-                . 'text-align:left;font-size:11px;">'
-                . $unitlistitems
-                . '</ul>'
-                . '</details>';
-        }
-
-        echo '<td style="text-align: center;">
-            <div style="background: #e5e7eb; border-radius: 4px; height: 8px; width: 60px; margin: 0 auto 4px;">
-                <div style="background: ' . $progresscolor . '; height: 100%; width: ' . $percentage . '%; border-radius: 4px;"></div>
-            </div>
-            <small style="font-weight: 600;">' . $percentage . '%</small>
-            ' . $missinghtml . '
-        </td>';
+        $mcount = count($missingunits);
 
         // TASK-45 (v5.9.345): Build the cert-issuance UI for this student row.
         // Complete students get an inline "Issue Certificate" button that calls the
         // AJAX endpoint and updates the row in-place.  If certs already exist we
         // show the cert numbers instead.
-        $certhtml = '';
+        $certbadges = [];
+        $allcertsissued = false;
         if ($iscomplete) {
             $existingforstudent = $existingcertsmap[$student->userid] ?? [];
             $allcertsissued = true;
@@ -1746,68 +1490,91 @@ if (empty($students)) {
                     break;
                 }
             }
-
             if ($allcertsissued) {
-                // All required certs already issued — show cert numbers.
-                $certlines = [];
                 foreach ($requiredcerttypes as $ct) {
                     $ic = $existingforstudent[$ct];
-                    $certlines[] = '<span class="badge badge-success" title="' . ucfirst($ct) . ' cert issued ' .
-                        userdate($ic->issuedate, get_string('strftimedate', 'core_langconfig')) . '">' .
-                        s($ic->certnumber) . '</span>';
+                    $certbadges[] = [
+                        'number' => $ic->certnumber,
+                        'tip' => get_string('cqr_certissued_tip', 'local_rtocompliance', [
+                            'type' => ucfirst($ct),
+                            'date' => userdate($ic->issuedate, get_string('strftimedate', 'core_langconfig')),
+                        ]),
+                    ];
                 }
-                $certhtml = '<div id="rto-cert-row-' . $student->userid . '" style="margin-top:4px;">' .
-                    implode(' ', $certlines) . '</div>';
-            } else {
-                // At least one cert not yet issued — show Issue Certificate button.
-                $certhtml = '<div id="rto-cert-row-' . $student->userid . '" style="margin-top:4px;">' .
-                    '<button class="btn btn-sm btn-success rto-issue-cert-btn"
-                             data-userid="' . $student->userid . '"
-                             data-qualbuilderid="' . $qualbuilderid . '"
-                             data-studentname="' . s(fullname($student)) . '"
-                             title="Generate and issue certificate(s) for this student">
-                         &#127941; Issue Certificate
-                     </button>' .
-                    '</div>';
             }
         }
 
-        echo '<td style="text-align: center; min-width: 220px;">
-            <a href="' . (new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->userid]))->out() . '" class="btn btn-sm btn-outline-primary" title="View Profile">Profile</a>
-            <a href="' . (new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $student->userid]))->out() . '" class="btn btn-sm btn-outline-secondary" title="Manage Enrolments">Enrolments</a>
-            <a href="' . (new moodle_url('/local/rtocompliance/mydocs.php', ['userid' => $student->userid]))->out() . '" class="btn btn-sm btn-outline-info" title="View Documents &amp; Certificates">Docs &amp; Certs</a>
-            ' . $certhtml . '
-        </td>';
-
-        echo '</tr>';
+        $studentrows[] = [
+            'userid' => (int)$student->userid,
+            'fullname' => fullname($student),
+            'username' => (string)($student->username ?? ''),
+            'email' => (string)$student->email,
+            'hasmeta' => !empty($ddmeta),
+            'meta' => implode(' · ', $ddmeta),
+            'hasusi' => !empty($student->usi),
+            'usi' => (string)$student->usi,
+            'usiverified' => !empty($student->usi) && local_rtocompliance_usi_is_verified($student->usiverified),
+            'cells' => $cells,
+            'pct' => $percentage,
+            'barclass' => $percentage >= 100 ? 'cqr-bar-good' : ($percentage >= 50 ? 'cqr-bar-mid' : 'cqr-bar-low'),
+            'showmissing' => (!$iscomplete && $mcount > 0),
+            'missingsummary' => get_string($mcount !== 1 ? 'cqr_stillneeded_n' : 'cqr_stillneeded_1', 'local_rtocompliance', $mcount),
+            'missingunits' => $missingunits,
+            'iscomplete' => $iscomplete,
+            'allcertsissued' => $allcertsissued,
+            'certbadges' => $certbadges,
+            'qualbuilderid' => $qualbuilderid,
+            'profileurl' => (new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->userid]))->out(false),
+            'enrolurl' => (new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $student->userid]))->out(false),
+            'docsurl' => (new moodle_url('/local/rtocompliance/mydocs.php', ['userid' => $student->userid]))->out(false),
+        ];
     }
-
-    echo '</tbody>';
-    echo '</table>';
-    echo '</div>';
-
-    echo $OUTPUT->paging_bar($totalcount, $page, $perpage, new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qualbuilderid, 'filter' => $filter, 'search' => $search]));
 }
 
 // TASK-45 (v5.9.345): certificate issuance from this page (amd/src/qualbuilder_results.js) calls the
 // local_rtocompliance_issue_cert_from_results web service and updates the cert-row div in place.
 $PAGE->requires->js_call_amd('local_rtocompliance/qualbuilder_results', 'init');
 
-echo html_writer::start_div('legend-section', ['style' => 'margin-top: 24px; padding: 16px; background: #f8fafc; border-radius: 8px;']);
-echo html_writer::tag('h4', 'Outcome Code Legend', ['style' => 'margin: 0 0 12px 0; font-size: 14px;']);
-echo '<div style="display: flex; flex-wrap: wrap; gap: 12px;">';
+$legend = [];
 foreach ($outcomecodes as $code => $info) {
-    echo '<span class="badge ' . $info['badge'] . '" style="font-size: 12px;">' . $info['short'] . ' = ' . $info['label'] . '</span>';
+    $legend[] = ['badge' => $info['badge'], 'short' => $info['short'], 'label' => $info['label']];
 }
-echo '</div>';
-echo html_writer::end_div();
 
-echo html_writer::start_div('', ['style' => 'margin-top: 24px;']);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder.php'),
-    '&larr; Back to Qualification Builder',
-    ['class' => 'btn btn-secondary']
-);
-echo html_writer::end_div();
+$statusfilters = [];
+foreach (['all' => 'cqr_pf_all', 'complete' => 'cqr_pf_complete', 'inprogress' => 'cqr_pf_inprogress'] as $fv => $fk) {
+    $statusfilters[] = ['value' => $fv, 'label' => get_string($fk, 'local_rtocompliance'), 'selected' => ($filter === $fv)];
+}
+
+$data = [
+    'producttype' => get_string($producttypekey, 'local_rtocompliance'),
+    'productlower' => core_text::strtolower(get_string($producttypekey, 'local_rtocompliance')),
+    'code' => $product->qualificationcode,
+    'name' => $product->qualificationname,
+    'rosterurl' => (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out(false),
+    'statcards' => $statcards,
+    'qualbuilderid' => $qualbuilderid,
+    'statusfilters' => $statusfilters,
+    'search' => $search,
+    'exporturl' => (new moodle_url(
+        '/local/rtocompliance/qualbuilder_results.php',
+        ['id' => $qualbuilderid, 'export' => 'csv', 'filter' => $filter, 'search' => $search]
+    ))->out(false),
+    'hascoverage' => $coverage !== null,
+    'coverage' => $coverage,
+    'hasstudents' => !empty($students),
+    'showing' => get_string('cqr_showing', 'local_rtocompliance', ['shown' => count($students), 'total' => $totalcount]),
+    'showbulk' => ($filter !== 'inprogress'),
+    'unitheaders' => $unitheaders,
+    'students' => $studentrows,
+    'pagingbar' => !empty($students) ? $OUTPUT->paging_bar(
+        $totalcount,
+        $page,
+        $perpage,
+        new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qualbuilderid, 'filter' => $filter, 'search' => $search])
+    ) : '',
+    'legend' => $legend,
+    'qualbuilderurl' => (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false),
+];
+echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_results_product', $data);
 
 echo $OUTPUT->footer();

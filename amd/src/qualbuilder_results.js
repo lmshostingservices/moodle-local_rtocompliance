@@ -25,8 +25,11 @@ import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import {ready} from 'local_rtocompliance/actions';
 import {h, fill, append} from 'local_rtocompliance/dom';
+import {loadStrings, fmt} from 'local_rtocompliance/lang';
 
-const LABEL = '\u{1F3C5} Issue Certificate';
+const STRINGS = ['issue', 'issuing', 'unknownerror', 'issuedtitle', 'existedtitle', 'issued', 'nopending', 'progress', 'done'];
+// Language strings, loaded once in init().
+let S = {};
 
 /**
  * Capitalise the first letter.
@@ -54,7 +57,7 @@ const warning = (text, colour) => h('span', {style: 'color:' + colour + ';font-s
 const issue = async(button, detailed) => {
     const row = document.getElementById('rto-cert-row-' + button.dataset.userid);
     button.disabled = true;
-    button.textContent = '\u23F3 Issuing\u2026';
+    button.textContent = S.issuing;
     let data = null;
     try {
         data = await Ajax.call([
@@ -68,21 +71,24 @@ const issue = async(button, detailed) => {
         ])[0];
     } catch (e) {
         button.disabled = false;
-        button.textContent = LABEL;
+        button.textContent = S.issue;
         return;
     }
     if (!data.success) {
         button.disabled = false;
-        button.textContent = LABEL;
+        button.textContent = S.issue;
         if (row) {
-            append(row, [' ', warning(data.error || 'Unknown error', '#ef4444')]);
+            append(row, [' ', warning(data.error || S.unknownerror, '#ef4444')]);
         }
         return;
     }
-    const badge = (c, cls, verb) => [
+    const badge = (c, cls, title) => [
         h(
             'span',
-            {className: 'badge ' + cls, title: detailed ? ucfirst(c.certtype) + ' ' + verb + ' ' + c.issuedate : null},
+            {
+                className: 'badge ' + cls,
+                title: detailed ? fmt(title, {type: ucfirst(c.certtype), date: c.issuedate}) : null,
+            },
             c.certnumber
         ),
         ' ',
@@ -91,16 +97,16 @@ const issue = async(button, detailed) => {
     // lists every refusal in data.errors; show them and leave the button usable so the admin can retry.
     const errors = data.errors || [];
     const nodes = [
-        (data.issued || []).map((c) => badge(c, 'badge-success', 'issued')),
-        (data.skipped || []).map((c) => badge(c, 'badge-info', 'already existed')),
+        (data.issued || []).map((c) => badge(c, 'badge-success', S.issuedtitle)),
+        (data.skipped || []).map((c) => badge(c, 'badge-info', S.existedtitle)),
         errors.map((e) => [warning(e, '#b45309'), ' ']),
     ].flat(Infinity);
     if (row) {
-        fill(row, nodes.length ? nodes : h('span', {className: 'badge badge-secondary'}, 'Issued'));
+        fill(row, nodes.length ? nodes : h('span', {className: 'badge badge-secondary'}, S.issued));
     }
     if (errors.length) {
         button.disabled = false;
-        button.textContent = LABEL;
+        button.textContent = S.issue;
     }
 };
 
@@ -117,17 +123,17 @@ const issueAll = async() => {
         }
     };
     if (!buttons.length) {
-        say('No pending certificates on this page.');
+        say(S.nopending);
         return;
     }
     if (bulk) {
         bulk.disabled = true;
     }
     for (let i = 0; i < buttons.length; i++) {
-        say('Issuing ' + (i + 1) + ' of ' + buttons.length + '\u2026');
+        say(fmt(S.progress, {n: i + 1, total: buttons.length}));
         await issue(buttons[i], false);
     }
-    say('Done \u2014 ' + buttons.length + ' student(s) processed.');
+    say(fmt(S.done, buttons.length));
     if (bulk) {
         bulk.disabled = false;
     }
@@ -138,16 +144,29 @@ const issueAll = async() => {
  */
 export const init = () => {
     ready(() => {
-        document.querySelectorAll('.rto-issue-cert-btn').forEach((button) => {
-            button.addEventListener('click', () => {
-                issue(button, true).catch(Notification.exception);
-            });
-        });
-        const bulk = document.getElementById('rto-issue-all-btn');
-        if (bulk) {
-            bulk.addEventListener('click', () => {
-                issueAll().catch(Notification.exception);
-            });
-        }
+        loadStrings('js_qualbuilder_results_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                wire();
+                return S;
+            })
+            .catch(Notification.exception);
     });
+};
+
+/**
+ * Wire the issue buttons once the strings are loaded.
+ */
+const wire = () => {
+    document.querySelectorAll('.rto-issue-cert-btn').forEach((button) => {
+        button.addEventListener('click', () => {
+            issue(button, true).catch(Notification.exception);
+        });
+    });
+    const bulk = document.getElementById('rto-issue-all-btn');
+    if (bulk) {
+        bulk.addEventListener('click', () => {
+            issueAll().catch(Notification.exception);
+        });
+    }
 };

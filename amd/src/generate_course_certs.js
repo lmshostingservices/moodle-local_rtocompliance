@@ -24,54 +24,116 @@
 import Notification from 'core/notification';
 import {ready, tell} from 'local_rtocompliance/actions';
 import {h, fill} from 'local_rtocompliance/dom';
+import {loadStrings, fmt, fmtNodes} from 'local_rtocompliance/lang';
 
 const COST_PER_CERT = 5;
 const ROW = 'border-bottom:1px solid #e5e7eb;';
 const TD = 'padding:8px 4px;';
+const STRINGS = [
+    'selectcourse',
+    'courses',
+    'matchingcourses',
+    'notconfigured',
+    'notconfigured_help',
+    'settingspath',
+    'unlimited',
+    'nocharge',
+    'currentbalance',
+    'ncredits',
+    'thisoperation',
+    'minuscredits',
+    'balanceafter',
+    'insufficient',
+    'insufficient_help',
+    'howcredits',
+    'selectstudent',
+    'selectstudent_usi',
+    'forceregen',
+    'forceregen_help',
+    'issuemissing',
+    'issuemissing_help',
+    'mode',
+    'studentsselected',
+    'alreadyhave',
+    'togenerate',
+    'costper',
+    'aud',
+    'totalcost',
+];
+// Language strings, loaded once by strings().
+let S = {};
+let stringsPromise = null;
+
+/**
+ * Load this module's language strings once.
+ *
+ * @returns {Promise<Object>}
+ */
+const strings = () => {
+    if (!stringsPromise) {
+        stringsPromise = loadStrings('js_generate_course_certs_', STRINGS).then((loaded) => {
+            S = loaded;
+            return S;
+        });
+    }
+    return stringsPromise;
+};
 
 /**
  * Wire the course search box and the Go button of the course picker.
  */
 export const picker = () => {
     ready(() => {
-        const search = document.getElementById('gc-course-search');
-        const select = document.getElementById('gc-course-picker');
-        const go = document.getElementById('gc-course-go');
-        if (!select) {
-            return;
-        }
-        if (search) {
-            search.addEventListener('input', () => {
-                const q = search.value.toLowerCase().trim();
-                let visible = 0;
-                select.querySelectorAll('optgroup').forEach((group) => {
-                    const label = (group.getAttribute('label') || '').toLowerCase();
-                    let any = false;
-                    group.querySelectorAll('option').forEach((opt) => {
-                        const show = q === '' || opt.textContent.toLowerCase().indexOf(q) !== -1 || label.indexOf(q) !== -1;
-                        opt.style.display = show ? '' : 'none';
-                        if (show) {
-                            any = true;
-                            visible++;
-                        }
-                    });
-                    group.style.display = any ? '' : 'none';
-                });
-                const count = document.getElementById('gc-course-count');
-                if (count) {
-                    count.textContent = q === '' ? visible + ' courses' : visible + ' matching courses';
-                }
-            });
-        }
-        if (go) {
-            go.addEventListener('click', (e) => {
-                if (!select.value || select.value === '0') {
-                    e.preventDefault();
-                    tell('Please select a course first.').catch(Notification.exception);
-                }
-            });
-        }
+        strings()
+            .then(() => {
+                wirePicker();
+                return S;
+            })
+            .catch(Notification.exception);
     });
+};
+
+/**
+ * Wire the course picker once the strings are loaded.
+ */
+const wirePicker = () => {
+    const search = document.getElementById('gc-course-search');
+    const select = document.getElementById('gc-course-picker');
+    const go = document.getElementById('gc-course-go');
+    if (!select) {
+        return;
+    }
+    if (search) {
+        search.addEventListener('input', () => {
+            const q = search.value.toLowerCase().trim();
+            let visible = 0;
+            select.querySelectorAll('optgroup').forEach((group) => {
+                const label = (group.getAttribute('label') || '').toLowerCase();
+                let any = false;
+                group.querySelectorAll('option').forEach((opt) => {
+                    const show = q === '' || opt.textContent.toLowerCase().indexOf(q) !== -1 || label.indexOf(q) !== -1;
+                    opt.style.display = show ? '' : 'none';
+                    if (show) {
+                        any = true;
+                        visible++;
+                    }
+                });
+                group.style.display = any ? '' : 'none';
+            });
+            const count = document.getElementById('gc-course-count');
+            if (count) {
+                count.textContent = fmt(q === '' ? S.courses : S.matchingcourses, visible);
+            }
+        });
+    }
+    if (go) {
+        go.addEventListener('click', (e) => {
+            if (!select.value || select.value === '0') {
+                e.preventDefault();
+                tell(S.selectcourse).catch(Notification.exception);
+            }
+        });
+    }
 };
 
 /**
@@ -131,10 +193,9 @@ const balanceBox = (balance, cost, creditsurl) => {
                 h(
                     'div',
                     {style: box + 'background:#fffbeb;border:1px solid #fcd34d;color:#92400e;'},
-                    h('strong', null, '\u26A0 Platform not configured.'),
-                    ' Credits cannot be checked. Generation will proceed but may fail if credits are insufficient. Visit ',
-                    h('em', null, 'Site Administration \u2192 RTO Compliance \u2192 Settings'),
-                    ' to connect your account.'
+                    h('strong', null, S.notconfigured),
+                    ' ',
+                    fmtNodes(S.notconfigured_help, h('em', null, S.settingspath))
                 ),
             ],
             true,
@@ -146,8 +207,9 @@ const balanceBox = (balance, cost, creditsurl) => {
                 h(
                     'div',
                     {style: box + 'background:#f0fdf4;border:1px solid #86efac;color:#166534;'},
-                    h('strong', null, '\u2713 Unlimited credits.'),
-                    ' No charge will be deducted.'
+                    h('strong', null, S.unlimited),
+                    ' ',
+                    S.nocharge
                 ),
             ],
             true,
@@ -175,18 +237,18 @@ const balanceBox = (balance, cost, creditsurl) => {
                 {style: 'width:100%;border-collapse:collapse;font-size:0.88rem;'},
                 row(
                     '',
-                    ['color:#4b5563;padding:3px 0;', 'Current balance'],
-                    ['text-align:right;font-weight:600;color:#1f2937;', balance.toLocaleString() + ' credits']
+                    ['color:#4b5563;padding:3px 0;', S.currentbalance],
+                    ['text-align:right;font-weight:600;color:#1f2937;', fmt(S.ncredits, balance.toLocaleString())]
                 ),
                 row(
                     '',
-                    ['color:#4b5563;padding:3px 0;', 'This operation'],
-                    ['text-align:right;color:#dc2626;', '\u2212' + cost.toLocaleString() + ' credits']
+                    ['color:#4b5563;padding:3px 0;', S.thisoperation],
+                    ['text-align:right;color:#dc2626;', fmt(S.minuscredits, cost.toLocaleString())]
                 ),
                 row(
                     'border-top:1px solid ' + border + ';',
-                    ['padding:4px 0;font-weight:700;color:' + colour + ';', 'Balance after'],
-                    ['text-align:right;font-weight:800;color:' + colour + ';', after.toLocaleString() + ' credits']
+                    ['padding:4px 0;font-weight:700;color:' + colour + ';', S.balanceafter],
+                    ['text-align:right;font-weight:800;color:' + colour + ';', fmt(S.ncredits, after.toLocaleString())]
                 )
             )
         ),
@@ -196,16 +258,17 @@ const balanceBox = (balance, cost, creditsurl) => {
             h(
                 'div',
                 {style: box + 'background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d;'},
-                h('strong', null, '\u26A0 Insufficient credits.'),
-                ' You need ',
-                h('strong', null, cost.toLocaleString()),
-                ' credits but only have ',
-                h('strong', null, balance.toLocaleString()),
-                '. ',
+                h('strong', null, S.insufficient),
+                ' ',
+                fmtNodes(S.insufficient_help, {
+                    need: h('strong', null, cost.toLocaleString()),
+                    have: h('strong', null, balance.toLocaleString()),
+                }),
+                ' ',
                 h(
                     'a',
                     {href: creditsurl, target: '_blank', rel: 'noopener', style: 'color:#b91c1c;text-decoration:underline;'},
-                    'How credits work \u2192'
+                    S.howcredits
                 )
             )
         );
@@ -226,19 +289,13 @@ const showCost = (balance, creditsurl) => {
     const billable = regen ? selected : document.querySelectorAll('.cert-checkbox.needs-cert:not(:disabled):checked').length;
     const cost = billable * COST_PER_CERT;
     if (selected === 0) {
-        tell(
-            'Please select at least one student before generating.\n\nStudents without a verified USI cannot be ticked \u2014' +
-                ' a nationally recognised certificate cannot be issued without one.'
-        ).catch(Notification.exception);
+        tell(S.selectstudent + '\n\n' + S.selectstudent_usi).catch(Notification.exception);
         return;
     }
     const colour = regen ? '#dc2626' : '#2563eb';
     const mode = regen
-        ? [
-              h('strong', {style: 'color:' + colour + ';'}, 'Force Regenerate'),
-              ' — void existing certificates and re-issue new ones',
-          ]
-        : [h('strong', {style: 'color:' + colour + ';'}, 'Issue Missing'), ' — skip students who already have a certificate'];
+        ? [h('strong', {style: 'color:' + colour + ';'}, S.forceregen), ' ', S.forceregen_help]
+        : [h('strong', {style: 'color:' + colour + ';'}, S.issuemissing), ' ', S.issuemissing_help];
     const [balancenodes, enough] = balanceBox(balance, cost, creditsurl);
     fill(
         document.getElementById('rtocCertCostBody'),
@@ -248,37 +305,43 @@ const showCost = (balance, creditsurl) => {
             h(
                 'div',
                 {style: 'font-size:0.82rem;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:4px;'},
-                'Mode'
+                S.mode
             ),
             h('div', null, mode)
         ),
         h(
             'table',
             {style: 'width:100%;border-collapse:collapse;margin-bottom:16px;'},
-            row(ROW, [TD + 'color:#6b7280;', 'Students selected'], [TD + 'text-align:right;font-weight:600;', selected]),
+            row(ROW, [TD + 'color:#6b7280;', S.studentsselected], [TD + 'text-align:right;font-weight:600;', selected]),
             !regen && selected !== billable
                 ? row(
                       ROW,
-                      [TD + 'color:#6b7280;', 'Already have a certificate (will be skipped)'],
+                      [TD + 'color:#6b7280;', S.alreadyhave],
                       [TD + 'text-align:right;color:#6b7280;', selected - billable]
                   )
                 : null,
-            row(ROW, [TD + 'color:#374151;', 'Certificates to generate'], [TD + 'text-align:right;font-weight:700;', billable]),
+            row(ROW, [TD + 'color:#374151;', S.togenerate], [TD + 'text-align:right;font-weight:700;', billable]),
             row(
                 ROW,
-                [TD + 'color:#374151;', 'Credit cost per certificate'],
-                [TD + 'text-align:right;', '5 credits ', h('span', {style: 'color:#6b7280;'}, '(\u2248 A$0.50)')]
+                [TD + 'color:#374151;', S.costper],
+                [
+                    TD + 'text-align:right;',
+                    fmt(S.ncredits, COST_PER_CERT),
+                    ' ',
+                    h('span', {style: 'color:#6b7280;'}, fmt(S.aud, '0.50')),
+                ]
             ),
             row(
                 'background:#fef9ec;',
-                ['padding:10px 4px;font-weight:700;font-size:1.05rem;', 'Total credit cost'],
+                ['padding:10px 4px;font-weight:700;font-size:1.05rem;', S.totalcost],
                 [
                     'padding:10px 4px;text-align:right;font-weight:800;font-size:1.1rem;color:#b45309;',
-                    cost.toLocaleString() + ' credits ',
+                    fmt(S.ncredits, cost.toLocaleString()),
+                    ' ',
                     h(
                         'span',
                         {style: 'font-weight:600;font-size:0.85rem;color:#92400e;'},
-                        '(\u2248 A$' + (cost * 0.1).toFixed(2) + ')'
+                        fmt(S.aud, (cost * 0.1).toFixed(2))
                     ),
                 ]
             )
@@ -297,16 +360,31 @@ const showCost = (balance, creditsurl) => {
  */
 export const confirm = (balance, creditsurl) => {
     ready(() => {
-        const generate = document.getElementById('rtoc-gencert-btn');
-        const ok = document.getElementById('rtocCertCostConfirmBtn');
-        const modal = document.getElementById('rtocCertCostModal');
-        if (!generate || !ok || !modal) {
-            return;
-        }
-        generate.addEventListener('click', () => showCost(balance, creditsurl));
-        ok.addEventListener('click', () => {
-            toggleModal(modal, false);
-            generate.closest('form').submit();
-        });
+        strings()
+            .then(() => {
+                wireConfirm(balance, creditsurl);
+                return S;
+            })
+            .catch(Notification.exception);
+    });
+};
+
+/**
+ * Wire the Generate button and the modal once the strings are loaded.
+ *
+ * @param {number} balance Credit balance (-2 not configured, -1 unlimited).
+ * @param {string} creditsurl Credits documentation URL.
+ */
+const wireConfirm = (balance, creditsurl) => {
+    const generate = document.getElementById('rtoc-gencert-btn');
+    const ok = document.getElementById('rtocCertCostConfirmBtn');
+    const modal = document.getElementById('rtocCertCostModal');
+    if (!generate || !ok || !modal) {
+        return;
+    }
+    generate.addEventListener('click', () => showCost(balance, creditsurl));
+    ok.addEventListener('click', () => {
+        toggleModal(modal, false);
+        generate.closest('form').submit();
     });
 };

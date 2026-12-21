@@ -1,0 +1,82 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/deadlines
+
+    Upcoming compliance deadlines table and the add-deadline form.
+
+    Context variables required for this template:
+    * heading - Page heading.
+    * hasdeadlines - Whether any pending deadlines exist.
+    * deadlines - Rows: title, description, type, duedate, daysleft, statusclass, completeurl, deleteurl.
+    * formhtml - Rendered moodleform HTML.
+
+    Example context (json):
+    {
+        "heading": "Upcoming Deadlines",
+        "hasdeadlines": true,
+        "deadlines": [
+            {"title": "TVA 2026", "description": "Submit data", "type": "Tva", "duedate": "28 Feb 2026",
+             "daysleft": "12 days", "statusclass": "status-warning",
+             "completeurl": "https://example.com/c", "deleteurl": "https://example.com/d"}
+        ],
+        "formhtml": "<form></form>"
+    }
+}}
+<div class="deadlines-container">
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+    </div>
+    {{#hasdeadlines}}
+    <div class="tdl-legend">
+        <div class="tdl-legend-title">{{#str}} tdl_legend_title, local_rtocompliance {{/str}}</div>
+        <div class="tdl-legend-grid">
+            <div><strong>{{#str}} tdl_deadline, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} tdl_legend_deadline, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} tdl_type, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} tdl_legend_type, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} tdl_duedate, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} tdl_legend_duedate, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} tdl_daysleft, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} tdl_legend_daysleft, local_rtocompliance {{/str}}</div>
+        </div>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th title="{{#cleanstr}} tdl_th_deadline_title, local_rtocompliance {{/cleanstr}}">{{#str}} tdl_deadline, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} tdl_th_type_title, local_rtocompliance {{/cleanstr}}">{{#str}} tdl_type, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} tdl_th_duedate_title, local_rtocompliance {{/cleanstr}}">{{#str}} tdl_duedate, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} tdl_th_daysleft_title, local_rtocompliance {{/cleanstr}}">{{#str}} tdl_daysleft, local_rtocompliance {{/str}}</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#deadlines}}
+            <tr>
+                <td><strong>{{{title}}}</strong>{{#description}}<br><small class="text-muted">{{description}}</small>{{/description}}</td>
+                <td><span class="status-badge status-ok" title="{{#cleanstr}} tdl_type_badge_title, local_rtocompliance {{/cleanstr}}">{{type}}</span></td>
+                <td>{{duedate}}</td>
+                <td><span class="status-badge {{statusclass}}" title="{{#cleanstr}} tdl_days_badge_title, local_rtocompliance {{/cleanstr}}">{{daysleft}}</span></td>
+                <td>
+                    <a href="{{completeurl}}" class="btn btn-sm btn-primary" title="{{#cleanstr}} tdl_complete_title, local_rtocompliance {{/cleanstr}}">{{#str}} tdl_complete, local_rtocompliance {{/str}}</a>
+                    <a href="{{deleteurl}}" class="btn btn-sm btn-secondary" title="{{#cleanstr}} tdl_delete_title, local_rtocompliance {{/cleanstr}}" data-rtoc-confirm="{{#cleanstr}} tdl_delete_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} delete {{/str}}</a>
+                </td>
+            </tr>
+            {{/deadlines}}
+        </tbody>
+    </table>
+    {{/hasdeadlines}}
+    <h3 class="section-title">{{#str}} tdl_addnew, local_rtocompliance {{/str}}</h3>
+    {{{formhtml}}}
+</div>

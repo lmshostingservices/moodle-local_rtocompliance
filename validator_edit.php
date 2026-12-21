@@ -44,13 +44,13 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/validator_edit.php', ['id' =
 $validator = null;
 if ($id) {
     $validator = $DB->get_record('local_rtocompliance_validators', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Validator');
+    $PAGE->set_title(get_string('gvr_edit', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('validation', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/validation.php', ['tab' => 'validators']));
-    $PAGE->navbar->add('Edit Validator');
+    $PAGE->navbar->add(get_string('gvr_edit', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('New Validator');
+    $PAGE->set_title(get_string('gvr_new', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('validation', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/validation.php', ['tab' => 'validators']));
-    $PAGE->navbar->add('New Validator');
+    $PAGE->navbar->add(get_string('gvr_new', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
@@ -116,8 +116,8 @@ if ($form->is_cancelled()) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($id ? 'Edit Validator' : 'New Validator', get_string('validation', 'local_rtocompliance'), '/local/rtocompliance/validation.php', 'validation');
-echo local_rtocompliance_page_banner($id ? 'Edit Validator' : 'New Validator');
+echo local_rtocompliance_render_nav_header(get_string($id ? 'gvr_edit' : 'gvr_new', 'local_rtocompliance'), get_string('validation', 'local_rtocompliance'), '/local/rtocompliance/validation.php', 'validation');
+echo local_rtocompliance_page_banner(get_string($id ? 'gvr_edit' : 'gvr_new', 'local_rtocompliance'));
 
 $form->display();
 

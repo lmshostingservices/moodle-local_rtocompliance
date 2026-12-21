@@ -1,0 +1,51 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_unit_picker
+
+    Training product picker shown when qualbuilder_unit.php is opened without a product.
+
+    Context variables required for this template:
+    * noproducts - True when there are no active products
+    * qburl - Qualification Builder URL
+    * actionurl - Form action URL
+    * options - Product options (value, label)
+    * hasid - True when a unit id is carried through
+    * id - Unit id
+
+    Example context (json):
+    {"noproducts": false, "qburl": "#", "actionurl": "#", "options": [{"value": 1, "label": "BSB40120 — Certificate IV in Business"}], "hasid": false, "id": 0}
+}}
+<div class="dqb-w-640">
+    {{#noproducts}}
+    <a href="{{qburl}}" class="btn btn-primary">{{#str}} dqb_unit_goto_qb, local_rtocompliance {{/str}}</a>
+    {{/noproducts}}
+    {{^noproducts}}
+    <p>{{#str}} dqb_unit_pick_intro, local_rtocompliance {{/str}}</p>
+    <form method="get" action="{{actionurl}}">
+        <select name="qualbuilderid" id="menuqualbuilderid" class="select form-select form-control">
+            <option value="">{{#str}} dqb_unit_pick_choose, local_rtocompliance {{/str}}</option>
+            {{#options}}
+            <option value="{{value}}">{{label}}</option>
+            {{/options}}
+        </select>
+        <input type="hidden" name="submitted" value="1">
+        {{#hasid}}<input type="hidden" name="id" value="{{id}}">{{/hasid}}
+        <input type="submit" value="{{#str}} dqb_unit_continue, local_rtocompliance {{/str}}" class="btn btn-primary dqb-mt-10">
+    </form>
+    {{/noproducts}}
+</div>

@@ -1,0 +1,203 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/student_support_input
+
+    Trainer Support Input page: student selector, new support record form (with AI Auto Fill)
+    and the saved support records of the selected student.
+
+    Context variables required for this template:
+    * pageurl - Form action URL.
+    * students - Selector options: value, label, selected.
+    * hasselected - Whether a student is selected.
+    * selectedname - Selected student label.
+    * studentid - Selected student record id.
+    * sesskey - Session key.
+    * notetypes - Record types: value, label.
+    * outcomes - Outcome statuses: value, label.
+    * apibase - AI API base URL.
+    * byokattrs - Extra data-* attributes from the BYOK helper (already escaped HTML).
+    * costlabel - AI cost label.
+    * hasnotes - Whether saved records exist.
+    * notes - Saved records: id, date, type, category, detail (HTML), actiontaken (HTML), confidential, outcome,
+      recordedby.
+    * supporturl - Student Support URL.
+    * studentsurl - Student Records URL.
+
+    Example context (json):
+    {
+        "pageurl": "https://example.com/local/rtocompliance/student_support_input.php",
+        "students": [{"value": 1, "label": "Sam Student (stu1)", "selected": true}],
+        "hasselected": true,
+        "selectedname": "Sam Student (stu1)",
+        "studentid": 1,
+        "sesskey": "abc",
+        "notetypes": [{"value": "lln", "label": "LLN observation & support (Standard 2.3)"}],
+        "outcomes": [{"value": "open", "label": "Open"}],
+        "apibase": "https://lms-labs.com",
+        "byokattrs": "",
+        "costlabel": "50 credits",
+        "hasnotes": true,
+        "notes": [{"id": 1, "date": "1 Jan 2026", "type": "Other", "category": "", "detail": "<p>Note</p>",
+            "actiontaken": "", "confidential": true, "outcome": "Open", "recordedby": "Admin User"}],
+        "supporturl": "#",
+        "studentsurl": "#"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}}ssup_in_heading, local_rtocompliance{{/str}}</h2>
+    </div>
+
+    <div class="info-card">
+        <h4>{{#str}}ssup_in_intro_title, local_rtocompliance{{/str}}</h4>
+        <p>{{#str}}ssup_in_intro, local_rtocompliance{{/str}}</p>
+    </div>
+
+    <div class="info-card ssup-mt15">
+        <h4>{{#str}}ssup_in_select, local_rtocompliance{{/str}}</h4>
+        <form method="get" action="{{pageurl}}" class="ssup-in-selectform">
+            <label for="studentid" class="ssup-in-bold">{{#str}}ssup_in_student, local_rtocompliance{{/str}}</label>
+            <input type="search" id="student-search" placeholder="{{#cleanstr}}ssup_in_search_ph, local_rtocompliance{{/cleanstr}}" aria-label="{{#cleanstr}}ssup_in_search_label, local_rtocompliance{{/cleanstr}}" class="ssup-in-search">
+            <select name="studentid" id="studentid" data-rtoc-autosubmit="1" class="custom-select ssup-in-studentsel">
+                <option value="">{{#str}}ssup_in_choose, local_rtocompliance{{/str}}</option>
+                {{#students}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/students}}
+            </select>
+            <noscript><button type="submit" class="btn btn-primary btn-sm">{{#str}}ssup_in_go, local_rtocompliance{{/str}}</button></noscript>
+        </form>
+        {{^hasselected}}<p class="ssup-in-hint">{{#str}}ssup_in_choose_hint, local_rtocompliance{{/str}}</p>{{/hasselected}}
+    </div>
+
+    {{#hasselected}}
+    <div class="info-card ssup-mt15">
+        <h4>{{#str}}ssup_in_new, local_rtocompliance, {{selectedname}}{{/str}}</h4>
+        <form method="post" action="{{pageurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="studentid" value="{{studentid}}">
+            <div class="ssup-in-grid">
+                <div>
+                    <label for="notetype" class="ssup-in-label">{{#str}}ssup_in_recordtype, local_rtocompliance{{/str}}</label>
+                    <select id="notetype" name="notetype" class="ssup-in-field">
+                        {{#notetypes}}<option value="{{value}}">{{label}}</option>{{/notetypes}}
+                    </select>
+                </div>
+                <div>
+                    <label for="category" class="ssup-in-label">{{#str}}ssup_in_category, local_rtocompliance{{/str}}</label>
+                    <input type="text" id="category" name="category" placeholder="{{#cleanstr}}ssup_in_category_ph, local_rtocompliance{{/cleanstr}}" class="ssup-in-field">
+                </div>
+                <div>
+                    <label for="outcomestatus" class="ssup-in-label">{{#str}}ssup_in_outcomestatus, local_rtocompliance{{/str}}</label>
+                    <select id="outcomestatus" name="outcomestatus" class="ssup-in-field">
+                        <option value="">{{#str}}ssup_in_notset, local_rtocompliance{{/str}}</option>
+                        {{#outcomes}}<option value="{{value}}">{{label}}</option>{{/outcomes}}
+                    </select>
+                </div>
+                <div>
+                    <label for="llnLevel" class="ssup-in-label">{{#str}}ssup_in_lln, local_rtocompliance{{/str}}</label>
+                    <select id="llnLevel" class="ssup-in-field">
+                        <option value="">{{#str}}ssup_in_lln_none, local_rtocompliance{{/str}}</option>
+                        <option value="Below ACSF 3">{{#str}}ssup_in_lln_below, local_rtocompliance{{/str}}</option>
+                        <option value="ACSF 3">{{#str}}ssup_in_lln_at, local_rtocompliance{{/str}}</option>
+                        <option value="Above ACSF 3">{{#str}}ssup_in_lln_above, local_rtocompliance{{/str}}</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="risk" class="ssup-in-label">{{#str}}ssup_in_risk, local_rtocompliance{{/str}}</label>
+                    <select id="risk" class="ssup-in-field">
+                        <option value="Low">{{#str}}ssup_in_risk_low, local_rtocompliance{{/str}}</option>
+                        <option value="Medium">{{#str}}ssup_in_risk_medium, local_rtocompliance{{/str}}</option>
+                        <option value="High">{{#str}}ssup_in_risk_high, local_rtocompliance{{/str}}</option>
+                    </select>
+                </div>
+            </div>
+            <div class="ssup-mt1">
+                <label for="detail" class="ssup-in-label">{{#str}}ssup_in_detail, local_rtocompliance{{/str}} <span class="ssup-in-req" title="{{#cleanstr}}ssup_in_required, local_rtocompliance{{/cleanstr}}">*</span></label>
+                <textarea id="detail" name="detail" rows="5" required placeholder="{{#cleanstr}}ssup_in_detail_ph, local_rtocompliance{{/cleanstr}}" class="ssup-in-field ssup-in-text"></textarea>
+            </div>
+            <div class="ssup-mt1">
+                <label for="actiontaken" class="ssup-in-label">{{#str}}ssup_in_actiontaken, local_rtocompliance{{/str}}</label>
+                <textarea id="actiontaken" name="actiontaken" rows="3" placeholder="{{#cleanstr}}ssup_in_actiontaken_ph, local_rtocompliance{{/cleanstr}}" class="ssup-in-field ssup-in-text"></textarea>
+            </div>
+            <div class="ssup-mt1">
+                <label class="ssup-in-check">
+                    <input type="checkbox" name="confidential" value="1" checked> {{#str}}ssup_in_confidential_mark, local_rtocompliance{{/str}}
+                </label>
+            </div>
+            <div class="ssup-mt1" id="rtocSupportInputConfig" data-api-base="{{apibase}}" data-student-name="{{selectedname}}"{{{byokattrs}}}>
+                <button type="button" id="autoFillBtn" class="btn btn-outline-primary btn-sm mr-2">{{#str}}ssup_in_autofill, local_rtocompliance{{/str}}</button>
+                <span class="ssup-in-cost">{{costlabel}}</span>
+                <span id="autofillStatus" class="ssup-in-status"></span>
+            </div>
+            <div class="ssup-in-submit">
+                <button type="submit" class="btn btn-primary">{{#str}}ssup_in_save, local_rtocompliance{{/str}}</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="info-card ssup-mt15">
+        <h4>{{#str}}ssup_in_saved_title, local_rtocompliance, {{selectedname}}{{/str}}</h4>
+        <p class="ssup-in-small">{{#str}}ssup_in_saved_help, local_rtocompliance{{/str}}</p>
+        {{^hasnotes}}<p class="ssup-in-empty">{{#str}}ssup_in_none, local_rtocompliance{{/str}}</p>{{/hasnotes}}
+        {{#hasnotes}}
+        <table class="ssup-in-table">
+            <thead><tr>
+                <th class="text-nowrap">{{#str}}ssup_in_col_date, local_rtocompliance{{/str}}</th>
+                <th>{{#str}}ssup_in_col_type, local_rtocompliance{{/str}}</th>
+                <th>{{#str}}ssup_in_col_detail, local_rtocompliance{{/str}}</th>
+                <th>{{#str}}ssup_in_col_outcome, local_rtocompliance{{/str}}</th>
+                <th>{{#str}}ssup_in_col_by, local_rtocompliance{{/str}}</th>
+                <th>{{#str}}ssup_in_col_actions, local_rtocompliance{{/str}}</th>
+            </tr></thead>
+            <tbody>
+            {{#notes}}
+            <tr>
+                <td class="text-nowrap">{{date}}</td>
+                <td>{{type}}</td>
+                <td class="ssup-in-detailcell">
+                    {{#category}}<div class="ssup-in-cat">{{category}}</div>{{/category}}
+                    {{{detail}}}
+                    {{#actiontaken}}<div class="ssup-in-action"><strong>{{#str}}ssup_in_action, local_rtocompliance{{/str}}</strong> {{{actiontaken}}}</div>{{/actiontaken}}
+                    {{#confidential}}<div class="ssup-in-confwrap"><span class="ssup-in-conf">{{#str}}ssup_in_confidential, local_rtocompliance{{/str}}</span></div>{{/confidential}}
+                </td>
+                <td class="text-nowrap">{{outcome}}</td>
+                <td class="text-nowrap">{{recordedby}}</td>
+                <td class="text-nowrap ssup-in-actcell">
+                    <form method="post" action="{{pageurl}}" data-rtoc-confirm="{{#cleanstr}}ssup_in_delete_confirm, local_rtocompliance{{/cleanstr}}" class="d-inline">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="studentid" value="{{studentid}}">
+                        <input type="hidden" name="noteid" value="{{id}}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">{{#str}}ssup_in_delete, local_rtocompliance{{/str}}</button>
+                    </form>
+                </td>
+            </tr>
+            {{/notes}}
+            </tbody>
+        </table>
+        {{/hasnotes}}
+    </div>
+    {{/hasselected}}
+
+    <div class="ssup-related">
+        <h4 class="ssup-relatedtitle">{{#str}}ssup_related, local_rtocompliance{{/str}}</h4>
+        <div class="ssup-relatedlinks">
+            <a href="{{supporturl}}" class="btn btn-outline-primary btn-sm">{{#str}}ssup_title, local_rtocompliance{{/str}}</a>
+            <a href="{{studentsurl}}" class="btn btn-outline-primary btn-sm">{{#str}}student_records, local_rtocompliance{{/str}}</a>
+        </div>
+    </div>
+</div>

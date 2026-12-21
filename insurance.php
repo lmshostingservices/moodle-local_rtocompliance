@@ -37,24 +37,10 @@ $PAGE->set_heading(get_string('insurance', 'local_rtocompliance'));
 
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('insurance', 'local_rtocompliance'), null, null, 'insurance');
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Insurance Register');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/insurance_edit.php'),
-    'Add Insurance Policy',
-    ['class' => 'btn btn-primary', 'title' => 'Add a new insurance policy to the register']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Required Insurance Types');
-echo html_writer::tag('p', 'Track public liability, professional indemnity, and workers compensation insurance with coverage mapping to delivery modes and locations. Set up expiry alerts to ensure continuous coverage.');
-echo html_writer::end_div();
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
 
 $policies = [];
 if ($DB->get_manager()->table_exists('local_rtocompliance_insurance')) {
@@ -94,74 +80,71 @@ foreach ($requiredtypes as $key => $type) {
         'icon' => 'shield',
     ];
 }
-echo local_rtocompliance_render_stat_cards($insurancecards, 'stats-cards mb-4');
+$templatedata = [
+    'pageheading' => $str('gins_heading'),
+    'addbutton' => [
+        'url' => (new moodle_url('/local/rtocompliance/insurance_edit.php'))->out(false),
+        'label' => $str('gins_add'),
+        'tooltip' => $str('gins_add_t'),
+    ],
+    'intro' => ['introtitle' => $str('gins_intro_title'), 'introtext' => $str('gins_intro_text')],
+    'sections' => [],
+];
+$section = ['sectionhtml' => local_rtocompliance_render_stat_cards($insurancecards, 'stats-cards mb-4')];
 
 if ($policies) {
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Type', ['title' => 'Type of insurance policy']);
-    echo html_writer::tag('th', 'Provider', ['title' => 'Insurer providing the policy']);
-    echo html_writer::tag('th', 'Policy Number', ['title' => 'Insurer policy reference number']);
-    echo html_writer::tag('th', 'Coverage', ['title' => 'Amount of cover provided by the policy']);
-    echo html_writer::tag('th', 'Expiry Date', ['title' => 'Date the policy expires']);
-    echo html_writer::tag('th', 'Status', ['title' => 'Whether the policy is current, expiring soon or expired']);
-    echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
+    $rows = [];
     foreach ($policies as $policy) {
         $daysuntil = ceil(($policy->expirydate - time()) / 86400);
         $statusclass = 'badge-success';
-        $status = 'Current';
+        $status = $str('gins_current');
 
         if ($daysuntil < 0) {
             $statusclass = 'badge-danger';
-            $status = 'Expired';
+            $status = $str('gins_expired');
         } else if ($daysuntil < 30) {
             $statusclass = 'badge-warning';
-            $status = 'Expiring Soon';
+            $status = $str('gins_expiring');
         } else if ($daysuntil < 60) {
             $statusclass = 'badge-info';
-            $status = $daysuntil . ' days';
+            $status = $str('gins_days', $daysuntil);
         }
 
-        $typename = ucwords(str_replace('_', ' ', $policy->insurancetype));
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', html_writer::tag('strong', $typename));
-        echo html_writer::tag('td', format_string($policy->provider));
-        echo html_writer::tag('td', html_writer::tag('code', $policy->policynumber));
-        echo html_writer::tag('td', '$' . number_format($policy->coverageamount, 0));
-        echo html_writer::tag('td', userdate($policy->expirydate, '%d %b %Y'));
-        echo html_writer::tag('td', html_writer::tag('span', $status, ['class' => 'badge ' . $statusclass]));
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/insurance_edit.php', ['id' => $policy->id]),
-                'Edit',
-                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this insurance policy']
-            )
-        );
-        echo html_writer::end_tag('tr');
+        $rows[] = ['cells' => [
+            ['strong' => true, 'text' => ucwords(str_replace('_', ' ', $policy->insurancetype))],
+            ['html' => format_string($policy->provider)],
+            ['html' => html_writer::tag('code', s($policy->policynumber))],
+            ['text' => $str('gins_amount', number_format($policy->coverageamount, 0))],
+            ['text' => userdate($policy->expirydate, '%d %b %Y')],
+            ['badge' => true, 'badgeclass' => $statusclass, 'text' => $status],
+            ['links' => [[
+                'url' => (new moodle_url('/local/rtocompliance/insurance_edit.php', ['id' => $policy->id]))->out(false),
+                'label' => get_string('edit'),
+                'class' => 'btn btn-sm btn-secondary',
+                'linktitle' => $str('gins_edit_t'),
+            ]]],
+        ]];
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    $headers = [];
+    foreach (['type', 'provider', 'number', 'coverage', 'expiry', 'status', 'actions'] as $col) {
+        $headers[] = ['label' => $str('gins_th_' . $col), 'title' => $str('gins_th_' . $col . '_t')];
+    }
+    $section['table'] = ['tableclass' => 'data-table', 'headers' => $headers, 'rows' => $rows];
 } else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/checkpermissions', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No Insurance Policies');
-    echo html_writer::tag('p', 'Add your insurance policies to track coverage and receive expiry alerts.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/insurance_edit.php'),
-        'Add Insurance Policy',
-        ['class' => 'btn btn-primary', 'title' => 'Add a new insurance policy to the register']
-    );
-    echo html_writer::end_div();
+    $section['empty'] = [
+        'iconhtml' => $OUTPUT->pix_icon('i/checkpermissions', '', 'moodle', ['class' => 'empty-state-icon']),
+        'emptytitle' => $str('gins_empty'),
+        'emptytext' => $str('gins_empty_text'),
+        'emptybutton' => [
+            'url' => (new moodle_url('/local/rtocompliance/insurance_edit.php'))->out(false),
+            'label' => $str('gins_add'),
+            'tooltip' => $str('gins_add_t'),
+        ],
+    ];
 }
+$templatedata['sections'][] = $section;
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('insurance', 'local_rtocompliance'), null, null, 'insurance');
+echo $OUTPUT->render_from_template('local_rtocompliance/trainers_register_page', $templatedata);
 echo $OUTPUT->footer();

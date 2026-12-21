@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/data_import_tab_completions
+
+    Completions tab of the NAT import detail view.
+
+    Context variables required for this template:
+    * showing - "Showing ..." line (may contain strong tags, search term already escaped).
+    * clearurl - Clear filter link when a search is active.
+    * capped - More rows than shown and no search.
+    * showincomplete, toggleurl - Whether partial (flag N) records are shown, and the toggle link.
+    * rows - Completions: clientid, qualcode, flagy, flagn, completed, derived, yearonly, notrecorded, certdate, parchment.
+    * empty - No rows.
+
+    Example context (json):
+    {"showing": "Showing first 1 of 1 completion record.", "clearurl": "", "capped": false, "showincomplete": false, "toggleurl": "#",
+     "empty": false, "rows": [{"clientid": "C001", "qualcode": "BSB40120", "flagy": true, "completed": "30/06/2026", "certdate": "", "parchment": ""}]}
+}}
+<p class="text-muted small mb-2">{{{showing}}}{{#clearurl}} <a href="{{clearurl}}">{{#str}} di_dt_clearfilter, local_rtocompliance {{/str}}</a>{{/clearurl}}{{#capped}} <strong>{{#str}} di_dt_comps_capped, local_rtocompliance {{/str}}</strong>{{/capped}}</p>
+{{^showincomplete}}
+<p class="text-muted small mb-2 di-note di-note-warn">{{#str}} di_dt_comps_fullonly, local_rtocompliance {{/str}} <a href="{{toggleurl}}">{{#str}} di_dt_comps_showall, local_rtocompliance {{/str}}</a></p>
+{{/showincomplete}}
+{{#showincomplete}}
+<p class="text-muted small mb-2 di-note di-note-info">{{#str}} di_dt_comps_all, local_rtocompliance {{/str}} <a href="{{toggleurl}}">{{#str}} di_dt_comps_hidepartial, local_rtocompliance {{/str}}</a></p>
+{{/showincomplete}}
+<div class="table-responsive"><table class="table table-sm table-hover">
+    <thead class="thead-light"><tr>
+        <th title="{{#str}} di_th_clientid_title, local_rtocompliance {{/str}}">{{#str}} dataimport_clientid, local_rtocompliance {{/str}}</th>
+        <th title="{{#str}} di_th_qual_title, local_rtocompliance {{/str}}">{{#str}} dataimport_qual, local_rtocompliance {{/str}}</th>
+        <th title="{{#str}} di_th_fullqual_title, local_rtocompliance {{/str}}">{{#str}} di_th_fullqual, local_rtocompliance {{/str}}</th>
+        <th title="{{#str}} di_th_completed_title, local_rtocompliance {{/str}}">{{#str}} dataimport_completed, local_rtocompliance {{/str}}</th>
+        <th title="{{#str}} di_th_certdate_title, local_rtocompliance {{/str}}">{{#str}} dataimport_cert_date, local_rtocompliance {{/str}}</th>
+        <th title="{{#str}} di_th_parchment_title, local_rtocompliance {{/str}}">{{#str}} dataimport_parchment, local_rtocompliance {{/str}} <span class="badge badge-info badge-sm di-ncver-badge" title="{{#str}} di_th_ncver_title, local_rtocompliance {{/str}}">NCVER</span></th>
+    </tr></thead>
+    <tbody>
+    {{#rows}}
+        <tr{{#flagn}} class="table-warning"{{/flagn}}>
+            <td><code class="text-muted small">{{clientid}}</code></td>
+            <td><strong>{{qualcode}}</strong></td>
+            <td>{{#flagy}}<span class="badge badge-success" title="{{#str}} di_dt_flag_y_title, local_rtocompliance {{/str}}">Y</span>{{/flagy}}{{#flagn}}<span class="badge badge-warning text-dark" title="{{#str}} di_dt_flag_n_title, local_rtocompliance {{/str}}">N</span>{{/flagn}}{{^flagy}}{{^flagn}}<span class="text-muted small" title="{{#str}} di_dt_flag_none_title, local_rtocompliance {{/str}}">—</span>{{/flagn}}{{/flagy}}</td>
+            <td class="text-muted small">{{#completed}}{{completed}}{{/completed}}{{#derived}}<em title="{{#str}} di_dt_derived_title, local_rtocompliance {{/str}}">{{derived}}</em>{{/derived}}{{#yearonly}}<em title="{{#str}} di_dt_yearonly_title, local_rtocompliance {{/str}}">{{yearonly}}</em>{{/yearonly}}{{#notrecorded}}<em class="text-muted">{{#str}} di_dt_notrecorded, local_rtocompliance {{/str}}</em>{{/notrecorded}}</td>
+            <td class="text-muted small">{{#certdate}}{{certdate}}{{/certdate}}{{^certdate}}<em class="text-muted">{{#str}} di_dt_notrecorded, local_rtocompliance {{/str}}</em>{{/certdate}}</td>
+            {{#parchment}}<td><code class="text-success font-weight-bold">{{parchment}}</code></td>{{/parchment}}
+            {{^parchment}}<td class="text-muted small"><em>{{#str}} di_dt_notrecorded, local_rtocompliance {{/str}}</em></td>{{/parchment}}
+        </tr>
+    {{/rows}}
+    {{#empty}}<tr><td colspan="6" class="text-center text-muted py-3">{{#str}} di_dt_comps_none, local_rtocompliance {{/str}}</td></tr>{{/empty}}
+    </tbody>
+</table></div>

@@ -1,3 +1,32 @@
+## [v6.9.0] - 2026-12-21
+
+**Moodle Marketplace review fixes (MMRT-166, round 4): language strings and templates for every page.**
+
+### Changed
+
+- All user-visible text on the plugin's pages, forms, admin settings, notices, web service messages
+  and JavaScript now comes from the language file (about 9,700 new strings), so the plugin can be
+  translated. The page help cards, FAQ, support centre and practice guides are strings too.
+- The older admin pages no longer echo HTML from PHP: they render through about 150 new Mustache
+  templates (data import, reconciliation, NAT export, qualification builder pages, certificates and
+  the certificate hub, Statement of Attainment, students, USI settings, trainers, TAS, governance,
+  validation, risk, supervision, deadlines, surveys, suitability, RPL, complaints, help pages and
+  the navigation sidebar). Their inline styles moved into `styles.css`.
+- JavaScript text is loaded through `core/str` (new helper module `local_rtocompliance/lang`).
+- The certificate editor's floating properties panel and the RPL evidence matrix editor moved
+  into AMD modules.
+
+### Fixed
+
+- Reconciliation showed a 100% ID match rate whatever the data (a variable was used before it was set).
+- The certificate verification page failed when formatting dates.
+- The certificate hub queue tab failed on a missing database column.
+- Role tooltips on the Trainers page showed "&amp;" instead of "&".
+- Two links in the TAS editor broke on sites installed in a subfolder.
+- Saving plugin settings with no changes showed a missing string.
+
+Nothing to do after upgrading.
+
 ## [v6.8.9] - 2026-12-19
 
 **Moodle Marketplace review follow-up (MMRT-166): no inline JavaScript left.**

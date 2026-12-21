@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/survey_respond
+
+    Token-gated Quality Indicator questionnaire: the thank-you card, or the questionnaire form.
+
+    Context variables required for this template:
+    * thanks - Show the thank-you card instead of the form.
+    * thanksparas - Paragraphs on the thank-you card.
+    * thanksnote - Small note at the end of the thank-you card.
+    * form - Show the questionnaire form.
+    * heading - Questionnaire title.
+    * subheading - Survey year line.
+    * hello - Greeting HTML (built in PHP with the name escaped), empty when there is no name.
+    * action - Form action URL.
+    * sesskey - Session key.
+    * scales - Scales: label, items (id, number, text, options (value, label)).
+
+    Example context (json):
+    {
+        "thanks": false,
+        "form": true,
+        "heading": "Learner Satisfaction Survey",
+        "subheading": "Quality Indicator Survey - 2026",
+        "hello": "Hello <strong>Sam</strong>,",
+        "action": "https://example.com/local/rtocompliance/survey_respond.php?token=abc",
+        "sesskey": "abc",
+        "scales": [
+            {"label": "Trainer Quality", "items": [
+                {"id": "lq1", "number": 1, "text": "Trainers encouraged learners to ask questions.",
+                 "options": [{"value": 1, "label": "Strongly Disagree"}]}
+            ]}
+        ]
+    }
+}}
+<div class="compliance-container">
+{{#thanks}}
+    <div class="info-card qsr-thanks">
+        <h2 class="qsr-thanks-title">{{#str}} qsr_thankyou, local_rtocompliance {{/str}}</h2>
+        {{#thanksparas}}<p>{{.}}</p>{{/thanksparas}}
+        <p class="qsr-thanks-note">{{thanksnote}}</p>
+    </div>
+{{/thanks}}
+{{#form}}
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+        <p class="text-muted">{{subheading}}</p>
+    </div>
+    {{#hello}}
+    <div class="info-card qsr-intro">
+        <p>{{{hello}}}</p>
+        <p>{{#str}} qsr_intro, local_rtocompliance {{/str}}</p>
+        <p>{{#str}} qsr_scaleintro, local_rtocompliance {{/str}}</p>
+    </div>
+    {{/hello}}
+    <form method="post" action="{{action}}" class="qsr-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="submit" value="yes">
+        {{#scales}}
+        <h3 class="qsr-scale-title">{{label}}</h3>
+        {{#items}}
+        <div class="info-card qsr-item">
+            <p class="qsr-item-text"><span class="qsr-item-num">{{number}}.</span> {{text}}</p>
+            <div class="qsr-options">
+                {{#options}}
+                <label class="qsr-option">
+                    <input type="radio" name="{{id}}" value="{{value}}" required class="qsr-option-input">
+                    <span class="qsr-option-label">{{label}}</span>
+                </label>
+                {{/options}}
+            </div>
+        </div>
+        {{/items}}
+        {{/scales}}
+        <div class="info-card qsr-comments">
+            <p class="qsr-comments-label">{{#str}} qsr_comments, local_rtocompliance {{/str}}</p>
+            <textarea name="comments" rows="4" class="qsr-comments-input" placeholder="{{#cleanstr}} qsr_comments_ph, local_rtocompliance {{/cleanstr}}"></textarea>
+        </div>
+        <div class="qsr-submit">
+            <button type="submit" class="btn btn-primary qsr-submit-btn">{{#str}} qsr_submit, local_rtocompliance {{/str}}</button>
+        </div>
+    </form>
+{{/form}}
+</div>

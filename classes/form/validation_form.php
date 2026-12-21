@@ -68,7 +68,7 @@ class validation_form extends \moodleform {
         $mform->setDefault('validationtype', 'ongoing');
         $mform->addHelpButton('validationtype', 'validationtype', 'local_rtocompliance');
 
-        $mform->addElement('header', 'riskassessment', 'Risk Assessment');
+        $mform->addElement('header', 'riskassessment', get_string('gvf_riskassessme', 'local_rtocompliance'));
         $mform->addHelpButton('riskassessment', 'riskassessment_header', 'local_rtocompliance');
 
         $riskoptions = [
@@ -84,34 +84,34 @@ class validation_form extends \moodleform {
             'static',
             'riskfactorshelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Select all risk factors that apply. These help determine validation priority and frequency.</div>'
+            \html_writer::div(get_string('gvf_alert1', 'local_rtocompliance'), 'alert alert-info gvf-alert')
         );
 
         $riskfactors = [
-            'new_product' => 'New training product (not delivered before)',
-            'new_trainer' => 'New trainer/assessor delivering this product',
-            'high_enrolments' => 'High enrolment numbers (>50 per year)',
-            'high_complaints' => 'History of complaints in this product area',
-            'low_completion' => 'Low completion rates (<70%)',
-            'regulatory_focus' => 'Product area under regulatory focus/audit',
-            'industry_change' => 'Recent industry changes affecting content',
-            'external_issues' => 'Issues identified by external parties',
-            'long_gap' => 'Long time since last validation (>12 months)',
-            'assessment_issues' => 'Previous assessment moderation issues',
-            'student_feedback' => 'Negative student feedback',
-            'employer_feedback' => 'Negative employer feedback',
+            'new_product' => get_string('gvf_newtrainingproductnot', 'local_rtocompliance'),
+            'new_trainer' => get_string('gvf_newtrainerassessordelive', 'local_rtocompliance'),
+            'high_enrolments' => get_string('gvf_highenrolmennumbers50', 'local_rtocompliance'),
+            'high_complaints' => get_string('gvf_historycomplainproductar', 'local_rtocompliance'),
+            'low_completion' => get_string('gvf_lowcompletirates70', 'local_rtocompliance'),
+            'regulatory_focus' => get_string('gvf_productareaunderregulato', 'local_rtocompliance'),
+            'industry_change' => get_string('gvf_recentindustrychangesaff', 'local_rtocompliance'),
+            'external_issues' => get_string('gvf_issuesidentifiexternalpa', 'local_rtocompliance'),
+            'long_gap' => get_string('gvf_longtimesincelast', 'local_rtocompliance'),
+            'assessment_issues' => get_string('gvf_previousassessmemoderati', 'local_rtocompliance'),
+            'student_feedback' => get_string('gvf_negativestudentfeedback', 'local_rtocompliance'),
+            'employer_feedback' => get_string('gvf_negativeemployerfeedback', 'local_rtocompliance'),
         ];
         $factorgroup = [];
         foreach ($riskfactors as $code => $label) {
             $factorgroup[] = $mform->createElement('advcheckbox', "riskfactor_{$code}", '', $label, [], ['0', $code]);
         }
-        $mform->addGroup($factorgroup, 'riskfactorsgroup', 'Risk Factors', '<br>', false);
+        $mform->addGroup($factorgroup, 'riskfactorsgroup', get_string('gvf_riskfactors', 'local_rtocompliance'), '<br>', false);
         $mform->addHelpButton('riskfactorsgroup', 'risk_factors', 'local_rtocompliance');
 
-        $mform->addElement('textarea', 'riskfactors', 'Additional Risk Notes', ['rows' => 2, 'cols' => 80, 'placeholder' => 'Add any additional risk factors not listed above...']);
+        $mform->addElement('textarea', 'riskfactors', get_string('gvf_additionrisknotes', 'local_rtocompliance'), ['rows' => 2, 'cols' => 80, 'placeholder' => get_string('gvf_addadditionriskfactors', 'local_rtocompliance')]);
         $mform->setType('riskfactors', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
-        $mform->addElement('header', 'schedule', 'Schedule');
+        $mform->addElement('header', 'schedule', get_string('gvf_schedule2', 'local_rtocompliance'));
         $mform->addHelpButton('schedule', 'schedule_header', 'local_rtocompliance');
 
         $mform->addElement('date_selector', 'scheduleddate', get_string('scheduled_date', 'local_rtocompliance'));
@@ -122,10 +122,10 @@ class validation_form extends \moodleform {
         $mform->addHelpButton('actualdate', 'actualdate', 'local_rtocompliance');
 
         $statusoptions = [
-            'scheduled' => 'Scheduled',
-            'in_progress' => 'In Progress',
-            'completed' => 'Completed',
-            'cancelled' => 'Cancelled',
+            'scheduled' => get_string('gvf_schedule', 'local_rtocompliance'),
+            'in_progress' => get_string('gvf_progress', 'local_rtocompliance'),
+            'completed' => get_string('gvf_complete', 'local_rtocompliance'),
+            'cancelled' => get_string('gvf_cancelle', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'status', get_string('status', 'local_rtocompliance'), $statusoptions);
         $mform->setDefault('status', 'scheduled');
@@ -139,19 +139,21 @@ class validation_form extends \moodleform {
         if ($DB->get_manager()->table_exists('local_rtocompliance_validators')) {
             $validators = $DB->get_records('local_rtocompliance_validators', ['status' => 'active'], 'fullname ASC', 'id, fullname, roletype');
             foreach ($validators as $v) {
-                $rolelabel = '';
+                $rolekey = '';
                 if ($v->roletype === '3a') {
-                    $rolelabel = ' (Lead Validator)';
+                    $rolekey = 'gvf_val_lead';
                 } else if ($v->roletype === '3b') {
-                    $rolelabel = ' (Panel Validator)';
+                    $rolekey = 'gvf_val_panel';
                 }
-                $validatoroptions[$v->id] = $v->fullname . $rolelabel;
+                $validatoroptions[$v->id] = $rolekey !== ''
+                    ? get_string($rolekey, 'local_rtocompliance', $v->fullname)
+                    : $v->fullname;
             }
         }
         if ($DB->get_manager()->table_exists('local_rtocompliance_trainers')) {
             foreach (\local_rtocompliance\local\trainer_names::active() as $trainerid => $name) {
                 if (!isset($validatoroptions['trainer_' . $trainerid])) {
-                    $validatoroptions['trainer_' . $trainerid] = $name . ' (Trainer)';
+                    $validatoroptions['trainer_' . $trainerid] = get_string('gvf_val_trainer', 'local_rtocompliance', $name);
                 }
             }
         }
@@ -159,7 +161,7 @@ class validation_form extends \moodleform {
         $mform->addElement('select', 'leadvalidatorid', get_string('lead_validator', 'local_rtocompliance'), $validatoroptions);
         $mform->addHelpButton('leadvalidatorid', 'leadvalidator', 'local_rtocompliance');
 
-        $mform->addElement('text', 'leadvalidator', get_string('lead_validator', 'local_rtocompliance') . ' (Custom)', ['size' => 50, 'maxlength' => 255]);
+        $mform->addElement('text', 'leadvalidator', get_string('gvf_leadcustom', 'local_rtocompliance'), ['size' => 50, 'maxlength' => 255]);
         $mform->setType('leadvalidator', PARAM_TEXT);
         $mform->hideIf('leadvalidator', 'leadvalidatorid', 'neq', '');
 
@@ -169,39 +171,39 @@ class validation_form extends \moodleform {
         $select->setMultiple(true);
         $mform->addHelpButton('panelmemberids', 'panelmembers', 'local_rtocompliance');
 
-        $mform->addElement('textarea', 'panelmembers', get_string('panel_members', 'local_rtocompliance') . ' (Additional)', ['rows' => 2, 'cols' => 80]);
+        $mform->addElement('textarea', 'panelmembers', get_string('gvf_paneladditional', 'local_rtocompliance'), ['rows' => 2, 'cols' => 80]);
         $mform->setType('panelmembers', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
-        $mform->addElement('header', 'methodology', 'Methodology');
+        $mform->addElement('header', 'methodology', get_string('gvf_methodol', 'local_rtocompliance'));
         $mform->addHelpButton('methodology', 'methodology_header', 'local_rtocompliance');
 
         $mform->addElement(
             'static',
             'methodologyhelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Select validation methodologies used. A combination of methods provides stronger validation evidence.</div>'
+            \html_writer::div(get_string('gvf_alert2', 'local_rtocompliance'), 'alert alert-info gvf-alert')
         );
 
         $methodologies = [
-            'tool_review' => 'Assessment Tool Review (check tools against TAS/competency requirements)',
-            'evidence_review' => 'Student Evidence Review (examine completed assessments)',
-            'judgement_review' => 'Assessor Judgement Review (cross-mark selected assessments)',
-            'mapping_check' => 'Competency Mapping Check (verify assessment covers all UoC requirements)',
-            'industry_feedback' => 'Industry Panel Feedback (industry experts review assessment approach)',
-            'moderator_review' => 'External Moderation (independent assessor cross-marking)',
-            'compliance_check' => 'Compliance Verification (check against Standards for RTOs)',
-            'rpl_review' => 'RPL Portfolio Review (for RPL-heavy assessments)',
-            'observation_review' => 'Observation Criteria Review (practical assessment checklists)',
-            'benchmarking' => 'Benchmarking (compare with other RTOs/industry practice)',
+            'tool_review' => get_string('gvf_assessmetoolreviewcheck', 'local_rtocompliance'),
+            'evidence_review' => get_string('gvf_studentevidencereviewexa', 'local_rtocompliance'),
+            'judgement_review' => get_string('gvf_assessorjudgemenreviewcr', 'local_rtocompliance'),
+            'mapping_check' => get_string('gvf_competenmappingcheckveri', 'local_rtocompliance'),
+            'industry_feedback' => get_string('gvf_industrypanelfeedbackind', 'local_rtocompliance'),
+            'moderator_review' => get_string('gvf_externalmoderatiindepend', 'local_rtocompliance'),
+            'compliance_check' => get_string('gvf_complianverificacheckaga', 'local_rtocompliance'),
+            'rpl_review' => get_string('gvf_rplportfolireviewrpl', 'local_rtocompliance'),
+            'observation_review' => get_string('gvf_observatcriteriareviewpr', 'local_rtocompliance'),
+            'benchmarking' => get_string('gvf_benchmarcompareotherrtos', 'local_rtocompliance'),
         ];
         $methodgroup = [];
         foreach ($methodologies as $code => $label) {
             $methodgroup[] = $mform->createElement('advcheckbox', "method_{$code}", '', $label, [], ['0', $code]);
         }
-        $mform->addGroup($methodgroup, 'methodologiesgroup', 'Validation Methods Used', '<br>', false);
+        $mform->addGroup($methodgroup, 'methodologiesgroup', get_string('gvf_validatimethodsused', 'local_rtocompliance'), '<br>', false);
         $mform->addHelpButton('methodologiesgroup', 'methodology_samples', 'local_rtocompliance');
 
-        $mform->addElement('textarea', 'methodologies', 'Additional Methodology Notes', ['rows' => 2, 'cols' => 80, 'placeholder' => 'Describe any additional methodologies used...']);
+        $mform->addElement('textarea', 'methodologies', get_string('gvf_additionmethodolnotes', 'local_rtocompliance'), ['rows' => 2, 'cols' => 80, 'placeholder' => get_string('gvf_describeadditionmethodol', 'local_rtocompliance')]);
         $mform->setType('methodologies', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         $mform->addElement('text', 'samplesize', get_string('sample_size', 'local_rtocompliance'), ['size' => 10]);
@@ -209,33 +211,33 @@ class validation_form extends \moodleform {
         $mform->addHelpButton('samplesize', 'samplesize', 'local_rtocompliance');
 
         $samplingmethods = [
-            '' => 'Select sampling method...',
-            'random' => 'Random Sampling - Randomly selected student assessments',
-            'stratified' => 'Stratified Sampling - Samples from different cohorts/locations/trainers',
-            'purposive' => 'Purposive Sampling - Selected based on specific criteria (e.g., borderline passes)',
-            'comprehensive' => 'Comprehensive Review - All assessments reviewed (small cohort)',
-            'cluster' => 'Cluster Sampling - All assessments from selected groups/classes',
-            'systematic' => 'Systematic Sampling - Every nth assessment (e.g., every 5th)',
-            'convenience' => 'Convenience Sampling - Recently completed assessments',
+            '' => get_string('gvf_selectsamplingmethod', 'local_rtocompliance'),
+            'random' => get_string('gvf_randomsamplingrandomlyse', 'local_rtocompliance'),
+            'stratified' => get_string('gvf_stratifisamplingsamplesd', 'local_rtocompliance'),
+            'purposive' => get_string('gvf_purposivsamplingselected', 'local_rtocompliance'),
+            'comprehensive' => get_string('gvf_comprehereviewassessmere', 'local_rtocompliance'),
+            'cluster' => get_string('gvf_clustersamplingassessmes', 'local_rtocompliance'),
+            'systematic' => get_string('gvf_systematsamplingeverynth', 'local_rtocompliance'),
+            'convenience' => get_string('gvf_conveniesamplingrecently', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'samplingmethod', get_string('sampling_method', 'local_rtocompliance'), $samplingmethods);
         $mform->addHelpButton('samplingmethod', 'samplingmethod', 'local_rtocompliance');
 
         // Standard 1.5 (T-P1-1): Validator independence.
-        $mform->addElement('header', 'independence', 'Independence (Standard 1.5)');
+        $mform->addElement('header', 'independence', get_string('gvf_independstandard15', 'local_rtocompliance'));
 
         $mform->addElement(
             'static',
             'independencehelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Standard 1.5 requires that the validation outcome is not solely determined by a person who designed or delivered the assessment being validated. Confirm independence before marking a validation as <strong>Completed</strong>.</div>'
+            \html_writer::div(get_string('gvf_alert3', 'local_rtocompliance'), 'alert alert-info gvf-alert')
         );
 
         $mform->addElement(
             'advcheckbox',
             'independenceconfirmed',
-            'Validator independence',
-            'I confirm the validation outcome was NOT solely determined by a person who designed or delivered the assessment being validated (Standard 1.5)',
+            get_string('gvf_validatoindepend', 'local_rtocompliance'),
+            get_string('gvf_iconfirmvalidatioutcome', 'local_rtocompliance'),
             [],
             ['0', '1']
         );
@@ -244,42 +246,39 @@ class validation_form extends \moodleform {
         $mform->addElement(
             'textarea',
             'independencedeclaration',
-            'Independence declaration',
-            ['rows' => 3, 'cols' => 80, 'placeholder' => 'Describe how independence was assured — who validated, and who made the final judgement']
+            get_string('gvf_independdeclarat', 'local_rtocompliance'),
+            ['rows' => 3, 'cols' => 80, 'placeholder' => get_string('gvf_describehowindependwas', 'local_rtocompliance')]
         );
         $mform->setType('independencedeclaration', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
-        $mform->addElement('header', 'outcomes', 'Outcomes');
+        $mform->addElement('header', 'outcomes', get_string('gvf_outcomes', 'local_rtocompliance'));
         $mform->addHelpButton('outcomes', 'outcomes_header', 'local_rtocompliance');
 
         $mform->addElement(
             'static',
             'outcomeshelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">
-            <strong>Findings Count:</strong> Total number of issues/improvements identified during validation.<br>
-            <strong>Report Document URL:</strong> Paste the full URL to the validation report (Google Drive, SharePoint, OneDrive, or any accessible link). The URL will appear as a "View Report" button in the Validation Schedule and Completed Events lists.<br>
-            <strong>ADC Linked:</strong> Check if validation evidence is attached to Annual Declaration of Compliance documentation.</div>'
+            \html_writer::div(get_string('gvf_alert4', 'local_rtocompliance'), 'alert alert-info gvf-alert')
         );
 
         // Standard 1.5 (P2-2): Validation outcome and rectification actions.
         $outcomeoptions = [
-            '' => 'Not yet determined',
-            'compliant' => 'Compliant',
-            'improvements_required' => 'Improvements required',
-            'noncompliant' => 'Non-compliant',
+            '' => get_string('gvf_notyetdetermin', 'local_rtocompliance'),
+            'compliant' => get_string('gvf_complian', 'local_rtocompliance'),
+            'improvements_required' => get_string('gvf_improvemrequired', 'local_rtocompliance'),
+            'noncompliant' => get_string('gvf_noncomplian', 'local_rtocompliance'),
         ];
-        $mform->addElement('select', 'outcome', 'Validation Outcome', $outcomeoptions);
+        $mform->addElement('select', 'outcome', get_string('gvf_validatioutcome', 'local_rtocompliance'), $outcomeoptions);
 
         $mform->addElement(
             'textarea',
             'improvements',
-            'Improvements / Rectification Actions',
-            ['rows' => 4, 'cols' => 80, 'placeholder' => 'Document improvements required and rectification actions arising from this validation (what, who, by when).']
+            get_string('gvf_improvemrectificactions', 'local_rtocompliance'),
+            ['rows' => 4, 'cols' => 80, 'placeholder' => get_string('gvf_documentimprovemrequired', 'local_rtocompliance')]
         );
         $mform->setType('improvements', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
-        $mform->addElement('text', 'findingscount', 'Number of Findings', ['size' => 10]);
+        $mform->addElement('text', 'findingscount', get_string('gvf_numberfindings', 'local_rtocompliance'), ['size' => 10]);
         $mform->setType('findingscount', PARAM_INT);
         $mform->setDefault('findingscount', 0);
         $mform->addHelpButton('findingscount', 'findings_count', 'local_rtocompliance');
@@ -287,22 +286,17 @@ class validation_form extends \moodleform {
         $mform->addElement(
             'textarea',
             'findings',
-            'Findings & Recommendations',
-            ['rows' => 5, 'cols' => 80, 'placeholder' => 'Document each finding with:
-- Issue identified
-- Severity (minor/major/critical)
-- Recommended action
-- Responsible person
-- Due date for action']
+            get_string('gvf_findingsrecommen', 'local_rtocompliance'),
+            ['rows' => 5, 'cols' => 80, 'placeholder' => get_string('gvf_findings_ph', 'local_rtocompliance')]
         );
         $mform->setType('findings', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('findings', 'findings', 'local_rtocompliance');
 
-        $mform->addElement('text', 'reportdocument', 'Report Document URL', ['size' => 80, 'maxlength' => 500, 'placeholder' => 'https://drive.google.com/... or https://sharepoint.com/...']);
+        $mform->addElement('text', 'reportdocument', get_string('gvf_reportdocumenturl', 'local_rtocompliance'), ['size' => 80, 'maxlength' => 500, 'placeholder' => 'https://drive.google.com/... or https://sharepoint.com/...']);
         $mform->setType('reportdocument', PARAM_URL);
         $mform->addHelpButton('reportdocument', 'report_document', 'local_rtocompliance');
 
-        $mform->addElement('advcheckbox', 'adclinked', 'Link to Annual Declaration of Compliance (ADC)', 'Include as ADC evidence for ASQA reporting');
+        $mform->addElement('advcheckbox', 'adclinked', get_string('gvf_linkannualdeclaratcompli', 'local_rtocompliance'), get_string('gvf_includeadcevidenceasqa', 'local_rtocompliance'));
         $mform->setDefault('adclinked', 0);
         $mform->addHelpButton('adclinked', 'adc_linked', 'local_rtocompliance');
 
@@ -326,7 +320,7 @@ class validation_form extends \moodleform {
         $errors = parent::validation($data, $files);
 
         if (($data['status'] ?? '') === 'completed' && empty($data['independenceconfirmed'])) {
-            $errors['independenceconfirmed'] = 'You must confirm validator independence (Standard 1.5) before a validation can be marked as Completed.';
+            $errors['independenceconfirmed'] = get_string('gvf_youmustconfirmvalidato', 'local_rtocompliance');
         }
 
         return $errors;

@@ -32,8 +32,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component    = 'local_rtocompliance';
-$plugin->version      = 2026121900;
-$plugin->release      = '6.8.9';
+$plugin->version      = 2026122100;
+$plugin->release      = '6.9.0';
 $plugin->requires     = 2024042200; // Moodle 4.4.
 $plugin->supported    = [404, 503];
 $plugin->maturity     = MATURITY_STABLE;

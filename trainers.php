@@ -156,20 +156,24 @@ if ($rtocrepair && $rtocisadmin && confirm_sesskey()) {
             $f = new xmldb_field($c[0], $c[1], $c[2], $c[3], $c[4], $c[5], $c[6], $c[7]);
             if (!$dbman->field_exists($tbl, $f)) {
                 $dbman->add_field($tbl, $f);
-                $repairs[] = 'Added column ' . $c[0];
+                $repairs[] = get_string('trs_repair_added', 'local_rtocompliance', $c[0]);
             }
         }
         // OPcache reset if available — fixes stale-bytecode 500s after deploy.
         if (function_exists('opcache_reset')) {
             @opcache_reset();
-            $repairs[] = 'OPcache reset';
+            $repairs[] = get_string('trs_repair_opcache', 'local_rtocompliance');
         }
     } catch (\Throwable $e) {
-        $repairs[] = 'REPAIR ERROR: ' . $e->getMessage();
+        $repairs[] = get_string('trs_repair_error', 'local_rtocompliance', $e->getMessage());
     }
     redirect(
         new moodle_url('/local/rtocompliance/trainers.php'),
-        'Schema repair complete: ' . (empty($repairs) ? 'no changes needed' : implode('; ', $repairs)),
+        get_string(
+            'trs_repair_done',
+            'local_rtocompliance',
+            empty($repairs) ? get_string('trs_repair_nochanges', 'local_rtocompliance') : implode('; ', $repairs)
+        ),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -244,8 +248,6 @@ $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('trainers', 'local_rtocompliance'), null, null, 'trainers');
 
-echo html_writer::start_div('trainers-container');
-
 // ---- Detect Moodle teachers without an RTO compliance profile ----
 try {
     $unregisteredteachers = $DB->get_records_sql(
@@ -265,47 +267,26 @@ try {
     $unregisteredteachers = [];
     $rtoccapturederrors[] = '[unregistered_teachers] ' . $e->getMessage();
 }
+$ctx = [
+    'addurl' => (new moodle_url('/local/rtocompliance/trainer_edit.php'))->out(false),
+];
 if (!empty($unregisteredteachers)) {
-    $importurl = new moodle_url(
+    $count = count($unregisteredteachers);
+    $ctx['hasunregistered'] = true;
+    $ctx['unregisteredheading'] = get_string($count > 1 ? 'trs_unreg_many' : 'trs_unreg_one', 'local_rtocompliance', $count);
+    $ctx['unregistered'] = [];
+    foreach ($unregisteredteachers as $t) {
+        $ctx['unregistered'][] = ['label' => fullname($t) . ' (' . $t->email . ')'];
+    }
+    $ctx['importurl'] = (new moodle_url(
         '/local/rtocompliance/trainers.php',
         [
             'action'  => 'importtrainers',
             'sesskey' => sesskey(),
         ]
-    );
-    $count = count($unregisteredteachers);
-
-    echo html_writer::start_div('alert alert-info');
-    echo html_writer::tag(
-        'strong',
-        $count . ' Moodle teacher' . ($count > 1 ? 's have' : ' has') . ' no RTO compliance profile yet.'
-    );
-    echo html_writer::tag(
-        'p',
-        'These Moodle users hold an editing teacher, teacher, or manager role in at least one course '
-            . 'but have not been added to the Trainer Register. They are invisible in the trainer list below.'
-    );
-    echo html_writer::start_tag('ul');
-    foreach ($unregisteredteachers as $t) {
-        echo html_writer::tag('li', fullname($t) . ' (' . $t->email . ')');
-    }
-    echo html_writer::end_tag('ul');
-    echo html_writer::link(
-        $importurl->out(false),
-        'Import ' . $count . ' Moodle Teacher' . ($count > 1 ? 's' : '') . ' as RTO Trainer Profile' . ($count > 1 ? 's' : ''),
-        ['class' => 'btn btn-info', 'title' => 'Create RTO trainer profiles for these Moodle teachers so they appear in the register']
-    );
-    echo html_writer::end_div();
+    ))->out(false);
+    $ctx['importlabel'] = get_string($count > 1 ? 'trs_import_many' : 'trs_import_one', 'local_rtocompliance', $count);
 }
-
-echo html_writer::start_div('trainers-header');
-echo html_writer::tag('h2', get_string('trainers', 'local_rtocompliance'));
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/trainer_edit.php'),
-    get_string('add_trainer', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary', 'title' => 'Add a new trainer or assessor profile to the register']
-);
-echo html_writer::end_div();
 
 // ── Quick Statistics cards ────────────────────────────────────────────────────
 $now30      = strtotime('+30 days');
@@ -344,7 +325,7 @@ try {
     $rtoccapturederrors[] = '[wwcc] ' . $e->getMessage();
 }
 
-echo local_rtocompliance_render_stat_cards([
+$statcardshtml = local_rtocompliance_render_stat_cards([
     [
         'label' => get_string('trainers_card1', 'local_rtocompliance'),
         'value' => $totalt,
@@ -416,43 +397,23 @@ echo local_rtocompliance_render_stat_cards([
         'tip' => get_string('trainers_card10_tip', 'local_rtocompliance'),
     ],
 ], 'stats-cards mb-4');
-
-echo html_writer::start_tag('form', ['method' => 'get', 'class' => 'mb-3']);
-echo html_writer::start_div('form-inline');
-echo html_writer::tag('label', get_string('filterbystatus', 'local_rtocompliance'), ['class' => 'mr-2']);
-echo html_writer::start_tag('select', ['name' => 'status', 'class' => 'form-control mr-2', 'data-rtoc-autosubmit' => '1']);
-$allattr = ['value' => ''];
-if (empty($status)) {
-    $allattr['selected'] = 'selected';
+$ctx['statcards'] = $statcardshtml;
+$ctx['statusoptions'] = [];
+foreach (
+    [
+        '' => get_string('all'),
+        'current' => get_string('status_current', 'local_rtocompliance'),
+        'expiring' => get_string('status_expiring', 'local_rtocompliance'),
+        'expired' => get_string('status_expired', 'local_rtocompliance'),
+        'policyapproved' => get_string('trs_filter_policy', 'local_rtocompliance'),
+    ] as $optvalue => $optlabel
+) {
+    $ctx['statusoptions'][] = [
+        'optvalue' => $optvalue,
+        'optlabel' => $optlabel,
+        'selected' => $optvalue === '' ? empty($status) : $status === $optvalue,
+    ];
 }
-echo html_writer::tag('option', get_string('all'), $allattr);
-
-$currentattr = ['value' => 'current'];
-if ($status === 'current') {
-    $currentattr['selected'] = 'selected';
-}
-echo html_writer::tag('option', get_string('status_current', 'local_rtocompliance'), $currentattr);
-
-$expiringattr = ['value' => 'expiring'];
-if ($status === 'expiring') {
-    $expiringattr['selected'] = 'selected';
-}
-echo html_writer::tag('option', get_string('status_expiring', 'local_rtocompliance'), $expiringattr);
-
-$expiredattr = ['value' => 'expired'];
-if ($status === 'expired') {
-    $expiredattr['selected'] = 'selected';
-}
-echo html_writer::tag('option', get_string('status_expired', 'local_rtocompliance'), $expiredattr);
-
-$policyattr = ['value' => 'policyapproved'];
-if ($status === 'policyapproved') {
-    $policyattr['selected'] = 'selected';
-}
-echo html_writer::tag('option', 'Credential Policy Approved', $policyattr);
-echo html_writer::end_tag('select');
-echo html_writer::end_div();
-echo html_writer::end_tag('form');
 
 $sql = "SELECT t.*, u.firstname, u.lastname, u.email, u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename
         FROM {local_rtocompliance_trainers} t
@@ -508,516 +469,243 @@ try {
     $rtoccapturederrors[] = '[trainers_fetch] ' . $e->getMessage();
 }
 
-// ── Surface captured errors to site admins so prod (debugdisplay=0) is debuggable.
-if ($rtocisadmin && !empty($rtoccapturederrors)) {
-    echo html_writer::start_div('alert alert-danger', ['style' => 'margin-bottom:12px;']);
-    echo html_writer::tag('strong', 'Diagnostic info (visible to site admins only):');
-    echo html_writer::start_tag('ul', ['style' => 'margin:6px 0 6px 18px;font-family:monospace;font-size:12px;']);
-    foreach ($rtoccapturederrors as $err) {
-        echo html_writer::tag('li', s($err));
+// Trainer/Assessor role badges with ASQA practice guide tooltips (full descriptions per ASQA
+// Trainer & Assessor Qualifications Practice Guide and Standards for RTOs 2015 / 2025 Standard 3).
+$roletips = [];
+foreach (['1A', '1B', '1C', '1D', '1E', '2A', '2B', '2C', '3A', '3B'] as $rolecode) {
+    $rolekey = 'trs_role_' . strtolower($rolecode);
+    $roletips[$rolecode] = implode("\n\n", [
+        get_string($rolekey . '_title', 'local_rtocompliance'),
+        get_string($rolekey . '_p1', 'local_rtocompliance'),
+        get_string($rolekey . '_p2', 'local_rtocompliance'),
+        get_string($rolekey . '_ref', 'local_rtocompliance'),
+    ]);
+}
+$notset = get_string('trs_notset', 'local_rtocompliance');
+
+$rows = [];
+foreach ($trainers as $trainer) {
+    try {
+        // TAE STATUS CALCULATION - CRITICAL LOGIC (v3.7.42).
+        // Status under TGA is calculated from the TAE qualification ONLY — not from
+        // nextreviewdate, CPD hours, industry currency or credential policy.
+        // TAE status = "Current" if the TAE expiry date is empty (no expiry) or in the future.
+        $now = time();
+        $thirtydays = strtotime('+30 days');
+        $displaystatus = 'current';
+        $statusdebug = [];
+
+        $hastaecredential = !empty($trainer->taecredential) && $trainer->taecredential !== 'Working Towards';
+        $taeexpirydate = isset($trainer->taeexpirydate) ? $trainer->taeexpirydate : null;
+
+        $statusdebug['tae_credential'] = $trainer->taecredential ?: $notset;
+        $statusdebug['tae_date_achieved'] = $trainer->taedateachieved ? userdate($trainer->taedateachieved, '%d %b %Y') : $notset;
+        $statusdebug['tae_expiry_date'] = $taeexpirydate
+            ? userdate($taeexpirydate, '%d %b %Y')
+            : get_string('trs_noexpiry', 'local_rtocompliance');
+        $statusdebug['next_review_date'] = $trainer->nextreviewdate ? userdate($trainer->nextreviewdate, '%d %b %Y') : $notset;
+        $statusdebug['today'] = userdate($now, '%d %b %Y');
+
+        // FIX-TAE-VERSION: TAE40110 and TAE40116 are superseded qualifications under ASQA.
+        // Only TAE40122 (the 2022 version) is the current accepted standard.
+        $supersededtaeversions = ['TAE40110', 'TAE40116'];
+
+        if (!$hastaecredential) {
+            $displaystatus = 'missing';
+            $statusdebug['calculation'] = get_string('trs_calc_missing', 'local_rtocompliance');
+        } else if (in_array($trainer->taecredential, $supersededtaeversions)) {
+            $displaystatus = 'expired';
+            $statusdebug['calculation'] = get_string('trs_calc_superseded', 'local_rtocompliance', $trainer->taecredential);
+        } else if ($taeexpirydate === null || $taeexpirydate === 0) {
+            $displaystatus = 'current';
+            $statusdebug['calculation'] = get_string('trs_calc_noexpiry', 'local_rtocompliance');
+        } else if ($taeexpirydate >= $now) {
+            if ($taeexpirydate < $thirtydays) {
+                $displaystatus = 'expiring';
+                $statusdebug['calculation'] = get_string('trs_calc_expiring', 'local_rtocompliance', userdate($taeexpirydate, '%d %b %Y'));
+            } else {
+                $displaystatus = 'current';
+                $statusdebug['calculation'] = get_string('trs_calc_current', 'local_rtocompliance', userdate($taeexpirydate, '%d %b %Y'));
+            }
+        } else {
+            $displaystatus = 'expired';
+            $statusdebug['calculation'] = get_string('trs_calc_expired', 'local_rtocompliance', userdate($taeexpirydate, '%d %b %Y'));
+        }
+
+        $debugtooltip = implode("\n", [
+            get_string('trs_dbg_title', 'local_rtocompliance'),
+            '========================',
+            get_string('trs_dbg_credential', 'local_rtocompliance', $statusdebug['tae_credential']),
+            get_string('trs_dbg_achieved', 'local_rtocompliance', $statusdebug['tae_date_achieved']),
+            get_string('trs_dbg_expiry', 'local_rtocompliance', $statusdebug['tae_expiry_date']),
+            get_string('trs_dbg_review', 'local_rtocompliance', $statusdebug['next_review_date']),
+            get_string('trs_dbg_today', 'local_rtocompliance', $statusdebug['today']),
+            '------------------------',
+            get_string('trs_dbg_calc', 'local_rtocompliance', $statusdebug['calculation']),
+            get_string('trs_dbg_result', 'local_rtocompliance', strtoupper($displaystatus)),
+        ]);
+
+        $credentialpolicy = !empty($trainer->managersignoff) ? 'approved' : 'notapproved';
+        $currencycount = $DB->count_records('local_rtocompliance_trainer_currency', ['trainerid' => $trainer->id]);
+
+        $row = [
+            'name' => fullname($trainer),
+            'email' => $trainer->email,
+            'taeachieved' => !empty($trainer->taedateachieved) ? userdate($trainer->taedateachieved, '%d %b %Y') : '-',
+            'cpd' => get_string('trs_pts', 'local_rtocompliance', $trainer->cpdhours),
+            'nextreview' => $trainer->nextreviewdate ? userdate($trainer->nextreviewdate, '%d %b %Y') : '-',
+        ];
+
+        // Industry Currency — show industrycurrencydate from trainer record.
+        if (!empty($trainer->industrycurrencydate)) {
+            $row['currency'] = [
+                'label' => userdate($trainer->industrycurrencydate, '%d %b %Y'),
+                'badgeclass' => 'badge trs-bg-green',
+                'tip' => get_string('trs_currency_date_t', 'local_rtocompliance'),
+            ];
+        } else if ($currencycount > 0) {
+            $row['currency'] = [
+                'label' => get_string('trs_activities', 'local_rtocompliance', $currencycount),
+                'badgeclass' => 'badge trs-bg-grey',
+                'tip' => get_string('trs_currency_count_t', 'local_rtocompliance'),
+            ];
+        } else {
+            $row['currency'] = [
+                'label' => get_string('trs_none', 'local_rtocompliance'),
+                'badgeclass' => 'badge badge-warning trs-bg-amber',
+                'tip' => get_string('trs_currency_none_t', 'local_rtocompliance'),
+            ];
+        }
+
+        $row['roles'] = [];
+        if (!empty($trainer->credentialrole)) {
+            foreach (array_filter(array_map('trim', explode(',', $trainer->credentialrole))) as $r) {
+                $row['roles'][] = ['code' => $r, 'tip' => $roletips[$r] ?? $r];
+            }
+        }
+        $row['hasroles'] = !empty($row['roles']);
+
+        if (!empty($trainer->vocationalqualifications)) {
+            $vocresult = local_rtocompliance_decode_vocqual($trainer->vocationalqualifications);
+            if ($vocresult['error'] || trim($vocresult['text']) === '') {
+                $row['vocerror'] = true;
+            } else {
+                $displaytext = $vocresult['text'];
+                $row['voc'] = [
+                    'short' => local_rtocompliance_mb_strlen($displaytext) > 60
+                        ? local_rtocompliance_mb_substr($displaytext, 0, 60) . '…'
+                        : $displaytext,
+                    'full' => $displaytext,
+                ];
+            }
+        }
+
+        $row['signoffapproved'] = $credentialpolicy === 'approved';
+        if ($credentialpolicy === 'approved' && !empty($trainer->managersignoffdate)) {
+            $row['signoffdate'] = userdate($trainer->managersignoffdate, '%d %b %Y');
+        }
+
+        // Units being delivered (truncated for table readability).
+        if (!empty($trainer->scopenotes)) {
+            $row['scope'] = [
+                'short' => local_rtocompliance_mb_strlen($trainer->scopenotes) > 60
+                    ? local_rtocompliance_mb_substr($trainer->scopenotes, 0, 60) . '…'
+                    : $trainer->scopenotes,
+                'full' => $trainer->scopenotes,
+            ];
+        }
+
+        // LLN Capability.
+        if (!empty($trainer->llncapability) && $trainer->llncapability !== 'na') {
+            $llnlabels = [
+                'ACSF 1-2'  => get_string('trs_lln_12', 'local_rtocompliance'),
+                'ACSF 3'    => get_string('trs_lln_3', 'local_rtocompliance'),
+                'ACSF 4-5'  => get_string('trs_lln_45', 'local_rtocompliance'),
+                'qualified' => get_string('trs_lln_qualified', 'local_rtocompliance'),
+                'trained'   => get_string('trs_lln_trained', 'local_rtocompliance'),
+            ];
+            $row['lln'] = $llnlabels[$trainer->llncapability] ?? $trainer->llncapability;
+        } else if (!empty($trainer->llncapability) && $trainer->llncapability === 'na') {
+            $row['llnna'] = true;
+        }
+
+        if (!empty($trainer->vetcurrencydate)) {
+            $row['vetcurrency'] = userdate($trainer->vetcurrencydate, '%d %b %Y');
+        }
+
+        // Status with debug tooltip. FIX-TRAINERS-BADGE: expired under TGA but approved under
+        // the Credential Policy uses amber styling; missing TAE is styled as expired.
+        $statusclass = 'trainer-status ' . $displaystatus;
+        if ($displaystatus === 'expired' && $credentialpolicy === 'approved') {
+            $statusclass = 'trainer-status expired-policy';
+        } else if ($displaystatus === 'missing') {
+            $statusclass = 'trainer-status expired';
+        }
+        $statuslabel = $displaystatus === 'missing'
+            ? get_string('trs_status_missing', 'local_rtocompliance')
+            : ucfirst($displaystatus);
+        if ($displaystatus === 'expired' && $credentialpolicy === 'approved') {
+            $statuslabel = get_string('trs_status_expiredpolicy', 'local_rtocompliance');
+        }
+        $row['statusclass'] = $statusclass;
+        $row['statuslabel'] = $statuslabel;
+        $row['debugtip'] = $debugtooltip;
+
+        if (!empty($trainer->taecredential)) {
+            $row['tae'] = [
+                'short' => local_rtocompliance_mb_strlen($trainer->taecredential) > 30
+                    ? local_rtocompliance_mb_substr($trainer->taecredential, 0, 30) . '…'
+                    : $trainer->taecredential,
+                'full' => $trainer->taecredential,
+            ];
+        }
+
+        // Edit / Delete: hidden delete form (JS submits it on confirm) + menu button.
+        $row['editurl'] = (new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainer->id]))->out(false);
+        $row['delformid'] = 'rtoc-del-t-' . (int)$trainer->id;
+        $row['trainerid'] = (int)$trainer->id;
+        $rows[] = $row;
+    } catch (\Throwable $e) {
+        $rtoccapturederrors[] = '[row id=' . (int)($trainer->id ?? 0) . '] ' . $e->getMessage();
+        $rows[] = [
+            'failed' => true,
+            'failtext' => get_string('trs_rowfailed', 'local_rtocompliance', fullname($trainer) ?: ('id=' . (int)($trainer->id ?? 0)))
+                . ($rtocisadmin ? ' — ' . $e->getMessage() : ''),
+        ];
     }
-    echo html_writer::end_tag('ul');
-    $repairurl = new moodle_url(
+}
+
+// Surface captured errors to site admins so prod (debugdisplay=0) is debuggable.
+if ($rtocisadmin && !empty($rtoccapturederrors)) {
+    $ctx['hasdiagnostics'] = true;
+    $ctx['diagnostics'] = array_map(function ($err) {
+        return ['message' => $err];
+    }, $rtoccapturederrors);
+    $ctx['repairurl'] = (new moodle_url(
         '/local/rtocompliance/trainers.php',
         ['rtocrepair' => 1, 'sesskey' => sesskey()]
-    );
-    echo html_writer::tag(
-        'p',
-        'If errors mention a missing column, click ' .
-            html_writer::link(
-                $repairurl->out(false),
-                'Repair schema',
-                ['class' => 'btn btn-sm btn-warning', 'title' => 'Add any missing database columns and reset the code cache']
-            ) .
-            ' to add any missing columns and reset OPcache.'
-    );
-    echo html_writer::end_div();
+    ))->out(false);
 }
 
-if ($trainers) {
-    echo html_writer::tag(
-        'div',
-        html_writer::tag('strong', 'Note: ') .
-            'A TAE credential may show as <strong>Expired</strong> under TGA yet the trainer may still be approved to deliver and assess under your RTO\'s Credential Policy. ' .
-            'Always check the <strong>Status under Credential Policy</strong> column and verify against your Credential Policy document before making staffing decisions.',
-        ['class' => 'alert alert-info', 'style' => 'margin-bottom: 12px;']
-    );
-    echo '<div class="rtoc-table-wrapper" style="overflow-x:auto;">';
-    echo html_writer::start_tag('table', ['class' => 'trainers-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    // Sortable Name column header.
-    $trainernamenextdir = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
-    $trainernamesorturl = new moodle_url(
-        '/local/rtocompliance/trainers.php',
-        [
-            'page' => 0, 'perpage' => $perpage, 'status' => $status,
-            'sort' => 'name', 'sortdir' => $trainernamenextdir,
-        ]
-    );
-    $trainernamearrow = ($sort === 'name')
-        ? ($sortdir === 'asc'
-            ? ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>'
-            : ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>')
-        : '';
-    $trainernamelink = html_writer::link(
-        $trainernamesorturl,
-        get_string('trainer_name', 'local_rtocompliance') . $trainernamearrow,
-        ['style' => 'white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold']
-    );
-    echo html_writer::tag('th', $trainernamelink, ['class' => 'rtoc-col-trainer-name', 'title' => 'Trainer or assessor name and email — click to sort']);
-    echo html_writer::tag('th', 'Role', ['title' => 'Credential role classification under the ASQA Trainer and Assessor Credential Policy']);
-    echo html_writer::tag('th', 'TAE Credential', ['title' => 'Training and assessment (TAE) qualification held']);
-    echo html_writer::tag('th', 'TAE Achieved', ['title' => 'Date the TAE qualification was achieved']);
-    echo html_writer::tag('th', 'Status under TGA', ['title' => 'Whether the TAE qualification is current under training.gov.au']);
-    echo html_writer::tag('th', 'Status under Credential Policy', ['title' => 'Whether the trainer is approved to deliver under the RTO Credential Policy']);
-    echo html_writer::tag('th', 'Vocational Competency', ['title' => 'Vocational qualifications and competency held for the units delivered']);
-    echo html_writer::tag('th', 'Units Being Delivered', ['title' => 'Units this trainer is currently delivering or assessing']);
-    echo html_writer::tag('th', 'LLN Capability', ['title' => 'Language, literacy and numeracy capability level']);
-    echo html_writer::tag('th', 'VET Currency', ['title' => 'Date of most recent VET training and assessment currency']);
-    echo html_writer::tag('th', 'Industry Currency', ['title' => 'Date or record of recent industry currency activity']);
-    echo html_writer::tag('th', 'CPD Points', ['title' => 'Continuing professional development points accrued']);
-    echo html_writer::tag('th', 'Next Review Date', ['title' => 'Date the trainer credentials are next due for review']);
-    echo html_writer::tag('th', '', ['class' => 'rtoc-sticky-right rtoc-col-actions-hdr', 'title' => 'Edit or delete this trainer']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+$ctx['hastrainers'] = !empty($trainers);
+$ctx['rows'] = $rows;
+$trainernamenextdir = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
+$ctx['namesorturl'] = (new moodle_url(
+    '/local/rtocompliance/trainers.php',
+    [
+        'page' => 0, 'perpage' => $perpage, 'status' => $status,
+        'sort' => 'name', 'sortdir' => $trainernamenextdir,
+    ]
+))->out(false);
+$ctx['sortasc'] = $sort === 'name' && $sortdir === 'asc';
+$ctx['sortdesc'] = $sort === 'name' && $sortdir === 'desc';
+$ctx['deleteaction'] = (new moodle_url('/local/rtocompliance/trainer_edit.php'))->out(false);
+$ctx['sesskey'] = sesskey();
+$ctx['pagingbar'] = $trainers ? $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url) : '';
 
-    foreach ($trainers as $trainer) {
-        try {
-            // ========================================================================
-            // TAE STATUS CALCULATION - CRITICAL LOGIC (v3.7.42)
-            // ========================================================================
-            // Status under TGA is calculated from TAE qualification ONLY
-            // NOT from nextreviewdate (which is for general credential review)
-            // NOT from CPD hours, industry currency, or credential policy
-            //
-            // RULE: TAE status = "Current" if:
-            // 1. TAE expiry date is NULL (no expiry = Current forever), OR
-            // 2. TAE expiry date is in the future
-            // ========================================================================
+echo $OUTPUT->render_from_template('local_rtocompliance/trainers', $ctx);
 
-            $now = time();
-            $thirtydays = strtotime('+30 days');
-            $displaystatus = 'current';
-            $statusreason = '';
-            $statusdebug = [];
-
-            // Check if TAE credential exists
-            $hastaecredential = !empty($trainer->taecredential) && $trainer->taecredential !== 'Working Towards';
-
-            // Get TAE expiry date (new field) - if null, TAE never expires
-            $taeexpirydate = isset($trainer->taeexpirydate) ? $trainer->taeexpirydate : null;
-
-            // Build debug info
-            $statusdebug['tae_credential'] = $trainer->taecredential ?: 'Not set';
-            $statusdebug['tae_date_achieved'] = $trainer->taedateachieved ? userdate($trainer->taedateachieved, '%d %b %Y') : 'Not set';
-            $statusdebug['tae_expiry_date'] = $taeexpirydate ? userdate($taeexpirydate, '%d %b %Y') : 'No expiry (Current forever)';
-            $statusdebug['next_review_date'] = $trainer->nextreviewdate ? userdate($trainer->nextreviewdate, '%d %b %Y') : 'Not set';
-            $statusdebug['today'] = userdate($now, '%d %b %Y');
-
-            // FIX-TAE-VERSION: TAE40110 and TAE40116 are superseded qualifications under ASQA.
-            // Only TAE40122 (the 2022 version) is the current accepted standard.
-            // Trainers holding superseded versions must display as "Expired" under TGA regardless
-            // of any manually-entered expiry date — the qualification version itself is superseded.
-            $supersededtaeversions = ['TAE40110', 'TAE40116'];
-
-            if (!$hastaecredential) {
-                // No TAE or Working Towards = show as pending/missing
-                $displaystatus = 'missing';
-                $statusreason = 'No TAE credential recorded (or "Working Towards")';
-                $statusdebug['calculation'] = 'NO TAE credential → Status = Missing';
-            } else if (in_array($trainer->taecredential, $supersededtaeversions)) {
-                // Superseded TAE version → always Expired under TGA regardless of expiry date
-                $displaystatus = 'expired';
-                $statusreason = $trainer->taecredential . ' is a superseded qualification (TAE40122 is the current version). '
-                          . 'Check the Credential Policy column — the RTO may still authorise delivery under policy.';
-                $statusdebug['calculation'] = $trainer->taecredential . ' is superseded → Status = Expired (version-based, not date-based)';
-            } else if ($taeexpirydate === null || $taeexpirydate === 0) {
-                // TAE has no expiry date = CURRENT forever (this is the normal case!)
-                $displaystatus = 'current';
-                $statusreason = 'TAE has no expiry date (Current indefinitely)';
-                $statusdebug['calculation'] = 'TAE expiry = NULL → Status = Current (no expiry)';
-            } else if ($taeexpirydate >= $now) {
-                // TAE expiry is in the future = CURRENT
-                if ($taeexpirydate < $thirtydays) {
-                    $displaystatus = 'expiring';
-                    $statusreason = 'TAE expires within 30 days (' . userdate($taeexpirydate, '%d %b %Y') . ')';
-                    $statusdebug['calculation'] = 'TAE expiry (' . userdate($taeexpirydate, '%d %b %Y') . ') < 30 days → Status = Expiring';
-                } else {
-                    $displaystatus = 'current';
-                    $statusreason = 'TAE is current (expires ' . userdate($taeexpirydate, '%d %b %Y') . ')';
-                    $statusdebug['calculation'] = 'TAE expiry (' . userdate($taeexpirydate, '%d %b %Y') . ') > today → Status = Current';
-                }
-            } else {
-                // TAE expiry is in the past = EXPIRED
-                $displaystatus = 'expired';
-                $statusreason = 'TAE expired on ' . userdate($taeexpirydate, '%d %b %Y');
-                $statusdebug['calculation'] = 'TAE expiry (' . userdate($taeexpirydate, '%d %b %Y') . ') < today → Status = Expired';
-            }
-
-            // Build debug tooltip HTML
-            $debugtooltip = "STATUS CALCULATION DEBUG\n";
-            $debugtooltip .= "========================\n";
-            $debugtooltip .= "TAE Credential: " . $statusdebug['tae_credential'] . "\n";
-            $debugtooltip .= "TAE Date Achieved: " . $statusdebug['tae_date_achieved'] . "\n";
-            $debugtooltip .= "TAE Expiry: " . $statusdebug['tae_expiry_date'] . "\n";
-            $debugtooltip .= "Next Review Date: " . $statusdebug['next_review_date'] . "\n";
-            $debugtooltip .= "Today: " . $statusdebug['today'] . "\n";
-            $debugtooltip .= "------------------------\n";
-            $debugtooltip .= "Calculation: " . $statusdebug['calculation'] . "\n";
-            $debugtooltip .= "Result: " . strtoupper($displaystatus);
-
-            $credentialpolicy = !empty($trainer->managersignoff) ? 'approved' : 'notapproved';
-            $currencyactivities = $DB->get_records('local_rtocompliance_trainer_currency', ['trainerid' => $trainer->id]);
-            $currencycount = count($currencyactivities);
-            $ongoingcount = 0;
-            foreach ($currencyactivities as $act) {
-                if (!empty($act->ongoing)) {
-                    $ongoingcount++;
-                }
-            }
-
-            // Industry Currency — show industrycurrencydate from trainer record
-            if (!empty($trainer->industrycurrencydate)) {
-                $currencybadge = html_writer::tag(
-                    'span',
-                    userdate($trainer->industrycurrencydate, '%d %b %Y'),
-                    ['class' => 'badge', 'style' => 'background-color: #28a745; color: white;',
-                    'title' => 'Date this trainer last did recent real-world work in their industry, which keeps their skills current.']
-                );
-            } else if ($currencycount > 0) {
-                // Fallback: still show activity count if no date recorded yet
-                $currencybadge = html_writer::tag(
-                    'span',
-                    $currencycount . ' activities',
-                    ['class' => 'badge', 'style' => 'background-color: #6c757d; color: white;',
-                    'title' => 'Number of industry currency activities on file. Add a currency date on the profile to confirm they are up to date.']
-                );
-            } else {
-                $currencybadge = html_writer::tag(
-                    'span',
-                    'None',
-                    ['class' => 'badge badge-warning', 'style' => 'background-color: #ffc107; color: #212529;',
-                    'title' => 'No recent industry work recorded. Add industry currency activity to keep this trainer compliant.']
-                );
-            }
-
-            // Compute extra register fields
-            $taeachieved = !empty($trainer->taedateachieved) ? userdate($trainer->taedateachieved, '%d %b %Y') : '-';
-
-            // ── Trainer/Assessor role badges with ASQA practice guide tooltips ────
-            // Full descriptions per ASQA Trainer & Assessor Qualifications Practice Guide
-            // and Standards for RTOs 2015 (Clauses 1.13–1.16) / 2025 Standard 3.
-            static $roletips = [
-            '1A' => "1A — Independent Trainer & Assessor\n\nHolds: TAE40116 or TAE40122 + vocational qualification at or above delivery level + current industry currency.\n\nCan train and assess independently. No supervision required.\n\nASQA ref: Clause 1.13 (RTO Standards 2015) / Standard 3 (2025).",
-            '1B' => "1B — Trainer Only (Industry Expert Partnership)\n\nHolds: Full TAE + operates alongside a TAE-qualified assessor.\n\nCan deliver training but cannot assess independently. Requires pairing with a qualified assessor for all summative assessment.\n\nASQA ref: Clause 1.14 (2015) / Standard 3.3 (2025).",
-            '1C' => "1C — Working Towards TAE (Vocational Qualification Held)\n\nCurrently completing TAE qualification. Holds relevant vocational qualification.\n\nMust have a supervision and support plan. Training delivery is supervised. Must complete TAE within the agreed timeframe.\n\nASQA ref: Clause 1.14 exception (2015) / Standard 3.4 (2025).",
-            '1D' => "1D — Working Towards TAE (Industry Expert, No Independent Vocational Qualification)\n\nCurrently completing TAE. No independent vocational qualification but brings industry expertise.\n\nSupervision and support plan required for all delivery. Closely supervised by TAE-qualified trainer.\n\nASQA ref: Clause 1.14 exception (2015) / Standard 3.4 (2025).",
-            '1E' => "1E — Secondary / Tertiary Teaching Qualification\n\nHolds a secondary or tertiary teaching qualification recognised as equivalent to TAE under the Standards.\n\nMust still hold vocational competency at/above the level being delivered and demonstrate current industry currency.\n\nASQA ref: Clause 1.13 equivalent provision (2015) / Standard 3.1 (2025).",
-            '2A' => "2A — Industry Expert (Training Support, No TAE)\n\nDoes not hold a TAE qualification. Contributes subject-matter expertise to training delivery only.\n\nMust be paired with a TAE-qualified trainer at all times. Cannot deliver training independently. Supervision plan required.\n\nASQA ref: Clause 1.14 / Standard 3.3 (2025).",
-            '2B' => "2B — Industry Expert (Assessment Support)\n\nAssists with assessment activities under the direct supervision of a qualified assessor.\n\nCannot make independent assessment decisions or sign off competency. Provides workplace evidence and observation support only.\n\nASQA ref: Clause 1.15 (2015) / Standard 3.5 (2025).",
-            '2C' => "2C — Industry Expert (Assessment Judgement Only)\n\nProvides assessment judgements in their specific area of expertise under the supervision of a qualified assessor.\n\nMust be explicitly approved for this role. Cannot independently determine overall competency outcomes.\n\nASQA ref: Clause 1.15 (2015) / Standard 3.5 (2025).",
-            '3A' => "3A — Validator (TAE Qualification Held)\n\nHolds a TAE qualification. Can lead or participate in validation activities.\n\nMeets the validation requirement for at least one TAE-qualified participant per validation panel. Clause 1.9 validation schedule compliance.\n\nASQA ref: Clause 1.9 (2015) / Standard 1.9 (2025).",
-            '3B' => "3B — Industry Expert Validator\n\nParticipates in assessment validation as an industry representative.\n\nDoes not hold a TAE qualification. Must be part of a validation panel that includes at least one TAE-qualified validator (3A). Provides industry-currency perspective on assessment quality.\n\nASQA ref: Clause 1.9 (2015) / Standard 1.9 (2025).",
-            ];
-
-            $roledisplay = '-';
-            if (!empty($trainer->credentialrole)) {
-                $roles = array_filter(array_map('trim', explode(',', $trainer->credentialrole)));
-                $rolebadges = [];
-                foreach ($roles as $r) {
-                    $tip = $roletips[$r] ?? $r;
-                    $rolebadges[] = html_writer::tag(
-                        'span',
-                        htmlspecialchars($r),
-                        [
-                        'class'          => 'badge rtoc-role-badge',
-                        'style'          => 'background:#7c3aed;color:#fff;margin:1px;',
-                        'data-rtoc-tip'  => htmlspecialchars($tip, ENT_QUOTES),
-                        'tabindex'       => '0',
-                        'aria-label'     => htmlspecialchars($tip, ENT_QUOTES),
-                        ]
-                    );
-                }
-                $roledisplay = $rolebadges ? implode(' ', $rolebadges) : '-';
-            }
-
-            $voccompdisplay = '-';
-            if (!empty($trainer->vocationalqualifications)) {
-                $vocresult = local_rtocompliance_decode_vocqual($trainer->vocationalqualifications);
-                if ($vocresult['error'] || trim($vocresult['text']) === '') {
-                    // Corrupt / unreadable data — show a clear actionable message
-                    $warnicon = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" '
-                    . 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-                    . 'style="vertical-align:-2px;margin-right:3px;">'
-                    . '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>'
-                    . '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
-                    $voccompdisplay = '<span class="rtoc-vocqual-missing" '
-                    . 'title="The qualification data stored for this trainer is unreadable. Please open the trainer profile and re-enter the Vocational Qualifications field." '
-                    . 'style="color:#b45309;font-size:0.8rem;font-style:italic;cursor:help;">'
-                    . $warnicon . 'Qualification not recorded &mdash; update profile'
-                    . '</span>';
-                } else {
-                    $displaytext  = $vocresult['text'];
-                    $vocqualshort = local_rtocompliance_mb_strlen($displaytext) > 60
-                    ? local_rtocompliance_mb_substr($displaytext, 0, 60) . '…'
-                    : $displaytext;
-                    $voccompdisplay = html_writer::tag(
-                        'span',
-                        htmlspecialchars($vocqualshort),
-                        ['title' => htmlspecialchars($displaytext), 'style' => 'cursor:help;font-size:0.85rem;']
-                    );
-                }
-            }
-
-            $wwccdisplay = '-';
-            if (!empty($trainer->wwccstatus)) {
-                $wwcccolour = ['current' => '#28a745', 'pending' => '#ffc107', 'expired' => '#dc3545', 'na' => '#6c757d'];
-                $wwcctext   = ['current' => 'Current', 'pending' => 'Pending', 'expired' => 'Expired', 'na' => 'N/A'];
-                $wstatus = $trainer->wwccstatus;
-                $col = $wwcccolour[$wstatus] ?? '#6c757d';
-                $lbl = $wwcctext[$wstatus] ?? ucfirst($wstatus);
-                $wwccdisplay = html_writer::tag('span', $lbl, ['class' => 'badge', 'style' => 'background:' . $col . ';color:' . ($wstatus === 'pending' ? '#212529' : '#fff') . ';']);
-                if (!empty($trainer->wwccexpiry)) {
-                    $wwccdisplay .= html_writer::empty_tag('br') . html_writer::tag('small', userdate($trainer->wwccexpiry, '%d %b %Y'), ['class' => 'text-muted']);
-                }
-                if (!empty($trainer->wwccnumber)) {
-                    $wwccdisplay .= html_writer::empty_tag('br') . html_writer::tag('small', 'No. ' . htmlspecialchars($trainer->wwccnumber), ['class' => 'text-muted']);
-                }
-            }
-
-            $policedisplay = '-';
-            if (!empty($trainer->policecheckstatus)) {
-                $pccolour = ['current' => '#28a745', 'pending' => '#ffc107', 'expired' => '#dc3545', 'na' => '#6c757d'];
-                $pctext   = ['current' => 'Current', 'pending' => 'Pending', 'expired' => 'Expired', 'na' => 'N/A'];
-                $pstatus = $trainer->policecheckstatus;
-                $pcol = $pccolour[$pstatus] ?? '#6c757d';
-                $plbl = $pctext[$pstatus] ?? ucfirst($pstatus);
-                $policedisplay = html_writer::tag('span', $plbl, ['class' => 'badge', 'style' => 'background:' . $pcol . ';color:' . ($pstatus === 'pending' ? '#212529' : '#fff') . ';']);
-                if (!empty($trainer->policecheckdate)) {
-                    $policedisplay .= html_writer::empty_tag('br') . html_writer::tag('small', 'Done ' . userdate($trainer->policecheckdate, '%d %b %Y'), ['class' => 'text-muted']);
-                }
-                if (!empty($trainer->policecheckexpiry)) {
-                    $policedisplay .= html_writer::empty_tag('br') . html_writer::tag('small', 'Exp ' . userdate($trainer->policecheckexpiry, '%d %b %Y'), ['class' => 'text-muted']);
-                }
-            }
-
-            $signoffdisplay = html_writer::tag(
-                'span',
-                $credentialpolicy === 'approved' ? 'Approved' : 'Pending Review',
-                ['class' => 'badge ' . ($credentialpolicy === 'approved' ? 'badge-success' : 'badge-secondary'),
-                 'title' => $credentialpolicy === 'approved'
-                     ? 'Trainer has been reviewed and approved under the RTO\'s Credential Policy'
-                : 'Trainer has not yet been assessed under the Credential Policy — this does not mean they are rejected']
-            );
-            if ($credentialpolicy === 'approved' && !empty($trainer->managersignoffdate)) {
-                $signoffdisplay .= html_writer::empty_tag('br') . html_writer::tag('small', userdate($trainer->managersignoffdate, '%d %b %Y'), ['class' => 'text-muted']);
-            }
-
-            // Units being delivered (truncated for table readability)
-            $scopedisplay = '-';
-            if (!empty($trainer->scopenotes)) {
-                $scopeshort = local_rtocompliance_mb_strlen($trainer->scopenotes) > 60
-                ? local_rtocompliance_mb_substr($trainer->scopenotes, 0, 60) . '…'
-                : $trainer->scopenotes;
-                $scopedisplay = html_writer::tag(
-                    'span',
-                    htmlspecialchars($scopeshort),
-                    ['title' => htmlspecialchars($trainer->scopenotes), 'style' => 'cursor:help;font-size:0.85rem;']
-                );
-            }
-
-            // Industry experience years
-            $industryexpdisplay = !empty($trainer->industryexperienceyears)
-            ? html_writer::tag(
-                'span',
-                $trainer->industryexperienceyears . ' yrs',
-                ['class' => 'badge', 'style' => 'background:#0891b2;color:#fff;']
-            )
-            : '-';
-
-            // LLN Capability
-            $llndisplay = '-';
-            if (!empty($trainer->llncapability) && $trainer->llncapability !== 'na') {
-                $llnlabels = [
-                'ACSF 1-2'  => 'ACSF 1–2',
-                'ACSF 3'    => 'ACSF 3',
-                'ACSF 4-5'  => 'ACSF 4–5',
-                'qualified' => 'Qualified',
-                'trained'   => 'Trained',
-                ];
-                $llnlabel = $llnlabels[$trainer->llncapability] ?? htmlspecialchars($trainer->llncapability);
-                $llndisplay = html_writer::tag(
-                    'span',
-                    $llnlabel,
-                    ['class' => 'badge', 'style' => 'background:#7c3aed;color:#fff;',
-                    'title' => 'The level of language, literacy and numeracy (LLN) support this trainer can give learners.']
-                );
-            } else if (!empty($trainer->llncapability) && $trainer->llncapability === 'na') {
-                $llndisplay = html_writer::tag('span', 'N/A', ['class' => 'text-muted']);
-            }
-
-            // VET Currency date
-            $vetcurrencydisplay = !empty($trainer->vetcurrencydate)
-            ? html_writer::tag(
-                'span',
-                userdate($trainer->vetcurrencydate, '%d %b %Y'),
-                ['class' => 'badge', 'style' => 'background:#059669;color:#fff;',
-                'title' => 'Date this trainer last kept their VET (vocational education) training and assessment skills current.']
-            )
-            : '-';
-
-            // Status with debug tooltip - shows WHY the status was calculated
-            // FIX-TRAINERS-BADGE: if TAE is expired BUT trainer is Credential Policy approved,
-            // use amber (warning) styling rather than red — still expired under TGA, but
-            // the credential policy approval means the trainer is authorised to continue.
-            $statusclass = 'trainer-status ' . $displaystatus;
-            if ($displaystatus === 'expired' && $credentialpolicy === 'approved') {
-                $statusclass = 'trainer-status expired-policy';
-            } else if ($displaystatus === 'missing') {
-                $statusclass = 'trainer-status expired'; // Style missing as expired for visibility
-            }
-            $statuslabel = $displaystatus === 'missing' ? 'Missing TAE' : ucfirst($displaystatus);
-            if ($displaystatus === 'expired' && $credentialpolicy === 'approved') {
-                $statuslabel = 'Expired (Policy OK)';
-            }
-
-            // Create status badge with debug info icon
-            $statusbadge = html_writer::tag(
-                'span',
-                $statuslabel,
-                [
-                'class' => $statusclass,
-                'title' => $debugtooltip,
-                'style' => 'cursor: help;',
-                ]
-            );
-
-            // Add debug info icon with tooltip
-            $debugicon = html_writer::tag(
-                'span',
-                ' ⓘ',
-                [
-                'class' => 'status-debug-icon',
-                'title' => $debugtooltip,
-                'style' => 'cursor: help; font-size: 14px; color: #6c757d;',
-                ]
-            );
-
-            // Add reason text below status for maximum visibility
-            $reasontext = html_writer::tag(
-                'small',
-                $statusreason,
-                [
-                'class' => 'text-muted d-block',
-                'style' => 'font-size: 11px; margin-top: 4px; max-width: 200px; word-wrap: break-word;',
-                ]
-            );
-
-            // ── Build reusable display values ────────────────────────────────────────
-            $detailrowid = 'trainer-detail-' . (int)$trainer->id;
-
-            // Truncate TAE credential for table (full text in detail row)
-            $taecredshort = !empty($trainer->taecredential)
-            ? (local_rtocompliance_mb_strlen($trainer->taecredential) > 30
-                ? local_rtocompliance_mb_substr($trainer->taecredential, 0, 30) . '…'
-                : $trainer->taecredential)
-            : '-';
-            $taecreddisplay = !empty($trainer->taecredential)
-            ? html_writer::tag(
-                'span',
-                $taecredshort,
-                [
-                    'title' => htmlspecialchars($trainer->taecredential),
-                    'style' => 'cursor:help;',
-                ]
-            )
-            : '-';
-
-            // ── Edit / Delete dropdown ────────────────────────────────────────────
-            $editurl      = new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainer->id]);
-            $deleteaction = (new moodle_url('/local/rtocompliance/trainer_edit.php'))->out(false);
-            $delformid    = 'rtoc-del-t-' . (int)$trainer->id;
-            // Hidden delete form (stays in the row; JS submits it on confirm).
-            $deleteform   = '<form id="' . $delformid . '" method="post" action="' . $deleteaction . '"'
-            . ' style="display:none;">'
-            . '<input type="hidden" name="id"      value="' . (int)$trainer->id . '">'
-            . '<input type="hidden" name="delete"  value="1">'
-            . '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
-            . '</form>';
-            // Button only — no Bootstrap dropdown wrapper; JS builds and body-appends the menu.
-            $actioncell = '<div class="rtoc-trainer-actions">'
-            . $deleteform
-            . '<button class="btn btn-sm btn-primary rtoc-action-btn" type="button"'
-            . ' title="Edit or delete this trainer"'
-            . ' data-edit-url="' . htmlspecialchars($editurl->out(false), ENT_QUOTES) . '"'
-            . ' data-del-form="' . $delformid . '">'
-            . 'Edit &#9660;'
-            . '</button>'
-            . '</div>';
-
-            // ── Row (13 columns per document spec) ───────────────────────────────
-            echo html_writer::start_tag('tr', ['class' => 'rtoc-trainer-primary-row']);
-            echo html_writer::tag(
-                'td',
-                html_writer::tag('strong', fullname($trainer)) .
-                html_writer::empty_tag('br') .
-                html_writer::tag('small', $trainer->email, ['class' => 'text-muted'])
-            );
-            echo html_writer::tag('td', $roledisplay);
-            echo html_writer::tag('td', $taecreddisplay);
-            echo html_writer::tag('td', $taeachieved);
-            echo html_writer::tag('td', $statusbadge . $debugicon);
-            echo html_writer::tag('td', $signoffdisplay);
-            echo html_writer::tag('td', $voccompdisplay);
-            echo html_writer::tag('td', $scopedisplay);
-            echo html_writer::tag('td', $llndisplay);
-            echo html_writer::tag('td', $vetcurrencydisplay);
-            echo html_writer::tag('td', $currencybadge);
-            echo html_writer::tag('td', $trainer->cpdhours . ' pts');
-            echo html_writer::tag('td', $trainer->nextreviewdate ? userdate($trainer->nextreviewdate, '%d %b %Y') : '-');
-            echo html_writer::tag('td', $actioncell, ['class' => 'rtoc-sticky-right rtoc-actions-cell']);
-            echo html_writer::end_tag('tr');
-        } catch (\Throwable $e) {
-            $rtoccapturederrors[] = '[row id=' . (int)($trainer->id ?? 0) . '] ' . $e->getMessage();
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag(
-                'td',
-                'Row failed to render: ' . s(fullname($trainer) ?: ('id=' . (int)($trainer->id ?? 0))) .
-                    ($rtocisadmin ? ' — ' . s($e->getMessage()) : ''),
-                ['colspan' => 14, 'style' => 'background:#fef2f2;color:#b91c1c;']
-            );
-            echo html_writer::end_tag('tr');
-        }
-    }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-    echo '</div>';
-
-    echo $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url);
-} else {
-    echo html_writer::div(
-        html_writer::tag('p', 'No trainers have been added yet.') .
-        html_writer::tag('p', 'Add trainers to track their TAE credentials, vocational competency, industry currency, and CPD hours.'),
-        'no-deadlines'
-    );
-}
-
-echo html_writer::end_div();
-
-// ── Trainers page JS (action menu + role-badge tooltips) ─────────────────────
-// Loaded as an external file (js/trainers.js) to comply with Moodle 4.3+ CSP.
-// Moodle's Content-Security-Policy blocks inline <script> blocks that lack a
-// server-issued nonce. Same-origin script files (served from /local/rtocompliance/)
-// are always allowed by the 'self' directive in Moodle's CSP header.
+// Trainers page JS (action menu + role-badge tooltips), loaded as an AMD module (CSP-safe).
 $PAGE->requires->js_call_amd('local_rtocompliance/trainers', 'init');
-
-// DEAD CODE REMOVED (v4.4.37): the if(false){...} block spanning ~200 lines
-// contained Bootstrap's (apostrophe) inside a PHP single-quoted string, which
-// caused a PHP parse error — preventing trainers.php from executing any line at all.
-// The block was inert (if(false) never runs) and has been deleted entirely.
-
 
 echo $OUTPUT->footer();

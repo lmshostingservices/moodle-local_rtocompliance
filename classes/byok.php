@@ -93,9 +93,9 @@ class byok {
         if ($method === null || !self::uses()) {
             return null;
         }
-        $invalid = [400, js::stringify((object)['success' => false, 'error' => 'Invalid request body.'])];
+        $invalid = [400, js::stringify((object)['success' => false, 'error' => get_string('byok_invalid_body', 'local_rtocompliance')])];
         if (strlen($body) > self::MAX_BODY) {
-            return [413, js::stringify((object)['success' => false, 'error' => 'Request too large.'])];
+            return [413, js::stringify((object)['success' => false, 'error' => get_string('byok_too_large', 'local_rtocompliance')])];
         }
         try {
             $request = js::parse($body);
@@ -171,7 +171,7 @@ class byok {
         require_once($CFG->libdir . '/filelib.php');
         $creds = self::credentials();
         if ($creds['apikey'] === '') {
-            return [409, json_encode(['success' => false, 'error' => 'The LMS Labs API key is not set up.'])];
+            return [409, json_encode(['success' => false, 'error' => get_string('byok_nokey', 'local_rtocompliance')])];
         }
         $body->apiKey = $creds['apikey'];
         if ($route === self::CREDITS_ROUTE) {
@@ -184,7 +184,7 @@ class byok {
         $response = $curl->post($creds['apibase'] . $route, $json, $options);
         $status = (int)($curl->get_info()['http_code'] ?? 0);
         if ($curl->get_errno() || $status === 0 || json_decode((string)$response) === null) {
-            return [502, json_encode(['success' => false, 'error' => 'Could not reach LMS Labs. Please try again.'])];
+            return [502, json_encode(['success' => false, 'error' => get_string('byok_unreachable', 'local_rtocompliance')])];
         }
         return [$status, (string)$response];
     }

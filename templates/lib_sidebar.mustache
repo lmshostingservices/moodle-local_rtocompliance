@@ -1,0 +1,85 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/lib_sidebar
+
+    The collapsible left-hand plugin navigation (sidebar), its mobile toggle and overlay.
+
+    Context variables required for this template:
+    * menuicon - Trusted SVG markup for the mobile menu button.
+    * collapseicon - Trusted SVG markup for the collapse button.
+    * dashurl - Dashboard URL.
+    * brandsub - Brand subtitle text (standard and installed version).
+    * hasdbversion - Whether the database version is known.
+    * dbversion - Database version number.
+    * groups - Menu groups: notfirst, haslabel, label, items (url, active, label, icon as trusted SVG).
+    * creditsurl - Credits documentation URL.
+    * apiconfigattrs - Trusted pre-built data attributes for the credit balance config element.
+
+    Example context (json):
+    {
+        "menuicon": "<svg></svg>",
+        "collapseicon": "<svg></svg>",
+        "dashurl": "https://example.com/local/rtocompliance/index.php",
+        "brandsub": "ASQA 2025 · v6.9.0",
+        "hasdbversion": true,
+        "dbversion": "2026122100",
+        "groups": [
+            {"notfirst": false, "haslabel": false, "label": "", "items": [
+                {"url": "https://example.com/local/rtocompliance/index.php", "active": true, "label": "Dashboard", "icon": "<svg></svg>"}
+            ]},
+            {"notfirst": true, "haslabel": true, "label": "Help", "items": [
+                {"url": "https://example.com/local/rtocompliance/support.php", "active": false, "label": "Support Centre", "icon": "<svg></svg>"}
+            ]}
+        ],
+        "creditsurl": "https://example.com/docs/credits",
+        "apiconfigattrs": ""
+    }
+}}
+<div id="rtoc-sidebar-overlay"></div>
+<button id="rtoc-mobile-btn" aria-label="{{#str}}lib_sb_open_nav, local_rtocompliance{{/str}}">{{{menuicon}}}</button>
+<nav id="rtoc-sidebar" role="navigation" aria-label="{{#str}}pluginname, local_rtocompliance{{/str}}">
+    <div class="rtoc-sb-header">
+        <a href="{{dashurl}}" class="rtoc-sb-brand">
+            <div class="rtoc-sb-brand-icon">{{#str}}lib_sb_brand_icon, local_rtocompliance{{/str}}</div>
+            <div class="rtoc-sb-brand-text">
+                <span class="rtoc-sb-brand-title">{{#str}}pluginname, local_rtocompliance{{/str}}</span>
+                <span class="rtoc-sb-brand-sub"{{#hasdbversion}} title="{{#str}}lib_sb_dbversion_title, local_rtocompliance, {{dbversion}}{{/str}}"{{/hasdbversion}}>{{brandsub}}</span>
+            </div>
+        </a>
+        <button class="rtoc-sb-toggle" id="rtoc-sb-toggle-btn" aria-label="{{#str}}lib_sb_collapse, local_rtocompliance{{/str}}" title="{{#str}}lib_sb_collapse, local_rtocompliance{{/str}}">{{{collapseicon}}}</button>
+    </div>
+    <div class="rtoc-sb-nav">
+        {{#groups}}
+        {{#notfirst}}<div class="rtoc-sb-divider"></div>{{/notfirst}}
+        {{#haslabel}}<div class="rtoc-sb-group-label">{{label}}</div>{{/haslabel}}
+        {{#items}}
+        <a href="{{url}}" class="rtoc-sb-item{{#active}} rtoc-sb-active{{/active}}" data-label="{{label}}"><span class="rtoc-sb-icon">{{{icon}}}</span><span class="rtoc-sb-label">{{label}}</span></a>
+        {{/items}}
+        {{/groups}}
+    </div>
+    <div class="rtoc-sb-footer">
+        <a href="{{creditsurl}}" class="rtoc-sb-credits" id="rtoc-sb-credits-widget" title="{{#str}}lib_sb_credits_title, local_rtocompliance{{/str}}" target="_blank" rel="noopener">
+            <div class="rtoc-sb-credits-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+            <div class="rtoc-sb-credits-text">
+                <span class="rtoc-sb-credits-val" id="rtoc-sb-credits-val">&mdash;</span>
+                <span class="rtoc-sb-credits-lbl">{{#str}}lib_sb_credits_lbl, local_rtocompliance{{/str}}</span>
+            </div>
+        </a>
+    </div>
+    <div id="rtoc-sb-api-config" class="d-none"{{{apiconfigattrs}}}></div>
+</nav>

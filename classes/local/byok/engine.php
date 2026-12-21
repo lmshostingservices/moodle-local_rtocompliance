@@ -57,7 +57,7 @@ class engine {
         $key = $field === self::$undefined ? 'undefined' : js::str($field);
         $config = is_string($key) && !in_array($key, self::PROTOTYPE, true) ? (prompts::FIELDS[$key] ?? null) : null;
         if ($config === null) {
-            return [400, (object)['success' => false, 'error' => 'Unknown field: ' . self::template($field)]];
+            return [400, (object)['success' => false, 'error' => get_string('byok_unknown_field', 'local_rtocompliance', self::template($field))]];
         }
         [$label, $guide, $hint, $maxtokens] = $config;
         $lines = [];
@@ -124,7 +124,7 @@ class engine {
         try {
             $answer = (string)(self::$text)($system, $user, $many ? 2400 : ($maxtokens ?? 1200), 0.75, $many);
         } catch (\Throwable $e) {
-            return [503, (object)['success' => false, 'error' => 'AI service error: ' . $e->getMessage()]];
+            return [503, (object)['success' => false, 'error' => get_string('byok_service_error', 'local_rtocompliance', $e->getMessage())]];
         }
         if ($many) {
             $suggestions = [];
@@ -164,7 +164,7 @@ class engine {
         $type = self::prop($body, 'surveyType');
         $responses = self::prop($body, 'responsesText');
         if ($type === self::$undefined || !js::truthy($type) || $responses === self::$undefined || !js::truthy($responses)) {
-            return [400, (object)['success' => false, 'error' => 'surveyType and responsesText are required.']];
+            return [400, (object)['success' => false, 'error' => get_string('byok_survey_required', 'local_rtocompliance')]];
         }
         $label = $type === 'learner' ? 'Learner Engagement Survey' : 'Employer Satisfaction Survey';
         $system = 'You are an expert RTO compliance analyst specialising in Australian Quality Indicator surveys. ' .
@@ -190,7 +190,7 @@ class engine {
         try {
             $answer = (string)(self::$text)($system, $user, 2000, 0.3, false);
         } catch (\Throwable $e) {
-            return [500, (object)['success' => false, 'error' => 'AI analysis failed: ' . $e->getMessage()]];
+            return [500, (object)['success' => false, 'error' => get_string('byok_analysis_failed', 'local_rtocompliance', $e->getMessage())]];
         }
         return [200, (object)['success' => true, 'analysisJson' => $answer, 'creditsUsed' => 0, 'creditsRemaining' => -1]];
     }
@@ -204,7 +204,7 @@ class engine {
     public static function autofill(\stdClass $body): array {
         $name = self::prop($body, 'studentName');
         if ($name === self::$undefined || !js::truthy($name)) {
-            return [400, (object)['success' => false, 'error' => 'studentName is required.']];
+            return [400, (object)['success' => false, 'error' => get_string('byok_student_required', 'local_rtocompliance')]];
         }
         $or = function (string $key, string $default) use ($body): string {
             $value = self::prop($body, $key);
@@ -260,13 +260,13 @@ class engine {
         try {
             $answer = (string)(self::$text)($system, $user, 1200, 0.65, false);
         } catch (\Throwable $e) {
-            return [500, (object)['success' => false, 'error' => 'AI autofill failed: ' . $e->getMessage()]];
+            return [500, (object)['success' => false, 'error' => get_string('byok_autofill_failed', 'local_rtocompliance', $e->getMessage())]];
         }
         $ws = '[' . js::WS . ']';
         // A code fence (three backticks) around the answer is removed.
         $cleaned = preg_replace('/^\x60{3}(?:json)?' . $ws . '*/iu', '', $answer);
         $cleaned = js::trim(preg_replace('/\x60{3}' . $ws . '*$/Du', '', $cleaned));
-        $unexpected = [500, (object)['success' => false, 'error' => 'AI returned an unexpected format. Please try again.']];
+        $unexpected = [500, (object)['success' => false, 'error' => get_string('byok_unexpected', 'local_rtocompliance')]];
         try {
             $fields = js::parse($cleaned);
         } catch (\Throwable $e) {
@@ -292,7 +292,7 @@ class engine {
     public static function methodology(\stdClass $body): array {
         $methods = self::prop($body, 'methods');
         if (!is_array($methods) || !$methods) {
-            return [400, (object)['success' => false, 'error' => 'No methodology codes provided']];
+            return [400, (object)['success' => false, 'error' => get_string('byok_nocodes', 'local_rtocompliance')]];
         }
         $labels = [];
         foreach ($methods as $m) {
@@ -316,10 +316,10 @@ class engine {
         try {
             $text = js::trim((string)(self::$text)(prompts::METHODOLOGY, $user, 300, 0.6, false));
         } catch (\Throwable $e) {
-            return [500, (object)['success' => false, 'error' => 'AI suggest failed: ' . $e->getMessage()]];
+            return [500, (object)['success' => false, 'error' => get_string('byok_suggest_failed', 'local_rtocompliance', $e->getMessage())]];
         }
         if ($text === '') {
-            return [500, (object)['success' => false, 'error' => 'Empty AI response']];
+            return [500, (object)['success' => false, 'error' => get_string('byok_empty_response', 'local_rtocompliance')]];
         }
         return [200, (object)['success' => true, 'text' => $text, 'creditsUsed' => 0, 'creditsRemaining' => -1]];
     }
@@ -351,7 +351,7 @@ class engine {
         }
         $messages = array_slice($messages, -10);
         if (!$messages) {
-            return [400, (object)['error' => 'Empty question.']];
+            return [400, (object)['error' => get_string('byok_empty_question', 'local_rtocompliance')]];
         }
         $system = prompts::AUDITOR_PERSONA . "\n\n" . ($kb !== '' ? "## Plugin Knowledge Base\n{$kb}\n\n" : '') .
             "The user is on page: {$page}. " .
@@ -363,7 +363,7 @@ class engine {
             return [500, (object)['error' => $e->getMessage()]];
         }
         if ($reply === '') {
-            return [502, (object)['error' => 'No answer generated.']];
+            return [502, (object)['error' => get_string('byok_noanswer', 'local_rtocompliance')]];
         }
         return [200, (object)['reply' => $reply, 'sources' => [], 'creditsRemaining' => -1]];
     }

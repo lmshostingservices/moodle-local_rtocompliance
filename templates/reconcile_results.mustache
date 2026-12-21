@@ -1,0 +1,322 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/reconcile_results
+
+    NAT reconciliation results: summary statement, classification, run stamp, statistics, qualification discovery, system checks and all report downloads.
+
+    Context variables required for this template:
+    * backurl, rerunurl, importlabel, importid - Navigation and labels
+    * ceo - Summary figures and messages
+    * natfiles - NAT file download buttons (url, icon, label)
+    * classification - Classification panel data
+    * runstamp - Run stamp values
+    * stats - Statistics tiles
+    * qm - Qualification discovery panel
+    * sc - System checks panel
+    * remove - Not-explained breakdown
+    * conf - Confidence summary
+    * ncd - NAT classification export buttons
+    * downloads - ADD engine export buttons (url, cls, download, label)
+    * dev - Developer tool buttons
+
+    Example context (json):
+    {"backurl": "#", "rerunurl": "#", "importlabel": "Import #1", "importid": 1, "ceo": {"title": "All 3 enrolments", "matched": "1", "hist": "0", "managed": "2", "managedzero": false, "managedsub": "enrolments being reviewed by your team", "note": "Every record"}, "natfiles": [{"url": "#", "icon": "&#128229;", "label": "NAT00120 Enrolments"}], "classification": {"unlinked": "", "source": "Source", "cats": [{"icon": "&#9989;", "color": "#198754", "label": "Matched", "records": "1", "students": "1", "hasrecords": true, "bg": "#d1e7dd", "desc": "Desc"}], "total": "3", "totalnote": "1 + 2 = 3", "checks": [{"pass": true, "label": "C1 All classified"}]}, "runstamp": {"generated": "2026", "release": "6.9.0", "token": "abc", "missing": "a", "upload": "b", "review": "c"}, "stats": {"students": "2", "matchrate": "100%", "matchok": true, "matchsub": "all linked", "qualok": true, "qualvalue": "100%", "qualsub": "All mapped", "confok": false, "confvalue": "0% High", "confsub": "0 of 0 linked students", "hasbackup": false}, "qm": {"color": "#198754", "icon": "&#9989;", "summary": "", "open": false, "mapnote": "", "sesskey": "x", "exporturl": "#", "attention": "", "saveurl": "#", "rows": [], "norows": true}, "sc": {"color": "#198754", "icon": "&#9989;", "pipeline": true, "student": true, "course": true, "qual": true, "rows": []}, "remove": false, "conf": false, "ncd": [], "downloads": [], "dev": []}
+}}
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{backurl}}">{{#str}} drc_r_crumb, local_rtocompliance {{/str}}</a></li>
+            <li class="breadcrumb-item active">{{#str}} drc_r_crumb_results, local_rtocompliance, {{importlabel}} {{/str}}</li>
+        </ol>
+    </nav>
+    <h3>&#128202; {{#str}} drc_r_heading, local_rtocompliance {{/str}}</h3>
+    <p class="text-muted" style="font-size:0.93em;">{{#str}} drc_r_import, local_rtocompliance, {{importlabel}} {{/str}}</p>
+
+    {{#ceo}}
+    <div style="border:2px solid #198754;border-radius:10px;overflow:hidden;margin-bottom:1rem;max-width:860px;">
+        <div style="background:#198754;color:#fff;padding:1.1rem 1.5rem;display:flex;align-items:center;gap:1.2rem;">
+            <span style="font-size:2.2rem;line-height:1;">&#9989;</span>
+            <div>
+                <div style="font-weight:800;font-size:1.25rem;line-height:1.2;">{{#str}} drc_r_complete, local_rtocompliance {{/str}}</div>
+                <div style="font-weight:400;font-size:0.9rem;opacity:0.92;margin-top:0.25rem;">{{{title}}}</div>
+            </div>
+        </div>
+        <div style="background:#f8fdf8;padding:0.9rem 1.5rem;border-top:1px solid #c3e6cb;">
+            <div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #c3e6cb;border-radius:7px;overflow:hidden;background:#fff;">
+                <div style="flex:1;min-width:180px;padding:0.9rem 1.2rem;border-right:1px solid #c3e6cb;" title="{{#str}} drc_r_ceo_confirmed_title, local_rtocompliance {{/str}}">
+                    <div style="font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#198754;margin-bottom:0.3rem;">{{#str}} drc_r_ceo_confirmed, local_rtocompliance {{/str}}</div>
+                    <div style="font-size:1.9rem;font-weight:800;color:#198754;line-height:1.1;">{{matched}}</div>
+                    <div style="font-size:0.82em;color:#6c757d;margin-top:0.2rem;">{{#str}} drc_r_ceo_confirmed_sub, local_rtocompliance {{/str}}</div>
+                </div>
+                <div style="flex:1;min-width:180px;padding:0.9rem 1.2rem;border-right:1px solid #c3e6cb;" title="{{#str}} drc_r_ceo_retained_title, local_rtocompliance {{/str}}">
+                    <div style="font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#0d6efd;margin-bottom:0.3rem;">{{#str}} drc_r_ceo_retained, local_rtocompliance {{/str}}</div>
+                    <div style="font-size:1.9rem;font-weight:800;color:#0d6efd;line-height:1.1;">{{hist}}</div>
+                    <div style="font-size:0.82em;color:#6c757d;margin-top:0.2rem;">{{#str}} drc_r_ceo_retained_sub, local_rtocompliance {{/str}}</div>
+                </div>
+                <div style="flex:1;min-width:180px;padding:0.9rem 1.2rem;" title="{{#str}} drc_r_ceo_managed_title, local_rtocompliance {{/str}}">
+                    <div style="font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.3rem;">{{#str}} drc_r_ceo_managed, local_rtocompliance {{/str}}</div>
+                    <div style="font-size:1.9rem;font-weight:800;color:{{#managedzero}}#198754{{/managedzero}}{{^managedzero}}#495057{{/managedzero}};line-height:1.1;">{{managed}}</div>
+                    <div style="font-size:0.82em;color:#6c757d;margin-top:0.2rem;">{{managedsub}}</div>
+                </div>
+            </div>
+            <p style="margin:0.75rem 0 0.65rem;font-size:0.87rem;color:#495057;line-height:1.55;">{{{note}}}</p>
+            <div style="padding-top:0.65rem;border-top:1px solid #c3e6cb;">
+                <span style="color:#555;font-size:0.88em;font-weight:600;">&#128196; {{#str}} drc_r_govfiles, local_rtocompliance {{/str}}</span>
+                <span style="color:#6c757d;font-size:0.85em;"> &mdash; {{#str}} drc_r_govfiles_note, local_rtocompliance {{/str}}</span>
+                <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.45rem;">
+                    {{#natfiles}}<a href="{{url}}" class="btn btn-outline-secondary btn-sm" style="font-size:0.82em;">{{{icon}}} {{label}}</a>
+                    {{/natfiles}}
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/ceo}}
+
+    <details style="margin-bottom:2rem;border:1px solid #dee2e6;border-radius:6px;overflow:hidden;">
+        <summary style="cursor:pointer;padding:0.7rem 1rem;background:#f8f9fa;font-weight:600;color:#495057;font-size:0.92em;list-style:none;display:flex;align-items:center;gap:0.5rem;">
+            <span style="font-size:1em;">&#9660;</span>
+            {{#str}} drc_r_advanced, local_rtocompliance {{/str}}
+            <span style="font-weight:400;font-size:0.85em;color:#6c757d;">&mdash; {{#str}} drc_r_advanced_note, local_rtocompliance {{/str}}</span>
+        </summary>
+        <div style="padding:1rem;background:#fff;">
+            {{#classification}}
+            <div style="margin-bottom:1.25rem;">
+                <h6 style="font-weight:700;color:#495057;margin-bottom:0.4rem;">&#128202; {{#str}} drc_r_nc_heading, local_rtocompliance {{/str}}</h6>
+                {{#unlinked}}
+                <div class="alert alert-warning" style="font-size:0.9em;margin-bottom:0.6rem;"><strong>&#9888; {{unlinked}}</strong> {{#str}} drc_r_nc_unlinked_note, local_rtocompliance {{/str}}</div>
+                {{/unlinked}}
+                <p style="font-size:0.82em;color:#6c757d;margin-bottom:0.5rem;">{{{source}}}</p>
+                <table style="width:100%;border-collapse:collapse;font-size:0.88em;margin-bottom:0.6rem;">
+                    <thead>
+                        <tr style="background:#f8f9fa;border-bottom:2px solid #dee2e6;">
+                            <th style="padding:0.5rem 1rem;text-align:left;font-weight:600;width:35%;" title="{{#str}} drc_r_nc_th_cat_title, local_rtocompliance {{/str}}">{{#str}} drc_r_nc_th_cat, local_rtocompliance {{/str}}</th>
+                            <th style="padding:0.5rem 0.75rem;text-align:center;font-weight:600;width:12%;" title="{{#str}} drc_r_nc_th_records_title, local_rtocompliance {{/str}}">{{#str}} drc_r_nc_th_records, local_rtocompliance {{/str}}</th>
+                            <th style="padding:0.5rem 0.75rem;text-align:center;font-weight:600;width:12%;" title="{{#str}} drc_r_nc_th_students_title, local_rtocompliance {{/str}}">{{#str}} drc_r_nc_th_students, local_rtocompliance {{/str}}</th>
+                            <th style="padding:0.5rem 1rem;text-align:left;font-weight:600;" title="{{#str}} drc_r_nc_th_desc_title, local_rtocompliance {{/str}}">{{#str}} drc_r_nc_th_desc, local_rtocompliance {{/str}}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#cats}}
+                        <tr style="border-bottom:1px solid #e9ecef;{{#hasrecords}}background:{{bg}}22;{{/hasrecords}}">
+                            <td style="padding:0.5rem 1rem;"><span style="color:{{color}};">{{{icon}}}</span> <strong style="color:{{color}};margin-left:0.35rem;">{{{label}}}</strong></td>
+                            <td style="padding:0.5rem 0.75rem;text-align:center;font-weight:{{#hasrecords}}700{{/hasrecords}}{{^hasrecords}}400{{/hasrecords}};color:{{#hasrecords}}{{color}}{{/hasrecords}}{{^hasrecords}}#adb5bd{{/hasrecords}};">{{records}}</td>
+                            <td style="padding:0.5rem 0.75rem;text-align:center;color:{{#hasrecords}}#495057{{/hasrecords}}{{^hasrecords}}#adb5bd{{/hasrecords}};">{{students}}</td>
+                            <td style="padding:0.5rem 1rem;color:#6c757d;font-size:0.9em;">{{{desc}}}</td>
+                        </tr>
+                        {{/cats}}
+                        <tr style="background:#f8f9fa;border-top:2px solid #dee2e6;">
+                            <td style="padding:0.5rem 1rem;font-weight:700;">{{#str}} drc_r_nc_total, local_rtocompliance {{/str}}</td>
+                            <td style="padding:0.5rem 0.75rem;text-align:center;font-weight:700;color:#198754;">{{total}} &#10003;</td>
+                            <td colspan="2" style="padding:0.5rem 0.75rem;color:#6c757d;font-size:0.82em;">{{{totalnote}}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="padding:0.5rem 0.85rem;background:#f8f9fa;border:1px solid #dee2e6;border-radius:4px;font-size:0.8em;color:#6c757d;display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
+                    <strong style="color:#495057;margin-right:0.25rem;">{{#str}} drc_r_nc_checks, local_rtocompliance {{/str}}</strong>
+                    {{#checks}}
+                    <span style="padding:0.2rem 0.5rem;border-radius:4px;background:{{#pass}}#d1e7dd{{/pass}}{{^pass}}#f8d7da{{/pass}};color:{{#pass}}#155724{{/pass}}{{^pass}}#721c24{{/pass}};font-weight:600;" title="{{#str}} drc_r_nc_check_title, local_rtocompliance {{/str}}">{{#pass}}&#10003;{{/pass}}{{^pass}}&#10007;{{/pass}} {{label}}</span>
+                    {{/checks}}
+                </div>
+            </div>
+            {{/classification}}
+
+            {{#runstamp}}
+            <div style="background:#f0f4ff;border:1px solid #c5d3f7;border-radius:4px;padding:0.45rem 0.85rem;margin-bottom:1rem;font-size:0.82em;font-family:monospace;color:#1a3a7c;display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;">
+                <span>&#128197; {{#str}} drc_r_rs_generated, local_rtocompliance {{/str}} <strong>{{generated}}</strong></span>
+                <span style="color:#aac;">|</span>
+                <span>{{#str}} drc_r_rs_plugin, local_rtocompliance {{/str}} <strong>{{release}}</strong></span>
+                <span style="color:#aac;">|</span>
+                <span>{{#str}} drc_r_rs_run, local_rtocompliance {{/str}} <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;">{{token}}</code></span>
+                <span style="color:#aac;">|</span>
+                <span title="{{#str}} drc_r_rs_md5, local_rtocompliance, missing_enrolments.csv {{/str}}">missing: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;">{{missing}}</code></span>
+                <span title="{{#str}} drc_r_rs_md5, local_rtocompliance, moodle_upload.csv {{/str}}">upload: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;">{{upload}}</code></span>
+                <span title="{{#str}} drc_r_rs_md5, local_rtocompliance, review_required.csv {{/str}}">review: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;">{{review}}</code></span>
+            </div>
+            {{/runstamp}}
+
+            {{#stats}}
+            <div style="border:1px solid #dee2e6;border-radius:6px;overflow:hidden;margin-bottom:1.25rem;">
+                <div style="background:#f8f9fa;padding:0.5rem 1rem;font-weight:700;font-size:0.9em;color:#495057;">&#128202; {{#str}} drc_r_st_heading, local_rtocompliance {{/str}}</div>
+                <div style="background:#fff;padding:0.85rem 1rem;">
+                    <div style="display:flex;flex-wrap:wrap;gap:2rem;align-items:flex-start;">
+                        <div title="{{#str}} drc_r_st_students_title, local_rtocompliance {{/str}}">
+                            <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">{{#str}} drc_r_st_students, local_rtocompliance {{/str}}</div>
+                            <div style="font-size:1.8rem;font-weight:800;color:#212529;line-height:1.1;">{{students}}</div>
+                            <div style="font-size:0.78em;color:#6c757d;">{{#str}} drc_r_st_students_sub, local_rtocompliance {{/str}}</div>
+                        </div>
+                        <div title="{{#str}} drc_r_st_match_title, local_rtocompliance {{/str}}">
+                            <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">{{#str}} drc_r_st_match, local_rtocompliance {{/str}}</div>
+                            <div style="font-size:1.8rem;font-weight:800;color:{{#matchok}}#198754{{/matchok}}{{^matchok}}#dc3545{{/matchok}};line-height:1.1;">{{matchrate}}</div>
+                            <div style="font-size:0.78em;color:#6c757d;">{{matchsub}}</div>
+                        </div>
+                        <div title="{{#str}} drc_r_st_qual_title, local_rtocompliance {{/str}}">
+                            <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">{{#str}} drc_r_st_qual, local_rtocompliance {{/str}}</div>
+                            <div style="font-size:1.8rem;font-weight:800;color:{{#qualok}}#198754{{/qualok}}{{^qualok}}#fd7e14{{/qualok}};line-height:1.1;">{{qualvalue}}</div>
+                            <div style="font-size:0.78em;color:#6c757d;">{{qualsub}}</div>
+                        </div>
+                        <div title="{{#str}} drc_r_st_conf_title, local_rtocompliance {{/str}}">
+                            <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">{{#str}} drc_r_st_conf, local_rtocompliance {{/str}}</div>
+                            <div style="font-size:1.8rem;font-weight:800;color:{{#confok}}#198754{{/confok}}{{^confok}}#fd7e14{{/confok}};line-height:1.1;">{{confvalue}}</div>
+                            <div style="font-size:0.78em;color:#6c757d;">{{confsub}}</div>
+                        </div>
+                        {{#hasbackup}}
+                        <div title="{{#str}} drc_r_st_backup_title, local_rtocompliance {{/str}}">
+                            <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">{{#str}} drc_r_st_backup, local_rtocompliance {{/str}}</div>
+                            <div style="font-size:1.8rem;font-weight:800;color:{{#restoreany}}#6f42c1{{/restoreany}}{{^restoreany}}#198754{{/restoreany}};line-height:1.1;">{{restore}}</div>
+                            <div style="font-size:0.78em;color:#6c757d;">{{{restoresub}}}</div>
+                        </div>
+                        {{/hasbackup}}
+                    </div>
+                </div>
+            </div>
+            {{/stats}}
+
+            {{#qm}}
+            <div class="card mb-3" style="border:2px solid {{color}};font-size:0.88em;">
+                <div class="card-header" style="background:{{color}};color:#fff;font-weight:600;cursor:pointer;" data-rtoc-toggle-next="1">
+                    {{{icon}}} {{#str}} drc_r_qm_heading, local_rtocompliance {{/str}} &nbsp;<span style="font-weight:400;font-size:0.9em;">{{{summary}}}</span> &nbsp;&mdash; {{#str}} drc_r_qm_toggle, local_rtocompliance {{/str}}
+                </div>
+                <div class="card-body" style="display:{{#open}}block{{/open}}{{^open}}none{{/open}};">
+                    {{#mapnote}}<div class="alert alert-info" style="font-size:0.9em;margin-bottom:12px;">&#128196; {{mapnote}}</div>{{/mapnote}}
+                    <div style="margin-bottom:1rem;padding:0.75rem;background:#f0f8ff;border:1px solid #b8d4f0;border-radius:6px;">
+                        <strong style="font-size:0.9em;">&#128196; {{#str}} drc_r_qm_import, local_rtocompliance {{/str}}</strong>
+                        <span style="font-size:0.82em;color:#555;margin-left:0.5rem;">{{#str}} drc_r_qm_import_note, local_rtocompliance {{/str}}</span>
+                        <form method="post" action="" enctype="multipart/form-data" style="display:flex;gap:0.5rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap;">
+                            <input type="hidden" name="action" value="importmapping">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="importid_im" value="{{importid}}">
+                            <input type="file" name="mapping_csv" accept=".csv,.txt" class="form-control form-control-sm" style="max-width:320px;font-size:0.85em;" aria-label="{{#str}} drc_r_qm_import, local_rtocompliance {{/str}}">
+                            <button type="submit" class="btn btn-outline-primary btn-sm" title="{{#str}} drc_r_qm_import_btn_title, local_rtocompliance {{/str}}">&#128229; {{#str}} drc_r_qm_import_btn, local_rtocompliance {{/str}}</button>
+                        </form>
+                        <div style="font-size:0.78em;color:#6c757d;margin-top:0.4rem;">{{#str}} drc_r_qm_columns, local_rtocompliance {{/str}}<br><a href="{{exporturl}}">{{#str}} drc_r_qm_export, local_rtocompliance {{/str}}</a></div>
+                    </div>
+                    {{#attention}}<div class="alert alert-warning" style="font-size:0.9em;margin-bottom:12px;">{{{attention}}}</div>{{/attention}}
+                    <form method="post" action="{{saveurl}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="importid_save" value="{{importid}}">
+                        <table class="table table-sm table-bordered" style="max-width:1040px;">
+                            <thead>
+                                <tr style="background:#f8f9fa;">
+                                    <th style="width:120px;" title="{{#str}} drc_r_qm_th_code_title, local_rtocompliance {{/str}}">{{#str}} drc_r_qm_th_code, local_rtocompliance {{/str}}</th>
+                                    <th style="width:150px;" title="{{#str}} drc_r_qm_th_method_title, local_rtocompliance {{/str}}">{{#str}} drc_r_qm_th_method, local_rtocompliance {{/str}}</th>
+                                    <th style="width:85px;text-align:center;" title="{{#str}} drc_r_qm_th_conf_title, local_rtocompliance {{/str}}">{{#str}} drc_r_qm_th_conf, local_rtocompliance {{/str}}</th>
+                                    <th title="{{#str}} drc_r_qm_th_cat_title, local_rtocompliance {{/str}}">{{#str}} drc_r_qm_th_cat, local_rtocompliance {{/str}}</th>
+                                    <th style="width:72px;text-align:center;" title="{{#str}} drc_r_qm_th_students_title, local_rtocompliance {{/str}}">{{#str}} drc_r_nc_th_students, local_rtocompliance {{/str}}</th>
+                                    <th style="width:60px;text-align:center;" title="{{#str}} drc_r_qm_th_units_title, local_rtocompliance {{/str}}">{{#str}} drc_r_qm_th_units, local_rtocompliance {{/str}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#rows}}
+                                {{> local_rtocompliance/reconcile_results_qmrow }}
+                                {{/rows}}
+                                {{#norows}}<tr><td colspan="6" class="text-muted text-center">{{#str}} drc_r_qm_norows, local_rtocompliance {{/str}}</td></tr>{{/norows}}
+                            </tbody>
+                        </table>
+                        {{^norows}}
+                        <button type="submit" class="btn btn-primary btn-sm" title="{{#str}} drc_r_qm_save_title, local_rtocompliance {{/str}}">&#128190; {{#str}} drc_r_qm_save, local_rtocompliance {{/str}}</button>
+                        <span style="font-size:0.82em;color:#6c757d;margin-left:8px;">{{#str}} drc_r_qm_save_note, local_rtocompliance {{/str}}</span>
+                        {{/norows}}
+                    </form>
+                </div>
+            </div>
+            {{/qm}}
+
+            {{#sc}}
+            <div class="card mb-3" style="border:2px solid {{color}};font-size:0.88em;">
+                <div class="card-header" style="background:{{color}};color:#fff;font-weight:600;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem;" data-rtoc-toggle-next="1">
+                    <span>{{#pipeline}}&#9989;{{/pipeline}}{{^pipeline}}&#9888;{{/pipeline}} {{#str}} drc_r_sc_heading, local_rtocompliance {{/str}}</span>
+                    <span style="display:inline-flex;gap:0.4rem;flex-wrap:wrap;font-size:0.85em;font-weight:400;">
+                        <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="{{#str}} drc_r_sc_pipeline_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_pipeline, local_rtocompliance {{/str}} {{#pipeline}}&#9989;{{/pipeline}}{{^pipeline}}&#10060;{{/pipeline}}</span>
+                        <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="{{#str}} drc_r_sc_student_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_student, local_rtocompliance {{/str}} {{#student}}&#9989;{{/student}}{{^student}}&#10060;{{/student}}</span>
+                        <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="{{#str}} drc_r_sc_course_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_course, local_rtocompliance {{/str}} {{#course}}&#9989;{{/course}}{{^course}}&#10060;{{/course}}</span>
+                        <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="{{#str}} drc_r_sc_qual_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_qual, local_rtocompliance {{/str}} {{#qual}}&#9989;{{/qual}}{{^qual}}&#10060;{{/qual}}</span>
+                    </span>
+                    <span style="margin-left:auto;font-size:0.8em;font-weight:400;opacity:0.85;">&#9660; {{#str}} drc_r_sc_detail, local_rtocompliance {{/str}}</span>
+                </div>
+                <div class="card-body" style="display:none;">
+                    <table class="table table-sm table-bordered mb-3" style="max-width:520px;">
+                        <thead><tr><th title="{{#str}} drc_r_sc_th_stage_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_th_stage, local_rtocompliance {{/str}}</th><th title="{{#str}} drc_r_sc_th_count_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_th_count, local_rtocompliance {{/str}}</th><th title="{{#str}} drc_r_sc_th_verdict_title, local_rtocompliance {{/str}}">{{#str}} drc_r_sc_th_verdict, local_rtocompliance {{/str}}</th></tr></thead>
+                        <tbody>
+                            {{#rows}}
+                            {{#header}}<tr style="background:#f0e7ff;"><td colspan="3" style="font-weight:600;color:#4b2f8a;">{{{label}}}</td></tr>{{/header}}
+                            {{^header}}<tr{{#rowstyle}} style="{{rowstyle}}"{{/rowstyle}}><td{{#indent}} style="padding-left:2rem;"{{/indent}}>{{{label}}}</td><td><strong>{{count}}</strong></td><td>{{{verdict}}}</td></tr>{{/header}}
+                            {{/rows}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {{/sc}}
+
+            {{#remove}}
+            <div style="margin-top:0.75rem;border:2px solid #fd7e14;border-radius:6px;overflow:hidden;" class="mb-3">
+                <div style="background:#fd7e14;color:#fff;font-weight:700;padding:0.45rem 0.75rem;cursor:pointer;font-size:0.86em;" data-rtoc-toggle-next="1">&#128203; {{#str}} drc_r_rm_heading, local_rtocompliance, {{total}} {{/str}}</div>
+                <div style="padding:0.75rem;background:#fff8f0;font-size:0.85em;display:none;">
+                    <p style="margin-bottom:0.5rem;color:#6c757d;">{{#str}} drc_r_rm_intro, local_rtocompliance {{/str}}</p>
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                        {{#items}}
+                        <div style="background:{{bg}};color:{{fg}};border-radius:6px;padding:0.3rem 0.6rem;display:inline-flex;align-items:center;gap:0.4rem;" title="{{#str}} drc_r_rm_item_title, local_rtocompliance {{/str}}"><strong>{{count}}</strong> <span>{{{icon}}} {{label}}</span></div>
+                        {{/items}}
+                    </div>
+                </div>
+            </div>
+            {{/remove}}
+
+            {{#conf}}
+            <div style="border:2px solid {{color}};border-radius:6px;overflow:hidden;" class="mb-3">
+                <div style="background:{{color}};color:#fff;font-weight:700;padding:0.45rem 0.75rem;cursor:pointer;font-size:0.86em;" data-rtoc-toggle-next="1">&#127919; {{#str}} drc_r_cf_heading, local_rtocompliance, {{total}} {{/str}}</div>
+                <div style="padding:0.75rem;background:#f0f9ff;font-size:0.85em;display:none;">
+                    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+                        <div style="background:#d1e7dd;color:#155724;border-radius:6px;padding:0.3rem 0.6rem;" title="{{#str}} drc_r_cf_high_title, local_rtocompliance {{/str}}"><strong>{{high}}</strong> &#9989; {{#str}} drc_r_cf_high, local_rtocompliance {{/str}}</div>
+                        <div style="background:#fff3cd;color:#856404;border-radius:6px;padding:0.3rem 0.6rem;" title="{{#str}} drc_r_cf_medium_title, local_rtocompliance {{/str}}"><strong>{{medium}}</strong> &#9888; {{#str}} drc_r_cf_medium, local_rtocompliance {{/str}}</div>
+                        <div style="background:#f8d7da;color:#842029;border-radius:6px;padding:0.3rem 0.6rem;" title="{{#str}} drc_r_cf_low_title, local_rtocompliance {{/str}}"><strong>{{low}}</strong> &#128308; {{#str}} drc_r_cf_low, local_rtocompliance {{/str}}</div>
+                        <div style="background:#e2e3e5;color:#343a40;border-radius:6px;padding:0.3rem 0.6rem;" title="{{#str}} drc_r_cf_review_title, local_rtocompliance {{/str}}"><strong>{{review}}</strong> &#10060; {{#str}} drc_r_cf_review, local_rtocompliance {{/str}}</div>
+                    </div>
+                    {{#autoready}}<div style="background:#d1e7dd;color:#155724;border-radius:4px;padding:0.4rem 0.6rem;font-weight:600;">&#9989; {{#str}} drc_r_cf_ready, local_rtocompliance, {{highpct}} {{/str}}</div>{{/autoready}}
+                    {{^autoready}}<div style="background:#fff3cd;color:#856404;border-radius:4px;padding:0.4rem 0.6rem;">&#9888; {{breakdown}} {{#str}} drc_r_cf_improve, local_rtocompliance {{/str}}</div>{{/autoready}}
+                </div>
+            </div>
+            {{/conf}}
+
+            <h6 style="margin-top:1.25rem;margin-bottom:0.4rem;font-weight:700;color:#495057;">&#128202; {{#str}} drc_r_ncd_heading, local_rtocompliance {{/str}}</h6>
+            <p style="font-size:0.82em;color:#6c757d;margin-bottom:0.6rem;">{{#str}} drc_r_ncd_intro, local_rtocompliance {{/str}}</p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.25rem;">
+                {{#ncd}}<a href="{{url}}" class="btn {{cls}} btn-sm" download>{{{icon}}} {{label}}</a>
+                {{/ncd}}
+            </div>
+
+            <h6 style="margin-top:0;margin-bottom:0.6rem;font-weight:700;color:#495057;">&#128229; {{#str}} drc_r_dl_heading, local_rtocompliance {{/str}}</h6>
+            <p style="font-size:0.85em;color:#6c757d;margin-bottom:0.75rem;">{{#str}} drc_r_dl_intro, local_rtocompliance {{/str}}</p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
+                {{#downloads}}<a href="{{url}}" class="btn {{cls}} btn-sm" download="{{download}}">{{{icon}}} {{label}}</a>
+                {{/downloads}}
+            </div>
+
+            <h6 style="font-weight:700;color:#495057;margin-bottom:0.5rem;">&#128268; {{#str}} drc_r_dev_heading, local_rtocompliance {{/str}}</h6>
+            <div style="background:#fff8e6;border:1px solid #ffe0a0;border-radius:6px;padding:0.6rem 0.85rem;font-size:0.82em;color:#6c757d;margin-bottom:0.6rem;">{{#str}} drc_r_dev_note, local_rtocompliance {{/str}}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
+                {{#dev}}<a href="{{url}}" class="btn {{cls}} btn-sm"{{#download}} download="{{download}}"{{/download}}>{{{icon}}} {{label}}{{#sub}}<br><small>{{sub}}</small>{{/sub}}</a>
+                {{/dev}}
+            </div>
+        </div>
+    </details>
+
+    <div class="alert alert-info" style="font-size:0.88em;margin-bottom:1.5rem;max-width:820px;">{{#str}} drc_r_readonly, local_rtocompliance {{/str}}</div>
+    <p>
+        <a href="{{rerunurl}}" class="btn btn-outline-secondary btn-sm">&#128260; {{#str}} drc_r_rerun, local_rtocompliance {{/str}}</a>
+        &nbsp;
+        <a href="{{backurl}}" class="btn btn-secondary btn-sm">&#8592; {{#str}} drc_r_back, local_rtocompliance {{/str}}</a>
+    </p>

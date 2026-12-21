@@ -44,20 +44,6 @@ $PAGE->set_heading(get_string('complaints_appeals', 'local_rtocompliance'));
 
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('complaints_appeals', 'local_rtocompliance'), null, null, 'complaints');
-
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Complaints & Appeals Register');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/complaint_edit.php'),
-    'Lodge New Complaint',
-    ['class' => 'btn btn-primary', 'title' => 'Lodge a new complaint in the register']
-);
-echo html_writer::end_div();
-
 // ── Quick Statistics cards ────────────────────────────────────────────────────
 // Complaints and appeals live in separate tables — no 'type' discriminator column.
 $ctotal    = $DB->count_records('local_rtocompliance_complaints');
@@ -69,7 +55,7 @@ $ciopen    = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_i
 $chighpri  = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE priority IN ('high','critical')");
 $cthisyear = $DB->count_records_sql("SELECT COUNT(*) FROM {local_rtocompliance_complaints} WHERE datereceived >= :ys", ['ys' => mktime(0, 0, 0, 1, 1, (int)date('Y'))]);
 
-echo local_rtocompliance_render_stat_cards([
+$statcards = local_rtocompliance_render_stat_cards([
     [
         'label' => get_string('complaints_card1', 'local_rtocompliance'),
         'value' => $ctotal,
@@ -128,273 +114,193 @@ echo local_rtocompliance_render_stat_cards([
     ],
 ], 'stats-cards');
 
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'ASQA Practice Guide Compliance');
-echo html_writer::tag('p', 'Track complaints from receipt through investigation, resolution, and appeal. Link findings to continuous improvement actions. Supports anonymous complaints and systemic issue identification.');
-echo html_writer::end_div();
+$str = function (string $key, $a = null): string {
+    return get_string('kcmp_' . $key, 'local_rtocompliance', $a);
+};
 
-echo html_writer::start_div('tab-nav');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/complaints.php', ['tab' => 'complaints']),
-    'Complaints',
-    ['class' => $tab == 'complaints' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/complaints.php', ['tab' => 'appeals']),
-    'Appeals',
-    ['class' => $tab == 'appeals' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/complaints.php', ['tab' => 'improvement']),
-    'Continuous Improvement',
-    ['class' => $tab == 'improvement' ? 'active' : '']
-);
-echo html_writer::end_div();
+/**
+ * Build a table header cell for the complaints template.
+ *
+ * @param string $label Column label.
+ * @param string $tip Column tooltip.
+ * @return array Header: label, tip.
+ */
+function local_rtocompliance_complaints_th(string $label, string $tip): array {
+    return ['label' => $label, 'tip' => $tip];
+}
+
+$section = [
+    'tabheader' => null,
+    'headers' => [],
+    'rows' => [],
+    'empty' => [],
+];
 
 if ($tab == 'complaints') {
     $complaints = [];
     if ($DB->get_manager()->table_exists('local_rtocompliance_complaints')) {
         $complaints = $DB->get_records('local_rtocompliance_complaints', null, 'datereceived DESC', '*', 0, 50);
     }
-
-    if ($complaints) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Reference', ['title' => 'Unique complaint reference number']);
-        echo html_writer::tag('th', 'Date Received', ['title' => 'Date the complaint was received']);
-        echo html_writer::tag('th', 'Category', ['title' => 'Category or nature of the complaint']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Current stage in the complaint lifecycle']);
-        echo html_writer::tag('th', 'Priority', ['title' => 'Assigned priority or urgency level']);
-        echo html_writer::tag('th', 'Assigned To', ['title' => 'Staff member responsible for handling the complaint']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'View or manage this complaint']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
-        foreach ($complaints as $complaint) {
-            $statusclass = 'badge-info';
-            if ($complaint->status == 'resolved') {
-                $statusclass = 'badge-success';
-            }
-            if ($complaint->status == 'investigating') {
-                $statusclass = 'badge-warning';
-            }
-
-            $statustitle = 'Open: this complaint has been logged and is still being handled.';
-            if ($complaint->status == 'investigating') {
-                $statustitle = 'Investigating: this complaint is being looked into to find out what happened.';
-            }
-            if ($complaint->status == 'resolved') {
-                $statustitle = 'Resolved: this complaint has been dealt with and finished.';
-            }
-            if ($complaint->status == 'closed') {
-                $statustitle = 'Closed: this complaint is finished and needs no more action.';
-            }
-            if ($complaint->status == 'withdrawn') {
-                $statustitle = 'Withdrawn: the person has taken this complaint back.';
-            }
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('code', $complaint->reference));
-            echo html_writer::tag('td', userdate($complaint->datereceived, '%d %b %Y'));
-            echo html_writer::tag('td', ucfirst($complaint->category));
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($complaint->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-            echo html_writer::tag('td', ucfirst($complaint->priority));
-            echo html_writer::tag('td', $complaint->assignedto ?: '-');
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/complaint_edit.php', ['id' => $complaint->id]),
-                    'View',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View the full complaint record']
-                )
-            );
-            echo html_writer::end_tag('tr');
+    $section['headers'] = [
+        local_rtocompliance_complaints_th($str('th_ref'), $str('c_th_ref_tip')),
+        local_rtocompliance_complaints_th($str('c_th_date'), $str('c_th_date_tip')),
+        local_rtocompliance_complaints_th($str('c_th_cat'), $str('c_th_cat_tip')),
+        local_rtocompliance_complaints_th($str('th_status'), $str('c_th_status_tip')),
+        local_rtocompliance_complaints_th($str('c_th_priority'), $str('c_th_priority_tip')),
+        local_rtocompliance_complaints_th($str('c_th_assigned'), $str('c_th_assigned_tip')),
+        local_rtocompliance_complaints_th($str('th_actions'), $str('c_th_actions_tip')),
+    ];
+    foreach ($complaints as $complaint) {
+        $statusclass = 'badge-info';
+        if ($complaint->status == 'resolved') {
+            $statusclass = 'badge-success';
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
-    } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Complaints Recorded');
-        echo html_writer::tag('p', 'Complaints will appear here when they are lodged. Track the full lifecycle from receipt through resolution.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/complaint_edit.php'),
-            'Lodge First Complaint',
-            ['class' => 'btn btn-primary', 'title' => 'Lodge the first complaint in the register']
-        );
-        echo html_writer::end_div();
+        if ($complaint->status == 'investigating') {
+            $statusclass = 'badge-warning';
+        }
+        $known = in_array($complaint->status, ['investigating', 'resolved', 'closed', 'withdrawn'], true);
+        $section['rows'][] = [
+            'reference' => $complaint->reference,
+            'cells' => [
+                ['text' => userdate($complaint->datereceived, '%d %b %Y')],
+                ['text' => ucfirst($complaint->category)],
+                ['text' => ucfirst($complaint->status), 'badge' => true, 'cls' => $statusclass,
+                    'tip' => $str('c_st_' . ($known ? $complaint->status : 'open'))],
+                ['text' => ucfirst($complaint->priority)],
+                ['text' => $complaint->assignedto ?: '-'],
+            ],
+            'url' => (new moodle_url('/local/rtocompliance/complaint_edit.php', ['id' => $complaint->id]))->out(false),
+            'linklabel' => get_string('view'),
+            'linktip' => $str('c_view_tip'),
+        ];
     }
+    $section['empty'] = [
+        'icon' => $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']),
+        'heading' => $str('c_empty_h'),
+        'text' => $str('c_empty_p'),
+        'url' => (new moodle_url('/local/rtocompliance/complaint_edit.php'))->out(false),
+        'btn' => $str('c_empty_btn'),
+        'tip' => $str('c_empty_tip'),
+    ];
 } else if ($tab == 'appeals') {
-    echo html_writer::start_div('tab-header');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/appeal_edit.php'),
-        'Lodge New Appeal',
-        ['class' => 'btn btn-primary', 'title' => 'Lodge a new appeal']
-    );
-    echo html_writer::end_div();
-
+    $section['tabheader'] = [
+        'url' => (new moodle_url('/local/rtocompliance/appeal_edit.php'))->out(false),
+        'label' => $str('a_lodge'),
+        'tip' => $str('a_lodge_tip'),
+    ];
     $appeals = [];
     if ($DB->get_manager()->table_exists('local_rtocompliance_appeals')) {
         $appeals = $DB->get_records('local_rtocompliance_appeals', null, 'datelodged DESC', '*', 0, 50);
     }
-
-    if ($appeals) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Reference', ['title' => 'Unique appeal reference number']);
-        echo html_writer::tag('th', 'Type', ['title' => 'Type of appeal lodged']);
-        echo html_writer::tag('th', 'Date Lodged', ['title' => 'Date the appeal was lodged']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Current stage in the appeal process']);
-        echo html_writer::tag('th', 'Outcome', ['title' => 'Final decision or outcome of the appeal']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'View or manage this appeal']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
-        foreach ($appeals as $appeal) {
-            $statusclass = 'badge-info';
-            if ($appeal->status == 'decided') {
-                $statusclass = 'badge-success';
-            }
-            if ($appeal->outcome == 'not_upheld') {
-                $statusclass = 'badge-warning';
-            }
-
-            $statustitle = 'Open: this appeal is still being considered.';
-            if ($appeal->status == 'decided') {
-                $statustitle = 'Decided: a final decision has been made on this appeal.';
-            }
-            if ($appeal->status == 'closed') {
-                $statustitle = 'Closed: this appeal is finished and needs no more action.';
-            }
-            if ($appeal->status == 'withdrawn') {
-                $statustitle = 'Withdrawn: the person has taken this appeal back.';
-            }
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('code', $appeal->reference));
-            echo html_writer::tag('td', ucfirst(str_replace('_', ' ', $appeal->appealtype)));
-            echo html_writer::tag('td', userdate($appeal->datelodged, '%d %b %Y'));
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($appeal->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-            echo html_writer::tag('td', $appeal->outcome ? ucfirst(str_replace('_', ' ', $appeal->outcome)) : '-');
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/appeal_edit.php', ['id' => $appeal->id]),
-                    'View',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View the full appeal record']
-                )
-            );
-            echo html_writer::end_tag('tr');
+    $section['headers'] = [
+        local_rtocompliance_complaints_th($str('th_ref'), $str('a_th_ref_tip')),
+        local_rtocompliance_complaints_th($str('a_th_type'), $str('a_th_type_tip')),
+        local_rtocompliance_complaints_th($str('a_th_date'), $str('a_th_date_tip')),
+        local_rtocompliance_complaints_th($str('th_status'), $str('a_th_status_tip')),
+        local_rtocompliance_complaints_th($str('a_th_outcome'), $str('a_th_outcome_tip')),
+        local_rtocompliance_complaints_th($str('th_actions'), $str('a_th_actions_tip')),
+    ];
+    foreach ($appeals as $appeal) {
+        $statusclass = 'badge-info';
+        if ($appeal->status == 'decided') {
+            $statusclass = 'badge-success';
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
-    } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/flagged', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Appeals Recorded');
-        echo html_writer::tag('p', 'Appeals against complaint decisions will appear here.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/appeal_edit.php'),
-            'Lodge First Appeal',
-            ['class' => 'btn btn-primary', 'title' => 'Lodge the first appeal']
-        );
-        echo html_writer::end_div();
+        if ($appeal->outcome == 'not_upheld') {
+            $statusclass = 'badge-warning';
+        }
+        $known = in_array($appeal->status, ['decided', 'closed', 'withdrawn'], true);
+        $section['rows'][] = [
+            'reference' => $appeal->reference,
+            'cells' => [
+                ['text' => ucfirst(str_replace('_', ' ', $appeal->appealtype))],
+                ['text' => userdate($appeal->datelodged, '%d %b %Y')],
+                ['text' => ucfirst($appeal->status), 'badge' => true, 'cls' => $statusclass,
+                    'tip' => $str('a_st_' . ($known ? $appeal->status : 'open'))],
+                ['text' => $appeal->outcome ? ucfirst(str_replace('_', ' ', $appeal->outcome)) : '-'],
+            ],
+            'url' => (new moodle_url('/local/rtocompliance/appeal_edit.php', ['id' => $appeal->id]))->out(false),
+            'linklabel' => get_string('view'),
+            'linktip' => $str('a_view_tip'),
+        ];
     }
+    $section['empty'] = [
+        'icon' => $OUTPUT->pix_icon('i/flagged', '', 'moodle', ['class' => 'empty-state-icon']),
+        'heading' => $str('a_empty_h'),
+        'text' => $str('a_empty_p'),
+        'url' => (new moodle_url('/local/rtocompliance/appeal_edit.php'))->out(false),
+        'btn' => $str('a_empty_btn'),
+        'tip' => $str('a_empty_tip'),
+    ];
 } else {
-    echo html_writer::start_div('tab-header');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/improvement_edit.php'),
-        'Add Improvement Action',
-        ['class' => 'btn btn-primary', 'title' => 'Add a continuous improvement action']
-    );
-    echo html_writer::end_div();
-
+    $improveurl = (new moodle_url('/local/rtocompliance/improvement_edit.php'))->out(false);
+    $section['tabheader'] = [
+        'url' => $improveurl,
+        'label' => $str('i_add'),
+        'tip' => $str('i_add_tip'),
+    ];
     $improvements = [];
     if ($DB->get_manager()->table_exists('local_rtocompliance_improvements')) {
         $improvements = $DB->get_records('local_rtocompliance_improvements', null, 'dateidentified DESC', '*', 0, 50);
     }
-
-    if ($improvements) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Reference', ['title' => 'Unique improvement action reference number']);
-        echo html_writer::tag('th', 'Title', ['title' => 'Short title of the improvement action']);
-        echo html_writer::tag('th', 'Source', ['title' => 'Where this improvement action originated']);
-        echo html_writer::tag('th', 'Date Identified', ['title' => 'Date the improvement need was identified']);
-        echo html_writer::tag('th', 'Target Date', ['title' => 'Planned completion date for the action']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Current progress of the improvement action']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Edit this improvement action']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
-        foreach ($improvements as $item) {
-            $statusclass = 'badge-info';
-            if ($item->status == 'completed' || $item->status == 'verified') {
-                $statusclass = 'badge-success';
-            }
-            if ($item->status == 'inprogress') {
-                $statusclass = 'badge-warning';
-            }
-
-            $statustitle = 'Open: this improvement action has been identified but not started yet.';
-            if ($item->status == 'inprogress') {
-                $statustitle = 'In progress: work on this improvement action is under way.';
-            }
-            if ($item->status == 'completed') {
-                $statustitle = 'Completed: this improvement action has been done.';
-            }
-            if ($item->status == 'verified') {
-                $statustitle = 'Verified: the action is done and has been checked to confirm it worked.';
-            }
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('code', $item->reference));
-            echo html_writer::tag('td', format_string($item->title));
-            echo html_writer::tag('td', ucfirst($item->sourcetype));
-            echo html_writer::tag('td', userdate($item->dateidentified, '%d %b %Y'));
-            echo html_writer::tag('td', $item->targetdate ? userdate($item->targetdate, '%d %b %Y') : '-');
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($item->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/improvement_edit.php', ['id' => $item->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this improvement action']
-                )
-            );
-            echo html_writer::end_tag('tr');
+    $section['headers'] = [
+        local_rtocompliance_complaints_th($str('th_ref'), $str('i_th_ref_tip')),
+        local_rtocompliance_complaints_th($str('i_th_title'), $str('i_th_title_tip')),
+        local_rtocompliance_complaints_th($str('i_th_source'), $str('i_th_source_tip')),
+        local_rtocompliance_complaints_th($str('i_th_identified'), $str('i_th_identified_tip')),
+        local_rtocompliance_complaints_th($str('i_th_target'), $str('i_th_target_tip')),
+        local_rtocompliance_complaints_th($str('th_status'), $str('i_th_status_tip')),
+        local_rtocompliance_complaints_th($str('th_actions'), $str('i_edit_tip')),
+    ];
+    foreach ($improvements as $item) {
+        $statusclass = 'badge-info';
+        if ($item->status == 'completed' || $item->status == 'verified') {
+            $statusclass = 'badge-success';
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
-    } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/reload', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Improvement Actions');
-        echo html_writer::tag('p', 'Continuous improvement actions linked to complaints, validations, and audits will appear here.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/improvement_edit.php'),
-            'Add Improvement Action',
-            ['class' => 'btn btn-primary', 'title' => 'Add a continuous improvement action']
-        );
-        echo html_writer::end_div();
+        if ($item->status == 'inprogress') {
+            $statusclass = 'badge-warning';
+        }
+        $known = in_array($item->status, ['inprogress', 'completed', 'verified'], true);
+        $section['rows'][] = [
+            'reference' => $item->reference,
+            'cells' => [
+                ['html' => format_string($item->title)],
+                ['text' => ucfirst($item->sourcetype)],
+                ['text' => userdate($item->dateidentified, '%d %b %Y')],
+                ['text' => $item->targetdate ? userdate($item->targetdate, '%d %b %Y') : '-'],
+                ['text' => ucfirst($item->status), 'badge' => true, 'cls' => $statusclass,
+                    'tip' => $str('i_st_' . ($known ? $item->status : 'open'))],
+            ],
+            'url' => (new moodle_url('/local/rtocompliance/improvement_edit.php', ['id' => $item->id]))->out(false),
+            'linklabel' => get_string('edit'),
+            'linktip' => $str('i_edit_tip'),
+        ];
     }
+    $section['empty'] = [
+        'icon' => $OUTPUT->pix_icon('i/reload', '', 'moodle', ['class' => 'empty-state-icon']),
+        'heading' => $str('i_empty_h'),
+        'text' => $str('i_empty_p'),
+        'url' => $improveurl,
+        'btn' => $str('i_add'),
+        'tip' => $str('i_add_tip'),
+    ];
+}
+$section['hasrows'] = !empty($section['rows']);
+
+$tabs = [];
+foreach (['complaints', 'appeals', 'improvement'] as $t) {
+    $tabs[] = [
+        'url' => (new moodle_url('/local/rtocompliance/complaints.php', ['tab' => $t]))->out(false),
+        'label' => $str('tab_' . $t),
+        'active' => $tab == $t,
+    ];
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('complaints_appeals', 'local_rtocompliance'), null, null, 'complaints');
+echo $OUTPUT->render_from_template('local_rtocompliance/complaints', [
+    'lodgeurl' => (new moodle_url('/local/rtocompliance/complaint_edit.php'))->out(false),
+    'statcards' => $statcards,
+    'tabs' => $tabs,
+    'section' => $section,
+]);
 echo $OUTPUT->footer();

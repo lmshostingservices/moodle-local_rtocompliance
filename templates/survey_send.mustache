@@ -1,0 +1,40 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/survey_send
+
+    Send a Quality Indicator survey: the questionnaire note and the recipient/message form.
+
+    Context variables required for this template:
+    * heading - Page heading HTML from $OUTPUT->heading().
+    * info - Note on which questionnaire the recipients receive.
+    * form - Rendered moodleform HTML.
+
+    Example context (json):
+    {
+        "heading": "<h2>Send Learner Quality Indicator Survey</h2>",
+        "info": "Recipients receive the standard AQTF Learner Questionnaire (LQ).",
+        "form": "<form></form>"
+    }
+}}
+<div class="compliance-container">
+    {{{heading}}}
+    <div class="info-card qss-info">
+        <p class="m-0">{{info}}</p>
+    </div>
+    {{{form}}}
+</div>

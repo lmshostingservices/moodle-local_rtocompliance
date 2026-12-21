@@ -39,7 +39,8 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         nominalhours_lookup_failed: '',
         nominalhours_lookup_timeout: '',
         nominalhours_source_ncver: '',
-        nominalhours_source_local: ''
+        nominalhours_source_local: '',
+        js_nominalhours_autofill_entercode: ''
     };
 
     /**
@@ -185,7 +186,7 @@ define(['core/str', 'core/ajax'], function(Str, Ajax) {
         btn.addEventListener('click', function() {
             var code = codeField.value.trim();
             if (!code) {
-                showLookupStatus(hoursField, 'Enter a code first (e.g. BSB50420 or BSBWHS411).', 'info');
+                showLookupStatus(hoursField, S.js_nominalhours_autofill_entercode, 'info');
                 setTimeout(function() {
                     hideLookupStatus();
                 }, 4000);

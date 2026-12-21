@@ -22,42 +22,86 @@
  */
 
 import {ready} from 'local_rtocompliance/actions';
+import {loadStrings, fmt} from 'local_rtocompliance/lang';
+import Notification from 'core/notification';
 
+// Item identifiers are stored in the saved state, so they stay as they are; each has a
+// language string (js_student_support_<label>) for what is shown.
 const LISTS = {
     supportServices: {
         container: 'rtoSupportServices',
         items: [
-            'One-on-one trainer support',
-            'Scheduled tutorials and workshops',
-            'Additional coaching',
-            'Mentoring',
-            'LMS guidance',
-            'Software support',
-            'LLN assessment prior to enrolment',
-            'Individual LLN support',
-            'Referral to LLN specialists',
+            {id: 'One-on-one trainer support', label: 'item_ss1'},
+            {id: 'Scheduled tutorials and workshops', label: 'item_ss2'},
+            {id: 'Additional coaching', label: 'item_ss3'},
+            {id: 'Mentoring', label: 'item_ss4'},
+            {id: 'LMS guidance', label: 'item_ss5'},
+            {id: 'Software support', label: 'item_ss6'},
+            {id: 'LLN assessment prior to enrolment', label: 'item_ss7'},
+            {id: 'Individual LLN support', label: 'item_ss8'},
+            {id: 'Referral to LLN specialists', label: 'item_ss9'},
         ],
     },
     adjustments: {
         container: 'rtoAdjustmentsList',
-        items: ['Extended time', 'Alternative assessment', 'Assistive technology', 'Modified materials', 'Flexible learning'],
+        items: [
+            {id: 'Extended time', label: 'item_adj1'},
+            {id: 'Alternative assessment', label: 'item_adj2'},
+            {id: 'Assistive technology', label: 'item_adj3'},
+            {id: 'Modified materials', label: 'item_adj4'},
+            {id: 'Flexible learning', label: 'item_adj5'},
+        ],
     },
     wellbeing: {
         container: 'rtoWellbeingSupport',
         items: [
-            'Wellbeing plans',
-            'Flexible study arrangements',
-            'Counselling referrals',
-            'Student handbook support info',
-            'LMS support resources',
-            'Induction support info',
-            'External support services',
+            {id: 'Wellbeing plans', label: 'item_wb1'},
+            {id: 'Flexible study arrangements', label: 'item_wb2'},
+            {id: 'Counselling referrals', label: 'item_wb3'},
+            {id: 'Student handbook support info', label: 'item_wb4'},
+            {id: 'LMS support resources', label: 'item_wb5'},
+            {id: 'Induction support info', label: 'item_wb6'},
+            {id: 'External support services', label: 'item_wb7'},
         ],
     },
 };
 
 let state = {};
 let saveurl = '';
+const STRINGS = [
+    'item_ss1',
+    'item_ss2',
+    'item_ss3',
+    'item_ss4',
+    'item_ss5',
+    'item_ss6',
+    'item_ss7',
+    'item_ss8',
+    'item_ss9',
+    'item_adj1',
+    'item_adj2',
+    'item_adj3',
+    'item_adj4',
+    'item_adj5',
+    'item_wb1',
+    'item_wb2',
+    'item_wb3',
+    'item_wb4',
+    'item_wb5',
+    'item_wb6',
+    'item_wb7',
+    'verdict_strong',
+    'verdict_insufficient',
+    'verdict_partial',
+    'overall',
+    'percent',
+    'services',
+    'adjustments',
+    'wellbeing',
+    'ofcount',
+];
+// Language strings, loaded once in init().
+let S = {};
 
 /**
  * Save the state to the server (fire and forget).
@@ -116,20 +160,20 @@ const renderDashboard = () => {
     const wb = count('wellbeing');
     const total = LISTS.supportServices.items.length + LISTS.adjustments.items.length + LISTS.wellbeing.items.length;
     const pct = total === 0 ? 0 : Math.round(((ss + adj + wb) / total) * 100);
-    let verdict = ['\u2713 Strong organisation-level cover', '#166534'];
+    let verdict = [S.verdict_strong, '#166534'];
     if (pct < 40) {
-        verdict = ['\u26A0 Insufficient — select more services', '#b91c1c'];
+        verdict = [S.verdict_insufficient, '#b91c1c'];
     } else if (pct < 70) {
-        verdict = ['\u26A0 Partial cover — review gaps', '#a16207'];
+        verdict = [S.verdict_partial, '#a16207'];
     }
-    const overall = line('Overall organisation-level cover: ', pct + '%');
+    const overall = line(S.overall + ' ', fmt(S.percent, pct));
     overall.style.marginTop = '0.5rem';
     overall.appendChild(document.createTextNode('\u00a0 '));
     overall.appendChild(el('span', verdict[0], 'color:' + verdict[1] + ';font-weight:600;'));
     dash.replaceChildren(
-        line('Support services selected (Std 2.3): ', ss + ' / ' + LISTS.supportServices.items.length),
-        line('Reasonable adjustments listed (Std 2.4): ', adj + ' / ' + LISTS.adjustments.items.length),
-        line('Wellbeing supports listed (Std 2.6): ', wb + ' / ' + LISTS.wellbeing.items.length),
+        line(S.services + ' ', fmt(S.ofcount, {n: ss, total: LISTS.supportServices.items.length})),
+        line(S.adjustments + ' ', fmt(S.ofcount, {n: adj, total: LISTS.adjustments.items.length})),
+        line(S.wellbeing + ' ', fmt(S.ofcount, {n: wb, total: LISTS.wellbeing.items.length})),
         overall
     );
 };
@@ -158,10 +202,10 @@ const renderChecklist = (key) => {
             const cb = el('input', '', 'margin-top:0.25rem;flex-shrink:0;');
             cb.type = 'checkbox';
             cb.id = id;
-            cb.dataset.item = item;
-            cb.checked = !!selected[item];
+            cb.dataset.item = item.id;
+            cb.checked = !!selected[item.id];
             label.appendChild(cb);
-            label.appendChild(el('span', item));
+            label.appendChild(el('span', S[item.label]));
             return label;
         })
     );
@@ -195,7 +239,13 @@ export const init = (url) => {
         } catch (e) {
             state = {};
         }
-        Object.keys(LISTS).forEach(renderChecklist);
-        renderDashboard();
+        loadStrings('js_student_support_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                Object.keys(LISTS).forEach(renderChecklist);
+                renderDashboard();
+                return S;
+            })
+            .catch(Notification.exception);
     });
 };

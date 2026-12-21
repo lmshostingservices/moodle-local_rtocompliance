@@ -1,0 +1,120 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/tas_consultation
+
+    Industry consultation evidence manager for one TAS.
+
+    Context variables required for this template:
+    * qualheading - qualification code and name
+    * statuslabel - compliance status badge text
+    * statusclass - CSS class of the status badge
+    * statusmsg - compliance status message
+    * templateurl - URL to download the DOCX consultation log template
+    * prefilled - "Pre-filled for ..." text
+    * hasrows - bool
+    * registerheading - register heading with the record count
+    * rows - array of {stale, date, org, name, role, method, feedbackshort, evidenceurl, evidencename, editurl, deleteurl}
+    * narrative - auto-generated TAS narrative (plain text)
+    * hasform - bool, the add/edit form is shown
+    * formheading - heading above the form
+    * formhtml - rendered form HTML
+    * addurl - URL to log a new record (when no form is shown)
+
+    Example context (json):
+    {
+        "qualheading": "BSB50420 Diploma of Leadership",
+        "statuslabel": "OK",
+        "statusclass": "tasc-badge-ok",
+        "statusmsg": "Latest consultation is within the last 12 months.",
+        "templateurl": "#",
+        "prefilled": "Pre-filled for BSB50420",
+        "hasrows": true,
+        "registerheading": "Consultation Register (1 records)",
+        "rows": [{"stale": false, "date": "1 Jan 2026", "org": "Org", "name": "Sam", "role": "Manager", "method": "Email",
+            "feedbackshort": "Good", "evidenceurl": "", "evidencename": "", "editurl": "#", "deleteurl": "#"}],
+        "narrative": "Narrative text",
+        "hasform": false,
+        "formheading": "",
+        "formhtml": "",
+        "addurl": "#"
+    }
+}}
+<div class="compliance-container">
+    <div class="info-card tasc-mb20">
+        <h3 class="tasc-qualheading">{{qualheading}}</h3>
+        <p class="text-muted tasc-m0">{{#str}}tasc_intro, local_rtocompliance{{/str}}</p>
+    </div>
+    <div class="tasc-statusbar">
+        <span class="tasc-badge {{statusclass}}">{{statuslabel}}</span>
+        <span class="tasc-statusmsg">{{statusmsg}}</span>
+    </div>
+    <div class="tasc-mb24">
+        <a href="{{templateurl}}" class="btn btn-outline-primary tasc-mr12" title="{{#cleanstr}}tasc_download_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_download, local_rtocompliance{{/str}}</a>
+        <span class="tasc-prefilled">{{prefilled}}</span>
+    </div>
+    {{#hasrows}}
+    <h4 class="tasc-mb12">{{registerheading}}</h4>
+    <div class="tasc-scroll">
+        <table class="generaltable tasc-table">
+            <colgroup>
+                <col class="tasc-col-date">
+                <col class="tasc-col-15">
+                <col class="tasc-col-15">
+                <col class="tasc-col-15">
+                <col>
+                <col class="tasc-col-12">
+                <col class="tasc-col-actions">
+            </colgroup>
+            <thead><tr>
+                <th title="{{#cleanstr}}tasc_th_date_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_date, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}tasc_th_org_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_org, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}tasc_th_rep_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_rep, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}tasc_th_method_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_method, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}tasc_th_feedback_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_feedback, local_rtocompliance{{/str}}</th>
+                <th title="{{#cleanstr}}tasc_th_evidence_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_evidence, local_rtocompliance{{/str}}</th>
+                <th class="tasc-nowrap" title="{{#cleanstr}}tasc_th_actions_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_th_actions, local_rtocompliance{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#rows}}
+                <tr{{#stale}} class="tasc-row-stale"{{/stale}}>
+                    <td class="tasc-nowrap">{{date}}</td>
+                    <td>{{org}}</td>
+                    <td>{{name}}<br><small class="tasc-role">{{role}}</small></td>
+                    <td><small>{{method}}</small></td>
+                    <td><small>{{feedbackshort}}</small></td>
+                    <td><small>{{#evidenceurl}}<a href="{{evidenceurl}}" target="_blank">{{evidencename}}</a>{{/evidenceurl}}{{^evidenceurl}}<span class="tasc-none">{{#str}}tasc_none, local_rtocompliance{{/str}}</span>{{/evidenceurl}}</small></td>
+                    <td class="tasc-nowrap"><a href="{{editurl}}" class="btn btn-sm btn-outline-secondary tasc-mr4" title="{{#cleanstr}}tasc_edit_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_edit, local_rtocompliance{{/str}}</a><a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger" title="{{#cleanstr}}tasc_delete_t, local_rtocompliance{{/cleanstr}}" data-rtoc-confirm="{{#cleanstr}}tasc_delete_confirm, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_delete, local_rtocompliance{{/str}}</a></td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    <div class="info-card tasc-mb24">
+        <h4 class="tasc-narrative-title">{{#str}}tasc_narrative, local_rtocompliance{{/str}}</h4>
+        <p class="tasc-narrative-intro">{{#str}}tasc_narrative_intro, local_rtocompliance{{/str}}</p>
+        <pre class="tasc-narrative">{{narrative}}</pre>
+    </div>
+    {{/hasrows}}
+    {{#hasform}}
+    <h4 class="tasc-mb8">{{formheading}}</h4>
+    {{{formhtml}}}
+    {{/hasform}}
+    {{^hasform}}
+    <a href="{{addurl}}" class="btn btn-primary tasc-addbtn" title="{{#cleanstr}}tasc_add_t, local_rtocompliance{{/cleanstr}}">{{#str}}tasc_add, local_rtocompliance{{/str}}</a>
+    {{/hasform}}
+</div>

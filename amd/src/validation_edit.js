@@ -23,6 +23,8 @@
 
 import {ready} from 'local_rtocompliance/actions';
 import {post} from 'local_rtocompliance/ai_request';
+import {loadStrings, fmt} from 'local_rtocompliance/lang';
+import Notification from 'core/notification';
 
 const METHOD_KEYS = [
     'tool_review',
@@ -36,6 +38,10 @@ const METHOD_KEYS = [
     'observation_review',
     'benchmarking',
 ];
+
+const STRINGS = ['button', 'cost', 'tickone', 'generating', 'done', 'donecredits', 'error', 'unknownerror', 'networkerror'];
+// Language strings, loaded once in init().
+let S = {};
 
 /**
  * Show the TAE advisory only for TAE product codes.
@@ -112,12 +118,12 @@ const addAiButton = () => {
     wrap.style.cssText = 'display:flex;align-items:center;gap:0.6rem;margin-top:0.4rem;flex-wrap:wrap;';
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = '\u26A1 AI Suggest';
+    button.textContent = S.button;
     button.className = 'btn btn-sm btn-outline-secondary';
     button.style.cssText = 'font-size:0.8rem;';
     const cost = document.createElement('span');
     cost.style.cssText = 'font-size:0.78rem;color:#9ca3af;';
-    cost.textContent = byok ? cfg.getAttribute('data-byok-label') || '' : '5 credits (5\u00a2)';
+    cost.textContent = byok ? cfg.getAttribute('data-byok-label') || '' : S.cost;
     const status = document.createElement('span');
     status.id = 'rtoc-method-ai-status';
     status.style.cssText = 'font-size:0.82rem;color:#6b7280;';
@@ -129,13 +135,13 @@ const addAiButton = () => {
     button.addEventListener('click', async() => {
         const methods = checkedMethods();
         if (methods.length === 0) {
-            say(status, 'Tick at least one methodology above first.', '#dc2626');
+            say(status, S.tickone, '#dc2626');
             return;
         }
         const name = document.getElementById('id_productname');
         const code = document.getElementById('id_productcode');
         button.disabled = true;
-        say(status, 'Generating\u2026', '#6b7280');
+        say(status, S.generating, '#6b7280');
         try {
             const response = await post('/api/rto/ai-methodology-suggest', {
                 methods: methods,
@@ -145,17 +151,12 @@ const addAiButton = () => {
             const data = await response.json();
             if (data.success && data.text) {
                 textarea.value = data.text;
-                say(
-                    status,
-                    'Done — review and edit before saving.' +
-                        (byok ? '' : ' (' + data.creditsRemaining + ' credits remaining)'),
-                    '#16a34a'
-                );
+                say(status, byok ? S.done : fmt(S.donecredits, data.creditsRemaining), '#16a34a');
             } else {
-                say(status, 'Error: ' + (data.error || 'Unknown error'), '#dc2626');
+                say(status, fmt(S.error, data.error || S.unknownerror), '#dc2626');
             }
         } catch (err) {
-            say(status, 'Network error: ' + err.message, '#dc2626');
+            say(status, fmt(S.networkerror, err.message), '#dc2626');
         }
         button.disabled = false;
     });
@@ -167,6 +168,12 @@ const addAiButton = () => {
 export const init = () => {
     ready(() => {
         wireTaeAdvisory();
-        addAiButton();
+        loadStrings('js_validation_edit_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                addAiButton();
+                return S;
+            })
+            .catch(Notification.exception);
     });
 };

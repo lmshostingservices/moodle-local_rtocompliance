@@ -1,0 +1,49 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_marketingcards
+
+    Standard 2.1 pre-enrolment information page wrapper (marketing_cards.php): heading, cards and related pages.
+
+    Context variables required for this template:
+    * cardshtml - Rendered local_rtocompliance/marketing_cards HTML.
+    * marketingurl, supporturl, feeurl, transitionsurl - Related page URLs.
+
+    Example context (json):
+    {
+        "cardshtml": "<div></div>",
+        "marketingurl": "https://example.com/local/rtocompliance/marketing_info.php",
+        "supporturl": "https://example.com/local/rtocompliance/student_support.php",
+        "feeurl": "https://example.com/local/rtocompliance/feeprotection.php",
+        "transitionsurl": "https://example.com/local/rtocompliance/transitions.php"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} hmc_heading, local_rtocompliance {{/str}}</h2>
+    </div>
+    {{{cardshtml}}}
+    <div class="rtoc-hmc-related">
+        <h4 class="rtoc-hmc-related-title">{{#str}} ssup_related, local_rtocompliance {{/str}}</h4>
+        <div class="rtoc-hmc-related-links">
+            <a href="{{marketingurl}}" class="btn btn-outline-primary btn-sm">{{#str}} lib_nav_marketing_information, local_rtocompliance {{/str}}</a>
+            <a href="{{supporturl}}" class="btn btn-outline-primary btn-sm">{{#str}} lib_nav_student_support, local_rtocompliance {{/str}}</a>
+            <a href="{{feeurl}}" class="btn btn-outline-primary btn-sm">{{#str}} feeprotection, local_rtocompliance {{/str}}</a>
+            <a href="{{transitionsurl}}" class="btn btn-outline-primary btn-sm">{{#str}} transitions, local_rtocompliance {{/str}}</a>
+        </div>
+    </div>
+</div>

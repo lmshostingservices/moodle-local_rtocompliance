@@ -1,0 +1,88 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/student_declaration_respond
+
+    Public Student Declaration form reached from the emailed token link.
+
+    Context variables required for this template:
+    * done - The declaration is complete (show the confirmation only).
+    * donetitle - Confirmation headline.
+    * studentname - Student full name, or empty.
+    * haserrors - Whether there are validation errors.
+    * errors - Validation errors.
+    * items - Checklist items: index, text.
+    * footnote - Declaration footnote.
+    * fullname - Posted full name.
+    * signature - Posted signature.
+    * timestamp - Formatted current server time.
+
+    Example context (json):
+    {
+        "done": false, "donetitle": "", "studentname": "Sam Student",
+        "haserrors": false, "errors": [],
+        "items": [{"index": 0, "text": "The Student Handbook"}],
+        "footnote": "I understand.", "fullname": "", "signature": "", "timestamp": "21 December 2026 10:00"
+    }
+}}
+<div class="compliance-container sdecl-respond">
+    <h2 class="sdecl-mb1">{{#str}}sdecl_heading, local_rtocompliance{{/str}}</h2>
+    {{#done}}
+    <div class="alert alert-success">
+        <strong>{{donetitle}}</strong>
+        <p>{{#str}}sdecl_received, local_rtocompliance{{/str}}</p>
+    </div>
+    {{/done}}
+    {{^done}}
+    {{#studentname}}<p class="sdecl-dear">{{#str}}sdecl_dear, local_rtocompliance, {{studentname}}{{/str}}</p>{{/studentname}}
+    <p>{{#str}}sdecl_instructions, local_rtocompliance{{/str}}</p>
+    {{#haserrors}}
+    <div class="alert alert-danger">
+        <strong>{{#str}}sdecl_fixerrors, local_rtocompliance{{/str}}</strong>
+        <ul>{{#errors}}<li>{{.}}</li>{{/errors}}</ul>
+    </div>
+    {{/haserrors}}
+    <form method="post" id="decl-form">
+        <div class="info-card">
+            <h4>{{#str}}sdecl_confirmlist, local_rtocompliance{{/str}}</h4>
+            <ul class="sdecl-items">
+                {{#items}}
+                <li class="sdecl-item"><input type="checkbox" name="items[]" value="{{index}}" required="required" class="decl-item-cb sdecl-itemcb" id="decl-item-{{index}}"><label for="decl-item-{{index}}" class="sdecl-itemlabel">{{text}}</label></li>
+                {{/items}}
+            </ul>
+            <p class="sdecl-footnote"><em>{{footnote}}</em></p>
+        </div>
+        <div class="info-card sdecl-mt1">
+            <h4>{{#str}}sdecl_ack, local_rtocompliance{{/str}}</h4>
+            <div class="form-group">
+                <label for="fullname" class="sdecl-bold">{{#str}}sdecl_fullname, local_rtocompliance{{/str}}</label>
+                <input type="text" id="fullname" name="fullname" class="form-control" required="required" placeholder="{{#cleanstr}}sdecl_fullname_ph, local_rtocompliance{{/cleanstr}}" value="{{fullname}}">
+            </div>
+            <div class="form-group sdecl-mt075">
+                <label for="signature" class="sdecl-bold">{{#str}}sdecl_signature, local_rtocompliance{{/str}}</label><small class="text-muted">{{#str}}sdecl_signature_help, local_rtocompliance{{/str}}</small>
+                <input type="text" id="signature" name="signature" class="form-control sdecl-sig" required="required" placeholder="{{#cleanstr}}sdecl_signature_ph, local_rtocompliance{{/cleanstr}}" value="{{signature}}">
+            </div>
+            <div class="form-check sdecl-mt1">
+                <input type="checkbox" id="agreed" name="agreed" value="1" required="required" class="form-check-input">
+                <label for="agreed" class="form-check-label sdecl-bold">{{#str}}sdecl_agree, local_rtocompliance{{/str}}</label>
+            </div>
+            <p class="sdecl-timestamp"><em>{{#str}}sdecl_timestamp, local_rtocompliance, {{timestamp}}{{/str}}</em></p>
+            <button type="submit" class="btn btn-primary sdecl-mt1" id="submit-btn">{{#str}}sdecl_submit, local_rtocompliance{{/str}}</button>
+        </div>
+    </form>
+    {{/done}}
+</div>

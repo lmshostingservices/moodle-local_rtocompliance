@@ -92,7 +92,7 @@ class supervision_edit_form extends moodleform {
              ORDER BY u.lastname, u.firstname"
         );
 
-        $traineroptions = ['' => 'Select trainer...'];
+        $traineroptions = ['' => get_string('gsue_selecttrainer', 'local_rtocompliance')];
         foreach ($trainers as $t) {
             $traineroptions[$t->id] = fullname($t);
         }
@@ -111,7 +111,7 @@ class supervision_edit_form extends moodleform {
             ['now' => time()]
         );
 
-        $supervisoroptions = ['' => 'Select supervisor...'];
+        $supervisoroptions = ['' => get_string('gsue_selectsupervisor', 'local_rtocompliance')];
         foreach ($supervisors as $s) {
             $supervisoroptions[$s->id] = fullname($s);
         }
@@ -124,7 +124,7 @@ class supervision_edit_form extends moodleform {
             'static',
             'supervisorcredhelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Only fully credentialled trainers are listed as supervisors. Trainers who are Working Towards, have no TAE credential, or hold an expired TAE are excluded.</div>'
+            html_writer::div(get_string('gsue_credhelp', 'local_rtocompliance'), 'alert alert-info gsue-credhelp')
         );
 
         $mform->addElement('select', 'supervisorid', get_string('supervisor', 'local_rtocompliance'), $supervisoroptions);
@@ -135,12 +135,12 @@ class supervision_edit_form extends moodleform {
         $mform->setDefault('supervisiondate', time());
 
         $supervisiontypes = [
-            '' => 'Select type...',
-            'observation' => 'Observation - Direct observation of training/assessment delivery',
-            'feedback' => 'Feedback Session - Structured feedback on performance',
-            'assessment_review' => 'Assessment Review - Review of assessment judgements',
-            'qa_check' => 'QA Check - Quality assurance review',
-            'mentoring' => 'Mentoring - Ongoing mentoring and guidance',
+            '' => get_string('gsue_selecttype', 'local_rtocompliance'),
+            'observation' => get_string('gsue_type_observation', 'local_rtocompliance'),
+            'feedback' => get_string('gsue_type_feedback', 'local_rtocompliance'),
+            'assessment_review' => get_string('gsue_type_assessment_review', 'local_rtocompliance'),
+            'qa_check' => get_string('gsue_type_qa_check', 'local_rtocompliance'),
+            'mentoring' => get_string('gsue_type_mentoring', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'supervisiontype', get_string('supervision_type', 'local_rtocompliance'), $supervisiontypes);
         $mform->addRule('supervisiontype', null, 'required', null, 'client');
@@ -239,7 +239,7 @@ class supervision_edit_form extends moodleform {
                     || $sup->taecredential === 'Working Towards'
                     || (!empty($sup->taeexpirydate) && $sup->taeexpirydate < time())
             ) {
-                $errors['supervisorid'] = 'Selected supervisor is not fully credentialled. A supervisor must hold a current TAE credential (not Working Towards, not blank, not expired).';
+                $errors['supervisorid'] = get_string('gsue_err_notcredentialled', 'local_rtocompliance');
             }
         }
 
@@ -309,36 +309,32 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header($id ? get_string('edit_supervision', 'local_rtocompliance') : get_string('add_supervision', 'local_rtocompliance'), get_string('supervision_log', 'local_rtocompliance'), '/local/rtocompliance/supervision.php', 'supervision');
 echo local_rtocompliance_page_banner($id ? get_string('edit_supervision', 'local_rtocompliance') : get_string('add_supervision', 'local_rtocompliance'));
 
-echo html_writer::start_div('', ['style' => 'max-width: 900px; margin: 0 auto; padding: 20px;']);
-
+$templatedata = [
+    'hasrecord' => !empty($supervision),
+    'formhtml' => $form->render(),
+];
 if ($supervision) {
-    echo html_writer::start_div('', ['style' => 'margin-bottom: 20px; display: flex; gap: 8px;']);
-
     if (!$supervision->managervalidated) {
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $id, 'validate' => 1, 'sesskey' => sesskey()]),
-            'Validate as RTO Manager',
-            ['class' => 'btn btn-success', 'data-rtoc-confirm' => 'Validate this supervision log as RTO Manager?']
-        );
+        $templatedata['validateurl'] = (new moodle_url(
+            '/local/rtocompliance/supervision_edit.php',
+            ['id' => $id, 'validate' => 1, 'sesskey' => sesskey()]
+        ))->out(false);
     } else {
-        $validator = $DB->get_record('user', ['id' => $supervision->managervalidatedby], 'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename');
-        echo html_writer::tag(
-            'span',
-            'Validated by ' . fullname($validator) . ' on ' . userdate($supervision->managervalidateddate, '%d %b %Y'),
-            ['class' => 'badge badge-success', 'style' => 'padding: 8px 16px;']
+        $validator = $DB->get_record(
+            'user',
+            ['id' => $supervision->managervalidatedby],
+            'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename'
         );
+        $templatedata['validatedtext'] = get_string('gsue_validatedby', 'local_rtocompliance', (object)[
+            'name' => fullname($validator),
+            'date' => userdate($supervision->managervalidateddate, '%d %b %Y'),
+        ]);
     }
-
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $id, 'delete' => 1, 'sesskey' => sesskey()]),
-        'Delete',
-        ['class' => 'btn btn-outline-danger', 'data-rtoc-confirm' => 'Are you sure you want to delete this supervision log?']
-    );
-    echo html_writer::end_div();
+    $templatedata['deleteurl'] = (new moodle_url(
+        '/local/rtocompliance/supervision_edit.php',
+        ['id' => $id, 'delete' => 1, 'sesskey' => sesskey()]
+    ))->out(false);
 }
-
-$form->display();
-
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/supervision_edit', $templatedata);
 
 echo $OUTPUT->footer();

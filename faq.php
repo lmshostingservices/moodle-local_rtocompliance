@@ -51,53 +51,32 @@ echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('faq_title', 'local_rtocompliance'));
 
 echo local_rtocompliance_page_banner(
-    'Frequently Asked Questions',
-    'Plain-English answers to the ' . $totalq . ' most common questions, grouped into ' . count($faq) . ' topics. New here? Start at the top — or jump to a topic below.'
+    get_string('hfaq_banner_title', 'local_rtocompliance'),
+    get_string('hfaq_banner_sub', 'local_rtocompliance', (object) ['total' => $totalq, 'topics' => count($faq)])
 );
 
-
-echo '<div class="rtoc-faq-wrap" id="rtoc-faq-top">';
-
-// Jump-to-topic chips.
-echo '<div class="rtoc-faq-jump">';
+$categories = [];
 foreach ($faq as $i => $c) {
-    echo '<a href="#rtoc-faq-cat-' . $i . '"><span class="n">' . ($i + 1) . '</span>' . s($c['cat']) . '</a>';
-}
-echo '</div>';
-
-$chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
-
-foreach ($faq as $i => $c) {
-    echo '<section class="rtoc-faq-cat" id="rtoc-faq-cat-' . $i . '">';
-    echo '<div class="rtoc-faq-cat-head">';
-    echo '<span class="rtoc-faq-cat-num">' . ($i + 1) . '</span>';
-    echo '<h2 class="rtoc-faq-cat-title">' . s($c['cat']) . ' <span class="rtoc-faq-cat-count">' . count($c['items']) . ' questions</span></h2>';
-    echo '</div>';
-
+    $items = [];
     foreach ($c['items'] as $item) {
-        echo '<details class="rtoc-faq-item">';
-        echo '<summary class="rtoc-faq-q"><span class="qmark">Q</span><span>' . s($item['q']) . '</span>' . $chev . '</summary>';
-        echo '<div class="rtoc-faq-a">';
-        echo '<p>' . s($item['a']) . '</p>';
         $page = trim((string) ($item['page'] ?? ''));
-        if ($page !== '') {
-            $url = $siteurl . '/local/rtocompliance/' . $page;
-            echo '<a class="rtoc-faq-golink" href="' . s($url) . '">Go to this page '
-                . '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></a>';
-        }
-        echo '</div>';
-        echo '</details>';
+        $items[] = [
+            'question' => $item['q'],
+            'answer' => $item['a'],
+            'url' => $page !== '' ? $siteurl . '/local/rtocompliance/' . $page : '',
+        ];
     }
-    echo '<a class="rtoc-faq-top" href="#rtoc-faq-top">&uarr; Back to top</a>';
-    echo '</section>';
+    $categories[] = [
+        'num' => $i + 1,
+        'anchor' => 'rtoc-faq-cat-' . $i,
+        'title' => $c['cat'],
+        'count' => count($c['items']),
+        'items' => $items,
+    ];
 }
-
-// Still-stuck helper.
-echo '<div class="rtoc-faq-help">';
-echo '<h3>Still stuck?</h3>';
-echo '<p>Ask the <strong>AI Assistant</strong> at the bottom-right of any page (1 credit per question) — it knows this software and the ASQA 2025 Standards and will link you straight to the right page. For detailed how-to guides, open the <a href="' . s($siteurl . '/local/rtocompliance/support.php') . '">Support page</a>.</p>';
-echo '</div>';
-
-echo '</div>'; // Wrap
+echo $OUTPUT->render_from_template('local_rtocompliance/help_faq', [
+    'categories' => $categories,
+    'stucktext' => get_string('hfaq_stuck_text', 'local_rtocompliance', s($siteurl . '/local/rtocompliance/support.php')),
+]);
 
 echo $OUTPUT->footer();

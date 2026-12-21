@@ -28,9 +28,12 @@
  * @copyright  2025 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-define(['core/ajax'], function(Ajax) {
+define(['core/ajax', 'core/str'], function(Ajax, Str) {
 
     'use strict';
+
+    // The "name (USI ...)" option label from the language pack (js_rpl_student_selector_usi), fetched by transport().
+    var usiLabel = '';
 
     return {
 
@@ -48,8 +51,14 @@ define(['core/ajax'], function(Ajax) {
                 methodname: 'local_rtocompliance_search_students',
                 args: {query: query}
             }]);
+            var label = Str.get_string('js_rpl_student_selector_usi', 'local_rtocompliance').then(function(text) {
+                usiLabel = text;
+                return text;
+            });
 
-            return request[0].then(success).catch(failure);
+            return Promise.all([request[0], label]).then(function(values) {
+                return success(values[0]);
+            }).catch(failure);
         },
 
         /**
@@ -68,8 +77,12 @@ define(['core/ajax'], function(Ajax) {
 
             results.students.forEach(function(student) {
                 var label = student.name;
-                if (student.usi) {
-                    label += ' (USI ' + student.usi + ')';
+                if (student.usi && usiLabel) {
+                    label = usiLabel.replace('{$a->name}', function() {
+                        return student.name;
+                    }).replace('{$a->usi}', function() {
+                        return student.usi;
+                    });
                 }
                 out.push({
                     value: student.id,

@@ -1,0 +1,125 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_marketinginfo
+
+    Standard 2.1 pre-enrolment disclosure register (marketing_info.php).
+
+    Context variables required for this template:
+    * canmanage - Whether the user can edit the register (renders the form).
+    * actionurl - Form action URL.
+    * sesskey - Session key.
+    * pct - Coverage percentage.
+    * covclass - Coverage colour class: good, warn or bad.
+    * coverage - Coverage summary text.
+    * ackprepay - Whether the pre-payment acknowledgement is retained.
+    * items - Disclosure items: key, label, done, where.
+    * reviewdate - Last review date (Y-m-d) or empty.
+
+    Example context (json):
+    {
+        "canmanage": true, "actionurl": "https://example.com/local/rtocompliance/marketing_info.php", "sesskey": "abc",
+        "pct": 8, "covclass": "bad", "coverage": "1 of 13 mandatory disclosure items marked as provided",
+        "ackprepay": false,
+        "items": [{"key": "fees", "label": "All fees and charges", "done": true, "where": "Website"}],
+        "reviewdate": "2026-01-31"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} lib_nav_marketing_information, local_rtocompliance {{/str}}</h2>
+    </div>
+    <div class="info-card">
+        <h4>{{#str}} hmi_std21, local_rtocompliance {{/str}}</h4>
+        <p>{{#str}} hmi_clause, local_rtocompliance {{/str}}</p>
+    </div>
+
+    <div class="info-card rtoc-hmi-card">
+        <h4>{{#str}} hmi_coveragetitle, local_rtocompliance {{/str}}</h4>
+        <div class="rtoc-hmi-cov">
+            <div class="rtoc-hmi-cov-pct rtoc-hmi-{{covclass}}">{{pct}}%</div>
+            <div class="rtoc-hmi-cov-body">
+                <div class="rtoc-hmi-bar"><div class="rtoc-hmi-bar-fill rtoc-hmi-bg-{{covclass}}" style="width:{{pct}}%"></div></div>
+                <div class="rtoc-hmi-cov-text">{{coverage}} &middot;
+                    {{#ackprepay}}<span class="rtoc-hmi-good">{{#str}} hmi_ackretained, local_rtocompliance {{/str}}</span>{{/ackprepay}}
+                    {{^ackprepay}}<span class="rtoc-hmi-pending">{{#str}} hmi_acknotyet, local_rtocompliance {{/str}}</span>{{/ackprepay}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{#canmanage}}<form method="post" action="{{actionurl}}"><input type="hidden" name="action" value="save"><input type="hidden" name="sesskey" value="{{sesskey}}">{{/canmanage}}
+
+    <div class="info-card rtoc-hmi-card">
+        <h4>{{#str}} hmi_registertitle, local_rtocompliance {{/str}}</h4>
+        <p class="text-muted rtoc-hmi-intro">{{#str}} hmi_registerintro, local_rtocompliance {{/str}}</p>
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th class="rtoc-hmi-col-provided" title="{{#str}} hmi_col_provided_tip, local_rtocompliance {{/str}}">{{#str}} hmi_col_provided, local_rtocompliance {{/str}}</th>
+                    <th title="{{#str}} hmi_col_item_tip, local_rtocompliance {{/str}}">{{#str}} hmi_col_item, local_rtocompliance {{/str}}</th>
+                    <th class="rtoc-hmi-col-where" title="{{#str}} hmi_col_where_tip, local_rtocompliance {{/str}}">{{#str}} hmi_col_where, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#items}}
+                <tr>
+                    <td class="text-center">
+                        {{#canmanage}}<input type="checkbox" name="disclosed_{{key}}" value="1"{{#done}} checked{{/done}}>{{/canmanage}}
+                        {{^canmanage}}{{#done}}<span class="rtoc-hmi-tick">&#10003;</span>{{/done}}{{^done}}<span class="rtoc-hmi-dash">&mdash;</span>{{/done}}{{/canmanage}}
+                    </td>
+                    <td class="rtoc-hmi-label">{{label}}</td>
+                    <td>
+                        {{#canmanage}}<input type="text" name="where_{{key}}" value="{{where}}" class="form-control form-control-sm" placeholder="{{#str}} hmi_where_placeholder, local_rtocompliance {{/str}}">{{/canmanage}}
+                        {{^canmanage}}{{#where}}{{where}}{{/where}}{{^where}}<span class="text-muted">{{#str}} hmi_notrecorded, local_rtocompliance {{/str}}</span>{{/where}}{{/canmanage}}
+                    </td>
+                </tr>
+                {{/items}}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="info-card rtoc-hmi-card">
+        <h4>{{#str}} hmi_acktitle, local_rtocompliance {{/str}}</h4>
+        <div class="form-check rtoc-hmi-ack">
+            {{#canmanage}}
+            <input type="checkbox" class="form-check-input" id="ackprepay" name="ackprepay" value="1"{{#ackprepay}} checked{{/ackprepay}}>
+            <label class="form-check-label rtoc-hmi-acklabel" for="ackprepay">{{#str}} hmi_acklabel, local_rtocompliance {{/str}}</label>
+            {{/canmanage}}
+            {{^canmanage}}
+            {{#ackprepay}}<span class="rtoc-hmi-tick">&#10003;</span>{{/ackprepay}}{{^ackprepay}}<span class="rtoc-hmi-dash">&mdash;</span>{{/ackprepay}}
+            {{#str}} hmi_ackreadonly, local_rtocompliance {{/str}}
+            {{/canmanage}}
+        </div>
+        <div class="form-group rtoc-hmi-review">
+            <label for="reviewdate" class="form-label rtoc-hmi-reviewlabel">{{#str}} hmi_reviewdate, local_rtocompliance {{/str}}</label>
+            {{#canmanage}}<input type="date" id="reviewdate" name="reviewdate" value="{{reviewdate}}" class="form-control form-control-sm">{{/canmanage}}
+            {{^canmanage}}<div>{{#reviewdate}}{{reviewdate}}{{/reviewdate}}{{^reviewdate}}<span class="text-muted">{{#str}} hmi_notrecorded, local_rtocompliance {{/str}}</span>{{/reviewdate}}</div>{{/canmanage}}
+        </div>
+        <p class="text-muted rtoc-hmi-note">{{#str}} hmi_reviewnote, local_rtocompliance {{/str}}</p>
+    </div>
+
+    {{#canmanage}}
+    <div class="rtoc-hmi-save">
+        <button type="submit" class="btn btn-primary">{{#str}} hmi_save, local_rtocompliance {{/str}}</button>
+    </div>
+    </form>
+    {{/canmanage}}
+    {{^canmanage}}
+    <p class="text-muted rtoc-hmi-readonly">{{#str}} hmi_readonly, local_rtocompliance {{/str}}</p>
+    {{/canmanage}}
+</div>

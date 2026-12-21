@@ -39,14 +39,14 @@ require_capability('local/rtocompliance:manage', context_system::instance());
 $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 
 $PAGE->set_url('/local/rtocompliance/qualbuilder_recover.php');
-$PAGE->set_title('Recover Unmapped Completions');
-$PAGE->set_heading('Recover Unmapped Completions');
+$PAGE->set_title(get_string('dqb_rc_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('dqb_rc_title', 'local_rtocompliance'));
 $PAGE->add_body_class('path-local-rtocompliance');
 $PAGE->navbar->add(
     get_string('qualbuilder', 'local_rtocompliance'),
     new moodle_url('/local/rtocompliance/qualbuilder.php')
 );
-$PAGE->navbar->add('Recover Unmapped Completions');
+$PAGE->navbar->add(get_string('dqb_rc_title', 'local_rtocompliance'));
 
 // ── APPLY (POST) ──────────────────────────────────────────────────────────────
 if ($action === 'apply' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
@@ -61,8 +61,8 @@ if ($action === 'apply' && $_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sess
     $res = local_rtocompliance_recover_apply($mappings);
     $n   = count($res['added']);
     $msg = $n
-        ? ($n . ' supersession mapping(s) added. Now run "Sync results from Moodle completions" on Student Results to credit the recovered completions.')
-        : 'No new mappings were added (they may already exist).';
+        ? get_string('dqb_rc_added', 'local_rtocompliance', $n)
+        : get_string('dqb_rc_noneadded', 'local_rtocompliance');
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder_recover.php'),
         $msg,
@@ -79,72 +79,37 @@ $proposals  = $scan['proposals'];
 $unresolved = $scan['unresolved'];
 
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Recover Unmapped Completions', null, null, 'qualbuilder');
+echo local_rtocompliance_render_nav_header(get_string('dqb_rc_title', 'local_rtocompliance'), null, null, 'qualbuilder');
 echo local_rtocompliance_page_banner(
-    'Recover Unmapped Completions',
-    'Map superseded / renumbered unit codes from archived courses to your current units.'
+    get_string('dqb_rc_title', 'local_rtocompliance'),
+    get_string('dqb_rc_subtitle', 'local_rtocompliance')
 );
 
-echo html_writer::start_div('', ['style' => 'max-width:1100px;']);
-
-echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#6366f1;margin-bottom:18px;">'
-    . '<strong style="font-size:16px;">What this does</strong><br>'
-    . '<span style="font-size:15px;color:#475569;line-height:1.65;">'
-    . 'The Moodle sync could not credit some completions because the archived course uses an '
-    . '<strong>old unit code</strong> (a superseded version like <code>ABC12345</code>, or a renumbered '
-    . 'code). This tool proposes how each old code maps to a <strong>current unit that exists in one of your '
-    . 'Qual Builder products</strong>, and — once you confirm — records it in the supersededunitmap setting so '
-    . 'the reconciler translates it on the next Sync. It only writes that setting; nothing in Moodle changes. '
-    . 'Codes with <em>no</em> current unit to map to are listed separately — those need the superseded '
-    . 'qualification to be built (Auto-Create) before they can be credited.'
-    . '</span></div>';
+$tpl = [
+    'hasproposals'  => !empty($proposals),
+    'hasunresolved' => !empty($unresolved),
+    'sesskey'       => sesskey(),
+    'resultsurl'    => (new moodle_url('/local/rtocompliance/qualbuilder_results.php'))->out(false),
+    'autocreateurl' => (new moodle_url('/local/rtocompliance/qualbuilder_autocreate.php'))->out(false),
+    'proposals'     => [],
+    'unresolved'    => [],
+];
 
 // ── PROPOSALS ─────────────────────────────────────────────────────────────────
 if (!empty($proposals)) {
-    echo '<form method="post" action="qualbuilder_recover.php">';
-    echo '<input type="hidden" name="action" value="apply">';
-    echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-
-    echo '<h4 style="margin:6px 0 4px;">' . count($proposals) . ' old code(s) can be mapped to a current unit</h4>';
-    echo '<p style="color:#64748b;font-size:0.86em;margin:0 0 10px;">Version-letter drops are ticked by default. '
-        . 'Name matches are proposed for single-unit courses — review each before confirming.</p>';
-
-    echo '<table class="table table-sm table-hover" style="font-size:0.88em;">';
-    echo '<thead class="thead-light"><tr>'
-        . '<th style="width:34px;"><input type="checkbox" id="rtoc-rc-all" data-rtoc-checkall=".rtoc-rc-cb"></th>'
-        . '<th>Old code</th><th>&rarr; Current unit</th><th>Qualification</th>'
-        . '<th>Match</th><th style="text-align:center;">Completions</th><th>Example archived course</th>'
-        . '</tr></thead><tbody>';
-
+    $tpl['proposalcount'] = get_string('dqb_rc_proposalcount', 'local_rtocompliance', count($proposals));
     foreach ($proposals as $old => $p) {
-        $isversion = ($p['conf'] === 'version');
-        $badge = $isversion
-            ? '<span class="badge badge-success">Version</span>'
-            : '<span class="badge badge-warning" title="Matched by unit name on a single-unit course — verify the equivalence">Name &#9888;</span>';
-        $checked = $isversion ? ' checked' : '';
-        $val = s($old) . ':' . s($p['current']);
-        echo '<tr>';
-        echo '<td><input type="checkbox" class="rtoc-rc-cb" name="map[]" value="' . $val . '"' . $checked . '></td>';
-        echo '<td><code>' . s($old) . '</code></td>';
-        echo '<td><code>' . s($p['current']) . '</code> <span style="color:#64748b;">' . s($p['unitname']) . '</span></td>';
-        echo '<td><code>' . s($p['qualcode']) . '</code></td>';
-        echo '<td>' . $badge . '</td>';
-        echo '<td style="text-align:center;font-weight:600;">' . (int)$p['completions'] . '</td>';
-        echo '<td style="color:#94a3b8;font-size:0.92em;">' . s($p['examples'][0] ?? '') . '</td>';
-        echo '</tr>';
+        $tpl['proposals'][] = [
+            'value'       => $old . ':' . $p['current'],
+            'isversion'   => $p['conf'] === 'version',
+            'old'         => $old,
+            'current'     => $p['current'],
+            'unitname'    => $p['unitname'],
+            'qualcode'    => $p['qualcode'],
+            'completions' => (int)$p['completions'],
+            'example'     => $p['examples'][0] ?? '',
+        ];
     }
-    echo '</tbody></table>';
-
-    echo '<button type="submit" class="btn btn-primary" style="margin-top:6px;">Add selected mappings</button> ';
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-        'Then go to Student Results to Sync',
-        ['class' => 'btn btn-outline-primary', 'style' => 'margin-top:6px;']
-    );
-    echo '</form>';
-} else {
-    echo '<div class="alert alert-success">No mappable old codes found — every unmapped completion either already '
-        . 'resolves or has no current unit to map to (see below).</div>';
 }
 
 // ── UNRESOLVED ────────────────────────────────────────────────────────────────
@@ -157,24 +122,14 @@ if (!empty($unresolved)) {
             $unresolved
         )
     );
-    echo '<hr style="margin:26px 0 16px;">';
-    echo '<h5 style="color:#b45309;">' . count($unresolved) . ' code(s) have no current unit to map to ('
-        . $totalcompl . ' completions)</h5>';
-    echo '<p style="color:#94a3b8;font-size:0.86em;max-width:760px;">These unit codes are not in any of your current '
-        . 'Qual Builder products — they belong to a <strong>superseded qualification</strong> (e.g. an older Diploma of '
-        . 'a qualification that included a unit of competency units). To credit these completions correctly, '
-        . 'build that qualification with <a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_autocreate.php'))->out(false)
-        . '">Auto-Create</a> (its units then become "current"), then run this recovery again. They are never auto-mapped '
-        . 'to an unrelated unit.</p>';
-    echo '<table class="table table-sm" style="font-size:0.85em;max-width:760px;"><thead class="thead-light"><tr>'
-        . '<th>Old code</th><th style="text-align:center;">Completions</th><th>Example archived course</th></tr></thead><tbody>';
+    $tpl['unresolvedcount'] = get_string('dqb_rc_unresolvedcount', 'local_rtocompliance', (object) [
+        'codes' => count($unresolved),
+        'completions' => $totalcompl,
+    ]);
     foreach ($unresolved as $old => $u) {
-        echo '<tr><td><code>' . s($old) . '</code></td>'
-            . '<td style="text-align:center;">' . (int)$u['completions'] . '</td>'
-            . '<td style="color:#94a3b8;">' . s($u['examples'][0] ?? '') . '</td></tr>';
+        $tpl['unresolved'][] = ['old' => $old, 'completions' => (int)$u['completions'], 'example' => $u['examples'][0] ?? ''];
     }
-    echo '</tbody></table>';
 }
 
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_recover_page', $tpl);
 echo $OUTPUT->footer();

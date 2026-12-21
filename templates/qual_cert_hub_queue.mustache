@@ -1,0 +1,90 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qual_cert_hub_queue
+
+    Qualification Certificate Hub, Autocert Queue tab.
+
+    Context variables required for this template:
+    * notables - Whether the autocert tables are missing.
+    * haspendingqueue, pendingcount, processurl, processmessage - Process Queue box.
+    * scanurl, scanconfirm - Per-qualification scan.
+    * hasfailed, failedcount, retryallurl, retryallconfirm - Retry All Failed box.
+    * hasrows - Whether any queue rows exist.
+    * rows - Queue rows: fullname, username, email, certtypes, statusclass, statustip, status, added, notes, retryurl.
+
+    Example context (json):
+    {
+        "notables": false, "haspendingqueue": false, "pendingcount": "", "processurl": "#", "processmessage": "",
+        "scanurl": "#", "scanconfirm": "Scan BSB40120?", "hasfailed": false, "failedcount": "", "retryallurl": "#",
+        "retryallconfirm": "", "hasrows": true,
+        "rows": [{"fullname": "Sam Student", "username": "stu1", "email": "stu1@example.com", "certtypes": "testamur,record",
+            "statusclass": "chub-qstatus-pending", "statustip": "Waiting in the queue.", "status": "Pending",
+            "added": "19/12/26", "notes": "", "retryurl": ""}]
+    }
+}}
+{{#notables}}
+<div class="no-deadlines"><p>{{#str}} chub_queue_notables, local_rtocompliance {{/str}}</p></div>
+{{/notables}}
+{{^notables}}
+{{#haspendingqueue}}
+<div class="chub-pendingbox">
+    <div class="chub-pendingbox-row">
+        <div><strong class="chub-pendingbanner-title">{{pendingcount}}</strong> <span class="chub-pendingbox-desc">{{#str}} chub_queue_pending_desc, local_rtocompliance {{/str}}</span></div>
+        <div class="chub-pendingbox-actions">
+            <label class="chub-controls-label"><input type="checkbox" id="qproc-email" checked> {{#str}} chub_queue_emailonissue, local_rtocompliance {{/str}}</label>
+            <a href="#" class="btn btn-warning btn-sm" id="qproc-btn" data-rtoc-on="click:hubProcessQueue" data-rtoc-url="{{processurl}}" data-rtoc-message="{{processmessage}}">{{#str}} chub_queue_process, local_rtocompliance {{/str}}</a>
+        </div>
+    </div>
+</div>
+{{/haspendingqueue}}
+{{^haspendingqueue}}
+<div class="chub-okbox">{{#str}} chub_queue_nopending, local_rtocompliance {{/str}}</div>
+{{/haspendingqueue}}
+<div class="chub-scanbox">
+    <span class="chub-crosslink-text">{{#str}} chub_queue_scan_desc, local_rtocompliance {{/str}}</span>
+    <a href="{{scanurl}}" class="btn btn-outline-secondary btn-sm" data-rtoc-confirm="{{scanconfirm}}">{{#str}} chub_queue_scan_btn, local_rtocompliance {{/str}}</a>
+</div>
+{{#hasfailed}}
+<div class="chub-failedbox">
+    <span class="chub-failedbox-text">{{#str}} chub_queue_failed_desc, local_rtocompliance, {{failedcount}} {{/str}}</span>
+    <a href="{{retryallurl}}" class="btn btn-danger btn-sm" data-rtoc-confirm="{{retryallconfirm}}">{{#str}} chub_queue_retryall, local_rtocompliance {{/str}}</a>
+</div>
+{{/hasfailed}}
+{{^hasrows}}
+<div class="no-deadlines"><p>{{#str}} chub_queue_norows, local_rtocompliance {{/str}}</p></div>
+{{/hasrows}}
+{{#hasrows}}
+<table class="generaltable">
+    <thead><tr><th>{{#str}} cgcc_col_student, local_rtocompliance {{/str}}</th><th>{{#str}} cgqc_col_username, local_rtocompliance {{/str}}</th><th>{{#str}} ccrt_reg_col_email, local_rtocompliance {{/str}}</th><th>{{#str}} chub_col_certtypes, local_rtocompliance {{/str}}</th><th>{{#str}} cgcc_col_status, local_rtocompliance {{/str}}</th><th>{{#str}} chub_col_added, local_rtocompliance {{/str}}</th><th>{{#str}} chub_col_notes, local_rtocompliance {{/str}}</th><th>{{#str}} ccrt_reg_col_actions, local_rtocompliance {{/str}}</th></tr></thead>
+    <tbody>
+        {{#rows}}
+        <tr>
+            <td>{{fullname}}</td>
+            <td>{{username}}</td>
+            <td>{{email}}</td>
+            <td class="chub-small85">{{certtypes}}</td>
+            <td><span title="{{statustip}}" class="chub-qstatus {{statusclass}}">{{status}}</span></td>
+            <td>{{added}}</td>
+            <td class="chub-notes">{{notes}}</td>
+            <td>{{#retryurl}}<a href="{{retryurl}}" class="btn btn-outline-danger btn-sm" data-rtoc-confirm="{{#cleanstr}} chub_queue_retry_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} chub_queue_retry, local_rtocompliance {{/str}}</a>{{/retryurl}}{{^retryurl}}—{{/retryurl}}</td>
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>
+{{/hasrows}}
+{{/notables}}

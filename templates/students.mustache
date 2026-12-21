@@ -1,0 +1,250 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/students
+
+    Student Records register: USI setup banners, explainer, stat cards, filters, data-repair
+    bars, the suitability bulk bar and the student table. The local_rtocompliance/students
+    module relies on the ids bulk-send-btn, bulk-tasid, bulk-send-form, bulk-form-fields,
+    bulk-unsuspend-btn, selectall-cb, student-action-form and the classes student-cb,
+    rtoc-act-btn (data-*-url/-label) and rtoc-usi-verify-btn.
+
+    Context variables required for this template:
+    * usinotconfigured, usinocert, usisettingsurl - USI setup banners.
+    * nameurl - Compare names page URL.
+    * statcards - Stat cards HTML.
+    * filteropts, stateopts - Filter options: value, label, selected.
+    * search - Search text.
+    * dobbar - false, or msg (HTML), uploadurl, sesskey, syncurl, csvurl.
+    * avetmissurl, coursemapurl, coursemapviewurl - Repair bar URLs (empty hides the bar).
+    * pcbar - false, or syncurl, reporturl, repairurl.
+    * retrybar - false, or msg, url.
+    * hastas, tasopts - Bulk suitability TAS options: value, label.
+    * fillgapsurl, showactivate, bulkformurl, actionurl, sesskey - Bulk bar and forms.
+    * namesorturl, sortasc, sortdesc - Name column sorting.
+    * hasrows, noresults, pagingbar - Table state.
+    * rows - Students: id, fullname, editurl, nameediturl, namemismatch, username, email, usicell (context for
+      students_usicell), statename, status (cls, text, tip), suspended, unsuspendurl, enrolurl, certsurl, resultsurl,
+      suit (noemail, sendurl, badge, link), cbdisabled.
+
+    Example context (json):
+    {
+        "usinotconfigured": true, "usinocert": false, "usisettingsurl": "#", "nameurl": "#",
+        "statcards": "", "filteropts": [{"value": "all", "label": "All Students", "selected": true}],
+        "stateopts": [], "search": "", "dobbar": false, "avetmissurl": "", "coursemapurl": "",
+        "pcbar": false, "retrybar": false, "hastas": false, "tasopts": [], "fillgapsurl": "#",
+        "showactivate": false, "bulkformurl": "#", "actionurl": "#", "sesskey": "abc",
+        "namesorturl": "#", "sortasc": true, "sortdesc": false, "hasrows": true, "noresults": "", "pagingbar": "",
+        "rows": [{"id": 3, "fullname": "Student, Sam", "editurl": "#", "nameediturl": "#", "namemismatch": false,
+            "username": "stu1", "email": "s@example.com", "usicell": {"missing": true}, "statename": "",
+            "status": {"cls": "badge-success", "text": "Complete", "tip": ""}, "suspended": false,
+            "enrolurl": "#", "certsurl": "#", "resultsurl": "#", "suit": {"sendurl": "#"}, "cbdisabled": false}]
+    }
+}}
+{{#usinotconfigured}}
+<div class="stu-usibanner stu-usibanner-bad">
+    <svg class="stu-usibanner-icon" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    <div class="stu-usibanner-text">
+        <strong class="stu-usibanner-title">{{#str}}stu_usi_notconfigured, local_rtocompliance{{/str}}</strong>
+        <span class="stu-usibanner-body">{{#str}}stu_usi_notconfigured_body, local_rtocompliance{{/str}}</span>
+    </div>
+    <a href="{{usisettingsurl}}" class="btn btn-primary btn-sm stu-nowrap" title="{{#cleanstr}}stu_usi_setup_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_usi_setup, local_rtocompliance{{/str}}</a>
+</div>
+{{/usinotconfigured}}
+{{#usinocert}}
+<div class="stu-usibanner stu-usibanner-warn">
+    <svg class="stu-usibanner-icon" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    <div class="stu-usibanner-text">
+        <strong class="stu-usibanner-title">{{#str}}stu_usi_nocert, local_rtocompliance{{/str}}</strong>
+        <span class="stu-usibanner-body">{{#str}}stu_usi_nocert_body, local_rtocompliance{{/str}}</span>
+    </div>
+    <a href="{{usisettingsurl}}" class="btn btn-warning btn-sm stu-nowrap" title="{{#cleanstr}}stu_usi_nocert_tip, local_rtocompliance{{/cleanstr}}"><svg class="stu-ico13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>{{#str}}stu_usi_setup, local_rtocompliance{{/str}}</a>
+</div>
+{{/usinocert}}
+
+<div class="students-container">
+    <div class="students-header">
+        <h2>{{#str}}student_records, local_rtocompliance{{/str}}</h2>
+        <a href="{{nameurl}}" class="btn btn-outline-primary btn-sm stu-ml12" title="{{#cleanstr}}name_compare_intro, local_rtocompliance{{/cleanstr}}">{{#str}}name_compare_button, local_rtocompliance{{/str}}</a>
+    </div>
+
+    <div class="stu-about">
+        <div class="stu-about-title">{{#str}}stu_about_title, local_rtocompliance{{/str}}</div>
+        <div class="stu-about-intro">{{#str}}stu_about_intro, local_rtocompliance{{/str}}</div>
+        <div class="stu-about-grid">
+            <div>{{#str}}stu_about_name, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_username, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_email, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_usi, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_state, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_profile, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_suit, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}stu_about_actions, local_rtocompliance{{/str}}</div>
+        </div>
+    </div>
+
+    {{{statcards}}}
+
+    <div class="rtoc-filter-bar">
+        <form method="get" id="filters" action="">
+            <div class="rtoc-filter-fields">
+                <div class="rtoc-filter-group">
+                    <label for="filter">{{#str}}filterbystatus, local_rtocompliance{{/str}}</label>
+                    <select name="filter" id="filter" class="form-control">
+                        {{#filteropts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/filteropts}}
+                    </select>
+                </div>
+                <div class="rtoc-filter-group">
+                    <label for="state">{{#str}}filterbystate, local_rtocompliance{{/str}}</label>
+                    <select name="state" id="state" class="form-control">
+                        <option value="">{{#str}}all{{/str}}</option>
+                        {{#stateopts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/stateopts}}
+                    </select>
+                </div>
+                <div class="rtoc-filter-group rtoc-filter-search">
+                    <label for="search">{{#str}}searchstudent, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="search" id="search" class="form-control" placeholder="{{#cleanstr}}searchstudent_identity_hint, local_rtocompliance{{/cleanstr}}" value="{{search}}">
+                </div>
+                <div class="rtoc-filter-group rtoc-filter-action">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary">{{#str}}search{{/str}}</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {{#dobbar}}
+    <div class="rtoc-dob-sync-bar stu-dobbar">
+        <span class="rtoc-dob-sync-msg stu-fullrow"><svg class="stu-ico15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{{msg}}}</span>
+        <form method="post" action="{{uploadurl}}" enctype="multipart/form-data" class="stu-inlineform" id="rtoc-nat-upload-form">
+            <input type="hidden" name="action" value="upload_nat_dobs">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <label for="rtoc-nat-file" class="btn btn-secondary btn-sm rtoc-dob-sync-btn mb-0 stu-filelabel" title="{{#cleanstr}}stu_nat_choose_tip, local_rtocompliance{{/cleanstr}}"><svg class="stu-ico13s" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="17 8 12 3 7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="rtoc-nat-file-label">{{#str}}stu_nat_choose, local_rtocompliance{{/str}}</span></label>
+            <input type="file" id="rtoc-nat-file" name="nat00080file" accept=".txt,text/plain" class="stu-hiddenfile" data-rtoc-filelabel="rtoc-nat-file-label" data-rtoc-nofile="{{#cleanstr}}stu_nofile, local_rtocompliance{{/cleanstr}}" data-rtoc-reveal="rtoc-nat-submit">
+            <button type="submit" id="rtoc-nat-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="{{#cleanstr}}stu_nat_upload_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/students_syncicon }}{{#str}}stu_nat_upload, local_rtocompliance{{/str}}</button>
+        </form>
+        {{#syncurl}}<a href="{{syncurl}}" class="btn btn-outline-warning btn-sm rtoc-dob-sync-btn" title="{{#cleanstr}}stu_nat_resync_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/students_syncicon }}{{#str}}stu_nat_resync, local_rtocompliance{{/str}}</a>{{/syncurl}}
+        <span class="stu-break"></span>
+        <span class="stu-csvor">{{#str}}stu_csv_or, local_rtocompliance{{/str}}</span>
+        <a href="{{csvurl}}" class="btn btn-outline-secondary btn-sm rtoc-dob-sync-btn" title="{{#cleanstr}}stu_csv_template_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_csv_template, local_rtocompliance{{/str}}</a>
+        <form method="post" action="{{uploadurl}}" enctype="multipart/form-data" class="stu-inlineform">
+            <input type="hidden" name="action" value="upload_dob_csv">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <label for="rtoc-dobcsv-file" class="btn btn-secondary btn-sm rtoc-dob-sync-btn mb-0 stu-filelabel" title="{{#cleanstr}}stu_csv_choose_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_csv_choose, local_rtocompliance{{/str}}</label>
+            <input type="file" id="rtoc-dobcsv-file" name="dobcsv" accept=".csv,text/csv" class="stu-hiddenfile" data-rtoc-reveal="rtoc-dobcsv-submit">
+            <button type="submit" id="rtoc-dobcsv-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="{{#cleanstr}}stu_csv_upload_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/students_syncicon }}{{#str}}stu_csv_upload, local_rtocompliance{{/str}}</button>
+        </form>
+    </div>
+    {{/dobbar}}
+
+    {{#avetmissurl}}
+    <div class="rtoc-dob-sync-bar stu-bar-violet">
+        <span class="rtoc-dob-sync-msg"><svg class="stu-ico15 stu-violet" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}}stu_avetmiss_msg, local_rtocompliance{{/str}}</span>
+        <a href="{{avetmissurl}}" class="btn btn-sm rtoc-dob-sync-btn stu-btn-violet" title="{{#cleanstr}}stu_avetmiss_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/students_syncicon }}{{#str}}stu_avetmiss_btn, local_rtocompliance{{/str}}</a>
+    </div>
+    {{/avetmissurl}}
+
+    {{#coursemapurl}}
+    <div class="rtoc-dob-sync-bar stu-bar-indigo">
+        <span class="rtoc-dob-sync-msg"><svg class="stu-ico15 stu-indigo" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/></svg>{{#str}}stu_coursemap_msg, local_rtocompliance{{/str}}</span>
+        <a href="{{coursemapurl}}" class="btn btn-sm rtoc-dob-sync-btn stu-btn-indigo">{{> local_rtocompliance/students_syncicon }}{{#str}}stu_coursemap_btn, local_rtocompliance{{/str}}</a>
+        <a href="{{coursemapviewurl}}" class="btn btn-sm btn-outline-secondary stu-ml4">{{#str}}stu_coursemap_view, local_rtocompliance{{/str}}</a>
+    </div>
+    {{/coursemapurl}}
+
+    {{#pcbar}}
+    <div class="rtoc-dob-sync-bar stu-bar-amber">
+        <span class="rtoc-dob-sync-msg"><svg class="stu-ico15 stu-amber" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{#str}}stu_pc_msg, local_rtocompliance{{/str}}</span>
+        <a href="{{syncurl}}" class="btn btn-sm rtoc-dob-sync-btn stu-btn-amber" title="{{#cleanstr}}stu_pc_tip, local_rtocompliance{{/cleanstr}}"><svg class="stu-ico13s" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}}stu_pc_btn, local_rtocompliance{{/str}}</a>
+        <a href="{{reporturl}}" class="btn btn-sm btn-outline-secondary stu-ml4">{{#str}}stu_pc_report, local_rtocompliance{{/str}}</a>
+        <a href="{{repairurl}}" class="btn btn-sm btn-outline-warning stu-ml4" title="{{#cleanstr}}stu_pc_repair_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_pc_repair, local_rtocompliance{{/str}}</a>
+    </div>
+    {{/pcbar}}
+
+    {{#retrybar}}
+    <div class="rtoc-dob-sync-bar stu-bar-sky">
+        <span class="rtoc-dob-sync-msg"><svg class="stu-ico15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 8v4l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{{msg}}}</span>
+        <a href="{{url}}" class="btn btn-info btn-sm rtoc-dob-sync-btn">{{> local_rtocompliance/students_syncicon }}{{#str}}stu_retry_btn, local_rtocompliance{{/str}}</a>
+    </div>
+    {{/retrybar}}
+
+    <div class="rto-bulk-bar">
+        <span class="rto-bulk-bar__label">{{#str}}suitability_bulk_heading, local_rtocompliance{{/str}}</span>
+        {{#hastas}}
+        <select id="bulk-tasid" class="form-control form-control-sm mr-2" aria-label="{{#cleanstr}}suitability_bulk_select_tas, local_rtocompliance{{/cleanstr}}">
+            <option value="">{{#str}}suitability_bulk_select_tas, local_rtocompliance{{/str}}</option>
+            {{#tasopts}}<option value="{{value}}">{{label}}</option>{{/tasopts}}
+        </select>
+        <button id="bulk-send-btn" type="button" class="btn btn-sm btn-primary mr-3" disabled title="{{#cleanstr}}stu_bulk_send_tip, local_rtocompliance{{/cleanstr}}">{{#str}}suitability_bulk_send_selected, local_rtocompliance{{/str}}</button>
+        {{/hastas}}
+        <a href="{{fillgapsurl}}" class="btn btn-sm btn-warning" title="{{#cleanstr}}stu_fillgaps_tip, local_rtocompliance{{/cleanstr}}">{{#str}}suitability_fill_gaps_btn_short, local_rtocompliance{{/str}}</a>
+        {{#showactivate}} <button id="bulk-unsuspend-btn" type="button" class="btn btn-sm btn-success ml-2" disabled title="{{#cleanstr}}stu_activate_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_activate_btn, local_rtocompliance{{/str}}</button>{{/showactivate}}
+    </div>
+
+    <form id="bulk-send-form" method="post" action="{{bulkformurl}}" style="display:none">
+        <div id="bulk-form-fields"></div>
+    </form>
+
+    <form id="student-action-form" method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="bulk_unsuspend">
+        {{^hasrows}}{{{noresults}}}{{/hasrows}}
+        {{#hasrows}}
+        <div class="rtoc-table-wrapper">
+            <table class="generaltable">
+                <thead>
+                    <tr>
+                        <th class="header c0" scope="col"><input type="checkbox" name="selectall" value="1" id="selectall-cb" title="{{#cleanstr}}suitability_selectall, local_rtocompliance{{/cleanstr}}" aria-label="{{#cleanstr}}suitability_selectall, local_rtocompliance{{/cleanstr}}"></th>
+                        <th class="header c1" scope="col"><a href="{{namesorturl}}" class="stu-sortlink">{{#str}}name{{/str}}{{#sortasc}} <svg class="stu-sorticon" viewBox="0 0 10 10" aria-label="{{#cleanstr}}stu_sortasc, local_rtocompliance{{/cleanstr}}"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>{{/sortasc}}{{#sortdesc}} <svg class="stu-sorticon" viewBox="0 0 10 10" aria-label="{{#cleanstr}}stu_sortdesc, local_rtocompliance{{/cleanstr}}"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>{{/sortdesc}}</a></th>
+                        <th class="header c2" scope="col"><span title="{{#cleanstr}}stu_col_username_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_col_username, local_rtocompliance{{/str}}</span></th>
+                        <th class="header c3" scope="col"><span title="{{#cleanstr}}stu_col_email_tip, local_rtocompliance{{/cleanstr}}">{{#str}}email{{/str}}</span></th>
+                        <th class="header c4" scope="col"><span title="{{#cleanstr}}stu_col_usi_tip, local_rtocompliance{{/cleanstr}}">{{#str}}usi, local_rtocompliance{{/str}}</span></th>
+                        <th class="header c5" scope="col"><span title="{{#cleanstr}}stu_col_state_tip, local_rtocompliance{{/cleanstr}}">{{#str}}residentialstate, local_rtocompliance{{/str}}</span></th>
+                        <th class="header c6" scope="col"><span title="{{#cleanstr}}stu_col_profile_tip, local_rtocompliance{{/cleanstr}}">{{#str}}profilestatus, local_rtocompliance{{/str}}</span></th>
+                        <th class="header c7" scope="col"><span title="{{#cleanstr}}stu_col_suit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}suitability_col, local_rtocompliance{{/str}}</span></th>
+                        <th class="header c8 lastcol" scope="col"><span title="{{#cleanstr}}stu_col_actions_tip, local_rtocompliance{{/cleanstr}}">{{#str}}actions{{/str}}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {{#rows}}
+                <tr>
+                    <td class="cell c0"><input type="checkbox" name="students[]" value="{{id}}" class="student-cb" data-userid="{{id}}" aria-label="{{#str}}stu_selectstudent, local_rtocompliance, {{fullname}}{{/str}}"{{#cbdisabled}} disabled="disabled" title="{{#cleanstr}}suitability_cb_already_suitable, local_rtocompliance{{/cleanstr}}"{{/cbdisabled}}></td>
+                    <td class="cell c1"><a href="{{editurl}}" class="rtoc-student-name-link" title="{{#cleanstr}}studentprofile, local_rtocompliance{{/cleanstr}}">{{fullname}}</a>{{#namemismatch}} <a href="{{nameediturl}}" class="badge badge-warning stu-nowrap" title="{{#cleanstr}}name_mismatch_review, local_rtocompliance{{/cleanstr}}">{{#str}}name_mismatch_badge, local_rtocompliance{{/str}}</a>{{/namemismatch}}</td>
+                    <td class="cell c2"><code class="rtoc-username">{{username}}</code></td>
+                    <td class="cell c3">{{email}}</td>
+                    <td class="cell c4">{{#usicell}}{{> local_rtocompliance/students_usicell }}{{/usicell}}</td>
+                    <td class="cell c5">{{statename}}</td>
+                    <td class="cell c6">{{#status}}<span class="badge {{cls}}" title="{{tip}}">{{text}}</span>{{/status}}</td>
+                    <td class="cell c7">{{#suit}}
+                        {{#noemail}}<span class="badge badge-secondary" title="{{#cleanstr}}stu_noemail_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_noemail, local_rtocompliance{{/str}}</span>{{/noemail}}
+                        {{#sendurl}}<a href="{{sendurl}}" class="btn btn-sm btn-outline-secondary" title="{{#cleanstr}}stu_suit_send_tip, local_rtocompliance{{/cleanstr}}">{{#str}}suitability_send_btn_short, local_rtocompliance{{/str}}</a>{{/sendurl}}
+                        {{#badge}}<span class="badge {{cls}}" title="{{tip}}">{{text}}</span><br>{{/badge}}
+                        {{#link}}<a href="{{url}}" class="btn btn-sm {{cls}} mt-1" title="{{tip}}">{{text}}</a>{{/link}}
+                    {{/suit}}</td>
+                    <td class="cell c8 lastcol">
+                        {{#suspended}}<a href="{{unsuspendurl}}" class="btn btn-sm btn-warning" title="{{#cleanstr}}stu_unsuspend_tip, local_rtocompliance{{/cleanstr}}">{{#str}}stu_unsuspend, local_rtocompliance{{/str}}</a>{{/suspended}}
+                        {{^suspended}}<button class="btn btn-sm btn-outline-secondary rtoc-act-btn" type="button" title="{{#cleanstr}}stu_actions_tip, local_rtocompliance{{/cleanstr}}" data-edit-url="{{editurl}}" data-enrol-url="{{enrolurl}}" data-edit-label="{{#cleanstr}}editprofile, local_rtocompliance{{/cleanstr}}" data-enrol-label="{{#cleanstr}}enrolments, local_rtocompliance{{/cleanstr}}" data-certs-url="{{certsurl}}" data-certs-label="{{#cleanstr}}certificates, local_rtocompliance{{/cleanstr}}" data-results-url="{{resultsurl}}" data-results-label="{{#cleanstr}}stu_results, local_rtocompliance{{/cleanstr}}">{{#str}}stu_actions_btn, local_rtocompliance{{/str}}</button>{{/suspended}}
+                    </td>
+                </tr>
+                {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{{pagingbar}}}
+        {{/hasrows}}
+    </form>
+</div>

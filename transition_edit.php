@@ -44,13 +44,13 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/transition_edit.php', ['id' 
 $transition = null;
 if ($id) {
     $transition = $DB->get_record('local_rtocompliance_transitions', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Product Transition');
+    $PAGE->set_title(get_string('gtre_edit_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('transitions', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/transitions.php'));
-    $PAGE->navbar->add('Edit Transition');
+    $PAGE->navbar->add(get_string('gtre_edit', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('New Product Transition');
+    $PAGE->set_title(get_string('gtre_new_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('transitions', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/transitions.php'));
-    $PAGE->navbar->add('New Transition');
+    $PAGE->navbar->add(get_string('gtre_new', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
@@ -176,9 +176,13 @@ echo html_writer::tag(
     ]
 );
 
-echo local_rtocompliance_render_nav_header($id ? 'Edit Transition' : 'New Transition', get_string('transitions', 'local_rtocompliance'), '/local/rtocompliance/transitions.php');
-echo local_rtocompliance_page_banner($id ? 'Edit Transition' : 'New Transition');
-echo $OUTPUT->heading($id ? 'Edit Product Transition' : 'New Product Transition');
+echo local_rtocompliance_render_nav_header(
+    get_string($id ? 'gtre_edit' : 'gtre_new', 'local_rtocompliance'),
+    get_string('transitions', 'local_rtocompliance'),
+    '/local/rtocompliance/transitions.php'
+);
+echo local_rtocompliance_page_banner(get_string($id ? 'gtre_edit' : 'gtre_new', 'local_rtocompliance'));
+echo $OUTPUT->heading(get_string($id ? 'gtre_edit_title' : 'gtre_new_title', 'local_rtocompliance'));
 
 $form->display();
 

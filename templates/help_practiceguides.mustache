@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_practiceguides
+
+    ASQA practice guide index grouped by quality area (practice_guides.php).
+
+    Context variables required for this template:
+    * icon, arrowicon - Icon HTML.
+    * categories - Groups: color, title, standards, cards (url, icon, title, standards, description, questions).
+
+    Example context (json):
+    {
+        "icon": "", "arrowicon": "",
+        "categories": [{"color": "amber", "title": "Quality Area 1: Training & Assessment", "standards": "Standards 1.1-1.8",
+            "cards": [{"url": "https://example.com/local/rtocompliance/practice_guides.php?guide=training", "icon": "",
+                "title": "Training", "standards": "Standards 1.1, 1.2", "description": "Training product requirements.",
+                "questions": "6 self-assurance questions"}]}]
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{{icon}}} {{#str}} hpg_listheading, local_rtocompliance {{/str}}</h2>
+    </div>
+    <p class="text-muted rtoc-hpg-intro">{{#str}} hpg_listintro, local_rtocompliance {{/str}}</p>
+    <div class="practice-guides-grid">
+        {{#categories}}
+        <div class="practice-guide-category category-{{color}}">
+            <h4 class="category-title">{{title}}{{#standards}}<br><span class="clause-ref">({{standards}})</span>{{/standards}}</h4>
+            <div class="practice-guide-cards">
+                {{#cards}}
+                <a href="{{url}}" class="practice-guide-card">
+                    <div class="pg-card-icon">{{{icon}}}</div>
+                    <div class="pg-card-content">
+                        <h5 class="pg-card-title">{{title}}</h5>
+                        <p class="pg-card-standards">{{standards}}</p>
+                        <p class="pg-card-desc">{{description}}</p>
+                        <span class="pg-card-questions">{{questions}}</span>
+                    </div>
+                    <div class="pg-card-arrow">{{{arrowicon}}}</div>
+                </a>
+                {{/cards}}
+            </div>
+        </div>
+        {{/categories}}
+    </div>
+</div>

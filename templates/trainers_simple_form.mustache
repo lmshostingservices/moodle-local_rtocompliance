@@ -1,0 +1,81 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers_simple_form
+
+    Plain POST form used by the governance edit pages of the trainers/governance group
+    (governance_edit.php, governance_roles_edit.php, governance_minutes_edit.php). The PHP page keeps
+    the sesskey check and saving; all visible text arrives already translated.
+
+    Context variables required for this template:
+    * wrapcontainer - Wrap the page in a compliance-container with a header.
+    * headerheading - Header heading (when wrapcontainer).
+    * backbutton - Optional back button in the header: url, label.
+    * formaction - Form action URL.
+    * formclass - Form CSS class.
+    * hiddens - Hidden inputs: name, value.
+    * fields - Fields: groupclass, label, labelclass, fieldname, fieldid, istext, inputtype, isarea, rows,
+      isselect, options (value, label, selected), ischeck, checked, isnote, notetext, value, placeholder, required
+      (see local_rtocompliance/trainers_simple_form_field), or a grid row: isgrid, gridclass, gridfields.
+    * actionsclass - CSS class of the buttons row.
+    * submitlabel - Submit button label.
+    * cancelurl, cancellabel - Cancel link.
+    * deleteurl, deletelabel, deleteconfirm - Optional delete link.
+
+    Example context (json):
+    {
+        "wrapcontainer": true,
+        "headerheading": "Add Role & Responsibilities",
+        "backbutton": {"url": "https://example.com/back", "label": "Back"},
+        "formaction": "https://example.com/save",
+        "formclass": "govr-form",
+        "hiddens": [{"name": "sesskey", "value": "abc"}],
+        "fields": [
+            {"groupclass": "form-group", "label": "Role Title *", "fieldname": "rolename", "fieldid": "rolename",
+             "istext": true, "inputtype": "text", "value": "", "placeholder": "e.g. CEO", "required": true}
+        ],
+        "actionsclass": "govr-actions",
+        "submitlabel": "Save",
+        "cancelurl": "https://example.com/back",
+        "cancellabel": "Cancel",
+        "deleteurl": "",
+        "deletelabel": "Delete",
+        "deleteconfirm": "Delete this role?"
+    }
+}}
+{{#wrapcontainer}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{headerheading}}</h2>
+        {{#backbutton}}<a href="{{url}}" class="btn btn-secondary">{{label}}</a>{{/backbutton}}
+    </div>
+{{/wrapcontainer}}
+    <form method="post" action="{{formaction}}" class="{{formclass}}">
+        {{#hiddens}}<input type="hidden" name="{{name}}" value="{{value}}">{{/hiddens}}
+        {{#fields}}
+        {{#isgrid}}<div class="{{gridclass}}">{{#gridfields}}{{> local_rtocompliance/trainers_simple_form_field }}{{/gridfields}}</div>{{/isgrid}}
+        {{^isgrid}}{{> local_rtocompliance/trainers_simple_form_field }}{{/isgrid}}
+        {{/fields}}
+        <div class="{{actionsclass}}">
+            <button type="submit" class="btn btn-primary">{{submitlabel}}</button>
+            <a href="{{cancelurl}}" class="btn btn-secondary">{{cancellabel}}</a>
+            {{#deleteurl}}<a href="{{deleteurl}}" class="btn btn-danger" data-rtoc-confirm="{{deleteconfirm}}">{{deletelabel}}</a>{{/deleteurl}}
+        </div>
+    </form>
+{{#wrapcontainer}}
+</div>
+{{/wrapcontainer}}

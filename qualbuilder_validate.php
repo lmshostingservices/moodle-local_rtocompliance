@@ -75,113 +75,49 @@ audit_logger::log_update(
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('check_packaging', 'local_rtocompliance'), get_string('qualificationbuilder', 'local_rtocompliance'), '/local/rtocompliance/qualbuilder.php', 'qualbuilder');
+echo local_rtocompliance_render_nav_header(
+    get_string('check_packaging', 'local_rtocompliance'),
+    get_string('qualificationbuilder', 'local_rtocompliance'),
+    '/local/rtocompliance/qualbuilder.php',
+    'qualbuilder'
+);
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('packaging_validation_results', 'local_rtocompliance'));
-echo html_writer::end_div();
-echo html_writer::tag('p', $product->qualificationcode . ' ' . $product->qualificationname, ['class' => 'text-muted', 'style' => 'margin-bottom: 1.5rem;']);
-
-// Source badge: is the data fresh from TGA or stored?
-$tgasourced = false;
-foreach ($result['warnings'] as $w) {
-    if (strpos($w, 'training.gov.au') !== false) {
-        $tgasourced = true;
-        break;
-    }
-}
-$sourcebadge = $tgasourced
-    ? '<span style="background:#e0f2fe;color:#0369a1;border-radius:4px;padding:2px 10px;font-size:0.85em;margin-left:10px;">Rules sourced live from TGA</span>'
-    : '<span style="background:#fef9c3;color:#92400e;border-radius:4px;padding:2px 10px;font-size:0.85em;margin-left:10px;">Using stored rules (TGA unavailable)</span>';
-
-if ($result['passed']) {
-    echo html_writer::div(
-        html_writer::tag('h3', '&#10003; ' . get_string('packaging_compliant', 'local_rtocompliance') . $sourcebadge),
-        'alert alert-success'
-    );
-} else {
-    echo html_writer::div(
-        html_writer::tag('h3', '&#10007; ' . get_string('packaging_noncompliant', 'local_rtocompliance') . $sourcebadge),
-        'alert alert-danger'
-    );
-}
-
-echo html_writer::tag('h4', get_string('validation_checks', 'local_rtocompliance'), ['style' => 'margin-top: 30px;']);
-
-$table = new html_table();
-$table->head = [
-    get_string('check', 'local_rtocompliance'),
-    get_string('expected', 'local_rtocompliance'),
-    get_string('actual', 'local_rtocompliance'),
-    get_string('status'),
+// Source notes are already shown in the banner badge / amber box, so leave them out of the
+// warnings list. The validator flags them, so no matching on (translated) text is needed.
+$sourcenotes = [
+    get_string('dqb_pv_tga_sourced', 'local_rtocompliance'),
+    get_string('dqb_pv_tga_unavailable', 'local_rtocompliance'),
 ];
-$table->attributes['class'] = 'generaltable validation-table';
-
-foreach ($result['checks'] as $check) {
-    $statusicon = $check['passed'] ?
-        html_writer::tag('span', '&#10003;', ['class' => 'text-success', 'style' => 'font-size: 1.2em;']) :
-        html_writer::tag('span', '&#10007;', ['class' => 'text-danger', 'style' => 'font-size: 1.2em;']);
-
-    $table->data[] = [
-        $check['name'],
-        $check['expected'],
-        $check['actual'],
-        $statusicon,
-    ];
-}
-
-echo html_writer::table($table);
-
-if (!empty($result['errors'])) {
-    echo html_writer::tag('h4', get_string('validation_errors', 'local_rtocompliance'), ['style' => 'margin-top: 30px;']);
-    echo html_writer::start_div('alert alert-warning');
-    echo html_writer::alist($result['errors']);
-    echo html_writer::end_div();
-}
-
-// Filter out source-annotation notes — they are already shown in the banner badge.
 $displaywarnings = array_values(
     array_filter(
         $result['warnings'],
-        function ($w) {
-            return strpos($w, 'training.gov.au') === false
-                && strpos($w, 'Could not connect to TGA API') === false;
+        function ($w) use ($sourcenotes) {
+            return !in_array($w, $sourcenotes, true);
         }
     )
 );
-if (!empty($displaywarnings)) {
-    echo html_writer::tag('h4', get_string('warnings', 'local_rtocompliance'), ['style' => 'margin-top: 20px;']);
-    echo html_writer::start_div('alert alert-info');
-    echo html_writer::alist($displaywarnings);
-    echo html_writer::end_div();
-}
-// Show API unavailable notice as a distinct amber box so it stands out.
-$tgaunavailable = false;
-foreach ($result['warnings'] as $w) {
-    if (strpos($w, 'Could not connect to TGA API') !== false) {
-        $tgaunavailable = true;
-        break;
-    }
-}
-if ($tgaunavailable) {
-    echo html_writer::div(
-        '&#9888; Could not reach training.gov.au — packaging rules are based on stored values and may not reflect the latest TGA requirements. ' .
-        'Click <em>Check Packaging Rules</em> again when connectivity is restored for an authoritative validation.',
-        'alert alert-warning',
-        ['style' => 'margin-top: 16px;']
-    );
+
+$checks = [];
+foreach ($result['checks'] as $check) {
+    $checks[] = [
+        'name'     => $check['name'],
+        'expected' => $check['expected'],
+        'actual'   => $check['actual'],
+        'passed'   => !empty($check['passed']),
+    ];
 }
 
-echo html_writer::start_div('', ['style' => 'margin-top: 30px;']);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $id]),
-    get_string('back_to_product', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary']
-);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_validate_page', [
+    'product'        => $product->qualificationcode . ' ' . $product->qualificationname,
+    'passed'         => (bool) $result['passed'],
+    'tgasourced'     => !empty($result['tgasource']),
+    'checks'         => $checks,
+    'errors'         => array_values($result['errors']),
+    'haserrors'      => !empty($result['errors']),
+    'warnings'       => $displaywarnings,
+    'haswarnings'    => !empty($displaywarnings),
+    'tgaunavailable' => !empty($result['tgaunavailable']),
+    'backurl'        => (new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $id]))->out(false),
+]);
 
 echo $OUTPUT->footer();

@@ -193,8 +193,7 @@ class codelist_audit {
         if ($unset > 0) {
             $out[] = (object)[
                 'field'      => 'deliverymode',
-                'problem'    => 'not recorded - the specification requires this field and the '
-                              . 'plugin will not invent a delivery mode',
+                'problem'    => get_string('dca_gap_delivery_unset', 'local_rtocompliance'),
                 'enrolments' => (int)$unset,
             ];
         }
@@ -208,8 +207,7 @@ class codelist_audit {
         if ($numeric > 0) {
             $out[] = (object)[
                 'field'      => 'deliverymode',
-                'problem'    => 'Release 7.0 numeric code - converted to the Release 8.0 Y/N '
-                              . 'triplet on export, but never recorded against the standard',
+                'problem'    => get_string('dca_gap_delivery_numeric', 'local_rtocompliance'),
                 'enrolments' => (int)$numeric,
             ];
         }
@@ -225,7 +223,7 @@ class codelist_audit {
         if ($badoutcome > 0) {
             $out[] = (object)[
                 'field'      => 'outcomeidentifier',
-                'problem'    => 'not a code in the AVETMISS standard',
+                'problem'    => get_string('dca_gap_outcome_invalid', 'local_rtocompliance'),
                 'enrolments' => (int)$badoutcome,
             ];
         }

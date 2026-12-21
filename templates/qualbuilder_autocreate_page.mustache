@@ -1,0 +1,103 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_autocreate_page
+
+    Auto-create Qualification Builder products from the course map or category tree: preview and selection form.
+
+    Context variables required for this template:
+    * caturl, mapurl - Source tab URLs
+    * iscat, ismap - Which source is active
+    * semesterurl - Semester Intake Builder URL
+    * nothing - True when the scan found nothing
+    * coursemapurl - Course Map page URL
+    * hasnew - True when new qualifications were found
+    * newcount, newquals - New qualification rows (code, name, units, linked, linkedok, catname)
+    * sesskey, source - Form fields
+    * cancelurl - Qualification Builder URL
+    * hasexisting, existingcount, existing - Already-built rows (code, name, units)
+
+    Example context (json):
+    {"caturl": "#", "mapurl": "#", "iscat": false, "ismap": true, "semesterurl": "#", "nothing": false, "coursemapurl": "#", "hasnew": true, "newcount": "1 qualification(s) ready to create", "newquals": [{"code": "BSB40120", "name": "Cert IV", "units": 3, "linked": "3/3", "linkedok": true, "catname": "Business"}], "sesskey": "x", "source": "coursemap", "cancelurl": "#", "hasexisting": true, "existingcount": "1 qualification(s) already built (skipped)", "existing": [{"code": "BSB50120", "name": "Diploma", "units": 4}]}
+}}
+<div class="dqb-w-1100">
+    <div class="filter-tabs dqb-mb-14"><a href="{{caturl}}" class="btn btn-sm {{#iscat}}btn-primary{{/iscat}}{{^iscat}}btn-secondary{{/iscat}}">{{#str}} dqb_ac_from_cat, local_rtocompliance {{/str}}</a> <a href="{{mapurl}}" class="btn btn-sm {{#ismap}}btn-primary{{/ismap}}{{^ismap}}btn-secondary{{/ismap}}">{{#str}} dqb_ac_from_map, local_rtocompliance {{/str}}</a></div>
+    <div class="rtoc-dob-sync-bar dqb-ac-how">
+        <strong class="dqb-fs-16">{{#str}} dqb_ac_how_title, local_rtocompliance {{/str}}</strong><br>
+        <span class="dqb-ac-howtext">{{#ismap}}{{#str}} dqb_ac_how_map, local_rtocompliance {{/str}}{{/ismap}}{{^ismap}}{{#str}} dqb_ac_how_cat, local_rtocompliance {{/str}}{{/ismap}}</span>
+    </div>
+    <div class="rtoc-dob-sync-bar dqb-ac-archive">
+        <strong class="dqb-fs-16 dqb-ac-archtitle">{{#str}} dqb_ac_archive_title, local_rtocompliance {{/str}}</strong><br>
+        <span class="dqb-ac-archtext">{{#str}} dqb_ac_archive_body, local_rtocompliance, {{semesterurl}} {{/str}}</span>
+        <div class="dqb-mt-10"><a href="{{semesterurl}}" class="btn btn-sm btn-warning">{{#str}} dqb_ac_archive_btn, local_rtocompliance {{/str}}</a></div>
+    </div>
+    {{#nothing}}
+    <div class="alert alert-info dqb-ac-alert">{{#ismap}}{{#str}} dqb_ac_nomap, local_rtocompliance, {{coursemapurl}} {{/str}}{{/ismap}}{{^ismap}}{{#str}} dqb_ac_nocat, local_rtocompliance {{/str}}{{/ismap}}</div>
+    {{/nothing}}
+    {{#hasnew}}
+    <form method="post" action="qualbuilder_autocreate.php">
+        <input type="hidden" name="action" value="create">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="source" value="{{source}}">
+        <div class="dqb-ac-formhead">
+            <h4 class="m-0">{{newcount}}</h4>
+            <label class="dqb-ac-tga"><input type="checkbox" name="usetga" value="1"> {{#str}} dqb_ac_usetga, local_rtocompliance {{/str}} <span class="dqb-ac-tganote">{{#str}} dqb_ac_usetga_note, local_rtocompliance {{/str}}</span></label>
+        </div>
+        <table class="table table-sm table-hover dqb-fs-09em">
+            <thead class="thead-light">
+                <tr>
+                    <th class="dqb-w-36"><input type="checkbox" id="rtoc-ac-all" data-rtoc-checkall=".rtoc-ac-cb" checked title="{{#str}} dqb_ac_selectall, local_rtocompliance {{/str}}"></th>
+                    <th>{{#str}} dqb_ac_th_code, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} dqb_ac_th_name, local_rtocompliance {{/str}}</th>
+                    <th class="text-center">{{#str}} dqb_ac_th_units, local_rtocompliance {{/str}}</th>
+                    <th class="text-center">{{#str}} dqb_ac_th_linked, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} dqb_ac_th_cat, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#newquals}}
+                <tr>
+                    <td><input type="checkbox" class="rtoc-ac-cb" name="codes[]" value="{{code}}" checked></td>
+                    <td><code>{{code}}</code></td>
+                    <td>{{name}}</td>
+                    <td class="text-center">{{units}}</td>
+                    <td class="text-center dqb-ac-linked {{#linkedok}}dqb-ac-ok{{/linkedok}}{{^linkedok}}dqb-ac-part{{/linkedok}}">{{linked}}</td>
+                    <td class="dqb-ac-cat">{{catname}}</td>
+                </tr>
+                {{/newquals}}
+            </tbody>
+        </table>
+        <button type="submit" class="btn btn-primary dqb-mt-6">{{#str}} dqb_ac_create, local_rtocompliance {{/str}}</button>
+        <a href="{{cancelurl}}" class="btn btn-outline-secondary dqb-mt-6">{{#str}} cancel {{/str}}</a>
+    </form>
+    {{/hasnew}}
+    {{#hasexisting}}
+    <hr class="dqb-ac-hr">
+    <h5 class="dqb-ac-exh">{{existingcount}}</h5>
+    <p class="dqb-ac-exp">{{#str}} dqb_ac_existing_note, local_rtocompliance {{/str}}</p>
+    <table class="table table-sm dqb-ac-extable">
+        <thead class="thead-light">
+            <tr><th>{{#str}} dqb_ac_th_code, local_rtocompliance {{/str}}</th><th>{{#str}} dqb_ac_th_detected, local_rtocompliance {{/str}}</th><th class="text-center">{{#str}} dqb_ac_th_intree, local_rtocompliance {{/str}}</th></tr>
+        </thead>
+        <tbody>
+            {{#existing}}
+            <tr><td><code>{{code}}</code></td><td>{{name}}</td><td class="text-center">{{units}}</td></tr>
+            {{/existing}}
+        </tbody>
+    </table>
+    {{/hasexisting}}
+</div>

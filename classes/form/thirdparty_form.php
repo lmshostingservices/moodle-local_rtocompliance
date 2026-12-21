@@ -58,14 +58,14 @@ class thirdparty_form extends \moodleform {
             'subcontract' => get_string('arrangement_subcontract', 'local_rtocompliance'),
             'auspice' => get_string('arrangement_auspice', 'local_rtocompliance'),
             'venue' => get_string('arrangement_venue', 'local_rtocompliance'),
-            'recruitment' => 'Recruitment/Brokerage Agent',
-            'employer_host' => 'Employer Host (Workplace Training)',
-            'licensing' => 'Licensing/Franchise Arrangement',
-            'assessment_only' => 'Assessment Services Only',
-            'rpl_services' => 'RPL Assessment Services',
-            'resource_development' => 'Training Resource Development',
-            'online_platform' => 'Online/LMS Platform Provider',
-            'other' => 'Other (specify in notes)',
+            'recruitment' => get_string('gtpf_recruitmbrokeragagent', 'local_rtocompliance'),
+            'employer_host' => get_string('gtpf_employerhostworkplactrai', 'local_rtocompliance'),
+            'licensing' => get_string('gtpf_licensinfranchisarrangem', 'local_rtocompliance'),
+            'assessment_only' => get_string('gtpf_assessmeservicesonly', 'local_rtocompliance'),
+            'rpl_services' => get_string('gtpf_rplassessmeservices', 'local_rtocompliance'),
+            'resource_development' => get_string('gtpf_trainingresourcedevelopm', 'local_rtocompliance'),
+            'online_platform' => get_string('gtpf_onlinelmsplatformprovide', 'local_rtocompliance'),
+            'other' => get_string('gtpf_otherspecifynotes', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'arrangementtype', get_string('arrangement_type', 'local_rtocompliance'), $typeoptions);
         $mform->addRule('arrangementtype', get_string('required'), 'required', null, 'client');
@@ -86,7 +86,7 @@ class thirdparty_form extends \moodleform {
         $mform->setType('contactphone', PARAM_TEXT);
         $mform->addHelpButton('contactphone', 'contactphone', 'local_rtocompliance');
 
-        $mform->addElement('header', 'agreementinfo', 'Agreement Details');
+        $mform->addElement('header', 'agreementinfo', get_string('gtpf_agreemendetails', 'local_rtocompliance'));
         $mform->addHelpButton('agreementinfo', 'agreementinfo_header', 'local_rtocompliance');
 
         $mform->addElement('date_selector', 'agreementstartdate', get_string('agreement_start_date', 'local_rtocompliance'));
@@ -100,7 +100,7 @@ class thirdparty_form extends \moodleform {
         $mform->setType('qualificationscovered', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('qualificationscovered', 'qualificationscovered', 'local_rtocompliance');
 
-        $mform->addElement('header', 'asqanotification', 'ASQA Notification (30-Day Requirement)');
+        $mform->addElement('header', 'asqanotification', get_string('gtpf_asqanotifica30day', 'local_rtocompliance'));
         $mform->addHelpButton('asqanotification', 'asqanotification_header', 'local_rtocompliance');
 
         $mform->addElement('advcheckbox', 'asqanotified', get_string('asqa_notified', 'local_rtocompliance'));
@@ -114,7 +114,7 @@ class thirdparty_form extends \moodleform {
         $mform->addElement('header', 'mandatoryclauses', get_string('mandatory_clauses', 'local_rtocompliance'));
         $mform->addHelpButton('mandatoryclauses', 'mandatoryclauses_header', 'local_rtocompliance');
 
-        $mform->addElement('static', 'mandatoryclauses_intro', '', '<div class="alert alert-warning" style="margin-bottom:12px;"><strong>ASQA Requirement:</strong> Written agreements with third parties must include all applicable mandatory clauses under the Standards for RTOs 2015 (Standard 2.3, Element 1). Tick each clause to confirm it is included in the written agreement.</div>');
+        $mform->addElement('static', 'mandatoryclauses_intro', '', \html_writer::div(get_string('gtpf_alert1', 'local_rtocompliance'), 'alert alert-warning gtpf-alert'));
 
         // --- Existing 3 mandatory clauses ---
         $mform->addElement('advcheckbox', 'mandatoryclausesnrtlogo', get_string('clause_nrt_logo', 'local_rtocompliance'));
@@ -130,64 +130,64 @@ class thirdparty_form extends \moodleform {
         $mform->addElement(
             'advcheckbox',
             'clause_priortodelivery',
-            'Agreement entered into PRIOR to delivery and assessment',
-            'Confirmed — the written agreement was entered into before any training or assessment commenced'
+            get_string('gtpf_agreemenenteredintoprior', 'local_rtocompliance'),
+            get_string('gtpf_confirmewrittenagreemenw', 'local_rtocompliance')
         );
         $mform->setDefault('clause_priortodelivery', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_cooperateregulator',
-            'Cooperate with the National VET Regulator (ASQA)',
-            'Confirmed — the third party agrees to cooperate with the National VET Regulator as required'
+            get_string('gtpf_cooperatnationalvetregul', 'local_rtocompliance'),
+            get_string('gtpf_confirmethirdpartyagrees2', 'local_rtocompliance')
         );
         $mform->setDefault('clause_cooperateregulator', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_accurateresponses',
-            'Provide accurate responses to Regulator information requests',
-            'Confirmed — the third party agrees to provide accurate and timely responses to requests for information from the Regulator'
+            get_string('gtpf_provideaccurateresponser', 'local_rtocompliance'),
+            get_string('gtpf_confirmethirdpartyagrees', 'local_rtocompliance')
         );
         $mform->setDefault('clause_accurateresponses', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_rtocertification',
-            'RTO maintains sole responsibility for certification issuance',
-            'Confirmed — the agreement specifies that the RTO (not the third party) is solely responsible for issuing AQF certification documentation'
+            get_string('gtpf_rtomaintainsoleresponsi', 'local_rtocompliance'),
+            get_string('gtpf_confirmeagreemenspecifie', 'local_rtocompliance')
         );
         $mform->setDefault('clause_rtocertification', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_partiesnames',
-            'Agreement contains full business/trading names of all parties',
-            'Confirmed — the written agreement includes the full legal business and trading names of the RTO and the third party'
+            get_string('gtpf_agreemencontainsfullbusi', 'local_rtocompliance'),
+            get_string('gtpf_confirmewrittenagreemeni', 'local_rtocompliance')
         );
         $mform->setDefault('clause_partiesnames', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_datesincluded',
-            'Agreement contains the commencement and end dates',
-            'Confirmed — the written agreement specifies the start date and (where applicable) the end date of the arrangement'
+            get_string('gtpf_agreemencontainscommence', 'local_rtocompliance'),
+            get_string('gtpf_confirmewrittenagreemens', 'local_rtocompliance')
         );
         $mform->setDefault('clause_datesincluded', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_obligations',
-            'Agreement contains the obligations of each party',
-            'Confirmed — the written agreement clearly sets out the obligations, roles and responsibilities of each party to the arrangement'
+            get_string('gtpf_agreemencontainsobligati', 'local_rtocompliance'),
+            get_string('gtpf_confirmewrittenagreemenc', 'local_rtocompliance')
         );
         $mform->setDefault('clause_obligations', 0);
 
         $mform->addElement(
             'advcheckbox',
             'clause_monitorquality',
-            'RTO regularly monitors the third party for quality and compliance',
-            'Confirmed — the agreement includes provisions for the RTO to regularly monitor the quality of training and assessment delivered by the third party'
+            get_string('gtpf_rtoregularlmonitorsthird', 'local_rtocompliance'),
+            get_string('gtpf_confirmeagreemenincludes', 'local_rtocompliance')
         );
         $mform->setDefault('clause_monitorquality', 0);
 
@@ -196,22 +196,22 @@ class thirdparty_form extends \moodleform {
         $mform->setType('mandatoryclausesextra', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         // Copy of Agreement document
-        $mform->addElement('header', 'agreementdocheader', 'Copy of Agreement');
+        $mform->addElement('header', 'agreementdocheader', get_string('gtpf_copyagreemen', 'local_rtocompliance'));
         $mform->addElement(
             'text',
             'agreementdocument',
-            'Agreement Document Link / Reference',
-            ['size' => 80, 'maxlength' => 255, 'placeholder' => 'e.g. SharePoint link, DMS reference, or filename']
+            get_string('gtpf_agreemendocumentlinkrefe', 'local_rtocompliance'),
+            ['size' => 80, 'maxlength' => 255, 'placeholder' => get_string('gtpf_egsharepoilink', 'local_rtocompliance')]
         );
         $mform->setType('agreementdocument', PARAM_TEXT);
         $mform->addElement(
             'static',
             'agreementdocument_note',
             '',
-            '<p style="color:#666;font-size:12px;margin-top:4px;">Paste a link to the signed copy of this agreement (SharePoint, Google Drive, DMS) or enter the document reference number. This is displayed in the Third-Party Register so auditors can quickly access the agreement.</p>'
+            \html_writer::tag('p', get_string('gtpf_agreementnote', 'local_rtocompliance'), ['class' => 'gtpf-note'])
         );
 
-        $mform->addElement('header', 'monitoring', 'Monitoring & Risk');
+        $mform->addElement('header', 'monitoring', get_string('gtpf_monitoririsk', 'local_rtocompliance'));
         $mform->addHelpButton('monitoring', 'monitoring_header', 'local_rtocompliance');
 
         $frequencyoptions = [
@@ -243,27 +243,25 @@ class thirdparty_form extends \moodleform {
             'static',
             'credentialshelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">
-            <strong>Staff Credentials Verification:</strong> RTOs must verify that all trainers and assessors engaged through third parties hold the required credentials (TAE40122/TAE50122 and vocational competencies).
-            <br><br>Check below to confirm credentials have been verified. For ongoing arrangements, re-verify credentials at each monitoring review.</div>'
+            \html_writer::div(get_string('gtpf_alert2', 'local_rtocompliance'), 'alert alert-info gtpf-alert')
         );
 
-        $mform->addElement('advcheckbox', 'staffcredentialsverified', 'Staff Credentials Verified', 'All third-party trainers/assessors have verified TAE and vocational credentials');
+        $mform->addElement('advcheckbox', 'staffcredentialsverified', get_string('gtpf_staffcredentiverified', 'local_rtocompliance'), get_string('gtpf_thirdpartytrainersassess', 'local_rtocompliance'));
         $mform->setDefault('staffcredentialsverified', 0);
         $mform->addHelpButton('staffcredentialsverified', 'staffcredentialsverified', 'local_rtocompliance');
 
-        $mform->addElement('date_selector', 'staffcredentialsverifieddate', 'Credentials Verification Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'staffcredentialsverifieddate', get_string('gtpf_credentiverificadate', 'local_rtocompliance'), ['optional' => true]);
         $mform->hideIf('staffcredentialsverifieddate', 'staffcredentialsverified', 'notchecked');
 
-        $mform->addElement('text', 'staffcredentialsdocument', 'Credentials Evidence Document', ['size' => 80, 'maxlength' => 255, 'placeholder' => 'e.g., ThirdParty_Staff_Credentials_Matrix.xlsx']);
+        $mform->addElement('text', 'staffcredentialsdocument', get_string('gtpf_credentievidencedocument', 'local_rtocompliance'), ['size' => 80, 'maxlength' => 255, 'placeholder' => get_string('gtpf_egthirdparstaff', 'local_rtocompliance')]);
         $mform->setType('staffcredentialsdocument', PARAM_TEXT);
         $mform->hideIf('staffcredentialsdocument', 'staffcredentialsverified', 'notchecked');
 
         $statusoptions = [
-            'active' => 'Active',
-            'inactive' => 'Inactive',
-            'expired' => 'Expired',
-            'terminated' => 'Terminated',
+            'active' => get_string('gtpf_active', 'local_rtocompliance'),
+            'inactive' => get_string('gtpf_inactive', 'local_rtocompliance'),
+            'expired' => get_string('gtpf_expired', 'local_rtocompliance'),
+            'terminated' => get_string('gtpf_terminat', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'status', get_string('status', 'local_rtocompliance'), $statusoptions);
         $mform->setDefault('status', 'active');

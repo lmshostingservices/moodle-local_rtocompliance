@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_recover_page
+
+    Recover unmapped completions: proposed supersession mappings and unresolved old unit codes.
+
+    Context variables required for this template:
+    * hasproposals - True when proposals exist
+    * proposalcount - Heading text
+    * proposals - Rows (value, isversion, old, current, unitname, qualcode, completions, example)
+    * sesskey - Session key
+    * resultsurl - Student Results URL
+    * hasunresolved - True when unresolved codes exist
+    * unresolvedcount - Heading text
+    * autocreateurl - Auto-Create URL
+    * unresolved - Rows (old, completions, example)
+
+    Example context (json):
+    {"hasproposals": true, "proposalcount": "1 old code(s) can be mapped to a current unit", "proposals": [{"value": "BSBA:BSBB", "isversion": true, "old": "BSBA", "current": "BSBB", "unitname": "Unit", "qualcode": "BSB40120", "completions": 2, "example": "Course"}], "sesskey": "x", "resultsurl": "#", "hasunresolved": true, "unresolvedcount": "1 code(s) have no current unit to map to (3 completions)", "autocreateurl": "#", "unresolved": [{"old": "XYZ", "completions": 3, "example": "Old course"}]}
+}}
+<div class="dqb-w-1100">
+    <div class="rtoc-dob-sync-bar dqb-ac-how">
+        <strong class="dqb-fs-16">{{#str}} dqb_rc_what_title, local_rtocompliance {{/str}}</strong><br>
+        <span class="dqb-ac-howtext">{{#str}} dqb_rc_what_body, local_rtocompliance {{/str}}</span>
+    </div>
+    {{#hasproposals}}
+    <form method="post" action="qualbuilder_recover.php">
+        <input type="hidden" name="action" value="apply">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <h4 class="dqb-rc-h4">{{proposalcount}}</h4>
+        <p class="dqb-rc-note">{{#str}} dqb_rc_note, local_rtocompliance {{/str}}</p>
+        <table class="table table-sm table-hover dqb-fs-088em">
+            <thead class="thead-light">
+                <tr>
+                    <th class="dqb-w-34"><input type="checkbox" id="rtoc-rc-all" data-rtoc-checkall=".rtoc-rc-cb"></th>
+                    <th>{{#str}} dqb_rc_th_old, local_rtocompliance {{/str}}</th>
+                    <th>&rarr; {{#str}} dqb_rc_th_current, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} dqb_rc_th_qual, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} dqb_rc_th_match, local_rtocompliance {{/str}}</th>
+                    <th class="text-center">{{#str}} dqb_rc_th_completions, local_rtocompliance {{/str}}</th>
+                    <th>{{#str}} dqb_rc_th_example, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#proposals}}
+                <tr>
+                    <td><input type="checkbox" class="rtoc-rc-cb" name="map[]" value="{{value}}"{{#isversion}} checked{{/isversion}}></td>
+                    <td><code>{{old}}</code></td>
+                    <td><code>{{current}}</code> <span class="dqb-ac-cat">{{unitname}}</span></td>
+                    <td><code>{{qualcode}}</code></td>
+                    <td>{{#isversion}}<span class="badge badge-success">{{#str}} dqb_rc_version, local_rtocompliance {{/str}}</span>{{/isversion}}{{^isversion}}<span class="badge badge-warning" title="{{#str}} dqb_rc_name_title, local_rtocompliance {{/str}}">{{#str}} dqb_rc_name, local_rtocompliance {{/str}} &#9888;</span>{{/isversion}}</td>
+                    <td class="text-center dqb-ac-linked">{{completions}}</td>
+                    <td class="dqb-rc-ex">{{example}}</td>
+                </tr>
+                {{/proposals}}
+            </tbody>
+        </table>
+        <button type="submit" class="btn btn-primary dqb-mt-6">{{#str}} dqb_rc_apply, local_rtocompliance {{/str}}</button>
+        <a href="{{resultsurl}}" class="btn btn-outline-primary dqb-mt-6">{{#str}} dqb_rc_thensync, local_rtocompliance {{/str}}</a>
+    </form>
+    {{/hasproposals}}
+    {{^hasproposals}}
+    <div class="alert alert-success">{{#str}} dqb_rc_none, local_rtocompliance {{/str}}</div>
+    {{/hasproposals}}
+    {{#hasunresolved}}
+    <hr class="dqb-ac-hr">
+    <h5 class="dqb-rc-unh">{{unresolvedcount}}</h5>
+    <p class="dqb-rc-unp">{{#str}} dqb_rc_unresolved_note, local_rtocompliance, {{autocreateurl}} {{/str}}</p>
+    <table class="table table-sm dqb-rc-untable">
+        <thead class="thead-light">
+            <tr><th>{{#str}} dqb_rc_th_old, local_rtocompliance {{/str}}</th><th class="text-center">{{#str}} dqb_rc_th_completions, local_rtocompliance {{/str}}</th><th>{{#str}} dqb_rc_th_example, local_rtocompliance {{/str}}</th></tr>
+        </thead>
+        <tbody>
+            {{#unresolved}}
+            <tr><td><code>{{old}}</code></td><td class="text-center">{{completions}}</td><td class="dqb-rc-muted">{{example}}</td></tr>
+            {{/unresolved}}
+        </tbody>
+    </table>
+    {{/hasunresolved}}
+</div>

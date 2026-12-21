@@ -1,0 +1,132 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/tas_export
+
+    Printable Training and Assessment Strategy document.
+
+    Context variables required for this template:
+    * backurl - URL of the TAS list
+    * subtitle - qualification code and name
+    * qualcode - qualification code
+    * qualname - qualification name
+    * versionlabel - version text, e.g. v1.0
+    * statusbadge - badge modifier: success, info or warning
+    * statuslabel - status text
+    * completelabel - completeness text, e.g. 80%
+    * completeness - completeness percentage (int, used for the bar width)
+    * createdby - creator name
+    * created - creation date
+    * modified - last modified date
+    * sections - array of {num, sectiontitle, contenthtml}
+    * generated - "Generated on ..." text
+
+    Example context (json):
+    {
+        "backurl": "#",
+        "subtitle": "BSB50420 Diploma",
+        "qualcode": "BSB50420",
+        "qualname": "Diploma",
+        "versionlabel": "v1.0",
+        "statusbadge": "warning",
+        "statuslabel": "Draft",
+        "completelabel": "50%",
+        "completeness": 50,
+        "createdby": "Admin User",
+        "created": "1 January 2026",
+        "modified": "2 January 2026",
+        "sections": [{"num": 1, "sectiontitle": "RTO details", "contenthtml": "Text"}],
+        "generated": "Generated on 2 January 2026"
+    }
+}}
+<div class="no-print tasx-toolbar">
+    <button type="button" data-rtoc-print="1" class="tasx-printbtn">
+        {{#str}}tasx_print, local_rtocompliance{{/str}}
+    </button>
+    <a href="{{backurl}}" class="tasx-backlink">
+        {{#str}}tasx_back, local_rtocompliance{{/str}}
+    </a>
+</div>
+
+<div class="header">
+    <h1>{{#str}}tasx_title, local_rtocompliance{{/str}}</h1>
+    <p class="subtitle">{{subtitle}}</p>
+</div>
+
+<div class="meta-info">
+    <div class="meta-item">
+        <label>{{#str}}tase_qualificcode, local_rtocompliance{{/str}}</label>
+        <span>{{qualcode}}</span>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tase_qualificname, local_rtocompliance{{/str}}</label>
+        <span>{{qualname}}</span>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tasl_th_version, local_rtocompliance{{/str}}</label>
+        <span>{{versionlabel}}</span>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tasl_th_status, local_rtocompliance{{/str}}</label>
+        <span class="badge badge-{{statusbadge}}">{{statuslabel}}</span>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tasl_th_complete, local_rtocompliance{{/str}}</label>
+        <span>{{completelabel}}</span>
+        <div class="completeness-bar">
+            <div class="completeness-fill" style="width: {{completeness}}%"></div>
+        </div>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tasx_createdby, local_rtocompliance{{/str}}</label>
+        <span>{{createdby}}</span>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tasx_created, local_rtocompliance{{/str}}</label>
+        <span>{{created}}</span>
+    </div>
+    <div class="meta-item">
+        <label>{{#str}}tasl_th_modified, local_rtocompliance{{/str}}</label>
+        <span>{{modified}}</span>
+    </div>
+</div>
+
+<div class="toc">
+    <h2>{{#str}}tasx_toc, local_rtocompliance{{/str}}</h2>
+    <ul class="toc-list">
+        {{#sections}}
+        <li><span class="num">{{num}}.</span> {{sectiontitle}}</li>
+        {{/sections}}
+    </ul>
+</div>
+
+{{#sections}}
+<div class="section" id="section-{{num}}">
+    <div class="section-header">
+        <span class="section-number">{{#str}}tasl_secbadge, local_rtocompliance, {{num}}{{/str}}</span>
+        <h3 class="section-title">{{sectiontitle}}</h3>
+    </div>
+    <div class="section-content">
+        {{{contenthtml}}}
+    </div>
+</div>
+{{/sections}}
+
+<div class="footer">
+    <p>{{generated}}</p>
+    <p>{{#str}}tasx_official, local_rtocompliance{{/str}}</p>
+</div>

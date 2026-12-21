@@ -22,6 +22,7 @@
  */
 
 import Notification from 'core/notification';
+import {getString} from 'core/str';
 import {ask, ready, register, tell, init as initActions} from 'local_rtocompliance/actions';
 
 /**
@@ -47,7 +48,16 @@ const wireRowFilter = () => {
             }
         });
         if (count) {
-            count.textContent = q ? (shown + ' of ' + total + ' shown') : '';
+            if (!q) {
+                count.textContent = '';
+            } else {
+                getString('js_qual_cert_hub_shown', 'local_rtocompliance', {shown: shown, total: total})
+                    .then((text) => {
+                        count.textContent = text;
+                        return text;
+                    })
+                    .catch(Notification.exception);
+            }
         }
     });
 };
@@ -73,14 +83,16 @@ const issueSelected = (button, e) => {
     const message = button.dataset.rtocMessage
         .replace('{n}', String(n))
         .replace('{credits}', String(credits))
-        .replace('{cost}', (credits * 0.10).toFixed(2));
-    ask(message).then((yes) => {
-        if (yes) {
-            button.dataset.rtocConfirmed = '1';
-            button.click();
-        }
-        return yes;
-    }).catch(Notification.exception);
+        .replace('{cost}', (credits * 0.1).toFixed(2));
+    ask(message)
+        .then((yes) => {
+            if (yes) {
+                button.dataset.rtocConfirmed = '1';
+                button.click();
+            }
+            return yes;
+        })
+        .catch(Notification.exception);
 };
 
 /**
@@ -93,12 +105,14 @@ const processQueue = (link, e) => {
     e.preventDefault();
     const email = document.getElementById('qproc-email');
     const url = link.dataset.rtocUrl + '&sendemail=' + (email && !email.checked ? '0' : '1');
-    ask(link.dataset.rtocMessage).then((yes) => {
-        if (yes) {
-            window.location.href = url;
-        }
-        return yes;
-    }).catch(Notification.exception);
+    ask(link.dataset.rtocMessage)
+        .then((yes) => {
+            if (yes) {
+                window.location.href = url;
+            }
+            return yes;
+        })
+        .catch(Notification.exception);
 };
 
 /**

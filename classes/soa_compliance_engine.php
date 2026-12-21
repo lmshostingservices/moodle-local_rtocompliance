@@ -113,12 +113,12 @@ class soa_compliance_engine {
      */
     private static function registeronly_label(string $outcome): string {
         if ($outcome === '60') {
-            return 'Credit transfer (national recognition)';
+            return get_string('csoa_reg_credittransfer', 'local_rtocompliance');
         }
         if ($outcome === '51') {
-            return 'Recognition of prior learning';
+            return get_string('csoa_reg_rpl', 'local_rtocompliance');
         }
-        return 'Results register (not delivered by this RTO)';
+        return get_string('csoa_reg_register', 'local_rtocompliance');
     }
 
     public static function get_eligible_units(int $userid, bool $override = false): array {
@@ -632,11 +632,11 @@ class soa_compliance_engine {
         $warnings = [];
 
         if (!in_array($outcome, self::COMPETENT_OUTCOMES, true)) {
-            $errors[] = 'Outcome is not competency achieved (' . $outcome . ')';
+            $errors[] = get_string('csoa_chk_outcome', 'local_rtocompliance', $outcome);
         }
 
         if (!$useractive) {
-            $errors[] = 'Student account is suspended or deleted';
+            $errors[] = get_string('csoa_chk_suspended', 'local_rtocompliance');
         }
 
         if ($student) {
@@ -647,28 +647,28 @@ class soa_compliance_engine {
                 // USI-EXEMPTION (v6.3.19): a student recorded as exempt from the USI
                 // requirement (e.g. all study completed outside Australia) does not fail
                 // the Clause 12 check. Noted as a warning so it stays visible on screen.
-                $warnings[] = 'Student is recorded as exempt from the USI requirement';
+                $warnings[] = get_string('csoa_chk_usiexempt', 'local_rtocompliance');
             } else if (empty($student->usi)) {
-                $errors[] = 'USI not recorded — Clause 12 requires a verified USI';
+                $errors[] = get_string('csoa_chk_nousi', 'local_rtocompliance');
             } else {
                 // USI_STATUS: 0=UNVERIFIED, 1=VERIFIED, 2=FAILED, 3=PENDING, 4=MANUAL_REVIEW.
                 // Using empty() was wrong — it treated 2/3/4 as truthy (verified).
                 // FAILED is a compliance error; PENDING/UNVERIFIED/REVIEW are warnings.
                 $vstat = (int) $student->usiverified;
                 if ($vstat === 2) { // STATUS_FAILED
-                    $errors[] = 'USI verification failed — student details do not match the USI Registry record. The student must correct their USI or details (Clause 12).';
+                    $errors[] = get_string('csoa_chk_usifailed', 'local_rtocompliance');
                 } else if ($vstat !== 1) { // Anything other than STATUS_VERIFIED
-                    $warnings[] = 'USI recorded but not yet verified with USI Registry (Clause 12)';
+                    $warnings[] = get_string('csoa_chk_usiunverified', 'local_rtocompliance');
                 }
             }
         } else {
-            $warnings[] = 'Student not in RTO Compliance student register';
+            $warnings[] = get_string('csoa_chk_notinregister', 'local_rtocompliance');
         }
 
         if (empty($unitcode) || strlen($unitcode) < 4) {
-            $errors[] = 'Unit code missing — set Moodle course shortname to the unit code';
+            $errors[] = get_string('csoa_chk_nounitcode', 'local_rtocompliance');
         } else if (!preg_match('/\d/', $unitcode)) {
-            $warnings[] = 'Unit code has no digit — confirm this is a nationally recognised unit code';
+            $warnings[] = get_string('csoa_chk_unitcodedigit', 'local_rtocompliance');
         }
 
         return ['errors' => $errors, 'warnings' => $warnings];
@@ -774,7 +774,7 @@ class soa_compliance_engine {
 
         $moodleuser = \core_user::get_user($userid);
         if (!$moodleuser) {
-            return ['error' => 'User not found'];
+            return ['error' => get_string('csoa_err_usernotfound', 'local_rtocompliance')];
         }
 
         $dbman = $DB->get_manager();

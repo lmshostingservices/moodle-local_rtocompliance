@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/course_map_page
+
+    Moodle course to AVETMISS qualification/unit map: seed controls, stats, mapping table and manual-add form.
+
+    Context variables required for this template:
+    * seeded - Seed flash message (HTML) or empty
+    * notable - True when the map table is missing
+    * seedurl - Seed action URL
+    * filterq - Current filter
+    * clearurl - Clear-filter URL
+    * stats - total, confirmed, unconfirmed, hasunconfirmed, qb, auto, manual
+    * empty - True when no mappings match
+    * filtered - True when a filter is active
+    * maps - Rows (qualcode, unitcode, hascourse, coursename, courseurl, courseid, source*, confirmed, confirmurl, deleteurl)
+    * sesskey - Session key
+
+    Example context (json):
+    {"seeded": "", "notable": false, "seedurl": "#", "filterq": "", "clearurl": "#", "total": 1, "confirmed": 1, "unconfirmed": 0, "hasunconfirmed": false, "qb": 1, "auto": 0, "manual": 0, "empty": false, "filtered": false, "maps": [{"qualcode": "BSB40120", "unitcode": "BSBOPS401", "hascourse": true, "coursename": "Course", "courseurl": "#", "courseid": 2, "isqb": true, "isauto": false, "ismanual": false, "isother": false, "source": "qb", "confirmed": true, "confirmurl": "#", "deleteurl": "#"}], "sesskey": "x"}
+}}
+{{#seeded}}<div class="alert alert-success dcm-mb-16">{{{seeded}}}</div>{{/seeded}}
+{{#notable}}
+<div class="alert alert-danger">{{#str}} dcm_notable, local_rtocompliance {{/str}}</div>
+{{/notable}}
+{{^notable}}
+<div class="rtoc-dob-sync-bar dcm-bar">
+    <div class="dcm-barrow">
+        <div class="dcm-barintro">
+            <strong class="dcm-fs-1">{{#str}} dcm_what_title, local_rtocompliance {{/str}}</strong><br>
+            <span class="dcm-whattext">{{#str}} dcm_what_body, local_rtocompliance {{/str}}</span>
+        </div>
+        <div class="dcm-controls">
+            <a href="{{seedurl}}" class="btn btn-primary btn-sm" data-rtoc-busy="{{#str}} dcm_scanning, local_rtocompliance {{/str}}"><svg class="dcm-ico" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}} dcm_seed, local_rtocompliance {{/str}}</a>
+            <form method="get" action="" class="dcm-filterform">
+                <input type="text" name="filterq" value="{{filterq}}" placeholder="{{#str}} dcm_filter_placeholder, local_rtocompliance {{/str}}" title="{{#str}} dcm_filter_title, local_rtocompliance {{/str}}" class="form-control form-control-sm dcm-w-250">
+                <button type="submit" class="btn btn-outline-secondary btn-sm" title="{{#str}} dcm_filter_btn_title, local_rtocompliance {{/str}}">{{#str}} dcm_filter, local_rtocompliance {{/str}}</button>{{#filtered}}<a href="{{clearurl}}" class="btn btn-outline-danger btn-sm" aria-label="{{#str}} dcm_clear, local_rtocompliance {{/str}}">✕</a>{{/filtered}}
+            </form>
+        </div>
+    </div>
+    <div class="dcm-stats">
+        <span class="badge badge-secondary dcm-stat" title="{{#str}} dcm_stat_total_title, local_rtocompliance {{/str}}">{{#str}} dcm_stat_total, local_rtocompliance, {{total}} {{/str}}</span><span class="badge badge-success dcm-stat" title="{{#str}} dcm_stat_confirmed_title, local_rtocompliance {{/str}}">{{#str}} dcm_stat_confirmed, local_rtocompliance, {{confirmed}} {{/str}}</span>{{#hasunconfirmed}}<span class="badge badge-warning dcm-stat" title="{{#str}} dcm_stat_unconfirmed_title, local_rtocompliance {{/str}}">⚠ {{#str}} dcm_stat_unconfirmed, local_rtocompliance, {{unconfirmed}} {{/str}}</span>{{/hasunconfirmed}}<span class="badge badge-primary dcm-stat" title="{{#str}} dcm_stat_qb_title, local_rtocompliance {{/str}}">{{#str}} dcm_stat_qb, local_rtocompliance, {{qb}} {{/str}}</span><span class="badge badge-info dcm-stat" title="{{#str}} dcm_stat_auto_title, local_rtocompliance {{/str}}">{{#str}} dcm_stat_auto, local_rtocompliance, {{auto}} {{/str}}</span><span class="badge badge-dark dcm-stat" title="{{#str}} dcm_stat_manual_title, local_rtocompliance {{/str}}">{{#str}} dcm_stat_manual, local_rtocompliance, {{manual}} {{/str}}</span>
+    </div>
+</div>
+{{#empty}}
+<div class="alert alert-info dcm-mt-16">{{#filtered}}{{#str}} dcm_none_filtered, local_rtocompliance, {{filterq}} {{/str}}{{/filtered}}{{^filtered}}{{#str}} dcm_none, local_rtocompliance {{/str}}{{/filtered}}</div>
+{{/empty}}
+{{^empty}}
+<table class="table table-sm table-bordered table-hover dcm-table">
+    <thead class="thead-light">
+        <tr>
+            <th>{{#str}} dcm_th_qual, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} dcm_th_unit, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} dcm_th_course, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} dcm_th_source, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} dcm_th_status, local_rtocompliance {{/str}}</th>
+            <th class="dcm-w-120">{{#str}} dcm_th_actions, local_rtocompliance {{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#maps}}
+        <tr>
+            <td><code>{{qualcode}}</code></td>
+            <td><code>{{unitcode}}</code></td>
+            <td>{{#hascourse}}<a href="{{courseurl}}" target="_blank">{{coursename}}</a>{{/hascourse}}{{^hascourse}}<em class="dcm-deleted">{{#str}} dcm_deleted_course, local_rtocompliance {{/str}}</em>{{/hascourse}} <small class="dcm-cid">#{{courseid}}</small></td>
+            <td>{{#isqb}}<span class="badge badge-primary" title="{{#str}} dcm_src_qb_title, local_rtocompliance {{/str}}">{{#str}} dcm_src_qb, local_rtocompliance {{/str}}</span>{{/isqb}}{{#isauto}}<span class="badge badge-info" title="{{#str}} dcm_src_auto_title, local_rtocompliance {{/str}}">{{#str}} dcm_src_auto, local_rtocompliance {{/str}}</span>{{/isauto}}{{#ismanual}}<span class="badge badge-dark" title="{{#str}} dcm_src_manual_title, local_rtocompliance {{/str}}">{{#str}} dcm_src_manual, local_rtocompliance {{/str}}</span>{{/ismanual}}{{#isother}}<span class="badge badge-secondary">{{source}}</span>{{/isother}}</td>
+            <td>{{#confirmed}}<span class="badge badge-success">✓ {{#str}} dcm_confirmed, local_rtocompliance {{/str}}</span>{{/confirmed}}{{^confirmed}}<span class="badge badge-warning">{{#str}} dcm_unconfirmed, local_rtocompliance {{/str}}</span>{{/confirmed}}</td>
+            <td>{{^confirmed}}<a href="{{confirmurl}}" class="btn btn-xs btn-success dcm-mr-3" title="{{#str}} dcm_confirm_title, local_rtocompliance {{/str}}">✓</a>{{/confirmed}}<a href="{{deleteurl}}" class="btn btn-xs btn-danger" data-rtoc-confirm="{{#str}} dcm_delete_confirm, local_rtocompliance {{/str}}" title="{{#str}} dcm_delete_title, local_rtocompliance {{/str}}">✕</a></td>
+        </tr>
+        {{/maps}}
+    </tbody>
+</table>
+{{/empty}}
+<hr class="dcm-mt-24">
+<h5>{{#str}} dcm_add_heading, local_rtocompliance {{/str}}</h5>
+<p class="dcm-addintro">{{#str}} dcm_add_intro, local_rtocompliance {{/str}}</p>
+<form method="post" action="" class="dcm-addform">
+    <input type="hidden" name="action" value="add">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="filterq" value="{{filterq}}">
+    <div><label class="dcm-label" for="dcm-newqualcode">{{#str}} dcm_th_qual, local_rtocompliance {{/str}}</label><input type="text" id="dcm-newqualcode" name="newqualcode" class="form-control form-control-sm dcm-code" placeholder="{{#str}} dcm_code_placeholder, local_rtocompliance {{/str}}" required></div>
+    <div><label class="dcm-label" for="dcm-newunitcode">{{#str}} dcm_th_unit, local_rtocompliance {{/str}}</label><input type="text" id="dcm-newunitcode" name="newunitcode" class="form-control form-control-sm dcm-code" placeholder="{{#str}} dcm_code_placeholder, local_rtocompliance {{/str}}" required></div>
+    <div><label class="dcm-label" for="dcm-newcourseid">{{#str}} dcm_courseid, local_rtocompliance {{/str}}</label><input type="number" id="dcm-newcourseid" name="newcourseid" class="form-control form-control-sm dcm-w-120" placeholder="{{#str}} dcm_courseid_placeholder, local_rtocompliance {{/str}}" min="1" required></div>
+    <div><button type="submit" class="btn btn-sm btn-primary dcm-mt-1">{{#str}} dcm_add_btn, local_rtocompliance {{/str}}</button></div>
+</form>
+<small class="dcm-tip">{{#str}} dcm_tip, local_rtocompliance {{/str}}</small>
+{{/notable}}

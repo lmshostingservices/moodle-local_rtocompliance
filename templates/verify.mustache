@@ -1,0 +1,133 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/verify
+
+    Public certificate verification result (verify.php).
+
+    Context variables required for this template:
+    * valid - Whether the certificate verified as authentic.
+    * details - Detail rows: label, value.
+    * isstaff - Whether the viewer is staff with the issuecerts capability.
+    * avetmissfound - Whether a matching AVETMISS completion was found.
+    * parchment - Parchment number (may be empty).
+    * completiondate - AVETMISS completion date.
+    * certificatedate - AVETMISS certificate date.
+    * notfoundreason - Why no AVETMISS record matched.
+    * usiverified - Whether the USI is verified.
+    * usiwarning - Clause 12 reminder shown before download/email when the USI is unverified.
+    * certsurl - Certificates list URL.
+    * downloadurl - Download URL.
+    * emailurl - Email URL.
+    * failmsg - Failure message when not valid.
+
+    Example context (json):
+    {
+        "valid": true,
+        "details": [{"label": "Certificate Number", "value": "CERT-2026-0001"}],
+        "isstaff": true,
+        "avetmissfound": false,
+        "parchment": "",
+        "completiondate": "",
+        "certificatedate": "",
+        "notfoundreason": "No USI on file for this student.",
+        "usiverified": false,
+        "usiwarning": "Note: this student's USI has not yet been verified.",
+        "certsurl": "#",
+        "downloadurl": "#",
+        "emailurl": "#",
+        "failmsg": ""
+    }
+}}
+<div class="verify-container">
+    {{#valid}}
+    <div class="verify-card verify-success">
+        <div class="verify-icon">✓</div>
+        <h2 class="verify-title">{{#str}} certificate_verified, local_rtocompliance {{/str}}</h2>
+        <p class="text-muted">{{#str}} cval_v_authentic, local_rtocompliance {{/str}}</p>
+        <div class="verify-details">
+            {{#details}}
+            <div class="verify-detail-row">
+                <span class="verify-detail-label">{{label}}</span>
+                <span class="verify-detail-value">{{value}}</span>
+            </div>
+            {{/details}}
+        </div>
+        {{#isstaff}}
+        <div class="verify-avetmiss-panel">
+            <div class="verify-avetmiss-heading">{{#str}} cval_v_ncverheading, local_rtocompliance {{/str}}</div>
+            {{#avetmissfound}}
+            <div class="verify-avetmiss-status verify-avetmiss-found">
+                <span class="verify-avetmiss-badge verify-avetmiss-badge-ok">{{#str}} cval_v_reported, local_rtocompliance {{/str}}</span>
+                <div class="verify-avetmiss-rows">
+                    {{#parchment}}
+                    <div class="verify-avetmiss-row">
+                        <span class="verify-avetmiss-label">{{#str}} cval_v_parchment, local_rtocompliance {{/str}}</span>
+                        <span class="verify-avetmiss-val"><code>{{parchment}}</code></span>
+                    </div>
+                    {{/parchment}}
+                    {{#completiondate}}
+                    <div class="verify-avetmiss-row">
+                        <span class="verify-avetmiss-label">{{#str}} cval_v_completiondate, local_rtocompliance {{/str}}</span>
+                        <span class="verify-avetmiss-val">{{completiondate}}</span>
+                    </div>
+                    {{/completiondate}}
+                    {{#certificatedate}}
+                    <div class="verify-avetmiss-row">
+                        <span class="verify-avetmiss-label">{{#str}} cval_v_certificatedate, local_rtocompliance {{/str}}</span>
+                        <span class="verify-avetmiss-val">{{certificatedate}}</span>
+                    </div>
+                    {{/certificatedate}}
+                    {{^parchment}}
+                    <div class="verify-avetmiss-row">
+                        <span class="verify-avetmiss-label">{{#str}} cval_v_parchment, local_rtocompliance {{/str}}</span>
+                        <span class="verify-avetmiss-val text-muted"><em>{{#str}} cval_v_notrecorded, local_rtocompliance {{/str}}</em></span>
+                    </div>
+                    {{/parchment}}
+                </div>
+                <p class="verify-avetmiss-note">{{#str}} cval_v_foundnote, local_rtocompliance {{/str}}</p>
+            </div>
+            {{/avetmissfound}}
+            {{^avetmissfound}}
+            <div class="verify-avetmiss-status verify-avetmiss-notfound">
+                <span class="verify-avetmiss-badge verify-avetmiss-badge-na">{{#str}} cval_v_notinavetmiss, local_rtocompliance {{/str}}</span>
+                <p class="verify-avetmiss-note">{{notfoundreason}} {{#str}} cval_v_notfoundnote, local_rtocompliance {{/str}}</p>
+            </div>
+            {{/avetmissfound}}
+        </div>
+        <div class="verify-actions">
+            <a href="{{certsurl}}" class="btn btn-secondary" data-testid="link-back-certs">{{#str}} cval_v_backtocerts, local_rtocompliance {{/str}}</a>
+            {{#usiverified}}
+            <a href="{{downloadurl}}" class="btn btn-primary" target="_blank" data-testid="link-download-cert">{{#str}} cval_v_downloadpdf, local_rtocompliance {{/str}}</a>
+            <a href="{{emailurl}}" class="btn btn-secondary" data-testid="link-email-cert">{{#str}} cval_v_emailstudent, local_rtocompliance {{/str}}</a>
+            {{/usiverified}}
+            {{^usiverified}}
+            <a href="{{downloadurl}}" class="btn btn-primary" target="_blank" data-testid="link-download-cert-warn" data-rtoc-confirm="{{usiwarning}}">{{#str}} cval_v_downloadpdf, local_rtocompliance {{/str}}</a>
+            <a href="{{emailurl}}" class="btn btn-secondary" data-testid="link-email-cert-warn" data-rtoc-confirm="{{usiwarning}}">{{#str}} cval_v_emailstudent, local_rtocompliance {{/str}}</a>
+            {{/usiverified}}
+        </div>
+        {{/isstaff}}
+    </div>
+    {{/valid}}
+    {{^valid}}
+    <div class="verify-card verify-failed">
+        <div class="verify-icon">✗</div>
+        <h2 class="verify-title">{{#str}} certificate_invalid, local_rtocompliance {{/str}}</h2>
+        <p>{{failmsg}}</p>
+    </div>
+    {{/valid}}
+</div>

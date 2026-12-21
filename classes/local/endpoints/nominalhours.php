@@ -88,7 +88,7 @@ class nominalhours {
 
         $code = strtoupper(preg_replace('/\s+/', '', (string) clean_param($params['code'] ?? '', PARAM_TEXT)));
         if ($code === '') {
-            return (['success' => false, 'error' => 'No code supplied']);
+            return (['success' => false, 'error' => get_string('dnh_ep_nocode', 'local_rtocompliance')]);
         }
 
         $result = local_rtocompliance_lookup_nominalhours($code);
@@ -98,8 +98,7 @@ class nominalhours {
                     'success'      => false,
                     'nominalHours' => 0,
                     'source'       => 'none',
-                    'message'      => 'No nominal-hours value on file for ' . $code
-                        . '. Import the NCVER nationally-agreed dataset (or enter manually).',
+                    'message'      => get_string('dnh_ep_none', 'local_rtocompliance', $code),
                 ]);
         }
 
@@ -111,6 +110,6 @@ class nominalhours {
                 'state'        => $result['state'],
                 'sourceref'    => $result['sourceref'] ?? '',
             ]);
-        return ['ok' => false, 'error' => 'No response'];
+        return ['ok' => false, 'error' => get_string('dnh_ep_noresponse', 'local_rtocompliance')];
     }
 }

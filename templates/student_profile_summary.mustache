@@ -1,0 +1,224 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/student_profile_summary
+
+    Read-only student summary shown above the profile edit form: hero, missing fields, USI
+    exemption, pre-enrolment readiness, demographics, training results and certificates.
+
+    Context variables required for this template:
+    * isnew - Whether the profile has not been saved yet.
+    * hero - initials, name, username, clientid, usi, email, pills (cls, text).
+    * hasmissing, missing - Missing-field messages.
+    * exemption - false, or exempt, canexempt, sesskey, userid, defaultreason, reason, byname, date.
+    * readiness - false, or ready, met, gates (cls, ok, warn, label, detail).
+    * demographics - Rows: label, text, muted.
+    * results - sub, hascompetent, soaurl, huburl, enrolurl, moodlederived (HTML), showlegend, legend (label, color).
+    * hasquals, quals - Qualifications: code, name (HTML), count, pct, partial, chips (label, count, color),
+      units (code, name (HTML), hascourse, coursefull, courseshort, oclabel, occolor, octip, frommoodle, end).
+    * hascerts, certs - Certificates: type, qual (HTML), number, issued, url.
+
+    Example context (json):
+    {
+        "isnew": false,
+        "hero": {"initials": "SS", "name": "Sam Student", "username": "stu1", "clientid": "", "usi": "ABCDE12345",
+            "email": "s@example.com", "pills": [{"cls": "amber", "text": "USI not verified"}]},
+        "hasmissing": false, "missing": [],
+        "exemption": false, "readiness": false,
+        "demographics": [{"label": "Sex", "text": "Not stated", "muted": true}],
+        "results": {"sub": "No unit results recorded yet.", "hascompetent": false, "soaurl": "#", "huburl": "#",
+            "enrolurl": "#", "moodlederived": "", "showlegend": false, "legend": []},
+        "hasquals": false, "quals": [],
+        "hascerts": false, "certs": []
+    }
+}}
+<div class="rtoc-profile-summary">
+    {{#hero}}
+    <div class="rtoc-hero">
+        <div class="rtoc-hero-avatar">{{initials}}</div>
+        <div class="rtoc-hero-main">
+            <p class="rtoc-hero-name">{{name}}</p>
+            <p class="rtoc-hero-sub">{{#str}}sp_hero_username, local_rtocompliance, {{username}}{{/str}} &nbsp;&bull;&nbsp; {{#clientid}}{{#str}}sp_hero_clientid, local_rtocompliance, {{clientid}}{{/str}}{{/clientid}}{{^clientid}}{{#str}}sp_hero_clientid, local_rtocompliance, &mdash;{{/str}}{{/clientid}}{{#usi}} &nbsp;&bull;&nbsp; {{#str}}sp_hero_usi, local_rtocompliance, {{usi}}{{/str}}{{/usi}} &nbsp;&bull;&nbsp; {{email}}</p>
+            <div class="rtoc-hero-meta">{{#pills}}<span class="rtoc-pill rtoc-pill-{{cls}}">{{text}}</span>{{/pills}}</div>
+        </div>
+    </div>
+    {{/hero}}
+
+    {{#hasmissing}}
+    <div class="rtoc-missing-list">
+        <strong>{{#str}}sp_missing_title, local_rtocompliance{{/str}}</strong>
+        <ul>{{#missing}}<li>{{.}}</li>{{/missing}}</ul>
+    </div>
+    {{/hasmissing}}
+
+    {{#exemption}}
+    <div class="card">
+        <div class="card-header">{{#str}}sp_ex_title, local_rtocompliance{{/str}} {{#exempt}}<span class="rtoc-pill rtoc-pill-blue">{{#str}}sp_ex_exempt, local_rtocompliance{{/str}}</span>{{/exempt}}{{^exempt}}<span class="rtoc-pill rtoc-pill-grey">{{#str}}sp_ex_notexempt, local_rtocompliance{{/str}}</span>{{/exempt}}</div>
+        <div class="card-body">
+            {{#exempt}}
+            <p class="sp-mb10">{{#str}}sp_ex_isexempt, local_rtocompliance{{/str}}</p>
+            <table class="table sp-mb12"><tbody>
+                <tr><th class="sp-w160">{{#str}}sp_ex_reason, local_rtocompliance{{/str}}</th><td>{{reason}}</td></tr>
+                <tr><th>{{#str}}sp_ex_by, local_rtocompliance{{/str}}</th><td>{{#byname}}{{byname}}{{/byname}}{{^byname}}&mdash;{{/byname}}</td></tr>
+                <tr><th>{{#str}}sp_ex_on, local_rtocompliance{{/str}}</th><td>{{#date}}{{date}}{{/date}}{{^date}}&mdash;{{/date}}</td></tr>
+            </tbody></table>
+            {{#canexempt}}
+            <form method="post" action="">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="userid" value="{{userid}}">
+                <input type="hidden" name="usiexemptaction" value="revoke">
+                <button type="submit" class="btn btn-outline-secondary">{{#str}}sp_ex_remove, local_rtocompliance{{/str}}</button>
+            </form>
+            {{/canexempt}}
+            {{/exempt}}
+            {{^exempt}}
+            <p class="sp-mb10">{{#str}}sp_ex_blocked, local_rtocompliance{{/str}}</p>
+            {{#canexempt}}
+            <form method="post" action="">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="userid" value="{{userid}}">
+                <input type="hidden" name="usiexemptaction" value="grant">
+                <label for="usiexemptcode" class="sp-label">{{#str}}sp_ex_type, local_rtocompliance{{/str}}</label>
+                <select id="usiexemptcode" name="usiexemptcode" class="form-control sp-field">
+                    <option value="INTOFF" selected>{{#str}}sp_ex_intoff, local_rtocompliance{{/str}}</option>
+                    <option value="INDIV">{{#str}}sp_ex_indiv, local_rtocompliance{{/str}}</option>
+                </select>
+                <label for="usiexemptreason" class="sp-label">{{#str}}sp_ex_reasonlabel, local_rtocompliance{{/str}}</label>
+                <input type="text" id="usiexemptreason" name="usiexemptreason" maxlength="255" class="form-control sp-field" value="{{defaultreason}}">
+                <button type="submit" class="btn btn-primary">{{#str}}sp_ex_record, local_rtocompliance{{/str}}</button>
+            </form>
+            {{/canexempt}}
+            {{^canexempt}}<p class="sp-nocap">{{#str}}sp_ex_nocap, local_rtocompliance{{/str}}</p>{{/canexempt}}
+            {{/exempt}}
+        </div>
+    </div>
+    {{/exemption}}
+
+    {{#readiness}}
+    <div class="card">
+        <div class="card-header">{{#str}}sp_pe_title, local_rtocompliance{{/str}} {{#ready}}<span class="rtoc-pill rtoc-pill-green">{{#str}}sp_pe_complete, local_rtocompliance{{/str}}</span>{{/ready}}{{^ready}}<span class="rtoc-pill rtoc-pill-amber">{{met}}</span>{{/ready}}</div>
+        <div class="card-body">
+            <table class="table mb-0"><tbody>
+                {{#gates}}
+                <tr>
+                    <td class="sp-w34"><span class="rtoc-pill rtoc-pill-{{cls}}">{{#ok}}&#10003;{{/ok}}{{#warn}}&#9888;{{/warn}}{{^ok}}{{^warn}}&mdash;{{/warn}}{{/ok}}</span></td>
+                    <td class="sp-gatelabel">{{label}}</td>
+                    <td class="text-muted">{{detail}}</td>
+                </tr>
+                {{/gates}}
+            </tbody></table>
+            {{^ready}}<p class="text-muted sp-penote">{{#str}}sp_pe_note, local_rtocompliance{{/str}}</p>{{/ready}}
+        </div>
+    </div>
+    {{/readiness}}
+
+    <div class="card">
+        <div class="card-header">{{#str}}sp_demo_title, local_rtocompliance{{/str}}</div>
+        <div class="card-body">
+            <div class="rtoc-demo-grid">
+                {{#demographics}}
+                <div class="rtoc-demo-item">
+                    <span class="rtoc-demo-label">{{label}}</span>
+                    <span class="rtoc-demo-value{{#muted}} text-muted{{/muted}}">{{text}}</span>
+                </div>
+                {{/demographics}}
+            </div>
+        </div>
+    </div>
+
+    {{#results}}
+    <div class="rtoc-results-head">
+        <div><h4>{{#str}}sp_res_title, local_rtocompliance{{/str}}</h4><div class="rtoc-results-sub">{{sub}}</div></div>
+        {{^isnew}}
+        <div class="rtoc-actions">
+            {{#hascompetent}}<a href="{{soaurl}}" class="rtoc-btn rtoc-btn-primary" title="{{#cleanstr}}sp_res_soa_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_res_soa, local_rtocompliance{{/str}}</a>{{/hascompetent}}
+            <a href="{{huburl}}" class="rtoc-btn rtoc-btn-secondary" title="{{#cleanstr}}sp_res_qual_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_res_qual, local_rtocompliance{{/str}}</a>
+            <a href="{{enrolurl}}" class="rtoc-btn rtoc-btn-ghost" title="{{#cleanstr}}sp_res_edit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_res_edit, local_rtocompliance{{/str}}</a>
+        </div>
+        {{/isnew}}
+    </div>
+    {{#moodlederived}}<div class="sp-moodlenote">{{{moodlederived}}}</div>{{/moodlederived}}
+    {{#showlegend}}
+    <div class="rtoc-legend"><span class="rtoc-legend-title">{{#str}}sp_res_key, local_rtocompliance{{/str}}</span>{{#legend}}<span class="rtoc-oc rtoc-oc-{{color}}">{{label}}</span>{{/legend}}</div>
+    {{/showlegend}}
+    {{/results}}
+
+    {{^hasquals}}
+    <div class="card"><div class="card-body"><div class="rtoc-empty">{{#str}}sp_res_none, local_rtocompliance{{/str}}</div></div></div>
+    {{/hasquals}}
+    {{#hasquals}}
+    <div class="stu-about">
+        <div class="stu-about-title">{{#str}}sp_res_about_title, local_rtocompliance{{/str}}</div>
+        <div class="stu-about-intro">{{#str}}sp_res_about_intro, local_rtocompliance{{/str}}</div>
+        <div class="stu-about-grid">
+            <div>{{#str}}sp_res_about_unit, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}sp_res_about_source, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}sp_res_about_outcome, local_rtocompliance{{/str}}</div>
+            <div>{{#str}}sp_res_about_end, local_rtocompliance{{/str}}</div>
+        </div>
+    </div>
+    {{#quals}}
+    <div class="rtoc-qual">
+        <div class="rtoc-qual-head">
+            <div class="rtoc-qual-ident">
+                {{#code}}<span class="rtoc-qual-code">{{code}}</span><br>{{/code}}
+                <span class="rtoc-qual-name">{{{name}}}</span>
+            </div>
+            <div class="rtoc-qual-progress">
+                <div class="rtoc-progress-top">
+                    <span class="rtoc-progress-count">{{count}}</span>
+                    <span class="rtoc-progress-pct">{{pct}}%</span>
+                </div>
+                <div class="rtoc-progress-track"><div class="rtoc-progress-fill{{#partial}} rtoc-partial{{/partial}}" style="width:{{pct}}%"></div></div>
+                <div class="rtoc-chips">{{#chips}}<span class="rtoc-chip rtoc-chip-{{color}}">{{count}} {{label}}</span>{{/chips}}</div>
+            </div>
+        </div>
+        <table class="rtoc-unit-table"><thead><tr>
+            <th title="{{#cleanstr}}sp_col_unit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_col_unit, local_rtocompliance{{/str}}</th>
+            <th title="{{#cleanstr}}sp_col_source_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_col_source, local_rtocompliance{{/str}}</th>
+            <th title="{{#cleanstr}}sp_col_outcome_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_col_outcome, local_rtocompliance{{/str}}</th>
+            <th title="{{#cleanstr}}sp_col_end_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_col_end, local_rtocompliance{{/str}}</th>
+        </tr></thead><tbody>
+            {{#units}}
+            <tr>
+                <td><span class="rtoc-unit-code">{{code}}</span>{{#name}} <span class="rtoc-unit-name">&mdash; {{{name}}}</span>{{/name}}</td>
+                <td>{{#hascourse}}<span class="rtoc-src" title="{{{coursefull}}}">{{{courseshort}}}</span>{{/hascourse}}{{^hascourse}}<span class="rtoc-src-muted">{{#str}}sp_manualrpl, local_rtocompliance{{/str}}</span>{{/hascourse}}</td>
+                <td><span class="rtoc-oc rtoc-oc-{{occolor}}" title="{{octip}}">{{oclabel}}</span>{{#frommoodle}} <span class="sp-viamoodle" title="{{#cleanstr}}sp_viamoodle_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_viamoodle, local_rtocompliance{{/str}}</span>{{/frommoodle}}</td>
+                <td>{{#end}}{{end}}{{/end}}{{^end}}<span class="text-muted">&mdash;</span>{{/end}}</td>
+            </tr>
+            {{/units}}
+        </tbody></table>
+    </div>
+    {{/quals}}
+    {{/hasquals}}
+
+    <div class="card">
+        <div class="card-header">{{#str}}sp_certs_title, local_rtocompliance{{/str}}</div>
+        <div class="card-body">
+            {{^hascerts}}<div class="rtoc-empty">{{#str}}sp_certs_none, local_rtocompliance{{/str}}</div>{{/hascerts}}
+            {{#certs}}
+            <div class="rtoc-cert-row">
+                <div class="rtoc-cert-main">
+                    <div class="rtoc-cert-title">{{type}}{{#qual}} <span class="text-muted">&middot;</span> {{{qual}}}{{/qual}}</div>
+                    <div class="rtoc-cert-sub">{{#number}}{{#str}}sp_cert_number, local_rtocompliance, {{number}}{{/str}} &nbsp;&bull;&nbsp; {{/number}}{{#issued}}{{#str}}sp_cert_issued, local_rtocompliance, {{issued}}{{/str}}{{/issued}}{{^issued}}{{#str}}sp_cert_issued, local_rtocompliance, &mdash;{{/str}}{{/issued}}</div>
+                </div>
+                <a href="{{url}}" class="btn btn-sm btn-outline-primary" target="_blank" title="{{#cleanstr}}sp_cert_download_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sp_cert_download, local_rtocompliance{{/str}}</a>
+            </div>
+            {{/certs}}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,220 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/usi_settings_dashboard
+
+    USI Verification page: student dashboard (coverage, action bar, missing-DOB upload,
+    scoped stat cards, exemption chips, filter toolbar, active filter chips and the table).
+
+    Context variables required for this template:
+    * hasfilter - Whether any filter is applied.
+    * clearurl - URL that resets all filters.
+    * coverage - scoped, pct, width, level (good/warn/bad), summary, where (HTML).
+    * conntesturl, reverifyurl, csvurl, pdfurl, nodoburl, fixdoburl - Action URLs.
+    * dobalert - false, or count, uploadurl, sesskey, nospreadsheet (HTML).
+    * cards - Stat cards: key, label, count, tip, active, url.
+    * showexempts - Whether to show the exemption chip row.
+    * exempts - Exemption chips: label, count, tip, active, url.
+    * toolbar - mismatch (HTML), usisort, usidir, statusopts, classopts, catopts, subopts, courseopts, ruleopts,
+      perpageopts (value, label, selected, path, compatible), search, dlcount.
+    * chips - Active filter chips: url, label, value (HTML-safe).
+    * hasrows - Whether the table has rows.
+    * emptytext - Empty state text.
+    * heads - Sortable headers: label, url, tip, active, asc.
+    * rows - Students: name, url, username, email, clientid, usi, dob, pillcls, pilltext, vdate.
+    * showing - Range summary.
+    * dlall - Download-all link text.
+    * pagingbar - Paging bar HTML.
+
+    Example context (json):
+    {
+        "hasfilter": false,
+        "clearurl": "https://example.com/local/rtocompliance/usi_settings.php",
+        "coverage": {"scoped": false, "pct": 50, "width": 50, "level": "warn", "summary": "1 of 2 students", "where": ""},
+        "conntesturl": "#", "reverifyurl": "#", "csvurl": "#", "pdfurl": "#", "nodoburl": "#", "fixdoburl": "#",
+        "dobalert": false,
+        "cards": [{"key": "all", "label": "All students", "count": 2, "tip": "Every student", "active": true, "url": "#"}],
+        "showexempts": false,
+        "exempts": [],
+        "toolbar": {"mismatch": "", "usisort": "name", "usidir": "ASC",
+            "statusopts": [{"value": "all", "label": "All students", "selected": true}],
+            "classopts": [], "catopts": [], "subopts": [], "courseopts": [], "ruleopts": [], "perpageopts": [],
+            "search": "", "dlcount": "2 rows will be downloaded"},
+        "chips": [],
+        "hasrows": true,
+        "emptytext": "",
+        "heads": [{"label": "Name", "url": "#", "tip": "Sort by Name", "active": true, "asc": true}],
+        "rows": [{"name": "Sam Student", "url": "#", "username": "stu1", "email": "s@example.com", "clientid": "",
+            "usi": "ABCDE12345", "dob": "", "pillcls": "verified", "pilltext": "Verified", "vdate": "—"}],
+        "showing": "Showing 1–1 of 1 student(s).",
+        "dlall": "Download all 1 as CSV",
+        "pagingbar": ""
+    }
+}}
+<div class="rtoc-usi-wrap">
+    {{#coverage}}
+    <div class="rtoc-usi-card rtoc-usis-cov">
+        <div class="rtoc-usis-covhead">
+            <h3 class="rtoc-usis-covtitle">{{#str}}usi_s_cov_title, local_rtocompliance{{/str}}{{#scoped}} <span class="rtoc-usis-covscope">{{#str}}usi_s_cov_currentfilter, local_rtocompliance{{/str}}</span>{{/scoped}}</h3>
+            <div class="rtoc-usis-covpct rtoc-usis-{{level}}">{{pct}}<span class="rtoc-usis-covpctlbl">{{#str}}usi_s_cov_pct, local_rtocompliance{{/str}}</span></div>
+        </div>
+        <div class="rtoc-usis-bar"><div class="rtoc-usis-barfill rtoc-usis-bg-{{level}}" style="width:{{width}}%;"></div></div>
+        <div class="rtoc-usis-covtext">{{summary}}{{{where}}}.</div>
+    </div>
+    {{/coverage}}
+
+    <div class="rtoc-usis-actionbar">
+        <a href="{{conntesturl}}" class="btn btn-info btn-sm" title="{{#cleanstr}}usi_s_act_conntest_tip, local_rtocompliance{{/cleanstr}}"><svg class="rtoc-usis-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}}usi_s_act_conntest, local_rtocompliance{{/str}}</a>
+        <a href="{{reverifyurl}}" class="btn btn-primary btn-sm" title="{{#cleanstr}}usi_s_act_reverify_tip, local_rtocompliance{{/cleanstr}}"><svg class="rtoc-usis-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}}usi_s_act_reverify, local_rtocompliance{{/str}}</a>
+        <a href="{{csvurl}}" class="btn btn-outline-secondary btn-sm" title="{{#cleanstr}}usi_s_act_csv_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/usi_settings_dlicon }}{{#str}}usi_s_act_csv, local_rtocompliance{{/str}}</a>
+        <a href="{{pdfurl}}" class="btn btn-outline-secondary btn-sm" title="{{#cleanstr}}usi_s_act_pdf_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/usi_settings_dlicon }}{{#str}}usi_s_act_pdf, local_rtocompliance{{/str}}</a>
+        <a href="{{nodoburl}}" class="btn btn-outline-warning btn-sm" title="{{#cleanstr}}usi_s_act_nodob_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/usi_settings_dlicon }}{{#str}}usi_s_act_nodob, local_rtocompliance{{/str}}</a>
+        <a href="{{fixdoburl}}" class="btn btn-link btn-sm" title="{{#cleanstr}}usi_s_act_fixdob_tip, local_rtocompliance{{/cleanstr}}">{{#str}}usi_s_act_fixdob, local_rtocompliance{{/str}}</a>
+    </div>
+
+    {{#dobalert}}
+    <div class="alert alert-warning rtoc-usis-dobalert">
+        {{#str}}usi_s_dobalert, local_rtocompliance, {{count}}{{/str}}
+        <div class="rtoc-usis-dobsteps">
+            <div class="rtoc-usis-dobstep rtoc-usis-dobstep1">
+                <div class="rtoc-usis-dobsteptitle">{{#str}}usi_s_step1, local_rtocompliance{{/str}}</div>
+                <a href="{{nodoburl}}" class="btn btn-warning btn-sm" title="{{#cleanstr}}usi_s_step1_tip, local_rtocompliance{{/cleanstr}}">{{> local_rtocompliance/usi_settings_dlicon }}{{#str}}usi_s_step1_btn, local_rtocompliance{{/str}}</a>
+                <div class="rtoc-usis-dobstepnote">{{#str}}usi_s_step1_note, local_rtocompliance{{/str}}</div>
+            </div>
+            <div class="rtoc-usis-dobstep">
+                <div class="rtoc-usis-dobsteptitle">{{#str}}usi_s_step2, local_rtocompliance{{/str}}</div>
+                <form method="post" action="{{uploadurl}}" enctype="multipart/form-data" class="rtoc-usis-dobform">
+                    <input type="hidden" name="usiaction" value="uploaddob">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="file" name="dobcsv" accept=".csv,text/csv" required class="form-control-file rtoc-usis-file" aria-label="{{#cleanstr}}usi_s_step2, local_rtocompliance{{/cleanstr}}">
+                    <button type="submit" class="btn btn-warning btn-sm">{{#str}}usi_s_step2_btn, local_rtocompliance{{/str}}</button>
+                </form>
+                <div class="rtoc-usis-dobstepnote rtoc-usis-lh16">{{#str}}usi_s_step2_note, local_rtocompliance{{/str}}</div>
+            </div>
+            <div class="rtoc-usis-dobalt">{{{nospreadsheet}}}</div>
+        </div>
+    </div>
+    {{/dobalert}}
+
+    <div class="rtoc-usi-cards">
+        {{#cards}}
+        <a href="{{url}}" class="rtoc-usi-stat rtoc-usis-card-{{key}}{{#active}} is-active{{/active}}" title="{{tip}}">
+            <div class="n">{{count}}</div>
+            <div class="l">{{label}}</div>
+        </a>
+        {{/cards}}
+    </div>
+
+    {{#showexempts}}
+    <div class="rtoc-usi-exempts">
+        <span class="rtoc-usi-exempts-lead">{{#str}}usi_s_exemptions, local_rtocompliance{{/str}}</span>
+        {{#exempts}}
+        <a href="{{url}}" class="rtoc-usi-chip{{#active}} is-active{{/active}}" title="{{tip}}">{{label}} <b>{{count}}</b></a>
+        {{/exempts}}
+    </div>
+    {{/showexempts}}
+
+    {{#toolbar}}
+    <div class="rtoc-usi-card rtoc-usi-toolbar">
+        <div class="alert alert-info rtoc-usis-toolnote">{{#str}}usi_s_scope_note, local_rtocompliance{{/str}}</div>
+        {{#mismatch}}<div class="alert alert-warning rtoc-usis-toolnote rtoc-usis-lh15">{{{mismatch}}}</div>{{/mismatch}}
+        <form method="get" action="" id="rtoc-usi-filterform">
+            <input type="hidden" name="usisort" value="{{usisort}}">
+            <input type="hidden" name="usidir" value="{{usidir}}">
+            <div class="rtoc-usi-grid">
+                <div><label for="usifilter">{{#str}}usi_s_col_status, local_rtocompliance{{/str}}</label><select name="usifilter" id="usifilter" class="form-control">
+                    {{#statusopts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/statusopts}}
+                </select></div>
+                <div><label for="usiclass">{{#str}}usi_s_lbl_class, local_rtocompliance{{/str}}</label><select name="usiclass" id="usiclass" class="form-control">
+                    {{#classopts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/classopts}}
+                </select></div>
+                <div><label for="usicat">{{#str}}usi_s_lbl_cat, local_rtocompliance{{/str}}</label><select name="usicat" id="usicat" class="form-control">
+                    <option value="0">{{#str}}usi_s_allcats, local_rtocompliance{{/str}}</option>
+                    {{#catopts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{{label}}}</option>{{/catopts}}
+                </select></div>
+                <div><label for="usisubcat">{{#str}}usi_s_lbl_subcat, local_rtocompliance{{/str}}</label><select name="usisubcat" id="usisubcat" class="form-control">
+                    <option value="0" data-catpath="">{{#str}}usi_cascade_allsubs, local_rtocompliance{{/str}}</option>
+                    {{#subopts}}<option value="{{value}}" data-catpath="{{path}}"{{#selected}} selected{{/selected}}>{{{label}}}</option>{{/subopts}}
+                </select></div>
+                <div><label for="usicourse">{{#str}}usi_s_lbl_course, local_rtocompliance{{/str}}</label><select name="usicourse" id="usicourse" class="form-control">
+                    <option value="0" data-catpath="">{{#str}}usi_s_allcourses, local_rtocompliance{{/str}}</option>
+                    {{#courseopts}}<option value="{{value}}" data-catpath="{{path}}" data-compatible="{{compatible}}"{{#selected}} selected{{/selected}}>{{{label}}}</option>{{/courseopts}}
+                </select></div>
+                <div><label for="usirule">{{#str}}usi_s_lbl_rule, local_rtocompliance{{/str}}</label><select name="usirule" id="usirule" class="form-control" title="{{#cleanstr}}usi_s_rule_tip, local_rtocompliance{{/cleanstr}}">
+                    {{#ruleopts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/ruleopts}}
+                </select></div>
+                <div><label for="usisearch">{{#str}}usi_s_lbl_search, local_rtocompliance{{/str}}</label><input type="text" name="usisearch" id="usisearch" class="form-control" placeholder="{{#cleanstr}}usi_s_search_ph, local_rtocompliance{{/cleanstr}}" value="{{search}}"><small class="rtoc-usis-searchnote">{{#str}}usi_s_search_note, local_rtocompliance{{/str}}</small></div>
+                <div><label for="usiperpage">{{#str}}usi_s_lbl_show, local_rtocompliance{{/str}}</label><select name="usiperpage" id="usiperpage" class="form-control">
+                    {{#perpageopts}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/perpageopts}}
+                </select></div>
+            </div>
+            <div class="rtoc-usi-actions">
+                <button type="submit" class="btn btn-primary btn-sm"><svg class="rtoc-usis-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{#str}}usi_s_apply, local_rtocompliance{{/str}}</button>
+                {{#hasfilter}}<a href="{{clearurl}}" class="btn btn-outline-secondary btn-sm" title="{{#cleanstr}}usi_s_clear_tip, local_rtocompliance{{/cleanstr}}"><svg class="rtoc-usis-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{#str}}usi_s_clear, local_rtocompliance{{/str}}</a>{{/hasfilter}}
+                {{^hasfilter}}<span class="rtoc-usis-nofilters">{{#str}}usi_s_nofilters, local_rtocompliance{{/str}}</span>{{/hasfilter}}
+                <span class="rtoc-usis-coursehint" id="rtoc-usi-coursehint"></span>
+            </div>
+        </form>
+        <div class="rtoc-usis-dlrow">
+            <span class="rtoc-usis-dllead">{{#str}}usi_s_dl_lead, local_rtocompliance{{/str}}</span>
+            <a href="{{csvurl}}" class="rtoc-usis-dl rtoc-usis-dl-primary" title="{{#cleanstr}}usi_s_dl_csv_tip, local_rtocompliance{{/cleanstr}}">{{#str}}usi_s_dl_csv, local_rtocompliance{{/str}}</a>
+            <a href="{{pdfurl}}" class="rtoc-usis-dl rtoc-usis-dl-secondary" title="{{#cleanstr}}usi_s_dl_pdf_tip, local_rtocompliance{{/cleanstr}}">{{#str}}usi_s_dl_pdf, local_rtocompliance{{/str}}</a>
+            <span class="rtoc-usis-dlcount">{{dlcount}}</span>
+        </div>
+    </div>
+    {{/toolbar}}
+
+    {{#hasfilter}}
+    <div class="rtoc-usi-chips">
+        <span class="rtoc-usis-chipslead">{{#str}}usi_s_activefilters, local_rtocompliance{{/str}}</span>
+        {{#chips}}
+        <a class="rtoc-usi-chip" href="{{url}}"><b>{{label}}</b> {{{value}}} <span class="x" aria-label="{{#cleanstr}}usi_s_remove, local_rtocompliance{{/cleanstr}}">×</span></a>
+        {{/chips}}
+        <a class="rtoc-usi-chip rtoc-usis-chip-clear" href="{{clearurl}}">{{#str}}usi_s_clearall, local_rtocompliance{{/str}}</a>
+    </div>
+    {{/hasfilter}}
+
+    {{^hasrows}}
+    <div class="rtoc-usi-card rtoc-usi-empty">
+        <h4>{{#str}}usi_s_empty_title, local_rtocompliance{{/str}}</h4>
+        <p class="rtoc-usis-emptytext">{{emptytext}}</p>
+        {{#hasfilter}}<a href="{{clearurl}}" class="btn btn-primary btn-sm">{{#str}}usi_s_clear, local_rtocompliance{{/str}}</a>{{/hasfilter}}
+    </div>
+    {{/hasrows}}
+    {{#hasrows}}
+    <div class="rtoc-usi-tablewrap"><table class="rtoc-usi-table"><thead><tr>
+        {{#heads}}<th><a href="{{url}}" title="{{tip}}">{{label}} <span class="rtoc-usis-arrow">{{#active}}{{#asc}}▲{{/asc}}{{^asc}}▼{{/asc}}{{/active}}{{^active}}<span class="rtoc-usis-arrow-off">↕</span>{{/active}}</span></a></th>{{/heads}}
+    </tr></thead><tbody>
+        {{#rows}}
+        <tr>
+            <td><a href="{{url}}">{{name}}</a></td>
+            <td><span class="rtoc-usi-mono">{{username}}</span></td>
+            <td>{{email}}</td>
+            <td>{{clientid}}</td>
+            <td>{{#usi}}<span class="rtoc-usi-mono">{{usi}}</span>{{/usi}}{{^usi}}—{{/usi}}</td>
+            <td>{{#dob}}{{dob}}{{/dob}}{{^dob}}<span class="rtoc-usis-missing">{{#str}}usi_s_missing, local_rtocompliance{{/str}}</span>{{/dob}}</td>
+            <td><span class="rtoc-usi-pill rtoc-usis-pill-{{pillcls}}">{{pilltext}}</span></td>
+            <td>{{vdate}}</td>
+        </tr>
+        {{/rows}}
+    </tbody></table></div>
+    <div class="rtoc-usi-foot">
+        <div class="rtoc-usis-foottext">{{showing}} <a href="{{csvurl}}" class="rtoc-usis-footlink">{{dlall}}</a> &nbsp;·&nbsp; <a href="{{pdfurl}}" class="rtoc-usis-footlink">{{#str}}usi_s_pdf, local_rtocompliance{{/str}}</a></div>
+        <div>{{{pagingbar}}}</div>
+    </div>
+    {{/hasrows}}
+</div>

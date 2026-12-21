@@ -23,16 +23,32 @@
 
 import {ready} from 'local_rtocompliance/actions';
 import {post} from 'local_rtocompliance/ai_request';
+import {loadStrings, fmt} from 'local_rtocompliance/lang';
+import Notification from 'core/notification';
 
-const LABELS = {
-    lln: 'LLN observations & support (Standard 2.3)',
-    adjustments: 'Reasonable adjustments (Standard 2.4)',
-    referrals: 'Support service referrals',
-    interventions: 'Intervention strategies',
-    diversity: 'Diversity & inclusion considerations (Standard 2.5)',
-    wellbeing: 'Wellbeing notes (Standard 2.6)',
-};
-const BUTTON_TEXT = '\u26A1 Auto Fill (AI)';
+// AI result fields, in the order they are written into the notes (headings: js_student_support_input_label_<key>).
+const LABELS = ['lln', 'adjustments', 'referrals', 'interventions', 'diversity', 'wellbeing'];
+const STRINGS = [
+    'label_lln',
+    'label_adjustments',
+    'label_referrals',
+    'label_interventions',
+    'label_diversity',
+    'label_wellbeing',
+    'button',
+    'nokey',
+    'generating',
+    'calling',
+    'callingcredits',
+    'connectionerror',
+    'failed',
+    'done',
+    'donecredits',
+    'donecreditsunlimited',
+    'donecreditsremaining',
+];
+// Language strings, loaded once in init().
+let S = {};
 
 /**
  * Remove Markdown markup from AI text.
@@ -104,12 +120,12 @@ const wireAutoFill = () => {
     button.addEventListener('click', async() => {
         const status = document.getElementById('autofillStatus');
         if (!aiready) {
-            say(status, 'API key not configured — check Plugin Settings.', '#b91c1c', 5000);
+            say(status, S.nokey, '#b91c1c', 5000);
             return;
         }
         button.disabled = true;
-        button.textContent = 'Generating…';
-        say(status, byok ? 'Calling AI…' : 'Calling AI (50 credits)…', '#6b7280', 0);
+        button.textContent = S.generating;
+        say(status, byok ? S.calling : S.callingcredits, '#6b7280', 0);
         let data = null;
         try {
             const response = await post('/api/rto/ai-support-autofill', {
@@ -122,32 +138,34 @@ const wireAutoFill = () => {
             data = null;
         }
         button.disabled = false;
-        button.textContent = BUTTON_TEXT;
+        button.textContent = S.button;
         if (!data) {
-            say(status, 'Connection error. Check your internet connection and try again.', '#b91c1c', 6000);
+            say(status, S.connectionerror, '#b91c1c', 6000);
             return;
         }
         if (!data.success) {
-            say(status, data.error || 'Auto-fill failed. Please try again.', '#b91c1c', 8000);
+            say(status, data.error || S.failed, '#b91c1c', 8000);
             return;
         }
         const fields = data.fields || {};
         const parts = [];
-        Object.keys(LABELS).forEach((key) => {
+        LABELS.forEach((key) => {
             if (fields[key]) {
-                parts.push(LABELS[key] + ':\n' + stripMarkdown(fields[key]));
+                parts.push(S['label_' + key] + ':\n' + stripMarkdown(fields[key]));
             }
         });
         if (parts.length) {
             document.getElementById('detail').value = parts.join('\n\n');
         }
-        let credits = '';
-        if (data.creditsRemaining === -1) {
-            credits = ' • Unlimited credits';
+        let done = S.donecredits;
+        if (byok) {
+            done = S.done;
+        } else if (data.creditsRemaining === -1) {
+            done = S.donecreditsunlimited;
         } else if (data.creditsRemaining !== undefined) {
-            credits = ' • ' + data.creditsRemaining + ' credits remaining';
+            done = fmt(S.donecreditsremaining, data.creditsRemaining);
         }
-        say(status, (byok ? 'Done' : '50 credits used' + credits) + ' — review and edit before saving.', '#166534', 8000);
+        say(status, done, '#166534', 8000);
     });
 };
 
@@ -157,6 +175,12 @@ const wireAutoFill = () => {
 export const init = () => {
     ready(() => {
         wireStudentSearch();
-        wireAutoFill();
+        loadStrings('js_student_support_input_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                wireAutoFill();
+                return S;
+            })
+            .catch(Notification.exception);
     });
 };

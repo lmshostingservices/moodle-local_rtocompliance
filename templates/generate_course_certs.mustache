@@ -1,0 +1,235 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/generate_course_certs
+
+    Generate Certificates by Course for one course (generate_course_certs.php?courseid=N).
+
+    Context variables required for this template:
+    * stashed - Result notification HTML from the last run.
+    * coursename - Course name (HTML).
+    * nationally - Whether the course is nationally recognised.
+    * predictedtypes - Predicted certificate types: label.
+    * reason - Detection reason text.
+    * hasqual, qualline - Qualification line (HTML).
+    * nocompleters - Whether nobody has completed the course.
+    * filterlabel - Filter summary (HTML).
+    * tiles - Summary tiles HTML.
+    * hassiblings, siblinggotourl, siblinggroups (label, options (id, name)), siblingcount - Archive course switcher.
+    * filterurl, courseid, groupall, groups (id, name, selected), studentall, students (id, label, selected), hasfilter - Filter.
+    * formurl, groupid, studentid, issuemissing, forceregen - Bulk form.
+    * missingsettings - Missing RTO settings, empty when complete.
+    * settingsurl - RTO Settings URL.
+    * usicallout - USI callout HTML.
+    * selectable - Selectable count text.
+    * nomatch - Whether no student matches the filter.
+    * rows - Students: userid, rowclass, needscert, allissued, held, checked, checktitle, profileurl, fullname, suspended,
+      identifier, completed, usigated, usibadge, holdreason, fixlink, types, certnums.
+
+    Example context (json):
+    {
+        "stashed": "", "coursename": "BSBWHS411 Implement WHS", "nationally": true,
+        "predictedtypes": [{"label": "Statement of Attainment"}], "reason": "Unit code detected", "hasqual": false,
+        "qualline": "", "nocompleters": false, "filterlabel": "", "tiles": "", "hassiblings": false, "siblinggotourl": "#",
+        "siblinggroups": [], "siblingcount": "", "filterurl": "#", "courseid": 2, "groupall": true, "groups": [],
+        "studentall": true, "students": [], "hasfilter": false, "formurl": "#", "groupid": 0, "studentid": 0,
+        "issuemissing": true, "forceregen": false, "missingsettings": "", "settingsurl": "#", "usicallout": "",
+        "selectable": "", "nomatch": false,
+        "rows": [{"userid": 3, "rowclass": "table-warning", "needscert": true, "allissued": false, "held": false,
+            "checked": true, "checktitle": "Select this student", "profileurl": "#", "fullname": "Sam Student",
+            "suspended": false, "identifier": "stu1 · stu1@example.com", "completed": "19 Dec 2026", "usigated": true,
+            "usibadge": "", "holdreason": "", "fixlink": "", "types": "Statement of Attainment",
+            "certnums": "—"}]
+    }
+}}
+{{{stashed}}}
+<div class="certificates-container">
+    <div class="cgcc-smart">
+        <div class="cgcc-smart-head">
+            <span class="cgcc-smart-tag">{{#str}} cgcc_smart_tag, local_rtocompliance {{/str}}</span>
+            <span class="cgcc-smart-title">{{#str}} cgcc_smart_title, local_rtocompliance {{/str}}</span>
+        </div>
+        <p class="cgcc-smart-course"><strong>{{{coursename}}}</strong></p>
+        <div class="cgcc-smart-pills">
+            <span class="cgcc-pill {{#nationally}}cgcc-pill-yes{{/nationally}}{{^nationally}}cgcc-pill-no{{/nationally}}">{{#nationally}}{{#str}} cgcc_nr_yes, local_rtocompliance {{/str}}{{/nationally}}{{^nationally}}{{#str}} cgcc_nr_no, local_rtocompliance {{/str}}{{/nationally}}</span>
+            {{#predictedtypes}}<span class="cgcc-pill cgcc-pill-type">{{label}}</span>{{/predictedtypes}}
+        </div>
+        <div class="cgcc-smart-meta">
+            <span>{{#str}} cgcc_reasonline, local_rtocompliance, {{reason}} {{/str}}</span>
+            {{#hasqual}}<span>{{{qualline}}}</span>{{/hasqual}}
+        </div>
+    </div>
+
+    {{#nocompleters}}
+    <div class="no-deadlines">
+        <p>{{#str}} cgcc_nocompleters, local_rtocompliance {{/str}}</p>
+        <p>{{#str}} cgcc_nocompleters_help, local_rtocompliance {{/str}}</p>
+    </div>
+    {{/nocompleters}}
+    {{^nocompleters}}
+    {{#filterlabel}}<p class="text-muted mb-3">{{{filterlabel}}}</p>{{/filterlabel}}
+    {{{tiles}}}
+
+    {{#hassiblings}}
+    <div class="cgcc-sibling">
+        <label for="gc-sibling-switch" class="cgcc-sibling-label">{{#str}} cgcc_sibling_label, local_rtocompliance {{/str}}</label>
+        <select id="gc-sibling-switch" class="form-control form-control-sm cgcc-sibling-select" data-rtoc-goto="{{siblinggotourl}}">
+            <option value="">{{#str}} cgcc_sibling_current, local_rtocompliance, {{{coursename}}} {{/str}}</option>
+            {{#siblinggroups}}
+            <optgroup label="{{label}}">
+                {{#options}}<option value="{{id}}">{{{name}}}</option>{{/options}}
+            </optgroup>
+            {{/siblinggroups}}
+        </select>
+        <span class="cgcc-sibling-count">{{siblingcount}}</span>
+    </div>
+    {{/hassiblings}}
+
+    <form method="get" action="{{filterurl}}" class="rtoc-filter-bar mb-4 cgcc-filter">
+        <input type="hidden" name="courseid" value="{{courseid}}">
+        <div class="d-flex flex-wrap gap-3 align-items-end">
+            <div>
+                <label for="filter-groupid" class="ccrt-reg-flabel">{{#str}} cgcc_filter_group, local_rtocompliance {{/str}}</label>
+                <select name="groupid" id="filter-groupid" class="form-control form-control-sm cgcc-minw180">
+                    <option value="0"{{#groupall}} selected="selected"{{/groupall}}>{{#str}} cgcc_allstudents, local_rtocompliance {{/str}}</option>
+                    {{#groups}}<option value="{{id}}"{{#selected}} selected="selected"{{/selected}}>{{{name}}}</option>{{/groups}}
+                </select>
+            </div>
+            <div>
+                <label for="filter-studentid" class="ccrt-reg-flabel">{{#str}} cgcc_filter_student, local_rtocompliance {{/str}}</label>
+                <select name="studentid" id="filter-studentid" class="form-control form-control-sm cgcc-minw220">
+                    <option value="0"{{#studentall}} selected="selected"{{/studentall}}>{{#str}} cgcc_allstudents, local_rtocompliance {{/str}}</option>
+                    {{#students}}<option value="{{id}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/students}}
+                </select>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-secondary">{{#str}} cgcc_applyfilter, local_rtocompliance {{/str}}</button>
+                {{#hasfilter}}<a href="{{filterurl}}" class="btn btn-sm btn-outline-secondary">{{#str}} cgcc_clearfilter, local_rtocompliance {{/str}}</a>{{/hasfilter}}
+            </div>
+        </div>
+    </form>
+
+    <form method="post" action="{{formurl}}">
+        <input type="hidden" name="groupid" value="{{groupid}}">
+        <input type="hidden" name="studentid" value="{{studentid}}">
+
+        <div class="rtoc-clause-banner mb-4 cgcc-modebanner">
+            <div class="rtoc-clause-banner-title">
+                <span class="rtoc-clause-banner-label">{{#str}} cgcc_mode_label, local_rtocompliance {{/str}}</span>
+                <h4>{{#str}} cgcc_mode_heading, local_rtocompliance {{/str}}</h4>
+            </div>
+            <div class="rtoc-clause-banner-body">
+                <div class="d-flex flex-wrap gap-4">
+                    <div>
+                        <label class="cgcc-modeopt">
+                            <input type="radio" name="forceregen" value="0" id="mode-issuemissing" class="cgcc-moderadio"{{#issuemissing}} checked="checked"{{/issuemissing}}>
+                            <div>
+                                <strong>{{#str}} cgcc_mode_missing, local_rtocompliance {{/str}}</strong>
+                                <div class="text-muted cgcc-small85">{{#str}} cgcc_mode_missing_desc, local_rtocompliance {{/str}}</div>
+                            </div>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="cgcc-modeopt">
+                            <input type="radio" name="forceregen" value="1" id="mode-forceregen" class="cgcc-moderadio"{{#forceregen}} checked="checked"{{/forceregen}}>
+                            <div>
+                                <strong>{{#str}} cgcc_mode_regen, local_rtocompliance {{/str}}</strong>
+                                <div class="text-muted cgcc-small85">{{#str}} cgcc_mode_regen_desc, local_rtocompliance {{/str}}</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <label for="sendemail" class="mb-0 mr-2">{{#str}} cgcc_sendemail, local_rtocompliance {{/str}}</label>
+            <input type="hidden" name="sendemail" value="0">
+            <input type="checkbox" name="sendemail" id="sendemail" value="1" checked="checked" class="mr-2">
+        </div>
+
+        {{#missingsettings}}
+        <div class="cgcc-missing">
+            <div class="cgcc-missing-title">{{#str}} cgcc_missing_title, local_rtocompliance {{/str}}</div>
+            <div class="cgcc-missing-body">{{#str}} cgcc_missing_desc, local_rtocompliance, {{missingsettings}} {{/str}} <a href="{{settingsurl}}" class="fw-bold">{{#str}} cte_list_brand_open, local_rtocompliance {{/str}}</a></div>
+        </div>
+        {{/missingsettings}}
+
+        {{{usicallout}}}
+
+        <div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+            {{#selectable}}<span class="text-muted mr-2 cgcc-selectable">{{selectable}}</span>{{/selectable}}
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-rtoc-setchecks=".cert-checkbox.needs-cert" data-rtoc-value="1">{{#str}} cgcc_selneeding, local_rtocompliance {{/str}}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-rtoc-setchecks=".cert-checkbox" data-rtoc-value="1">{{#str}} cgcc_selshown, local_rtocompliance {{/str}}</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-rtoc-setchecks=".cert-checkbox" data-rtoc-value="0">{{#str}} cgcc_deselect, local_rtocompliance {{/str}}</button>
+            <div class="ml-auto">
+                <button type="button" class="btn btn-primary" id="rtoc-gencert-btn">{{#str}} cgcc_generate, local_rtocompliance {{/str}}</button>
+            </div>
+        </div>
+
+        {{> local_rtocompliance/generate_course_certs_costmodal }}
+
+        {{#nomatch}}
+        <div class="no-deadlines">
+            <p>{{#str}} cgcc_nomatch, local_rtocompliance {{/str}}</p>
+            <p>{{#str}} cgcc_nomatch_help, local_rtocompliance {{/str}}</p>
+        </div>
+        {{/nomatch}}
+        {{^nomatch}}
+        <div class="rtoc-table-responsive">
+            <table class="rtoc-table table table-hover">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" title="{{#cleanstr}} cgcc_t_selectall, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} cgcc_t_selectall, local_rtocompliance {{/cleanstr}}" data-rtoc-checkall=".cert-checkbox"></th>
+                        <th>{{#str}} cgcc_col_student, local_rtocompliance {{/str}}</th>
+                        <th>{{#str}} cgcc_col_completed, local_rtocompliance {{/str}}</th>
+                        <th title="{{#cleanstr}} cgcc_colt_usi, local_rtocompliance {{/cleanstr}}">{{#str}} cgcc_col_usi, local_rtocompliance {{/str}}</th>
+                        <th>{{#str}} cgcc_col_certtype, local_rtocompliance {{/str}}</th>
+                        <th>{{#str}} cgcc_col_status, local_rtocompliance {{/str}}</th>
+                        <th>{{#str}} cgcc_col_certno, local_rtocompliance {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr class="{{rowclass}}">
+                        <td><input type="checkbox" name="userids[]" value="{{userid}}" class="cert-checkbox{{#needscert}} needs-cert{{/needscert}}" title="{{checktitle}}" aria-label="{{fullname}}"{{#held}} disabled="disabled"{{/held}}{{#checked}} checked="checked"{{/checked}}></td>
+                        <td>
+                            <a href="{{profileurl}}">{{fullname}}</a>
+                            {{#suspended}} <span class="cgcc-suspended">{{#str}} cgcc_suspended, local_rtocompliance {{/str}}</span><span class="cgcc-suspended-note">{{#str}} cgcc_suspended_note, local_rtocompliance {{/str}}</span>{{/suspended}}
+                            <small class="text-muted"> {{identifier}}</small>
+                        </td>
+                        <td>{{completed}}</td>
+                        <td>
+                            {{^usigated}}<span class="cgcc-usinotreq" title="{{#cleanstr}} cgcc_t_usinotreq, local_rtocompliance {{/cleanstr}}">{{#str}} cgcc_usinotreq, local_rtocompliance {{/str}}</span>{{/usigated}}
+                            {{#usigated}}
+                            {{{usibadge}}}
+                            {{#holdreason}}<div class="cgcc-holdreason">{{holdreason}}</div>{{/holdreason}}
+                            {{#fixlink}}<div class="cgcc-mt4">{{{fixlink}}}</div>{{/fixlink}}
+                            {{/usigated}}
+                        </td>
+                        <td>{{types}}</td>
+                        <td>{{#allissued}}<span class="badge badge-success">{{#str}} cgcc_status_issued, local_rtocompliance {{/str}}</span>{{/allissued}}{{^allissued}}<span class="badge badge-warning">{{#str}} cgcc_status_needs, local_rtocompliance {{/str}}</span>{{/allissued}}</td>
+                        <td>{{certnums}}</td>
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{/nomatch}}
+    </form>
+    {{/nocompleters}}
+</div>

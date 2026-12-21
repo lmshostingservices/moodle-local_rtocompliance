@@ -71,27 +71,17 @@ if (isguestuser($user) || empty($user->email) || strpos($user->email, '@') === f
 }
 
 // Qualification dropdown values shared with suitability_form.php.
-$qualoptions = [
-    'none'        => 'No prerequisite required',
-    'school'      => 'Schooling only / no post-secondary qualification',
-    'cert1'       => 'Certificate I',
-    'cert2'       => 'Certificate II',
-    'cert3'       => 'Certificate III',
-    'cert4'       => 'Certificate IV',
-    'diploma'     => 'Diploma',
-    'advdiploma'  => 'Advanced Diploma',
-    'bachelor'    => 'Bachelor degree or higher',
-];
+$qualoptions = [];
+foreach (['none', 'school', 'cert1', 'cert2', 'cert3', 'cert4', 'diploma', 'advdiploma', 'bachelor'] as $qualkey) {
+    $qualoptions[$qualkey] = get_string('kst_sd_q_' . $qualkey, 'local_rtocompliance');
+}
 
 // LLN level dropdown — ACSF 1..5 plus "not yet assessed".
-$llnoptions = [
-    ''   => 'Not yet assessed',
-    '1'  => 'ACSF Level 1',
-    '2'  => 'ACSF Level 2',
-    '3'  => 'ACSF Level 3',
-    '4'  => 'ACSF Level 4',
-    '5'  => 'ACSF Level 5',
-];
+$acsfoptions = [];
+foreach (['1', '2', '3', '4', '5'] as $level) {
+    $acsfoptions[$level] = get_string('kst_sd_acsf', 'local_rtocompliance', $level);
+}
+$llnoptions = ['' => get_string('kst_sd_notassessed', 'local_rtocompliance')] + $acsfoptions;
 
 // ─── Handle resend: clear legacy state, issue new token, re-email ────────────
 // FIX-MAY2026-RESEND-LEGACY (v4.4.48): The old resend path kept legacy answer
@@ -189,8 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     if ($existing && $existing->status === 'submitted') {
         redirect(
             new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $existing->id]),
-            'This student has already submitted their Eligibility Check — it is awaiting your review below. '
-            . 'Sending a new checklist now would discard their submission. Use the Resend option only if you want to start fresh.',
+            get_string('kst_sd_alreadysubmitted', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -265,22 +254,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
 }
 
 // ─── GET: Show the send form ──────────────────────────────────────────────────
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('students', 'local_rtocompliance'), null, null, 'students');
-echo local_rtocompliance_page_banner(get_string('students', 'local_rtocompliance'));
-echo $OUTPUT->heading(get_string('suitability_send_title', 'local_rtocompliance'), 2);
-
-// Audit context note for the admin.
-echo html_writer::start_div('alert alert-info', ['style' => 'max-width:780px']);
-echo '<strong>Standard 2 PI 2(a) &amp; (b) — Pre-enrolment suitability review.</strong>';
-echo '<p style="margin:6px 0 0">This form sends the student a structured evidence-collection link.  After the student submits, the system will compute a <em>Suitable / Suitable with Support / Not Suitable</em> outcome from their responses and the context you supply below, and will send the student plain-language advice on next steps.  Set the prerequisite qualification and required ACSF LLN level for this course before sending.</p>';
-echo html_writer::end_div();
-
-// Student info
-echo html_writer::start_div('generalbox mb-3 p-3');
-echo html_writer::tag('p', '<strong>' . get_string('student', 'local_rtocompliance') . ':</strong> ' . fullname($user) . ' &lt;' . s($user->email) . '&gt;');
-echo html_writer::end_div();
-
 // Existing suitability records for this student
 $existingrecords = $DB->get_records_sql(
     "SELECT su.*, t.qualificationcode, t.qualificationname
@@ -291,49 +264,34 @@ $existingrecords = $DB->get_records_sql(
     ['uid' => $userid]
 );
 
-if (!empty($existingrecords)) {
-    echo html_writer::tag('h5', get_string('suitability_existing', 'local_rtocompliance'), ['class' => 'mt-3']);
-    $etable = new html_table();
-    $etable->head = ['Qualification', 'Status', 'Sent', 'Completed', 'Actions'];
-    $etable->attributes['class'] = 'generaltable table-sm';
-    foreach ($existingrecords as $er) {
-        $statusmap = [
-            'pending'                          => '<span class="badge badge-info">Awaiting Response</span>',
-            'suitable'                         => '<span class="badge badge-success">Suitable</span>',
-            'suitable_with_support'            => '<span class="badge badge-warning">Suitable with Support</span>',
-            'not_suitable'                     => '<span class="badge badge-danger">Not Suitable</span>',
-            'override_suitable'                => '<span class="badge badge-warning">Override: Suitable</span>',
-            'override_suitable_with_support'   => '<span class="badge badge-warning">Override: Suitable with Support</span>',
-            'override_not_suitable'            => '<span class="badge badge-secondary">Override: Not Suitable</span>',
-        ];
-        $stbadge = $statusmap[$er->status] ?? '<span class="badge badge-secondary">' . s($er->status) . '</span>';
-        $sent = $er->timesent ? userdate($er->timesent, get_string('strftimedatetimeshort', 'langconfig')) : '-';
-        $done = $er->timecompleted ? userdate($er->timecompleted, get_string('strftimedatetimeshort', 'langconfig')) : '-';
-        $acts = html_writer::link(
-            new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $er->id]),
-            'View',
-            ['class' => 'btn btn-sm btn-outline-secondary mr-1']
-        );
-        if ($er->status === 'pending') {
-            $resendurl = new moodle_url(
-                '/local/rtocompliance/suitability_send.php',
-                [
-                    'userid'   => $userid,
-                    'resendid' => $er->id,
-                    'sesskey'  => sesskey(),
-                ]
-            );
-            $acts .= html_writer::link($resendurl, get_string('suitability_resend', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-primary']);
-        }
-        $etable->data[] = [
-            s($er->qualificationcode) . ' ' . s($er->qualificationname),
-            $stbadge,
-            $sent,
-            $done,
-            $acts,
-        ];
-    }
-    echo html_writer::table($etable);
+$statusmap = [
+    'pending'                          => ['suitview_st_pending', 'badge-info'],
+    'suitable'                         => ['suitview_st_suitable', 'badge-success'],
+    'suitable_with_support'            => ['suitview_st_support', 'badge-warning'],
+    'not_suitable'                     => ['suitview_st_notsuitable', 'badge-danger'],
+    'override_suitable'                => ['suitview_st_ovsuitable', 'badge-warning'],
+    'override_suitable_with_support'   => ['suitview_st_ovsupport', 'badge-warning'],
+    'override_not_suitable'            => ['suitview_st_ovnotsuitable', 'badge-secondary'],
+];
+$existing = [];
+foreach ($existingrecords as $er) {
+    [$stkey, $stclass] = $statusmap[$er->status] ?? ['', 'badge-secondary'];
+    $existing[] = [
+        'qualification' => $er->qualificationcode . ' ' . $er->qualificationname,
+        'status' => $stkey ? get_string($stkey, 'local_rtocompliance') : $er->status,
+        'statusclass' => $stclass,
+        'sent' => $er->timesent ? userdate($er->timesent, get_string('strftimedatetimeshort', 'langconfig')) : '-',
+        'completed' => $er->timecompleted ? userdate($er->timecompleted, get_string('strftimedatetimeshort', 'langconfig')) : '-',
+        'viewurl' => (new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $er->id]))->out(false),
+        'resendurl' => $er->status === 'pending' ? (new moodle_url(
+            '/local/rtocompliance/suitability_send.php',
+            [
+                'userid'   => $userid,
+                'resendid' => $er->id,
+                'sesskey'  => sesskey(),
+            ]
+        ))->out(false) : '',
+    ];
 }
 
 $tasrecords = $DB->get_records_sql(
@@ -344,127 +302,48 @@ $tasrecords = $DB->get_records_sql(
     []
 );
 
-if (empty($tasrecords)) {
-    echo $OUTPUT->notification(get_string('suitability_no_tas', 'local_rtocompliance'), \core\output\notification::NOTIFY_WARNING);
-} else {
-    echo html_writer::tag('h5', get_string('suitability_send_new', 'local_rtocompliance'), ['class' => 'mt-4']);
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => '', 'class' => 'mt-2', 'style' => 'max-width:720px']);
-    echo html_writer::input_hidden_params(new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => $userid, 'sesskey' => sesskey()]));
-
+$options = function (array $list, string $selected): array {
+    $out = [];
+    foreach ($list as $value => $label) {
+        $out[] = ['value' => $value, 'label' => $label, 'selected' => (string)$value === $selected];
+    }
+    return $out;
+};
+$sendform = false;
+if (!empty($tasrecords)) {
     $tasoptions = [];
     foreach ($tasrecords as $t) {
         $tasoptions[$t->id] = $t->qualificationcode . ': ' . $t->qualificationname;
     }
-
-    echo html_writer::tag(
-        'label',
-        get_string('suitability_select_tas', 'local_rtocompliance'),
-        ['for' => 'tasid', 'class' => 'd-block mb-1 font-weight-bold']
-    );
-    echo html_writer::select(
-        $tasoptions,
-        'tasid',
-        '',
-        false,
-        ['id' => 'tasid', 'class' => 'form-control mb-3']
-    );
-
-    echo html_writer::tag(
-        'label',
-        'Required prerequisite qualification',
-        ['for' => 'req_prereq', 'class' => 'd-block mb-1 font-weight-bold']
-    );
-    echo html_writer::tag('p', 'The minimum prior qualification required to enrol in this course. The student must hold at least this level. Default: no prerequisite.', ['class' => 'text-muted small mb-1']);
-    echo html_writer::select(
-        $qualoptions,
-        'req_prereq',
-        'none',
-        false,
-        ['id' => 'req_prereq', 'class' => 'form-control mb-3']
-    );
-
-    echo html_writer::tag(
-        'label',
-        'Required LLN level (ACSF)',
-        ['for' => 'req_lln_level', 'class' => 'd-block mb-1 font-weight-bold']
-    );
-    echo html_writer::tag('p', 'The minimum Australian Core Skills Framework level required for this course. Most Certificate III/IV courses require Level 3.', ['class' => 'text-muted small mb-1']);
-    echo html_writer::select(
-        ['1' => 'ACSF Level 1', '2' => 'ACSF Level 2', '3' => 'ACSF Level 3', '4' => 'ACSF Level 4', '5' => 'ACSF Level 5'],
-        'req_lln_level',
-        '3',
-        false,
-        ['id' => 'req_lln_level', 'class' => 'form-control mb-3']
-    );
-
-    // ── LLN: render based on configured adapter (v4.2.50) ──
-    if ($llnismanual) {
-        // Manual adapter: show the dropdown directly — current behaviour.
-        echo html_writer::tag(
-            'label',
-            'Student\'s assessed LLN level (if known)',
-            ['for' => 'lln_actual_level', 'class' => 'd-block mb-1 font-weight-bold']
-        );
-        echo html_writer::tag('p', 'If the student has already completed an LLN assessment, record their result here. Leave as <em>Not yet assessed</em> if no result is on file — the system will recommend an LLN assessment as part of the support plan.', ['class' => 'text-muted small mb-1']);
-        echo html_writer::select(
-            $llnoptions,
-            'lln_actual_level',
-            '',
-            false,
-            ['id' => 'lln_actual_level', 'class' => 'form-control mb-3']
-        );
-    } else {
-        // External adapter (e.g. webhook): show notice + per-send manual override.
-        echo html_writer::start_div('alert alert-info mb-3');
-        echo get_string('lln_send_webhook_notice', 'local_rtocompliance', s($llnadapterlabel));
-        echo html_writer::end_div();
-
-        echo html_writer::start_div('form-check mb-2');
-        echo '<input class="form-check-input" type="checkbox" id="lln_manual_override" name="lln_manual_override" value="1" data-rtoc-shows="lln_manual_block">';
-        echo '<label class="form-check-label font-weight-bold" for="lln_manual_override">' .
-            get_string('lln_send_manual_override', 'local_rtocompliance') . '</label>';
-        echo html_writer::tag(
-            'p',
-            get_string('lln_send_manual_override_desc', 'local_rtocompliance', s($llnadapterlabel)),
-            ['class' => 'text-muted small mb-1']
-        );
-        echo html_writer::end_div();
-
-        echo html_writer::start_div('mb-3', ['id' => 'lln_manual_block', 'style' => 'display:none']);
-        echo html_writer::tag(
-            'label',
-            'Student\'s assessed LLN level',
-            ['for' => 'lln_actual_level', 'class' => 'd-block mb-1 font-weight-bold']
-        );
-        echo html_writer::select(
-            $llnoptions,
-            'lln_actual_level',
-            '',
-            false,
-            ['id' => 'lln_actual_level', 'class' => 'form-control']
-        );
-        echo html_writer::end_div();
-    }
-
-    echo html_writer::tag(
-        'button',
-        get_string('suitability_send_btn', 'local_rtocompliance'),
-        [
-            'type'  => 'submit',
-            'class' => 'btn btn-primary',
-        ]
-    );
-    echo html_writer::end_tag('form');
-
-    echo html_writer::start_div('mt-4 p-3 bg-light rounded', ['style' => 'max-width:720px']);
-    echo html_writer::tag('strong', 'What the student will see (4-stage flow)');
-    echo '<ol class="mt-2 mb-0">';
-    echo '<li><strong>Stage 1 — Evidence:</strong> highest qualification, schooling, industry experience, digital literacy, optional disability/RA disclosure.</li>';
-    echo '<li><strong>Stage 2 — LLN:</strong> required ACSF level for this course alongside their assessed level (auto-pulled from <em>' . s($llnadapterlabel) . '</em>).</li>';
-    echo '<li><strong>Stage 3 — System Decision:</strong> Suitable / Suitable with Support / Not Suitable, computed from Stages 1-2 plus the entry requirements you set above. Plain-language advice and next steps shown alongside the outcome.</li>';
-    echo '<li><strong>Stage 4 — Declaration:</strong> typed full name + "I confirm the information provided is true and accurate to the best of my knowledge."</li>';
-    echo '</ol>';
-    echo html_writer::end_div();
+    $sendform = [
+        'hidden' => html_writer::input_hidden_params(
+            new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => $userid, 'sesskey' => sesskey()])
+        ),
+        'tasoptions' => $options($tasoptions, ''),
+        'qualoptions' => $options($qualoptions, 'none'),
+        'acsfoptions' => $options($acsfoptions, '3'),
+        'llnoptions' => $options($llnoptions, ''),
+        // LLN: render based on configured adapter (v4.2.50). Manual adapter: the dropdown directly.
+        // External adapter (e.g. webhook): a notice and a per-send manual override.
+        'manual' => $llnismanual,
+        'webhooknotice' => get_string('lln_send_webhook_notice', 'local_rtocompliance', s($llnadapterlabel)),
+        'overridedesc' => get_string('lln_send_manual_override_desc', 'local_rtocompliance', s($llnadapterlabel)),
+        'stage2' => get_string('kst_sd_stage2', 'local_rtocompliance', s($llnadapterlabel)),
+    ];
 }
 
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('students', 'local_rtocompliance'), null, null, 'students');
+echo local_rtocompliance_page_banner(get_string('students', 'local_rtocompliance'));
+echo $OUTPUT->heading(get_string('suitability_send_title', 'local_rtocompliance'), 2);
+echo $OUTPUT->render_from_template('local_rtocompliance/suitability_send', [
+    'studentname' => fullname($user),
+    'studentemail' => $user->email,
+    'hasexisting' => !empty($existing),
+    'existing' => $existing,
+    'notas' => empty($tasrecords)
+        ? $OUTPUT->notification(get_string('suitability_no_tas', 'local_rtocompliance'), \core\output\notification::NOTIFY_WARNING)
+        : '',
+    'sendform' => $sendform,
+]);
 echo $OUTPUT->footer();

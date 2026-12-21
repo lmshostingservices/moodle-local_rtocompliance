@@ -50,24 +50,17 @@ if (!$declaration) {
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/student_declaration_respond.php', ['token' => $token]));
 $PAGE->set_context(context_system::instance());
-$PAGE->set_title('Student Declaration');
-$PAGE->set_heading('Student Declaration');
+$PAGE->set_title(get_string('sdecl_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('sdecl_title', 'local_rtocompliance'));
 $PAGE->set_pagelayout('base');
 $PAGE->add_body_class('path-local-rtocompliance');
 
-// The fixed checklist items
-$declarationitems = [
-    'The Student Handbook, including my rights and obligations',
-    'Student behaviour expectations and code of conduct',
-    'How to lodge complaints and appeals',
-    'My responsibility to participate in training and assessment activities',
-    'Requirements for providing accurate information and evidence',
-    'My obligation to complete assessments honestly and without plagiarism',
-    'Any support services and adjustments available to me',
-];
-$declarationfootnote = 'I understand that failure to meet these obligations may affect my enrolment, '
-    . 'progress, or results. I acknowledge that this information was provided to me prior to or at '
-    . 'enrolment and I have had the opportunity to ask questions.';
+// The fixed checklist items.
+$declarationitems = [];
+for ($di = 1; $di <= 7; $di++) {
+    $declarationitems[] = get_string('sdecl_item_' . $di, 'local_rtocompliance');
+}
+$declarationfootnote = get_string('sdecl_footnote', 'local_rtocompliance');
 
 $student = null;
 if (!empty($declaration->userid)) {
@@ -92,16 +85,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$already) {
     $allitems = optional_param_array('items', [], PARAM_INT);
 
     if (empty($fullname)) {
-        $errors[] = 'Please enter your full name.';
+        $errors[] = get_string('sdecl_err_name', 'local_rtocompliance');
     }
     if (empty($signature)) {
-        $errors[] = 'Please enter your signature (type your full name again).';
+        $errors[] = get_string('sdecl_err_signature', 'local_rtocompliance');
     }
     if (!$agreed) {
-        $errors[] = 'You must tick the confirmation checkbox to proceed.';
+        $errors[] = get_string('sdecl_err_agree', 'local_rtocompliance');
     }
     if (count($allitems) < count($declarationitems)) {
-        $errors[] = 'Please tick each item in the checklist to confirm you have read and understood it.';
+        $errors[] = get_string('sdecl_err_items', 'local_rtocompliance');
     }
 
     if (empty($errors)) {
@@ -117,154 +110,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$already) {
 
 echo $OUTPUT->header();
 
-echo html_writer::start_div('compliance-container', ['style' => 'max-width:680px;margin:2rem auto;']);
-echo html_writer::tag(
-    'h2',
-    'Student Declaration — Pre-Enrolment Obligations',
-    ['style' => 'margin-bottom:1rem;']
-);
-
-if ($success || $already) {
-    echo html_writer::start_div('alert alert-success');
-    echo html_writer::tag('strong', $already ? 'Declaration already completed.' : 'Thank you — declaration recorded!');
-    echo html_writer::tag('p', 'Your declaration has been received and timestamped. No further action is needed.');
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+$ctx = [
+    'done' => ($success || $already),
+    'donetitle' => get_string($already ? 'sdecl_already' : 'sdecl_thanks', 'local_rtocompliance'),
+    'studentname' => $student ? fullname($student) : '',
+    'errors' => $errors,
+    'haserrors' => !empty($errors),
+    'items' => array_map(function ($i, $item) {
+        return ['index' => $i, 'text' => $item];
+    }, array_keys($declarationitems), $declarationitems),
+    'footnote' => $declarationfootnote,
+    'fullname' => optional_param('fullname', '', PARAM_TEXT),
+    'signature' => optional_param('signature', '', PARAM_TEXT),
+    'timestamp' => userdate(time(), '%d %B %Y %H:%M'),
+];
+echo $OUTPUT->render_from_template('local_rtocompliance/student_declaration_respond', $ctx);
+if ($ctx['done']) {
     echo $OUTPUT->footer();
     exit;
 }
-
-// Student greeting
-if ($student) {
-    echo html_writer::tag(
-        'p',
-        'Dear <strong>' . htmlspecialchars(fullname($student)) . '</strong>,',
-        ['style' => 'font-size:1.05rem;']
-    );
-}
-echo html_writer::tag(
-    'p',
-    'Please read each item below, tick each one individually to confirm you have read and understood it, '
-        . 'then enter your full name and typed signature at the bottom.'
-);
-
-// Show errors
-if (!empty($errors)) {
-    echo html_writer::start_div('alert alert-danger');
-    echo html_writer::tag('strong', 'Please fix the following:');
-    echo html_writer::start_tag('ul');
-    foreach ($errors as $e) {
-        echo html_writer::tag('li', htmlspecialchars($e));
-    }
-    echo html_writer::end_tag('ul');
-    echo html_writer::end_div();
-}
-
-echo html_writer::start_tag('form', ['method' => 'post', 'id' => 'decl-form']);
-
-// Declaration items — each must be ticked individually
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'I confirm that I have read, understood, and agree to the following:');
-echo html_writer::start_tag('ul', ['style' => 'list-style:none;padding:0;margin:0;']);
-foreach ($declarationitems as $i => $item) {
-    echo html_writer::start_tag('li', ['style' => 'display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;']);
-    echo html_writer::empty_tag(
-        'input',
-        [
-            'type'     => 'checkbox',
-            'name'     => 'items[]',
-            'value'    => $i,
-            'required' => 'required',
-            'style'    => 'margin-top:3px;flex-shrink:0;width:18px;height:18px;',
-            'class'    => 'decl-item-cb',
-        ]
-    );
-    echo html_writer::tag('span', htmlspecialchars($item));
-    echo html_writer::end_tag('li');
-}
-echo html_writer::end_tag('ul');
-
-echo html_writer::tag(
-    'p',
-    '<em>' . htmlspecialchars($declarationfootnote) . '</em>',
-    ['style' => 'margin-top:1rem;color:#374151;font-size:0.9rem;']
-);
-echo html_writer::end_div();
-
-// Name + signature + timestamp
-echo html_writer::start_div('info-card', ['style' => 'margin-top:1rem;']);
-echo html_writer::tag('h4', 'Acknowledgement');
-
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Full Name *', ['for' => 'fullname', 'style' => 'font-weight:600;']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type'        => 'text',
-        'id'          => 'fullname',
-        'name'        => 'fullname',
-        'class'       => 'form-control',
-        'required'    => 'required',
-        'placeholder' => 'Enter your legal full name',
-        'value'       => s(optional_param('fullname', '', PARAM_TEXT)),
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-top:0.75rem;']);
-echo html_writer::tag('label', 'Typed Signature *', ['for' => 'signature', 'style' => 'font-weight:600;']);
-echo html_writer::tag('small', ' (type your full name again as your electronic signature)', ['class' => 'text-muted']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type'        => 'text',
-        'id'          => 'signature',
-        'name'        => 'signature',
-        'class'       => 'form-control',
-        'required'    => 'required',
-        'placeholder' => 'Type your full name as your signature',
-        'style'       => 'font-family:cursive;font-size:1.15rem;',
-        'value'       => s(optional_param('signature', '', PARAM_TEXT)),
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-check', ['style' => 'margin-top:1rem;']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type'     => 'checkbox',
-        'id'       => 'agreed',
-        'name'     => 'agreed',
-        'value'    => '1',
-        'required' => 'required',
-        'class'    => 'form-check-input',
-    ]
-);
-echo html_writer::tag(
-    'label',
-    'I confirm that I have read, understood, and agree to all of the above obligations, '
-        . 'and that the information I have provided is accurate.',
-    ['for' => 'agreed', 'class' => 'form-check-label', 'style' => 'font-weight:600;']
-);
-echo html_writer::end_div();
-
-echo html_writer::tag(
-    'p',
-    '<em>Timestamp will be recorded as: ' . userdate(time(), '%d %B %Y %H:%M') . ' (server time)</em>',
-    ['style' => 'margin-top:0.75rem;font-size:0.85rem;color:#6b7280;']
-);
-
-echo html_writer::tag(
-    'button',
-    'Submit Declaration',
-    ['type' => 'submit', 'class' => 'btn btn-primary', 'style' => 'margin-top:1rem;', 'id' => 'submit-btn']
-);
-
-echo html_writer::end_div();
-
-echo html_writer::end_tag('form');
-echo html_writer::end_div();
 
 $PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'requireAll', ['.decl-item-cb', 'submit-btn']);
 echo $OUTPUT->footer();

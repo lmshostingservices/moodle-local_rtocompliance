@@ -1,0 +1,104 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/skipped_programcodes_page
+
+    Enrolments with no qualification code: per-course repair cards and excluded (non-VET) courses.
+
+    Context variables required for this template:
+    * backurl - Students page URL
+    * allclear - True when no skipped groups remain
+    * hasgroups - True when there are skipped groups
+    * updatedmsg - Optional sync result message (HTML, built from get_string)
+    * summary - Summary sentence (HTML, built from get_string)
+    * courses - Course cards (name, url, catpath, hasqb, qbtext, nomatch, linkurl, linktitle, linkconfirm, linklabel, excludeurl, excludeconfirm, rows)
+    * hasexcluded - True when excluded courses exist
+    * showexcluded - True when the excluded list is expanded
+    * toggleurl, togglelabel - Toggle link
+    * excluded - Excluded course cards (name, url, countlabel, undourl, undoconfirm)
+
+    Example context (json):
+    {"backurl": "#", "allclear": false, "hasgroups": true, "updatedmsg": "", "summary": "<strong>2 enrolment record(s)</strong>", "courses": [{"name": "Course", "url": "#", "catpath": "Top / Sub", "hasqb": true, "qbtext": "BSB40120 Cert IV", "nomatch": "", "linkurl": "#", "linktitle": "Set", "linkconfirm": "Link?", "linklabel": "Link to QB (BSB40120)", "excludeurl": "#", "excludeconfirm": "Mark?", "rows": [{"student": "Ann Lee", "unitcode": "BSBOPS401", "hasunit": true}]}], "hasexcluded": true, "showexcluded": true, "toggleurl": "#", "togglelabel": "Hide excluded courses", "excluded": [{"name": "Orientation", "url": "#", "countlabel": "3 enrolment(s) excluded from AVETMISS reporting", "undourl": "#", "undoconfirm": "Undo?"}]}
+}}
+<div class="dsp-wrap">
+    <div class="dsp-head">
+        <a href="{{backurl}}" class="btn btn-sm btn-outline-secondary"><svg class="dsp-ico-13 dsp-mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}} dsp_back, local_rtocompliance {{/str}}</a>
+        <h1 class="dsp-h1">{{#str}} dsp_heading, local_rtocompliance {{/str}}</h1>
+    </div>
+    {{#allclear}}
+    <div class="alert alert-success"><svg class="dsp-ico-16 dsp-mr-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}} dsp_allclear, local_rtocompliance {{/str}}</div>
+    {{/allclear}}
+    {{#hasgroups}}
+    {{#updatedmsg}}<div class="alert alert-success dsp-mb-1">{{{updatedmsg}}}</div>{{/updatedmsg}}
+    <div class="rtoc-dob-sync-bar dsp-syncbar">
+        <span class="rtoc-dob-sync-msg"><svg class="dsp-ico-15 dsp-mr-5 dsp-amber" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{{summary}}}</span>
+    </div>
+    {{/hasgroups}}
+    {{#courses}}
+    <div class="dsp-card {{#hasqb}}dsp-card-qb{{/hasqb}}">
+        <div class="dsp-cardhead">
+            <div>
+                <div class="dsp-cname"><a href="{{url}}" target="_blank" class="dsp-clink">{{name}} <svg class="dsp-ico-12 dsp-dim" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+                <div class="dsp-meta"><svg class="dsp-ico-12 dsp-mr-3 dsp-dim6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><em>{{#str}} dsp_catpath, local_rtocompliance {{/str}}</em> {{catpath}}</div>
+                {{#hasqb}}
+                <div class="dsp-qbok"><svg class="dsp-ico-12 dsp-mr-3" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><strong>{{#str}} dsp_qbfound, local_rtocompliance {{/str}}</strong> {{qbtext}}</div>
+                {{/hasqb}}
+                {{^hasqb}}
+                <div class="dsp-qbnone"><svg class="dsp-ico-12 dsp-mr-3" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{{nomatch}}}</div>
+                {{/hasqb}}
+            </div>
+            <div class="dsp-btns">
+                {{#hasqb}}
+                <a href="{{linkurl}}" class="btn btn-sm dsp-btn-link" title="{{linktitle}}" data-rtoc-confirm="{{linkconfirm}}"><svg class="dsp-ico-12 dsp-mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{linklabel}}</a>
+                {{/hasqb}}
+                <a href="{{excludeurl}}" class="btn btn-sm btn-outline-secondary dsp-nowrap" title="{{#str}} dsp_exclude_title, local_rtocompliance {{/str}}" data-rtoc-confirm="{{excludeconfirm}}"><svg class="dsp-ico-12 dsp-mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{{#str}} dsp_exclude, local_rtocompliance {{/str}}</a>
+            </div>
+        </div>
+        <div class="dsp-scroll">
+            <table class="generaltable dsp-table">
+                <thead><tr><th>{{#str}} dsp_th_student, local_rtocompliance {{/str}}</th><th>{{#str}} dsp_th_unit, local_rtocompliance {{/str}}</th><th>{{#str}} dsp_th_status, local_rtocompliance {{/str}}</th></tr></thead>
+                <tbody>
+                {{#rows}}
+                <tr><td>{{student}}</td><td class="dsp-mono">{{#hasunit}}{{unitcode}}{{/hasunit}}{{^hasunit}}<em class="dsp-muted">{{#str}} dsp_nounit, local_rtocompliance {{/str}}</em>{{/hasunit}}</td><td><span class="dsp-badge">{{#str}} dsp_noqual, local_rtocompliance {{/str}}</span></td></tr>
+                {{/rows}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {{/courses}}
+    {{#hasexcluded}}
+    <div class="dsp-exsection">
+        <div class="dsp-extoggle {{#showexcluded}}dsp-mb-1{{/showexcluded}}">
+            <a href="{{toggleurl}}" class="btn btn-sm btn-outline-secondary dsp-nowrap"><svg class="dsp-ico-12 dsp-mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">{{#showexcluded}}<polyline points="18 15 12 9 6 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>{{/showexcluded}}{{^showexcluded}}<polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>{{/showexcluded}}</svg>{{togglelabel}}</a>
+            {{#showexcluded}}<span class="dsp-exnote">{{#str}} dsp_excluded_note, local_rtocompliance {{/str}}</span>{{/showexcluded}}
+        </div>
+        {{#showexcluded}}
+        {{#excluded}}
+        <div class="dsp-card dsp-card-ex">
+            <div class="dsp-cardhead dsp-cardhead-ex">
+                <div>
+                    <div class="dsp-exname"><a href="{{url}}" target="_blank" class="dsp-clink">{{name}} <svg class="dsp-ico-11 dsp-dim" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+                    <div class="dsp-exmeta"><span class="dsp-nonvet">{{#str}} dsp_nonvet, local_rtocompliance {{/str}}</span>{{countlabel}}</div>
+                </div>
+                <a href="{{undourl}}" class="btn btn-sm btn-outline-secondary dsp-btn-undo" title="{{#str}} dsp_undo_title, local_rtocompliance {{/str}}" data-rtoc-confirm="{{undoconfirm}}"><svg class="dsp-ico-12 dsp-mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polyline points="1 4 1 10 7 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.51 15a9 9 0 1 0 .49-3.47" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{{#str}} dsp_undo, local_rtocompliance {{/str}}</a>
+            </div>
+        </div>
+        {{/excluded}}
+        {{/showexcluded}}
+    </div>
+    {{/hasexcluded}}
+</div>

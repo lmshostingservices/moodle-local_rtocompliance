@@ -181,7 +181,7 @@ define([], function() {
                     var reload = document.createElement('button');
                     reload.type = 'button';
                     reload.className = 'btn btn-sm btn-primary mt-2';
-                    reload.textContent = strings.reload || 'Refresh the list';
+                    reload.textContent = strings.reload || '';
                     reload.addEventListener('click', function() {
                         window.location.reload();
                     });
@@ -242,14 +242,13 @@ define([], function() {
                     }
                     panel.hidden = false;
                     log.textContent = '';
-                    label.textContent = strings.starting || 'Starting...';
+                    label.textContent = strings.starting || '';
 
                     post({step: 'start'}).then(function(data) {
                         total = data.total;
                         done = 0;
                         if (total === 0) {
-                            label.textContent = strings.nothingtodo
-                                || 'Every code already has a state.';
+                            label.textContent = strings.nothingtodo || '';
                             bar.style.width = '100%';
                             bar.classList.remove('progress-bar-animated', 'progress-bar-striped');
                             bar.classList.add('bg-success');

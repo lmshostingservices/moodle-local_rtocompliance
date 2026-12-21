@@ -86,14 +86,14 @@ class usi_verification_service {
         if (!$student) {
             return [
                 'success' => false,
-                'message' => 'Student record not found',
+                'message' => get_string('usi_c_v_nostudent', 'local_rtocompliance'),
             ];
         }
 
         if (empty($student->usi)) {
             return [
                 'success' => false,
-                'message' => 'Student does not have a USI entered',
+                'message' => get_string('usi_c_v_nousi', 'local_rtocompliance'),
             ];
         }
 
@@ -103,7 +103,7 @@ class usi_verification_service {
         if (!$user) {
             return [
                 'success' => false,
-                'message' => 'User account not found',
+                'message' => get_string('usi_c_v_nouser', 'local_rtocompliance'),
             ];
         }
 
@@ -112,7 +112,7 @@ class usi_verification_service {
         if (empty($dateofbirth)) {
             return [
                 'success' => false,
-                'message' => 'Date of birth is required for USI verification',
+                'message' => get_string('usi_c_v_nodob', 'local_rtocompliance'),
             ];
         }
 
@@ -351,11 +351,12 @@ class usi_verification_service {
             'verified' => $verified,
             'failed' => $failed,
             'authhalted' => $authhalted,
-            'message' => ($authhalted
-                ? 'USI verification stopped: the platform rejected the site credentials (authentication / not configured). Fix the API key or upload the credential on the USI settings page, then re-run. '
-                : '')
-                . "Processed {$verified} verified, {$failed} failed of " . count($batch) . " students. "
-                . get_string('usi_batch_name_guard', 'local_rtocompliance'),
+            'message' => get_string($authhalted ? 'usi_c_batch_halted' : 'usi_c_batch_done', 'local_rtocompliance', [
+                'verified' => $verified,
+                'failed' => $failed,
+                'total' => count($batch),
+                'guard' => get_string('usi_batch_name_guard', 'local_rtocompliance'),
+            ]),
         ];
     }
 
@@ -546,7 +547,7 @@ class usi_verification_service {
         // audit log cannot be populated with arbitrary IDs.
         $verifier = \core_user::get_user($verifierid);
         if (!$verifier || !empty($verifier->deleted)) {
-            return ['success' => false, 'message' => 'Verifier user not found or deleted'];
+            return ['success' => false, 'message' => get_string('usi_c_noverifier', 'local_rtocompliance')];
         }
 
         $update = new \stdClass();
@@ -572,7 +573,7 @@ class usi_verification_service {
 
         \local_rtocompliance\cache_helper::invalidate_dashboard_metrics();
 
-        return ['success' => true, 'message' => 'USI manually verified'];
+        return ['success' => true, 'message' => get_string('usi_c_manual_done', 'local_rtocompliance')];
     }
 
     /**
@@ -587,7 +588,7 @@ class usi_verification_service {
         if (empty($siteid) || empty($apikey)) {
             return [
                 'available' => false,
-                'message'   => 'Platform API not configured. Go to RTO Compliance → API Settings and enter your Site ID and API key.',
+                'message'   => get_string('usi_c_notconfigured', 'local_rtocompliance'),
             ];
         }
 
@@ -597,21 +598,21 @@ class usi_verification_service {
         if (!$status['connected']) {
             return [
                 'available' => false,
-                'message'   => 'Cannot reach lms-labs.com platform: ' . ($status['message'] ?? 'unknown error'),
+                'message'   => get_string('usi_c_cannotreach', 'local_rtocompliance', $status['message'] ?? get_string('usi_c_unknownerror', 'local_rtocompliance')),
             ];
         }
 
         if (isset($status['cert_ready']) && !$status['cert_ready']) {
             return [
                 'available' => false,
-                'message'   => 'Platform is reachable but USI machine credential is not yet configured on the platform (pending myGovID). Verifications will be queued.',
+                'message'   => get_string('usi_c_notready', 'local_rtocompliance'),
                 'test_mode' => $status['test_mode'] ?? true,
             ];
         }
 
         return [
             'available' => true,
-            'message'   => 'Platform USI service is configured and ready',
+            'message'   => get_string('usi_c_ready', 'local_rtocompliance'),
             'test_mode' => $status['test_mode'] ?? false,
         ];
     }

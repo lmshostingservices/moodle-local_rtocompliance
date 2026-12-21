@@ -1,0 +1,88 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/lib_help_card
+
+    The What / Why / How (and optional Key Features) orientation card shown under the page banner.
+    Tabs are pure-CSS radio buttons, so the card needs no JavaScript.
+
+    Context variables required for this template:
+    * name - Unique radio group name (also the id prefix).
+    * iconsvg - Trusted icon markup.
+    * title - Card title.
+    * hasstandard - Whether the standard pill is shown.
+    * standard - Standard pill text.
+    * hasguideurl - Whether the pill links to a practice guide.
+    * guideurl - Practice guide URL.
+    * what, why, how - Panels: islist, items (strings), text.
+    * hasfeatures - Whether the Key Features tab is shown.
+    * features - Features: hastitle, title, desc.
+
+    Example context (json):
+    {
+        "name": "rtochelp-students",
+        "iconsvg": "<span class=\"rtoc-help-ic\"></span>",
+        "title": "Student Records",
+        "hasstandard": true,
+        "standard": "AVETMISS · Std 1.8",
+        "hasguideurl": true,
+        "guideurl": "https://example.com/guide.pdf",
+        "what": {"islist": false, "items": [], "text": "The master list of every student."},
+        "why": {"islist": false, "items": [], "text": "Auditors check it."},
+        "how": {"islist": true, "items": ["Search", "Open a student"], "text": ""},
+        "hasfeatures": true,
+        "features": [{"hastitle": true, "title": "Fast", "desc": "Find anyone quickly."}]
+    }
+}}
+<div class="rtoc-help-card" data-rtoc-help="1">
+    <div class="rtoc-help-head">
+        {{{iconsvg}}}
+        <span class="rtoc-help-title">{{title}}</span>
+        {{#hasstandard}}
+        {{#hasguideurl}}
+        <a class="rtoc-help-badge rtoc-help-badge-link" href="{{guideurl}}" target="_blank" rel="noopener noreferrer" title="{{#str}}lib_help_badge_title, local_rtocompliance{{/str}}">{{standard}} <svg class="rtoc-help-badge-ic" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+        {{/hasguideurl}}
+        {{^hasguideurl}}<span class="rtoc-help-badge">{{standard}}</span>{{/hasguideurl}}
+        {{/hasstandard}}
+    </div>
+    <div class="rtoc-help-tabs">
+        <input type="radio" class="rtoc-help-radio rtoc-help-radio-what" name="{{name}}" id="{{name}}-what" checked>
+        <input type="radio" class="rtoc-help-radio rtoc-help-radio-why" name="{{name}}" id="{{name}}-why">
+        <input type="radio" class="rtoc-help-radio rtoc-help-radio-how" name="{{name}}" id="{{name}}-how">
+        {{#hasfeatures}}<input type="radio" class="rtoc-help-radio rtoc-help-radio-feat" name="{{name}}" id="{{name}}-feat">{{/hasfeatures}}
+        <div class="rtoc-help-tabbar">
+            <label for="{{name}}-what" class="rtoc-help-tab rtoc-help-tab-what">{{#str}}lib_help_tab_what, local_rtocompliance{{/str}}</label>
+            <label for="{{name}}-why" class="rtoc-help-tab rtoc-help-tab-why">{{#str}}lib_help_tab_why, local_rtocompliance{{/str}}</label>
+            <label for="{{name}}-how" class="rtoc-help-tab rtoc-help-tab-how">{{#str}}lib_help_tab_how, local_rtocompliance{{/str}}</label>
+            {{#hasfeatures}}
+            <label for="{{name}}-feat" class="rtoc-help-tab rtoc-help-tab-feat"><svg class="rtoc-help-tab-ic" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/></svg>{{#str}}lib_help_tab_features, local_rtocompliance{{/str}}</label>
+            {{/hasfeatures}}
+        </div>
+        {{#what}}<div class="rtoc-help-panel rtoc-help-panel-what">{{> local_rtocompliance/lib_help_panel}}</div>{{/what}}
+        {{#why}}<div class="rtoc-help-panel rtoc-help-panel-why">{{> local_rtocompliance/lib_help_panel}}</div>{{/why}}
+        {{#how}}<div class="rtoc-help-panel rtoc-help-panel-how">{{> local_rtocompliance/lib_help_panel}}</div>{{/how}}
+        {{#hasfeatures}}
+        <div class="rtoc-help-panel rtoc-help-panel-feat">
+            <ul class="rtoc-help-featlist">
+                {{#features}}
+                <li><span class="rtoc-help-feat-ic"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span>{{#hastitle}}<span class="rtoc-help-feat-t">{{title}}.</span> {{/hastitle}}<span class="rtoc-help-feat-d">{{desc}}</span></span></li>
+                {{/features}}
+            </ul>
+        </div>
+        {{/hasfeatures}}
+    </div>
+</div>

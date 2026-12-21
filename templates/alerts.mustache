@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/alerts
+
+    Predictive compliance alerts page.
+
+    Context variables required for this template:
+    * scanurl - Run compliance scan URL.
+    * statcardshtml - Rendered summary stat cards.
+    * filters - Severity filter buttons: url, label, active.
+    * hasalerts - Whether there are alerts.
+    * alerts - Alerts: severityclass, severity, alerttype, daystext, risktext, title (HTML), description (HTML),
+      recommendation (HTML), acknowledgeurl, resolveurl, dismissurl.
+
+    Example context (json):
+    {
+        "scanurl": "https://example.com/scan",
+        "statcardshtml": "",
+        "filters": [{"url": "https://example.com/f", "label": "All", "active": true}],
+        "hasalerts": true,
+        "alerts": [{"severityclass": "galr-sev-high", "severity": "High", "alerttype": "trainer_currency",
+                    "daystext": "12 days left", "risktext": "Risk: 70%", "title": "Trainer currency expiring",
+                    "description": "<p>Two trainers</p>", "recommendation": "", "acknowledgeurl": "https://example.com/a",
+                    "resolveurl": "https://example.com/r", "dismissurl": "https://example.com/d"}]
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} galr_heading, local_rtocompliance {{/str}}</h2>
+        <a href="{{scanurl}}" class="btn btn-primary">{{#str}} galr_runscan, local_rtocompliance {{/str}}</a>
+    </div>
+    <div class="form-card galr-summary">{{{statcardshtml}}}</div>
+    <div class="filter-tabs galr-filters" id="filters">
+        {{#filters}}<a href="{{url}}" class="btn btn-sm {{#active}}btn-primary{{/active}}{{^active}}btn-secondary{{/active}}">{{label}}</a>{{/filters}}
+    </div>
+    {{#hasalerts}}
+    <div class="alerts-list">
+        {{#alerts}}
+        <div class="alert-card galr-card {{severityclass}}">
+            <div class="galr-card-top">
+                <div>
+                    <span class="badge galr-sevbadge">{{severity}}</span>
+                    <span class="badge badge-secondary galr-typebadge">{{alerttype}}</span>
+                    {{#daystext}}<span class="text-muted galr-days">{{daystext}}</span>{{/daystext}}
+                </div>
+                {{#risktext}}<span class="galr-risk">{{risktext}}</span>{{/risktext}}
+            </div>
+            <h4 class="galr-title">{{{title}}}</h4>
+            <p class="galr-desc">{{{description}}}</p>
+            {{#recommendation}}<p class="galr-rec"><strong>{{#str}} galr_recommended, local_rtocompliance {{/str}} </strong>{{{recommendation}}}</p>{{/recommendation}}
+            <div class="galr-actions">
+                {{#acknowledgeurl}}<a href="{{acknowledgeurl}}" class="btn btn-sm btn-secondary">{{#str}} galr_acknowledge, local_rtocompliance {{/str}}</a>{{/acknowledgeurl}}
+                <a href="{{resolveurl}}" class="btn btn-sm btn-primary">{{#str}} galr_resolve, local_rtocompliance {{/str}}</a>
+                <a href="{{dismissurl}}" class="btn btn-sm btn-outline-secondary">{{#str}} galr_dismiss, local_rtocompliance {{/str}}</a>
+            </div>
+        </div>
+        {{/alerts}}
+    </div>
+    {{/hasalerts}}
+    {{^hasalerts}}
+    <div class="empty-state">
+        <div class="galr-ok">&#10003;</div>
+        <h3>{{#str}} galr_empty, local_rtocompliance {{/str}}</h3>
+        <p>{{#str}} galr_empty_text, local_rtocompliance {{/str}}</p>
+        <a href="{{scanurl}}" class="btn btn-primary">{{#str}} galr_runscan, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/hasalerts}}
+</div>

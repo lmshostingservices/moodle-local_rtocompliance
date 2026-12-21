@@ -1,0 +1,246 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/rpl_edit
+
+    Add or edit an RPL / credit transfer record.
+
+    Context variables required for this template:
+    * heading - Page heading.
+    * backurl - Register URL (back and cancel links).
+    * action, sesskey, id, tab - Form target and hidden fields.
+    * typeoptions, studentoptions, equivoptions, assessoroptions, decisionoptions, methodoptions -
+      Select options: value, label, selected.
+    * studentname, unitcode, unitname, qualcode, qualname, supersededunitcode, sourcequalcode, sourcertoid,
+      assessorname, evidencedescription, evidencematrix, evidencefiles, decisiondate, decisionreason,
+      occdate - Field values.
+    * usiverified, outcomecommunicated - Checkbox states.
+    * ctupload, rplupload - Upload blocks (see local_rtocompliance/rpl_edit_upload).
+    * taenote - TAE advisory for the selected assessor: ok, text (or empty).
+    * matrixseed - JSON array of saved matrix rows.
+    * judgeoptions - JSON array of [value, label] judgement options.
+    * submitlabel - Submit button label.
+    * deleteurl - Delete URL (empty for a new record).
+
+    Example context (json):
+    {
+        "heading": "Add RPL / Credit Transfer Record",
+        "backurl": "#", "action": "#", "sesskey": "abc", "id": 0, "tab": "rpl",
+        "typeoptions": [{"value": "rpl", "label": "RPL", "selected": true}],
+        "studentoptions": [{"value": "", "label": "No student selected", "selected": true}],
+        "equivoptions": [], "assessoroptions": [], "decisionoptions": [], "methodoptions": [],
+        "studentname": "", "unitcode": "", "unitname": "", "qualcode": "", "qualname": "",
+        "supersededunitcode": "", "sourcequalcode": "", "sourcertoid": "", "assessorname": "",
+        "evidencedescription": "", "evidencematrix": "", "evidencefiles": "", "decisiondate": "",
+        "decisionreason": "", "occdate": "", "usiverified": false, "outcomecommunicated": false,
+        "ctupload": {"heading": "Source certificate", "instructions": "Upload it.", "hasid": false, "emptyhint": "Save first.", "inputname": "ct_sourcecert"},
+        "rplupload": {"heading": "RPL evidence files", "instructions": "Upload it.", "hasid": false, "emptyhint": "Save first.", "inputname": "rpl_evidence"},
+        "taenote": {"ok": true, "text": "Current TAE"},
+        "matrixseed": "[]",
+        "judgeoptions": "[[\"\",\"-- Judgement --\"]]",
+        "submitlabel": "Save Record",
+        "deleteurl": ""
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+        <a href="{{backurl}}" class="btn btn-secondary">{{#str}}rpl_e_ed_back, local_rtocompliance{{/str}}</a>
+    </div>
+    <form method="post" action="{{action}}" enctype="multipart/form-data" class="rpl-e-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="save">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="tab" value="{{tab}}">
+
+        <div class="form-section">
+            <h4 class="rpl-e-sec-h">{{#str}}rpl_e_ed_sec_type, local_rtocompliance{{/str}}</h4>
+            <div class="form-group">
+                <label for="rpltype" class="form-label">{{#str}}rpl_e_ed_l_type, local_rtocompliance{{/str}}</label>
+                <select id="rpltype" class="form-control" required="required" name="rpltype">
+                    {{#typeoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/typeoptions}}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="studentid" class="form-label">{{#str}}rpl_e_ed_l_student, local_rtocompliance{{/str}}</label>
+                <div class="rtoc-student-picker">
+                    <select id="studentid" class="form-control" name="studentid">
+                        {{#studentoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/studentoptions}}
+                    </select>
+                </div>
+                <small class="form-text text-muted">{{#str}}rpl_e_ed_student_help, local_rtocompliance{{/str}}</small>
+            </div>
+            <div class="form-group">
+                <label for="studentname" class="form-label">{{#str}}rpl_e_ed_l_studentname, local_rtocompliance{{/str}}</label>
+                <input type="text" name="studentname" id="studentname" value="{{studentname}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_studentname, local_rtocompliance{{/cleanstr}}">
+            </div>
+        </div>
+
+        <div class="form-section rpl-e-sec">
+            <h4 class="rpl-e-sec-h">{{#str}}rpl_e_ed_sec_unit, local_rtocompliance{{/str}}</h4>
+            <div class="form-row rpl-e-grid12">
+                <div class="form-group">
+                    <label for="unitcode" class="form-label">{{#str}}rpl_e_ed_l_unitcode, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="unitcode" id="unitcode" value="{{unitcode}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_unitcode, local_rtocompliance{{/cleanstr}}">
+                </div>
+                <div class="form-group">
+                    <label for="unitname" class="form-label">{{#str}}rpl_e_ed_l_unitname, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="unitname" id="unitname" value="{{unitname}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_unitname, local_rtocompliance{{/cleanstr}}">
+                </div>
+            </div>
+            <div class="form-row rpl-e-grid12 rpl-e-mt12">
+                <div class="form-group">
+                    <label for="qualcode" class="form-label">{{#str}}rpl_e_ed_l_qualcode, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="qualcode" id="qualcode" value="{{qualcode}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_qualcode, local_rtocompliance{{/cleanstr}}">
+                </div>
+                <div class="form-group">
+                    <label for="qualname" class="form-label">{{#str}}rpl_e_ed_l_qualname, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="qualname" id="qualname" value="{{qualname}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_qualname, local_rtocompliance{{/cleanstr}}">
+                </div>
+            </div>
+            <div class="form-row rpl-e-grid11 rpl-e-mt12">
+                <div class="form-group">
+                    <label for="supersededunitcode" class="form-label">{{#str}}rpl_e_ed_l_superseded, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="supersededunitcode" id="supersededunitcode" value="{{supersededunitcode}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_superseded, local_rtocompliance{{/cleanstr}}">
+                    <div class="form-text text-muted rpl-e-help">{{#str}}rpl_e_ed_superseded_help, local_rtocompliance{{/str}}</div>
+                </div>
+                <div class="form-group">
+                    <label for="unitequivalence" class="form-label">{{#str}}rpl_e_ed_l_equiv, local_rtocompliance{{/str}}</label>
+                    <select id="unitequivalence" class="form-control" name="unitequivalence">
+                        {{#equivoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/equivoptions}}
+                    </select>
+                    <div class="form-text text-muted rpl-e-help">{{#str}}rpl_e_ed_equiv_help, local_rtocompliance{{/str}}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section rpl-e-sec" id="credit-transfer-section">
+            <h4 class="rpl-e-sec-h">{{#str}}rpl_e_ed_sec_ct, local_rtocompliance{{/str}}</h4>
+            <div class="form-row rpl-e-grid11">
+                <div class="form-group">
+                    <label for="sourcequalcode" class="form-label">{{#str}}rpl_e_ed_l_sourcequal, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="sourcequalcode" id="sourcequalcode" value="{{sourcequalcode}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_sourcequal, local_rtocompliance{{/cleanstr}}">
+                </div>
+                <div class="form-group">
+                    <label for="sourcertoid" class="form-label">{{#str}}rpl_e_ed_l_sourcerto, local_rtocompliance{{/str}}</label>
+                    <input type="text" name="sourcertoid" id="sourcertoid" value="{{sourcertoid}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_sourcerto, local_rtocompliance{{/cleanstr}}">
+                </div>
+            </div>
+            <div class="form-group rpl-e-mt12">
+                <div class="rpl-e-checkrow">
+                    <input type="checkbox" name="usitranscriptverified" id="usitranscriptverified" value="1" class="form-check-input"{{#usiverified}} checked="checked"{{/usiverified}}>
+                    <label for="usitranscriptverified" class="form-check-label rpl-e-checklabel">{{#str}}rpl_e_ed_l_usi, local_rtocompliance{{/str}}</label>
+                </div>
+            </div>
+            {{#ctupload}}{{> local_rtocompliance/rpl_edit_upload}}{{/ctupload}}
+        </div>
+
+        <div class="form-section rpl-e-sec">
+            <h4 class="rpl-e-sec-h">{{#str}}rpl_e_ed_sec_evidence, local_rtocompliance{{/str}}</h4>
+            <div class="form-group">
+                <label for="assessoruserid" class="form-label">{{#str}}rpl_e_ed_l_assessor, local_rtocompliance{{/str}}</label>
+                <select id="assessoruserid" class="form-control" name="assessoruserid">
+                    {{#assessoroptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/assessoroptions}}
+                </select>
+                {{#taenote}}
+                <div class="form-text {{#ok}}rpl-e-tae-ok{{/ok}}{{^ok}}rpl-e-tae-warn{{/ok}}">{{text}}</div>
+                {{/taenote}}
+            </div>
+            <div class="form-group rpl-e-mt12">
+                <label for="assessorname" class="form-label">{{#str}}rpl_e_ed_l_assessorname, local_rtocompliance{{/str}}</label>
+                <input type="text" name="assessorname" id="assessorname" value="{{assessorname}}" class="form-control" placeholder="{{#cleanstr}}rpl_e_ed_ph_assessorname, local_rtocompliance{{/cleanstr}}">
+            </div>
+            <div class="form-group rpl-e-mt12">
+                <label for="evidencedescription" class="form-label">{{#str}}rpl_e_ed_l_evdesc, local_rtocompliance{{/str}}</label>
+                <textarea name="evidencedescription" id="evidencedescription" class="form-control" rows="4" placeholder="{{#cleanstr}}rpl_e_ed_ph_evdesc, local_rtocompliance{{/cleanstr}}">{{evidencedescription}}</textarea>
+            </div>
+            <div class="form-group rpl-e-mt16">
+                <label class="form-label">{{#str}}rpl_e_ed_l_matrix, local_rtocompliance{{/str}}</label>
+                <p class="text-muted rpl-e-matrix-help">{{#str}}rpl_e_ed_matrix_help, local_rtocompliance{{/str}}</p>
+                <table class="table table-sm rpl-e-matrix" id="rpl-matrix-table" data-seed="{{matrixseed}}" data-judge-options="{{judgeoptions}}" data-ph-criterion="{{#cleanstr}}rpl_e_ed_ph_mcrit, local_rtocompliance{{/cleanstr}}" data-ph-evidence="{{#cleanstr}}rpl_e_ed_ph_mevid, local_rtocompliance{{/cleanstr}}" data-remove="{{#cleanstr}}remove, core{{/cleanstr}}">
+                    <thead><tr>
+                        <th class="rpl-e-w34">{{#str}}rpl_e_ed_m_crit, local_rtocompliance{{/str}}</th>
+                        <th class="rpl-e-w40">{{#str}}rpl_e_ed_m_evid, local_rtocompliance{{/str}}</th>
+                        <th class="rpl-e-w20">{{#str}}rpl_e_ed_m_judge, local_rtocompliance{{/str}}</th>
+                        <th class="rpl-e-w6"></th>
+                    </tr></thead>
+                    <tbody id="rpl-matrix-body"></tbody>
+                </table>
+                <button type="button" id="rpl-matrix-add" class="btn btn-sm btn-outline-secondary">{{#str}}rpl_e_ed_m_add, local_rtocompliance{{/str}}</button>
+                <input type="hidden" name="evidencematrix" id="evidencematrix" value="{{evidencematrix}}">
+            </div>
+            {{#rplupload}}{{> local_rtocompliance/rpl_edit_upload}}{{/rplupload}}
+            <div class="form-group rpl-e-mt12">
+                <label for="evidencefiles" class="form-label">{{#str}}rpl_e_ed_l_evfiles, local_rtocompliance{{/str}}</label>
+                <textarea name="evidencefiles" id="evidencefiles" class="form-control" rows="3" placeholder="{{#cleanstr}}rpl_e_ed_ph_evfiles, local_rtocompliance{{/cleanstr}}">{{evidencefiles}}</textarea>
+            </div>
+        </div>
+
+        <div class="form-section rpl-e-sec">
+            <h4 class="rpl-e-sec-h">{{#str}}rpl_e_th_decision, local_rtocompliance{{/str}}</h4>
+            <div class="form-row rpl-e-grid11">
+                <div class="form-group">
+                    <label for="decision" class="form-label">{{#str}}rpl_e_ed_l_decision, local_rtocompliance{{/str}}</label>
+                    <select id="decision" class="form-control" required="required" name="decision">
+                        {{#decisionoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/decisionoptions}}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="decisiondate" class="form-label">{{#str}}rpl_e_th_date, local_rtocompliance{{/str}}</label>
+                    <input type="date" name="decisiondate" id="decisiondate" value="{{decisiondate}}" class="form-control">
+                </div>
+            </div>
+            <div class="form-group rpl-e-mt12">
+                <label for="decisionreason" class="form-label">{{#str}}rpl_e_ed_l_reason, local_rtocompliance{{/str}}</label>
+                <p class="text-muted rpl-e-reason-help">{{#str}}rpl_e_ed_reason_help, local_rtocompliance{{/str}}</p>
+                <textarea name="decisionreason" id="decisionreason" class="form-control" rows="5" placeholder="{{#cleanstr}}rpl_e_ed_ph_reason, local_rtocompliance{{/cleanstr}}">{{decisionreason}}</textarea>
+            </div>
+            <div class="form-group rpl-e-occ">
+                <div class="form-check">
+                    <input type="checkbox" name="outcomecommunicated" id="outcomecommunicated" value="1" class="form-check-input"{{#outcomecommunicated}} checked="checked"{{/outcomecommunicated}}>
+                    <label for="outcomecommunicated" class="form-check-label rpl-e-ml6">{{#str}}rpl_e_ed_l_occ, local_rtocompliance{{/str}}</label>
+                </div>
+                <p class="text-muted rpl-e-occ-help">{{#str}}rpl_e_ed_occ_help, local_rtocompliance{{/str}}</p>
+                <div class="form-row rpl-e-grid11 rpl-e-mt8">
+                    <div class="form-group">
+                        <label for="outcomecommunicateddate" class="form-label">{{#str}}rpl_e_ed_l_occdate, local_rtocompliance{{/str}}</label>
+                        <input type="date" name="outcomecommunicateddate" id="outcomecommunicateddate" value="{{occdate}}" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="outcomecommunicatedmethod" class="form-label">{{#str}}rpl_e_ed_l_method, local_rtocompliance{{/str}}</label>
+                        <select id="outcomecommunicatedmethod" class="form-control" name="outcomecommunicatedmethod">
+                            {{#methodoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/methodoptions}}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rpl-e-actions">
+            <button type="submit" class="btn btn-primary">{{submitlabel}}</button>
+            <a href="{{backurl}}" class="btn btn-secondary">{{#str}}cancel, core{{/str}}</a>
+            {{#deleteurl}}
+            <a href="{{deleteurl}}" class="btn btn-danger" data-rtoc-confirm="{{#cleanstr}}rpl_e_ed_delete_confirm, local_rtocompliance{{/cleanstr}}">{{#str}}rpl_e_ed_delete, local_rtocompliance{{/str}}</a>
+            {{/deleteurl}}
+        </div>
+    </form>
+</div>
+{{#js}}
+require(['local_rtocompliance/rpl_edit'], function(mod) {
+    mod.init();
+});
+{{/js}}

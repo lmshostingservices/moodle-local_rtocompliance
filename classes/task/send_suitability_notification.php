@@ -33,8 +33,13 @@ namespace local_rtocompliance\task;
 defined('MOODLE_INTERNAL') || die();
 
 class send_suitability_notification extends \core\task\adhoc_task {
+    /**
+     * Task name.
+     *
+     * @return string
+     */
     public function get_name() {
-        return 'Send eligibility check admin notification';
+        return get_string('kst_task_name', 'local_rtocompliance');
     }
 
     public function execute() {
@@ -64,18 +69,27 @@ class send_suitability_notification extends \core\task\adhoc_task {
             return;
         }
 
-        $rtonamen = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
+        $rtonamen = get_config('local_rtocompliance', 'rtoname') ?: get_string('suitview_yourrto', 'local_rtocompliance');
         $viewurl   = (new \moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $suit->id]))->out(false);
 
         $adminsnfy = get_admins();
         $sent = 0;
         foreach ($adminsnfy as $adm) {
-            $subj = '[' . $rtonamen . '] Eligibility Check awaiting review — ' . fullname($student);
-            $body = "A student has completed their Pre-Enrolment Eligibility Check and is awaiting your review.\n\n"
-                . "Student: " . fullname($student) . " <" . $student->email . ">\n"
-                . "Qualification: " . $tas->qualificationcode . " " . $tas->qualificationname . "\n"
-                . "Submitted: " . userdate($suit->timecompleted ?: time()) . "\n\n"
-                . "Review the submission at:\n" . $viewurl;
+            $mail = (object)[
+                'rto' => $rtonamen,
+                'student' => fullname($student),
+                'email' => $student->email,
+                'qualification' => $tas->qualificationcode . ' ' . $tas->qualificationname,
+                'submitted' => userdate($suit->timecompleted ?: time()),
+                'url' => $viewurl,
+            ];
+            $subj = get_string('kst_task_subject', 'local_rtocompliance', $mail);
+            // Plain-text email: one language string per line, laid out as before.
+            $body = get_string('kst_task_intro', 'local_rtocompliance', $mail) . "\n\n"
+                . get_string('kst_task_student', 'local_rtocompliance', $mail) . "\n"
+                . get_string('kst_task_qualification', 'local_rtocompliance', $mail) . "\n"
+                . get_string('kst_task_submitted', 'local_rtocompliance', $mail) . "\n\n"
+                . get_string('kst_task_review', 'local_rtocompliance', $mail) . "\n" . $viewurl;
             $result = email_to_user($adm, $student, $subj, $body);
             if ($result) {
                 $sent++;

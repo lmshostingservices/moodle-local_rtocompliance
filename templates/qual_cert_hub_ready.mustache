@@ -1,0 +1,104 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qual_cert_hub_ready
+
+    Qualification Certificate Hub, Ready to Issue tab.
+
+    Context variables required for this template:
+    * nocompleters, hint - Nobody has completed the qualification.
+    * haspending, pendingsummary - Students still waiting for a Testamur.
+    * missingsettings, settingsurl - Missing RTO settings banner.
+    * usicallout - USI callout HTML.
+    * issuanceurl, issuenone, issuemessage - Issue form and confirmation texts.
+    * rows - Pending students: uid, held, tint, heldtitle, fullname, suspended, username, email, completed, usibadge, reason, fixlink.
+    * hasissued, issuedsummary, issuedrows (fullname, username, email) - Students who already hold a Testamur.
+
+    Example context (json):
+    {
+        "nocompleters": false, "hint": "", "haspending": true, "pendingsummary": "<strong>1 student(s)</strong> have completed",
+        "missingsettings": "", "settingsurl": "#", "usicallout": "", "issuanceurl": "#", "issuenone": "Select one",
+        "issuemessage": "Issue for {n}?",
+        "rows": [{"uid": 3, "held": false, "tint": false, "heldtitle": "", "fullname": "Sam Student", "suspended": false,
+            "username": "stu1", "email": "stu1@example.com", "completed": "19/12/26", "usibadge": "", "reason": "", "fixlink": ""}],
+        "hasissued": false, "issuedsummary": "", "issuedrows": []
+    }
+}}
+{{#nocompleters}}
+<div class="no-deadlines"><p>{{#str}} cgqc_nocompleters, local_rtocompliance {{/str}}</p><p class="chub-hint">{{hint}}</p></div>
+{{/nocompleters}}
+{{^nocompleters}}
+{{#haspending}}
+<div class="chub-okbox">{{{pendingsummary}}}</div>
+{{#missingsettings}}
+<div class="cgcc-missing">
+    <div class="cgcc-missing-title">{{#str}} cgqc_missing_title, local_rtocompliance {{/str}}</div>
+    <div class="cgcc-missing-body">{{#str}} cgcc_missing_desc, local_rtocompliance, {{missingsettings}} {{/str}} <a href="{{settingsurl}}" class="fw-bold">{{#str}} cte_list_brand_open, local_rtocompliance {{/str}}</a></div>
+</div>
+{{/missingsettings}}
+{{{usicallout}}}
+<form method="post" action="{{issuanceurl}}">
+    <div class="chub-controls">
+        <label class="chub-controls-label"><input type="checkbox" id="hub-select-all" data-rtoc-checkall=".hub-student-cb" checked> <strong>{{#str}} chub_selectall, local_rtocompliance {{/str}}</strong></label>
+        <label class="chub-controls-label"><input type="checkbox" name="sendemail" value="1" checked> {{#str}} chub_emailcert, local_rtocompliance {{/str}}</label>
+        <label class="chub-controls-label" title="{{#cleanstr}} chub_t_forceregen, local_rtocompliance {{/cleanstr}}"><input type="checkbox" name="forceregen" value="1"> {{#str}} chub_forceregen, local_rtocompliance {{/str}}</label>
+        <button type="submit" class="btn btn-success" data-rtoc-on="click:hubIssueSelected" data-rtoc-none="{{issuenone}}" data-rtoc-message="{{issuemessage}}">{{#str}} chub_issueselected, local_rtocompliance {{/str}}</button>
+        <span class="chub-costnote">{{#str}} chub_costnote, local_rtocompliance {{/str}}</span>
+    </div>
+    <table class="generaltable">
+        <thead>
+            <tr>
+                <th class="cgqc-th-check"></th>
+                <th>{{#str}} cgcc_col_student, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} cgqc_col_username, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} ccrt_reg_col_email, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} chub_col_completiondate, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} cgqc_colt_usi, local_rtocompliance {{/cleanstr}}">{{#str}} cgcc_col_usi, local_rtocompliance {{/str}}</th>
+                <th>{{#str}} chub_col_account, local_rtocompliance {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr{{#tint}} class="cgqc-row-held"{{/tint}}>
+                <td><input type="checkbox" class="hub-student-cb" name="userids[]" value="{{uid}}" aria-label="{{fullname}}"{{#held}} disabled title="{{heldtitle}}"{{/held}}{{^held}} checked{{/held}}></td>
+                <td>{{fullname}}{{#suspended}} <span title="{{#cleanstr}} chub_t_suspended, local_rtocompliance {{/cleanstr}}" class="cgcc-suspended">{{#str}} cgcc_suspended, local_rtocompliance {{/str}}</span>{{/suspended}}</td>
+                <td>{{username}}</td>
+                <td>{{email}}</td>
+                <td>{{completed}}</td>
+                <td>{{{usibadge}}}{{#reason}}<div class="cgcc-holdreason">{{reason}}</div>{{/reason}}{{#fixlink}}<div class="cgcc-mt4">{{{fixlink}}}</div>{{/fixlink}}</td>
+                <td>{{#suspended}}<span title="{{#cleanstr}} chub_t_suspendedacct, local_rtocompliance {{/cleanstr}}" class="chub-acct-suspended">{{#str}} chub_acct_suspended, local_rtocompliance {{/str}}</span>{{/suspended}}{{^suspended}}<span title="{{#cleanstr}} chub_t_activeacct, local_rtocompliance {{/cleanstr}}" class="chub-acct-active">{{#str}} chub_acct_active, local_rtocompliance {{/str}}</span>{{/suspended}}</td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</form>
+{{/haspending}}
+{{^haspending}}
+<div class="no-deadlines chub-allissued"><p>{{#str}} chub_ready_allissued, local_rtocompliance {{/str}}</p></div>
+{{/haspending}}
+{{#hasissued}}
+<details class="chub-mt16">
+    <summary class="chub-summary">{{issuedsummary}}</summary>
+    <table class="generaltable chub-mt8">
+        <thead><tr><th>{{#str}} cgcc_col_student, local_rtocompliance {{/str}}</th><th>{{#str}} cgqc_col_username, local_rtocompliance {{/str}}</th><th>{{#str}} ccrt_reg_col_email, local_rtocompliance {{/str}}</th></tr></thead>
+        <tbody>
+            {{#issuedrows}}<tr><td>{{fullname}}</td><td>{{username}}</td><td>{{email}}</td></tr>{{/issuedrows}}
+        </tbody>
+    </table>
+</details>
+{{/hasissued}}
+{{/nocompleters}}

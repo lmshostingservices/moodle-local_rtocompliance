@@ -146,8 +146,8 @@ if (!$total) {
         $displayname = trim($row->moodlelastname . ', ' . $row->moodlefirstname, ' ,');
         $moodlename = trim($comparison['moodle_firstname'] . ' ' . $comparison['moodle_lastname']);
         $rtoname = trim($comparison['rto_firstname'] . ' ' . $comparison['rto_lastname']);
-        $moodlename = $moodlename === '' ? '(blank)' : $moodlename;
-        $rtoname = $rtoname === '' ? '(blank)' : $rtoname;
+        $moodlename = $moodlename === '' ? get_string('unm_blank', 'local_rtocompliance') : $moodlename;
+        $rtoname = $rtoname === '' ? get_string('unm_blank', 'local_rtocompliance') : $rtoname;
 
         $reviewfields = [];
         if (!$comparison['firstname_matches']) {
@@ -178,7 +178,11 @@ if (!$total) {
             s($displayname),
             s($moodlename),
             s($rtoname),
-            s(implode(', ', $reviewfields) . ' — ' . $status),
+            s(get_string(
+                'unm_review_status',
+                'local_rtocompliance',
+                (object) ['fields' => implode(', ', $reviewfields), 'status' => $status]
+            )),
             $action,
         ];
     }

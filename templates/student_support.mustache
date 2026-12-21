@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/student_support
+
+    Student Support page (Standards 2.3 – 2.6): intro, live dashboard and the three checklists
+    that the local_rtocompliance/student_support module fills in.
+
+    Context variables required for this template:
+    * state - Saved checklist state (JSON).
+    * studentsurl - Student Records URL.
+    * inputurl - Trainer Input URL.
+
+    Example context (json):
+    {
+        "state": "{}",
+        "studentsurl": "https://example.com/local/rtocompliance/students.php",
+        "inputurl": "https://example.com/local/rtocompliance/student_support_input.php"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}}ssup_heading, local_rtocompliance{{/str}}</h2>
+    </div>
+
+    <div class="info-card">
+        <h4>{{#str}}ssup_intro_title, local_rtocompliance{{/str}}</h4>
+        <p>{{#str}}ssup_intro, local_rtocompliance{{/str}}</p>
+    </div>
+
+    <div class="info-card ssup-dashcard">
+        <h4 class="ssup-dashtitle">{{#str}}ssup_dashboard, local_rtocompliance{{/str}}</h4>
+        <div id="rtoSupportDashboard" class="ssup-dash" data-state="{{state}}">{{#str}}ssup_loading, local_rtocompliance{{/str}}</div>
+    </div>
+
+    <div class="ssup-grid">
+        <div class="info-card m-0">
+            <h4>{{#str}}ssup_services, local_rtocompliance{{/str}}</h4>
+            <p class="ssup-help">{{#str}}ssup_services_help, local_rtocompliance{{/str}}</p>
+            <div id="rtoSupportServices"></div>
+        </div>
+        <div class="info-card m-0">
+            <h4>{{#str}}ssup_adjust, local_rtocompliance{{/str}}</h4>
+            <p class="ssup-help">{{#str}}ssup_adjust_help, local_rtocompliance{{/str}}</p>
+            <div id="rtoAdjustmentsList"></div>
+        </div>
+        <div class="info-card m-0">
+            <h4>{{#str}}ssup_wellbeing, local_rtocompliance{{/str}}</h4>
+            <p class="ssup-help">{{#str}}ssup_wellbeing_help, local_rtocompliance{{/str}}</p>
+            <div id="rtoWellbeingSupport"></div>
+        </div>
+    </div>
+
+    <div class="ssup-related">
+        <h4 class="ssup-relatedtitle">{{#str}}ssup_related, local_rtocompliance{{/str}}</h4>
+        <div class="ssup-relatedlinks">
+            <a href="{{studentsurl}}" class="btn btn-outline-primary btn-sm">{{#str}}student_records, local_rtocompliance{{/str}}</a>
+            <a href="{{inputurl}}" class="btn btn-outline-primary btn-sm">{{#str}}ssup_trainerinput, local_rtocompliance{{/str}}</a>
+        </div>
+    </div>
+</div>
