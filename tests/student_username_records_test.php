@@ -106,9 +106,9 @@ class student_username_records_test extends \advanced_testcase {
         $this->assertStringContainsString('u.username', $source);
         $this->assertStringContainsString('$DB->sql_like_escape($search)', $source);
         $this->assertStringContainsString(":search7", $source);
-        $this->assertStringContainsString(
-            "'<code class=\"rtoc-username\">' . s((string)\$student->username) . '</code>'",
-            $source
-        );
+        $this->assertStringContainsString("'username' => (string) \$student->username,", $source);
+        $template = file_get_contents($CFG->dirroot . '/local/rtocompliance/templates/students.mustache');
+        // Double braces escape the username in the read-only cell.
+        $this->assertStringContainsString('<code class="rtoc-username">{{username}}</code>', $template);
     }
 }

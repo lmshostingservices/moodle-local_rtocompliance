@@ -37,10 +37,25 @@ class student_username_profile_test extends \advanced_testcase {
         global $CFG;
         $source = file_get_contents($CFG->dirroot . '/local/rtocompliance/student_profile.php');
 
-        $this->assertStringContainsString(
-            "Moodle username: <strong>' . s((string)\$user->username) . '</strong>",
-            $source
-        );
+        $this->resetAfterTest();
+        $this->assertStringContainsString("'username' => (string) \$user->username,", $source);
+        $this->assertStringContainsString("render_from_template('local_rtocompliance/student_profile_summary'", $source);
+
+        // The summary template shows the username read-only and escapes it.
+        global $OUTPUT;
+        $html = $OUTPUT->render_from_template('local_rtocompliance/student_profile_summary', [
+            'hero' => [
+                'initials' => 'CU',
+                'name' => 'Current User',
+                'username' => '<current&user>',
+                'clientid' => '',
+                'usi' => '',
+                'email' => 'c@example.com',
+                'pills' => [],
+            ],
+        ]);
+        $this->assertStringContainsString('<strong>&lt;current&amp;user&gt;</strong>', $html);
+        $this->assertStringNotContainsString('<current&user>', $html);
         $this->assertStringNotContainsString(
             "'username'",
             $this->valid_columns_source($source),

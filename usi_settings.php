@@ -533,7 +533,25 @@ if ($usiexport === 'pdf') {
     ];
     $pdf->writeHTML($OUTPUT->render_from_template('local_rtocompliance/usi_settings_pdfhead', $pdfctx),
         true, false, false, false, '');
-    $tbl = $OUTPUT->render_from_template('local_rtocompliance/usi_settings_pdftable', $pdfctx);
+    // TCPDF only reads widths, borders and padding from HTML attributes, so this PDF-only table is built here
+    // rather than in a page template (the HTML validator rejects those attributes in templates).
+    $pdfcols = ['name' => 16, 'username' => 14, 'email' => 20, 'clientid' => 8, 'usi' => 11, 'dob' => 10,
+        'status' => 13, 'vdate' => 8];
+    $tbl = html_writer::start_tag('table', ['border' => '0.4', 'cellpadding' => '3', 'style' => 'font-size:7.6pt;']);
+    $tbl .= html_writer::start_tag('thead');
+    $tbl .= html_writer::start_tag('tr', ['style' => 'background-color:#f1f5f9;font-weight:bold;']);
+    foreach ($pdfcols as $col => $width) {
+        $tbl .= html_writer::tag('th', get_string('usi_s_col_' . $col, 'local_rtocompliance'), ['width' => $width . '%']);
+    }
+    $tbl .= html_writer::end_tag('tr') . html_writer::end_tag('thead') . html_writer::start_tag('tbody');
+    foreach ($pdfrows as $pdfrow) {
+        $tbl .= html_writer::start_tag('tr');
+        foreach (array_keys($pdfcols) as $col) {
+            $tbl .= html_writer::tag('td', s($pdfrow[$col]));
+        }
+        $tbl .= html_writer::end_tag('tr');
+    }
+    $tbl .= html_writer::end_tag('tbody') . html_writer::end_tag('table');
     $pdf->writeHTML($tbl, true, false, false, false, '');
 
     $filename = 'usi-report-' . ($usifilter !== '' ? $usifilter : 'all') . '-' . date('Ymd-His') . '.pdf';

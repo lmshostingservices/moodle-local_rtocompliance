@@ -90,7 +90,7 @@
             {{/hascourses}}
         </div>
         <select id="rtoc-soa-userid" name="userid" class="csoa-hiddenselect" aria-hidden="true">
-            <option value=""></option>
+            <option value="">{{#str}} choosedots, core {{/str}}</option>
             {{#students}}<option value="{{value}}" data-quals="{{quals}}" data-cats="{{cats}}" data-catpath="{{catpath}}" data-courses="{{courses}}" data-username="{{username}}" data-email="{{email}}">{{label}}</option>{{/students}}
         </select>
         <div id="rtoc-picker-wrap" class="csoa-relative"></div>

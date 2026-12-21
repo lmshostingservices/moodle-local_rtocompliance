@@ -25,6 +25,7 @@
 - Two links in the TAS editor broke on sites installed in a subfolder.
 - Saving plugin settings with no changes showed a missing string.
 - The NAT Reconciliation start page showed its help card and boxes without the plugin's styling.
+- Templates now pass Moodle's HTML validation (form actions, select placeholders, block elements in labels); the USI PDF table is built in PHP because TCPDF needs table attributes.
 
 Nothing to do after upgrading.
 

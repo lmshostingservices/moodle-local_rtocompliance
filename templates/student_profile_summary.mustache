@@ -77,7 +77,7 @@
                 <tr><th>{{#str}}sp_ex_on, local_rtocompliance{{/str}}</th><td>{{#date}}{{date}}{{/date}}{{^date}}&mdash;{{/date}}</td></tr>
             </tbody></table>
             {{#canexempt}}
-            <form method="post" action="">
+            <form method="post">
                 <input type="hidden" name="sesskey" value="{{sesskey}}">
                 <input type="hidden" name="userid" value="{{userid}}">
                 <input type="hidden" name="usiexemptaction" value="revoke">
@@ -88,7 +88,7 @@
             {{^exempt}}
             <p class="sp-mb10">{{#str}}sp_ex_blocked, local_rtocompliance{{/str}}</p>
             {{#canexempt}}
-            <form method="post" action="">
+            <form method="post">
                 <input type="hidden" name="sesskey" value="{{sesskey}}">
                 <input type="hidden" name="userid" value="{{userid}}">
                 <input type="hidden" name="usiexemptaction" value="grant">

@@ -108,7 +108,7 @@
         </ul>
         <div class="rtoc-preview-iframe-wrap cte-list-iframewrap">
             <div id="rtocPreviewPlaceholder" class="p-4 text-center bg-light cte-list-placeholder" style="display:flex;"><p class="text-muted m-0">{{#str}} cte_list_clicktab, local_rtocompliance {{/str}}</p></div>
-            <iframe id="rtocPreviewIframe" src="" class="cte-list-iframe" style="display:none;" title="{{#cleanstr}} cte_list_previewtitle, local_rtocompliance {{/cleanstr}}" allowfullscreen="true"></iframe>
+            <iframe id="rtocPreviewIframe" class="cte-list-iframe" style="display:none;" title="{{#cleanstr}} cte_list_previewtitle, local_rtocompliance {{/cleanstr}}" allowfullscreen></iframe>
             <div id="rtocPreviewActions" class="p-2 bg-light border-top text-end" style="display:none;"></div>
         </div>
     </div>
@@ -123,7 +123,7 @@
             <input type="hidden" name="action" value="create">
             <div class="form-group mb-2">
                 <label for="rtocCreateCerttype" class="d-block small fw-bold mb-1">{{#str}} cert_template_certtype, local_rtocompliance {{/str}}</label>
-                <select id="rtocCreateCerttype" name="certtype" class="form-control" required="required">
+                <select id="rtocCreateCerttype" name="certtype" class="form-control">
                     {{#certtypes}}<option value="{{value}}">{{label}}</option>{{/certtypes}}
                 </select>
             </div>
