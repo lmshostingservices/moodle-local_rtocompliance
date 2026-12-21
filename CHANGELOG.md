@@ -24,6 +24,7 @@
 - Role tooltips on the Trainers page showed "&amp;" instead of "&".
 - Two links in the TAS editor broke on sites installed in a subfolder.
 - Saving plugin settings with no changes showed a missing string.
+- The NAT Reconciliation start page showed its help card and boxes without the plugin's styling.
 
 Nothing to do after upgrading.
 

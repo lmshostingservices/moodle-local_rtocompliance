@@ -6103,6 +6103,9 @@ $imports = $DB->get_records_sql(
     50
 );
 
+// The plugin's stylesheet is scoped to this body class, which admin_externalpage_setup() pages
+// do not get on their own (the results view above adds it the same way).
+$PAGE->add_body_class('path-local-rtocompliance');
 echo $OUTPUT->header();
 // Version 5.9.404: render the plugin's left-hand sidebar (this page was missing it). This
 // opens rtoc-layout-wrap + sidebar + rtoc-main-content, replacing the bare
