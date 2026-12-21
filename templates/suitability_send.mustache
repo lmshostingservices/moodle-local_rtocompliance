@@ -1,0 +1,134 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/suitability_send
+
+    Send (or resend) a Student Suitability Check: context note, previous checks and the send form.
+
+    Context variables required for this template:
+    * studentname, studentemail - The student.
+    * hasexisting - Whether checks were sent before.
+    * existing - Previous checks: qualification, status, statusclass, sent, completed, viewurl, resendurl.
+    * notas - Warning notification HTML when there is no approved TAS, else empty.
+    * sendform - false, or hidden (hidden inputs HTML), tasoptions, qualoptions, acsfoptions, llnoptions
+      (value, label, selected), manual, webhooknotice (HTML), overridedesc, stage2 (HTML).
+
+    Example context (json):
+    {
+        "studentname": "Sam Lee",
+        "studentemail": "sam@example.com",
+        "hasexisting": true,
+        "existing": [{"qualification": "BSB30120 Certificate III", "status": "Awaiting Response", "statusclass": "badge-info",
+            "sent": "1/12/26, 09:00", "completed": "-", "viewurl": "https://example.com/view", "resendurl": "https://example.com/resend"}],
+        "notas": "",
+        "sendform": {
+            "hidden": "",
+            "tasoptions": [{"value": 1, "label": "BSB30120: Certificate III in Business", "selected": false}],
+            "qualoptions": [{"value": "none", "label": "No prerequisite required", "selected": true}],
+            "acsfoptions": [{"value": "3", "label": "ACSF Level 3", "selected": true}],
+            "llnoptions": [{"value": "", "label": "Not yet assessed", "selected": true}],
+            "manual": true,
+            "webhooknotice": "",
+            "overridedesc": "",
+            "stage2": "<strong>Stage 2 - LLN:</strong> required ACSF level"
+        }
+    }
+}}
+<div class="alert alert-info kst-sd-maxw">
+    <strong>{{#str}} kst_sd_info_title, local_rtocompliance {{/str}}</strong>
+    <p class="kst-sd-info">{{#str}} kst_sd_info, local_rtocompliance {{/str}}</p>
+</div>
+<div class="generalbox mb-3 p-3">
+    <p><strong>{{#str}} kst_sd_studentlabel, local_rtocompliance {{/str}}</strong> {{studentname}} &lt;{{studentemail}}&gt;</p>
+</div>
+{{#hasexisting}}
+<h5 class="mt-3">{{#str}} suitability_existing, local_rtocompliance {{/str}}</h5>
+<table class="generaltable table-sm">
+    <thead>
+        <tr>
+            <th>{{#str}} suitview_qualification, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} kst_sd_th_status, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} suitview_sent, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} suitview_completed, local_rtocompliance {{/str}}</th>
+            <th>{{#str}} kst_sd_th_actions, local_rtocompliance {{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#existing}}
+        <tr>
+            <td>{{qualification}}</td>
+            <td><span class="badge {{statusclass}}">{{status}}</span></td>
+            <td>{{sent}}</td>
+            <td>{{completed}}</td>
+            <td><a href="{{viewurl}}" class="btn btn-sm btn-outline-secondary mr-1">{{#str}} view {{/str}}</a>{{#resendurl}}<a href="{{resendurl}}" class="btn btn-sm btn-outline-primary">{{#str}} suitability_resend, local_rtocompliance {{/str}}</a>{{/resendurl}}</td>
+        </tr>
+        {{/existing}}
+    </tbody>
+</table>
+{{/hasexisting}}
+{{{notas}}}
+{{#sendform}}
+<h5 class="mt-4">{{#str}} suitability_send_new, local_rtocompliance {{/str}}</h5>
+<form method="post" class="mt-2 kst-sd-form">
+    {{{hidden}}}
+    <label for="tasid" class="d-block mb-1 font-weight-bold">{{#str}} suitability_select_tas, local_rtocompliance {{/str}}</label>
+    <select id="tasid" name="tasid" class="form-control mb-3">
+        {{#tasoptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/tasoptions}}
+    </select>
+    <label for="req_prereq" class="d-block mb-1 font-weight-bold">{{#str}} kst_sd_prereq, local_rtocompliance {{/str}}</label>
+    <p class="text-muted small mb-1">{{#str}} kst_sd_prereq_help, local_rtocompliance {{/str}}</p>
+    <select id="req_prereq" name="req_prereq" class="form-control mb-3">
+        {{#qualoptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/qualoptions}}
+    </select>
+    <label for="req_lln_level" class="d-block mb-1 font-weight-bold">{{#str}} kst_sd_reqlln, local_rtocompliance {{/str}}</label>
+    <p class="text-muted small mb-1">{{#str}} kst_sd_reqlln_help, local_rtocompliance {{/str}}</p>
+    <select id="req_lln_level" name="req_lln_level" class="form-control mb-3">
+        {{#acsfoptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/acsfoptions}}
+    </select>
+    {{#manual}}
+    <label for="lln_actual_level" class="d-block mb-1 font-weight-bold">{{#str}} kst_sd_actlln_known, local_rtocompliance {{/str}}</label>
+    <p class="text-muted small mb-1">{{#str}} kst_sd_actlln_help, local_rtocompliance {{/str}}</p>
+    <select id="lln_actual_level" name="lln_actual_level" class="form-control mb-3">
+        {{#llnoptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/llnoptions}}
+    </select>
+    {{/manual}}
+    {{^manual}}
+    <div class="alert alert-info mb-3">{{{webhooknotice}}}</div>
+    <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="lln_manual_override" name="lln_manual_override" value="1" data-rtoc-shows="lln_manual_block">
+        <label class="form-check-label font-weight-bold" for="lln_manual_override">{{#str}} lln_send_manual_override, local_rtocompliance {{/str}}</label>
+        <p class="text-muted small mb-1">{{overridedesc}}</p>
+    </div>
+    <div class="mb-3" id="lln_manual_block" style="display:none">
+        <label for="lln_actual_level" class="d-block mb-1 font-weight-bold">{{#str}} kst_sd_actlln, local_rtocompliance {{/str}}</label>
+        <select id="lln_actual_level" name="lln_actual_level" class="form-control">
+            {{#llnoptions}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/llnoptions}}
+        </select>
+    </div>
+    {{/manual}}
+    <button type="submit" class="btn btn-primary">{{#str}} suitability_send_btn, local_rtocompliance {{/str}}</button>
+</form>
+<div class="mt-4 p-3 bg-light rounded kst-sd-form">
+    <strong>{{#str}} kst_sd_flow_title, local_rtocompliance {{/str}}</strong>
+    <ol class="mt-2 mb-0">
+        <li>{{#str}} kst_sd_stage1, local_rtocompliance {{/str}}</li>
+        <li>{{{stage2}}}</li>
+        <li>{{#str}} kst_sd_stage3, local_rtocompliance {{/str}}</li>
+        <li>{{#str}} kst_sd_stage4, local_rtocompliance {{/str}}</li>
+    </ol>
+</div>
+{{/sendform}}

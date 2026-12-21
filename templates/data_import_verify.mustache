@@ -1,0 +1,173 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/data_import_verify
+
+    Verify NAT Data page of the NAT data import (data_import.php?action=verify_nat): upload form and results.
+
+    Context variables required for this template:
+    * notices - Messages: message, type (Bootstrap alert type).
+    * upload - Show the upload form.
+    * formurl, sesskey - Upload form target.
+    * results - Show the results.
+    * countok, countpartial, countmissing, countissues, totalnat - Summary counts.
+    * hasqualfile - NAT00120 was uploaded (adds the Qualifications column).
+    * rows - Students: status, rowclass, clientid, name, dob, usi, imported, hasacct, byemail, accttitle, enrolled,
+      hasquals, quals (code, found), isok, ispartial, isnotenrolled, ismissing.
+    * rerunurl - Link to run another check.
+
+    Example context (json):
+    {
+        "notices": [], "results": true, "countok": 1, "countpartial": 0, "countmissing": 0, "countissues": 0, "totalnat": 1,
+        "hasqualfile": true, "rerunurl": "#",
+        "rows": [{"status": "ok", "rowclass": "", "clientid": "C001", "name": "Jane Smith", "dob": "01/01/1990", "usi": "ABCDE12345",
+            "imported": true, "hasacct": true, "accttitle": "Account found", "enrolled": true, "hasquals": true,
+            "quals": [{"code": "BSB40120", "found": true}], "isok": true}]
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} di_vn_title, local_rtocompliance {{/str}}</h2>
+        <p class="di-header-sub">{{#str}} di_vn_intro, local_rtocompliance {{/str}}</p>
+    </div>
+    {{#notices}}
+    <div class="alert alert-{{type}}" role="alert">{{message}}</div>
+    {{/notices}}
+    {{#results}}
+    <div class="row mb-4">
+        <div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="{{#str}} di_vn_tile_ok_title, local_rtocompliance {{/str}}"><div class="card-body py-3">
+            <h2 class="text-success mb-1">{{countok}}</h2><p class="mb-0 small">{{#str}} di_vn_tile_ok, local_rtocompliance {{/str}}</p>
+        </div></div></div>
+        <div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="{{#str}} di_vn_tile_partial_title, local_rtocompliance {{/str}}"><div class="card-body py-3">
+            <h2 class="text-warning mb-1">{{countpartial}}</h2><p class="mb-0 small">{{#str}} di_vn_tile_partial, local_rtocompliance {{/str}}</p>
+        </div></div></div>
+        <div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="{{#str}} di_vn_tile_missing_title, local_rtocompliance {{/str}}"><div class="card-body py-3">
+            <h2 class="text-danger mb-1">{{countmissing}}</h2><p class="mb-0 small">{{#str}} di_vn_tile_missing, local_rtocompliance {{/str}}</p>
+        </div></div></div>
+        <div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="{{#str}} di_vn_tile_total_title, local_rtocompliance {{/str}}"><div class="card-body py-3">
+            <h2 class="mb-1">{{totalnat}}</h2><p class="mb-0 small">{{#str}} di_vn_tile_total, local_rtocompliance {{/str}}</p>
+        </div></div></div>
+    </div>
+
+    <div class="mb-3 d-flex align-items-center flex-wrap di-gap-6">
+        <strong class="mr-2">{{#str}} di_vn_show, local_rtocompliance {{/str}}</strong>
+        <button type="button" class="btn btn-sm btn-primary verify-filter-btn" data-filter="issues" title="{{#str}} di_vn_f_issues_title, local_rtocompliance {{/str}}">{{#str}} di_vn_f_issues, local_rtocompliance, {{countissues}} {{/str}}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="all" title="{{#str}} di_vn_f_all_title, local_rtocompliance {{/str}}">{{#str}} di_vn_f_all, local_rtocompliance, {{totalnat}} {{/str}}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="ok" title="{{#str}} di_vn_f_ok_title, local_rtocompliance {{/str}}">{{#str}} di_vn_f_ok, local_rtocompliance, {{countok}} {{/str}}</button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover" id="verify-results-table">
+            <thead class="thead-light"><tr>
+                <th title="{{#str}} di_th_clientid_title, local_rtocompliance {{/str}}">{{#str}} dataimport_clientid, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_th_name_title, local_rtocompliance {{/str}}">{{#str}} dataimport_name, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_vn_th_dob_title, local_rtocompliance {{/str}}">{{#str}} di_vn_th_dob, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_vn_th_usi_title, local_rtocompliance {{/str}}">{{#str}} di_vn_th_usi, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_vn_th_inrtoc_title, local_rtocompliance {{/str}}">{{#str}} di_vn_th_inrtoc, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_vn_th_acct_title, local_rtocompliance {{/str}}">{{#str}} di_vn_th_acct, local_rtocompliance {{/str}}</th>
+                <th title="{{#str}} di_vn_th_enrolled_title, local_rtocompliance {{/str}}">{{#str}} di_vn_th_enrolled, local_rtocompliance {{/str}}</th>
+                {{#hasqualfile}}<th title="{{#str}} di_vn_th_quals_title, local_rtocompliance {{/str}}">{{#str}} di_vn_th_quals, local_rtocompliance {{/str}}</th>{{/hasqualfile}}
+                <th title="{{#str}} di_vn_th_status_title, local_rtocompliance {{/str}}">{{#str}} di_th_status, local_rtocompliance {{/str}}</th>
+            </tr></thead>
+            <tbody id="verify-tbody">
+            {{#rows}}
+                <tr class="verify-row {{rowclass}}" data-status="{{status}}">
+                    <td><code>{{clientid}}</code></td>
+                    <td>{{name}}</td>
+                    <td>{{#dob}}{{dob}}{{/dob}}{{^dob}}<span class="text-muted">—</span>{{/dob}}</td>
+                    <td>{{#usi}}{{usi}}{{/usi}}{{^usi}}<span class="text-muted">—</span>{{/usi}}</td>
+                    <td class="text-center">{{#imported}}<span class="text-success" title="{{#str}} di_vn_imported, local_rtocompliance {{/str}}">&#10003;</span>{{/imported}}{{^imported}}<span class="text-danger" title="{{#str}} di_vn_notimported, local_rtocompliance {{/str}}">&#10007;</span>{{/imported}}</td>
+                    <td class="text-center">
+                        {{#hasacct}}<span class="text-success{{#byemail}} di-help{{/byemail}}" title="{{accttitle}}">&#10003;{{#byemail}} <small class="di-at">@</small>{{/byemail}}</span>{{/hasacct}}
+                        {{^hasacct}}<span class="text-danger" title="{{accttitle}}">&#10007;</span>{{/hasacct}}
+                    </td>
+                    <td class="text-center">
+                        {{^hasacct}}<span class="text-muted">—</span>{{/hasacct}}
+                        {{#hasacct}}{{#enrolled}}<span class="text-success" title="{{#str}} di_vn_enrolled, local_rtocompliance {{/str}}">&#10003;</span>{{/enrolled}}{{^enrolled}}<span class="text-warning" title="{{#str}} di_vn_notenrolled_title, local_rtocompliance {{/str}}">&#8212;</span>{{/enrolled}}{{/hasacct}}
+                    </td>
+                    {{#hasqualfile}}
+                    <td>{{^hasquals}}<span class="text-muted">—</span>{{/hasquals}}{{#quals}}{{#found}}<span class="badge badge-success" title="{{#str}} di_vn_qual_found, local_rtocompliance {{/str}}">{{code}}</span> {{/found}}{{^found}}<span class="badge badge-danger" title="{{#str}} di_vn_qual_notfound, local_rtocompliance {{/str}}">{{code}} !</span> {{/found}}{{/quals}}</td>
+                    {{/hasqualfile}}
+                    <td>
+                        {{#isok}}<span class="badge badge-success" title="{{#str}} di_vn_st_ok_title, local_rtocompliance {{/str}}">{{#str}} di_vn_st_ok, local_rtocompliance {{/str}}</span>{{/isok}}
+                        {{#ispartial}}<span class="badge badge-warning" title="{{#str}} di_vn_st_partial_title, local_rtocompliance {{/str}}">{{#str}} di_vn_st_partial, local_rtocompliance {{/str}}</span>{{/ispartial}}
+                        {{#isnotenrolled}}<span class="badge badge-warning" title="{{#str}} di_vn_st_notenrolled_title, local_rtocompliance {{/str}}">{{#str}} di_vn_st_notenrolled, local_rtocompliance {{/str}}</span>{{/isnotenrolled}}
+                        {{#ismissing}}<span class="badge badge-danger" title="{{#str}} di_vn_st_missing_title, local_rtocompliance {{/str}}">{{#str}} di_vn_st_missing, local_rtocompliance {{/str}}</span>{{/ismissing}}
+                    </td>
+                </tr>
+            {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    <div class="mt-3 d-flex flex-wrap di-gap-8">
+        <a href="{{rerunurl}}" class="btn btn-secondary mr-2">&larr; {{#str}} di_vn_rerun, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/results}}
+    {{#upload}}
+    <form method="post" action="{{formurl}}" enctype="multipart/form-data">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <div class="card border-info mb-4 di-info-card">
+            <div class="card-body py-3 px-4">
+                <h6 class="font-weight-bold mb-2 di-info-title">&#9432;&nbsp; {{#str}} di_vn_what_heading, local_rtocompliance {{/str}}</h6>
+                <p class="small mb-2">{{#str}} di_vn_what_intro, local_rtocompliance {{/str}}</p>
+                <ul class="small mb-2">
+                    <li>{{#str}} di_vn_what_1, local_rtocompliance {{/str}}</li>
+                    <li>{{#str}} di_vn_what_2, local_rtocompliance {{/str}}</li>
+                    <li>{{#str}} di_vn_what_3, local_rtocompliance {{/str}}</li>
+                </ul>
+                <div class="alert alert-warning mb-0 py-2 px-3 small">{{#str}} di_vn_what_warning, local_rtocompliance {{/str}}</div>
+            </div>
+        </div>
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-3">{{#str}} di_step_upload, local_rtocompliance {{/str}}</h5>
+                <div class="form-group">
+                    <label for="nat00080">{{#str}} di_vn_lbl_80, local_rtocompliance {{/str}} <span class="text-danger">*</span></label>
+                    <input type="file" class="form-control-file mt-1" id="nat00080" name="nat00080" accept=".txt,.csv" required>
+                    <small class="form-text text-muted">{{#str}} di_vn_help_80, local_rtocompliance {{/str}}</small>
+                </div>
+                <div class="form-group mt-3">
+                    <label for="nat00085">{{#str}} di_vn_lbl_85, local_rtocompliance {{/str}} <span class="text-muted">{{#str}} di_optional_paren, local_rtocompliance {{/str}}</span></label>
+                    <input type="file" class="form-control-file mt-1" id="nat00085" name="nat00085" accept=".txt,.csv">
+                    <small class="form-text text-muted">{{#str}} di_vn_help_85, local_rtocompliance {{/str}}</small>
+                </div>
+                <div class="form-group mt-3">
+                    <label for="nat00120">{{#str}} di_vn_lbl_120, local_rtocompliance {{/str}} <span class="text-muted">{{#str}} di_optional_paren, local_rtocompliance {{/str}}</span></label>
+                    <input type="file" class="form-control-file mt-1" id="nat00120" name="nat00120" accept=".txt,.csv">
+                    <small class="form-text text-muted">{{#str}} di_vn_help_120, local_rtocompliance {{/str}}</small>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary" title="{{#str}} di_vn_run_title, local_rtocompliance {{/str}}">{{#str}} di_vn_run, local_rtocompliance {{/str}}</button>
+                </div>
+            </div>
+        </div>
+    </form>
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">{{#str}} di_vn_verifies, local_rtocompliance {{/str}}</h5>
+            <table class="table table-sm mb-0">
+                <tbody>
+                    <tr><td><strong>{{#str}} di_vn_th_acct, local_rtocompliance {{/str}}</strong></td><td>{{#str}} di_vn_verifies_acct, local_rtocompliance {{/str}}</td></tr>
+                    <tr><td><strong>{{#str}} di_vn_th_enrolled, local_rtocompliance {{/str}}</strong></td><td>{{#str}} di_vn_verifies_enrol, local_rtocompliance {{/str}}</td></tr>
+                    <tr><td><strong>{{#str}} di_vn_avetmissrecords, local_rtocompliance {{/str}}</strong></td><td>{{#str}} di_vn_verifies_avetmiss, local_rtocompliance {{/str}}</td></tr>
+                    <tr><td><strong>{{#str}} di_vn_th_quals, local_rtocompliance {{/str}}</strong></td><td>{{#str}} di_vn_verifies_quals, local_rtocompliance {{/str}}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {{/upload}}
+</div>

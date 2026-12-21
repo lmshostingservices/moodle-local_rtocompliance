@@ -174,3 +174,20 @@ body.rtoc-tas-export .completeness-fill {
         display: none;
     }
 }
+body.rtoc-tas-export .tasx-toolbar {
+    margin-bottom: 20px;
+}
+body.rtoc-tas-export .tasx-printbtn {
+    padding: 10px 20px;
+    background: #3b82f6;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14.7px;
+}
+body.rtoc-tas-export .tasx-backlink {
+    margin-left: 10px;
+    color: #3b82f6;
+    text-decoration: none;
+}

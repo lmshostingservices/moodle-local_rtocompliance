@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/locations
+
+    Delivery locations register.
+
+    Context variables required for this template:
+    * addurl - Add location URL.
+    * haslocations - Whether any locations exist.
+    * headers - Table headers: label, title.
+    * locations - Rows: locationid, locationname, suburb, postcode, state, active, rule9b, hascerts,
+      certs (url, filename), editurl, deleteurl.
+    * tas7url, tasurl, guideurl - Related page URLs.
+
+    Example context (json):
+    {
+        "addurl": "https://example.com/add",
+        "haslocations": true,
+        "headers": [{"label": "Location ID", "title": "Your identifier"}],
+        "locations": [{"locationid": "L1", "locationname": "Main campus", "suburb": "Perth", "postcode": "6000",
+                       "state": "WA", "active": true, "rule9b": true, "hascerts": false, "certs": [],
+                       "editurl": "https://example.com/e", "deleteurl": "https://example.com/d"}],
+        "tas7url": "https://example.com/tas_edit.php#tas-section-7",
+        "tasurl": "https://example.com/tas.php",
+        "guideurl": "https://example.com/practice_guides.php"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} delivery_locations, local_rtocompliance {{/str}}</h2>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#cleanstr}} gloc_add_t, local_rtocompliance {{/cleanstr}}">{{#str}} add_location, local_rtocompliance {{/str}}</a>
+    </div>
+    <div class="info-card">
+        <p>{{#str}} locations_intro, local_rtocompliance {{/str}}</p>
+    </div>
+    {{#haslocations}}
+    <table class="data-table">
+        <thead>
+            <tr>{{#headers}}<th title="{{title}}">{{label}}</th>{{/headers}}</tr>
+        </thead>
+        <tbody>
+            {{#locations}}
+            <tr>
+                <td>{{locationid}}</td>
+                <td>{{locationname}}</td>
+                <td>{{suburb}}</td>
+                <td>{{postcode}}</td>
+                <td>{{state}}</td>
+                <td>
+                    {{#active}}<span class="badge badge-success gloc-active">{{#str}} active, local_rtocompliance {{/str}}</span>{{/active}}
+                    {{^active}}<span class="badge badge-secondary gloc-inactive">{{#str}} inactive, local_rtocompliance {{/str}}</span>{{/active}}
+                </td>
+                <td>
+                    {{#rule9b}}<span class="rtoc-badge rtoc-badge--9b-yes" title="{{#cleanstr}} gloc_9b_yes_t, local_rtocompliance {{/cleanstr}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="gloc-icon"><polyline points="20 6 9 17 4 12"/></svg>{{#str}} rule9b_badge_yes, local_rtocompliance {{/str}}</span>{{/rule9b}}
+                    {{^rule9b}}<span class="rtoc-badge rtoc-badge--9b-no" title="{{#cleanstr}} gloc_9b_no_t, local_rtocompliance {{/cleanstr}}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="gloc-icon"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>{{#str}} rule9b_badge_no, local_rtocompliance {{/str}}</span>{{/rule9b}}
+                    {{#hascerts}}
+                    <div class="gloc-certs">
+                        {{#certs}}<a href="{{url}}" target="_blank" rel="noopener" class="rtoc-cert-link gloc-cert-link"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gloc-file-icon"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>{{filename}}</a>{{/certs}}
+                    </div>
+                    {{/hascerts}}
+                </td>
+                <td>
+                    <a href="{{editurl}}" class="btn btn-sm btn-outline-primary gloc-edit" title="{{#cleanstr}} gloc_edit_t, local_rtocompliance {{/cleanstr}}">{{#str}} edit {{/str}}</a><a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger" title="{{#cleanstr}} gloc_delete_t, local_rtocompliance {{/cleanstr}}" data-rtoc-confirm="{{#cleanstr}} confirm_delete_location, local_rtocompliance {{/cleanstr}}">{{#str}} delete {{/str}}</a>
+                </td>
+            </tr>
+            {{/locations}}
+        </tbody>
+    </table>
+    {{/haslocations}}
+    {{^haslocations}}
+    <div class="alert alert-info">
+        <p>{{#str}} no_locations, local_rtocompliance {{/str}}</p>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#cleanstr}} gloc_addfirst_t, local_rtocompliance {{/cleanstr}}">{{#str}} add_first_location, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/haslocations}}
+    <div class="gwf-related">
+        <h4 class="gwf-related-title">{{#str}} gloc_related, local_rtocompliance {{/str}}</h4>
+        <p class="gloc-related-text">{{#str}} gloc_related_text, local_rtocompliance {{/str}}</p>
+        <div class="gwf-related-links">
+            <a href="{{tas7url}}" class="btn btn-outline-primary btn-sm" title="{{#cleanstr}} gloc_rel_tas7_t, local_rtocompliance {{/cleanstr}}">{{#str}} gloc_rel_tas7, local_rtocompliance {{/str}}</a>
+            <a href="{{tasurl}}" class="btn btn-outline-primary btn-sm" title="{{#cleanstr}} gloc_rel_tas_t, local_rtocompliance {{/cleanstr}}">{{#str}} gloc_rel_tas, local_rtocompliance {{/str}}</a>
+            <a href="{{guideurl}}" class="btn btn-outline-primary btn-sm" title="{{#cleanstr}} gloc_rel_guide_t, local_rtocompliance {{/cleanstr}}">{{#str}} gloc_rel_guide, local_rtocompliance {{/str}}</a>
+        </div>
+    </div>
+</div>

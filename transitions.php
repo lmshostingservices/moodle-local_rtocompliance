@@ -37,24 +37,10 @@ $PAGE->set_heading(get_string('transitions', 'local_rtocompliance'));
 
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('transitions', 'local_rtocompliance'), null, null, 'transitions');
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Training Product Transitions');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/transition_edit.php'),
-    'Add Transition Plan',
-    ['class' => 'btn btn-primary', 'title' => 'Add a new training product transition plan']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Superseded & Deleted Products');
-echo html_writer::tag('p', 'Track training products that are superseded or deleted from training.gov.au. Manage student transition planning, teach-out arrangements, and enrolment controls to ensure students complete qualifications before expiry. Link a Moodle course to each transition plan to automatically disable self-enrolment when enrolments are closed — preventing new students from enrolling into superseded qualifications.');
-echo html_writer::end_div();
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
 
 $transitions = [];
 if ($DB->get_manager()->table_exists('local_rtocompliance_transitions')) {
@@ -66,145 +52,126 @@ $linkedcoursenames = [];
 if ($transitions) {
     $linkedids = array_filter(array_column((array)$transitions, 'linkedcourseid'));
     if ($linkedids) {
-        $rows = $DB->get_records_list('course', 'id', array_unique($linkedids), '', 'id,fullname,shortname');
-        foreach ($rows as $c) {
-            $linkedcoursenames[$c->id] = format_string($c->fullname) . ' (' . $c->shortname . ')';
+        $courses = $DB->get_records_list('course', 'id', array_unique($linkedids), '', 'id,fullname,shortname');
+        foreach ($courses as $c) {
+            $linkedcoursenames[$c->id] = $str('gtr_coursename', (object)[
+                'fullname' => format_string($c->fullname),
+                'shortname' => $c->shortname,
+            ]);
         }
     }
 }
 
-if ($transitions) {
-    echo html_writer::start_div('rtoc-table-scroll');
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Old Product', ['title' => 'Superseded or deleted training product']);
-    echo html_writer::tag('th', 'New Product', ['title' => 'Replacement training product students transition to']);
-    echo html_writer::tag('th', 'Type', ['title' => 'Whether the product was superseded or deleted']);
-    echo html_writer::tag('th', 'Teach-Out Deadline', ['title' => 'Date by which students must complete the old product']);
-    echo html_writer::tag('th', 'Students Affected', ['title' => 'Number of students still enrolled in the old product']);
-    echo html_writer::tag('th', 'Status', ['title' => 'Current status of the transition plan']);
-    echo html_writer::tag('th', 'Enrolments', ['title' => 'Whether new self-enrolments are open or blocked']);
-    echo html_writer::tag('th', 'Actions', ['title' => 'Manage this transition plan']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+$templatedata = [
+    'pageheading' => $str('gtr_heading'),
+    'addbutton' => [
+        'url' => (new moodle_url('/local/rtocompliance/transition_edit.php'))->out(false),
+        'label' => $str('gtr_add'),
+        'tooltip' => $str('gtr_add_t'),
+    ],
+    'intro' => ['introtitle' => $str('gtr_intro_title'), 'introtext' => $str('gtr_intro_text')],
+    'sections' => [],
+];
 
+if ($transitions) {
+    $rows = [];
     foreach ($transitions as $trans) {
         $daysuntil = ceil(($trans->teachoutdeadline - time()) / 86400);
         $statusclass = 'badge-info';
         $status = ucfirst(str_replace('_', ' ', $trans->status));
+        $statustitle = $str('gtr_status_t');
 
         if ($trans->status == 'completed') {
             $statusclass = 'badge-success';
+            $statustitle = $str('gtr_status_completed_t');
         } else if ($daysuntil < 0) {
             $statusclass = 'badge-danger';
-            $status = 'Overdue';
+            $status = $str('gtr_overdue');
+            $statustitle = $str('gtr_status_overdue_t');
         } else if ($daysuntil < 90) {
             $statusclass = 'badge-warning';
-            $status = $daysuntil . ' days left';
+            $status = $str('gtr_daysleft', $daysuntil);
+            $statustitle = $str('gtr_status_soon_t');
         }
 
-        $typeclass = $trans->transitiontype == 'superseded' ? 'badge-info' : 'badge-danger';
-        $typetitle = $trans->transitiontype == 'superseded'
-            ? 'Superseded: this product has been replaced by a newer version on training.gov.au.'
-            : 'Deleted: this product has been removed from training.gov.au and can no longer be delivered.';
+        $issuperseded = $trans->transitiontype == 'superseded';
 
-        $statustitle = 'Current stage of moving students off the old product.';
-        if ($trans->status == 'completed') {
-            $statustitle = 'Completed: all students have finished or moved off the old product.';
-        } else if ($daysuntil < 0) {
-            $statustitle = 'Overdue: the teach-out deadline has passed but this transition is not finished.';
-        } else if ($daysuntil < 90) {
-            $statustitle = 'Fewer than 90 days left to finish teaching out the old product before the deadline.';
-        }
-
-        // -----------------------------------------------------------------------
         // Enrolment status cell — show whether new self-enrolments are blocked in
         // Moodle (via the linked course) or just flagged as closed manually.
-        // -----------------------------------------------------------------------
         $linkedcourseid = !empty($trans->linkedcourseid) ? (int)$trans->linkedcourseid : 0;
         if ($linkedcourseid && isset($linkedcoursenames[$linkedcourseid])) {
             $coursename = $linkedcoursenames[$linkedcourseid];
-            // Check actual Moodle self-enrolment status on the linked course.
-            $selfenrols = $DB->get_records('enrol', ['courseid' => $linkedcourseid, 'enrol' => 'self']);
-            $hasopen = false;
-            foreach ($selfenrols as $se) {
-                if ($se->status == 0) {
-                    $hasopen = true;
-                    break;
-                }
-            }
-
             if ($trans->enrolmentsclosed) {
-                $enrollabel  = html_writer::tag('span', '&#10003; Closed in Moodle', ['class' => 'badge badge-success', 'title' => 'Self-enrolment disabled on: ' . $coursename]);
+                $enrolcell = ['badgeclass' => 'badge-success', 'text' => $str('gtr_closedmoodle'),
+                    'badgetitle' => $str('gtr_closedmoodle_t', $coursename)];
             } else if ($daysuntil < 0) {
                 // Past deadline and enrolments still open — highlight as a risk.
-                $enrollabel = html_writer::tag('span', '&#9888; Still Open', ['class' => 'badge badge-danger', 'title' => 'Teach-out deadline passed but self-enrolment is still open on: ' . $coursename]);
+                $enrolcell = ['badgeclass' => 'badge-danger', 'text' => $str('gtr_stillopen'),
+                    'badgetitle' => $str('gtr_stillopen_t', $coursename)];
             } else {
-                $enrollabel = html_writer::tag('span', 'Open', ['class' => 'badge badge-secondary', 'title' => 'Self-enrolment is open on: ' . $coursename]);
+                $enrolcell = ['badgeclass' => 'badge-secondary', 'text' => $str('gtr_open'),
+                    'badgetitle' => $str('gtr_open_t', $coursename)];
             }
-            $courseinfo = html_writer::tag('small', $coursename, ['style' => 'display:block;color:#6b7280;margin-top:2px;']);
-            $enrolcell = $enrollabel . $courseinfo;
-        } else {
+            $enrolcell['badge'] = true;
+            $enrolcell['sub'] = $coursename;
+        } else if ($trans->enrolmentsclosed) {
             // No linked course — show manual flag only.
-            if ($trans->enrolmentsclosed) {
-                $enrolcell = html_writer::tag(
-                    'span',
-                    'Closed (manual)',
-                    ['class' => 'badge badge-secondary',
-                    'title' => 'Marked as closed — link a Moodle course in Manage to enforce this in Moodle']
-                );
-            } else if ($daysuntil < 0) {
-                $enrolcell = html_writer::tag(
-                    'span',
-                    '&#9888; No Moodle control',
-                    ['class' => 'badge badge-warning',
-                    'title' => 'Teach-out deadline passed — link a Moodle course in Manage to block new enrolments']
-                );
-            } else {
-                $enrolcell = html_writer::tag('span', '—', []);
-            }
+            $enrolcell = ['badge' => true, 'badgeclass' => 'badge-secondary', 'text' => $str('gtr_closedmanual'),
+                'badgetitle' => $str('gtr_closedmanual_t')];
+        } else if ($daysuntil < 0) {
+            $enrolcell = ['badge' => true, 'badgeclass' => 'badge-warning', 'text' => $str('gtr_nocontrol'),
+                'badgetitle' => $str('gtr_nocontrol_t')];
+        } else {
+            $enrolcell = ['text' => '—'];
         }
 
-        // Old product cell — show linked course under the product code if set.
-        $oldproductcell = html_writer::tag('code', $trans->oldproductcode) . '<br>' . html_writer::tag('small', format_string($trans->oldproductname));
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', $oldproductcell);
-        echo html_writer::tag('td', $trans->newproductcode ? html_writer::tag('code', $trans->newproductcode) . '<br>' . html_writer::tag('small', format_string($trans->newproductname)) : '-');
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($trans->transitiontype), ['class' => 'badge ' . $typeclass, 'title' => $typetitle]));
-        echo html_writer::tag('td', userdate($trans->teachoutdeadline, '%d %b %Y'));
-        echo html_writer::tag('td', $trans->studentsaffected);
-        echo html_writer::tag('td', html_writer::tag('span', $status, ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-        echo html_writer::tag('td', $enrolcell);
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/transition_edit.php', ['id' => $trans->id]),
-                'Manage',
-                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Manage this transition plan']
-            )
-        );
-        echo html_writer::end_tag('tr');
+        $rows[] = ['cells' => [
+            ['codeline' => $trans->oldproductcode, 'small' => true, 'html' => format_string($trans->oldproductname)],
+            $trans->newproductcode
+                ? ['codeline' => $trans->newproductcode, 'small' => true, 'html' => format_string($trans->newproductname)]
+                : ['text' => '-'],
+            [
+                'badge' => true,
+                'badgeclass' => $issuperseded ? 'badge-info' : 'badge-danger',
+                'badgetitle' => $str($issuperseded ? 'gtr_type_superseded_t' : 'gtr_type_deleted_t'),
+                'text' => ucfirst($trans->transitiontype),
+            ],
+            ['text' => userdate($trans->teachoutdeadline, '%d %b %Y')],
+            ['text' => $trans->studentsaffected],
+            ['badge' => true, 'badgeclass' => $statusclass, 'badgetitle' => $statustitle, 'text' => $status],
+            $enrolcell,
+            ['links' => [[
+                'url' => (new moodle_url('/local/rtocompliance/transition_edit.php', ['id' => $trans->id]))->out(false),
+                'label' => $str('gtr_manage'),
+                'class' => 'btn btn-sm btn-secondary',
+                'linktitle' => $str('gtr_th_actions_t'),
+            ]]],
+        ]];
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-    echo html_writer::end_div();
+    $headers = [];
+    foreach (['old', 'new', 'type', 'deadline', 'students', 'status', 'enrol', 'actions'] as $col) {
+        $headers[] = ['label' => $str('gtr_th_' . $col), 'title' => $str('gtr_th_' . $col . '_t')];
+    }
+    $templatedata['sections'][] = ['table' => [
+        'scroll' => true,
+        'tableclass' => 'data-table',
+        'headers' => $headers,
+        'rows' => $rows,
+    ]];
 } else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/switchrole', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No Active Transitions');
-    echo html_writer::tag('p', 'When training products on your scope are superseded or deleted, create transition plans here to manage teach-out and student transfers.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/transition_edit.php'),
-        'Add Transition Plan',
-        ['class' => 'btn btn-primary', 'title' => 'Add the first transition plan']
-    );
-    echo html_writer::end_div();
+    $templatedata['sections'][] = ['empty' => [
+        'iconhtml' => $OUTPUT->pix_icon('i/switchrole', '', 'moodle', ['class' => 'empty-state-icon']),
+        'emptytitle' => $str('gtr_empty'),
+        'emptytext' => $str('gtr_empty_text'),
+        'emptybutton' => [
+            'url' => (new moodle_url('/local/rtocompliance/transition_edit.php'))->out(false),
+            'label' => $str('gtr_add'),
+            'tooltip' => $str('gtr_addfirst_t'),
+        ],
+    ]];
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('transitions', 'local_rtocompliance'), null, null, 'transitions');
+echo $OUTPUT->render_from_template('local_rtocompliance/trainers_register_page', $templatedata);
 echo $OUTPUT->footer();

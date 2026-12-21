@@ -1,0 +1,50 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/generate_course_certs_costmodal
+
+    Credit cost confirmation modal for bulk certificate generation. The body is filled in by
+    amd/src/generate_course_certs.js.
+
+    Context variables required for this template:
+    * none
+
+    Example context (json):
+    {
+    }
+}}
+<div class="modal fade" id="rtocCertCostModal" tabindex="-1" role="dialog" aria-labelledby="rtocCertCostModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content cgcc-costmodal">
+            <div class="modal-header cgcc-costmodal-header">
+                <h5 class="modal-title cgcc-costmodal-title" id="rtocCertCostModalLabel">
+                    <span class="cgcc-costmodal-icon" aria-hidden="true">&#128179;</span> {{#str}} cgcc_cost_title, local_rtocompliance {{/str}}
+                </h5>
+                <button type="button" class="close cgcc-costmodal-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="{{#cleanstr}} closebuttontitle, core {{/cleanstr}}">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body cgcc-costmodal-body">
+                <div id="rtocCertCostBody" class="cgcc-costmodal-content"></div>
+            </div>
+            <div class="modal-footer cgcc-costmodal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">{{#str}} cgcc_cost_cancel, local_rtocompliance {{/str}}</button>
+                <button type="button" class="btn btn-primary" id="rtocCertCostConfirmBtn">{{#str}} cgcc_cost_confirm, local_rtocompliance {{/str}}</button>
+            </div>
+        </div>
+    </div>
+</div>

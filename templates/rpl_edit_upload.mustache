@@ -1,0 +1,66 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/rpl_edit_upload
+
+    Evidence upload block of the RPL / credit transfer record form.
+
+    Context variables required for this template:
+    * heading - Block heading.
+    * instructions - What to upload.
+    * hasid - Whether the record has been saved (files can be attached).
+    * hasfiles - Whether files are already uploaded.
+    * files - Uploaded files: url, label, delurl.
+    * inputname - Name and id of the file input (the name gets "[]").
+    * emptyhint - Hint shown before the record is saved.
+
+    Example context (json):
+    {
+        "heading": "RPL evidence files",
+        "instructions": "Upload the evidence.",
+        "hasid": true,
+        "hasfiles": true,
+        "files": [{"url": "#", "label": "portfolio.pdf (12 KB)", "delurl": "#"}],
+        "inputname": "rpl_evidence",
+        "emptyhint": "Save the record first."
+    }
+}}
+<div class="form-group rpl-e-mt12">
+    <label class="form-label rpl-e-strong">{{heading}}</label>
+    <p class="text-muted rpl-e-up-instr">{{instructions}}</p>
+    {{#hasid}}
+    {{#hasfiles}}
+    <ul class="rpl-e-up-list">
+        {{#files}}
+        <li class="rpl-e-up-item">
+            <span aria-hidden="true">📎</span>
+            <a href="{{url}}" target="_blank" rel="noopener" class="rpl-e-up-link">{{label}}</a>
+            <a href="{{delurl}}" class="btn btn-sm btn-outline-danger" data-rtoc-confirm="{{#cleanstr}}rpl_e_ed_file_confirm, local_rtocompliance{{/cleanstr}}">{{#str}}remove, core{{/str}}</a>
+        </li>
+        {{/files}}
+    </ul>
+    {{/hasfiles}}
+    {{^hasfiles}}
+    <p class="text-muted rpl-e-small">{{#str}}rpl_e_ed_nofiles, local_rtocompliance{{/str}}</p>
+    {{/hasfiles}}
+    <input type="file" name="{{inputname}}[]" id="{{inputname}}" multiple="multiple" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.rtf,.odt,.heic">
+    <small class="form-text text-muted">{{#str}}rpl_e_ed_file_help, local_rtocompliance{{/str}}</small>
+    {{/hasid}}
+    {{^hasid}}
+    <div class="alert alert-info rpl-e-up-hint">{{emptyhint}}</div>
+    {{/hasid}}
+</div>

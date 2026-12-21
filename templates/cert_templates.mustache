@@ -1,0 +1,199 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/cert_templates
+
+    Certificate template list page (cert_templates.php).
+
+    Context variables required for this template:
+    * intro - Page introduction text.
+    * sesskey - Session key.
+    * formurl - URL the seed and create forms post to.
+    * brandingmissing - Whether any branding asset is missing.
+    * brandingitems - Missing branding assets: label.
+    * settingsurl - RTO Settings URL.
+    * anymissingactive - Whether any certificate type has no active template.
+    * seeddesc - Seed banner description (HTML).
+    * seedconfirm - Seed button confirmation question.
+    * tabs - Preview tabs: certtype, first, orient, icon, label, active.
+    * certtypes - Certificate type options: value, label.
+    * audiences - Audience options: value, label, selected.
+    * testurl - Sample certificate URL.
+    * orientnote - Orientation filter note, empty when nothing is hidden.
+    * hasarchived - Whether the archive toggle is shown.
+    * toggleurl - Archive toggle URL.
+    * toggletext - Archive toggle text.
+    * hastemplates - Whether any templates are listed.
+    * rows - Template rows: certtype, audience, audcls, name, badges (cls, text), modified,
+      actions (url, label, cls, title, confirm, newtab).
+
+    Example context (json):
+    {
+        "intro": "Design the certificates issued by your RTO.",
+        "sesskey": "abc123",
+        "formurl": "#",
+        "brandingmissing": true,
+        "brandingitems": [{"label": "RTO logo"}],
+        "settingsurl": "#",
+        "anymissingactive": true,
+        "seeddesc": "No active template for <strong>Testamur</strong>.",
+        "seedconfirm": "Create the starter templates?",
+        "tabs": [{"certtype": "testamur", "first": true, "orient": "", "icon": "📜", "label": "Testamur", "active": false}],
+        "certtypes": [{"value": "testamur", "label": "Testamur"}],
+        "audiences": [{"value": "default", "label": "Default", "selected": true}],
+        "testurl": "#",
+        "orientnote": "",
+        "hasarchived": false,
+        "toggleurl": "#",
+        "toggletext": "",
+        "hastemplates": true,
+        "rows": [{"certtype": "Testamur", "audience": "Default", "audcls": "badge bg-secondary text-white",
+            "name": "Testamur 2026", "badges": [{"cls": "badge bg-success text-white", "text": "Approved"}],
+            "modified": "19/12/26, 10:00", "actions": [{"url": "#", "label": "Edit", "cls": "btn btn-sm btn-outline-primary mr-1 mb-1",
+            "title": "Open this template", "confirm": "", "newtab": false}]}]
+    }
+}}
+<div class="rtoc-tmpl-intro alert alert-info">{{{intro}}}</div>
+
+{{#brandingmissing}}
+<div class="alert alert-warning rtoc-branding-status-notice mb-3">
+    <strong>{{#str}} cte_list_brand_heading, local_rtocompliance {{/str}}</strong>
+    <p class="mb-1 mt-1 small">{{#str}} cte_list_brand_desc, local_rtocompliance {{/str}} <a href="{{settingsurl}}" class="alert-link">{{#str}} cte_list_brand_open, local_rtocompliance {{/str}}</a></p>
+    <ul class="mb-0 small">
+        {{#brandingitems}}<li>{{label}}</li>{{/brandingitems}}
+    </ul>
+</div>
+{{/brandingmissing}}
+
+{{#anymissingactive}}
+<div class="rtoc-tmpl-seed-banner card border-warning mb-4">
+    <div class="card-body">
+        <h3 class="h5 text-warning mb-2">{{#str}} cert_template_seed_heading, local_rtocompliance {{/str}}</h3>
+        <p class="mb-3">{{{seeddesc}}}</p>
+        <form method="post" action="{{formurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="seed">
+            <button type="submit" class="btn btn-warning" title="{{#cleanstr}} cte_list_t_seed, local_rtocompliance {{/cleanstr}}" data-rtoc-confirm="{{seedconfirm}}">{{#str}} cert_template_seed_btn, local_rtocompliance {{/str}}</button>
+        </form>
+    </div>
+</div>
+{{/anymissingactive}}
+
+<div class="rtoc-cert-preview-panel card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">{{#str}} cert_template_preview_panel_heading, local_rtocompliance {{/str}}</h3>
+        <small class="text-muted">{{#str}} cert_template_preview_panel_intro, local_rtocompliance {{/str}}</small>
+    </div>
+    <div class="card-body p-0">
+        <ul class="nav nav-tabs px-3 pt-3" id="rtocPreviewTabs" role="tablist">
+            {{#tabs}}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link{{#first}} active{{/first}}" id="rtoc-preview-tab-{{certtype}}" data-certtype="{{certtype}}" data-sesskey="{{sesskey}}" data-orient="{{orient}}" type="button" role="tab">{{icon}} {{label}} {{#active}}<span class="badge bg-success ms-1 small">{{#str}} cte_list_tabactive, local_rtocompliance {{/str}}</span>{{/active}}{{^active}}<span class="badge bg-warning text-dark ms-1 small">{{#str}} cte_list_tabnoactive, local_rtocompliance {{/str}}</span>{{/active}}</button>
+            </li>
+            {{/tabs}}
+        </ul>
+        <div class="rtoc-preview-iframe-wrap cte-list-iframewrap">
+            <div id="rtocPreviewPlaceholder" class="p-4 text-center bg-light cte-list-placeholder" style="display:flex;"><p class="text-muted m-0">{{#str}} cte_list_clicktab, local_rtocompliance {{/str}}</p></div>
+            <iframe id="rtocPreviewIframe" class="cte-list-iframe" style="display:none;" title="{{#cleanstr}} cte_list_previewtitle, local_rtocompliance {{/cleanstr}}" allowfullscreen></iframe>
+            <div id="rtocPreviewActions" class="p-2 bg-light border-top text-end" style="display:none;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="rtoc-tmpl-create card mb-4">
+    <div class="card-body">
+        <h3 class="h5 mb-2">{{#str}} cert_template_create_heading, local_rtocompliance {{/str}}</h3>
+        <p class="text-muted small mb-3">{{#str}} cert_template_create_intro, local_rtocompliance {{/str}}</p>
+        <form method="post" action="{{formurl}}" class="d-flex flex-wrap align-items-end gap-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="create">
+            <div class="form-group mb-2">
+                <label for="rtocCreateCerttype" class="d-block small fw-bold mb-1">{{#str}} cert_template_certtype, local_rtocompliance {{/str}}</label>
+                <select id="rtocCreateCerttype" name="certtype" class="form-control">
+                    {{#certtypes}}<option value="{{value}}">{{label}}</option>{{/certtypes}}
+                </select>
+            </div>
+            <div class="form-group mb-2">
+                <label for="rtocCreateOrientation" class="d-block small fw-bold mb-1">{{#str}} cert_template_create_orientation, local_rtocompliance {{/str}}</label>
+                <select id="rtocCreateOrientation" name="orientation" class="form-control">
+                    <option value="">{{#str}} cert_template_create_orientation_default, local_rtocompliance {{/str}}</option>
+                    <option value="L">{{#str}} cert_template_page_orientation_l, local_rtocompliance {{/str}}</option>
+                    <option value="P">{{#str}} cert_template_page_orientation_p, local_rtocompliance {{/str}}</option>
+                </select>
+            </div>
+            <div class="form-group mb-2">
+                <label for="audience" class="d-block small fw-bold mb-1">{{#str}} cert_template_audience, local_rtocompliance {{/str}}</label>
+                <select id="audience" name="audience" class="form-control">
+                    {{#audiences}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/audiences}}
+                </select>
+            </div>
+            <div class="form-group mb-2">
+                <label for="audiencelabel" class="d-block small fw-bold mb-1">{{#str}} cert_template_audiencelabel, local_rtocompliance {{/str}}</label>
+                <input type="text" id="audiencelabel" name="audiencelabel" class="form-control cte-list-minw200" maxlength="255" placeholder="{{#cleanstr}} cert_template_audiencelabel_placeholder, local_rtocompliance {{/cleanstr}}">
+            </div>
+            <div class="form-group mb-2">
+                <label for="name" class="d-block small fw-bold mb-1">{{#str}} cert_template_name, local_rtocompliance {{/str}}</label>
+                <input type="text" id="name" name="name" class="form-control cte-list-minw260" placeholder="{{#cleanstr}} cte_list_name_ph, local_rtocompliance {{/cleanstr}}" required="required" maxlength="255">
+            </div>
+            <div class="form-group mb-2 align-self-end">
+                <button type="submit" class="btn btn-primary mb-2" title="{{#cleanstr}} cte_list_t_create, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_new, local_rtocompliance {{/str}}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a href="{{testurl}}" class="btn btn-outline-secondary btn-sm" target="_blank" title="{{#cleanstr}} cte_list_t_test, local_rtocompliance {{/cleanstr}}">{{#str}} cert_test_link, local_rtocompliance {{/str}}</a>
+</div>
+
+{{#orientnote}}
+<div class="alert alert-info py-2 small mb-3">{{orientnote}} <a href="{{settingsurl}}">{{#str}} cert_orientation_filter_change, local_rtocompliance {{/str}}</a></div>
+{{/orientnote}}
+
+{{#hasarchived}}
+<a href="{{toggleurl}}" class="btn btn-sm btn-outline-secondary mb-3" title="{{#cleanstr}} cte_list_t_toggle, local_rtocompliance {{/cleanstr}}">{{toggletext}}</a>
+{{/hasarchived}}
+
+{{^hastemplates}}
+<div class="alert alert-secondary">{{#str}} cert_template_none_yet, local_rtocompliance {{/str}}</div>
+{{/hastemplates}}
+{{#hastemplates}}
+<table class="generaltable rtoc-tmpl-table">
+    <thead>
+        <tr>
+            <th class="header" scope="col" title="{{#cleanstr}} cte_list_h_certtype, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_certtype, local_rtocompliance {{/str}}</th>
+            <th class="header" scope="col" title="{{#cleanstr}} cte_list_h_audience, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_audience, local_rtocompliance {{/str}}</th>
+            <th class="header" scope="col" title="{{#cleanstr}} cte_list_h_name, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_name, local_rtocompliance {{/str}}</th>
+            <th class="header" scope="col" title="{{#cleanstr}} cte_list_h_status, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_status, local_rtocompliance {{/str}}</th>
+            <th class="header" scope="col" title="{{#cleanstr}} cte_list_h_modified, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_modified, local_rtocompliance {{/str}}</th>
+            <th class="header" scope="col" title="{{#cleanstr}} cte_list_h_actions, local_rtocompliance {{/cleanstr}}">{{#str}} cert_template_actions, local_rtocompliance {{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#rows}}
+        <tr>
+            <td>{{certtype}}</td>
+            <td><span class="{{audcls}}">{{{audience}}}</span></td>
+            <td>{{{name}}}</td>
+            <td>{{#badges}}<span class="{{cls}}">{{text}}</span> {{/badges}}</td>
+            <td>{{modified}}</td>
+            <td>{{#actions}}<a href="{{url}}" class="{{cls}}"{{#title}} title="{{title}}"{{/title}}{{#confirm}} data-rtoc-confirm="{{confirm}}"{{/confirm}}{{#newtab}} target="_blank" rel="noopener"{{/newtab}}>{{label}}</a>{{/actions}}</td>
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>
+{{/hastemplates}}

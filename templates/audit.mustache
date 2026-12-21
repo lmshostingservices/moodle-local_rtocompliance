@@ -1,0 +1,90 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/audit
+
+    Compliance audit trail with filters and paging.
+
+    Context variables required for this template:
+    * formaction - Filter form action URL.
+    * entityoptions, actionoptions - Select options: value, label, selected.
+    * userid - Current user id filter value.
+    * clearurl - URL clearing all filters.
+    * table - Optional table, see local_rtocompliance/trainers_register_table.
+    * prevurl, nexturl - Paging URLs (empty when not available).
+    * emptyiconhtml - Empty-state icon.
+
+    Example context (json):
+    {
+        "formaction": "https://example.com/audit.php",
+        "entityoptions": [{"value": "", "label": "All Entity Types", "selected": true}],
+        "actionoptions": [{"value": "", "label": "All Actions", "selected": true}],
+        "userid": "",
+        "clearurl": "https://example.com/audit.php",
+        "table": null,
+        "prevurl": "",
+        "nexturl": "",
+        "emptyiconhtml": ""
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} gaud_title, local_rtocompliance {{/str}}</h2>
+    </div>
+    <div class="info-card">
+        <h4>{{#str}} gaud_trail_title, local_rtocompliance {{/str}}</h4>
+        <p>{{#str}} gaud_trail_text, local_rtocompliance {{/str}}</p>
+    </div>
+    <div class="rtoc-filter-section">
+        <form method="get" action="{{formaction}}">
+            <div class="rtoc-filter-row-flex">
+                <div class="rtoc-filter-field">
+                    <label for="entitytype">{{#str}} gaud_entitytype, local_rtocompliance {{/str}}</label>
+                    <select name="entitytype" id="entitytype" class="form-control">
+                        {{#entityoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/entityoptions}}
+                    </select>
+                </div>
+                <div class="rtoc-filter-field">
+                    <label for="action">{{#str}} gaud_action, local_rtocompliance {{/str}}</label>
+                    <select name="action" id="action" class="form-control">
+                        {{#actionoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/actionoptions}}
+                    </select>
+                </div>
+                <div class="rtoc-filter-field">
+                    <label for="userid">{{#str}} gaud_userid, local_rtocompliance {{/str}}</label>
+                    <input type="number" name="userid" id="userid" value="{{userid}}" class="form-control" placeholder="{{#cleanstr}} gaud_userid, local_rtocompliance {{/cleanstr}}">
+                </div>
+                <button type="submit" class="btn btn-primary" title="{{#cleanstr}} gaud_filter_t, local_rtocompliance {{/cleanstr}}">{{#str}} gaud_filter, local_rtocompliance {{/str}}</button>
+                <a href="{{clearurl}}" class="btn btn-secondary">{{#str}} gaud_clear, local_rtocompliance {{/str}}</a>
+            </div>
+        </form>
+    </div>
+    {{#table}}
+    {{> local_rtocompliance/trainers_register_table }}
+    <div class="rtoc-center-actions">
+        {{#prevurl}}<a href="{{prevurl}}" class="btn btn-secondary" title="{{#cleanstr}} gaud_previous_t, local_rtocompliance {{/cleanstr}}">{{#str}} gaud_previous, local_rtocompliance {{/str}}</a>{{/prevurl}}
+        {{#nexturl}}<a href="{{nexturl}}" class="btn btn-secondary" title="{{#cleanstr}} gaud_next_t, local_rtocompliance {{/cleanstr}}">{{#str}} gaud_next, local_rtocompliance {{/str}}</a>{{/nexturl}}
+    </div>
+    {{/table}}
+    {{^table}}
+    <div class="empty-state">
+        {{{emptyiconhtml}}}
+        <h3>{{#str}} gaud_empty, local_rtocompliance {{/str}}</h3>
+        <p>{{#str}} gaud_empty_text, local_rtocompliance {{/str}}</p>
+    </div>
+    {{/table}}
+</div>

@@ -68,7 +68,7 @@ class survey_analyzer {
         if (!$this->is_configured()) {
             return [
                 'success' => false,
-                'error'   => 'AI analysis is not configured. Please add your platform API key in plugin settings.',
+                'error'   => get_string('qai_notconfigured', 'local_rtocompliance'),
             ];
         }
 
@@ -84,8 +84,7 @@ class survey_analyzer {
             if (empty($responses)) {
                 return [
                     'success' => false,
-                    'error'   => 'No survey responses found for the selected period. '
-                               . 'Check that survey responses exist for ' . date('Y', $periodstart) . '.',
+                    'error'   => get_string('qai_err_noresponses', 'local_rtocompliance', date('Y', $periodstart)),
                 ];
             }
 
@@ -309,21 +308,23 @@ class survey_analyzer {
         // "Analysis failed: Error communicating with AI service: AI analysis failed:
         // <real reason>".  Plain Exception keeps the message single-layer.
         if ($curlerr) {
-            throw new \Exception('Network error talking to platform: ' . $curlerr);
+            throw new \Exception(get_string('qai_err_network', 'local_rtocompliance', $curlerr));
         }
 
         $data = json_decode($response, true);
 
         if ($httpcode === 401) {
-            throw new \Exception('Invalid platform API key — check Site Administration → Plugins → RTO Compliance → Platform API key.');
+            throw new \Exception(get_string('qai_err_apikey', 'local_rtocompliance'));
         }
 
         if ($httpcode === 402) {
             $credreq = $data['creditsRequired'] ?? self::CREDIT_COST;
             $credrem = $data['creditsRemaining'] ?? 0;
-            throw new \Exception(
-                "Insufficient platform credits — this analysis needs {$credreq} credits but you only have {$credrem}. See " . \local_rtocompliance\local\credits::INFO_URL . "."
-            );
+            throw new \Exception(get_string('qai_err_credits', 'local_rtocompliance', (object)[
+                'required' => $credreq,
+                'remaining' => $credrem,
+                'url' => \local_rtocompliance\local\credits::INFO_URL,
+            ]));
         }
 
         if ($httpcode !== 200 || empty($data['success'])) {
@@ -348,12 +349,17 @@ class survey_analyzer {
             if ($rawmsg === '' && !is_array($data)) {
                 // Response wasn't JSON — show a snippet of the raw body.
                 $snippet = substr(strip_tags((string) $response), 0, 200);
-                $rawmsg  = $snippet !== '' ? "non-JSON response: {$snippet}" : 'empty response body';
+                $rawmsg  = $snippet !== '' ? get_string('qai_err_nonjson', 'local_rtocompliance', $snippet)
+                    : get_string('qai_err_emptybody', 'local_rtocompliance');
             }
             if ($rawmsg === '') {
-                $rawmsg = 'no error message returned by platform';
+                $rawmsg = get_string('qai_err_nomessage', 'local_rtocompliance');
             }
-            throw new \Exception("AI analysis failed (HTTP {$httpcode}): {$rawmsg}");
+            throw new \Exception(get_string(
+                'qai_err_http',
+                'local_rtocompliance',
+                (object)['code' => $httpcode, 'message' => $rawmsg]
+            ));
         }
 
         return $data;

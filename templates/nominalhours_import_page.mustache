@@ -1,0 +1,50 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/nominalhours_import_page
+
+    Import nominal hours: reference-table summary, result notice and upload form.
+
+    Context variables required for this template:
+    * total - Number of values in the reference table
+    * done - Result message or empty
+    * sesskey - Session key
+    * states - Jurisdiction options (value, label, selected)
+
+    Example context (json):
+    {"total": 12, "done": "", "sesskey": "x", "states": [{"value": "NAT", "label": "NAT — NCVER nationally agreed", "selected": true}]}
+}}
+<div class="alert alert-info">{{#str}} dnh_intro, local_rtocompliance, {{total}} {{/str}}</div>
+{{#done}}<div class="alert alert-success">{{done}}</div>{{/done}}
+<form method="post" enctype="multipart/form-data" class="dnh-form">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <div class="form-group dnh-group">
+        <label class="form-label dnh-label" for="menustate">{{#str}} dnh_state, local_rtocompliance {{/str}}</label>
+        <select id="menustate" class="select form-select form-control" name="state">{{#states}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/states}}</select>
+        <small class="form-text text-muted">{{#str}} dnh_state_help, local_rtocompliance {{/str}}</small>
+    </div>
+    <div class="form-group dnh-group">
+        <label class="form-label dnh-label" for="dnh-sourceref">{{#str}} dnh_sourceref, local_rtocompliance {{/str}}</label>
+        <input type="text" id="dnh-sourceref" name="sourceref" class="form-control" placeholder="{{#str}} dnh_sourceref_placeholder, local_rtocompliance {{/str}}">
+    </div>
+    <div class="form-group dnh-group">
+        <label class="form-label dnh-label" for="dnh-datafile">{{#str}} dnh_datafile, local_rtocompliance {{/str}}</label>
+        <input type="file" id="dnh-datafile" name="datafile" class="form-control" accept=".txt,.tsv,.csv">
+        <small class="form-text text-muted">{{#str}} dnh_datafile_help, local_rtocompliance {{/str}}</small>
+    </div>
+    <button type="submit" class="btn btn-primary">{{#str}} dnh_import, local_rtocompliance {{/str}}</button>
+</form>

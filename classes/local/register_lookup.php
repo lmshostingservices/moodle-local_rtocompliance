@@ -95,7 +95,7 @@ class register_lookup {
         $code = recognition::normalise_code($code);
         if ($code === '') {
             return ['result' => self::RESULT_ERROR, 'title' => null,
-                    'detail' => 'empty qualification code'];
+                    'detail' => get_string('ureg_empty_code', 'local_rtocompliance')];
         }
 
         if (self::$transport !== null) {
@@ -121,7 +121,7 @@ class register_lookup {
             // NOT 'notfound'. A missing key means we did not ask, and "we did not
             // ask" must never be recorded as "the register does not have it".
             return ['result' => self::RESULT_ERROR, 'title' => null,
-                    'detail' => 'Platform API key not configured'];
+                    'detail' => get_string('ureg_nokey', 'local_rtocompliance')];
         }
 
         // Moodle's \curl, not curl_init(), so the site's proxy, CA bundle and
@@ -144,18 +144,18 @@ class register_lookup {
 
         if ($curl->get_errno()) {
             return ['result' => self::RESULT_ERROR, 'title' => null,
-                    'detail' => 'network error: ' . $curl->get_error_msg()];
+                    'detail' => get_string('ureg_network', 'local_rtocompliance', $curl->get_error_msg())];
         }
         if ($httpcode === 404) {
             // The register answered and does not hold this code. This is the ONLY
             // response that means "not on the register", and even it does not mean
             // "not accredited" - see the class comment.
             return ['result' => self::RESULT_NOTFOUND, 'title' => null,
-                    'detail' => 'not on the National Register'];
+                    'detail' => get_string('ureg_notfound', 'local_rtocompliance')];
         }
         if ($httpcode !== 200) {
             return ['result' => self::RESULT_ERROR, 'title' => null,
-                    'detail' => 'lookup failed (HTTP ' . $httpcode . ')'];
+                    'detail' => get_string('ureg_failed', 'local_rtocompliance', $httpcode)];
         }
 
         $data = json_decode($response, true);
@@ -163,13 +163,13 @@ class register_lookup {
             // A 200 with no qualification payload is the API saying it has nothing,
             // which is indistinguishable from a 404 for our purposes.
             return ['result' => self::RESULT_NOTFOUND, 'title' => null,
-                    'detail' => 'register returned no qualification for this code'];
+                    'detail' => get_string('ureg_noqual', 'local_rtocompliance')];
         }
 
         $q = $data['qualification'];
         $title = trim((string)($q['title'] ?? $q['Title'] ?? $q['qualificationname'] ?? ''));
         return ['result' => self::RESULT_FOUND, 'title' => $title !== '' ? $title : null,
-                'detail' => 'on the National Register'];
+                'detail' => get_string('ureg_found', 'local_rtocompliance')];
     }
 
     /**

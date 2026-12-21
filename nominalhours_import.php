@@ -39,10 +39,11 @@ $context = context_system::instance();
 require_capability('local/rtocompliance:manage', $context);
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/nominalhours_import.php'));
-$PAGE->set_title('Import Nominal Hours');
-$PAGE->set_heading('Import Nominal Hours');
+$PAGE->set_title(get_string('dnh_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('dnh_title', 'local_rtocompliance'));
 
-$statelist = ['NAT' => 'NAT — NCVER nationally agreed', 'VIC' => 'VIC', 'QLD' => 'QLD', 'NSW' => 'NSW',
+// State/territory codes are the fixed AVETMISS jurisdiction codes.
+$statelist = ['NAT' => get_string('dnh_state_nat', 'local_rtocompliance'), 'VIC' => 'VIC', 'QLD' => 'QLD', 'NSW' => 'NSW',
     'SA' => 'SA', 'WA' => 'WA', 'TAS' => 'TAS', 'NT' => 'NT', 'ACT' => 'ACT'];
 
 $done = null;
@@ -107,7 +108,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
                 $code,
                 $hours,
                 $state,
-                $sourceref !== '' ? $sourceref : ('Import ' . userdate(time(), '%Y-%m-%d'))
+                $sourceref !== '' ? $sourceref : get_string('dnh_default_ref', 'local_rtocompliance', userdate(time(), '%Y-%m-%d'))
             );
             if ($res === 'created') {
                 $created++;
@@ -117,7 +118,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
                 $skipped++;
             }
         }
-        $done = "Import complete — $created created, $updated updated, $skipped skipped.";
+        $done = get_string('dnh_done', 'local_rtocompliance', (object) [
+            'created' => $created,
+            'updated' => $updated,
+            'skipped' => $skipped,
+        ]);
         local_rtocompliance_log_action(
             'import',
             'nominalhours',
@@ -125,57 +130,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && confirm_sesskey()) {
             ['state' => $state, 'created' => $created, 'updated' => $updated]
         );
     } else {
-        $done = 'No file was uploaded.';
+        $done = get_string('dnh_nofile', 'local_rtocompliance');
     }
 }
 
 $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Import Nominal Hours', null, null, 'qualbuilder');
-echo local_rtocompliance_page_banner('Import Nominal Hours');
+echo local_rtocompliance_render_nav_header(get_string('dnh_title', 'local_rtocompliance'), null, null, 'qualbuilder');
+echo local_rtocompliance_page_banner(get_string('dnh_title', 'local_rtocompliance'));
 
-$total = $DB->count_records('local_rtocompliance_nominalhours');
-echo html_writer::div(
-    'The reference table currently holds <strong>' . (int) $total . '</strong> nominal-hours values. '
-    . 'Nominal hours are set per state/territory; the free <strong>NCVER "nationally agreed nominal hours"</strong> '
-    . 'tab-delimited file is the national baseline (import it as NAT). Load state files (VIC VPG / WA guide, etc.) as '
-    . 'state overrides. These values seed the Qualification Builder unit hours and the AVETMISS scheduled hours.',
-    'alert alert-info'
-);
-
-if ($done !== null) {
-    echo html_writer::div($done, 'alert alert-success');
+$states = [];
+foreach ($statelist as $value => $label) {
+    $states[] = ['value' => $value, 'label' => $label, 'selected' => $value === 'NAT'];
 }
-
-echo html_writer::start_tag('form', ['method' => 'post', 'enctype' => 'multipart/form-data', 'style' => 'max-width:640px;']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-
-echo html_writer::start_div('form-group', ['style' => 'margin-bottom:14px;']);
-echo html_writer::tag('label', 'Jurisdiction (state) for this import', ['class' => 'form-label', 'style' => 'font-weight:600;']);
-echo html_writer::select($statelist, 'state', 'NAT', false, ['class' => 'form-control']);
-echo html_writer::tag('small', 'NAT = the NCVER nationally-agreed set (the national baseline). Choose a state to load an override.', ['class' => 'form-text text-muted']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-bottom:14px;']);
-echo html_writer::tag('label', 'Source reference (provenance)', ['class' => 'form-label', 'style' => 'font-weight:600;']);
-echo html_writer::empty_tag(
-    'input',
-    ['type' => 'text', 'name' => 'sourceref', 'class' => 'form-control',
-    'placeholder' => 'e.g. NCVER Nationally-agreed 2026Q2']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group', ['style' => 'margin-bottom:14px;']);
-echo html_writer::tag('label', 'Data file (tab-delimited .txt or .csv: unit code, hours)', ['class' => 'form-label', 'style' => 'font-weight:600;']);
-echo html_writer::empty_tag(
-    'input',
-    ['type' => 'file', 'name' => 'datafile', 'class' => 'form-control',
-    'accept' => '.txt,.tsv,.csv']
-);
-echo html_writer::tag('small', 'The importer detects tab or comma delimiters, skips header/non-code rows, and upserts one value per unit per jurisdiction. Read leading zeros as text — do not round-trip through Excel.', ['class' => 'form-text text-muted']);
-echo html_writer::end_div();
-
-echo html_writer::tag('button', 'Import', ['type' => 'submit', 'class' => 'btn btn-primary']);
-echo html_writer::end_tag('form');
+echo $OUTPUT->render_from_template('local_rtocompliance/nominalhours_import_page', [
+    'total'   => (int) $DB->count_records('local_rtocompliance_nominalhours'),
+    'done'    => $done ?? '',
+    'sesskey' => sesskey(),
+    'states'  => $states,
+]);
 
 echo $OUTPUT->footer();

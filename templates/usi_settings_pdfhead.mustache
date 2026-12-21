@@ -1,0 +1,34 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/usi_settings_pdfhead
+
+    Title block of the USI verification PDF report (rendered by TCPDF, so styles are inline).
+
+    Context variables required for this template:
+    * meta - Pre-escaped HTML line: RTO name, RTO code and generation time.
+    * scope - Pre-escaped HTML line: applied filter descriptions and the match count.
+
+    Example context (json):
+    {
+        "meta": "Example RTO &nbsp;·&nbsp; Generated 21/12/2026 10:00",
+        "scope": "Status: All students &nbsp;|&nbsp; 12 student(s) matched"
+    }
+}}
+<h1 style="font-size:15pt;margin:0;">{{#str}}usi_s_pdf_title, local_rtocompliance{{/str}}</h1>
+<p style="font-size:9pt;color:#444;margin:2px 0 0;">{{{meta}}}</p>
+<p style="font-size:9pt;color:#444;margin:2px 0 6px;">{{{scope}}}</p>

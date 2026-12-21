@@ -44,13 +44,13 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/thirdparty_edit.php', ['id' 
 $arrangement = null;
 if ($id) {
     $arrangement = $DB->get_record('local_rtocompliance_thirdparty', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Third-Party Arrangement');
+    $PAGE->set_title(get_string('gtpe_edit_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('thirdparty', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/thirdparty.php'));
-    $PAGE->navbar->add('Edit Arrangement');
+    $PAGE->navbar->add(get_string('gtpe_edit', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('New Third-Party Arrangement');
+    $PAGE->set_title(get_string('gtpe_new_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('thirdparty', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/thirdparty.php'));
-    $PAGE->navbar->add('New Arrangement');
+    $PAGE->navbar->add(get_string('gtpe_new', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
@@ -122,11 +122,19 @@ if ($form->is_cancelled()) {
     // Staff credentials verification details stored in notes if no dedicated columns
     $credentialnote = '';
     if (!empty($data->staffcredentialsverified)) {
-        if (!empty($data->staffcredentialsverifieddate)) {
-            $credentialnote .= 'Credentials verified: ' . userdate($data->staffcredentialsverifieddate, '%d/%m/%Y');
-        }
-        if (!empty($data->staffcredentialsdocument)) {
-            $credentialnote .= ($credentialnote ? ', ' : 'Credentials ') . 'Document: ' . $data->staffcredentialsdocument;
+        $verifieddate = !empty($data->staffcredentialsverifieddate)
+            ? userdate($data->staffcredentialsverifieddate, '%d/%m/%Y') : '';
+        $credentialdoc = !empty($data->staffcredentialsdocument) ? $data->staffcredentialsdocument : '';
+        if ($verifieddate !== '' && $credentialdoc !== '') {
+            $credentialnote = get_string(
+                'gtpe_cred_both',
+                'local_rtocompliance',
+                (object)['date' => $verifieddate, 'doc' => $credentialdoc]
+            );
+        } else if ($verifieddate !== '') {
+            $credentialnote = get_string('gtpe_cred_date', 'local_rtocompliance', $verifieddate);
+        } else if ($credentialdoc !== '') {
+            $credentialnote = get_string('gtpe_cred_doc', 'local_rtocompliance', $credentialdoc);
         }
     }
     $record->status = $data->status;
@@ -158,9 +166,9 @@ if ($form->is_cancelled()) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($id ? 'Edit Arrangement' : 'New Arrangement', get_string('thirdparty', 'local_rtocompliance'), '/local/rtocompliance/thirdparty.php', 'thirdparty');
-echo local_rtocompliance_page_banner($id ? 'Edit Arrangement' : 'New Arrangement');
-echo $OUTPUT->heading($id ? 'Edit Third-Party Arrangement' : 'New Third-Party Arrangement');
+echo local_rtocompliance_render_nav_header(get_string($id ? 'gtpe_edit' : 'gtpe_new', 'local_rtocompliance'), get_string('thirdparty', 'local_rtocompliance'), '/local/rtocompliance/thirdparty.php', 'thirdparty');
+echo local_rtocompliance_page_banner(get_string($id ? 'gtpe_edit' : 'gtpe_new', 'local_rtocompliance'));
+echo $OUTPUT->heading(get_string($id ? 'gtpe_edit_title' : 'gtpe_new_title', 'local_rtocompliance'));
 
 $form->display();
 

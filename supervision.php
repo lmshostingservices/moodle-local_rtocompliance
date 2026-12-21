@@ -34,29 +34,10 @@ $PAGE->set_heading(get_string('supervision_log', 'local_rtocompliance'));
 
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('supervision_log', 'local_rtocompliance'), null, null, 'supervision');
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('supervision_log', 'local_rtocompliance'));
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/supervision_edit.php'),
-    get_string('add_supervision', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary', 'title' => 'Record a new supervision and direction log']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'ASQA Credential Policy Requirements');
-echo html_writer::tag('p', 'Trainers in roles 1C, 1D, 2A, 2B, and 2C require documented supervision and direction. This log tracks supervision activities, QA reviews, and development progress for trainers working towards full credentials.');
-echo html_writer::link(
-    'https://www.asqa.gov.au/how-we-regulate/revised-standards-rtos/practice-guides/practice-guide-credential-policy',
-    'View ASQA Trainer Credential Policy',
-    ['class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'title' => 'Open the ASQA Trainer Credential Policy practice guide in a new tab']
-);
-echo html_writer::end_div();
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
 
 // Std 3.2 (T-P1-3): read-only alert for Working Towards trainers whose 2-year TAE deadline has
 // passed (OVERDUE) or is within the next 90 days (DUE SOON).
@@ -83,6 +64,8 @@ if ($DB->get_manager()->table_exists('local_rtocompliance_trainers')) {
     }
 }
 
+$wtrows = [];
+$hasoverdue = false;
 if ($wtalerts) {
     $overdue = [];
     $duesoon = [];
@@ -93,71 +76,40 @@ if ($wtalerts) {
             $duesoon[] = $wt;
         }
     }
-
-    $renderrow = function ($wt, $isoverdue) {
-        $name = (object)[
-            'firstname' => $wt->firstname,
-            'lastname' => $wt->lastname,
-            'firstnamephonetic' => $wt->firstnamephonetic,
-            'lastnamephonetic' => $wt->lastnamephonetic,
-            'middlename' => $wt->middlename,
-            'alternatename' => $wt->alternatename,
-        ];
-        $badgeclass = $isoverdue ? 'badge-danger' : 'badge-warning';
-        $badgetext = $isoverdue ? 'OVERDUE' : 'DUE SOON';
-        $link = html_writer::link(
-            new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $wt->id]),
-            fullname($name)
-        );
-        return html_writer::tag(
-            'div',
-            html_writer::tag('span', $badgetext, ['class' => 'badge ' . $badgeclass, 'style' => 'margin-right: 8px;'])
-                . html_writer::tag('strong', $link)
-                . ' — 2-year TAE deadline: ' . userdate($wt->wtdeadline, '%d %b %Y'),
-            ['style' => 'padding: 4px 0; border-bottom: 1px solid #eee;']
-        );
-    };
-
-    $alertclass = !empty($overdue) ? 'alert-danger' : 'alert-warning';
-    echo html_writer::start_div('info-card ' . $alertclass, ['style' => 'margin: 20px 0;']);
-    echo html_writer::tag('h4', 'Working Towards TAE — Deadline Alerts');
-    echo html_writer::tag(
-        'p',
-        'The following Working Towards trainers must complete their full TAE within 2 years of commencement. Review supervision arrangements before the deadline passes.'
-    );
-    foreach ($overdue as $wt) {
-        echo $renderrow($wt, true);
+    $hasoverdue = !empty($overdue);
+    foreach ([[$overdue, true], [$duesoon, false]] as [$group, $isoverdue]) {
+        foreach ($group as $wt) {
+            $name = (object)[
+                'firstname' => $wt->firstname,
+                'lastname' => $wt->lastname,
+                'firstnamephonetic' => $wt->firstnamephonetic,
+                'lastnamephonetic' => $wt->lastnamephonetic,
+                'middlename' => $wt->middlename,
+                'alternatename' => $wt->alternatename,
+            ];
+            $wtrows[] = [
+                'badgeclass' => $isoverdue ? 'badge-danger' : 'badge-warning',
+                'badgetext' => $str($isoverdue ? 'gsup_overdue' : 'gsup_duesoon'),
+                'url' => (new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $wt->id]))->out(false),
+                'name' => fullname($name),
+                'deadline' => $str('gsup_wt_deadline', userdate($wt->wtdeadline, '%d %b %Y')),
+            ];
+        }
     }
-    foreach ($duesoon as $wt) {
-        echo $renderrow($wt, false);
-    }
-    echo html_writer::end_div();
 }
 
 $filter = optional_param('filter', 'all', PARAM_ALPHA);
 
-echo html_writer::start_div('filter-tabs', ['id' => 'filters', 'style' => 'margin: 20px 0;']);
-$filters = [
-    'all' => 'All Logs',
-    'pending' => 'Pending Validation',
-    'validated' => 'Validated',
-    'overdue' => 'Overdue Actions',
-];
-$filtertips = [
-    'all' => 'Show all supervision logs',
-    'pending' => 'Show logs awaiting manager validation',
-    'validated' => 'Show logs that have been validated',
-    'overdue' => 'Show logs with overdue follow-up actions',
-];
-foreach ($filters as $key => $label) {
+$filterbuttons = [];
+foreach (['all', 'pending', 'validated', 'overdue'] as $key) {
     $url = new moodle_url('/local/rtocompliance/supervision.php', ['filter' => $key]);
-    echo html_writer::link(
-        $url->out(false) . '#filters',
-        $label,
-        ['class' => 'btn btn-sm ' . ($filter == $key ? 'btn-primary' : 'btn-secondary'), 'style' => 'margin-right: 8px;', 'title' => $filtertips[$key] ?? $label]
-    );
+    $filterbuttons[] = [
+        'url' => $url->out(false) . '#filters',
+        'label' => $str('gsup_f_' . $key),
+        'tooltip' => $str('gsup_ft_' . $key),
+        'active' => $filter == $key,
+    ];
 }
-echo html_writer::end_div();
 
 $sql = "SELECT s.*, 
         t.userid as trainer_userid, 
@@ -205,30 +157,14 @@ if ($tableexists && $trainertableexists) {
     }
 }
 
-$supervisiontypes = [
-    'observation' => 'Observation',
-    'feedback' => 'Feedback Session',
-    'assessment_review' => 'Assessment Review',
-    'qa_check' => 'QA Check',
-    'mentoring' => 'Mentoring',
-];
+$supervisiontypes = [];
+foreach (['observation', 'feedback', 'assessment_review', 'qa_check', 'mentoring'] as $type) {
+    $supervisiontypes[$type] = $str('gsup_type_' . $type);
+}
 
+$table = null;
 if ($logs) {
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Date', ['title' => 'Date the supervision activity took place']);
-    echo html_writer::tag('th', 'Trainer', ['title' => 'Trainer receiving supervision and direction']);
-    echo html_writer::tag('th', 'Supervisor', ['title' => 'Qualified supervisor providing the direction']);
-    echo html_writer::tag('th', 'Type', ['title' => 'Type of supervision activity, such as observation or QA check']);
-    echo html_writer::tag('th', 'Qualification', ['title' => 'Qualification or unit code the supervision relates to']);
-    echo html_writer::tag('th', 'Duration', ['title' => 'Length of the supervision session in minutes']);
-    echo html_writer::tag('th', 'Status', ['title' => 'Validation and follow-up action status of this log']);
-    echo html_writer::tag('th', 'Actions', ['title' => 'View this supervision log']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
+    $rows = [];
     foreach ($logs as $log) {
         $trainername = (object)[
             'firstname' => $log->trainer_firstname,
@@ -248,45 +184,51 @@ if ($logs) {
         ];
 
         $statusclass = 'badge-warning';
-        $status = 'Pending Validation';
+        $status = $str('gsup_st_pending');
         if ($log->managervalidated) {
             $statusclass = 'badge-success';
-            $status = 'Validated';
+            $status = $str('gsup_st_validated');
         }
         if (!$log->actionscompleted && $log->actionsduedate && $log->actionsduedate < time()) {
             $statusclass = 'badge-danger';
-            $status = 'Actions Overdue';
+            $status = $str('gsup_st_overdue');
         }
 
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', userdate($log->supervisiondate, '%d %b %Y'));
-        echo html_writer::tag('td', html_writer::tag('strong', fullname($trainername)));
-        echo html_writer::tag('td', fullname($supervisorname));
-        echo html_writer::tag('td', s($supervisiontypes[$log->supervisiontype] ?? $log->supervisiontype)); // Version 5.9.368: escape free-text
-        echo html_writer::tag('td', $log->qualificationcode ? s($log->qualificationcode) : '-');
-        echo html_writer::tag('td', $log->duration ? $log->duration . ' mins' : '-');
-        echo html_writer::tag('td', html_writer::tag('span', $status, ['class' => 'badge ' . $statusclass]));
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $log->id]),
-                'View',
-                ['class' => 'btn btn-sm btn-secondary', 'title' => 'View this supervision log']
-            )
-        );
-        echo html_writer::end_tag('tr');
+        $rows[] = ['cells' => [
+            ['text' => userdate($log->supervisiondate, '%d %b %Y')],
+            ['strong' => true, 'text' => fullname($trainername)],
+            ['text' => fullname($supervisorname)],
+            ['text' => $supervisiontypes[$log->supervisiontype] ?? $log->supervisiontype],
+            ['text' => $log->qualificationcode ? $log->qualificationcode : '-'],
+            ['text' => $log->duration ? $str('gsup_mins', $log->duration) : '-'],
+            ['badge' => true, 'badgeclass' => $statusclass, 'text' => $status],
+            ['links' => [[
+                'url' => (new moodle_url('/local/rtocompliance/supervision_edit.php', ['id' => $log->id]))->out(false),
+                'label' => $str('gsup_view'),
+                'class' => 'btn btn-sm btn-secondary',
+                'linktitle' => $str('gsup_th_actions_t'),
+            ]]],
+        ]];
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-} else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/user', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No Supervision Logs');
-    echo html_writer::tag('p', 'Supervision and direction logs for trainers working towards credentials will appear here. Use the Add Supervision Log button to record supervision activities.');
-    echo html_writer::end_div();
+    $headers = [];
+    foreach (['date', 'trainer', 'supervisor', 'type', 'qual', 'duration', 'status', 'actions'] as $col) {
+        $headers[] = ['label' => $str('gsup_th_' . $col), 'title' => $str('gsup_th_' . $col . '_t')];
+    }
+    $table = ['tableclass' => 'data-table', 'headers' => $headers, 'rows' => $rows];
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('supervision_log', 'local_rtocompliance'), null, null, 'supervision');
+echo $OUTPUT->render_from_template('local_rtocompliance/supervision', [
+    'pageheading' => get_string('supervision_log', 'local_rtocompliance'),
+    'addurl' => (new moodle_url('/local/rtocompliance/supervision_edit.php'))->out(false),
+    'addlabel' => get_string('add_supervision', 'local_rtocompliance'),
+    'policyurl' => 'https://www.asqa.gov.au/how-we-regulate/revised-standards-rtos/practice-guides/practice-guide-credential-policy',
+    'haswtalerts' => !empty($wtrows),
+    'wtalertclass' => $hasoverdue ? 'alert-danger' : 'alert-warning',
+    'wtrows' => $wtrows,
+    'filters' => $filterbuttons,
+    'table' => $table,
+    'emptyiconhtml' => $logs ? '' : $OUTPUT->pix_icon('i/user', '', 'moodle', ['class' => 'empty-state-icon']),
+]);
 echo $OUTPUT->footer();

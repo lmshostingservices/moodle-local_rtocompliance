@@ -34,8 +34,8 @@ $context = context_system::instance();
 require_capability('local/rtocompliance:manage', $context);
 
 $PAGE->set_url('/local/rtocompliance/student_support_input.php');
-$PAGE->set_title('Trainer Support Input');
-$PAGE->set_heading('Trainer Support Input');
+$PAGE->set_title(get_string('ssup_in_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('ssup_in_title', 'local_rtocompliance'));
 
 // API credentials — same resolution chain as tas_edit.php.
 $rtocapikey  = function_exists('local_aiconfig_get_apikey')
@@ -46,21 +46,14 @@ $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms
 // =====================================================================
 // Allowed value sets (mirror the local_rtocompliance_supportnotes schema).
 // =====================================================================
-$notetypes = [
-    'lln'                  => 'LLN observation & support (Standard 2.3)',
-    'reasonable_adjustment' => 'Reasonable adjustment (Standard 2.4)',
-    'diversity'            => 'Diversity & inclusion (Standard 2.5)',
-    'wellbeing'            => 'Wellbeing (Standard 2.6)',
-    'referral'             => 'Support service referral',
-    'at_risk'              => 'At-risk intervention',
-    'support'              => 'General training support',
-    'other'                => 'Other',
-];
-$outcomes = [
-    'open'       => 'Open',
-    'inprogress' => 'In progress',
-    'closed'     => 'Closed',
-];
+$notetypes = [];
+foreach (['lln', 'reasonable_adjustment', 'diversity', 'wellbeing', 'referral', 'at_risk', 'support', 'other'] as $nt) {
+    $notetypes[$nt] = get_string('ssup_in_type_' . $nt, 'local_rtocompliance');
+}
+$outcomes = [];
+foreach (['open', 'inprogress', 'closed'] as $oc) {
+    $outcomes[$oc] = get_string('ssup_in_outcome_' . $oc, 'local_rtocompliance');
+}
 
 // Currently selected student (per-student records).
 $studentid = optional_param('studentid', 0, PARAM_INT);
@@ -96,7 +89,7 @@ if ($action === 'save' && confirm_sesskey()) {
     if ($detail === '') {
         redirect(
             new moodle_url('/local/rtocompliance/student_support_input.php', ['studentid' => $sid]),
-            'A detail note is required — nothing was saved.',
+            get_string('ssup_in_err_detail', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -118,7 +111,7 @@ if ($action === 'save' && confirm_sesskey()) {
 
     redirect(
         new moodle_url('/local/rtocompliance/student_support_input.php', ['studentid' => $sid]),
-        'Support record saved securely.',
+        get_string('ssup_in_saved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -133,7 +126,7 @@ if ($action === 'delete' && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/student_support_input.php', ['studentid' => $sid]),
-        'Support record deleted.',
+        get_string('ssup_in_deleted', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -156,7 +149,7 @@ foreach ($studentrows as $row) {
     $last  = $row->sln !== null && $row->sln !== '' ? $row->sln : $row->uln;
     $name  = trim($first . ' ' . $last);
     if ($name === '') {
-        $name = 'Student #' . $row->id;
+        $name = get_string('ssup_in_studentn', 'local_rtocompliance', $row->id);
     }
     $identifiers = [];
     if (!empty($row->username)) {
@@ -165,8 +158,13 @@ foreach ($studentrows as $row) {
     if (!empty($row->email)) {
         $identifiers[] = (string)$row->email;
     }
-    $studentoptions[$row->id] = $name . (!empty($identifiers)
-        ? ' (' . implode(' · ', $identifiers) . ')' : '');
+    $studentoptions[$row->id] = !empty($identifiers)
+        ? get_string(
+            'ssup_in_studentopt',
+            'local_rtocompliance',
+            (object) ['name' => $name, 'ids' => implode(' · ', $identifiers)]
+        )
+        : $name;
 }
 
 // Resolve the selected student record.
@@ -179,243 +177,77 @@ if ($studentid && isset($studentoptions[$studentid])) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Trainer Support Input', null, null, 'student_support');
-
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Trainer Support Input (Standards 2.3 & 2.4)');
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Per-student support record');
-echo html_writer::tag(
-    'p',
-    '
-    Use this form to capture an individual student\'s support, adjustments, referrals, interventions,
-    diversity considerations and wellbeing notes. Records are stored securely on the server against the
-    selected student and retained as the per-student evidence trail for Standards 2.3 (Training Support),
-    2.4 (Reasonable Adjustment) and 2.6 (Wellbeing). They are visible to authorised staff and auditors —
-    nothing is kept only in your browser.
-    Use the <strong>Auto Fill (AI)</strong> button to draft compliance-aligned text from the LLN level
-    and risk dropdowns — review and edit before saving.
-'
-);
-echo html_writer::end_div();
-
-// =====================================================================
-// STUDENT SELECTOR
-// =====================================================================
-echo html_writer::start_div('info-card', ['style' => 'margin-top:1.5rem;']);
-echo html_writer::tag('h4', 'Select student');
-echo '<form method="get" action="' . (new moodle_url('/local/rtocompliance/student_support_input.php'))->out() . '" style="margin-top:0.5rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">';
-echo '<label for="studentid" style="font-weight:600;">Student</label>';
-echo '<input type="search" id="student-search" placeholder="Search name, username or email…" aria-label="Search students"'
-    . ' style="min-width:260px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
-echo html_writer::select(
-    $studentoptions,
-    'studentid',
-    $studentid,
-    ['' => 'Choose a student…'],
-    ['id' => 'studentid', 'data-rtoc-autosubmit' => '1', 'style' => 'min-width:280px;']
-);
-echo '<noscript><button type="submit" class="btn btn-primary btn-sm">Go</button></noscript>';
-echo '</form>';
-if (!$selectedstudent) {
-    echo html_writer::tag(
-        'p',
-        'Choose a student above to view and add their support records.',
-        ['style' => 'margin-top:0.75rem;color:#6b7280;']
-    );
+$pageurl = (new moodle_url('/local/rtocompliance/student_support_input.php'))->out(false);
+$opts = [];
+foreach ($studentoptions as $sid => $label) {
+    $opts[] = ['value' => $sid, 'label' => $label, 'selected' => ((int) $studentid === (int) $sid)];
 }
-echo html_writer::end_div();
+$ctx = [
+    'pageurl' => $pageurl,
+    'students' => $opts,
+    'hasselected' => (bool) $selectedstudent,
+    'supporturl' => (new moodle_url('/local/rtocompliance/student_support.php'))->out(false),
+    'studentsurl' => (new moodle_url('/local/rtocompliance/students.php'))->out(false),
+];
 
 if ($selectedstudent) {
-    // =====================================================================
-    // FORM — add a new support record for the selected student.
-    // =====================================================================
-    echo html_writer::start_div('info-card', ['style' => 'margin-top:1.5rem;']);
-    echo html_writer::tag('h4', 'New Support Record for ' . s($selectedname));
+    $mkopts = function (array $labels) {
+        $out = [];
+        foreach ($labels as $val => $lbl) {
+            $out[] = ['value' => $val, 'label' => $lbl];
+        }
+        return $out;
+    };
+    $ctx['selectedname'] = $selectedname;
+    $ctx['studentid'] = (int) $studentid;
+    $ctx['sesskey'] = sesskey();
+    $ctx['notetypes'] = $mkopts($notetypes);
+    $ctx['outcomes'] = $mkopts($outcomes);
+    $ctx['apibase'] = $rtocapibase;
+    // Extra data-* attributes for the AI client (built by the BYOK helper, already escaped).
+    $ctx['byokattrs'] = \local_rtocompliance\byok::page_attributes_html();
+    $ctx['costlabel'] = \local_rtocompliance\byok::uses()
+        ? get_string('byok_ownai', 'local_rtocompliance')
+        : get_string('ssup_in_cost', 'local_rtocompliance');
 
-    echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/student_support_input.php'))->out() . '">';
-    echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
-    echo '<input type="hidden" name="action" value="save">';
-    echo '<input type="hidden" name="studentid" value="' . (int)$studentid . '">';
-
-    echo '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:0.75rem;">';
-
-    // Note type.
-    echo '<div><label for="notetype" style="display:block;font-weight:600;margin-bottom:0.25rem;">Record type</label>';
-    echo '<select id="notetype" name="notetype" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
-    foreach ($notetypes as $val => $lbl) {
-        echo '<option value="' . s($val) . '">' . s($lbl) . '</option>';
-    }
-    echo '</select></div>';
-
-    // Category (free text).
-    echo '<div><label for="category" style="display:block;font-weight:600;margin-bottom:0.25rem;">Category (optional)</label>';
-    echo '<input type="text" id="category" name="category" placeholder="e.g. Extended time, LLN" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;"></div>';
-
-    // Outcome status.
-    echo '<div><label for="outcomestatus" style="display:block;font-weight:600;margin-bottom:0.25rem;">Outcome status</label>';
-    echo '<select id="outcomestatus" name="outcomestatus" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
-    echo '<option value="">Not set</option>';
-    foreach ($outcomes as $val => $lbl) {
-        echo '<option value="' . s($val) . '">' . s($lbl) . '</option>';
-    }
-    echo '</select></div>';
-
-    // LLN level (AI context only — not stored).
-    echo '<div><label for="llnLevel" style="display:block;font-weight:600;margin-bottom:0.25rem;">LLN level (ACSF) — AI context</label>';
-    echo '<select id="llnLevel" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
-    echo '<option value="">Not assessed</option>';
-    echo '<option value="Below ACSF 3">Below ACSF 3</option>';
-    echo '<option value="ACSF 3">ACSF 3 (course level)</option>';
-    echo '<option value="Above ACSF 3">Above ACSF 3</option>';
-    echo '</select></div>';
-
-    // Risk level (AI context only — not stored).
-    echo '<div><label for="risk" style="display:block;font-weight:600;margin-bottom:0.25rem;">Risk level — AI context</label>';
-    echo '<select id="risk" style="width:100%;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">';
-    echo '<option value="Low">Low</option>';
-    echo '<option value="Medium">Medium</option>';
-    echo '<option value="High">High</option>';
-    echo '</select></div>';
-    echo '</div>';
-
-    // Detail (required).
-    echo '<div style="margin-top:1rem;">';
-    echo '<label for="detail" style="display:block;font-weight:600;margin-bottom:0.25rem;">Support / adjustment / wellbeing detail <span style="color:#b91c1c;">*</span></label>';
-    echo '<textarea id="detail" name="detail" rows="5" required placeholder="Observations, support provided, adjustments made, referrals, diversity considerations or wellbeing notes." style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;line-height:1.5;"></textarea>';
-    echo '</div>';
-
-    // Action taken.
-    echo '<div style="margin-top:1rem;">';
-    echo '<label for="actiontaken" style="display:block;font-weight:600;margin-bottom:0.25rem;">Action taken (optional)</label>';
-    echo '<textarea id="actiontaken" name="actiontaken" rows="3" placeholder="What was actioned, by whom, and any follow-up scheduled." style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;line-height:1.5;"></textarea>';
-    echo '</div>';
-
-    // Confidential.
-    echo '<div style="margin-top:1rem;">';
-    echo '<label style="display:flex;align-items:center;gap:0.5rem;font-weight:600;">';
-    echo '<input type="checkbox" name="confidential" value="1" checked> Mark as confidential';
-    echo '</label>';
-    echo '</div>';
-
-    // AI Auto-Fill controls.
-    echo '<div style="margin-top:1rem;" id="rtocSupportInputConfig"'
-        . ' data-api-base="' . s($rtocapibase) . '"'
-        . ' data-student-name="' . s($selectedname) . '"'
-        . \local_rtocompliance\byok::page_attributes_html() . '>';
-    echo '<button type="button" id="autoFillBtn" class="btn btn-outline-primary btn-sm" style="margin-right:0.5rem;">&#9889; Auto Fill (AI)</button>';
-    echo '<span style="margin-left:0.25rem;font-size:0.82rem;color:#9ca3af;">' . (\local_rtocompliance\byok::uses()
-        ? s(get_string('byok_ownai', 'local_rtocompliance')) : '50 credits (&frac12;&cent;)') . '</span>';
-    echo '<span id="autofillStatus" style="margin-left:0.75rem;font-size:0.88rem;color:#6b7280;"></span>';
-    echo '</div>';
-
-    echo '<div style="margin-top:1.25rem;">';
-    echo '<button type="submit" class="btn btn-primary">Save Support Record</button>';
-    echo '</div>';
-
-    echo '</form>';
-    echo html_writer::end_div(); // info-card
-
-    // =====================================================================
     // SAVED RECORDS — loaded from the server, most recent first.
-    // =====================================================================
-    echo html_writer::start_div('info-card', ['style' => 'margin-top:1.5rem;']);
-    echo html_writer::tag('h4', 'Saved Support Records for ' . s($selectedname));
-    echo html_writer::tag(
-        'p',
-        'These records are stored securely on the server and retained as the per-student evidence trail for Standards 2.3–2.6. They are visible to authorised staff and auditors.',
-        ['style' => 'font-size:0.88rem;color:#6b7280;']
-    );
-
     $notes = $DB->get_records(
         'local_rtocompliance_supportnotes',
         ['studentid' => $studentid],
         'timecreated DESC'
     );
-
-    if (!$notes) {
-        echo html_writer::tag(
-            'p',
-            'No records saved yet for this student.',
-            ['style' => 'color:#6b7280;font-style:italic;']
-        );
-    } else {
-        $usercache = [];
-        echo '<table style="width:100%;border-collapse:collapse;font-size:0.92rem;margin-top:0.5rem;">';
-        echo '<thead><tr style="background:#f3f4f6;text-align:left;">';
-        echo '<th style="padding:8px 10px;border-bottom:2px solid #e5e7eb;white-space:nowrap;">Date</th>';
-        echo '<th style="padding:8px 10px;border-bottom:2px solid #e5e7eb;">Type</th>';
-        echo '<th style="padding:8px 10px;border-bottom:2px solid #e5e7eb;">Detail</th>';
-        echo '<th style="padding:8px 10px;border-bottom:2px solid #e5e7eb;">Outcome</th>';
-        echo '<th style="padding:8px 10px;border-bottom:2px solid #e5e7eb;">Recorded by</th>';
-        echo '<th style="padding:8px 10px;border-bottom:2px solid #e5e7eb;">Actions</th>';
-        echo '</tr></thead><tbody>';
-
-        foreach ($notes as $note) {
-            if (!array_key_exists($note->recordedby, $usercache)) {
-                $usercache[$note->recordedby] = $DB->get_record(
-                    'user',
-                    ['id' => $note->recordedby],
-                    '*',
-                    IGNORE_MISSING
-                );
-            }
-            $rbname = $usercache[$note->recordedby]
-                ? fullname($usercache[$note->recordedby]) : 'Unknown user';
-
-            $typelabel = isset($notetypes[$note->notetype]) ? $notetypes[$note->notetype] : $note->notetype;
-            $outlabel  = ($note->outcomestatus !== null && isset($outcomes[$note->outcomestatus]))
-                ? $outcomes[$note->outcomestatus] : '—';
-
-            $detailhtml = format_text($note->detail, FORMAT_PLAIN);
-            if ($note->category) {
-                $detailhtml = '<div style="font-size:0.82rem;color:#6b7280;margin-bottom:0.2rem;">'
-                    . s($note->category) . '</div>' . $detailhtml;
-            }
-            if ($note->actiontaken) {
-                $detailhtml .= '<div style="margin-top:0.4rem;font-size:0.86rem;color:#374151;"><strong>Action:</strong> '
-                    . format_text($note->actiontaken, FORMAT_PLAIN) . '</div>';
-            }
-            if ((int)$note->confidential === 1) {
-                $detailhtml .= '<div style="margin-top:0.3rem;"><span style="font-size:0.72rem;background:#fee2e2;color:#b91c1c;padding:1px 6px;border-radius:4px;">Confidential</span></div>';
-            }
-
-            echo '<tr style="border-bottom:1px solid #e5e7eb;vertical-align:top;">';
-            echo '<td style="padding:8px 10px;white-space:nowrap;">' . s(userdate($note->timecreated, '%d %b %Y')) . '</td>';
-            echo '<td style="padding:8px 10px;">' . s($typelabel) . '</td>';
-            echo '<td style="padding:8px 10px;color:#1f2937;">' . $detailhtml . '</td>';
-            echo '<td style="padding:8px 10px;white-space:nowrap;">' . s($outlabel) . '</td>';
-            echo '<td style="padding:8px 10px;white-space:nowrap;">' . s($rbname) . '</td>';
-            echo '<td style="padding:8px 6px;white-space:nowrap;">';
-            echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/student_support_input.php'))->out() . '" data-rtoc-confirm="' . s('Delete this support record permanently?') . '" style="display:inline;">';
-            echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
-            echo '<input type="hidden" name="action" value="delete">';
-            echo '<input type="hidden" name="studentid" value="' . (int)$studentid . '">';
-            echo '<input type="hidden" name="noteid" value="' . (int)$note->id . '">';
-            echo '<button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>';
-            echo '</form>';
-            echo '</td>';
-            echo '</tr>';
+    $usercache = [];
+    $noterows = [];
+    foreach ($notes as $note) {
+        if (!array_key_exists($note->recordedby, $usercache)) {
+            $usercache[$note->recordedby] = $DB->get_record(
+                'user',
+                ['id' => $note->recordedby],
+                '*',
+                IGNORE_MISSING
+            );
         }
-        echo '</tbody></table>';
+        $noterows[] = [
+            'id' => (int) $note->id,
+            'date' => userdate($note->timecreated, '%d %b %Y'),
+            'type' => isset($notetypes[$note->notetype]) ? $notetypes[$note->notetype] : $note->notetype,
+            'category' => (string) $note->category,
+            'detail' => format_text($note->detail, FORMAT_PLAIN),
+            'actiontaken' => $note->actiontaken ? format_text($note->actiontaken, FORMAT_PLAIN) : '',
+            'confidential' => ((int) $note->confidential === 1),
+            'outcome' => ($note->outcomestatus !== null && isset($outcomes[$note->outcomestatus]))
+                ? $outcomes[$note->outcomestatus] : '—',
+            'recordedby' => $usercache[$note->recordedby]
+                ? fullname($usercache[$note->recordedby]) : get_string('ssup_in_unknownuser', 'local_rtocompliance'),
+        ];
     }
-    echo html_writer::end_div();
+    $ctx['notes'] = $noterows;
+    $ctx['hasnotes'] = !empty($noterows);
 }
 
-// Related.
-echo html_writer::start_div('', ['style' => 'margin-top:2rem;padding:1.5rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;']);
-echo html_writer::tag('h4', 'Related pages', ['style' => 'margin:0 0 0.75rem;color:#0369a1;']);
-echo '<div style="display:flex;flex-wrap:wrap;gap:0.75rem;">';
-echo '<a href="' . (new moodle_url('/local/rtocompliance/student_support.php'))->out() . '" class="btn btn-outline-primary btn-sm">Student Support</a>';
-echo '<a href="' . (new moodle_url('/local/rtocompliance/students.php'))->out() . '" class="btn btn-outline-primary btn-sm">Student Records</a>';
-echo '</div>';
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('ssup_in_title', 'local_rtocompliance'), null, null, 'student_support');
+echo $OUTPUT->render_from_template('local_rtocompliance/student_support_input', $ctx);
 
-echo html_writer::end_div(); // compliance-container
 $PAGE->requires->js_call_amd('local_rtocompliance/student_support_input', 'init');
 echo $OUTPUT->footer();

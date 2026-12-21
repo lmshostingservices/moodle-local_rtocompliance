@@ -111,16 +111,9 @@ const closeMenu = () => {
  */
 const openMenuFor = (btn) => {
     closeMenu();
-    const items = [
-        ['edit', 'Edit Profile'],
-        ['enrol', 'Enrolments'],
-        ['certs', 'Certificates'],
-        ['results', 'Results / Enrolments'],
-    ]
-        .map(([key, fallback]) => [
-            btn.getAttribute('data-' + key + '-url'),
-            btn.getAttribute('data-' + key + '-label') || fallback,
-        ])
+    // Each label comes from the button's data-<key>-label attribute (language strings in the template).
+    const items = ['edit', 'enrol', 'certs', 'results']
+        .map((key) => [btn.getAttribute('data-' + key + '-url'), btn.getAttribute('data-' + key + '-label') || ''])
         .filter(([url]) => url)
         .map(([url, label]) => h('a', {className: 'dropdown-item', href: url}, label));
     const menu = h(

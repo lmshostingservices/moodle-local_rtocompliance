@@ -78,6 +78,10 @@ if ($generate && isset($validtypes[$certtype])) {
         'firstname' => $firstname,
         'lastname'  => $lastname,
         'email'     => $USER->email ?? 'test@example.com',
+        'firstnamephonetic' => '',
+        'lastnamephonetic'  => '',
+        'middlename'        => '',
+        'alternatename'     => '',
     ];
 
     $issuets = time();
@@ -128,7 +132,7 @@ if ($generate && isset($validtypes[$certtype])) {
     // -----------------------------------------------------------------------
     if ($sendemail) {
         global $CFG;
-        $rtoname     = get_config('local_rtocompliance', 'rtoname') ?: 'Training Organisation';
+        $rtoname     = get_config('local_rtocompliance', 'rtoname') ?: get_string('ccrt_trainingorg', 'local_rtocompliance');
         $certtypes   = local_rtocompliance_get_certificate_types();
         $certtypename = $certtypes[$certtype] ?? $certtype;
 
@@ -217,32 +221,15 @@ if ($generate && isset($validtypes[$certtype])) {
         $delay = !empty($sent) ? 3 : 0; // On failure don't auto-redirect; admin must click.
 
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Test certificate — email status</title>';
-        if (!empty($sent)) {
-            echo '<meta http-equiv="refresh" content="' . $delay . '; url=' . $pdfurlesc . '">';
-        }
-        echo '<link rel="stylesheet" href="' . (new moodle_url('/local/rtocompliance/styles/cert_test.css'))->out() . '">';
-        echo '
-</head>
-<body class="rtoc-cert-test">
-<div class="card">
-  <div class="alert ' . $statusclass . '">
-    <span class="icon">' . $statusicon . '</span>
-    ' . $statusmessage . '
-  </div>
-  <a class="pdf-link" href="' . $pdfurlesc . '">Open PDF &rarr;</a>';
-        if (!empty($sent)) {
-            echo '
-  <p class="redirect-note">PDF will open automatically in ' . $delay . ' seconds&hellip;</p>';
-        }
-        echo '
-</div>
-</body>
-</html>';
+        echo $OUTPUT->render_from_template('local_rtocompliance/cert_test_splash', [
+            'sent' => !empty($sent),
+            'delay' => $delay,
+            'pdfurl' => $pdfurlesc,
+            'cssurl' => (new moodle_url('/local/rtocompliance/styles/cert_test.css'))->out(false),
+            'statusclass' => $statusclass,
+            'statusicon' => $statusicon,
+            'statusmessage' => $statusmessage,
+        ]);
         exit;
     }
 
@@ -267,141 +254,35 @@ $PAGE->set_heading(get_string('cert_test_heading', 'local_rtocompliance'));
 
 $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Test Certificate', 'Certificate Templates', new moodle_url('/local/rtocompliance/cert_templates.php'));
-echo local_rtocompliance_page_banner('Test Certificate');
+echo local_rtocompliance_render_nav_header(
+    get_string('cte_test_nav', 'local_rtocompliance'),
+    get_string('cte_templates_nav', 'local_rtocompliance'),
+    new moodle_url('/local/rtocompliance/cert_templates.php')
+);
+echo local_rtocompliance_page_banner(get_string('cte_test_nav', 'local_rtocompliance'));
 echo $OUTPUT->heading(get_string('cert_test_heading', 'local_rtocompliance'));
-echo html_writer::tag('p', get_string('cert_test_intro', 'local_rtocompliance'));
 
 // Build per-type status summary so the admin sees which types have an
 // active template versus which will fall back to the default layout.
-$statussummary = [];
+$typeoptions = [];
 foreach ($validtypes as $key => $label) {
     $active = cert_template::get_active_template($key);
-    $statussummary[$key] = $active
+    $status = $active
         ? get_string('cert_test_active_template', 'local_rtocompliance', format_string($active->name))
         : get_string('cert_test_no_active_template', 'local_rtocompliance');
+    $typeoptions[] = [
+        'value' => $key,
+        'label' => get_string('cte_test_typeoption', 'local_rtocompliance', ['type' => $label, 'status' => $status]),
+    ];
 }
 
-$actionurl = new moodle_url('/local/rtocompliance/cert_test.php');
-
-echo html_writer::start_tag(
-    'form',
-    [
-        'method' => 'post',
-        'action' => $actionurl->out(false),
-        'target' => '_blank',
-        'class'  => 'mt-3',
-    ]
-);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'generate', 'value' => 1]);
-// NRT-ORIENT-OVERRIDE (v4.4.7): carry the chosen orientation into the POST so the
+// NRT-ORIENT-OVERRIDE (v4.4.7): the chosen orientation is carried into the POST so the
 // generate branch can force portrait or landscape regardless of cert-type default.
-
-echo html_writer::start_div('form-group mb-3');
-echo html_writer::label(
-    get_string('cert_test_orientation_label', 'local_rtocompliance'),
-    'cert_test_orientation',
-    true,
-    ['class' => 'd-block fw-bold']
-);
-echo html_writer::start_tag(
-    'select',
-    [
-        'name'  => 'orientation',
-        'id'    => 'cert_test_orientation',
-        'class' => 'form-select',
-        'style' => 'max-width: 480px;',
-    ]
-);
-echo html_writer::tag('option', get_string('cert_test_orientation_auto', 'local_rtocompliance'), ['value' => '']);
-echo html_writer::tag('option', get_string('cert_test_orientation_portrait', 'local_rtocompliance'), ['value' => 'P']);
-echo html_writer::tag('option', get_string('cert_test_orientation_landscape', 'local_rtocompliance'), ['value' => 'L']);
-echo html_writer::end_tag('select');
-echo html_writer::tag(
-    'p',
-    get_string('cert_test_orientation_hint', 'local_rtocompliance'),
-    ['class' => 'form-text text-muted mt-1']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group mb-3');
-echo html_writer::label(
-    get_string('cert_test_certtype_label', 'local_rtocompliance'),
-    'cert_test_certtype',
-    true,
-    ['class' => 'd-block fw-bold']
-);
-echo html_writer::start_tag(
-    'select',
-    [
-        'name'  => 'certtype',
-        'id'    => 'cert_test_certtype',
-        'class' => 'form-select',
-        'style' => 'max-width: 480px;',
-        'required' => 'required',
-    ]
-);
-foreach ($validtypes as $key => $label) {
-    echo html_writer::tag('option', s($label . ' — ' . $statussummary[$key]), ['value' => $key]);
-}
-echo html_writer::end_tag('select');
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group mb-3');
-echo html_writer::label(
-    get_string('cert_test_studentname_label', 'local_rtocompliance'),
-    'cert_test_studentname',
-    true,
-    ['class' => 'd-block fw-bold']
-);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type'        => 'text',
-        'name'        => 'studentname',
-        'id'          => 'cert_test_studentname',
-        'class'       => 'form-control',
-        'style'       => 'max-width: 480px;',
-        'placeholder' => get_string('cert_test_studentname_placeholder', 'local_rtocompliance'),
-        'maxlength'   => 100,
-    ]
-);
-echo html_writer::end_div();
-
-// "Send to my email" checkbox — shows the admin's real email address.
-echo html_writer::start_div('form-group mb-3');
-echo html_writer::start_div('form-check');
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type'  => 'checkbox',
-        'name'  => 'sendemail',
-        'id'    => 'cert_test_sendemail',
-        'class' => 'form-check-input',
-        'value' => 1,
-    ]
-);
-echo html_writer::label(
-    get_string('cert_test_sendemail_label', 'local_rtocompliance', s($USER->email)),
-    'cert_test_sendemail',
-    true,
-    ['class' => 'form-check-label']
-);
-echo html_writer::end_div();
-echo html_writer::tag(
-    'p',
-    get_string('cert_test_sendemail_hint', 'local_rtocompliance'),
-    ['class' => 'form-text text-muted mt-1']
-);
-echo html_writer::end_div();
-
-echo html_writer::tag(
-    'button',
-    get_string('cert_test_generate', 'local_rtocompliance'),
-    ['type' => 'submit', 'class' => 'btn btn-primary']
-);
-
-echo html_writer::end_tag('form');
+echo $OUTPUT->render_from_template('local_rtocompliance/cert_test', [
+    'actionurl' => (new moodle_url('/local/rtocompliance/cert_test.php'))->out(false),
+    'sesskey' => sesskey(),
+    'types' => $typeoptions,
+    'sendemaillabel' => get_string('cert_test_sendemail_label', 'local_rtocompliance', s($USER->email)),
+]);
 
 echo $OUTPUT->footer();

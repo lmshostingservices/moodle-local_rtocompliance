@@ -36,39 +36,30 @@ admin_externalpage_setup('local_rtocompliance_risk');
 require_capability('local/rtocompliance:manage', context_system::instance());
 require_login();
 $PAGE->set_url('/local/rtocompliance/risk.php', ['tab' => $tab]);
-$PAGE->set_title('Risk Management Register');
-$PAGE->set_heading('Risk Management Register');
+$PAGE->set_title(get_string('grk_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('grk_title', 'local_rtocompliance'));
 
 $dbman = $DB->get_manager();
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Risk Management');
 
-echo html_writer::start_div('compliance-container');
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
 
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Risk Management Register');
 // Pre-select the category that matches the active tab so the form opens ready to use.
-$addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php');
-$addrisklabel = 'Add Risk';
+$addriskurl = new moodle_url('/local/rtocompliance/risk_edit.php');
+$addrisklabel = $str('grk_add');
 if ($tab === 'financial') {
-    $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'financial']);
-    $addrisklabel = 'Add Financial Risk';
+    $addriskurl = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'financial']);
+    $addrisklabel = $str('grk_add_financial');
 } else if ($tab === 'conflicts') {
-    $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'conflict_of_interest']);
-    $addrisklabel = 'Add Conflict of Interest';
+    $addriskurl = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'conflict_of_interest']);
+    $addrisklabel = $str('grk_add_conflicts');
 } else if ($tab === 'under18') {
-    $addriskurl   = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'under18']);
-    $addrisklabel = 'Add Under-18 Risk';
+    $addriskurl = new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'under18']);
+    $addrisklabel = $str('grk_add_under18');
 }
-echo html_writer::link($addriskurl, $addrisklabel, ['class' => 'btn btn-primary', 'title' => 'Add a new risk to the register']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Standard 4.2 — Risk Management');
-echo html_writer::tag('p', 'Governing persons must identify, manage, and regularly review risks to students, staff, and the organisation. This includes financial oversight, conflicts of interest, and (where applicable) under-18 learner safety. The risk register is key evidence for ASQA audits.');
-echo html_writer::end_div();
 
 $totalrisks     = 0;
 $criticalrisks  = 0;
@@ -144,30 +135,22 @@ $summarystats = [
         'tip' => get_string('stat_tipriskstothesafetyandwellbeingoflear', 'local_rtocompliance'),
     ],
 ];
-echo local_rtocompliance_render_stat_cards($summarystats);
-
-echo html_writer::start_div('tab-nav');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/risk.php', ['tab' => 'register']),
-    'Risk Register',
-    ['class' => $tab === 'register' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/risk.php', ['tab' => 'financial']),
-    'Financial Oversight',
-    ['class' => $tab === 'financial' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/risk.php', ['tab' => 'conflicts']),
-    'Conflicts of Interest',
-    ['class' => $tab === 'conflicts' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/risk.php', ['tab' => 'under18']),
-    'Under-18 Safety',
-    ['class' => $tab === 'under18' ? 'active' : '']
-);
-echo html_writer::end_div();
+$templatedata = [
+    'pageheading' => $str('grk_title'),
+    'addbutton' => ['url' => $addriskurl->out(false), 'label' => $addrisklabel, 'tooltip' => $str('grk_add_t')],
+    'statcardshtml' => local_rtocompliance_render_stat_cards($summarystats),
+    'tabs' => [],
+    'guides' => [],
+    'table' => null,
+    'empty' => null,
+];
+foreach (['register', 'financial', 'conflicts', 'under18'] as $tabkey) {
+    $templatedata['tabs'][] = [
+        'url' => (new moodle_url('/local/rtocompliance/risk.php', ['tab' => $tabkey]))->out(false),
+        'label' => $str('grk_tab_' . $tabkey),
+        'active' => $tab === $tabkey,
+    ];
+}
 
 $risks = [];
 if ($dbman->table_exists('local_rtocompliance_risks')) {
@@ -184,64 +167,62 @@ if ($dbman->table_exists('local_rtocompliance_risks')) {
     $risks = $DB->get_records_sql($sql, [], 0, 100);
 }
 
-$categorylabels = [
-    'operational'        => 'Operational',
-    'financial'          => 'Financial',
-    'compliance'         => 'Compliance',
-    'safety'             => 'Safety',
-    'reputational'       => 'Reputational',
-    'under18'            => 'Under-18 Safety',
-    'conflict_of_interest' => 'Conflict of Interest',
-];
+$categorylabels = [];
+foreach (['operational', 'financial', 'compliance', 'safety', 'reputational', 'under18', 'conflict_of_interest'] as $cat) {
+    $categorylabels[$cat] = $str('grk_cat_' . $cat);
+}
+$likelihoodlabels = [];
+$impactlabels = [];
+for ($i = 1; $i <= 5; $i++) {
+    $likelihoodlabels[$i] = $str('grk_like_' . $i);
+    $impactlabels[$i] = $str('grk_imp_' . $i);
+}
 
-$likelihoodlabels = [1 => 'Rare', 2 => 'Unlikely', 3 => 'Possible', 4 => 'Likely', 5 => 'Almost Certain'];
-$impactlabels     = [1 => 'Insignificant', 2 => 'Minor', 3 => 'Moderate', 4 => 'Major', 5 => 'Catastrophic'];
-
+/**
+ * Risk level badge class and level key for a likelihood x impact score.
+ *
+ * @param int $likelihood Likelihood 1-5.
+ * @param int $impact Impact 1-5.
+ * @return array [badge class, level key (critical|high|medium|low)]
+ */
 function local_rtocompliance_risk_level_class($likelihood, $impact) {
     $score = $likelihood * $impact;
     if ($score >= 16) {
-        return ['badge-danger', 'Critical'];
+        return ['badge-danger', 'critical'];
     }
     if ($score >= 9) {
-        return ['badge-warning', 'High'];
+        return ['badge-warning', 'high'];
     }
     if ($score >= 4) {
-        return ['badge-info', 'Medium'];
+        return ['badge-info', 'medium'];
     }
-    return ['badge-success', 'Low'];
+    return ['badge-success', 'low'];
 }
 
 if ($tab === 'financial' && empty($risks)) {
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', 'Financial Oversight Requirements (Standard 4.2)');
-    echo html_writer::start_tag('ul');
-    echo html_writer::tag('li', 'Governing persons must oversee the financial position, performance, and cash flow of the RTO.');
-    echo html_writer::tag('li', 'Financial review should be a standing agenda item at governance meetings.');
-    echo html_writer::tag('li', 'Evidence: management accounts, P&L statements, cash flow forecasts, board meeting minutes showing financial review.');
-    echo html_writer::tag('li', 'Fee-for-service RTOs: document controls for $1,500 prepaid fee threshold (see Fee Protection register).');
-    echo html_writer::end_tag('ul');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'financial']),
-        'Add Financial Risk',
-        ['class' => 'btn btn-primary', 'style' => 'margin-top: 12px;', 'title' => 'Add a financial risk to the register']
-    );
-    echo html_writer::end_div();
+    $templatedata['guides'][] = [
+        'guideclass' => 'info-card warning',
+        'guidetitle' => $str('grk_fin_title'),
+        'items' => [$str('grk_fin_1'), $str('grk_fin_2'), $str('grk_fin_3'), $str('grk_fin_4')],
+        'guidebutton' => [
+            'url' => (new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'financial']))->out(false),
+            'label' => $str('grk_add_financial'),
+            'tooltip' => $str('grk_fin_btn_t'),
+        ],
+    ];
 }
 
 if ($tab === 'conflicts' && empty($risks)) {
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', 'Conflict of Interest Requirements (Standard 4.2)');
-    echo html_writer::start_tag('ul');
-    echo html_writer::tag('li', 'The RTO must have a system for identifying and managing real or apparent conflicts of interest for governing persons and staff.');
-    echo html_writer::tag('li', 'Disclosures should be recorded in a register and the conflicted person excluded from related decisions.');
-    echo html_writer::tag('li', 'Evidence: conflict of interest declarations, register of disclosures, meeting minutes recording exclusions.');
-    echo html_writer::end_tag('ul');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'conflict_of_interest']),
-        'Record Conflict of Interest',
-        ['class' => 'btn btn-primary', 'style' => 'margin-top: 12px;', 'title' => 'Record a conflict of interest disclosure']
-    );
-    echo html_writer::end_div();
+    $templatedata['guides'][] = [
+        'guideclass' => 'info-card warning',
+        'guidetitle' => $str('grk_coi_title'),
+        'items' => [$str('grk_coi_1'), $str('grk_coi_2'), $str('grk_coi_3')],
+        'guidebutton' => [
+            'url' => (new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'conflict_of_interest']))->out(false),
+            'label' => $str('grk_coi_btn'),
+            'tooltip' => $str('grk_coi_btn_t'),
+        ],
+    ];
 }
 
 if ($tab === 'under18') {
@@ -249,140 +230,99 @@ if ($tab === 'under18') {
     // category tab, so risks added from this tab may have been saved with riskcategory='operational'
     // instead of 'under18'. The count shown in the dashboard stat card may therefore be understated.
     // Check the Operational tab if you believe you have Under-18 risks that are not appearing here.
-    echo '<div class="alert alert-warning" style="font-size:13px;margin-bottom:12px;">'
-        . '<strong>Heads-up:</strong> Risks added before v4.2.9 from this tab may have been saved under '
-        . 'the <strong>Operational</strong> category. If you are missing records, check the '
-        . html_writer::link(new moodle_url('/local/rtocompliance/risk.php', ['tab' => 'all']), 'All Risks')
-        . ' view and re-save any that belong here.'
-        . '</div>';
+    $templatedata['headsup'] = $str(
+        'grk_u18_headsup',
+        (new moodle_url('/local/rtocompliance/risk.php', ['tab' => 'all']))->out()
+    );
 }
 
 if ($tab === 'under18' && empty($risks)) {
-    echo html_writer::start_div('info-card');
-    echo html_writer::tag('h4', 'Under-18 Safety & Wellbeing (Standard 4.2 — where applicable)');
-    echo html_writer::tag('p', 'Where training involves learners under 18, governing persons must manage risks to their safety and wellbeing. This includes child safety policies, supervision arrangements, and mandatory reporting obligations.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'under18']),
-        'Add Under-18 Safety Risk',
-        ['class' => 'btn btn-primary', 'style' => 'margin-top: 12px;', 'title' => 'Add an under-18 learner safety risk']
-    );
-    echo html_writer::end_div();
+    $templatedata['guides'][] = [
+        'guideclass' => 'info-card',
+        'guidetitle' => $str('grk_u18_title'),
+        'guidetext' => $str('grk_u18_text'),
+        'guidebutton' => [
+            'url' => (new moodle_url('/local/rtocompliance/risk_edit.php', ['category' => 'under18']))->out(false),
+            'label' => $str('grk_u18_btn'),
+            'tooltip' => $str('grk_u18_btn_t'),
+        ],
+    ];
 }
 
 if ($risks) {
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Risk', ['title' => 'Title and short description of the risk']);
-    echo html_writer::tag('th', 'Category', ['title' => 'Category the risk belongs to']);
-    echo html_writer::tag('th', 'Likelihood', ['title' => 'How likely the risk is to occur']);
-    echo html_writer::tag('th', 'Impact', ['title' => 'Severity of the impact if the risk occurs']);
-    echo html_writer::tag('th', 'Risk Level', ['title' => 'Overall rating from likelihood multiplied by impact']);
-    echo html_writer::tag('th', 'Owner', ['title' => 'Person responsible for managing this risk']);
-    echo html_writer::tag('th', 'Review Date', ['title' => 'Date this risk is next due for review']);
-    echo html_writer::tag('th', 'Status', ['title' => 'Current status of the risk']);
-    echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
+    $statusclasses = ['mitigated' => 'badge-success', 'open' => 'badge-warning', 'closed' => 'badge-secondary'];
+    $rows = [];
     foreach ($risks as $risk) {
-        [$levelclass, $levellabel] = local_rtocompliance_risk_level_class($risk->likelihood, $risk->impact);
-
-        $leveltitles = [
-            'Critical' => 'Critical: the most serious rating (score 16 or more). Needs action now.',
-            'High'     => 'High: a serious risk (score 9 to 15). Needs a plan and close attention.',
-            'Medium'   => 'Medium: a moderate risk (score 4 to 8). Keep an eye on it.',
-            'Low'      => 'Low: a minor risk (score 1 to 3).',
-        ];
-        $leveltitle = $leveltitles[$levellabel] ?? 'Overall risk rating: how likely it is multiplied by how bad it would be.';
-
-        $statusclass = 'badge-info';
-        if ($risk->status === 'mitigated') {
-            $statusclass = 'badge-success';
-        }
-        if ($risk->status === 'open') {
-            $statusclass = 'badge-warning';
-        }
-        if ($risk->status === 'closed') {
-            $statusclass = 'badge-secondary';
-        }
-
-        $statustitle = 'Current status of this risk.';
-        if ($risk->status === 'mitigated') {
-            $statustitle = 'Mitigated: action has been taken to reduce this risk to an acceptable level.';
-        }
-        if ($risk->status === 'open') {
-            $statustitle = 'Open: this risk is active and still needs managing.';
-        }
-        if ($risk->status === 'closed') {
-            $statustitle = 'Closed: this risk no longer applies and needs no more action.';
-        }
-
+        [$levelclass, $levelkey] = local_rtocompliance_risk_level_class($risk->likelihood, $risk->impact);
+        $knownstatus = isset($statusclasses[$risk->status]);
         $overduereview = $risk->reviewdate && $risk->reviewdate < time() && $risk->status === 'open';
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag(
-            'td',
-            html_writer::tag('strong', s($risk->risktitle)) .
-                ($risk->riskdescription ? html_writer::empty_tag('br') . html_writer::tag('small', s(substr($risk->riskdescription, 0, 80)), ['class' => 'text-muted']) : '')
-        );
-        echo html_writer::tag('td', $categorylabels[$risk->riskcategory] ?? ucfirst($risk->riskcategory));
-        echo html_writer::tag('td', $likelihoodlabels[$risk->likelihood] ?? $risk->likelihood);
-        echo html_writer::tag('td', $impactlabels[$risk->impact] ?? $risk->impact);
-        echo html_writer::tag('td', html_writer::tag('span', $levellabel, ['class' => 'badge ' . $levelclass, 'title' => $leveltitle]));
-        echo html_writer::tag('td', $risk->riskowner ? s($risk->riskowner) : html_writer::tag('span', 'Unassigned', ['class' => 'text-muted']));
-        echo html_writer::tag(
-            'td',
-            $risk->reviewdate
-                    ? ($overduereview
-                        ? html_writer::tag('span', userdate($risk->reviewdate, '%d %b %Y') . ' OVERDUE', ['class' => 'badge badge-danger', 'title' => 'Overdue: this risk was due to be reviewed before today and still needs checking.'])
-                        : userdate($risk->reviewdate, '%d %b %Y'))
-                    : '-'
-        );
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($risk->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $risk->id]),
-                'Edit',
-                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this risk']
-            )
-        );
-        echo html_writer::end_tag('tr');
+        if (!$risk->reviewdate) {
+            $reviewcell = ['text' => '-'];
+        } else if ($overduereview) {
+            $reviewcell = [
+                'badge' => true,
+                'badgeclass' => 'badge-danger',
+                'badgetitle' => $str('grk_review_overdue_t'),
+                'text' => $str('grk_review_overdue', userdate($risk->reviewdate, '%d %b %Y')),
+            ];
+        } else {
+            $reviewcell = ['text' => userdate($risk->reviewdate, '%d %b %Y')];
+        }
+        $rows[] = ['cells' => [
+            [
+                'strong' => true,
+                'text' => $risk->risktitle,
+                'sub' => $risk->riskdescription ? substr($risk->riskdescription, 0, 80) : '',
+            ],
+            ['text' => $categorylabels[$risk->riskcategory] ?? ucfirst($risk->riskcategory)],
+            ['text' => $likelihoodlabels[$risk->likelihood] ?? $risk->likelihood],
+            ['text' => $impactlabels[$risk->impact] ?? $risk->impact],
+            [
+                'badge' => true,
+                'badgeclass' => $levelclass,
+                'badgetitle' => $str('grk_level_' . $levelkey . '_t'),
+                'text' => $str('grk_level_' . $levelkey),
+            ],
+            $risk->riskowner ? ['text' => $risk->riskowner] : ['muted' => true, 'text' => $str('grk_unassigned')],
+            $reviewcell,
+            [
+                'badge' => true,
+                'badgeclass' => $statusclasses[$risk->status] ?? 'badge-info',
+                'badgetitle' => $str($knownstatus ? 'grk_status_' . $risk->status . '_t' : 'grk_status_t'),
+                'text' => ucfirst($risk->status),
+            ],
+            ['links' => [[
+                'url' => (new moodle_url('/local/rtocompliance/risk_edit.php', ['id' => $risk->id]))->out(false),
+                'label' => get_string('edit'),
+                'class' => 'btn btn-sm btn-secondary',
+                'linktitle' => $str('grk_edit_t'),
+            ]]],
+        ]];
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    $headers = [];
+    foreach (['risk', 'category', 'likelihood', 'impact', 'level', 'owner', 'review', 'status', 'actions'] as $col) {
+        $headers[] = ['label' => $str('grk_th_' . $col), 'title' => $str('grk_th_' . $col . '_t')];
+    }
+    $templatedata['table'] = ['tableclass' => 'data-table', 'headers' => $headers, 'rows' => $rows];
 } else if ($tab === 'register') {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No Risks Recorded');
-    echo html_writer::tag('p', 'All RTOs must identify and document risks under Standard 4.2. Start by recording your key operational, financial, and compliance risks. ASQA expects to see a maintained risk register as evidence of active governance.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/risk_edit.php'),
-        'Add First Risk',
-        ['class' => 'btn btn-primary', 'title' => 'Add your first risk to the register']
-    );
-    echo html_writer::end_div();
+    $templatedata['empty'] = [
+        'iconhtml' => $OUTPUT->pix_icon('i/warning', '', 'moodle', ['class' => 'empty-state-icon']),
+        'emptytitle' => $str('grk_empty'),
+        'emptytext' => $str('grk_empty_text'),
+        'emptybutton' => [
+            'url' => (new moodle_url('/local/rtocompliance/risk_edit.php'))->out(false),
+            'label' => $str('grk_addfirst'),
+            'tooltip' => $str('grk_addfirst_t'),
+        ],
+    ];
 }
 
-echo html_writer::start_div('info-card info-accent-purple');
-echo html_writer::tag('h4', 'Standard 4.2 — Risk Management Compliance Checklist');
-$checklist = [
-    'Risk identification and management reviewed by governing persons',
-    'Financial position, performance, and cash flow monitored',
-    'Conflict of interest system in place with declaration register',
-    'Under-18 learner safety considered (if applicable)',
-    'Risk register reviewed at governance meetings (documented in minutes)',
-    'High risks have documented mitigation plans and review dates',
-];
-echo html_writer::start_tag('ul');
-foreach ($checklist as $item) {
-    echo html_writer::tag('li', $item);
+$templatedata['checklist'] = [];
+for ($i = 1; $i <= 6; $i++) {
+    $templatedata['checklist'][] = $str('grk_check_' . $i);
 }
-echo html_writer::end_tag('ul');
-echo html_writer::end_div();
 
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header($str('grk_nav'));
+echo $OUTPUT->render_from_template('local_rtocompliance/risk', $templatedata);
 echo $OUTPUT->footer();

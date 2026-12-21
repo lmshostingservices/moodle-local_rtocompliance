@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainer_voccomp
+
+    Vocational competency register for one trainer.
+
+    Context variables required for this template:
+    * trainername - trainer full name
+    * notices - notification HTML
+    * showform - bool, show the add/edit form instead of the list
+    * formheading - heading above the form
+    * formhtml - rendered form HTML
+    * addurl - URL to add an activity
+    * hasactivities - bool
+    * activities - array of {activitytitle, typelabel, qualification, period, ongoing, hasevidence, editurl, deleteurl}
+    * summaryclass - success or warning
+    * summary - summary HTML
+    * missingevidence - bool, some activities have no evidence
+    * backurl - URL of the trainer record
+
+    Example context (json):
+    {
+        "trainername": "Sam Lee",
+        "notices": "",
+        "showform": false,
+        "addurl": "#",
+        "hasactivities": true,
+        "activities": [{"activitytitle": "Consulting", "typelabel": "Workplace projects", "qualification": "BSB40120",
+            "period": "Jan 2025 - Ongoing", "ongoing": true, "hasevidence": false, "editurl": "#", "deleteurl": "#"}],
+        "summaryclass": "success",
+        "summary": "1 activities recorded",
+        "missingevidence": true,
+        "backurl": "#"
+    }
+}}
+<div class="tvc-wrap">
+    <p>{{#str}}tvc_trainer, local_rtocompliance, <strong>{{trainername}}</strong>{{/str}}</p>
+    {{{notices}}}
+    {{#showform}}
+    <h3>{{formheading}}</h3>
+    <div class="alert alert-info tvc-mb20">{{#str}}tvc_form_intro, local_rtocompliance{{/str}}</div>
+    {{{formhtml}}}
+    {{/showform}}
+    {{^showform}}
+    <div class="tvc-listhead">
+        <h3 class="tvc-m0">{{#str}}tvc_list_heading, local_rtocompliance{{/str}}</h3>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#cleanstr}}tvc_add_t, local_rtocompliance{{/cleanstr}}">{{#str}}tvc_form_add, local_rtocompliance{{/str}}</a>
+    </div>
+    <div class="alert alert-info tvc-mb20">{{#str}}tvc_why, local_rtocompliance{{/str}}</div>
+    {{#hasactivities}}
+    <ul class="rtoc-vc-list">
+        {{#activities}}
+        <li class="rtoc-vc-list-item">
+            <div class="rtoc-vc-title">{{activitytitle}}</div>
+            <div class="rtoc-vc-actions"><a href="{{editurl}}" class="btn btn-sm btn-outline-secondary" title="{{#cleanstr}}tvc_edit_t, local_rtocompliance{{/cleanstr}}">{{#str}}tvc_edit, local_rtocompliance{{/str}}</a> <a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger" title="{{#cleanstr}}tvc_delete_t, local_rtocompliance{{/cleanstr}}" data-rtoc-confirm="{{#cleanstr}}tvc_delete_confirm, local_rtocompliance{{/cleanstr}}">{{#str}}tvc_delete, local_rtocompliance{{/str}}</a></div>
+            <div class="rtoc-vc-meta">
+                <span>{{typelabel}}</span>
+                {{#qualification}}<code>{{qualification}}</code>{{/qualification}}
+                {{#period}}<span>{{period}}</span>{{/period}}
+                {{#ongoing}}<span class="tvc-status-ongoing">{{#str}}tvc_status_ongoing, local_rtocompliance{{/str}}</span>{{/ongoing}}
+                {{^ongoing}}<span class="tvc-status-completed">{{#str}}tvc_status_completed, local_rtocompliance{{/str}}</span>{{/ongoing}}
+                {{#hasevidence}}<span class="tvc-evidence-yes">{{#str}}tvc_evidence_yes, local_rtocompliance{{/str}}</span>{{/hasevidence}}
+                {{^hasevidence}}<span class="tvc-evidence-no">{{#str}}tvc_evidence_no, local_rtocompliance{{/str}}</span>{{/hasevidence}}
+            </div>
+        </li>
+        {{/activities}}
+    </ul>
+    <div class="alert alert-{{summaryclass}} tvc-mt20">
+        {{{summary}}}
+        {{#missingevidence}}<br><em>{{#str}}tvc_missingevidence, local_rtocompliance{{/str}}</em>{{/missingevidence}}
+    </div>
+    {{/hasactivities}}
+    {{^hasactivities}}
+    <div class="alert alert-warning">
+        <p>{{#str}}tvc_empty1, local_rtocompliance{{/str}}</p>
+        <p>{{#str}}tvc_empty2, local_rtocompliance{{/str}}</p>
+    </div>
+    {{/hasactivities}}
+    <div class="tvc-mt20">
+        <a href="{{backurl}}" class="btn btn-secondary">{{#str}}tvc_backtotrainer, local_rtocompliance{{/str}}</a>
+    </div>
+    {{/showform}}
+</div>

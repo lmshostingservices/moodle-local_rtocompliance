@@ -93,15 +93,15 @@ class location_form extends moodleform {
 
         $states = [
             ''   => get_string('choosedots'),
-            '01' => 'NSW - New South Wales',
-            '02' => 'VIC - Victoria',
-            '03' => 'QLD - Queensland',
-            '04' => 'SA - South Australia',
-            '05' => 'WA - Western Australia',
-            '06' => 'TAS - Tasmania',
-            '07' => 'NT - Northern Territory',
-            '08' => 'ACT - Australian Capital Territory',
-            '99' => 'Other / Overseas',
+            '01' => get_string('gloce_state_nsw', 'local_rtocompliance'),
+            '02' => get_string('gloce_state_vic', 'local_rtocompliance'),
+            '03' => get_string('gloce_state_qld', 'local_rtocompliance'),
+            '04' => get_string('gloce_state_sa', 'local_rtocompliance'),
+            '05' => get_string('gloce_state_wa', 'local_rtocompliance'),
+            '06' => get_string('gloce_state_tas', 'local_rtocompliance'),
+            '07' => get_string('gloce_state_nt', 'local_rtocompliance'),
+            '08' => get_string('gloce_state_act', 'local_rtocompliance'),
+            '99' => get_string('gloce_state_other', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'statecode', get_string('state', 'local_rtocompliance'), $states);
 
@@ -231,7 +231,7 @@ if ($form->is_cancelled()) {
         audit_logger::log_update(
             'location',
             $record->id,
-            'Delivery location updated: ' . $record->locationname,
+            get_string('gloce_log_updated', 'local_rtocompliance', $record->locationname),
             null,
             [
                 'locationid' => $record->locationid, 'name' => $record->locationname,
@@ -244,7 +244,7 @@ if ($form->is_cancelled()) {
         audit_logger::log_create(
             'location',
             $record->id,
-            'Delivery location created: ' . $record->locationname,
+            get_string('gloce_log_created', 'local_rtocompliance', $record->locationname),
             [
                 'locationid' => $record->locationid, 'name' => $record->locationname,
             ]
@@ -281,9 +281,5 @@ echo local_rtocompliance_render_nav_header(
 );
 echo local_rtocompliance_page_banner($id ? get_string('edit_location', 'local_rtocompliance') : get_string('add_location', 'local_rtocompliance'));
 
-echo html_writer::start_div('', ['style' => 'max-width:700px;margin:0 auto;padding:20px;']);
-
-$form->display();
-
-echo html_writer::end_div();
+echo html_writer::div($form->render(), 'gloce-wrap');
 echo $OUTPUT->footer();

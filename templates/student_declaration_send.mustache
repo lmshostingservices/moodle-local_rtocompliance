@@ -1,0 +1,125 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/student_declaration_send
+
+    Send Student Declaration page: what is sent, status filter bar, search and the student
+    selection table (checkbox counter handled by local_rtocompliance/pages declarationCount).
+
+    Context variables required for this template:
+    * items - Declaration checklist items.
+    * footnote - Declaration footnote.
+    * filterbtns - Status filter buttons: label, url, count, active.
+    * searchurl - Search form action.
+    * declfilter - Current status filter.
+    * search - Current search text.
+    * clearurl - URL that clears the search.
+    * sendurl - Send form action.
+    * sesskey - Session key.
+    * countspan - Send button label (HTML with the #decl-count span).
+    * hasrows - Whether students are listed.
+    * noresults - No-results notification HTML.
+    * rows - Students: id, fullname, username, email, badge, badgeclass, sentdate, completeddate, disabled.
+    * pagingbar - Paging bar HTML.
+    * cancelurl - Cancel URL.
+
+    Example context (json):
+    {
+        "items": ["The Student Handbook"],
+        "footnote": "I understand.",
+        "filterbtns": [{"label": "All", "url": "#", "count": 1, "active": true}],
+        "searchurl": "#", "declfilter": "all", "search": "", "clearurl": "#",
+        "sendurl": "#", "sesskey": "abc",
+        "countspan": "Send Declaration to <span id=\"decl-count\">0</span> selected student(s)",
+        "hasrows": true, "noresults": "",
+        "rows": [{"id": 3, "fullname": "Sam Student", "username": "stu1", "email": "s@example.com",
+            "badge": "Not Sent", "badgeclass": "badge-secondary", "sentdate": "-", "completeddate": "-", "disabled": false}],
+        "pagingbar": "", "cancelurl": "#"
+    }
+}}
+<div class="compliance-container">
+    <h2>{{#str}}sdecl_heading, local_rtocompliance{{/str}}</h2>
+
+    <div class="info-card sdecl-mb15">
+        <h4>{{#str}}sdecl_whatsends, local_rtocompliance{{/str}}</h4>
+        <p>{{#str}}sdecl_whatsends_body, local_rtocompliance{{/str}}</p>
+        <ul>
+            {{#items}}<li>{{.}}</li>{{/items}}
+        </ul>
+        <p><em>{{footnote}}</em></p>
+    </div>
+
+    <div class="rtoc-filter-bar sdecl-mb1">
+        <div class="rtoc-filter-fields">
+            <div class="rtoc-filter-group">
+                {{#filterbtns}}<a href="{{url}}" class="btn btn-sm{{#active}} btn-primary{{/active}}{{^active}} btn-outline-secondary{{/active}} mr-1">{{label}} <span class="badge badge-light">{{count}}</span></a>{{/filterbtns}}
+            </div>
+            <div class="rtoc-filter-group rtoc-filter-search sdecl-mlauto">
+                <form method="get" action="{{searchurl}}" class="sdecl-searchform">
+                    <input type="hidden" name="declfilter" value="{{declfilter}}">
+                    <label for="decl-student-search" class="sr-only">{{#str}}sdecl_search_label, local_rtocompliance{{/str}}</label>
+                    <input type="text" id="decl-student-search" name="search" class="form-control form-control-sm sdecl-searchbox" placeholder="{{#cleanstr}}sdecl_search_ph, local_rtocompliance{{/cleanstr}}" value="{{search}}">
+                    <small id="decl-student-search-help" class="text-muted">{{#str}}sdecl_search_help, local_rtocompliance{{/str}}</small>
+                    <button type="submit" class="btn btn-sm btn-secondary">{{#str}}sdecl_search, local_rtocompliance{{/str}}</button>
+                    {{#search}}<a href="{{clearurl}}" class="btn btn-sm btn-outline-secondary">{{#str}}sdecl_clear, local_rtocompliance{{/str}}</a>{{/search}}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <form id="decl-send-form" method="post" action="{{sendurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <div id="decl-send-bar" class="sdecl-sendbar">
+            <button type="submit" id="decl-send-btn" class="btn btn-primary" disabled>{{{countspan}}}</button>
+            <span class="text-muted sdecl-hint">{{#str}}sdecl_sendhint, local_rtocompliance{{/str}}</span>
+        </div>
+        {{^hasrows}}{{{noresults}}}{{/hasrows}}
+        {{#hasrows}}
+        <div class="rtoc-table-wrapper">
+            <table class="generaltable sdecl-table">
+                <thead><tr>
+                    <th class="sdecl-cbcol"><input type="checkbox" name="selectall-decl" value="1" id="selectall-decl" title="{{#cleanstr}}sdecl_selectall, local_rtocompliance{{/cleanstr}}" aria-label="{{#cleanstr}}sdecl_selectall, local_rtocompliance{{/cleanstr}}"></th>
+                    <th>{{#str}}sdecl_col_name, local_rtocompliance{{/str}}</th>
+                    <th>{{#str}}sdecl_col_username, local_rtocompliance{{/str}}</th>
+                    <th>{{#str}}sdecl_col_email, local_rtocompliance{{/str}}</th>
+                    <th>{{#str}}sdecl_col_status, local_rtocompliance{{/str}}</th>
+                    <th>{{#str}}sdecl_col_sent, local_rtocompliance{{/str}}</th>
+                    <th>{{#str}}sdecl_col_completed, local_rtocompliance{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                {{#rows}}
+                <tr>
+                    <td><input type="checkbox" name="userids[]" value="{{id}}" class="decl-student-cb" data-userid="{{id}}" aria-label="{{#str}}sdecl_selectstudent, local_rtocompliance, {{fullname}}{{/str}}"{{#disabled}} disabled="disabled" title="{{#cleanstr}}sdecl_alreadydone, local_rtocompliance{{/cleanstr}}"{{/disabled}}></td>
+                    <td>{{fullname}}</td>
+                    <td>{{username}}</td>
+                    <td>{{email}}</td>
+                    <td><span class="badge {{badgeclass}}">{{badge}}</span></td>
+                    <td>{{sentdate}}</td>
+                    <td>{{completeddate}}</td>
+                </tr>
+                {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{{pagingbar}}}
+        {{/hasrows}}
+    </form>
+
+    <div class="sdecl-mt1">
+        <a href="{{cancelurl}}" class="btn btn-secondary">{{#str}}sdecl_cancel, local_rtocompliance{{/str}}</a>
+    </div>
+</div>

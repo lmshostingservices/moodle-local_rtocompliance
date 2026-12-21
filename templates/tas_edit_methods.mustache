@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/tas_edit_methods
+
+    Assessment methods checklist shown in Section 5 of the TAS editor.
+    The element ids and classes are used by the local_rtocompliance/tas_methods module;
+    checkbox values are the stored method names.
+
+    Context variables required for this template:
+    * categories - array of {catname, items: [{itemid, itemvalue, itemlabel}]}
+
+    Example context (json):
+    {
+        "categories": [{"catname": "Knowledge", "items": [{"itemid": "rtoc-am-1", "itemvalue": "MCQ", "itemlabel": "MCQ"}]}]
+    }
+}}
+<div id="rtoc-assessment-checklist" class="tase-am-box">
+    <div class="tase-am-head">
+        <strong class="tase-am-title">{{#str}}tase_am_heading, local_rtocompliance{{/str}}</strong>
+        <div class="tase-am-buttons">
+            <button type="button" data-rtoc-am-all="1" class="tase-am-btn">{{#str}}tase_am_selectall, local_rtocompliance{{/str}}</button>
+            <button type="button" data-rtoc-am-all="0" class="tase-am-btn">{{#str}}tase_am_clearall, local_rtocompliance{{/str}}</button>
+        </div>
+    </div>
+    <div class="tase-am-grid">
+        {{#categories}}
+        <div class="tase-am-cat">
+            <div class="tase-am-catname">{{catname}}</div>
+            {{#items}}
+            <div class="tase-am-item">
+                <input type="checkbox" id="{{itemid}}" value="{{itemvalue}}" class="rtoc-am-check tase-am-check">
+                <label for="{{itemid}}" class="tase-am-label">{{itemlabel}}</label>
+            </div>
+            {{/items}}
+        </div>
+        {{/categories}}
+    </div>
+    <div class="tase-am-extra">
+        <label for="rtoc-am-additional" class="tase-am-extralabel">{{#str}}tase_am_additional, local_rtocompliance{{/str}}</label>
+        <textarea id="rtoc-am-additional" rows="2" class="tase-am-textarea" placeholder="{{#cleanstr}}tase_am_additional_ph, local_rtocompliance{{/cleanstr}}"></textarea>
+    </div>
+    <p id="rtoc-am-saved" class="tase-am-saved">{{#str}}tase_am_saved, local_rtocompliance{{/str}}</p>
+</div>

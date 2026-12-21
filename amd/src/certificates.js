@@ -25,8 +25,43 @@ import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import {add as addToast} from 'core/toast';
 import {ask, ready, tell} from 'local_rtocompliance/actions';
+import {loadStrings, fmt} from 'local_rtocompliance/lang';
 
 let bulkurl = '';
+const STRINGS = [
+    'working',
+    'sending',
+    'emailed',
+    'unknownerror',
+    'requestfailed',
+    'emailfailed',
+    'emailrequestfailed',
+    'reissueconfirm',
+    'reissueinfo',
+    'reissuecharge',
+    'reissuing',
+    'reissued',
+    'opencredits',
+    'reissuefailed',
+    'reissuerequestfailed',
+    'deleteconfirm',
+    'deleteinfo',
+    'deleting',
+    'deleted',
+    'deletefailed',
+    'deleterequestfailed',
+    'bulkconfirm',
+    'bulkskip',
+    'bulkfree',
+    'bulkrequestfailed',
+    'bulkfailed',
+    'bulkcomplete',
+    'bulksent',
+    'bulkskipped',
+    'bulkfailedcount',
+];
+// Language strings (js_certificates_*), loaded once in init().
+let S = {};
 
 /**
  * Call a plugin web service; "wrapped" services take and return JSON strings.
@@ -53,7 +88,7 @@ const setBusy = (button, busy, label) => {
     button.disabled = busy;
     if (busy) {
         button.dataset.origLabel = button.textContent;
-        button.textContent = label || 'Working...';
+        button.textContent = label || S.working;
     } else if (button.dataset.origLabel) {
         button.textContent = button.dataset.origLabel;
     }
@@ -90,18 +125,18 @@ const fail = (message) => {
  * @param {HTMLButtonElement} button Button.
  */
 const emailOne = async(button) => {
-    setBusy(button, true, 'Sending...');
+    setBusy(button, true, S.sending);
     try {
         const body = await wsCall('local_rtocompliance_email_certificate', {id: parseInt(button.dataset.certId, 10)}, false);
         if (body && body.ok) {
-            doneAndReload(button, 'Emailed', 'btn-secondary', 'btn-success', 800);
+            doneAndReload(button, S.emailed, 'btn-secondary', 'btn-success', 800);
             return;
         }
         setBusy(button, false);
-        fail('Email failed: ' + ((body && body.error) || 'Unknown error'));
+        fail(fmt(S.emailfailed, (body && body.error) || S.unknownerror));
     } catch (e) {
         setBusy(button, false);
-        fail('Email request failed: ' + (e.message || e.error || 'Request failed'));
+        fail(fmt(S.emailrequestfailed, e.message || e.error || S.requestfailed));
     }
 };
 
@@ -112,35 +147,33 @@ const emailOne = async(button) => {
  */
 const reissueOne = async(button) => {
     const message =
-        'Reissue ' +
-        button.dataset.certNumber +
-        ' for ' +
-        button.dataset.fullname +
-        '?\n\n' +
-        "A new certificate will be issued with a fresh certificate number and today's issue date. The original is preserved" +
-        ' for the audit trail.\n\nThis will charge 5 credits.';
+        fmt(S.reissueconfirm, {certnumber: button.dataset.certNumber, fullname: button.dataset.fullname}) +
+        '\n\n' +
+        S.reissueinfo +
+        '\n\n' +
+        S.reissuecharge;
     if (!(await ask(message))) {
         return;
     }
-    setBusy(button, true, 'Reissuing...');
+    setBusy(button, true, S.reissuing);
     try {
         const body = await wsCall('local_rtocompliance_reissue_certificate', {id: button.dataset.certId}, true);
         if (body && body.ok) {
-            doneAndReload(button, 'Reissued: ' + body.new_certnumber, 'btn-warning', 'btn-success', 1000);
+            doneAndReload(button, fmt(S.reissued, body.new_certnumber), 'btn-warning', 'btn-success', 1000);
             return;
         }
         setBusy(button, false);
-        const error = (body && body.error) || 'Unknown error';
+        const error = (body && body.error) || S.unknownerror;
         if (body && body.buyUrl) {
-            if (await ask(error + '\n\nOpen the credits documentation?')) {
+            if (await ask(error + '\n\n' + S.opencredits)) {
                 window.open(body.buyUrl, '_blank');
             }
         } else {
-            fail('Reissue failed: ' + error);
+            fail(fmt(S.reissuefailed, error));
         }
     } catch (e) {
         setBusy(button, false);
-        fail('Reissue request failed: ' + (e.message || e.error || 'Request failed'));
+        fail(fmt(S.reissuerequestfailed, e.message || e.error || S.requestfailed));
     }
 };
 
@@ -151,27 +184,24 @@ const reissueOne = async(button) => {
  */
 const deleteOne = async(button) => {
     const message =
-        'Delete certificate ' +
-        button.dataset.certNumber +
-        ' for ' +
-        button.dataset.fullname +
-        '?\n\n' +
-        'The certificate will be revoked and removed from the issued list. This action cannot be undone.';
+        fmt(S.deleteconfirm, {certnumber: button.dataset.certNumber, fullname: button.dataset.fullname}) +
+        '\n\n' +
+        S.deleteinfo;
     if (!(await ask(message))) {
         return;
     }
-    setBusy(button, true, 'Deleting...');
+    setBusy(button, true, S.deleting);
     try {
         const body = await wsCall('local_rtocompliance_revoke_certificate', {id: button.dataset.certId}, true);
         if (body && body.ok) {
-            doneAndReload(button, 'Deleted', 'btn-outline-danger', 'btn-secondary', 800);
+            doneAndReload(button, S.deleted, 'btn-outline-danger', 'btn-secondary', 800);
             return;
         }
         setBusy(button, false);
-        fail('Delete failed: ' + ((body && body.error) || 'Unknown error'));
+        fail(fmt(S.deletefailed, (body && body.error) || S.unknownerror));
     } catch (e) {
         setBusy(button, false);
-        fail('Delete request failed: ' + (e.message || e.error || 'Request failed'));
+        fail(fmt(S.deleterequestfailed, e.message || e.error || S.requestfailed));
     }
 };
 
@@ -209,21 +239,14 @@ const submitDownload = (action, ids) => {
  * @param {HTMLButtonElement} button Email button.
  */
 const bulkEmail = async(ids, buttons, button) => {
-    if (
-        !(await ask(
-            'Email ' +
-                ids.length +
-                ' certificate(s) to their students?\n\nAlready-emailed, USI-blocked, and replaced' +
-                ' certificates will be skipped automatically.\n\nNo credits are charged for emailing.'
-        ))
-    ) {
+    if (!(await ask(fmt(S.bulkconfirm, ids.length) + '\n\n' + S.bulkskip + '\n\n' + S.bulkfree))) {
         return;
     }
     buttons.forEach((b) => {
         b.disabled = true;
     });
     const label = button.textContent;
-    button.textContent = 'Sending...';
+    button.textContent = S.sending;
     const fd = new FormData();
     fd.append('action', 'email');
     fd.append('sesskey', M.cfg.sesskey);
@@ -239,21 +262,23 @@ const bulkEmail = async(ids, buttons, button) => {
         });
         body = await response.json();
     } catch (e) {
-        error = 'Bulk email request failed: ' + e.message;
+        error = fmt(S.bulkrequestfailed, e.message);
     }
     buttons.forEach((b) => {
         b.disabled = false;
     });
     button.textContent = label;
     if (!error && (!body || !body.ok)) {
-        error = 'Bulk email failed: ' + ((body && body.error) || 'Unknown error');
+        error = fmt(S.bulkfailed, (body && body.error) || S.unknownerror);
     }
     if (error) {
         fail(error);
         return;
     }
     const c = body.counts;
-    await tell('Bulk email complete:\n  Sent:    ' + c.sent + '\n  Skipped: ' + c.skipped + '\n  Failed:  ' + c.failed);
+    await tell(
+        [S.bulkcomplete, fmt(S.bulksent, c.sent), fmt(S.bulkskipped, c.skipped), fmt(S.bulkfailedcount, c.failed)].join('\n  ')
+    );
     window.location.reload();
 };
 
@@ -338,18 +363,31 @@ export const init = (url) => {
         true
     );
     ready(() => {
-        const actions = [
-            ['.rtoc-cert-email-btn', emailOne],
-            ['.rtoc-cert-reissue-btn', reissueOne],
-            ['.rtoc-cert-delete-btn', deleteOne],
-        ];
-        actions.forEach(([selector, handler]) => {
-            document.querySelectorAll(selector).forEach((button) => {
-                button.addEventListener('click', () => {
-                    handler(button).catch(Notification.exception);
-                });
+        loadStrings('js_certificates_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                wire();
+                return S;
+            })
+            .catch(Notification.exception);
+    });
+};
+
+/**
+ * Wire the per-certificate buttons and the bulk bar.
+ */
+const wire = () => {
+    const actions = [
+        ['.rtoc-cert-email-btn', emailOne],
+        ['.rtoc-cert-reissue-btn', reissueOne],
+        ['.rtoc-cert-delete-btn', deleteOne],
+    ];
+    actions.forEach(([selector, handler]) => {
+        document.querySelectorAll(selector).forEach((button) => {
+            button.addEventListener('click', () => {
+                handler(button).catch(Notification.exception);
             });
         });
-        wireBulkBar();
     });
+    wireBulkBar();
 };

@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/repair_programcodes_page
+
+    Repair blank programcodes: per-qualification bulk-apply table and how-it-works panel.
+
+    Context variables required for this template:
+    * clean - True when no qualification has blank enrolment rows
+    * summary - Summary sentence
+    * rows - Qualifications (code, name, isdraft, count, applyurl, confirm)
+
+    Example context (json):
+    {"clean": false, "summary": "1 qualification(s) have a total of 4 enrolment row(s) missing a qualification code.", "rows": [{"code": "BSB40120", "name": "Certificate IV in Business", "isdraft": true, "count": "4", "applyurl": "#", "confirm": "Apply?"}]}
+}}
+<div class="dpr-wrap">
+    <h2>{{#str}} repair_programcodes_title, local_rtocompliance {{/str}}</h2>
+    <p class="text-muted dpr-desc">{{#str}} repair_programcodes_desc, local_rtocompliance {{/str}}</p>
+    {{#clean}}
+    <div class="dpr-clean"><strong>✓ {{#str}} repair_programcodes_all_clean, local_rtocompliance {{/str}}</strong><p class="dpr-sub">{{#str}} repair_programcodes_all_clean_desc, local_rtocompliance {{/str}}</p></div>
+    {{/clean}}
+    {{^clean}}
+    <div class="dpr-warn"><strong>{{summary}}</strong><p class="dpr-sub">{{#str}} repair_programcodes_summary_desc, local_rtocompliance {{/str}}</p></div>
+    <table class="table dpr-table">
+        <thead>
+            <tr>
+                <th>{{#str}} qualification, local_rtocompliance {{/str}}</th>
+                <th class="dpr-center">{{#str}} repair_programcodes_col_blank, local_rtocompliance {{/str}}</th>
+                <th class="dpr-w-180"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <td><div class="dpr-codeline"><span class="dpr-code">{{code}}</span>{{#isdraft}} <span class="dpr-draft">{{#str}} dpr_draft, local_rtocompliance {{/str}}</span>{{/isdraft}}</div><div class="dpr-name">{{name}}</div></td>
+                <td class="dpr-center dpr-mid"><span class="dpr-count">{{count}}</span></td>
+                <td class="dpr-right dpr-mid"><a href="{{applyurl}}" class="btn btn-sm btn-warning dpr-nowrap" data-rtoc-confirm="{{confirm}}">{{#str}} repair_programcodes_apply_btn, local_rtocompliance {{/str}}</a></td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+    {{/clean}}
+    <details class="dpr-how">
+        <summary class="dpr-howsum"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dpr-ico" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>{{#str}} repair_programcodes_how_heading, local_rtocompliance {{/str}}</summary>
+        <div class="dpr-howbody">
+            <p class="dpr-howp">{{#str}} repair_programcodes_how_body, local_rtocompliance {{/str}}</p>
+            <ul class="dpr-howul">
+                <li>{{#str}} repair_programcodes_how_li1, local_rtocompliance {{/str}}</li>
+                <li>{{#str}} repair_programcodes_how_li2, local_rtocompliance {{/str}}</li>
+                <li>{{#str}} repair_programcodes_how_li3, local_rtocompliance {{/str}}</li>
+            </ul>
+        </div>
+    </details>
+</div>

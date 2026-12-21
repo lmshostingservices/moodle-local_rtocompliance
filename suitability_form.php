@@ -67,30 +67,31 @@ $PAGE->set_pagelayout('embedded');
 // 'Pre-Enrolment Suitability Review' name. The v4.4.44 fix only updated the
 // card h1 heading; the browser <title> tag still showed the old label. Updated
 // to match the form heading and ASQA-aligned feature name.
-$PAGE->set_title('Student Eligibility Checklist');
+$PAGE->set_title(get_string('kst_title', 'local_rtocompliance'));
 $PAGE->add_body_class('path-local-rtocompliance rtoc-suitability-form');
 
 echo $OUTPUT->header();
 
 $suit = $DB->get_record('local_rtocompliance_suitability', ['token' => $token]);
 
-$rendermessage = function (string $cls, string $icon, string $title, string $body) {
-    echo html_writer::start_div('rtoc-suit-container');
-    echo html_writer::start_div('rtoc-suit-card ' . $cls);
-    echo html_writer::tag('div', $icon, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . substr($cls, strrpos($cls, '-') + 1)]);
-    echo html_writer::tag('h2', $title, ['class' => 'rtoc-suit-title']);
-    echo html_writer::tag('div', $body, ['class' => 'rtoc-suit-desc']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+$rendermessage = function (string $cls, string $icon, string $title, string $body) use ($OUTPUT) {
+    echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form', [
+        'message' => [
+            'cls' => $cls,
+            'iconcls' => substr($cls, strrpos($cls, '-') + 1),
+            'icon' => $icon,
+            'title' => $title,
+            'body' => $body,
+        ],
+    ]);
 };
 
 if (!$suit) {
     $rendermessage(
         'rtoc-suit-error',
         '!',
-        'Link Not Found',
-        'This eligibility check link could not be found. It may have expired or been replaced with a newer link. '
-        . 'Please check your email for a more recent message from your training provider, or contact them directly for assistance.'
+        get_string('kst_linknotfound_title', 'local_rtocompliance'),
+        s(get_string('kst_linknotfound', 'local_rtocompliance'))
     );
     echo $OUTPUT->footer();
     exit;
@@ -101,7 +102,7 @@ if (!$student || $student->deleted) {
     $rendermessage(
         'rtoc-suit-error',
         '!',
-        'Account Not Found',
+        get_string('kst_account_notfound', 'local_rtocompliance'),
         get_string('suitability_student_not_found', 'local_rtocompliance')
     );
     echo $OUTPUT->footer();
@@ -113,14 +114,15 @@ if (!$tas) {
     $rendermessage(
         'rtoc-suit-error',
         '!',
-        'Qualification Not Found',
+        get_string('kst_qual_notfound', 'local_rtocompliance'),
         get_string('suitability_tas_not_found', 'local_rtocompliance')
     );
     echo $OUTPUT->footer();
     exit;
 }
 
-$rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
+$rtoname = get_config('local_rtocompliance', 'rtoname') ?: get_string('suitview_yourrto', 'local_rtocompliance');
+$qualification = $tas->qualificationcode . ' ' . $tas->qualificationname;
 
 // ── Detect mode: legacy (has answer rows) vs. new (evidence-based) ───────────
 // FIX-MAY2026-SUIT-SELFHEAL (v4.4.48): For PENDING records with legacy answer
@@ -143,44 +145,32 @@ $islegacy = !empty($legacyanswers);
 if (!in_array($suit->status, ['pending'], true)) {
     if ($suit->status === 'submitted') {
         // Version 4.4.42: Student submitted but trainer has not yet made a decision.
-        echo html_writer::start_div('rtoc-suit-container');
-        echo html_writer::start_div('rtoc-suit-card rtoc-suit-review');
-        echo html_writer::tag('div', '&#9203;', ['class' => 'rtoc-suit-icon rtoc-suit-icon-review']);
-        echo html_writer::tag('h2', 'Eligibility Check Submitted', ['class' => 'rtoc-suit-title']);
-        echo html_writer::tag(
-            'div',
-            '<p>Thank you for completing your Student Eligibility Check. Your trainer is currently reviewing your responses and will be in contact with you shortly regarding your enrolment.</p>'
-                . '<p>No further action is required from you at this stage.</p>',
-            ['class' => 'rtoc-suit-desc']
-        );
-        local_rtocompliance_render_signed_declaration_block($suit);
-        echo html_writer::end_div();
-        echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
-        echo html_writer::end_div();
+        echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form', [
+            'review' => [
+                'paras' => [
+                    get_string('kst_submitted_review_p1', 'local_rtocompliance'),
+                    get_string('kst_submitted_p2', 'local_rtocompliance'),
+                ],
+                'signed' => local_rtocompliance_suitability_signed_data($suit),
+            ],
+            'rtoname' => $rtoname,
+        ]);
         echo $OUTPUT->footer();
         exit;
     }
     if (!empty($suit->trainer_advice) || !empty($suit->advice)) {
         // New or old flow — trainer has made a decision. Show outcome + advice card.
-        echo html_writer::start_div('rtoc-suit-container');
-        echo html_writer::start_div('rtoc-suit-card');
-        echo html_writer::tag('h1', 'Student Eligibility Check Result', ['style' => 'font-size:1.35rem;color:#1a1a2e;margin:0 0 4px']);
-        echo html_writer::tag(
-            'p',
-            'Student: <strong>' . s(fullname($student)) . '</strong> &middot; ' .
-                s($tas->qualificationcode . ' ' . $tas->qualificationname),
-            ['class' => 'text-muted', 'style' => 'margin-bottom:18px']
-        );
-        local_rtocompliance_render_outcome_block($suit);
-        local_rtocompliance_render_signed_declaration_block($suit);
-        echo html_writer::tag(
-            'p',
-            'A copy of this review is on file with your training provider. If anything has changed since you submitted this, please contact them directly.',
-            ['class' => 'text-muted', 'style' => 'margin-top:18px;font-size:0.85rem']
-        );
-        echo html_writer::end_div();
-        echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
-        echo html_writer::end_div();
+        echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form', [
+            'result' => [
+                'studentline' => get_string('kst_result_student', 'local_rtocompliance', (object)[
+                    'name' => s(fullname($student)),
+                    'qualification' => s($qualification),
+                ]),
+                'outcome' => local_rtocompliance_suitability_outcome_data($suit),
+                'signed' => local_rtocompliance_suitability_signed_data($suit),
+            ],
+            'rtoname' => $rtoname,
+        ]);
         echo $OUTPUT->footer();
         exit;
     }
@@ -188,8 +178,8 @@ if (!in_array($suit->status, ['pending'], true)) {
     $rendermessage(
         'rtoc-suit-success',
         '&#10003;',
-        'Already Submitted',
-        'Your Pre-Enrolment Suitability Review has already been submitted. Your training provider has your responses on file.'
+        get_string('kst_already_title', 'local_rtocompliance'),
+        s(get_string('kst_already', 'local_rtocompliance'))
     );
     echo $OUTPUT->footer();
     exit;
@@ -210,34 +200,23 @@ if ($islegacy) {
 // Student submits → status = 'submitted' → trainer reviews in suitability_view.php.
 // ─────────────────────────────────────────────────────────────────────────────
 
-$digitalliteracyoptions = [
-    ''         => '— Please select —',
-    'basic'    => 'Unable to use basic computer systems',
-    'limited'  => 'Limited skills in using a computer',
-    'adequate' => 'Adequate skills in using a computer',
-    'strong'   => 'Strong skills in using a computer',
-];
-$priorskillsoptions = [
-    ''          => '— Please select —',
-    'none'      => 'No skills or experience in this area',
-    'limited'   => 'Limited skills or experience in this area',
-    'relevant'  => 'Relevant skills or experience in this area',
-    'extensive' => 'Extensive skills or experience in this area',
-];
+// The option labels are shared with suitability_view.php and suitability_pdf.php.
+$digitalliteracyoptions = ['' => get_string('kst_pleaseselect', 'local_rtocompliance')];
+foreach (['basic', 'limited', 'adequate', 'strong'] as $key) {
+    $digitalliteracyoptions[$key] = get_string('suitview_dl_' . $key, 'local_rtocompliance');
+}
+$priorskillsoptions = ['' => get_string('kst_pleaseselect', 'local_rtocompliance')];
+foreach (['none', 'limited', 'relevant', 'extensive'] as $key) {
+    $priorskillsoptions[$key] = get_string('suitview_ps_' . $key, 'local_rtocompliance');
+}
 // FIX-MAY4-SUIT-OPTIONS (v4.4.43): updated option labels and added new support
 // need categories (mentoring, moretime, flexible, english) to match the
 // document-specified wording; disability option now prompts for free text;
 // legacy keys (cultural, carer, other) kept in view/pdf label maps for backward-compat.
-$supportneedsoptions = [
-    'lln'       => 'LLN support',
-    'digital'   => 'Digital skills support',
-    'mentoring' => 'Workplace mentoring',
-    'moretime'  => 'More time to complete assessments',
-    'flexible'  => 'Flexible study arrangements',
-    'english'   => 'English support',
-    'disability' => 'Other support relating to a disability',
-];
-
+$supportneedsoptions = [];
+foreach (['lln', 'digital', 'mentoring', 'moretime', 'flexible', 'english', 'disability'] as $key) {
+    $supportneedsoptions[$key] = get_string('suitview_sn_' . $key, 'local_rtocompliance');
+}
 $errors = [];
 $form = [
     'lln_evidence'              => $suit->lln_evidence ?? '',
@@ -269,23 +248,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $form['support_needs'] = array_values(array_intersect($form['support_needs'], array_keys($supportneedsoptions)));
 
     if (empty($form['lln_evidence'])) {
-        $errors[] = 'Section 1 — please describe your language, literacy and numeracy level and/or experience.';
+        $errors[] = get_string('kst_err_s1', 'local_rtocompliance');
     }
     if (!isset($digitalliteracyoptions[$form['digital_literacy']]) || $form['digital_literacy'] === '') {
-        $errors[] = 'Section 2 — please select your digital literacy level.';
+        $errors[] = get_string('kst_err_s2', 'local_rtocompliance');
     }
     if (!isset($priorskillsoptions[$form['prior_skills']]) || $form['prior_skills'] === '') {
-        $errors[] = 'Section 3 — please select your level of prior skills and experience.';
+        $errors[] = get_string('kst_err_s3', 'local_rtocompliance');
     }
     if (!optional_param('declaration', '', PARAM_RAW)) {  // pipeline-ignore: PARAM_RAW — presence-only check; the value itself is never stored or printed
-        $errors[] = 'Declaration — you must tick the declaration before submitting.';
+        $errors[] = get_string('kst_err_tick', 'local_rtocompliance');
     }
     if ($form['declaration_name'] === '') {
-        $errors[] = 'Declaration — please type your full name as your electronic signature.';
+        $errors[] = get_string('kst_err_name', 'local_rtocompliance');
     } else if (mb_strlen($form['declaration_name']) < 3) {
-        $errors[] = 'Declaration — please enter your full name (at least 3 characters).';
+        $errors[] = get_string('kst_err_name3', 'local_rtocompliance');
     } else if (strpos($form['declaration_name'], ' ') === false) {
-        $errors[] = 'Declaration — please type your full name (first and last name, separated by a space).';
+        $errors[] = get_string('kst_err_namespace', 'local_rtocompliance');
     }
 
     if (empty($errors)) {
@@ -328,318 +307,141 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ─── Render: stylesheet + page chrome ────────────────────────────────────────
-
-echo html_writer::start_div('rtoc-suit-container');
-echo html_writer::start_div('rtoc-suit-card');
-
-// Header
-echo html_writer::start_div('rtoc-suit-header');
+// ─── Render ──────────────────────────────────────────────────────────────────
 // FIX-MAY4-SUIT-TITLE (v4.4.44): tester document specifies the heading should
 // be "Student Eligibility Checklist" (with "Checklist") to match the printed
 // form name and the Standard 2 PI 2(a) terminology used in ASQA guidance.
-echo html_writer::tag('h1', 'Student Eligibility Checklist');
-echo html_writer::tag('p', 'Student: <strong>' . s(fullname($student)) . '</strong>');
-echo html_writer::tag('p', 'Qualification: <span class="rtoc-suit-qual">' . s($tas->qualificationcode . ' ' . $tas->qualificationname) . '</span>');
-echo html_writer::tag('p', 'Reference: Standards for RTOs 2025 — Standard 2, Performance Indicators 2(a) &amp; 2(b)');
-echo html_writer::end_div();
+$page = [
+    'studentline' => get_string('kst_hdr_student', 'local_rtocompliance', s(fullname($student))),
+    'qualline' => get_string(
+        'kst_hdr_qualification',
+        'local_rtocompliance',
+        html_writer::span(s($qualification), 'rtoc-suit-qual')
+    ),
+];
 
 // ─── POST-SUBMIT VIEW ────────────────────────────────────────────────────────
 if ($submitted) {
-    echo html_writer::start_div('rtoc-suit-review', ['style' => 'text-align:center;padding:12px 0 20px']);
-    echo html_writer::tag('div', '&#9203;', ['class' => 'rtoc-suit-icon rtoc-suit-icon-review']);
-    echo html_writer::tag('h2', 'Eligibility Check Submitted', ['class' => 'rtoc-suit-title']);
-    echo html_writer::tag(
-        'div',
-        '<p>Thank you for completing your Student Eligibility Check. Your trainer will review your responses and will be in contact with you shortly regarding your enrolment.</p>'
-            . '<p>No further action is required from you at this stage.</p>',
-        ['class' => 'rtoc-suit-desc']
-    );
-    echo html_writer::end_div();
-    local_rtocompliance_render_signed_declaration_block($suit);
-    echo html_writer::tag(
-        'p',
-        'A copy of this check has been sent to your training provider.',
-        ['class' => 'text-muted', 'style' => 'margin-top:18px;font-size:0.85rem']
-    );
-    echo html_writer::end_div();
-    echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
-    echo html_writer::end_div();
+    $page['submitted'] = [
+        'paras' => [
+            get_string('kst_submitted_p1', 'local_rtocompliance'),
+            get_string('kst_submitted_p2', 'local_rtocompliance'),
+        ],
+        'signed' => local_rtocompliance_suitability_signed_data($suit),
+    ];
+    echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form', ['page' => $page, 'rtoname' => $rtoname]);
     echo $OUTPUT->footer();
     exit;
 }
 
 // ─── FORM VIEW ──────────────────────────────────────────────────────────────
-
-// Intro
-echo html_writer::start_div('rtoc-suit-intro');
-echo '<p>Before you can be enrolled in this qualification, your training provider is required to check that the course is suitable for you and identify any support you may need. This meets the requirements of <strong>Standard 2</strong> of the Standards for RTOs 2025.</p>';
-echo '<p style="margin-bottom:0">Please complete all sections. All information is treated confidentially and used only to plan your enrolment and any reasonable adjustments.</p>';
-echo html_writer::end_div();
-
-// Errors
-if (!empty($errors)) {
-    echo html_writer::start_div('rtoc-suit-error-msg');
-    echo '<strong>Please fix the following before submitting:</strong><ul style="margin:6px 0 0 18px;padding:0">';
-    foreach ($errors as $e) {
-        echo '<li>' . s($e) . '</li>';
+$selectoptions = function (array $options, string $selected): array {
+    $out = [];
+    foreach ($options as $value => $label) {
+        $out[] = ['value' => $value, 'label' => $label, 'selected' => (string)$value === $selected];
     }
-    echo '</ul>';
-    echo html_writer::end_div();
-}
-
-echo html_writer::start_tag('form', ['method' => 'post', 'action' => '', 'novalidate' => 'novalidate']);
-
-// ── Section 1: LLN / ACSF Level ──────────────────────────────────────────────
-echo html_writer::start_div('rtoc-suit-section');
-echo '<h3><span class="rtoc-suit-stage-tag">Section 1</span>Language, Literacy and Numeracy (LLN)</h3>';
-echo html_writer::tag('p', 'Your training provider must assess whether you have the language, literacy and numeracy skills needed to complete this course (Australian Core Skills Framework — ACSF). Please describe your current LLN level and any supporting evidence.', ['class' => 'rtoc-suit-section-desc']);
-if (!empty($suit->req_lln_level)) {
-    echo '<div style="background:#f4f8ff;border-left:4px solid #0069d9;padding:10px 16px;border-radius:4px;margin-bottom:14px;font-size:0.9rem">'
-        . '<strong>ACSF level required for this course:</strong> Level ' . s($suit->req_lln_level) . '</div>';
-}
-echo html_writer::start_div('rtoc-suit-field');
-echo '<label class="rtoc-suit-field-label" for="lln_evidence">What is your current ACSF level? Please describe your LLN skills and any supporting evidence. <span style="font-weight:400;color:#721c24">*</span></label>';
-echo '<textarea id="lln_evidence" name="lln_evidence" rows="4" maxlength="2000" placeholder="e.g. \'I completed an LLN assessment at TAFE in 2023 and was assessed at ACSF Level 3 in reading and numeracy.\'&#10;If unsure of your ACSF level, describe how you manage reading, writing and numbers in everyday life or work.">' . s($form['lln_evidence']) . '</textarea>';
-echo '<div class="rtoc-suit-help">If you are unsure of your ACSF level, simply describe your experience. Your trainer will assist if needed.</div>';
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// ── Section 2: Digital Literacy ──────────────────────────────────────────────
-echo html_writer::start_div('rtoc-suit-section');
-echo '<h3><span class="rtoc-suit-stage-tag">Section 2</span>Digital Literacy</h3>';
-echo html_writer::tag('p', 'This course involves online learning materials. Please tell us about your digital skills so we can arrange any support you may need.', ['class' => 'rtoc-suit-section-desc']);
-echo html_writer::start_div('rtoc-suit-field');
-echo '<label class="rtoc-suit-field-label" for="digital_literacy">How would you describe your current digital literacy skills? <span style="font-weight:400;color:#721c24">*</span></label>';
-echo html_writer::select($digitalliteracyoptions, 'digital_literacy', $form['digital_literacy'], false, ['id' => 'digital_literacy']);
-echo html_writer::end_div();
-echo html_writer::start_div('rtoc-suit-field');
-echo '<label class="rtoc-suit-field-label" for="digital_literacy_evidence">Please describe your digital experience or any evidence of your digital skills <span style="font-weight:400;color:#666">(optional)</span></label>';
-echo '<textarea id="digital_literacy_evidence" name="digital_literacy_evidence" rows="2" maxlength="2000" placeholder="e.g. I use a computer daily at work and am confident with Microsoft Office and email.">' . s($form['digital_literacy_evidence']) . '</textarea>';
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// ── Section 3: Prior Skills and Experience ────────────────────────────────────
-echo html_writer::start_div('rtoc-suit-section');
-echo '<h3><span class="rtoc-suit-stage-tag">Section 3</span>Prior Skills and Experience</h3>';
-echo html_writer::tag('p', 'Tell us about your prior skills or experience relevant to this qualification. This helps your trainer understand your background and identify any recognition of prior learning (RPL) opportunities.', ['class' => 'rtoc-suit-section-desc']);
-echo html_writer::start_div('rtoc-suit-field');
-echo '<label class="rtoc-suit-field-label" for="prior_skills">What is your level of prior skills or experience relevant to this qualification? <span style="font-weight:400;color:#721c24">*</span></label>';
-echo html_writer::select($priorskillsoptions, 'prior_skills', $form['prior_skills'], false, ['id' => 'prior_skills']);
-echo html_writer::end_div();
-echo html_writer::start_div('rtoc-suit-field');
-echo '<label class="rtoc-suit-field-label" for="prior_skills_evidence">Please describe your relevant experience or provide any supporting evidence <span style="font-weight:400;color:#666">(optional)</span></label>';
-echo '<textarea id="prior_skills_evidence" name="prior_skills_evidence" rows="2" maxlength="2000" placeholder="e.g. I worked as a support worker for 2 years at Caring Hands Agency, 2021–2023.">' . s($form['prior_skills_evidence']) . '</textarea>';
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// ── Section 4: Course Entry Requirements ──────────────────────────────────────
-echo html_writer::start_div('rtoc-suit-section');
-echo '<h3><span class="rtoc-suit-stage-tag">Section 4</span>Course Entry Requirements</h3>';
-echo html_writer::tag('p', 'Review the entry requirements for this qualification and let us know if you believe you have any gaps.', ['class' => 'rtoc-suit-section-desc']);
-$entryreqs = trim($tas->entryrequirements ?? '');
-echo '<div style="background:#f4f8ff;border-left:4px solid #0069d9;padding:12px 16px;border-radius:4px;margin-bottom:14px;font-size:0.9rem;white-space:pre-wrap;line-height:1.55">';
-echo '<strong>Entry requirements for ' . s($tas->qualificationcode) . ':</strong><br>';
-echo !empty($entryreqs) ? s($entryreqs) : '<em style="color:#666">No specific entry requirements have been listed for this qualification. Please contact your trainer if you have any questions.</em>';
-echo '</div>';
-echo html_writer::start_div('rtoc-suit-field');
-echo '<label class="rtoc-suit-field-label" for="course_req_note">If you believe you have any gaps in meeting these requirements, please describe them here <span style="font-weight:400;color:#666">(optional)</span></label>';
-echo '<textarea id="course_req_note" name="course_req_note" rows="2" maxlength="2000" placeholder="e.g. I do not hold a First Aid certificate but I am willing to complete one before training begins.">' . s($form['course_req_note']) . '</textarea>';
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// ── Section 5: Support Needs ──────────────────────────────────────────────────
-echo html_writer::start_div('rtoc-suit-section');
-echo '<h3><span class="rtoc-suit-stage-tag">Section 5</span>Learning Support Needs</h3>';
-echo html_writer::tag('p', 'Do you require any of the following types of support? Tick all that apply. Disclosing a support need does not prevent you from enrolling — it helps us plan the right assistance for you. All information is treated confidentially.', ['class' => 'rtoc-suit-section-desc']);
-echo html_writer::start_div('rtoc-suit-checklist');
+    return $out;
+};
+$supportneeds = [];
 foreach ($supportneedsoptions as $key => $label) {
-    $checked = in_array($key, (array)$form['support_needs'], true) ? ' checked' : '';
-    $cbextra = ($key === 'disability') ? ' id="rtoc-suit-disability-cb"' : '';
-    echo '<label><input type="checkbox" name="support_needs[]" value="' . s($key) . '"' . $checked . $cbextra . '> ' . s($label) . '</label>';
-    if ($key === 'disability') {
-        $hidestyle = in_array('disability', (array)$form['support_needs'], true) ? '' : ' style="display:none"';
-        echo '<div id="rtoc-suit-disability-detail"' . $hidestyle . ' style="margin-left:24px;margin-top:6px;margin-bottom:6px">';
-        echo '<label for="disability_disclosure" style="font-size:0.85rem;font-weight:600;display:block;margin-bottom:4px">Please state here:</label>';
-        echo '<textarea id="disability_disclosure" name="disability_disclosure" rows="2" maxlength="1000" placeholder="Describe the support you may need..." style="width:100%;max-width:480px">' . s($form['disability_disclosure']) . '</textarea>';
-        echo '</div>';
-    }
+    $supportneeds[] = [
+        'value' => $key,
+        'label' => $label,
+        'checked' => in_array($key, (array)$form['support_needs'], true),
+        'isdisability' => $key === 'disability',
+    ];
 }
-echo html_writer::end_div();
-echo html_writer::end_div();
+$entryreqs = trim($tas->entryrequirements ?? '');
+$page['form'] = [
+    'errors' => $errors,
+    'haserrors' => !empty($errors),
+    'reqlln' => !empty($suit->req_lln_level) ? (string)$suit->req_lln_level : '',
+    'llnevidence' => $form['lln_evidence'],
+    'digitaloptions' => $selectoptions($digitalliteracyoptions, (string)$form['digital_literacy']),
+    'digitalevidence' => $form['digital_literacy_evidence'],
+    'prioroptions' => $selectoptions($priorskillsoptions, (string)$form['prior_skills']),
+    'priorevidence' => $form['prior_skills_evidence'],
+    'entryreqsfor' => get_string('kst_s4_reqfor', 'local_rtocompliance', s($tas->qualificationcode)),
+    'entryreqs' => $entryreqs,
+    'coursereqnote' => $form['course_req_note'],
+    'supportneeds' => $supportneeds,
+    'disabilityhidden' => !in_array('disability', (array)$form['support_needs'], true),
+    'disability' => $form['disability_disclosure'],
+    'declaration' => $OUTPUT->render_from_template('local_rtocompliance/suitability_declaration', [
+        'olclass' => 'rtoc-suit-declaration',
+        'showsignature' => false,
+    ]),
+    'declarationname' => $form['declaration_name'],
+];
 $PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'showWhenChecked', ['rtoc-suit-disability-cb', 'rtoc-suit-disability-detail']);
-
-// ── Declaration ───────────────────────────────────────────────────────────────
-echo html_writer::start_div('rtoc-suit-section');
-echo '<h3>Declaration</h3>';
-echo '<p style="margin-bottom:12px">Please read each statement below carefully. By typing your name and ticking the box, you confirm that all of the following apply to you.</p>';
-echo $OUTPUT->render_from_template('local_rtocompliance/suitability_declaration', [
-    'olclass' => 'rtoc-suit-declaration',
-    'showsignature' => false,
-]);
-echo html_writer::start_div('rtoc-suit-confirm');
-echo '<label><input type="checkbox" name="declaration" value="1" required style="margin-top:3px;flex-shrink:0"> I have read and agree to all five statements above.</label>';
-echo html_writer::end_div();
-echo html_writer::start_div('rtoc-suit-signature');
-echo '<label for="declaration_name">Type your full name as your electronic signature</label>';
-echo '<input type="text" id="declaration_name" name="declaration_name" value="' . s($form['declaration_name']) . '" maxlength="200" placeholder="Type your full name (first and last name)" autocomplete="off">';
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// Submit
-echo html_writer::start_div('rtoc-suit-submit');
-echo '<button type="submit" id="rtoc-suit-submit-btn" class="btn btn-primary">Submit Eligibility Check</button>';
-$PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'busySubmit', ['rtoc-suit-submit-btn', 'Submitting… please wait']);
-echo html_writer::end_div();
-
-echo html_writer::end_tag('form');
-echo html_writer::end_div(); // /card
-echo html_writer::tag('p', s($rtoname), ['class' => 'rtoc-suit-rto-footer']);
-echo html_writer::end_div(); // /container
+$PAGE->requires->js_call_amd(
+    'local_rtocompliance/widgets',
+    'busySubmit',
+    ['rtoc-suit-submit-btn', get_string('kst_submitting', 'local_rtocompliance')]
+);
+echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form', ['page' => $page, 'rtoname' => $rtoname]);
 
 echo $OUTPUT->footer();
 
-// ─── Helper: render the outcome / reasons / advice block ─────────────────────
-function local_rtocompliance_render_outcome_block(stdClass $suit): void {
+/**
+ * Template data for the outcome, reasons and advice block of a decided eligibility check.
+ *
+ * @param stdClass $suit Suitability record.
+ * @return array
+ */
+function local_rtocompliance_suitability_outcome_data(stdClass $suit): array {
     // Version 4.4.42: trainer-decided records use different labels.
     $istrainerdecision = !empty($suit->trainer_decision);
+    $by = $istrainerdecision ? 'trainer' : 'system';
     $labels = [
-        'suitable'              => $istrainerdecision
-            ? ['SUITABLE TO ENROL', 'Your trainer has reviewed your eligibility check and determined that you are suitable to enrol in this course.']
-            : ['SUITABLE TO ENROL', 'You appear to meet the requirements for this course.'],
-        'suitable_with_support' => $istrainerdecision
-            ? ['SUITABLE TO ENROL WITH SUPPORT', 'Your trainer has reviewed your eligibility check and determined that you are suitable to enrol with some additional support.']
-            : ['SUITABLE WITH SUPPORT', 'You appear suitable with some additional support, see below.'],
-        'not_suitable'          => $istrainerdecision
-            ? ['NOT CURRENTLY SUITABLE', 'Your trainer has reviewed your eligibility check and determined that this course may not be the right fit for you at this time. Your trainer will be in contact to discuss your options.']
-            : ['NOT CURRENTLY SUITABLE', 'You do not currently meet all of the entry requirements for this course.'],
-        'override_suitable'                => ['SUITABLE TO ENROL (Trainer Override)', 'A trainer has reviewed your responses and determined that you are suitable.'],
-        'override_suitable_with_support'   => ['SUITABLE WITH SUPPORT (Trainer Override)', 'A trainer has reviewed your responses and determined that you are suitable with support.'],
-        'override_not_suitable'            => ['NOT CURRENTLY SUITABLE (Trainer Override)', 'A trainer has reviewed your responses and determined that this course is not currently the right fit.'],
+        'suitable' => ['kst_out_suitable', 'kst_out_suitable_sub_' . $by],
+        'suitable_with_support' => ['kst_out_support_' . $by, 'kst_out_support_sub_' . $by],
+        'not_suitable' => ['kst_out_notsuitable', 'kst_out_notsuitable_sub_' . $by],
+        'override_suitable' => ['kst_out_ovsuitable', 'kst_out_ovsuitable_sub'],
+        'override_suitable_with_support' => ['kst_out_ovsupport', 'kst_out_ovsupport_sub'],
+        'override_not_suitable' => ['kst_out_ovnotsuitable', 'kst_out_ovnotsuitable_sub'],
     ];
     $outcome = $suit->status;
-    [$title, $sub] = $labels[$outcome] ?? ['REVIEW PENDING', 'Your suitability is being reviewed.'];
+    [$titlekey, $subkey] = $labels[$outcome] ?? ['kst_out_pending', 'kst_out_pending_sub'];
 
     $reasons = !empty($suit->reasons) ? json_decode($suit->reasons, true) : [];
     $support = !empty($suit->support_required) ? json_decode($suit->support_required, true) : [];
-
-    echo html_writer::start_div('rtoc-suit-outcome ' . $outcome);
-    echo '<h2>' . s($title) . '</h2>';
-    echo '<div class="rtoc-suit-outcome-sub">' . s($sub) . '</div>';
-    if (!empty($reasons)) {
-        echo '<div style="margin-top:10px"><strong>Why:</strong><ul>';
-        foreach ($reasons as $r) {
-            echo '<li>' . s($r) . '</li>';
-        }
-        echo '</ul></div>';
-    }
-    if (!empty($support)) {
-        echo '<div style="margin-top:10px"><strong>Support &amp; recommendations:</strong><ul>';
-        foreach ($support as $sp) {
-            echo '<li>' . s($sp) . '</li>';
-        }
-        echo '</ul></div>';
-    }
-    echo html_writer::end_div();
-
     // Prefer trainer_advice (v4.4.42+) over the old auto-generated advice.
     $advicetext = !empty($suit->trainer_advice) ? $suit->trainer_advice : ($suit->advice ?? '');
-    if (!empty($advicetext)) {
-        echo html_writer::start_div('rtoc-suit-advice');
-        echo '<strong>Your trainer\'s advice</strong><br>';
-        echo s($advicetext);
-        echo html_writer::end_div();
-    }
-}
 
-// ─── Helper: render the signed-declaration confirmation block ────────────────
-// FIX-RTOC-B5 (v4.2.51): student-facing card shown after submit and on
-// return visits to confirm what was signed and when. Silent no-op for
-// any record created before v4.2.51 where the typed-name signature was
-// never persisted to the database (declaration_name will be NULL).
-function local_rtocompliance_render_signed_declaration_block(stdClass $suit): void {
-    if (empty($suit->declaration_name)) {
-        return;
-    }
-    echo html_writer::start_div(
-        'rtoc-suit-signed',
-        [
-            'style' => 'background:#f7f9fc;border:1px solid #dee2e6;border-left:4px solid #28a745;'
-                     . 'border-radius:4px;padding:14px 18px;margin-top:14px;font-size:0.9rem;line-height:1.5',
-        ]
-    );
-    echo '<strong>Signed declaration on file</strong><br>';
-    echo 'Signed by: <strong>' . s($suit->declaration_name) . '</strong>';
-    if (!empty($suit->declaration_signed_at)) {
-        echo ' on ' . s(date('j M Y, g:ia', (int) $suit->declaration_signed_at));
-    }
-    echo '<div style="color:#555;margin-top:6px;font-size:0.85rem">'
-        . 'You confirmed that the information you provided is true and accurate to the best of your knowledge, '
-        . 'and that it will be used by your training provider to assess your suitability for enrolment.'
-        . '</div>';
-    echo html_writer::end_div();
-}
-
-// ─── Admin notification — new evidence-based outcome ─────────────────────────
-function local_rtocompliance_notify_admin_suitability(object $student, object $tas, object $suit, array $decision): void {
-    global $CFG;
-    $admin   = get_admin();
-    $rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
-    $viewurl = $CFG->wwwroot . '/local/rtocompliance/suitability_view.php?id=' . $suit->id;
-    $noreply = core_user::get_noreply_user();
-
-    $outlabels = [
-        'suitable'              => 'SUITABLE',
-        'suitable_with_support' => 'SUITABLE WITH SUPPORT',
-        'not_suitable'          => 'NOT SUITABLE',
+    return [
+        'outcome' => $outcome,
+        'title' => get_string($titlekey, 'local_rtocompliance'),
+        'sub' => get_string($subkey, 'local_rtocompliance'),
+        'hasreasons' => !empty($reasons),
+        'reasons' => array_values((array)$reasons),
+        'hassupport' => !empty($support),
+        'support' => array_values((array)$support),
+        'advice' => (string)$advicetext,
     ];
-    $outlabel = $outlabels[$decision['outcome']] ?? strtoupper($decision['outcome']);
+}
 
-    $subject = '[' . $rtoname . '] Suitability submitted: ' . fullname($student) . ' — ' . $outlabel;
-
-    $body  = "A Pre-Enrolment Suitability Review has been submitted.\n\n";
-    $body .= "Student:       " . fullname($student) . " <" . $student->email . ">\n";
-    $body .= "Qualification: " . $tas->qualificationcode . " " . $tas->qualificationname . "\n";
-    $body .= "Outcome:       " . $outlabel . "\n";
-    if (!empty($suit->lln_actual_level)) {
-        $body .= "LLN level:     ACSF " . $suit->lln_actual_level;
-        if (!empty($suit->lln_source)) {
-            $body .= " (source: " . $suit->lln_source . ")";
-        }
-        if (!empty($suit->lln_assessor)) {
-            $body .= " - assessor: " . $suit->lln_assessor;
-        }
-        $body .= "\n";
+/**
+ * Template data for the signed-declaration confirmation block.
+ *
+ * FIX-RTOC-B5 (v4.2.51): student-facing card shown after submit and on return visits to confirm
+ * what was signed and when. False for any record created before v4.2.51, where the typed-name
+ * signature was never stored (declaration_name is NULL).
+ *
+ * @param stdClass $suit Suitability record.
+ * @return array|false
+ */
+function local_rtocompliance_suitability_signed_data(stdClass $suit) {
+    if (empty($suit->declaration_name)) {
+        return false;
     }
-    // FIX-RTOC-B3 (v4.2.51): include the signed-by line so the admin can
-    // see the typed-name signature and the signed-at timestamp without
-    // having to open the suitability_view.php screen.
-    if (!empty($suit->declaration_name)) {
-        $body .= "Signed by:     " . $suit->declaration_name;
-        if (!empty($suit->declaration_signed_at)) {
-            $body .= " on " . userdate((int) $suit->declaration_signed_at);
-        }
-        $body .= "\n";
-    }
-    $body .= "\n";
-    if (!empty($decision['reasons'])) {
-        $body .= "Reasons:\n";
-        foreach ($decision['reasons'] as $r) {
-            $body .= "  • " . $r . "\n";
-        }
-        $body .= "\n";
-    }
-    if (!empty($decision['support'])) {
-        $body .= "Support / recommendations:\n";
-        foreach ($decision['support'] as $s) {
-            $body .= "  • " . $s . "\n";
-        }
-        $body .= "\n";
-    }
-    if (!empty(trim($suit->disability_disclosure ?? ''))) {
-        $body .= "Disability / RA disclosure:\n  " . trim($suit->disability_disclosure) . "\n\n";
-    }
-    $body .= "Review or override: " . $viewurl . "\n";
-
-    email_to_user($admin, $noreply, $subject, $body);
+    $name = html_writer::tag('strong', s($suit->declaration_name));
+    return [
+        'signedby' => !empty($suit->declaration_signed_at)
+            ? get_string('kst_signedby_on', 'local_rtocompliance', (object)[
+                'name' => $name,
+                'date' => s(date('j M Y, g:ia', (int) $suit->declaration_signed_at)),
+            ])
+            : get_string('kst_signedby', 'local_rtocompliance', $name),
+    ];
 }

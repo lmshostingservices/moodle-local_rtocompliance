@@ -1,0 +1,150 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qual_cert_hub_home
+
+    Qualification Certificate Hub home: one row per active qualification (qual_cert_hub.php).
+
+    Context variables required for this template:
+    * totalpending - Pending banner text, empty when nothing is pending.
+    * gcqurl - Classic generator URL.
+    * refreshallurl - Refresh all stats URL.
+    * formurl, fq - Search form.
+    * hascascade, parents, subs, courses - Category / sub-category / course cascade options.
+    * hascats, cats - Plain category filter options.
+    * filtered, matches - Clear link and match count.
+    * hasquals - Whether any qualifications are listed.
+    * rows - Qualifications: code, name (HTML), variant, enrolled, complete, issued, pending, haspending, queue, hasqueue,
+      cacheage, detailurl, issueallurl, issueconfirm, refreshrowurl.
+    * scanurl - Global scan URL.
+
+    Example context (json):
+    {
+        "totalpending": "", "gcqurl": "#", "refreshallurl": "#", "formurl": "#", "fq": "", "hascascade": false,
+        "parents": [], "subs": [], "courses": [], "hascats": false, "cats": [], "filtered": false, "matches": "",
+        "hasquals": true,
+        "rows": [{"code": "BSB40120", "name": "Certificate IV in Business", "variant": "", "enrolled": 1, "complete": 1,
+            "issued": 0, "pending": 1, "haspending": true, "queue": "—", "hasqueue": false, "cacheage": "",
+            "detailurl": "#", "issueallurl": "#", "issueconfirm": "Issue certificates?", "refreshrowurl": "#"}],
+        "scanurl": "#"
+    }
+}}
+{{#totalpending}}
+<div class="chub-pendingbanner">
+    <span class="chub-pendingbanner-icon" aria-hidden="true">⏳</span>
+    <div><strong class="chub-pendingbanner-title">{{totalpending}}</strong> <span class="chub-pendingbanner-help">{{#str}} chub_home_pending_help, local_rtocompliance {{/str}}</span></div>
+</div>
+{{/totalpending}}
+<div class="chub-crosslink">
+    <span class="chub-crosslink-text">{{#str}} chub_home_classic_text, local_rtocompliance {{/str}}</span>
+    <a href="{{gcqurl}}" class="btn btn-outline-secondary btn-sm">{{#str}} chub_classic_btn, local_rtocompliance {{/str}}</a>
+</div>
+<div class="certificates-container">
+    <div class="chub-home-head">
+        <h2 class="m-0">{{#str}} chub_title, local_rtocompliance {{/str}}</h2>
+        <a href="{{refreshallurl}}" class="btn btn-outline-secondary btn-sm" title="{{#cleanstr}} chub_t_refreshall, local_rtocompliance {{/cleanstr}}">{{#str}} chub_refreshall, local_rtocompliance {{/str}}</a>
+    </div>
+    <p class="chub-home-intro">{{#str}} chub_home_intro, local_rtocompliance {{/str}}</p>
+
+    <form method="get" action="{{formurl}}" class="chub-filter">
+        <input type="text" name="fq" value="{{fq}}" placeholder="{{#cleanstr}} chub_search_ph, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} chub_search_ph, local_rtocompliance {{/cleanstr}}" class="form-control chub-maxw320">
+        {{#hascascade}}
+        <select id="rtoc-hub-parent" name="rparent" class="form-control chub-maxw200" aria-label="{{#cleanstr}} chub_allcats, local_rtocompliance {{/cleanstr}}">
+            <option value="0">{{#str}} chub_allcats, local_rtocompliance {{/str}}</option>
+            {{#parents}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/parents}}
+        </select>
+        <select id="rtoc-hub-sub" name="rsub" class="form-control chub-maxw200" aria-label="{{#cleanstr}} chub_allsubcats, local_rtocompliance {{/cleanstr}}">
+            <option value="0" data-parent="0">{{#str}} chub_allsubcats, local_rtocompliance {{/str}}</option>
+            {{#subs}}<option value="{{id}}" data-parent="{{parent}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/subs}}
+        </select>
+        <select id="rtoc-hub-course" name="rcourse" class="form-control chub-maxw220" aria-label="{{#cleanstr}} chub_allcourses, local_rtocompliance {{/cleanstr}}">
+            <option value="0" data-sub="0" data-catpath="">{{#str}} chub_allcourses, local_rtocompliance {{/str}}</option>
+            {{#courses}}<option value="{{id}}" data-sub="{{sub}}" data-catpath="{{catpath}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/courses}}
+        </select>
+        {{/hascascade}}
+        {{#hascats}}
+        <select name="fcat" class="form-control chub-maxw230" aria-label="{{#cleanstr}} chub_allcats, local_rtocompliance {{/cleanstr}}">
+            <option value="0">{{#str}} chub_allcats, local_rtocompliance {{/str}}</option>
+            {{#cats}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/cats}}
+        </select>
+        {{/hascats}}
+        <button type="submit" class="btn btn-primary">{{#str}} search, core {{/str}}</button>
+        {{#filtered}}
+        <a href="{{formurl}}" class="btn btn-outline-secondary">{{#str}} ccrt_reg_bulkclear, local_rtocompliance {{/str}}</a>
+        <span class="chub-matches">{{matches}}</span>
+        {{/filtered}}
+    </form>
+
+    {{^hasquals}}
+    <div class="no-deadlines"><p>{{#str}} cgqc_noquals, local_rtocompliance {{/str}}</p></div>
+    {{/hasquals}}
+    {{#hasquals}}
+    <div class="ccrt-reg-legend">
+        <div class="ccrt-reg-legend-title">{{#str}} chub_legend_title, local_rtocompliance {{/str}}</div>
+        <div class="ccrt-reg-legend-grid">
+            <div>{{#str}} chub_legend_qual, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} chub_legend_variant, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} chub_legend_enrolled, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} chub_legend_complete, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} chub_legend_issued, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} chub_legend_pending, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} chub_legend_queue, local_rtocompliance {{/str}}</div>
+        </div>
+        <div class="chub-legend-note">{{#str}} chub_legend_cost, local_rtocompliance {{/str}}</div>
+    </div>
+
+    <div class="rtoc-table-wrapper">
+        <table class="generaltable">
+            <thead>
+                <tr>
+                    <th title="{{#cleanstr}} chub_colt_qual, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_col_qual, local_rtocompliance {{/str}}</th>
+                    <th title="{{#cleanstr}} chub_colt_variant, local_rtocompliance {{/cleanstr}}">{{#str}} chub_col_variant, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#cleanstr}} chub_colt_enrolled, local_rtocompliance {{/cleanstr}}">{{#str}} chub_col_enrolled, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#cleanstr}} chub_colt_complete, local_rtocompliance {{/cleanstr}}">{{#str}} chub_col_complete, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#cleanstr}} chub_colt_issued, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_col_issued, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#cleanstr}} chub_colt_pending, local_rtocompliance {{/cleanstr}}">{{#str}} chub_col_pending, local_rtocompliance {{/str}}</th>
+                    <th class="text-center" title="{{#cleanstr}} chub_colt_queue, local_rtocompliance {{/cleanstr}}">{{#str}} chub_col_queue, local_rtocompliance {{/str}}</th>
+                    <th class="text-center">{{#str}} ccrt_reg_col_actions, local_rtocompliance {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr>
+                    <td><strong>{{code}}</strong><br><span class="chub-qualname">{{{name}}}</span></td>
+                    <td>{{#variant}}<span class="chub-variant" title="{{#cleanstr}} chub_t_variant, local_rtocompliance, {{variant}} {{/cleanstr}}">{{variant}}</span>{{/variant}}{{^variant}}<span class="chub-novariant" title="{{#cleanstr}} chub_t_novariant, local_rtocompliance {{/cleanstr}}">—</span>{{/variant}}</td>
+                    <td class="text-center">{{enrolled}}{{#cacheage}}<br><span class="chub-cacheage">{{cacheage}}</span>{{/cacheage}}</td>
+                    <td class="text-center fw-bold">{{complete}}{{#cacheage}}<br><span class="chub-cacheage">{{cacheage}}</span>{{/cacheage}}</td>
+                    <td class="text-center chub-issuedcell">{{issued}}{{#cacheage}}<br><span class="chub-cacheage">{{cacheage}}</span>{{/cacheage}}</td>
+                    <td class="text-center{{#haspending}} chub-pendingcell{{/haspending}}">{{pending}}{{#cacheage}}<br><span class="chub-cacheage">{{cacheage}}</span>{{/cacheage}}</td>
+                    <td class="text-center{{#hasqueue}} chub-queuecell{{/hasqueue}}">{{queue}}</td>
+                    <td class="text-center text-nowrap">
+                        <a href="{{detailurl}}" class="btn btn-primary btn-sm chub-mr4">{{#str}} chub_detail, local_rtocompliance {{/str}}</a>
+                        {{#haspending}}<a href="{{issueallurl}}" class="btn btn-success btn-sm chub-mr4" data-rtoc-confirm="{{issueconfirm}}">{{#str}} chub_issuepending, local_rtocompliance {{/str}}</a>{{/haspending}}
+                        <a href="{{refreshrowurl}}" class="btn btn-outline-secondary btn-sm" title="{{#cleanstr}} chub_t_refreshrow, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} chub_t_refreshrow, local_rtocompliance {{/cleanstr}}">↺</a>
+                    </td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="chub-scan">
+        <div><strong>{{#str}} chub_scan_title, local_rtocompliance {{/str}}</strong><br><span class="chub-scan-desc">{{#str}} chub_scan_desc, local_rtocompliance {{/str}}</span></div>
+        <a href="{{scanurl}}" class="btn btn-outline-secondary btn-sm" data-rtoc-confirm="{{#cleanstr}} chub_scan_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} chub_scan_btn, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/hasquals}}
+</div>

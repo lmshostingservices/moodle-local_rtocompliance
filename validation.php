@@ -41,42 +41,38 @@ $PAGE->set_heading(get_string('validation', 'local_rtocompliance'));
 
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('validation', 'local_rtocompliance'), null, null, 'validation');
 
-echo html_writer::start_div('compliance-container');
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
+// Column header: label key, tooltip key.
+$th = function (string $key, ?string $titlekey = null) use ($str): array {
+    return ['label' => $str($key), 'title' => $str($titlekey ?? $key . '_t')];
+};
+// True when a stored report reference is an absolute http(s) URL.
+$isweburl = function (string $url): bool {
+    return $url && (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0);
+};
 
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Validation Schedule & Events');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/validation_edit.php'),
-    'Schedule Validation',
-    ['class' => 'btn btn-primary', 'title' => 'Schedule a new validation event']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Risk-Based Prioritisation');
-echo html_writer::tag('p', 'Schedule and conduct assessment validation events with risk-based prioritisation. Verify validator credentials (3A/3B requirements), track findings, and link to ADC evidence and continuous improvement.');
-echo html_writer::end_div();
-
-echo html_writer::start_div('tab-nav');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/validation.php', ['tab' => 'schedule']),
-    'Validation Schedule',
-    ['class' => $tab == 'schedule' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/validation.php', ['tab' => 'events']),
-    'Completed Events',
-    ['class' => $tab == 'events' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/validation.php', ['tab' => 'validators']),
-    'Validators',
-    ['class' => $tab == 'validators' ? 'active' : '']
-);
-echo html_writer::end_div();
+$templatedata = [
+    'pageheading' => $str('gval_heading'),
+    'addbutton' => [
+        'url' => (new moodle_url('/local/rtocompliance/validation_edit.php'))->out(false),
+        'label' => $str('gval_schedule'),
+        'tooltip' => $str('gval_schedule_t'),
+    ],
+    'intro' => ['introtitle' => $str('gval_intro_title'), 'introtext' => $str('gval_intro_text')],
+    'hastabs' => true,
+    'tabs' => [],
+    'sections' => [],
+];
+foreach (['schedule', 'events', 'validators'] as $tabkey) {
+    $templatedata['tabs'][] = [
+        'url' => (new moodle_url('/local/rtocompliance/validation.php', ['tab' => $tabkey]))->out(false),
+        'label' => $str('gval_tab_' . $tabkey),
+        'active' => $tab == $tabkey,
+    ];
+}
 
 if ($tab == 'schedule') {
     $scheduled = [];
@@ -87,24 +83,10 @@ if ($tab == 'schedule') {
     }
 
     if ($scheduled) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Product/Assessment', ['title' => 'Training product or assessment being validated']);
-        echo html_writer::tag('th', 'Scheduled Date', ['title' => 'Date the validation is scheduled to take place']);
-        echo html_writer::tag('th', 'Risk Level', ['title' => 'Risk-based priority assigned to this validation']);
-        echo html_writer::tag('th', 'Validator', ['title' => 'Validator assigned to lead this event']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Current status of the scheduled validation']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Manage this validation']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $rows = [];
         foreach ($scheduled as $item) {
             $daysuntil = ceil(($item->scheduleddate - time()) / 86400);
             $statusclass = 'badge-info';
-
             if ($daysuntil < 0) {
                 $statusclass = 'badge-danger';
             } else if ($daysuntil < 14) {
@@ -119,43 +101,56 @@ if ($tab == 'schedule') {
                 $riskclass = 'badge-warning';
             }
 
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', format_string($item->productname));
-            echo html_writer::tag('td', userdate($item->scheduleddate, '%d %b %Y'));
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($item->risklevel), ['class' => 'badge ' . $riskclass, 'title' => 'How urgent this validation is. Higher-risk products should be validated sooner and more often.']));
-            echo html_writer::tag('td', format_string($item->leadvalidator ?? '') ?: 'Unassigned');
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst(str_replace('_', ' ', $item->status)), ['class' => 'badge ' . $statusclass, 'title' => 'Where this validation is up to. The colour warns you if the scheduled date is near (amber) or already past (red).']));
-            $actions = html_writer::link(
-                new moodle_url('/local/rtocompliance/validation_edit.php', ['id' => $item->id]),
-                'Manage',
-                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Manage this scheduled validation']
-            );
+            $links = [[
+                'url' => (new moodle_url('/local/rtocompliance/validation_edit.php', ['id' => $item->id]))->out(false),
+                'label' => $str('gval_manage'),
+                'class' => 'btn btn-sm btn-secondary',
+                'linktitle' => $str('gval_manage_t'),
+            ]];
             $reporturl = trim($item->reportdocument ?? '');
-            if ($reporturl && (strpos($reporturl, 'http://') === 0 || strpos($reporturl, 'https://') === 0)) {
-                $actions .= '&nbsp;' . html_writer::link(
-                    $reporturl,
-                    'View Report',
-                    ['class' => 'btn btn-sm btn-outline-primary', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'title' => 'Open the validation report in a new tab']
-                );
+            if ($isweburl($reporturl)) {
+                $links[] = [
+                    'url' => $reporturl,
+                    'label' => $str('gval_viewreport'),
+                    'class' => 'btn btn-sm btn-outline-primary',
+                    'linktitle' => $str('gval_viewreport_t'),
+                    'newtab' => true,
+                ];
             }
-            echo html_writer::tag('td', $actions);
-            echo html_writer::end_tag('tr');
+            $rows[] = ['cells' => [
+                ['html' => format_string($item->productname)],
+                ['text' => userdate($item->scheduleddate, '%d %b %Y')],
+                ['badge' => true, 'badgeclass' => $riskclass, 'badgetitle' => $str('gval_risk_t'), 'text' => ucfirst($item->risklevel)],
+                ['html' => format_string($item->leadvalidator ?? '') ?: s($str('gval_unassigned'))],
+                [
+                    'badge' => true,
+                    'badgeclass' => $statusclass,
+                    'badgetitle' => $str('gval_status_t'),
+                    'text' => ucfirst(str_replace('_', ' ', $item->status)),
+                ],
+                ['links' => $links],
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
+        $templatedata['sections'][] = ['table' => [
+            'scroll' => true,
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gval_th_product'), $th('gval_th_scheduled'), $th('gval_th_risk'),
+                $th('gval_th_validator'), $th('gval_th_status'), $th('gval_th_actions'),
+            ],
+            'rows' => $rows,
+        ]];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/calendar', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Scheduled Validations');
-        echo html_writer::tag('p', 'Schedule validation events for your assessment tools using risk-based prioritisation.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/validation_edit.php'),
-            'Schedule First Validation',
-            ['class' => 'btn btn-primary', 'title' => 'Schedule the first validation event']
-        );
-        echo html_writer::end_div();
+        $templatedata['sections'][] = ['empty' => [
+            'iconhtml' => $OUTPUT->pix_icon('i/calendar', '', 'moodle', ['class' => 'empty-state-icon']),
+            'emptytitle' => $str('gval_empty_sched'),
+            'emptytext' => $str('gval_empty_sched_text'),
+            'emptybutton' => [
+                'url' => (new moodle_url('/local/rtocompliance/validation_edit.php'))->out(false),
+                'label' => $str('gval_schedule_first'),
+                'tooltip' => $str('gval_schedule_first_t'),
+            ],
+        ]];
     }
 } else if ($tab == 'events') {
     $completed = [];
@@ -169,21 +164,7 @@ if ($tab == 'schedule') {
     }
 
     if ($completed) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Product/Assessment', ['title' => 'Training product or assessment that was validated']);
-        echo html_writer::tag('th', 'Date Completed', ['title' => 'Date the validation event was completed']);
-        echo html_writer::tag('th', 'Lead Validator', ['title' => 'Validator who led the completed event']);
-        echo html_writer::tag('th', 'Sample Size', ['title' => 'Number of assessment samples reviewed']);
-        echo html_writer::tag('th', 'Findings', ['title' => 'Number of findings raised during validation']);
-        echo html_writer::tag('th', 'Next Due', ['title' => 'Date the next validation is due']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'View report or edit this validation']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $rows = [];
         foreach ($completed as $item) {
             $findingsclass = 'badge-success';
             if ($item->findingscount > 5) {
@@ -195,53 +176,70 @@ if ($tab == 'schedule') {
             // Standard 1.5 (T-P1-2): next-due date with OVERDUE / DUE SOON flags.
             $nextdue = !empty($item->nextduedate) ? (int) $item->nextduedate : 0;
             if ($nextdue <= 0) {
-                $nextduecell = '-';
+                $nextduecell = ['text' => '-'];
             } else {
-                $nextduelabel = userdate($nextdue, '%d %b %Y');
+                $nextduecell = ['text' => userdate($nextdue, '%d %b %Y')];
                 $daysleft = ceil(($nextdue - time()) / 86400);
                 if ($daysleft < 0) {
-                    $nextduecell = $nextduelabel . ' ' . html_writer::tag('span', 'OVERDUE', ['class' => 'badge badge-danger', 'title' => 'The next validation for this product is past its due date. Schedule it now.']);
+                    $nextduecell['extrabadges'] = [[
+                        'badgeclass' => 'badge-danger', 'badgetitle' => $str('gval_overdue_t'), 'text' => $str('gval_overdue'),
+                    ]];
                 } else if ($daysleft <= 180) {
-                    $nextduecell = $nextduelabel . ' ' . html_writer::tag('span', 'DUE SOON', ['class' => 'badge badge-warning', 'title' => 'The next validation for this product is due within six months. Plan it in soon.']);
-                } else {
-                    $nextduecell = $nextduelabel;
+                    $nextduecell['extrabadges'] = [[
+                        'badgeclass' => 'badge-warning', 'badgetitle' => $str('gval_duesoon_t'), 'text' => $str('gval_duesoon'),
+                    ]];
                 }
             }
 
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', format_string($item->productname));
-            echo html_writer::tag('td', $item->actualdate ? userdate($item->actualdate, '%d %b %Y') : '-');
-            echo html_writer::tag('td', format_string($item->leadvalidator ?? '') ?: '-');
-            echo html_writer::tag('td', ($item->samplesize ?: 0) . ' samples');
-            echo html_writer::tag('td', html_writer::tag('span', $item->findingscount . ' items', ['class' => 'badge ' . $findingsclass, 'title' => 'How many issues the validation found. Green is none, amber is a few, red is more than five to act on.']));
-            echo html_writer::tag('td', $nextduecell);
+            $links = [];
             $completedreporturl = trim($item->reportdocument ?? '');
-            $completedactions = '';
-            if ($completedreporturl && (strpos($completedreporturl, 'http://') === 0 || strpos($completedreporturl, 'https://') === 0)) {
-                $completedactions .= html_writer::link(
-                    $completedreporturl,
-                    'View Report',
-                    ['class' => 'btn btn-sm btn-primary', 'target' => '_blank', 'rel' => 'noopener noreferrer', 'title' => 'Open the validation report in a new tab']
-                ) . '&nbsp;';
+            if ($isweburl($completedreporturl)) {
+                $links[] = [
+                    'url' => $completedreporturl,
+                    'label' => $str('gval_viewreport'),
+                    'class' => 'btn btn-sm btn-primary',
+                    'linktitle' => $str('gval_viewreport_t'),
+                    'newtab' => true,
+                ];
             }
-            $completedactions .= html_writer::link(
-                new moodle_url('/local/rtocompliance/validation_edit.php', ['id' => $item->id]),
-                'Edit',
-                ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Edit this completed validation']
-            );
-            echo html_writer::tag('td', $completedactions);
-            echo html_writer::end_tag('tr');
-        }
+            $links[] = [
+                'url' => (new moodle_url('/local/rtocompliance/validation_edit.php', ['id' => $item->id]))->out(false),
+                'label' => get_string('edit'),
+                'class' => 'btn btn-sm btn-outline-secondary',
+                'linktitle' => $str('gval_edit_done_t'),
+            ];
 
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
+            $rows[] = ['cells' => [
+                ['html' => format_string($item->productname)],
+                ['text' => $item->actualdate ? userdate($item->actualdate, '%d %b %Y') : '-'],
+                ['html' => format_string($item->leadvalidator ?? '') ?: '-'],
+                ['text' => $str('gval_samples', $item->samplesize ?: 0)],
+                [
+                    'badge' => true,
+                    'badgeclass' => $findingsclass,
+                    'badgetitle' => $str('gval_findings_t'),
+                    'text' => $str('gval_items', $item->findingscount),
+                ],
+                $nextduecell,
+                ['links' => $links],
+            ]];
+        }
+        $templatedata['sections'][] = ['table' => [
+            'scroll' => true,
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gval_th_product', 'gval_th_product_done_t'), $th('gval_th_completed'), $th('gval_th_lead'),
+                $th('gval_th_sample'), $th('gval_th_findings'), $th('gval_th_nextdue'),
+                $th('gval_th_actions', 'gval_th_actions_done_t'),
+            ],
+            'rows' => $rows,
+        ]];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/checkedcircle', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Completed Validations');
-        echo html_writer::tag('p', 'Completed validation events with findings and outcomes will appear here.');
-        echo html_writer::end_div();
+        $templatedata['sections'][] = ['empty' => [
+            'iconhtml' => $OUTPUT->pix_icon('i/checkedcircle', '', 'moodle', ['class' => 'empty-state-icon']),
+            'emptytitle' => $str('gval_empty_done'),
+            'emptytext' => $str('gval_empty_done_text'),
+        ]];
     }
 
     // Standard 1.5 (T-P1-2): Coverage gaps. Read-only list of every training
@@ -283,48 +281,42 @@ if ($tab == 'schedule') {
     foreach ($onscope as $q) {
         $code = trim((string) $q->qualificationcode);
         if (!array_key_exists($code, $latestdue)) {
-            $gaps[] = ['q' => $q, 'reason' => 'No completed validation', 'class' => 'badge-danger'];
+            $gaps[] = ['q' => $q, 'reason' => $str('gval_gap_none'), 'class' => 'badge-danger'];
         } else if ($latestdue[$code] > 0 && $latestdue[$code] < $now) {
-            $gaps[] = ['q' => $q, 'reason' => 'Validation lapsed (next-due passed ' . userdate($latestdue[$code], '%d %b %Y') . ')', 'class' => 'badge-warning'];
+            $gaps[] = [
+                'q' => $q,
+                'reason' => $str('gval_gap_lapsed', userdate($latestdue[$code], '%d %b %Y')),
+                'class' => 'badge-warning',
+            ];
         }
     }
 
-    echo html_writer::start_div('compliance-header');
-    echo html_writer::tag('h3', 'Coverage Gaps');
-    echo html_writer::end_div();
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('p', 'Training products on scope (active qualifications) with no completed validation, or whose five-year (two-year for high-risk) validation cycle has lapsed. This section is read-only.');
-    echo html_writer::end_div();
-
+    $gapsection = [
+        'subheading' => $str('gval_gaps'),
+        'notices' => [['noticeclass' => 'warning', 'noticetext' => $str('gval_gaps_text')]],
+    ];
+    $gapsection2 = [];
     if ($gaps) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Product Code', ['title' => 'National code of the training product on scope']);
-        echo html_writer::tag('th', 'Product Name', ['title' => 'Name of the training product on scope']);
-        echo html_writer::tag('th', 'Coverage Status', ['title' => 'Why this product is flagged as a validation coverage gap']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
+        $rows = [];
         foreach ($gaps as $gap) {
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', format_string($gap['q']->qualificationcode));
-            echo html_writer::tag('td', format_string($gap['q']->qualificationname));
-            echo html_writer::tag('td', html_writer::tag('span', $gap['reason'], ['class' => 'badge ' . $gap['class'], 'title' => 'Why this product needs attention. Schedule a validation to close the coverage gap.']));
-            echo html_writer::end_tag('tr');
+            $rows[] = ['cells' => [
+                ['html' => format_string($gap['q']->qualificationcode)],
+                ['html' => format_string($gap['q']->qualificationname)],
+                ['badge' => true, 'badgeclass' => $gap['class'], 'badgetitle' => $str('gval_gap_t'), 'text' => $gap['reason']],
+            ]];
         }
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
-    } else if ($onscope) {
-        echo html_writer::start_div('info-card');
-        echo html_writer::tag('p', 'All training products on scope have a current completed validation. No coverage gaps.');
-        echo html_writer::end_div();
+        $gapsection['table'] = [
+            'scroll' => true,
+            'tableclass' => 'data-table',
+            'headers' => [$th('gval_th_code'), $th('gval_th_name'), $th('gval_th_coverage')],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('info-card');
-        echo html_writer::tag('p', 'No active training products found in the Qual Builder to assess coverage against.');
-        echo html_writer::end_div();
+        $gapsection2 = ['notices' => [['noticetext' => $str($onscope ? 'gval_gaps_ok' : 'gval_gaps_noscope')]]];
+    }
+    $templatedata['sections'][] = $gapsection;
+    if ($gapsection2) {
+        $templatedata['sections'][] = $gapsection2;
     }
 } else {
     $validators = [];
@@ -332,64 +324,60 @@ if ($tab == 'schedule') {
         $validators = $DB->get_records('local_rtocompliance_validators', null, 'fullname ASC');
     }
 
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', 'Validator Credential Requirements');
-    echo html_writer::tag('p', 'Validators must meet ASQA role 3A (industry expert) or 3B (assessment specialist) requirements. Track their credentials and verify eligibility before assigning to validation events.');
-    echo html_writer::end_div();
+    $section = [
+        'notices' => [['noticeclass' => 'warning', 'noticetitle' => $str('gval_cred_title'), 'noticetext' => $str('gval_cred_text')]],
+    ];
 
     if ($validators) {
-        echo html_writer::start_div('rtoc-table-scroll');
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Name', ['title' => 'Full name of the validator']);
-        echo html_writer::tag('th', 'Role Type', ['title' => 'ASQA role 3A (industry expert) or 3B (assessment specialist)']);
-        echo html_writer::tag('th', 'Internal/External', ['title' => 'Whether the validator is internal staff or an external party']);
-        echo html_writer::tag('th', 'TAE Credential', ['title' => 'Training and assessment credential held']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Whether the validator is currently active']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Edit this validator']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $rows = [];
         foreach ($validators as $val) {
-            $roleclass = strtoupper($val->roletype) == '3A' ? 'badge-info' : 'badge-purple';
-            $statusclass = $val->status == 'active' ? 'badge-success' : 'badge-warning';
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('strong', format_string($val->fullname)));
-            echo html_writer::tag('td', html_writer::tag('span', strtoupper($val->roletype), ['class' => 'badge ' . $roleclass]));
-            echo html_writer::tag('td', $val->isinternal ? 'Internal' : format_string($val->organisation));
-            echo html_writer::tag('td', $val->taecredential ?: '-');
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($val->status), ['class' => 'badge ' . $statusclass]));
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/validator_edit.php', ['id' => $val->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this validator']
-                )
-            );
-            echo html_writer::end_tag('tr');
+            $rows[] = ['cells' => [
+                ['strong' => true, 'html' => format_string($val->fullname)],
+                [
+                    'badge' => true,
+                    'badgeclass' => strtoupper($val->roletype) == '3A' ? 'badge-info' : 'badge-purple',
+                    'text' => strtoupper($val->roletype),
+                ],
+                $val->isinternal ? ['text' => $str('gval_internal')] : ['html' => format_string($val->organisation)],
+                ['text' => $val->taecredential ?: '-'],
+                [
+                    'badge' => true,
+                    'badgeclass' => $val->status == 'active' ? 'badge-success' : 'badge-warning',
+                    'text' => ucfirst($val->status),
+                ],
+                ['links' => [[
+                    'url' => (new moodle_url('/local/rtocompliance/validator_edit.php', ['id' => $val->id]))->out(false),
+                    'label' => get_string('edit'),
+                    'class' => 'btn btn-sm btn-secondary',
+                    'linktitle' => $str('gval_th_vactions_t'),
+                ]]],
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
-        echo html_writer::end_div();
+        $section['table'] = [
+            'scroll' => true,
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gval_th_vname'), $th('gval_th_roletype'), $th('gval_th_internal'), $th('gval_th_tae'),
+                $th('gval_th_status', 'gval_th_vstatus_t'), $th('gval_th_actions', 'gval_th_vactions_t'),
+            ],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/user', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Validators Registered');
-        echo html_writer::tag('p', 'Add validators with their 3A/3B credentials to assign them to validation events.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/validator_edit.php'),
-            'Add Validator',
-            ['class' => 'btn btn-primary', 'title' => 'Add a new validator']
-        );
-        echo html_writer::end_div();
+        $section['empty'] = [
+            'iconhtml' => $OUTPUT->pix_icon('i/user', '', 'moodle', ['class' => 'empty-state-icon']),
+            'emptytitle' => $str('gval_empty_validators'),
+            'emptytext' => $str('gval_empty_validators_text'),
+            'emptybutton' => [
+                'url' => (new moodle_url('/local/rtocompliance/validator_edit.php'))->out(false),
+                'label' => $str('gval_addvalidator'),
+                'tooltip' => $str('gval_addvalidator_t'),
+            ],
+        ];
     }
+    $templatedata['sections'][] = $section;
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('validation', 'local_rtocompliance'), null, null, 'validation');
+echo $OUTPUT->render_from_template('local_rtocompliance/trainers_register_page', $templatedata);
 echo $OUTPUT->footer();

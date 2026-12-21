@@ -79,52 +79,32 @@ if (!$qualbuilderid) {
         'qualbuilder'
     );
     echo local_rtocompliance_page_banner(get_string('add_unit', 'local_rtocompliance'));
-    echo html_writer::start_div('', ['style' => 'max-width:640px;']);
     if (optional_param('submitted', 0, PARAM_INT)) {
         echo $OUTPUT->notification(
-            'Choose a training product from the list before continuing.',
+            get_string('dqb_unit_pick_first', 'local_rtocompliance'),
             \core\output\notification::NOTIFY_WARNING
         );
     }
     if (empty($products)) {
         echo $OUTPUT->notification(
-            'There are no active training products yet. Build a qualification first, then add units to it.',
+            get_string('dqb_unit_noproducts', 'local_rtocompliance'),
             \core\output\notification::NOTIFY_INFO
         );
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/qualbuilder.php'),
-            'Go to Qualification Builder',
-            ['class' => 'btn btn-primary']
-        );
-    } else {
-        echo html_writer::tag(
-            'p',
-            'Choose the training product this unit belongs to. Units are always added to a '
-            . 'qualification, skill set or single-unit product — that is what tells the plugin '
-            . 'which Statement of Attainment and AVETMISS program the unit reports against.'
-        );
-        echo html_writer::start_tag(
-            'form',
-            ['method' => 'get', 'action' => (new moodle_url('/local/rtocompliance/qualbuilder_unit.php'))->out(false)]
-        );
-        $opts = [];
-        foreach ($products as $prod) {
-            $opts[$prod->id] = $prod->qualificationcode . ' — ' . $prod->qualificationname;
-        }
-        echo html_writer::select($opts, 'qualbuilderid', '', ['' => 'Choose a training product…'], ['class' => 'form-control']);
-        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'submitted', 'value' => '1']);
-        // Carry a unit id through the picker so arriving at ?id=N without a product (or with a
-        // stale one) still lands on that unit once the product is chosen.
-        if ($id) {
-            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => (string)$id]);
-        }
-        echo html_writer::empty_tag(
-            'input',
-            ['type' => 'submit', 'value' => 'Continue', 'class' => 'btn btn-primary', 'style' => 'margin-top:10px;']
-        );
-        echo html_writer::end_tag('form');
     }
-    echo html_writer::end_div();
+    $opts = [];
+    foreach ($products as $prod) {
+        $opts[] = ['value' => $prod->id, 'label' => $prod->qualificationcode . ' — ' . $prod->qualificationname];
+    }
+    // Carry a unit id through the picker so arriving at ?id=N without a product (or with a
+    // stale one) still lands on that unit once the product is chosen.
+    echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_unit_picker', [
+        'noproducts' => empty($products),
+        'qburl'      => (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false),
+        'actionurl'  => (new moodle_url('/local/rtocompliance/qualbuilder_unit.php'))->out(false),
+        'options'    => $opts,
+        'hasid'      => (bool) $id,
+        'id'         => (int) $id,
+    ]);
     echo $OUTPUT->footer();
     return;
 }
@@ -191,8 +171,7 @@ if ($id) {
         // "Can not find data record in database table". Say what is actually wrong instead.
         redirect(
             new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $qualbuilderid]),
-            'That unit does not belong to ' . s($product->qualificationcode) . '. It may have been '
-            . 'deleted, or moved to another training product.',
+            get_string('dqb_unit_notinproduct', 'local_rtocompliance', s($product->qualificationcode)),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -238,7 +217,13 @@ class qualunit_form extends moodleform {
         $mform->addElement('select', 'unittype', get_string('unit_type', 'local_rtocompliance'), $unittypes);
         $mform->setDefault('unittype', $product->producttype === 'singleunit' ? 'core' : 'elective');
 
-        $groups = ['' => get_string('none'), 'A' => 'Group A', 'B' => 'Group B', 'C' => 'Group C', 'D' => 'Group D'];
+        $groups = [
+            '' => get_string('none'),
+            'A' => get_string('dqb_unit_group', 'local_rtocompliance', 'A'),
+            'B' => get_string('dqb_unit_group', 'local_rtocompliance', 'B'),
+            'C' => get_string('dqb_unit_group', 'local_rtocompliance', 'C'),
+            'D' => get_string('dqb_unit_group', 'local_rtocompliance', 'D'),
+        ];
         $mform->addElement('select', 'electivegroup', get_string('elective_group', 'local_rtocompliance'), $groups);
         $mform->hideIf('electivegroup', 'unittype', 'eq', 'core');
         $mform->addHelpButton('electivegroup', 'elective_group', 'local_rtocompliance');

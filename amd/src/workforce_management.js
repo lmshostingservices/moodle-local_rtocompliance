@@ -23,9 +23,83 @@
 
 import {ready} from 'local_rtocompliance/actions';
 import {h, fill} from 'local_rtocompliance/dom';
+import {loadStrings, fmt} from 'local_rtocompliance/lang';
+import Notification from 'core/notification';
 
 const RATIOS = {'face-to-face': 20, online: 12, workplace: 15, mixed: 25};
-const MODE_LABELS = {'face-to-face': 'Face-to-Face', online: 'Online', workplace: 'Workplace-Based', mixed: 'Mixed/Blended'};
+// Language string names (js_workforce_management_*) of the delivery mode labels.
+const MODE_LABELS = {'face-to-face': 'mode_f2f', online: 'mode_online', workplace: 'mode_workplace', mixed: 'mode_mixed'};
+const STRINGS = [
+    'mode_f2f',
+    'mode_online',
+    'mode_workplace',
+    'mode_mixed',
+    'overbenchmark',
+    'sufficient',
+    'nearcapacity',
+    'ratio',
+    'activetrainers',
+    'enrolledstudents',
+    'trainersneeded',
+    'benchmarkcapacity',
+    'nstudents',
+    'utilisation',
+    'percent',
+    'esthours',
+    'hrspertrainer',
+    'loadstatus',
+    'loadok',
+    'overloaded',
+    'breakdown',
+    'component',
+    'hoursweek',
+    'deliveryhours',
+    'markinghours',
+    'totalmarking',
+    'supporthours',
+    'totalload',
+    'hrseach',
+    'weeklycapacity',
+    'hrs',
+    'alert_overloaded',
+    'alert_needmore',
+    'alert_approaching',
+    'alert_sufficient',
+    'assignment',
+    'unitcode',
+    'assignedtrainer',
+    'status',
+    'notassigned',
+    'gap',
+    'assigned',
+    'alert_gaps',
+    'alert_nogaps',
+    'sum_title',
+    'sum_generated',
+    'sum_intro',
+    'sum_current',
+    'sum_mode',
+    'sum_trainers',
+    'sum_students',
+    'sum_ratio',
+    'sum_utilisation',
+    'sum_loadanalysis',
+    'sum_load',
+    'sum_status_ok',
+    'sum_status_action',
+    'sum_ok',
+    'sum_action',
+    'sum_mapping',
+    'sum_units',
+    'sum_assigned',
+    'sum_gaps',
+    'sum_gapunits',
+    'sum_gapaction',
+    'sum_nominated',
+    'sum_footer',
+];
+// Language strings, loaded once in init().
+let S = {};
 const CELL = 'padding:7px;border:1px solid #e5e7eb;';
 const CELL_R = CELL + 'text-align:right;';
 
@@ -97,7 +171,7 @@ const compute = () => {
         return null;
     }
     const benchmark = RATIOS[mode] || 20;
-    const modeLabel = MODE_LABELS[mode] || mode;
+    const modeLabel = MODE_LABELS[mode] ? S[MODE_LABELS[mode]] : mode;
     const ratio = students / trainers;
     const benchmarkCapacity = trainers * benchmark;
     const utilisation = Math.round((students / benchmarkCapacity) * 100);
@@ -164,11 +238,11 @@ const renderLoad = (d) => {
         hoursPerTrainer,
         loadOk,
     } = d;
-    let look = ['#fee2e2', '#fca5a5', '#991b1b', 'Over Benchmark', '\u2715'];
+    let look = ['#fee2e2', '#fca5a5', '#991b1b', S.overbenchmark, '\u2715'];
     if (students <= benchmarkCapacity * 0.8) {
-        look = ['#d1fae5', '#6ee7b7', '#065f46', 'Sufficient Capacity', '\u2713'];
+        look = ['#d1fae5', '#6ee7b7', '#065f46', S.sufficient, '\u2713'];
     } else if (students <= benchmarkCapacity) {
-        look = ['#fef9c3', '#fde047', '#854d0e', 'Near Capacity', '\u26A0'];
+        look = ['#fef9c3', '#fde047', '#854d0e', S.nearcapacity, '\u26A0'];
     }
     const result = document.getElementById('wfm-result');
     result.style.background = look[0];
@@ -179,21 +253,18 @@ const renderLoad = (d) => {
         h(
             'div',
             {style: 'font-size:1.3rem;font-weight:600;color:' + look[2] + ';margin:6px 0;'},
-            'Ratio: 1 : ' + ratio.toFixed(1) + ' (benchmark 1 : ' + benchmark + ')'
+            fmt(S.ratio, {ratio: ratio.toFixed(1), benchmark: benchmark})
         ),
         h(
             'table',
             {style: 'width:100%;font-size:0.88rem;border-collapse:collapse;margin-top:10px;'},
-            summaryRow('Active trainers/assessors', trainers),
-            summaryRow('Enrolled students', students),
-            summaryRow('Trainers needed (benchmark)', trainersNeeded, trainers >= trainersNeeded ? '#065f46' : '#991b1b'),
-            summaryRow('Benchmark capacity', benchmarkCapacity + ' students'),
-            summaryRow('Utilisation', utilisation + '%'),
-            summaryRow(
-                'Est. total trainer hours/week',
-                totalLoad.toFixed(0) + ' hrs (' + hoursPerTrainer.toFixed(1) + ' per trainer)'
-            ),
-            summaryRow('Trainer load status', loadOk ? '\u2713 OK' : '\u2715 Overloaded', loadOk ? '#065f46' : '#991b1b')
+            summaryRow(S.activetrainers, trainers),
+            summaryRow(S.enrolledstudents, students),
+            summaryRow(S.trainersneeded, trainersNeeded, trainers >= trainersNeeded ? '#065f46' : '#991b1b'),
+            summaryRow(S.benchmarkcapacity, fmt(S.nstudents, benchmarkCapacity)),
+            summaryRow(S.utilisation, fmt(S.percent, utilisation)),
+            summaryRow(S.esthours, fmt(S.hrspertrainer, {total: totalLoad.toFixed(0), each: hoursPerTrainer.toFixed(1)})),
+            summaryRow(S.loadstatus, loadOk ? S.loadok : S.overloaded, loadOk ? '#065f46' : '#991b1b')
         )
     );
 
@@ -203,20 +274,20 @@ const renderLoad = (d) => {
         h(
             'div',
             {className: 'wfm-section'},
-            h('h5', null, 'Trainer Load Breakdown'),
+            h('h5', null, S.breakdown),
             h(
                 'table',
                 {style: 'width:100%;font-size:0.88rem;border-collapse:collapse;'},
                 h(
                     'tr',
                     null,
-                    h('th', {style: th + 'text-align:left;'}, 'Component'),
-                    h('th', {style: th + 'text-align:right;'}, 'Hours/Week')
+                    h('th', {style: th + 'text-align:left;'}, S.component),
+                    h('th', {style: th + 'text-align:right;'}, S.hoursweek)
                 ),
                 h(
                     'tr',
                     null,
-                    h('td', {style: CELL}, 'Delivery hours (' + quals + ' qual × 10 hrs)'),
+                    h('td', {style: CELL}, fmt(S.deliveryhours, quals)),
                     h('td', {style: CELL_R}, deliveryHours.toFixed(0))
                 ),
                 h(
@@ -225,46 +296,34 @@ const renderLoad = (d) => {
                     h(
                         'td',
                         {style: CELL},
-                        'Marking hours weekly avg (' +
-                            students +
-                            ' students × ' +
-                            assessPerQual +
-                            ' assessments × ' +
-                            markingTime +
-                            ' hrs ÷ ' +
-                            deliveryWeeks +
-                            ' weeks)',
+                        fmt(S.markinghours, {
+                            students: students,
+                            assess: assessPerQual,
+                            time: markingTime,
+                            weeks: deliveryWeeks,
+                        }),
                         h('br'),
-                        h(
-                            'small',
-                            {style: 'color:#6b7280;'},
-                            'Total course marking: ' + totalMarkingHours.toFixed(0) + ' hrs'
-                        )
+                        h('small', {style: 'color:#6b7280;'}, fmt(S.totalmarking, totalMarkingHours.toFixed(0)))
                     ),
                     h('td', {style: CELL_R}, markingHours.toFixed(1))
                 ),
                 h(
                     'tr',
                     null,
-                    h('td', {style: CELL}, 'Support hours (' + mode + ' mode)'),
+                    h('td', {style: CELL}, fmt(S.supporthours, mode)),
                     h('td', {style: CELL_R}, supportHours.toFixed(0))
                 ),
                 h(
                     'tr',
                     {style: 'font-weight:700;'},
-                    h('td', {style: CELL + 'background:#f9fafb;'}, 'Total load / ' + trainers + ' trainers'),
+                    h('td', {style: CELL + 'background:#f9fafb;'}, fmt(S.totalload, trainers)),
                     h(
                         'td',
                         {style: CELL_R + 'background:#f9fafb;'},
-                        totalLoad.toFixed(0) + ' hrs (' + hoursPerTrainer.toFixed(1) + ' each)'
+                        fmt(S.hrseach, {total: totalLoad.toFixed(0), each: hoursPerTrainer.toFixed(1)})
                     )
                 ),
-                h(
-                    'tr',
-                    null,
-                    h('td', {style: CELL}, 'Trainer weekly capacity'),
-                    h('td', {style: CELL_R}, capacity + ' hrs')
-                )
+                h('tr', null, h('td', {style: CELL}, S.weeklycapacity), h('td', {style: CELL_R}, fmt(S.hrs, capacity)))
             )
         )
     );
@@ -291,41 +350,25 @@ const renderAlerts = (d) => {
     } = d;
     const alerts = [];
     if (!loadOk) {
-        alerts.push([
-            'danger',
-            'Trainers are overloaded — each trainer carries ' +
-                hoursPerTrainer.toFixed(1) +
-                ' hrs against a ' +
-                capacity +
-                '-hr capacity. Recruit additional staff or redistribute workload.',
-        ]);
+        alerts.push(['danger', fmt(S.alert_overloaded, {each: hoursPerTrainer.toFixed(1), capacity: capacity})]);
     }
     if (trainers < trainersNeeded) {
         alerts.push([
             'danger',
-            'You need ' +
-                trainersNeeded +
-                ' trainer(s) for your current student load (' +
-                students +
-                ' students on ' +
-                modeLabel +
-                ' at 1:' +
-                benchmark +
-                ' benchmark) but only have ' +
-                trainers +
-                '. Action: recruit or reduce intake.',
+            fmt(S.alert_needmore, {
+                needed: trainersNeeded,
+                students: students,
+                mode: modeLabel,
+                benchmark: benchmark,
+                trainers: trainers,
+            }),
         ]);
     }
     if (students <= benchmarkCapacity && utilisation > 80) {
-        alerts.push([
-            'warn',
-            'Approaching benchmark capacity (' +
-                utilisation +
-                '% utilised). Consider buffer capacity before taking on new enrolments.',
-        ]);
+        alerts.push(['warn', fmt(S.alert_approaching, utilisation)]);
     }
     if (alerts.length === 0) {
-        alerts.push(['ok', 'Workforce allocation is sufficient for the current student load.']);
+        alerts.push(['ok', S.alert_sufficient]);
     }
 
     const gapUnits = units.filter((u) => u.gap);
@@ -333,14 +376,14 @@ const renderAlerts = (d) => {
     if (units.length > 0) {
         fill(
             mapping,
-            h('h5', {style: 'margin:1rem 0 0.5rem;font-weight:700;'}, 'Unit-to-Trainer Assignment'),
+            h('h5', {style: 'margin:1rem 0 0.5rem;font-weight:700;'}, S.assignment),
             h(
                 'table',
                 {className: 'wfm-mapping-table'},
                 h(
                     'thead',
                     null,
-                    h('tr', null, h('th', null, 'Unit Code'), h('th', null, 'Assigned Trainer'), h('th', null, 'Status'))
+                    h('tr', null, h('th', null, S.unitcode), h('th', null, S.assignedtrainer), h('th', null, S.status))
                 ),
                 h(
                     'tbody',
@@ -350,22 +393,17 @@ const renderAlerts = (d) => {
                             'tr',
                             {className: u.gap ? 'gap-row' : 'ok-row'},
                             h('td', null, u.unit),
-                            h('td', null, u.trainer || h('em', null, 'Not assigned')),
-                            h('td', null, u.gap ? '\u2715 GAP — no qualified trainer assigned' : '\u2713 Assigned')
+                            h('td', null, u.trainer || h('em', null, S.notassigned)),
+                            h('td', null, u.gap ? S.gap : S.assigned)
                         )
                     )
                 )
             )
         );
         if (gapUnits.length > 0) {
-            alerts.push([
-                'danger',
-                gapUnits.length +
-                    ' unit(s) have no qualified trainer assigned — action required: recruit or' +
-                    ' assign a trainer with verified vocational competency for each gap unit.',
-            ]);
+            alerts.push(['danger', fmt(S.alert_gaps, gapUnits.length)]);
         } else {
-            alerts.push(['ok', 'All ' + units.length + ' units have a qualified trainer assigned.']);
+            alerts.push(['ok', fmt(S.alert_nogaps, units.length)]);
         }
     } else {
         fill(mapping);
@@ -407,81 +445,49 @@ const renderSummary = (d) => {
     const gapUnits = units.filter((u) => u.gap);
     const today = new Date().toLocaleDateString('en-AU', {day: '2-digit', month: 'long', year: 'numeric'});
     const lines = [
-        'WORKFORCE PLANNING SUMMARY (DRAFT — for RTO review)',
-        'Generated: ' + today,
+        S.sum_title,
+        fmt(S.sum_generated, today),
         '',
-        "This summary supports the RTO's workforce planning under Standard 3.1 of the Standards for Registered Training" +
-            ' Organisations (RTOs) 2025. It is a planning worksheet based on the figures entered below and does not by itself' +
-            ' demonstrate compliance — the RTO must confirm the data and hold the underlying evidence.',
+        S.sum_intro,
         '',
-        'CURRENT WORKFORCE STATUS',
-        'Delivery mode: ' + modeLabel,
-        'Active trainers/assessors: ' + trainers,
-        'Enrolled students: ' + students,
-        'Current ratio: 1 : ' +
-            ratio.toFixed(1) +
-            ' (indicative planning benchmark 1 : ' +
-            benchmark +
-            ' — not an ASQA-mandated ratio)',
-        'Benchmark utilisation: ' + utilisation + '%',
+        S.sum_current,
+        fmt(S.sum_mode, modeLabel),
+        fmt(S.sum_trainers, trainers),
+        fmt(S.sum_students, students),
+        fmt(S.sum_ratio, {ratio: ratio.toFixed(1), benchmark: benchmark}),
+        fmt(S.sum_utilisation, utilisation),
         '',
-        'TRAINER LOAD ANALYSIS',
-        'Based on current data, ' +
-            trainersNeeded +
-            ' trainer(s) are required to support delivery. The current workforce of ' +
-            trainers +
-            ' trainer(s) carries an estimated load of ' +
-            hoursPerTrainer.toFixed(1) +
-            ' hours per trainer per week (delivery: ' +
-            deliveryHours +
-            ' hrs, marking weekly avg: ' +
-            markingHours.toFixed(1) +
-            ' hrs [total course marking: ' +
-            totalMarkingHours.toFixed(0) +
-            ' hrs spread over ' +
-            deliveryWeeks +
-            ' weeks], student support: ' +
-            supportHours.toFixed(0) +
-            ' hrs) against a weekly capacity of ' +
-            capacity +
-            ' hours per trainer.',
+        S.sum_loadanalysis,
+        fmt(S.sum_load, {
+            needed: trainersNeeded,
+            trainers: trainers,
+            each: hoursPerTrainer.toFixed(1),
+            delivery: deliveryHours,
+            marking: markingHours.toFixed(1),
+            totalmarking: totalMarkingHours.toFixed(0),
+            weeks: deliveryWeeks,
+            support: supportHours.toFixed(0),
+            capacity: capacity,
+        }),
         '',
-        'WORKFORCE STATUS: ' + (loadOk ? 'SUFFICIENT' : 'ACTION REQUIRED'),
-        loadOk
-            ? 'The RTO has sufficient trainer capacity to maintain quality training and assessment outcomes for the' +
-              ' current cohort.'
-            : 'ACTION: Trainer workload exceeds capacity. Immediate recruitment or workload redistribution is required' +
-              ' to maintain' +
-              ' quality outcomes.',
+        loadOk ? S.sum_status_ok : S.sum_status_action,
+        loadOk ? S.sum_ok : S.sum_action,
         '',
     ];
     if (units.length > 0) {
         lines.push(
-            'UNIT-TO-TRAINER MAPPING',
-            'Total units in scope: ' + units.length,
-            'Units with assigned trainer: ' + (units.length - gapUnits.length),
-            'Coverage gaps: ' + gapUnits.length
+            S.sum_mapping,
+            fmt(S.sum_units, units.length),
+            fmt(S.sum_assigned, units.length - gapUnits.length),
+            fmt(S.sum_gaps, gapUnits.length)
         );
         if (gapUnits.length > 0) {
-            lines.push(
-                'Gap units: ' + gapUnits.map((u) => u.unit).join(', '),
-                'ACTION: Assign a trainer to each gap unit and verify their vocational competency in the Trainer &' +
-                    ' Assessor Register.'
-            );
+            lines.push(fmt(S.sum_gapunits, gapUnits.map((u) => u.unit).join(', ')), S.sum_gapaction);
         } else {
-            lines.push(
-                'A trainer has been nominated against every unit above. These assignments are self-reported on this page and' +
-                    " are NOT verified here — confirm each trainer's vocational competency and currency against the Trainer &" +
-                    ' Assessor Register before relying on this summary.'
-            );
+            lines.push(S.sum_nominated);
         }
     }
-    lines.push(
-        '',
-        'DRAFT worksheet generated by the RTO Compliance plugin from the figures entered above. It is a planning aid' +
-            ' only. On its own it is not audit evidence — the RTO must review the figures, verify trainer credentials in the' +
-            ' Trainer & Assessor Register, and retain the supporting records.'
-    );
+    lines.push('', S.sum_footer);
     document.getElementById('wfm-compliance-text').textContent = lines.join('\n');
     document.getElementById('wfm-compliance-section').style.display = 'block';
 };
@@ -507,24 +513,37 @@ export const init = () => {
         if (!document.getElementById('wfm-result')) {
             return;
         }
-        [
-            'wfm-trainers',
-            'wfm-students',
-            'wfm-mode',
-            'wfm-fte',
-            'wfm-quals',
-            'wfm-assess',
-            'wfm-assess-type',
-            'wfm-weeks',
-            'wfm-capacity',
-            'wfm-unit-map',
-        ].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener('input', run);
-                el.addEventListener('change', run);
-            }
-        });
-        run();
+        loadStrings('js_workforce_management_', STRINGS)
+            .then((strings) => {
+                S = strings;
+                wire();
+                return S;
+            })
+            .catch(Notification.exception);
     });
+};
+
+/**
+ * Attach the input listeners and run the first calculation.
+ */
+const wire = () => {
+    [
+        'wfm-trainers',
+        'wfm-students',
+        'wfm-mode',
+        'wfm-fte',
+        'wfm-quals',
+        'wfm-assess',
+        'wfm-assess-type',
+        'wfm-weeks',
+        'wfm-capacity',
+        'wfm-unit-map',
+    ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', run);
+            el.addEventListener('change', run);
+        }
+    });
+    run();
 };

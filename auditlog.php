@@ -40,13 +40,6 @@ $page = optional_param('page', 0, PARAM_INT);
 $perpage = 50;
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('auditlog', 'local_rtocompliance'));
-
-echo html_writer::start_div('compliance-container');
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('auditlog', 'local_rtocompliance'));
-echo html_writer::end_div();
 
 $totalcount = $DB->count_records('local_rtocompliance_log');
 
@@ -61,65 +54,53 @@ $logs = $DB->get_records_sql(
     $perpage
 );
 
-if ($logs) {
-    echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Audit Log</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14.5px;color:#334155;line-height:1.5;"><div><strong>Time</strong> &mdash; when the action was recorded</div><div><strong>User</strong> &mdash; person who performed the action, or System</div><div><strong>Component</strong> &mdash; area of the plugin that raised the entry</div><div><strong>Action</strong> &mdash; operation that was carried out</div><div><strong>Details</strong> &mdash; additional context captured for the entry</div></div></div>';
-    echo html_writer::start_tag('table', ['class' => 'table', 'style' => 'background: white; border: 1px solid #e5e7eb; border-radius: 12px;']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', get_string('auditlog_time', 'local_rtocompliance'), ['title' => 'Date and time the action was recorded']);
-    echo html_writer::tag('th', get_string('auditlog_user', 'local_rtocompliance'), ['title' => 'User who performed the action, or System for automated events']);
-    echo html_writer::tag('th', 'Component', ['title' => 'Area of the plugin that generated this log entry']);
-    echo html_writer::tag('th', get_string('auditlog_action', 'local_rtocompliance'), ['title' => 'Operation that was carried out']);
-    echo html_writer::tag('th', get_string('auditlog_details', 'local_rtocompliance'), ['title' => 'Additional context captured for this entry']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
-    foreach ($logs as $log) {
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', userdate($log->timecreated, '%d %b %Y %H:%M'));
-        echo html_writer::tag('td', $log->firstname ? fullname($log) : 'System');
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($log->component), ['class' => 'status-badge status-ok']));
-        echo html_writer::tag('td', $log->action);
-
-        $details = '';
-        if ($log->details) {
-            $detailsarr = json_decode($log->details, true);
-            if ($detailsarr) {
-                // Bug O fix: HTML-encode each key and value before rendering.
-                // html_writer::tag() outputs its content argument raw (no auto-escaping),
-                // so a stored XSS payload in the details JSON would execute without s().
-                $details = implode(
-                    ', ',
-                    array_map(
-                        function ($k, $v) {
-                            if (is_array($v)) {
-                                $v = json_encode($v);
-                            }
-                                return s((string)$k) . ': ' . s((string)$v);
-                        },
-                        array_keys($detailsarr),
-                        array_values($detailsarr)
-                    )
-                );
-            }
+$rows = [];
+foreach ($logs as $log) {
+    $details = '';
+    if ($log->details) {
+        $detailsarr = json_decode($log->details, true);
+        if ($detailsarr) {
+            // Bug O fix: values are escaped by the template ({{text}}), never output raw.
+            $details = implode(
+                ', ',
+                array_map(
+                    function ($k, $v) {
+                        if (is_array($v)) {
+                            $v = json_encode($v);
+                        }
+                        return (string)$k . ': ' . (string)$v;
+                    },
+                    array_keys($detailsarr),
+                    array_values($detailsarr)
+                )
+            );
         }
-        echo html_writer::tag('td', html_writer::tag('small', $details, ['class' => 'text-muted']));
-        echo html_writer::end_tag('tr');
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-
-    echo $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url);
-} else {
-    echo html_writer::div(
-        html_writer::tag('p', 'No audit log entries yet.') .
-        html_writer::tag('p', 'Actions like issuing certificates, exporting NAT files, and managing trainers will be logged here.'),
-        'no-deadlines'
-    );
+    $rows[] = ['cells' => [
+        ['text' => userdate($log->timecreated, '%d %b %Y %H:%M')],
+        ['text' => $log->firstname ? fullname($log) : get_string('galog_system', 'local_rtocompliance')],
+        ['pill' => 'status-badge status-ok', 'text' => ucfirst($log->component)],
+        ['text' => $log->action],
+        ['small' => true, 'muted' => true, 'text' => $details],
+    ]];
 }
 
-echo html_writer::end_div();
+$headers = [
+    ['label' => get_string('auditlog_time', 'local_rtocompliance'), 'title' => get_string('galog_th_time_t', 'local_rtocompliance')],
+    ['label' => get_string('auditlog_user', 'local_rtocompliance'), 'title' => get_string('galog_th_user_t', 'local_rtocompliance')],
+    ['label' => get_string('galog_th_component', 'local_rtocompliance'),
+        'title' => get_string('galog_th_component_t', 'local_rtocompliance')],
+    ['label' => get_string('auditlog_action', 'local_rtocompliance'), 'title' => get_string('galog_th_action_t', 'local_rtocompliance')],
+    ['label' => get_string('auditlog_details', 'local_rtocompliance'),
+        'title' => get_string('galog_th_details_t', 'local_rtocompliance')],
+];
 
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('auditlog', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/auditlog', [
+    'heading' => get_string('auditlog', 'local_rtocompliance'),
+    'haslogs' => !empty($rows),
+    'table' => $rows ? ['tableclass' => 'table galog-table', 'headers' => $headers, 'rows' => $rows] : null,
+    'pagingbar' => $rows ? $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url) : '',
+]);
 echo $OUTPUT->footer();

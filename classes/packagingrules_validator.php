@@ -113,6 +113,7 @@ class packagingrules_validator {
         $checks   = [];
         $errors   = [];
         $warnings = [];
+        $tgaunavailable = false;
 
         // ── Determine packaging requirements ─────────────────────────────────
         // Priority 1: live TGA API (authoritative).
@@ -143,7 +144,8 @@ class packagingrules_validator {
             }
         } else {
             // Fallback: use DB product record.
-            $warnings[] = 'Could not connect to TGA API — using stored packaging rule values (may be outdated).';
+            $warnings[] = get_string('dqb_pv_tga_unavailable', 'local_rtocompliance');
+            $tgaunavailable = true;
             $totalrequired   = (int)($product->totalunits ?? 0);
             $corerequired    = (int)($product->coreunitcount ?? 0);
             $electiverequired = (int)($product->electivecount ?? 0);
@@ -196,7 +198,7 @@ class packagingrules_validator {
 
         // Show data source in a header note.
         if ($tgasource) {
-            $warnings[] = 'Packaging rules sourced live from training.gov.au (TGA).';
+            $warnings[] = get_string('dqb_pv_tga_sourced', 'local_rtocompliance');
         }
 
         // ── Total units ──────────────────────────────────────────────────────
@@ -266,18 +268,17 @@ class packagingrules_validator {
 
                     $passed   = ($min === 0 || $groupcount >= $min) && ($max >= 999 || $groupcount <= $max);
                     if ($min > 0 && $min === $max && $max < 999) {
-                        $expected = $min . ' ' . ($min === 1 ? 'unit' : 'units') . ' only';
+                        $expected = get_string($min === 1 ? 'dqb_pv_exactly_one' : 'dqb_pv_exactly', 'local_rtocompliance', $min);
                     } else if ($min > 0) {
-                        $expected = 'Min ' . $min;
-                        if ($max < 999) {
-                            $expected .= ', max ' . $max;
-                        }
+                        $expected = $max < 999
+                            ? get_string('dqb_pv_minmax', 'local_rtocompliance', (object) ['min' => $min, 'max' => $max])
+                            : get_string('dqb_pv_min', 'local_rtocompliance', $min);
                     } else {
-                        $expected = 'optional';
+                        $expected = get_string('dqb_pv_optional', 'local_rtocompliance');
                     }
 
                     $checks[] = [
-                        'name'     => 'Group ' . $grp . ' electives',
+                        'name'     => get_string('dqb_pv_group_electives', 'local_rtocompliance', $grp),
                         'expected' => $expected,
                         'actual'   => $groupcount,
                         'passed'   => $passed,
@@ -312,7 +313,9 @@ class packagingrules_validator {
                 $showcheck = $electiverequired > 0 || ($tgaelecpoolsize > 0 && $actualelectives === 0);
 
                 if ($showcheck) {
-                    $reqlabel = $electiverequired > 0 ? '>= ' . $electiverequired : '>= 1 (TGA pool: ' . $tgaelecpoolsize . ')';
+                    $reqlabel = $electiverequired > 0
+                        ? '>= ' . $electiverequired
+                        : get_string('dqb_pv_pool', 'local_rtocompliance', $tgaelecpoolsize);
                     $minneeded = $electiverequired > 0 ? $electiverequired : 1;
                     $passed    = $actualelectives >= $minneeded;
 
@@ -344,9 +347,10 @@ class packagingrules_validator {
                         }
                     }
                     if (!empty($nonpoolunits)) {
-                        $warnings[] = 'The following elective units are not in the TGA elective pool for ' .
-                                      $product->qualificationcode . ': ' . implode(', ', $nonpoolunits) .
-                                      '. Verify these are valid substitutions per the packaging rules.';
+                        $warnings[] = get_string('dqb_pv_notinpool', 'local_rtocompliance', (object) [
+                            'code' => $product->qualificationcode,
+                            'units' => implode(', ', $nonpoolunits),
+                        ]);
                     }
                 }
 
@@ -398,38 +402,47 @@ class packagingrules_validator {
 
             $passed = $totalpoints >= $pointsrequired;
             $checks[] = [
-                'name'     => 'Total credit points',
-                'expected' => $pointsrequired . ' pts',
-                'actual'   => $totalpoints . ' pts',
+                'name'     => get_string('dqb_pv_total_points', 'local_rtocompliance'),
+                'expected' => get_string('dqb_pv_pts', 'local_rtocompliance', $pointsrequired),
+                'actual'   => get_string('dqb_pv_pts', 'local_rtocompliance', $totalpoints),
                 'passed'   => $passed,
             ];
             if (!$passed) {
-                $errors[] = 'Total credit points too low: ' . $totalpoints . ' / ' . $pointsrequired . ' required.';
+                $errors[] = get_string('dqb_pv_total_low', 'local_rtocompliance', (object) [
+                    'have' => $totalpoints,
+                    'need' => $pointsrequired,
+                ]);
             }
 
             if ($corepointsrequired > 0) {
                 $passed = $corepoints >= $corepointsrequired;
                 $checks[] = [
-                    'name'     => 'Core credit points',
-                    'expected' => '>= ' . $corepointsrequired . ' pts',
-                    'actual'   => $corepoints . ' pts',
+                    'name'     => get_string('dqb_pv_core_points', 'local_rtocompliance'),
+                    'expected' => '>= ' . get_string('dqb_pv_pts', 'local_rtocompliance', $corepointsrequired),
+                    'actual'   => get_string('dqb_pv_pts', 'local_rtocompliance', $corepoints),
                     'passed'   => $passed,
                 ];
                 if (!$passed) {
-                    $errors[] = 'Core credit points too low: ' . $corepoints . ' / ' . $corepointsrequired . ' required.';
+                    $errors[] = get_string('dqb_pv_core_low', 'local_rtocompliance', (object) [
+                        'have' => $corepoints,
+                        'need' => $corepointsrequired,
+                    ]);
                 }
             }
 
             if ($elecpointsrequired > 0) {
                 $passed = $elecpoints >= $elecpointsrequired;
                 $checks[] = [
-                    'name'     => 'Elective credit points',
-                    'expected' => '>= ' . $elecpointsrequired . ' pts',
-                    'actual'   => $elecpoints . ' pts',
+                    'name'     => get_string('dqb_pv_elec_points', 'local_rtocompliance'),
+                    'expected' => '>= ' . get_string('dqb_pv_pts', 'local_rtocompliance', $elecpointsrequired),
+                    'actual'   => get_string('dqb_pv_pts', 'local_rtocompliance', $elecpoints),
                     'passed'   => $passed,
                 ];
                 if (!$passed) {
-                    $errors[] = 'Elective credit points too low: ' . $elecpoints . ' / ' . $elecpointsrequired . ' required.';
+                    $errors[] = get_string('dqb_pv_elec_low', 'local_rtocompliance', (object) [
+                        'have' => $elecpoints,
+                        'need' => $elecpointsrequired,
+                    ]);
                 }
             }
         }
@@ -497,6 +510,9 @@ class packagingrules_validator {
             'checks'   => $checks,
             'errors'   => $errors,
             'warnings' => $warnings,
+            // Machine-readable source flags, so callers need not match on translated text.
+            'tgasource'      => (bool) $tgasource,
+            'tgaunavailable' => $tgaunavailable,
         ];
     }
 }

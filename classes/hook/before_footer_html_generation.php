@@ -50,7 +50,7 @@ class before_footer_html_generation {
      * @param \core\hook\output\before_footer_html_generation $hook The hook object.
      */
     public static function callback(\core\hook\output\before_footer_html_generation $hook): void {
-        global $PAGE, $CFG, $DB, $USER;
+        global $PAGE, $CFG, $DB, $USER, $OUTPUT;
 
         // PAGE-URL-GUARD (v6.3.32): this was written as empty($PAGE->url), which is
         // ALWAYS TRUE. moodle_page declares __get() but no __isset(), and empty() asks
@@ -95,29 +95,14 @@ class before_footer_html_generation {
             }
         }
         if (!empty($missing)) {
-            $profileurl = (new \moodle_url('/local/rtocompliance/my_profile.php'))->out(false);
-            $items = '';
-            foreach (array_slice($missing, 0, 8) as $mlbl) {
-                $items .= '<li>' . s($mlbl) . '</li>';
-            }
-            if (count($missing) > 8) {
-                $items .= '<li>&hellip;and ' . (count($missing) - 8) . ' more</li>';
-            }
-            $hook->add_html(
-                '<div id="rtoc-avetmiss-modal" class="rtoc-avm-backdrop" role="dialog" aria-modal="true" aria-labelledby="rtoc-avm-title">
-  <div class="rtoc-avm-card">
-    <div class="rtoc-avm-head"><div class="rtoc-avm-icon">!</div><h2 id="rtoc-avm-title">Complete your student details</h2></div>
-    <p class="rtoc-avm-lead">Before you continue, please complete your required student information. Your training provider needs this to report your training correctly and to issue your certificates.</p>
-    <p class="rtoc-avm-sub">Still needed (' . count($missing) . '):</p>
-    <ul class="rtoc-avm-list">' . $items . '</ul>
-    <div class="rtoc-avm-tip">&#128196; <strong>Your certificates:</strong> once your details are complete, you can download your certificates any time from your profile menu &mdash; click your initials in the top-right corner and open your certificates.</div>
-    <div class="rtoc-avm-actions">
-      <a class="rtoc-avm-btn-primary" href="' . s($profileurl) . '">Complete my details now</a>
-      <button type="button" class="rtoc-avm-btn-secondary" id="rtoc-avm-later">Remind me later</button>
-    </div>
-  </div>
-</div>'
-            );
+            $more = count($missing) - 8;
+            $hook->add_html($OUTPUT->render_from_template('local_rtocompliance/lib_avetmiss_prompt', [
+                'count' => count($missing),
+                'items' => array_slice($missing, 0, 8),
+                'hasmore' => $more > 0,
+                'more' => $more,
+                'profileurl' => (new \moodle_url('/local/rtocompliance/my_profile.php'))->out(false),
+            ]));
             $PAGE->requires->js_call_amd('local_rtocompliance/avetmiss_prompt', 'init');
         }
 
@@ -155,22 +140,16 @@ class before_footer_html_generation {
 
                 if ($placeholdercount > 0) {
                     $PAGE->requires->js_call_amd('local_rtocompliance/actions', 'init');
-                    $repairurl = new \moodle_url('/local/rtocompliance/data_import.php');
-                    $sesskey   = sesskey();
-                    $noun      = $placeholdercount === 1 ? 'account' : 'accounts';
-                    $hook->add_html(
-                        '
-<div id="rtoc-repairnames-banner">
-  <button type="button" class="rtoc-dismiss" data-rtoc-remove="rtoc-repairnames-banner" title="Dismiss">&times;</button>
-  <p><strong>' . $placeholdercount . ' placeholder student ' . s($noun) . ' found</strong><br>
-  Names show as &ldquo;Student 0000005776&rdquo; because the NAT00080 file was not included in the original import.</p>
-  <form method="post" action="' . s($repairurl->out(false)) . '">
-    <input type="hidden" name="sesskey" value="' . s($sesskey) . '">
-    <input type="hidden" name="action"  value="repairnames">
-    <button type="submit">Fix Student Names Now</button>
-  </form>
-</div>'
-                    );
+                    $hook->add_html($OUTPUT->render_from_template('local_rtocompliance/lib_repairnames_banner', [
+                        'count' => $placeholdercount,
+                        'title' => get_string(
+                            $placeholdercount === 1 ? 'lib_fh_placeholder_one' : 'lib_fh_placeholder_many',
+                            'local_rtocompliance',
+                            $placeholdercount
+                        ),
+                        'repairurl' => (new \moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+                        'sesskey' => sesskey(),
+                    ]));
                 }
             }
         }

@@ -67,7 +67,7 @@ if ($type === 'changes' || $type === 'adc') {
         if (function_exists('local_rtocompliance_log_action')) {
             local_rtocompliance_log_action('delete', $type === 'changes' ? 'materialchange' : 'adc', $id, []);
         }
-        redirect($backurl, 'Record deleted.', null, \core\output\notification::NOTIFY_SUCCESS);
+        redirect($backurl, get_string('gove_deleted', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
 
     // Save.
@@ -110,14 +110,14 @@ if ($type === 'changes' || $type === 'adc') {
         if ($id > 0) {
             $rec->id = $id;
             $DB->update_record($table, $rec);
-            $msg = 'Record updated.';
+            $msg = get_string('gove_updated', 'local_rtocompliance');
         } else {
             $rec->timecreated = $now;
             if ($type === 'adc') {
                 $rec->createdby = $USER->id;
             }
             $DB->insert_record($table, $rec);
-            $msg = 'Record saved.';
+            $msg = get_string('gove_saved', 'local_rtocompliance');
         }
         if (function_exists('local_rtocompliance_log_action')) {
             local_rtocompliance_log_action(
@@ -132,10 +132,89 @@ if ($type === 'changes' || $type === 'adc') {
 
     // Render.
     $heading = $type === 'changes'
-        ? ($id ? 'Edit Material Change' : 'Record Material Change')
-        : ($id ? 'Edit Annual Declaration' : 'Start Annual Declaration of Compliance');
+        ? get_string($id ? 'gove_edit_change' : 'gove_record_change', 'local_rtocompliance')
+        : get_string($id ? 'gove_edit_adc' : 'gove_start_adc', 'local_rtocompliance');
     $PAGE->set_title($heading);
     $PAGE->add_body_class('path-local-rtocompliance');
+
+    $fdate = function ($ts) {
+        return (!empty($ts)) ? date('Y-m-d', (int) $ts) : '';
+    };
+    $gs = function (string $key): string {
+        return get_string($key, 'local_rtocompliance');
+    };
+    // Field builders for local_rtocompliance/trainers_simple_form.
+    $text = function ($name, $labelkey, $val, $ph = '', $inputtype = 'text') use ($gs) {
+        return ['groupclass' => 'form-group gove-group', 'labelclass' => 'gove-label', 'label' => $gs($labelkey),
+            'fieldname' => $name, 'istext' => true, 'inputtype' => $inputtype, 'value' => (string)$val, 'placeholder' => $ph];
+    };
+    $area = function ($name, $labelkey, $val) use ($gs) {
+        return ['groupclass' => 'form-group gove-group', 'labelclass' => 'gove-label', 'label' => $gs($labelkey),
+            'fieldname' => $name, 'isarea' => true, 'rows' => 3, 'value' => (string)$val, 'placeholder' => ''];
+    };
+    $select = function ($name, $labelkey, $optkeys, $prefix, $val) use ($gs) {
+        $options = [];
+        foreach ($optkeys as $opt) {
+            $options[] = ['value' => $opt, 'label' => $gs($prefix . $opt), 'selected' => (string)$opt === (string)$val];
+        }
+        return ['groupclass' => 'form-group gove-group', 'labelclass' => 'gove-label', 'label' => $gs($labelkey),
+            'fieldname' => $name, 'isselect' => true, 'options' => $options];
+    };
+    $check = function ($name, $labelkey, $val) use ($gs) {
+        return ['groupclass' => 'form-group gove-group', 'label' => $gs($labelkey), 'fieldname' => $name,
+            'ischeck' => true, 'checked' => (bool)$val];
+    };
+
+    if ($type === 'changes') {
+        $fields = [
+            $text('reference', 'gove_reference', $record->reference ?? '', $gs('gove_reference_ph')),
+            $select(
+                'changetype',
+                'gove_changetype',
+                ['governance', 'ownership', 'location', 'scope', 'other'],
+                'gove_ct_',
+                $record->changetype ?? 'governance'
+            ),
+            $area('changedescription', 'gove_changedesc', $record->changedescription ?? ''),
+            $text('effectivedate', 'gove_effectivedate', $fdate($record->effectivedate ?? 0), '', 'date'),
+            ['isnote' => true, 'notetext' => $gs('gove_10day_note')],
+            $check('asqanotified', 'gove_asqanotified', !empty($record->asqanotified)),
+            $text('asqanotificationdate', 'gove_asqanotifieddate', $fdate($record->asqanotificationdate ?? 0), '', 'date'),
+            $check('asqaacknowledged', 'gove_asqaack', !empty($record->asqaacknowledged)),
+            $text('asqareference', 'gove_asqaref', $record->asqareference ?? ''),
+            $select(
+                'status',
+                'gove_status',
+                ['pending', 'notified', 'acknowledged', 'completed', 'overdue'],
+                'gove_st_',
+                $record->status ?? 'pending'
+            ),
+            $area('impactassessment', 'gove_impact', $record->impactassessment ?? ''),
+            $area('mitigationactions', 'gove_mitigation', $record->mitigationactions ?? ''),
+            $area('evidence', 'gove_evidence', $record->evidence ?? ''),
+            $area('notes', 'gove_notes', $record->notes ?? ''),
+        ];
+    } else { // Adc.
+        $fields = [
+            $text('year', 'gove_year', $record->year ?? date('Y'), '', 'number'),
+            $text('duedate', 'gove_duedate', $fdate($record->duedate ?? 0), '', 'date'),
+            $text('declarantname', 'gove_declarantname', $record->declarantname ?? ''),
+            $text('declarantposition', 'gove_declarantposition', $record->declarantposition ?? ''),
+            $area('declarationtext', 'gove_declaration', $record->declarationtext ?? ''),
+            $text('evidencecount', 'gove_evidencecount', $record->evidencecount ?? 0, '', 'number'),
+            $text('submissiondate', 'gove_submissiondate', $fdate($record->submissiondate ?? 0), '', 'date'),
+            $select(
+                'status',
+                'gove_status',
+                ['due', 'inprogress', 'submitted', 'confirmed'],
+                'gove_st_',
+                $record->status ?? 'due'
+            ),
+            $text('asqaconfirmationref', 'gove_asqaconfref', $record->asqaconfirmationref ?? ''),
+            $area('notes', 'gove_notes', $record->notes ?? ''),
+        ];
+    }
+
     echo $OUTPUT->header();
     echo local_rtocompliance_render_nav_header(
         $heading,
@@ -144,125 +223,23 @@ if ($type === 'changes' || $type === 'adc') {
         'governance'
     );
     echo local_rtocompliance_page_banner($heading);
-
-    $fdate = function ($ts) {
-        return (!empty($ts)) ? date('Y-m-d', (int) $ts) : '';
-    };
-    echo html_writer::start_tag(
-        'form',
-        ['method' => 'post',
-            'action' => (new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $id, 'type' => $type]))->out(false),
-        'style' => 'max-width:760px;']
-    );
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'savegov', 'value' => '1']);
-
-    $text = function ($name, $label, $val, $ph = '', $inputtype = 'text') {
-        echo html_writer::start_div('form-group', ['style' => 'margin-bottom:12px;']);
-        echo html_writer::tag('label', $label, ['class' => 'form-label', 'style' => 'font-weight:600;']);
-        echo html_writer::empty_tag(
-            'input',
-            ['type' => $inputtype, 'name' => $name, 'value' => s($val),
-            'class' => 'form-control',
-            'placeholder' => $ph]
-        );
-        echo html_writer::end_div();
-    };
-    $area = function ($name, $label, $val, $ph = '') {
-        echo html_writer::start_div('form-group', ['style' => 'margin-bottom:12px;']);
-        echo html_writer::tag('label', $label, ['class' => 'form-label', 'style' => 'font-weight:600;']);
-        echo html_writer::tag('textarea', s($val), ['name' => $name, 'class' => 'form-control', 'rows' => '3', 'placeholder' => $ph]);
-        echo html_writer::end_div();
-    };
-    $select = function ($name, $label, $opts, $val) {
-        echo html_writer::start_div('form-group', ['style' => 'margin-bottom:12px;']);
-        echo html_writer::tag('label', $label, ['class' => 'form-label', 'style' => 'font-weight:600;']);
-        echo html_writer::select($opts, $name, $val, false, ['class' => 'form-control']);
-        echo html_writer::end_div();
-    };
-    $check = function ($name, $label, $val) {
-        echo html_writer::start_div('form-group', ['style' => 'margin-bottom:12px;']);
-        echo html_writer::tag(
-            'label',
-            html_writer::empty_tag(
-                'input',
-                array_merge(
-                    ['type' => 'checkbox', 'name' => $name, 'value' => '1', 'style' => 'margin-right:8px;'],
-                    $val ? ['checked' => 'checked'] : []
-                )
-            ) . $label,
-            ['style' => 'font-weight:500;']
-        );
-        echo html_writer::end_div();
-    };
-
-    if ($type === 'changes') {
-        $text('reference', 'Reference', $record->reference ?? '', 'Auto-generated if left blank');
-        $select(
-            'changetype',
-            'Change type',
-            [
-                'governance' => 'Governance / management', 'ownership' => 'Ownership', 'location' => 'Delivery location',
-                'scope' => 'Scope of registration', 'other' => 'Other',
-            ],
-            $record->changetype ?? 'governance'
-        );
-        $area('changedescription', 'Description of the change *', $record->changedescription ?? '');
-        $text('effectivedate', 'Effective date', $fdate($record->effectivedate ?? 0), '', 'date');
-        echo html_writer::tag(
-            'p',
-            'ASQA must be notified within 10 business days of a material change. The notification deadline is calculated automatically from the effective date.',
-            ['class' => 'text-muted', 'style' => 'font-size:0.85rem;']
-        );
-        $check('asqanotified', 'ASQA has been notified', !empty($record->asqanotified));
-        $text('asqanotificationdate', 'Date ASQA notified', $fdate($record->asqanotificationdate ?? 0), '', 'date');
-        $check('asqaacknowledged', 'ASQA has acknowledged', !empty($record->asqaacknowledged));
-        $text('asqareference', 'ASQA reference', $record->asqareference ?? '');
-        $select(
-            'status',
-            'Status',
-            [
-                'pending' => 'Pending', 'notified' => 'Notified', 'acknowledged' => 'Acknowledged',
-                'completed' => 'Completed', 'overdue' => 'Overdue',
-            ],
-            $record->status ?? 'pending'
-        );
-        $area('impactassessment', 'Impact assessment', $record->impactassessment ?? '');
-        $area('mitigationactions', 'Mitigation actions', $record->mitigationactions ?? '');
-        $area('evidence', 'Evidence', $record->evidence ?? '');
-        $area('notes', 'Notes', $record->notes ?? '');
-    } else { // Adc
-        $text('year', 'Declaration year', $record->year ?? date('Y'), '', 'number');
-        $text('duedate', 'Due date', $fdate($record->duedate ?? 0), '', 'date');
-        $text('declarantname', 'Declarant name', $record->declarantname ?? '');
-        $text('declarantposition', 'Declarant position', $record->declarantposition ?? '');
-        $area('declarationtext', 'Declaration statement', $record->declarationtext ?? '');
-        $text('evidencecount', 'Evidence items collected', $record->evidencecount ?? 0, '', 'number');
-        $text('submissiondate', 'Submission date (leave blank until submitted)', $fdate($record->submissiondate ?? 0), '', 'date');
-        $select(
-            'status',
-            'Status',
-            [
-                'due' => 'Due', 'inprogress' => 'In progress', 'submitted' => 'Submitted', 'confirmed' => 'Confirmed',
-            ],
-            $record->status ?? 'due'
-        );
-        $text('asqaconfirmationref', 'ASQA confirmation reference', $record->asqaconfirmationref ?? '');
-        $area('notes', 'Notes', $record->notes ?? '');
-    }
-
-    echo html_writer::start_div('', ['style' => 'margin-top:16px; display:flex; gap:12px;']);
-    echo html_writer::tag('button', $id ? 'Update' : 'Save', ['type' => 'submit', 'class' => 'btn btn-primary']);
-    echo html_writer::link($backurl, 'Cancel', ['class' => 'btn btn-secondary']);
-    if ($id) {
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $id, 'type' => $type, 'delete' => 1, 'sesskey' => sesskey()]),
-            'Delete',
-            ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this record permanently?']
-        );
-    }
-    echo html_writer::end_div();
-    echo html_writer::end_tag('form');
+    echo $OUTPUT->render_from_template('local_rtocompliance/trainers_simple_form', [
+        'wrapcontainer' => false,
+        'formaction' => (new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $id, 'type' => $type]))->out(false),
+        'formclass' => 'gove-form',
+        'hiddens' => [['name' => 'sesskey', 'value' => sesskey()], ['name' => 'savegov', 'value' => '1']],
+        'fields' => $fields,
+        'actionsclass' => 'gove-actions',
+        'submitlabel' => $gs($id ? 'gove_update' : 'gove_save'),
+        'cancelurl' => $backurl->out(false),
+        'cancellabel' => get_string('cancel'),
+        'deleteurl' => $id ? (new moodle_url(
+            '/local/rtocompliance/governance_edit.php',
+            ['id' => $id, 'type' => $type, 'delete' => 1, 'sesskey' => sesskey()]
+        ))->out(false) : '',
+        'deletelabel' => get_string('delete'),
+        'deleteconfirm' => $gs('gove_delete_confirm'),
+    ]);
     echo $OUTPUT->footer();
     exit;
 }
@@ -270,13 +247,13 @@ if ($type === 'changes' || $type === 'adc') {
 $person = null;
 if ($id) {
     $person = $DB->get_record('local_rtocompliance_govpersons', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Governing Person');
+    $PAGE->set_title(get_string('gove_edit_person', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('governance', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/governance.php'));
-    $PAGE->navbar->add('Edit Person');
+    $PAGE->navbar->add(get_string('gove_edit_person_nav', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('New Governing Person');
+    $PAGE->set_title(get_string('gove_new_person', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('governance', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/governance.php'));
-    $PAGE->navbar->add('New Person');
+    $PAGE->navbar->add(get_string('gove_new_person_nav', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
@@ -314,7 +291,7 @@ if ($form->is_cancelled()) {
     $record->suitabilityassesseddate = $data->suitabilityassessed ? ($data->suitabilityassesseddate ?? null) : null;
     // Note: suitabilityevidencefile stored in notes if no dedicated column exists
     if (!empty($data->suitabilityevidencefile)) {
-        $evidencenote = 'Suitability Evidence: ' . $data->suitabilityevidencefile;
+        $evidencenote = get_string('gove_suitevidence', 'local_rtocompliance', $data->suitabilityevidencefile);
         $record->notes = !empty($data->notes) ? ($evidencenote . "\n" . $data->notes) : $evidencenote;
     } else {
         $record->notes = $data->notes ?? '';
@@ -345,8 +322,8 @@ if ($form->is_cancelled()) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($id ? 'Edit Governing Person' : 'New Governing Person', get_string('governance', 'local_rtocompliance'), '/local/rtocompliance/governance.php', 'governance');
-echo local_rtocompliance_page_banner($id ? 'Edit Governing Person' : 'New Governing Person');
+echo local_rtocompliance_render_nav_header(get_string($id ? 'gove_edit_person' : 'gove_new_person', 'local_rtocompliance'), get_string('governance', 'local_rtocompliance'), '/local/rtocompliance/governance.php', 'governance');
+echo local_rtocompliance_page_banner(get_string($id ? 'gove_edit_person' : 'gove_new_person', 'local_rtocompliance'));
 
 $form->display();
 

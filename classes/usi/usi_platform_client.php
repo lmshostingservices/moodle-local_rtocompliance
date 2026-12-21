@@ -101,7 +101,7 @@ class usi_platform_client {
             return [
                 'verified' => false,
                 'status'   => 'NOT_CONFIGURED',
-                'message'  => 'Platform API not configured. Go to RTO Compliance → API Settings and enter your Site ID and API key.',
+                'message'  => get_string('usi_c_notconfigured', 'local_rtocompliance'),
                 'details'  => [],
             ];
         }
@@ -154,7 +154,7 @@ class usi_platform_client {
             return [
                 'verified' => false,
                 'status'   => 'NETWORK_ERROR',
-                'message'  => 'Could not reach the lms-labs.com platform: ' . $error,
+                'message'  => get_string('usi_c_unreachable', 'local_rtocompliance', $error),
                 'details'  => [],
             ];
         }
@@ -165,7 +165,7 @@ class usi_platform_client {
             return [
                 'verified' => false,
                 'status'   => 'CERT_PENDING',
-                'message'  => 'USI verification service is pending — platform machine credential not yet configured. Contact support.',
+                'message'  => get_string('usi_c_pending', 'local_rtocompliance'),
                 'details'  => [],
             ];
         }
@@ -174,7 +174,7 @@ class usi_platform_client {
             return [
                 'verified' => false,
                 'status'   => 'AUTH_ERROR',
-                'message'  => 'Invalid Site ID or API key. Check RTO Compliance → API Settings.',
+                'message'  => get_string('usi_c_badkey', 'local_rtocompliance'),
                 'details'  => [],
             ];
         }
@@ -200,16 +200,16 @@ class usi_platform_client {
             }
             if ($servermsg === '' && !empty($raw)) {
                 // Fall back to raw response body (truncated) when JSON decode failed.
-                $servermsg = 'Non-JSON response: ' . substr((string) $raw, 0, 200);
+                $servermsg = get_string('usi_c_nonjson', 'local_rtocompliance', substr((string) $raw, 0, 200));
             }
             if ($servermsg === '') {
-                $servermsg = 'Platform returned HTTP ' . $httpcode . ' with no body.';
+                $servermsg = get_string('usi_c_nobody', 'local_rtocompliance', $httpcode);
             }
-            $this->lasterror = "HTTP $httpcode: " . $servermsg;
+            $this->lasterror = get_string('usi_c_http_error', 'local_rtocompliance', ['code' => $httpcode, 'msg' => $servermsg]);
             return [
                 'verified' => false,
                 'status'   => is_array($data) && !empty($data['status']) ? (string) $data['status'] : 'PLATFORM_ERROR',
-                'message'  => 'Verification failed (HTTP ' . $httpcode . '): ' . $servermsg,
+                'message'  => get_string('usi_c_verify_failed', 'local_rtocompliance', ['code' => $httpcode, 'msg' => $servermsg]),
                 'details'  => ['http_code' => $httpcode, 'server_response' => is_array($data) ? $data : null],
             ];
         }
@@ -225,12 +225,12 @@ class usi_platform_client {
         if ($message === '') {
             $bits = [];
             if ($usistatus !== '') {
-                $bits[] = 'USI status: ' . $usistatus;
+                $bits[] = get_string('usi_c_status', 'local_rtocompliance', $usistatus);
             }
             if ($matchresult !== '') {
-                $bits[] = 'Match: ' . $matchresult;
+                $bits[] = get_string('usi_c_match', 'local_rtocompliance', $matchresult);
             }
-            $message = $bits ? implode(' · ', $bits) : 'No message from platform';
+            $message = $bits ? implode(' · ', $bits) : get_string('usi_c_nomessage', 'local_rtocompliance');
         }
         $details = is_array($data['details'] ?? null) ? $data['details'] : [];
         $details += [
@@ -288,7 +288,7 @@ class usi_platform_client {
         if (!$this->is_platform_configured()) {
             return [
                 'connected' => false,
-                'message'   => 'Platform API not configured (no siteid/apikey).',
+                'message'   => get_string('usi_c_notconfigured_short', 'local_rtocompliance'),
             ];
         }
 
@@ -301,13 +301,13 @@ class usi_platform_client {
         $error    = $curl->error;
 
         if ($error) {
-            return ['connected' => false, 'message' => 'cURL error: ' . $error];
+            return ['connected' => false, 'message' => get_string('usi_c_curl', 'local_rtocompliance', $error)];
         }
 
         $data = @json_decode($raw, true);
         return [
             'connected'    => ($httpcode === 200),
-            'message'      => $data['message'] ?? "HTTP $httpcode",
+            'message'      => $data['message'] ?? get_string('usi_c_http', 'local_rtocompliance', $httpcode),
             'cert_ready'   => $data['certReady'] ?? false,
             'test_mode'    => $data['testMode'] ?? true,
         ];
@@ -439,19 +439,19 @@ class usi_platform_client {
         // here too keeps validate_input consistent with what is actually transmitted.
         $usi = strtoupper(trim((string) $usi));
         if (strlen($usi) !== 10) {
-            return ['valid' => false, 'error' => 'USI must be exactly 10 characters'];
+            return ['valid' => false, 'error' => get_string('usi_c_len', 'local_rtocompliance')];
         }
         if (!preg_match('/^[2-9A-HJ-NP-Z]{10}$/', $usi)) {
-            return ['valid' => false, 'error' => 'USI contains invalid characters (no 0, 1, I, or O allowed)'];
+            return ['valid' => false, 'error' => get_string('usi_c_chars_detail', 'local_rtocompliance')];
         }
         if (empty($firstname)) {
-            return ['valid' => false, 'error' => 'First name is required'];
+            return ['valid' => false, 'error' => get_string('usi_c_firstname', 'local_rtocompliance')];
         }
         if (empty($lastname)) {
-            return ['valid' => false, 'error' => 'Last name is required'];
+            return ['valid' => false, 'error' => get_string('usi_c_lastname', 'local_rtocompliance')];
         }
         if (empty($dateofbirth)) {
-            return ['valid' => false, 'error' => 'Date of birth is required'];
+            return ['valid' => false, 'error' => get_string('usi_c_dob', 'local_rtocompliance')];
         }
         return ['valid' => true];
     }
@@ -474,14 +474,14 @@ class usi_platform_client {
         if (!$this->is_platform_configured()) {
             return [
                 'ok'    => false,
-                'error' => 'Platform connection not configured (api_url / siteid / apikey missing).',
+                'error' => get_string('usi_c_conn_missing', 'local_rtocompliance'),
             ];
         }
         if (empty($certbase64) || strlen($certbase64) < 200) {
-            return ['ok' => false, 'error' => 'cert_base64 missing or implausibly short.'];
+            return ['ok' => false, 'error' => get_string('usi_c_cert_short', 'local_rtocompliance')];
         }
         if (empty($orgid)) {
-            return ['ok' => false, 'error' => 'org_id (TOID) is required.'];
+            return ['ok' => false, 'error' => get_string('usi_c_toid_required', 'local_rtocompliance')];
         }
 
         $url = rtrim($this->apiurl, '/') . '/api/rto/usi-cert/upload';
@@ -506,17 +506,17 @@ class usi_platform_client {
         $cerr = $curl->error;
 
         if ($cerr !== '') {
-            return ['ok' => false, 'error' => 'cURL error: ' . $cerr];
+            return ['ok' => false, 'error' => get_string('usi_c_curl', 'local_rtocompliance', $cerr)];
         }
         $data = json_decode((string) $raw, true);
         if ($code !== 200) {
-            $err = is_array($data) && !empty($data['error']) ? (string) $data['error'] : ('HTTP ' . $code);
+            $err = is_array($data) && !empty($data['error']) ? (string) $data['error'] : get_string('usi_c_http', 'local_rtocompliance', $code);
             return ['ok' => false, 'error' => $err, 'http_code' => $code];
         }
         if (!is_array($data) || empty($data['ok'])) {
             return [
                 'ok'    => false,
-                'error' => is_array($data) && !empty($data['error']) ? (string) $data['error'] : 'Platform returned non-OK response.',
+                'error' => is_array($data) && !empty($data['error']) ? (string) $data['error'] : get_string('usi_c_nonok', 'local_rtocompliance'),
             ];
         }
         // SELF-SERVICE-UPLOAD (v6.2.18): when the platform creates a fresh client
@@ -527,7 +527,7 @@ class usi_platform_client {
         // cert expiry/subject when the platform includes them.
         return [
             'ok'          => true,
-            'message'     => $data['message'] ?? 'Credential uploaded.',
+            'message'     => $data['message'] ?? get_string('usi_c_uploaded', 'local_rtocompliance'),
             'certBytes'   => (int) ($data['certBytes'] ?? 0),
             'orgId'       => (string) ($data['orgId'] ?? $orgid),
             'testMode'    => (bool) ($data['testMode'] ?? $testmode),

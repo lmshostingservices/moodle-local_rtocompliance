@@ -38,6 +38,22 @@ define(['core/str', 'core/notification'], function(Str, Notification) {
             (function() {
                 var _openMenu = null; // Currently visible menu div
                 var _openBtn = null; // Button that opened it
+                // Menu item labels from the language pack, fetched once and filled in when the menu opens.
+                var _labels = null;
+
+                /**
+                 * Menu item labels: Edit trainer, Delete.
+                 * @return {Promise} resolved with the two labels
+                 */
+                function menuLabels() {
+                    if (!_labels) {
+                        _labels = Str.get_strings([
+                            {key: 'edit_trainer', component: 'local_rtocompliance'},
+                            {key: 'delete', component: 'core'},
+                        ]);
+                    }
+                    return _labels;
+                }
 
                 /**
                  * Close menu.
@@ -98,7 +114,6 @@ define(['core/str', 'core/notification'], function(Str, Notification) {
                     // "Edit Trainer" item
                     var editLink = document.createElement("a");
                     editLink.href = editUrl;
-                    editLink.textContent = "Edit Trainer";
                     editLink.style.cssText = "display:block;padding:6px 16px;white-space:nowrap;"
                         + "color:#212529;text-decoration:none;font-size:0.9rem;";
                     editLink.onmouseover = function() {
@@ -110,8 +125,9 @@ define(['core/str', 'core/notification'], function(Str, Notification) {
                     menu.appendChild(editLink);
 
                     // "Delete" item
+                    var delBtn = null;
                     if (delForm) {
-                        var delBtn = document.createElement("button");
+                        delBtn = document.createElement("button");
                         delBtn.type = "button";
                         delBtn.style.cssText = "display:block;width:100%;padding:6px 16px;white-space:nowrap;"
                             + "color:#dc3545;background:none;border:none;text-align:left;cursor:pointer;font-size:0.9rem;";
@@ -121,10 +137,18 @@ define(['core/str', 'core/notification'], function(Str, Notification) {
                         delBtn.onmouseout = function() {
                             this.style.background = "";
                         };
-                        delBtn.textContent = "Delete";
                         delBtn.setAttribute("data-del-form", delForm);
                         menu.appendChild(delBtn);
                     }
+
+                    menuLabels().then(function(labels) {
+                        editLink.textContent = labels[0];
+                        if (delBtn) {
+                            delBtn.textContent = labels[1];
+                        }
+                        positionMenu(btn, menu);
+                        return labels;
+                    }).catch(Notification.exception);
 
                     document.body.appendChild(menu);
                     _openMenu = menu;

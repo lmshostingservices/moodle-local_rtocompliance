@@ -56,37 +56,38 @@ define(['core/templates', 'core/str', 'core/notification'], function(Templates, 
                 //   thirdparty, learnersupport, accessibility, marketinginfo, feesinformation,
                 //   transitionplan, riskmanagement, complaintsprocess, continuousimprovement
                 //   (all hidden — moved to dedicated dashboard registers).
+                // Each field's label is the language string js_ai_suggest_field_<name>, loaded in init().
                 var FIELD_REGISTRY = {
                     // TAS — visible textareas only
-                    scopedetails:           {label: 'RTO Scope Details', count: 3},
-                    targetcohort:           {label: 'Target Learner Cohort', count: 3},
-                    entryrequirements:      {label: 'Entry Requirements', count: 3},
-                    llnrequirements:        {label: 'LLN Requirements', count: 1},
-                    prerequisites:          {label: 'Prerequisites', count: 1},
-                    jobroles:               {label: 'Job Roles & Outcomes', count: 3},
-                    deliveryschedule:       {label: 'Delivery Schedule', count: 1},
-                    learningbreakdown:      {label: 'Volume of Learning Breakdown', count: 1},
-                    volumejustification:    {label: 'Volume of Learning Justification', count: 1},
-                    assessmentnotes:        {label: 'Assessment Plan Notes', count: 1},
-                    trainerrequirements:    {label: 'Trainer/Assessor Requirements', count: 1},
-                    supervisionarrangements: {label: 'Supervision Arrangements', count: 1},
-                    learningresources:      {label: 'Learning Resources & Materials', count: 1},
-                    facilities:             {label: 'Facilities & Equipment', count: 1},
-                    technology:             {label: 'Technology Requirements', count: 1},
-                    placementdetails:       {label: 'Placement Details & Supervision', count: 1},
+                    scopedetails:           {count: 3},
+                    targetcohort:           {count: 3},
+                    entryrequirements:      {count: 3},
+                    llnrequirements:        {count: 1},
+                    prerequisites:          {count: 1},
+                    jobroles:               {count: 3},
+                    deliveryschedule:       {count: 1},
+                    learningbreakdown:      {count: 1},
+                    volumejustification:    {count: 1},
+                    assessmentnotes:        {count: 1},
+                    trainerrequirements:    {count: 1},
+                    supervisionarrangements: {count: 1},
+                    learningresources:      {count: 1},
+                    facilities:             {count: 1},
+                    technology:             {count: 1},
+                    placementdetails:       {count: 1},
                     // Trainer edit — visible textareas
-                    vocationalqualifications:    {label: 'Vocational Qualifications', count: 1},
-                    vocationalcompetencynotes:   {label: 'Vocational Competency Notes', count: 1},
-                    scopenotes:                  {label: 'Approved Delivery Scope', count: 1},
+                    vocationalqualifications:    {count: 1},
+                    vocationalcompetencynotes:   {count: 1},
+                    scopenotes:                  {count: 1},
                     // Risk edit — visible textareas
-                    riskdescription:  {label: 'Risk Description', count: 1},
-                    mitigationplan:   {label: 'Mitigation Plan', count: 1},
+                    riskdescription:  {count: 1},
+                    mitigationplan:   {count: 1},
                     // RPL edit — visible textareas
-                    evidencedescription:  {label: 'Evidence Description', count: 1},
-                    decisionreason:       {label: 'RPL Decision Reason', count: 1},
+                    evidencedescription:  {count: 1},
+                    decisionreason:       {count: 1},
                     // Generic notes textareas (multiple pages)
-                    notes:          {label: 'Notes', count: 1},
-                    revisionnotes:  {label: 'Revision Notes', count: 1},
+                    notes:          {count: 1},
+                    revisionnotes:  {count: 1},
                 };
 
                 var CREDIT_COST = 5;
@@ -122,6 +123,9 @@ define(['core/templates', 'core/str', 'core/notification'], function(Templates, 
                     var keys = ['aisuggest_buttontitle', 'aisuggest_buttonaria', 'aisuggest_dialoglabel',
                         'aisuggest_creditsper', 'aisuggest_creditsused', 'aisuggest_creditsunlimited',
                         'aisuggest_errorgeneric', 'aisuggest_errorconnection', 'aisuggest_errornone'];
+                    Object.keys(FIELD_REGISTRY).forEach(function(name) {
+                        keys.push('js_ai_suggest_field_' + name);
+                    });
                     Str.get_strings(keys.map(function(k) {
                         return {key: k, component: 'local_rtocompliance', param: k === 'aisuggest_creditsper' ||
                             k === 'aisuggest_creditsunlimited' ? CREDIT_COST : undefined};
@@ -163,6 +167,15 @@ define(['core/templates', 'core/str', 'core/notification'], function(Templates, 
                 }
 
                 /**
+                 * The visible label of a registered field (its name when it has none).
+                 * @param {string} name The field name.
+                 * @return {string}
+                 */
+                function fieldLabel(name) {
+                    return STR['js_ai_suggest_field_' + name] || name;
+                }
+
+                /**
                  * Create a i button.
                  * @param {string} name The name.
                  */
@@ -173,7 +186,7 @@ define(['core/templates', 'core/str', 'core/notification'], function(Templates, 
                     btn.setAttribute('data-field', name);
                     btn.setAttribute('title', STR.aisuggest_buttontitle + ' - ' +
                         (byokUrl ? byokLabel : STR.aisuggest_creditsper));
-                    var fieldlabel = FIELD_REGISTRY[name] ? FIELD_REGISTRY[name].label : name;
+                    var fieldlabel = fieldLabel(name);
                     btn.setAttribute('aria-label', STR.aisuggest_buttonaria + ': ' + fieldlabel);
                     Templates.renderForPromise('local_rtocompliance/ai_suggest_button', {}).then(function(out) {
                         Templates.replaceNodeContents(btn, out.html, out.js);
@@ -240,9 +253,9 @@ define(['core/templates', 'core/str', 'core/notification'], function(Templates, 
                     activeField = field;
                     activeTextarea = ta;
 
-                    var reg = FIELD_REGISTRY[field] || {label: field, count: 1};
+                    var reg = FIELD_REGISTRY[field] || {count: 1};
                     var isMulti = reg.count > 1;
-                    var label = reg.label;
+                    var label = fieldLabel(field);
 
                     // Overlay
                     activeOverlay = document.createElement('div');

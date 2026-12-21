@@ -198,7 +198,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_nominalhours_import',
-            'Import Nominal Hours',
+            get_string('lib_set_page_nominalhours', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/nominalhours_import.php'),
             'local/rtocompliance:manage'
         )
@@ -308,7 +308,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_qual_cert_hub',
-            'Qualification Certificate Hub',
+            get_string('lib_set_page_qualcerthub', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/qual_cert_hub.php'),
             'local/rtocompliance:issuecerts'
         )
@@ -343,7 +343,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_skipped_programcodes',
-            'Skipped Qualification Codes Report',
+            get_string('lib_set_page_skippedcodes', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/skipped_programcodes.php'),
             'moodle/site:config'
         )
@@ -365,7 +365,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_course_map',
-            'Moodle Course Map',
+            get_string('lib_set_page_coursemap', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/course_map.php'),
             'moodle/site:config'
         )
@@ -407,7 +407,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_reconcile',
-            'NAT Reconciliation Tool',
+            get_string('lib_set_page_reconcile', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/reconcile.php'),
             'local/rtocompliance:manage'
         )
@@ -549,7 +549,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_marketing_info',
-            'Marketing Information',
+            get_string('lib_set_page_marketinginfo', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/marketing_info.php'),
             'local/rtocompliance:manage'
         )
@@ -559,7 +559,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_student_support',
-            'Student Support',
+            get_string('lib_set_page_studentsupport', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/student_support.php'),
             'local/rtocompliance:manage'
         )
@@ -569,7 +569,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_student_support_input',
-            'Trainer Support Input',
+            get_string('lib_set_page_supportinput', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/student_support_input.php'),
             'local/rtocompliance:manage'
         )
@@ -579,7 +579,7 @@ if ($canviewfull) {
         'local_rtocompliance_category',
         new admin_externalpage(
             'local_rtocompliance_workforce_management',
-            'VET Workforce Management',
+            get_string('lib_set_page_workforce', 'local_rtocompliance'),
             new moodle_url('/local/rtocompliance/workforce_management.php'),
             'local/rtocompliance:manage'
         )
@@ -1134,26 +1134,25 @@ if ($canviewfull) {
             $settings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/policy_docs_heading',
-                    'Pre-Enrolment Policy Document URLs',
-                    'Configure direct URLs to your policy PDF documents. These are displayed on the Standard 2.1 Marketing Information cards. '
-                    . 'You can use a full URL (https://example.com/policy.pdf) or a local path (/moodledata/policy.pdf). Leave blank if not yet available.'
+                    get_string('lib_set_policydocs', 'local_rtocompliance'),
+                    get_string('lib_set_policydocs_desc', 'local_rtocompliance')
                 )
             );
 
             foreach (
                 [
-                'policy_safe_learning_url'      => 'Safe & Inclusive Learning Policy URL',
-                'policy_equity_url'             => 'Equity & Diversity Policy URL',
-                'policy_cultural_url'           => 'Cultural Safety Policy URL',
-                'policy_antidiscrimination_url' => 'Anti-Discrimination Policy URL',
-                'policy_codeofconduct_url'      => 'Student Code of Conduct URL',
-                ] as $key => $label
+                'policy_safe_learning_url'      => 'lib_set_policy_safe_learning_url',
+                'policy_equity_url'             => 'lib_set_policy_equity_url',
+                'policy_cultural_url'           => 'lib_set_policy_cultural_url',
+                'policy_antidiscrimination_url' => 'lib_set_policy_antidiscrimination_url',
+                'policy_codeofconduct_url'      => 'lib_set_policy_codeofconduct_url',
+                ] as $key => $labelkey
             ) {
                 $settings->add(
                     new admin_setting_configtext(
                         'local_rtocompliance/' . $key,
-                        $label,
-                        'Full URL (https://...) or local path (/path/to/file.pdf). Leave blank if not yet configured.',
+                        get_string($labelkey, 'local_rtocompliance'),
+                        get_string('lib_set_policyurl_desc', 'local_rtocompliance'),
                         '',
                         PARAM_LOCALURL
                     )
@@ -1356,8 +1355,8 @@ if ($canviewfull) {
             $apisettings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/webhook_heading',
-                    'Remote Configuration',
-                    'Leave this blank. If LMS-Labs.com support provides you with a key, enter it below — this allows our team to configure your site remotely.'
+                    get_string('lib_set_remoteconfig', 'local_rtocompliance'),
+                    get_string('lib_set_remoteconfig_desc', 'local_rtocompliance')
                 )
             );
             $apisettings->add(
@@ -1498,8 +1497,8 @@ if ($canviewfull) {
             $certsettings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/asqaheading',
-                    'ASQA-mandated certificate elements',
-                    'These four settings ensure every issued certificate carries the elements required by the ASQA Sample Testamur and Statement of Attainment fact sheet (signatory, AQF statement, footer).'
+                    get_string('lib_set_asqaelements', 'local_rtocompliance'),
+                    get_string('lib_set_asqaelements_desc', 'local_rtocompliance')
                 )
             );
 
@@ -1545,11 +1544,12 @@ if ($canviewfull) {
             );
 
             // ── TESTAMUR phrases ─────────────────────────────────────────────────
+            $asqafactsheeturl = 'https://www.asqa.gov.au/sites/default/files/2026-04/fact_sheet_-_sample_forms_of_aqf_certification_documentation.pdf';
             $certsettings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/testamurphrasesheading',
-                    'Testamur phrases',
-                    'Phrases used on Testamurs only. See <a href="https://www.asqa.gov.au/sites/default/files/2026-04/fact_sheet_-_sample_forms_of_aqf_certification_documentation.pdf" target="_blank" rel="noopener">ASQA Sample Forms of AQF Certification Documentation</a> (page 2).'
+                    get_string('lib_set_testamurphrases', 'local_rtocompliance'),
+                    get_string('lib_set_testamurphrases_desc', 'local_rtocompliance', $asqafactsheeturl)
                 )
             );
             $certsettings->add(
@@ -1583,8 +1583,8 @@ if ($canviewfull) {
             $certsettings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/soaphrasesheading',
-                    'Statement of Attainment phrases',
-                    'Phrases used on Statements of Attainment only. Per the <a href="https://www.asqa.gov.au/sites/default/files/2026-04/fact_sheet_-_sample_forms_of_aqf_certification_documentation.pdf" target="_blank" rel="noopener">ASQA fact sheet</a> (page 4): settings are listed in the order they appear on the document from top to bottom.'
+                    get_string('lib_set_soaphrases', 'local_rtocompliance'),
+                    get_string('lib_set_soaphrases_desc', 'local_rtocompliance', $asqafactsheeturl)
                 )
             );
             // 1 — Mandatory banner: appears at the VERY TOP of the SoA, above RTO name/logo (ASQA p.4)
@@ -1632,8 +1632,8 @@ if ($canviewfull) {
             $certsettings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/rorheading',
-                    'Record of Results',
-                    'Settings for the Record of Results document type.'
+                    get_string('lib_set_ror', 'local_rtocompliance'),
+                    get_string('lib_set_ror_desc', 'local_rtocompliance')
                 )
             );
             $certsettings->add(
@@ -1651,7 +1651,7 @@ if ($canviewfull) {
                     'local_rtocompliance/certfooter',
                     get_string('certfooter', 'local_rtocompliance'),
                     get_string('certfooter_desc', 'local_rtocompliance'),
-                    'This qualification is recognised within the Australian Qualifications Framework.',
+                    get_string('lib_certfooter_default', 'local_rtocompliance'),
                     PARAM_TEXT
                 )
             );
@@ -1666,8 +1666,8 @@ if ($canviewfull) {
             $certsettings->add(
                 new admin_setting_heading(
                     'local_rtocompliance/asqaoptionalheading',
-                    'ASQA optional descriptors',
-                    'Optional descriptors permitted by the ASQA Sample Forms fact sheet. Leave blank to omit. Industry descriptor and occupational stream appear on testamurs; the language and Australian Apprenticeship statements appear on testamurs and statements of attainment; the skill set statement appears only on statements of attainment.'
+                    get_string('lib_set_asqaoptional', 'local_rtocompliance'),
+                    get_string('lib_set_asqaoptional_desc', 'local_rtocompliance')
                 )
             );
 
@@ -1742,16 +1742,16 @@ if ($canviewfull) {
             );
 
             $states = [
-                'NSW' => 'New South Wales',
-                'VIC' => 'Victoria',
-                'QLD' => 'Queensland',
-                'SA'  => 'South Australia',
-                'WA'  => 'Western Australia',
-                'TAS' => 'Tasmania',
-                'NT'  => 'Northern Territory',
-                'ACT' => 'Australian Capital Territory',
-                'OTH' => 'Other Australian Territory',
-                'OS'  => 'Overseas',
+                'NSW' => get_string('state_nsw', 'local_rtocompliance'),
+                'VIC' => get_string('state_vic', 'local_rtocompliance'),
+                'QLD' => get_string('state_qld', 'local_rtocompliance'),
+                'SA'  => get_string('state_sa', 'local_rtocompliance'),
+                'WA'  => get_string('state_wa', 'local_rtocompliance'),
+                'TAS' => get_string('state_tas', 'local_rtocompliance'),
+                'NT'  => get_string('state_nt', 'local_rtocompliance'),
+                'ACT' => get_string('state_act', 'local_rtocompliance'),
+                'OTH' => get_string('lib_set_state_oth', 'local_rtocompliance'),
+                'OS'  => get_string('lib_set_state_os', 'local_rtocompliance'),
             ];
             $reportsettings->add(
                 new admin_setting_configselect(
@@ -1769,11 +1769,10 @@ if ($canviewfull) {
             $reportsettings->add(
                 new admin_setting_configselect(
                     'local_rtocompliance/defaultreportingstate',
-                    'Nominal hours — reporting jurisdiction',
-                    'The state/territory whose nominal-hours values are used first when resolving a unit\'s nominal hours. '
-                    . 'Falls back to the NCVER nationally-agreed value (NAT) when the state has no value on file.',
+                    get_string('lib_set_reportingstate', 'local_rtocompliance'),
+                    get_string('lib_set_reportingstate_desc', 'local_rtocompliance'),
                     'NAT',
-                    ['NAT' => 'NAT — NCVER nationally agreed', 'VIC' => 'VIC', 'QLD' => 'QLD', 'NSW' => 'NSW',
+                    ['NAT' => get_string('lib_set_reportingstate_nat', 'local_rtocompliance'), 'VIC' => 'VIC', 'QLD' => 'QLD', 'NSW' => 'NSW',
                     'SA' => 'SA', 'WA' => 'WA', 'TAS' => 'TAS', 'NT' => 'NT', 'ACT' => 'ACT']
                 )
             );
@@ -2091,19 +2090,21 @@ if ($canviewfull) {
         if ($ADMIN->fulltree && isset($settings)) {
             // LEGACY-REDIRECT-BANNER (v4.2.31): point everyone at the upload page.
             $uploadurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out();
-            $redirectbanner = '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:16px 20px;margin-bottom:24px;">' .
-            '<div style="display:flex;align-items:flex-start;gap:12px;">' .
-            '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>' .
-            '<div style="flex:1;">' .
-            '<div style="font-weight:600;color:#92400e;margin-bottom:4px;">Legacy page — you do not need this</div>' .
-            '<div style="color:#78350f;font-size:13px;line-height:1.5;">' .
-            'Your myID Machine Credential and password are managed in the <strong>lms-labs.com admin panel</strong> and ' .
-            'are never stored on this Moodle server. USI verification is performed by the platform on your behalf. ' .
-            'You can view the live verification status on the ' .
-            '<a href="' . $uploadurl . '" style="color:#1d4ed8;text-decoration:underline;font-weight:600;">USI Verification Status page →</a>. ' .
-            'The only settings below that still apply are the non-secret organisation ID and test-mode flag (normally ' .
-            'pushed automatically from the platform).' .
-            '</div></div></div></div>';
+            $redirectbanner = html_writer::div(
+                html_writer::div(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" '
+                    . 'stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-set-legacy-ic">'
+                    . '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/>'
+                    . '<path d="M12 17h.01"/></svg>'
+                    . html_writer::div(
+                        html_writer::div(get_string('lib_set_usilegacy_title', 'local_rtocompliance'), 'rtoc-set-legacy-title')
+                        . html_writer::div(get_string('lib_set_usilegacy_body', 'local_rtocompliance', $uploadurl), 'rtoc-set-legacy-text'),
+                        'rtoc-set-legacy-main'
+                    ),
+                    'rtoc-set-legacy-row'
+                ),
+                'rtoc-set-legacy'
+            );
             $usisettings->add(new admin_setting_heading('local_rtocompliance/usi_legacy_redirect', '', $redirectbanner));
 
             $usisettings->add(
@@ -2145,12 +2146,7 @@ if ($canviewfull) {
             // the sensitive keystore can never be stored on the Moodle server. Only the
             // non-secret organisation ID and test-mode flag remain here (and even those are
             // normally pushed automatically from the platform).
-            $credinfo = '<div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:12px 16px;margin-top:8px;font-size:13px;color:#065f46;">' .
-                '<strong>Credentials are managed in lms-labs.com.</strong> Your myGovID machine credential ' .
-                '(.p12/.pfx) and its password are uploaded in the <strong>lms-labs.com admin panel</strong> and never ' .
-                'stored on this Moodle server. USI verification is performed by the platform on your behalf, so there ' .
-                'is nothing to enter here beyond the organisation ID and test-mode flag above.' .
-                '</div>';
+            $credinfo = html_writer::div(get_string('lib_set_usicredinfo', 'local_rtocompliance'), 'rtoc-set-credinfo');
             $usisettings->add(new admin_setting_heading('local_rtocompliance/usi_push_info', '', $credinfo));
         }
 
@@ -2176,11 +2172,11 @@ if ($canviewfull) {
             );
 
             $delays = [
-                0 => 'Immediately on completion',
-                1 => '1 day after completion',
-                3 => '3 days after completion',
-                7 => '1 week after completion',
-                14 => '2 weeks after completion',
+                0 => get_string('lib_set_delay_0', 'local_rtocompliance'),
+                1 => get_string('lib_set_delay_1', 'local_rtocompliance'),
+                3 => get_string('lib_set_delay_3', 'local_rtocompliance'),
+                7 => get_string('lib_set_delay_7', 'local_rtocompliance'),
+                14 => get_string('lib_set_delay_14', 'local_rtocompliance'),
             ];
             $surveysettings->add(
                 new admin_setting_configselect(
@@ -2197,7 +2193,7 @@ if ($canviewfull) {
                     'local_rtocompliance/autosurveyemailsubject',
                     get_string('autosurveyemailsubject', 'local_rtocompliance'),
                     get_string('autosurveyemailsubject_desc', 'local_rtocompliance'),
-                    'We value your feedback - Quality Indicator Survey',
+                    get_string('lib_set_surveysubject_default', 'local_rtocompliance'),
                     PARAM_TEXT
                 )
             );

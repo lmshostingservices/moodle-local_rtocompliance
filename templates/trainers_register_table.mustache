@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers_register_table
+
+    Shared data table used by the trainers/governance group of register pages
+    (governance, validation, risk, supervision, transitions, insurance, third party, audit...).
+    All visible text arrives already translated from PHP.
+
+    Context variables required for this template:
+    * tableclass - CSS classes of the table.
+    * tableid - Optional table id.
+    * headers - Column headers: label, title (tooltip), thclass.
+    * rows - Rows: rowclass, cells.
+    * rows.cells - Cells: tdclass, text (escaped), html (already safe HTML, e.g. format_string()),
+      strong, small, muted, badge, badgeclass, badgetitle, br (line break before the text), sub (small
+      muted second line), links (url, label, class, linktitle, confirm), suffix.
+
+    Example context (json):
+    {
+        "tableclass": "data-table",
+        "headers": [{"label": "Name", "title": "Full name"}, {"label": "Status"}, {"label": "Actions"}],
+        "rows": [
+            {"cells": [
+                {"strong": true, "html": "Jane Smith", "sub": "Director"},
+                {"badge": true, "badgeclass": "badge-success", "badgetitle": "Done", "text": "Completed"},
+                {"links": [{"url": "https://example.com/edit", "label": "Edit", "class": "btn btn-sm btn-secondary",
+                  "linktitle": "Edit this record"}]}
+            ]}
+        ]
+    }
+}}
+<table class="{{tableclass}}"{{#tableid}} id="{{tableid}}"{{/tableid}}>
+    <thead>
+        <tr>
+            {{#headers}}
+            <th{{#thclass}} class="{{thclass}}"{{/thclass}}{{#title}} title="{{title}}"{{/title}}>{{label}}</th>
+            {{/headers}}
+        </tr>
+    </thead>
+    <tbody>
+        {{#rows}}
+        <tr{{#rowclass}} class="{{rowclass}}"{{/rowclass}}>
+            {{#cells}}
+            <td{{#tdclass}} class="{{tdclass}}"{{/tdclass}}>{{> local_rtocompliance/trainers_register_cell }}</td>
+            {{/cells}}
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>

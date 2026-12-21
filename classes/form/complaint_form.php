@@ -30,7 +30,7 @@ require_once($CFG->libdir . '/formslib.php');
 
 class complaint_form extends \moodleform {
     protected function definition() {
-        global $CFG, $DB, $PAGE;
+        global $CFG, $DB, $PAGE, $OUTPUT;
         $PAGE->requires->js_call_amd('local_rtocompliance/ai_resolution', 'init', [[
             'button' => 'rtoc-resolution-ai-btn',
             'status' => 'rtoc-resolution-ai-status',
@@ -103,28 +103,18 @@ class complaint_form extends \moodleform {
         $mform->addRule('category', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('category', 'complaint_category', 'local_rtocompliance');
 
-        $subcategoryoptions = [
-            '' => get_string('choosedots'),
-            'training_quality' => 'Trainer/Assessor Quality',
-            'training_content' => 'Training Content/Materials',
-            'training_delivery' => 'Delivery Method Issues',
-            'training_schedule' => 'Scheduling/Timing Problems',
-            'assessment_fairness' => 'Assessment Fairness',
-            'assessment_feedback' => 'Assessment Feedback',
-            'assessment_timing' => 'Assessment Timing',
-            'assessment_methods' => 'Assessment Methods',
-            'service_communication' => 'Communication Issues',
-            'service_admin' => 'Administrative Errors',
-            'service_support' => 'Support Services',
-            'service_fees' => 'Fees/Billing Issues',
-            'conduct_staff' => 'Staff Conduct',
-            'conduct_student' => 'Student Conduct',
-            'conduct_discrimination' => 'Discrimination/Harassment',
-            'facilities_equipment' => 'Equipment Issues',
-            'facilities_access' => 'Accessibility Issues',
-            'facilities_safety' => 'Safety Concerns',
-            'other' => 'Other (specify in description)',
-        ];
+        $subcategoryoptions = ['' => get_string('choosedots')];
+        foreach (
+            [
+                'training_quality', 'training_content', 'training_delivery', 'training_schedule',
+                'assessment_fairness', 'assessment_feedback', 'assessment_timing', 'assessment_methods',
+                'service_communication', 'service_admin', 'service_support', 'service_fees',
+                'conduct_staff', 'conduct_student', 'conduct_discrimination',
+                'facilities_equipment', 'facilities_access', 'facilities_safety', 'other',
+            ] as $sub
+        ) {
+            $subcategoryoptions[$sub] = get_string('kcmp_f_sub_' . $sub, 'local_rtocompliance');
+        }
         $mform->addElement('select', 'subcategory', get_string('complaint_subcategory', 'local_rtocompliance'), $subcategoryoptions);
         $mform->addHelpButton('subcategory', 'complaint_subcategory', 'local_rtocompliance');
 
@@ -139,10 +129,10 @@ class complaint_form extends \moodleform {
         $mform->addHelpButton('description', 'complaint_description', 'local_rtocompliance');
 
         // Standard 2.7 procedural fairness: respondent and opportunity to respond.
-        $mform->addElement('text', 'respondentname', 'Respondent (person/party the complaint is against)', ['size' => 50, 'maxlength' => 255]);
+        $mform->addElement('text', 'respondentname', get_string('kcmp_f_respondentname', 'local_rtocompliance'), ['size' => 50, 'maxlength' => 255]);
         $mform->setType('respondentname', PARAM_TEXT);
 
-        $mform->addElement('textarea', 'respondentresponse', "Respondent's response (opportunity to respond)", ['rows' => 5, 'cols' => 80]);
+        $mform->addElement('textarea', 'respondentresponse', get_string('kcmp_f_respondentresponse', 'local_rtocompliance'), ['rows' => 5, 'cols' => 80]);
         $mform->setType('respondentresponse', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
         $priorityoptions = [
@@ -203,30 +193,16 @@ class complaint_form extends \moodleform {
         $mform->addHelpButton('actualresolutiondate', 'actualresolutiondate', 'local_rtocompliance');
 
         // Standard 2.7 procedural fairness: outcome communicated to all parties.
-        $mform->addElement('date_selector', 'dateoutcomecommunicated', 'Date outcome communicated to all parties', ['optional' => true]);
+        $mform->addElement('date_selector', 'dateoutcomecommunicated', get_string('kcmp_f_dateoutcomecommunicated', 'local_rtocompliance'), ['optional' => true]);
 
         $mform->addElement('textarea', 'resolution', get_string('resolution', 'local_rtocompliance'), ['rows' => 5, 'cols' => 80]);
         $mform->setType('resolution', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('resolution', 'resolution', 'local_rtocompliance');
 
-        // FIX-COMPLAINT-PHP-ERROR: Use NOWDOC to avoid PHP single-quoted string parse errors
-        // caused by JavaScript regex patterns containing single-quoted empty strings ('').
-        $rtocaihtml = <<<'RTOCAIBLOCK'
-<div class="rtoc-ai-assist-bar" style="margin:-0.25rem 0 0.75rem 0;">
-    <button type="button" id="rtoc-resolution-ai-btn" class="btn btn-sm btn-outline-secondary"
-            style="display:inline-flex;align-items:center;gap:5px;font-size:0.82em;">
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-            <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
-        </svg>
-        Generate with AI
-    </button>
-    <span id="rtoc-resolution-ai-status" style="margin-left:8px;font-size:0.82em;color:#666;display:none;">Generating...</span>
-</div>
-
-RTOCAIBLOCK;
-        $mform->addElement('html', $rtocaihtml);
+        $mform->addElement('html', $OUTPUT->render_from_template('local_rtocompliance/complaint_form_ai', [
+            'buttonid' => 'rtoc-resolution-ai-btn',
+            'statusid' => 'rtoc-resolution-ai-status',
+        ]));
 
         $satisfactoryoptions = [
             '' => get_string('choosedots'),

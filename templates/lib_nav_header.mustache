@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/lib_nav_header
+
+    Breadcrumb bar shown at the top of every plugin page except the dashboard.
+
+    Context variables required for this template:
+    * dashboardurl - Dashboard URL.
+    * hasparent - Whether a parent page crumb is shown.
+    * parenturl - Parent page URL.
+    * parentpage - Parent page title.
+    * currentpage - Current page title.
+    * faqurl - FAQ page URL.
+    * helpurl - Support centre URL (with optional anchor).
+
+    Example context (json):
+    {
+        "dashboardurl": "https://example.com/local/rtocompliance/index.php",
+        "hasparent": true,
+        "parenturl": "https://example.com/local/rtocompliance/tas.php",
+        "parentpage": "Training Strategies",
+        "currentpage": "Edit TAS",
+        "faqurl": "https://example.com/local/rtocompliance/faq.php",
+        "helpurl": "https://example.com/local/rtocompliance/support.php#tas"
+    }
+}}
+<div class="rtoc-nav-header">
+    <div class="rtoc-nav-left">
+        <a href="{{dashboardurl}}" class="rtoc-nav-dashboard-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-nav-icon"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+            <span>{{#str}}lib_nav_dashboard, local_rtocompliance{{/str}}</span>
+        </a>
+        <span class="rtoc-nav-separator">/</span>
+        {{#hasparent}}
+        <a href="{{parenturl}}" class="rtoc-nav-breadcrumb-link">{{parentpage}}</a>
+        <span class="rtoc-nav-separator">/</span>
+        {{/hasparent}}
+        <span class="rtoc-nav-current">{{currentpage}}</span>
+    </div>
+    <div class="rtoc-nav-right">
+        <a href="{{faqurl}}" class="rtoc-nav-help-btn rtoc-nav-faq-btn" title="{{#str}}lib_navh_faq_title, local_rtocompliance{{/str}}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-nav-icon"><path d="M8 10h8M8 14h5"/><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>{{#str}}lib_nav_faq, local_rtocompliance{{/str}}</span>
+        </a>
+        <a href="{{helpurl}}" class="rtoc-nav-help-btn" target="_blank" title="{{#str}}lib_navh_help_title, local_rtocompliance{{/str}}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-nav-icon"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            <span>{{#str}}lib_navh_help, local_rtocompliance{{/str}}</span>
+        </a>
+    </div>
+</div>

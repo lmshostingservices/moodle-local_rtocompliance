@@ -1,0 +1,41 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/validation_edit
+
+    Validation event edit page body: TAE advisory (toggled by validation_edit.js), the form and the
+    hidden AI Suggest configuration element.
+
+    Context variables required for this template:
+    * showadvisory - Show the TAE advisory initially.
+    * formhtml - Rendered moodleform HTML.
+    * apibase - AI API base URL.
+    * byokattributes - Pre-escaped data-* attribute string from \local_rtocompliance\byok::page_attributes_html().
+
+    Example context (json):
+    {
+        "showadvisory": false,
+        "formhtml": "<form></form>",
+        "apibase": "https://lms-labs.com",
+        "byokattributes": ""
+    }
+}}
+<div id="rtoc-tae-validation-advisory" class="alert alert-info gvle-advisory"{{^showadvisory}} style="display:none;"{{/showadvisory}}>
+    <strong>{{#str}} gvle_tae_label, local_rtocompliance {{/str}}</strong> {{#str}} gvle_tae_text, local_rtocompliance {{/str}}
+</div>
+{{{formhtml}}}
+<div id="rtoc-val-ai-config" data-api-base="{{apibase}}"{{{byokattributes}}} style="display:none;"></div>

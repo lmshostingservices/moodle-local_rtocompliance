@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/tas_edit_cohort_helper
+
+    Smart cohort and entry requirements builder shown in Section 2 of the TAS editor.
+    The element ids are used by the local_rtocompliance/tas_cohorts module.
+
+    Context variables required for this template:
+    * levels - array of {value, label} AQF level options
+
+    Example context (json):
+    {
+        "levels": [{"value": "Cert I", "label": "Certificate I"}]
+    }
+}}
+<div id="rtoc-cohort-helper" class="tase-cohort-helper">
+    <strong class="tase-cohort-title">{{#str}}tase_cohort_title, local_rtocompliance{{/str}}</strong>
+    <p class="tase-cohort-intro">{{#str}}tase_cohort_intro, local_rtocompliance{{/str}}</p>
+    <div class="tase-cohort-row">
+        <div>
+            <label class="tase-cohort-label" for="rtoc-aqf-level">{{#str}}tase_cohort_aqflevel, local_rtocompliance{{/str}}</label>
+            <select id="rtoc-aqf-level" class="tase-cohort-select">
+                <option value="">{{#str}}tase_cohort_selectlevel, local_rtocompliance{{/str}}</option>
+                {{#levels}}
+                <option value="{{value}}">{{label}}</option>
+                {{/levels}}
+            </select>
+        </div>
+        <div id="rtoc-school-info" class="tase-school-info">
+            {{#str}}tase_cohort_schooleq, local_rtocompliance{{/str}} <strong id="rtoc-school-eq"></strong>
+        </div>
+    </div>
+    <div id="rtoc-cohort-grid" class="tase-cohort-grid">
+        <label class="tase-cohort-label tase-cohort-label-grid">{{#str}}tase_cohort_select, local_rtocompliance{{/str}}</label>
+        <div id="rtoc-cohort-checkboxes" class="tase-cohort-checkboxes"></div>
+        <div class="tase-cohort-mature">{{#str}}tase_cohort_mature, local_rtocompliance{{/str}}</div>
+        <div class="tase-cohort-actions">
+            <button type="button" id="rtoc-apply-section2" class="btn btn-primary tase-btn-13">{{#str}}tase_cohort_apply, local_rtocompliance{{/str}}</button>
+            <button type="button" id="rtoc-clear-cohorts" class="btn btn-outline-secondary tase-btn-13">{{#str}}tase_cohort_clear, local_rtocompliance{{/str}}</button>
+            <span id="rtoc-cohort-status" class="tase-cohort-status"></span>
+        </div>
+    </div>
+</div>

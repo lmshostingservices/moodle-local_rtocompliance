@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/surveys
+
+    Quality Indicator surveys landing page: statistics, one card per questionnaire and the report links.
+
+    Context variables required for this template:
+    * statcards - Rendered statistics cards HTML.
+    * year - Current survey year.
+    * typecards - Questionnaires: title, description, sendurl, sendtip, responsesurl, responsestip,
+      runform (false, or action, sesskey, type, year, label, confirm), norespstip, responses, pending.
+    * summaryurl - QI summary report URL.
+    * aiurl - AI survey analysis page URL.
+
+    Example context (json):
+    {
+        "statcards": "",
+        "year": 2026,
+        "typecards": [
+            {
+                "title": "Learner Questionnaire",
+                "description": "The standard AQTF Learner Questionnaire (LQ).",
+                "sendurl": "https://example.com/send",
+                "sendtip": "Send",
+                "responsesurl": "https://example.com/responses",
+                "responsestip": "Responses",
+                "runform": {"action": "https://example.com/ai", "sesskey": "abc", "type": "learner", "year": "2026",
+                    "label": "Run AI Analysis (2 responses)", "confirm": "Run?"},
+                "norespstip": "No responses yet",
+                "responses": 2,
+                "pending": 0
+            }
+        ],
+        "summaryurl": "https://example.com/qi",
+        "aiurl": "https://example.com/ai"
+    }
+}}
+<div class="surveys-container">
+    <div class="compliance-header">
+        <h2>{{#str}} surveys, local_rtocompliance {{/str}}</h2>
+    </div>
+    <p class="text-muted qsv-intro">{{#str}} qsv_intro, local_rtocompliance {{/str}}</p>
+    {{{statcards}}}
+    {{#typecards}}
+    <div class="survey-type-card">
+        <h3>{{title}}</h3>
+        <p>{{description}}</p>
+        <div class="rtoc-flex-row">
+            <a href="{{sendurl}}" class="btn btn-primary" title="{{sendtip}}">{{#str}} survey_send, local_rtocompliance {{/str}}</a>
+            <a href="{{responsesurl}}" class="btn btn-secondary" title="{{responsestip}}">{{#str}} survey_responses, local_rtocompliance {{/str}}</a>
+            {{#runform}}
+            <form method="post" action="{{action}}" class="qsv-inline-form">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="analyze">
+                <input type="hidden" name="type" value="{{type}}">
+                <input type="hidden" name="year" value="{{year}}">
+                <button type="submit" class="btn btn-primary" title="{{#cleanstr}} qsv_run_tip, local_rtocompliance {{/cleanstr}}" data-rtoc-confirm="{{confirm}}" data-rtoc-spin="{{#cleanstr}} qsv_spin, local_rtocompliance {{/cleanstr}}">{{label}}</button>
+            </form>
+            {{/runform}}
+            {{^runform}}
+            <span class="btn btn-secondary disabled" title="{{norespstip}}" aria-disabled="true">{{#str}} qsv_noresp, local_rtocompliance {{/str}}</span>
+            {{/runform}}
+        </div>
+        <div class="survey-stats">
+            <div class="survey-stat">
+                <div class="survey-stat-value">{{responses}}</div>
+                <div class="survey-stat-label">{{#str}} qsv_responsesyear, local_rtocompliance, {{year}} {{/str}}</div>
+            </div>
+            <div class="survey-stat">
+                <div class="survey-stat-value">{{pending}}</div>
+                <div class="survey-stat-label">{{#str}} qsv_pending, local_rtocompliance {{/str}}</div>
+            </div>
+        </div>
+    </div>
+    {{/typecards}}
+    <div class="rtoc-action-row">
+        <a href="{{summaryurl}}" class="btn btn-outline-primary" title="{{#cleanstr}} qsv_summary_tip, local_rtocompliance {{/cleanstr}}">{{#str}} survey_summary, local_rtocompliance {{/str}}</a>
+        <a href="{{aiurl}}" class="btn btn-primary qsv-ai-gradient" title="{{#cleanstr}} qsv_aianalysis_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qsv_aianalysis, local_rtocompliance {{/str}}</a>
+    </div>
+</div>

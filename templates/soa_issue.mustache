@@ -1,0 +1,225 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/soa_issue
+
+    Multi-unit Statement of Attainment wizard (soa_issue.php). Element ids are used by amd/src/soa_issue.js.
+
+    Context variables required for this template:
+    * balclass - Credit balance badge class.
+    * ballabel - Credit balance badge text.
+    * showbuy - Whether the "How credits work" link is shown.
+    * buyurl - Credits information URL.
+    * qualfilter - Qualification filter options: value, label.
+    * hasparents - Whether the parent category filter is shown.
+    * parentfilter - Parent category options: value, qualcode, qualname, label.
+    * hassubs - Whether the sub-category filter is shown.
+    * subfilter - Sub-category options: value, parent, label.
+    * hascourses - Whether the course filter is shown.
+    * coursefilter - Course options: value, catpath, label.
+    * students - Student options: value, quals, cats, catpath, courses, username, email, label.
+
+    Example context (json):
+    {
+        "balclass": "csoa-bal-ok",
+        "ballabel": "UNLIMITED",
+        "showbuy": false,
+        "buyurl": "",
+        "qualfilter": [{"value": "BSB40120", "label": "BSB40120 — Certificate IV in Business"}],
+        "hasparents": false,
+        "parentfilter": [],
+        "hassubs": false,
+        "subfilter": [],
+        "hascourses": false,
+        "coursefilter": [],
+        "students": [{"value": 3, "quals": "BSB40120", "cats": "", "catpath": "", "courses": "", "username": "stu1",
+            "email": "stu1@example.com", "label": "Student, Sam (stu1 · stu1@example.com)"}]
+    }
+}}
+<div class="csoa-credits">
+    <div><strong class="csoa-credits-label">{{#str}} csoa_creditcost, local_rtocompliance {{/str}}</strong> <span class="csoa-credits-text">{{#str}} csoa_creditcost_text, local_rtocompliance {{/str}}</span></div>
+    <div class="csoa-credits-balance">{{#str}} csoa_currentbalance, local_rtocompliance {{/str}} <span class="csoa-bal {{balclass}}">{{ballabel}}</span>
+        {{#showbuy}} <a href="{{buyurl}}" target="_blank" rel="noopener" class="csoa-credits-link">{{#str}} csoa_howcredits, local_rtocompliance {{/str}}</a>{{/showbuy}}
+    </div>
+</div>
+
+<div id="rtoc-soa-wrap" class="csoa-wrap">
+    <div class="rtoc-soa-card csoa-card csoa-fullrow">
+        <h3 class="csoa-steph"><span class="csoa-stepnum">1</span> {{#str}} csoa_step1, local_rtocompliance {{/str}}</h3>
+        <label class="csoa-label">{{#str}} csoa_findstudent, local_rtocompliance {{/str}}</label>
+        <div class="csoa-filters">
+            <div class="csoa-fgrp"><span class="csoa-flbl">{{#str}} csoa_f_qual, local_rtocompliance {{/str}}</span>
+                <select id="rtoc-soa-filter-qual" title="{{#cleanstr}} csoa_f_qual_tip, local_rtocompliance {{/cleanstr}}" class="csoa-fsel">
+                    <option value="">{{#str}} cqr_allquals, local_rtocompliance {{/str}}</option>
+                    {{#qualfilter}}<option value="{{value}}">{{label}}</option>{{/qualfilter}}
+                </select></div>
+            {{#hasparents}}
+            <div class="csoa-fgrp"><span class="csoa-flbl">{{#str}} csoa_f_parent, local_rtocompliance {{/str}}</span>
+                <select id="rtoc-soa-filter-parent" title="{{#cleanstr}} csoa_f_parent_tip, local_rtocompliance {{/cleanstr}}" class="csoa-fsel">
+                    <option value="">{{#str}} csoa_f_allparents, local_rtocompliance {{/str}}</option>
+                    {{#parentfilter}}<option value="{{value}}" data-qualcode="{{qualcode}}" data-qualname="{{qualname}}">{{label}}</option>{{/parentfilter}}
+                </select></div>
+            {{/hasparents}}
+            {{#hassubs}}
+            <div class="csoa-fgrp"><span class="csoa-flbl">{{#str}} csoa_f_sub, local_rtocompliance {{/str}}</span>
+                <select id="rtoc-soa-filter-sub" title="{{#cleanstr}} csoa_f_sub_tip, local_rtocompliance {{/cleanstr}}" class="csoa-fsel">
+                    <option value="">{{#str}} cqr_allsubcategories, local_rtocompliance {{/str}}</option>
+                    {{#subfilter}}<option value="{{value}}" data-parent="{{parent}}">{{label}}</option>{{/subfilter}}
+                </select></div>
+            {{/hassubs}}
+            {{#hascourses}}
+            <div class="csoa-fgrp"><span class="csoa-flbl">{{#str}} csoa_f_course, local_rtocompliance {{/str}}</span>
+                <select id="rtoc-soa-filter-course" title="{{#cleanstr}} csoa_f_course_tip, local_rtocompliance {{/cleanstr}}" class="csoa-fsel">
+                    <option value="">{{#str}} cqr_allcourses, local_rtocompliance {{/str}}</option>
+                    {{#coursefilter}}<option value="{{value}}" data-catpath="{{catpath}}">{{label}}</option>{{/coursefilter}}
+                </select></div>
+            {{/hascourses}}
+        </div>
+        <select id="rtoc-soa-userid" name="userid" class="csoa-hiddenselect" aria-hidden="true">
+            <option value="">{{#str}} choosedots, core {{/str}}</option>
+            {{#students}}<option value="{{value}}" data-quals="{{quals}}" data-cats="{{cats}}" data-catpath="{{catpath}}" data-courses="{{courses}}" data-username="{{username}}" data-email="{{email}}">{{label}}</option>{{/students}}
+        </select>
+        <div id="rtoc-picker-wrap" class="csoa-relative"></div>
+        <div id="rtoc-soa-picker-hint" class="csoa-hint">{{#str}} csoa_pickerhint, local_rtocompliance {{/str}}</div>
+        <div id="rtoc-student-card" class="csoa-studentcard" style="display:none;"></div>
+    </div>
+
+    <div id="rtoc-soa-left" class="csoa-order3">
+        <div id="rtoc-soa-options-card" class="csoa-card csoa-optionscard" style="display:none;">
+            <h3 class="csoa-steph"><span class="csoa-stepnum">3</span> {{#str}} csoa_step3, local_rtocompliance {{/str}}</h3>
+            <label class="csoa-label4" for="rtoc-soa-doctype">{{#str}} csoa_doctype, local_rtocompliance {{/str}}</label>
+            <select id="rtoc-soa-doctype" class="csoa-input csoa-mb10">
+                <option value="qualification">{{#str}} csoa_doctype_qual, local_rtocompliance {{/str}}</option>
+                <option value="skillset">{{#str}} csoa_doctype_skillset, local_rtocompliance {{/str}}</option>
+                <option value="standalone">{{#str}} csoa_doctype_standalone, local_rtocompliance {{/str}}</option>
+            </select>
+            <div id="rtoc-soa-ref-fields">
+                <label id="rtoc-soa-refcode-label" class="csoa-label4" for="rtoc-soa-qualcode">{{#str}} csoa_qualcode, local_rtocompliance {{/str}}</label>
+                <input type="text" id="rtoc-soa-qualcode" placeholder="{{#cleanstr}} csoa_qualcode_ph, local_rtocompliance {{/cleanstr}}" class="csoa-input csoa-mb8">
+                <label id="rtoc-soa-refname-label" class="csoa-label4" for="rtoc-soa-qualname">{{#str}} csoa_qualname, local_rtocompliance {{/str}}</label>
+                <input type="text" id="rtoc-soa-qualname" placeholder="{{#cleanstr}} csoa_qualname_ph, local_rtocompliance {{/cleanstr}}" class="csoa-input csoa-mb8">
+            </div>
+            <label class="csoa-label4" for="rtoc-soa-notes">{{#str}} csoa_notes, local_rtocompliance {{/str}}</label>
+            <textarea id="rtoc-soa-notes" rows="2" placeholder="{{#cleanstr}} csoa_notes_ph, local_rtocompliance {{/cleanstr}}" class="csoa-input csoa-textarea"></textarea>
+            <div class="mt-2">
+                <label class="csoa-bypass"><input type="checkbox" id="rtoc-soa-bypass"> {{#str}} csoa_bypass, local_rtocompliance {{/str}}</label>
+            </div>
+        </div>
+
+        <div id="rtoc-soa-generate-card" class="csoa-card" style="display:none;">
+            <div id="rtoc-soa-selection-summary" class="csoa-selsummary">{{#str}} csoa_nounitsselected, local_rtocompliance {{/str}}</div>
+            <div id="rtoc-soa-compliance-summary" class="csoa-mb12"></div>
+            <button id="rtoc-soa-generate-btn" class="btn btn-primary w-100" disabled title="{{#cleanstr}} csoa_generate_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_generate, local_rtocompliance {{/str}}</button>
+            <div id="rtoc-soa-result" class="mt-2" style="display:none;"></div>
+        </div>
+    </div>
+
+    <div id="rtoc-soa-right" class="csoa-order2">
+        <div id="rtoc-soa-units-placeholder" class="rtoc-soa-card csoa-card csoa-placeholder">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="csoa-placeholder-icon" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <div class="csoa-placeholder-title">{{#str}} csoa_placeholder_title, local_rtocompliance {{/str}}</div>
+            <div class="csoa-small85">{{#str}} csoa_placeholder_body, local_rtocompliance {{/str}}</div>
+        </div>
+
+        <div id="rtoc-soa-units-panel" style="display:none;">
+            <div id="rtoc-soa-autodetect" class="csoa-mb14" style="display:none;"></div>
+            <div class="rtoc-soa-card csoa-card csoa-mb16">
+                <div class="csoa-unithead">
+                    <h3 class="csoa-steph csoa-m0"><span class="csoa-stepnum">2</span> <span id="rtoc-unit-heading">{{#str}} csoa_eligibleunits, local_rtocompliance {{/str}}</span></h3>
+                    <div class="csoa-filterrows">
+                        <div class="csoa-filterrow">
+                            <input type="text" id="rtoc-unit-search" placeholder="{{#cleanstr}} csoa_unitsearch_ph, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} csoa_unitsearch_ph, local_rtocompliance {{/cleanstr}}" class="csoa-ctl csoa-grow">
+                            <select id="rtoc-unit-filter-group" class="csoa-ctl" aria-label="{{#cleanstr}} cqr_allquals, local_rtocompliance {{/cleanstr}}"><option value="">{{#str}} cqr_allquals, local_rtocompliance {{/str}}</option></select>
+                            <select id="rtoc-unit-filter-compliance" class="csoa-ctl" aria-label="{{#cleanstr}} csoa_allcompliance, local_rtocompliance {{/cleanstr}}">
+                                <option value="">{{#str}} csoa_allcompliance, local_rtocompliance {{/str}}</option>
+                                <option value="ok">{{#str}} csoa_compliantonly, local_rtocompliance {{/str}}</option>
+                                <option value="warn">{{#str}} csoa_haswarnings, local_rtocompliance {{/str}}</option>
+                                <option value="err">{{#str}} csoa_haserrors, local_rtocompliance {{/str}}</option>
+                            </select>
+                        </div>
+                        <div class="csoa-filterrow">
+                            <select id="rtoc-unit-filter-outcome" class="csoa-ctl csoa-ctl-sm" aria-label="{{#cleanstr}} csoa_alloutcomes, local_rtocompliance {{/cleanstr}}">
+                                <option value="">{{#str}} csoa_alloutcomes, local_rtocompliance {{/str}}</option>
+                                <option value="20">{{#str}} csoa_oc_20, local_rtocompliance {{/str}}</option>
+                                <option value="51">{{#str}} csoa_oc_51, local_rtocompliance {{/str}}</option>
+                                <option value="60">{{#str}} csoa_oc_60, local_rtocompliance {{/str}}</option>
+                                <option value="8x">{{#str}} csoa_oc_8x, local_rtocompliance {{/str}}</option>
+                            </select>
+                            <label class="csoa-checklabel"><input type="checkbox" id="rtoc-unit-hide-issued"> {{#str}} csoa_hideissued, local_rtocompliance {{/str}}</label>
+                            <label class="csoa-datelabel" for="rtoc-unit-date-from">{{#str}} csoa_completedfrom, local_rtocompliance {{/str}}</label>
+                            <input type="date" id="rtoc-unit-date-from" class="csoa-date">
+                            <label class="csoa-datelabel" for="rtoc-unit-date-to">{{#str}} csoa_to, local_rtocompliance {{/str}}</label>
+                            <input type="date" id="rtoc-unit-date-to" class="csoa-date">
+                            <button id="rtoc-unit-clear-filters" class="btn btn-sm btn-secondary text-nowrap" title="{{#cleanstr}} csoa_clearfilters_tip, local_rtocompliance {{/cleanstr}}">&#10005; {{#str}} csoa_clearfilters, local_rtocompliance {{/str}}</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cqr-explainer">
+                    <div class="cqr-explainer-title">{{#str}} csoa_about_title, local_rtocompliance {{/str}}</div>
+                    <div class="cqr-explainer-body">{{#str}} csoa_about_body, local_rtocompliance {{/str}}</div>
+                    <div class="cqr-explainer-grid">
+                        <div><strong>{{#str}} csoa_col_code, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} csoa_about_code, local_rtocompliance {{/str}}</div>
+                        <div><strong>{{#str}} csoa_col_title, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} csoa_about_title_desc, local_rtocompliance {{/str}}</div>
+                        <div><strong>{{#str}} csoa_col_qual, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} csoa_about_qual, local_rtocompliance {{/str}}</div>
+                        <div><strong>{{#str}} csoa_col_completed, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} csoa_about_completed, local_rtocompliance {{/str}}</div>
+                        <div><strong>{{#str}} csoa_col_outcome, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} csoa_about_outcome, local_rtocompliance {{/str}}</div>
+                        <div><strong>{{#str}} csoa_col_compliance, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} csoa_about_compliance, local_rtocompliance {{/str}}</div>
+                    </div>
+                </div>
+
+                <div class="csoa-scroll">
+                    <table id="rtoc-unit-table" class="csoa-unittable">
+                        <thead>
+                            <tr class="csoa-unittable-head">
+                                <th class="csoa-th csoa-th-cb" title="{{#cleanstr}} csoa_th_tick_tip, local_rtocompliance {{/cleanstr}}"><input type="checkbox" id="rtoc-select-all" title="{{#cleanstr}} csoa_selectallvisible, local_rtocompliance {{/cleanstr}}" class="csoa-pointer"></th>
+                                <th class="csoa-th csoa-pointer text-nowrap" data-sort="code" title="{{#cleanstr}} csoa_th_code_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_col_code, local_rtocompliance {{/str}} <span class="rtoc-sort-icon">↕</span></th>
+                                <th class="csoa-th csoa-pointer" data-sort="title" title="{{#cleanstr}} csoa_th_title_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_col_title, local_rtocompliance {{/str}} <span class="rtoc-sort-icon">↕</span></th>
+                                <th class="csoa-th csoa-pointer" data-sort="group" title="{{#cleanstr}} csoa_th_qual_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_col_qual, local_rtocompliance {{/str}} <span class="rtoc-sort-icon">↕</span></th>
+                                <th class="csoa-th csoa-pointer text-nowrap" data-sort="date" title="{{#cleanstr}} csoa_th_date_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_col_completed, local_rtocompliance {{/str}} <span class="rtoc-sort-icon">↕</span></th>
+                                <th class="csoa-th csoa-pointer text-nowrap" data-sort="outcome" title="{{#cleanstr}} csoa_th_outcome_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_col_outcome, local_rtocompliance {{/str}} <span class="rtoc-sort-icon">↕</span></th>
+                                <th class="csoa-th text-nowrap" title="{{#cleanstr}} csoa_th_compliance_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_col_compliance, local_rtocompliance {{/str}}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rtoc-unit-tbody"></tbody>
+                    </table>
+                </div>
+
+                <div class="csoa-tableactions">
+                    <div id="rtoc-table-counter" class="csoa-counter"></div>
+                    <div class="csoa-btnrow">
+                        <button id="rtoc-select-compliant" class="btn btn-sm btn-secondary" title="{{#cleanstr}} csoa_selectcompliant_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_selectcompliant, local_rtocompliance {{/str}}</button>
+                        <button id="rtoc-deselect-all" class="btn btn-sm btn-secondary" title="{{#cleanstr}} csoa_deselectall_tip, local_rtocompliance {{/cleanstr}}">{{#str}} csoa_deselectall, local_rtocompliance {{/str}}</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="rtoc-soa-groups-panel" class="rtoc-soa-card csoa-card">
+                <h3 class="csoa-groupsh">{{#str}} csoa_groups, local_rtocompliance {{/str}}</h3>
+                <p class="csoa-groupsp">{{#str}} csoa_groups_help, local_rtocompliance {{/str}}</p>
+                <div id="rtoc-groups-list"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="rtoc-soa-loading" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.3);z-index:9999;align-items:center;justify-content:center;">
+    <div class="csoa-loadingbox">
+        <div class="csoa-loadingtitle">{{#str}} csoa_generating, local_rtocompliance {{/str}}</div>
+        <div class="csoa-loadingtext">{{#str}} csoa_generating_text, local_rtocompliance {{/str}}</div>
+    </div>
+</div>

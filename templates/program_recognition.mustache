@@ -1,0 +1,120 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/program_recognition
+
+    Qualification recognition register: counts, register lookup with progress panel, and the code table.
+    The lookup form posts to the page with JavaScript off; local_rtocompliance/recognition_progress takes
+    over the submit and fills the progress panel (ids rtoc-recognition-*) with JavaScript on.
+
+    Context variables required for this template:
+    * cards - Count cards: count, colour, id, label.
+    * action - Form target URL.
+    * sesskey - Session key.
+    * hasrows - Whether there are qualification codes.
+    * rows - Codes: code, statelabel, badge, manual, notes, checked, register, registertitle, registerdate,
+      students, options (value, label, selected).
+
+    Example context (json):
+    {
+        "cards": [{"count": 3, "colour": "success", "id": "rtoc-count-recognised", "label": "Recognised"}],
+        "action": "#",
+        "sesskey": "abc",
+        "hasrows": true,
+        "rows": [{
+            "code": "BSB50120", "statelabel": "Recognised", "badge": "badge-success", "manual": false,
+            "notes": "", "checked": true, "register": "Found on the register", "registertitle": "Diploma of Business",
+            "registerdate": "1 January 2026", "students": 4,
+            "options": [{"value": "recognised", "label": "Recognised", "selected": true}]
+        }]
+    }
+}}
+<div class="alert alert-info">
+    <p>{{#str}}recognition_intro, local_rtocompliance{{/str}}</p>
+    <p class="mb-0">{{#str}}recognition_intro2, local_rtocompliance{{/str}}</p>
+</div>
+<div class="row mb-3">
+    {{#cards}}
+    <div class="col-md-4">
+        <div class="card border-{{colour}} mb-2">
+            <div class="card-body py-2">
+                <h3 class="mb-0 text-{{colour}}" id="{{id}}">{{count}}</h3>
+                <div class="small text-muted">{{label}}</div>
+            </div>
+        </div>
+    </div>
+    {{/cards}}
+</div>
+<form method="post" action="{{action}}" class="mb-2" id="rtoc-recognition-lookup-form">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="action" value="lookup">
+    <button type="submit" class="btn btn-primary">{{#str}}recognition_runlookup, local_rtocompliance{{/str}}</button>
+    <span class="text-muted ml-2 small">{{#str}}recognition_runlookup_help, local_rtocompliance{{/str}}</span>
+</form>
+<div class="mb-4" id="rtoc-recognition-progress" hidden="hidden">
+    <div class="progress prr-progress">
+        <div class="progress-bar progress-bar-striped progress-bar-animated prr-bar" id="rtoc-recognition-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+    </div>
+    <div class="mt-2" id="rtoc-recognition-label" role="status" aria-live="polite"></div>
+    <div class="mt-2 prr-log" id="rtoc-recognition-log"></div>
+</div>
+{{#hasrows}}
+<table class="generaltable">
+    <thead>
+        <tr>
+            <th class="header c0" scope="col">{{#str}}recognition_col_code, local_rtocompliance{{/str}}</th>
+            <th class="header c1" scope="col">{{#str}}recognition_col_state, local_rtocompliance{{/str}}</th>
+            <th class="header c2" scope="col">{{#str}}recognition_col_register, local_rtocompliance{{/str}}</th>
+            <th class="header c3" scope="col">{{#str}}recognition_col_students, local_rtocompliance{{/str}}</th>
+            <th class="header c4 lastcol" scope="col">{{#str}}recognition_col_set, local_rtocompliance{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#rows}}
+        <tr>
+            <td class="cell c0"><code>{{code}}</code></td>
+            <td class="cell c1">
+                <span class="badge {{badge}}">{{statelabel}}</span>
+                {{#manual}}<div class="small text-muted">{{#str}}recognition_setmanually, local_rtocompliance{{/str}}</div>{{/manual}}
+                {{#notes}}<div class="small text-muted">{{notes}}</div>{{/notes}}
+            </td>
+            <td class="cell c2">
+                {{#checked}}
+                {{register}}
+                {{#registertitle}}<div class="small text-muted">{{registertitle}}</div>{{/registertitle}}
+                {{#registerdate}}<div class="small text-muted">{{registerdate}}</div>{{/registerdate}}
+                {{/checked}}
+                {{^checked}}<span class="text-muted small">{{#str}}recognition_register_never, local_rtocompliance{{/str}}</span>{{/checked}}
+            </td>
+            <td class="cell c3">{{students}}</td>
+            <td class="cell c4 lastcol">
+                <form method="post" action="{{action}}" class="form-inline">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="setstate">
+                    <input type="hidden" name="code" value="{{code}}">
+                    <select name="state" class="custom-select custom-select-sm mr-1">
+                        {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+                    </select>
+                    <input type="text" name="notes" class="form-control form-control-sm mr-1 prr-notes" placeholder="{{#cleanstr}}recognition_notes_placeholder, local_rtocompliance{{/cleanstr}}" value="">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">{{#str}}save, core{{/str}}</button>
+                </form>
+            </td>
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>
+{{/hasrows}}

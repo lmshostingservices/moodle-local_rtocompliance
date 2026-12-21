@@ -100,7 +100,7 @@ class soa {
                     $keyarray = $unitkeys !== '' ? json_decode($unitkeys, true) : null;
                     $cidarray = $courseids !== '' ? json_decode($courseids, true) : null;
                     if ((!is_array($keyarray) || empty($keyarray)) && (!is_array($cidarray) || empty($cidarray))) {
-                        return (['ok' => false, 'error' => 'No units selected']);
+                        return (['ok' => false, 'error' => get_string('csoa_err_nounits', 'local_rtocompliance')]);
                         break;
                     }
                     $keyarray = is_array($keyarray) ? array_map('strval', $keyarray) : [];
@@ -133,7 +133,7 @@ class soa {
                     );
 
                     if (empty($selectedunits)) {
-                        return (['ok' => false, 'error' => 'No eligible units match the selection — the student may not have completed those units']);
+                        return (['ok' => false, 'error' => get_string('csoa_err_noeligible', 'local_rtocompliance')]);
                         break;
                     }
 
@@ -142,14 +142,18 @@ class soa {
                         $blockingerrors = [];
                         foreach ($selectedunits as $u) {
                             foreach (($u->compliance['errors'] ?? []) as $err) {
-                                $blockingerrors[] = $u->unitcode . ': ' . $err;
+                                $blockingerrors[] = get_string(
+                                    'csoa_err_unitdetail',
+                                    'local_rtocompliance',
+                                    ['unit' => $u->unitcode, 'error' => $err]
+                                );
                             }
                         }
                         if (!empty($blockingerrors)) {
                             return (
                                 [
                                     'ok'     => false,
-                                    'error'  => 'Compliance check failed — resolve the following before issuing:',
+                                    'error'  => get_string('csoa_err_compliance', 'local_rtocompliance'),
                                     'detail' => $blockingerrors,
                                 ]);
                             break;
@@ -178,16 +182,20 @@ class soa {
                     $studusi = trim((string)($stusi->usi ?? ''));
                     $usiexempt = !empty($stusi->usiexempt);
                     if (!$usiexempt && $studusi === '') {
-                        return (['ok' => false, 'error' => 'Cannot issue — no USI is recorded for this student. A verified USI is required before issuing a Statement of Attainment (or mark the student USI-exempt).']);
+                        return (['ok' => false, 'error' => get_string('csoa_err_nousi', 'local_rtocompliance')]);
                         break;
                     }
                     if (!$usiexempt && !local_rtocompliance_usi_is_verified($stusi->usiverified)) {
-                        return (['ok' => false, 'error' => 'Cannot issue — the USI on file has not been verified with the USI Registry. Verify the USI before issuing this Statement of Attainment.']);
+                        return (['ok' => false, 'error' => get_string('csoa_err_usiunverified', 'local_rtocompliance')]);
                         break;
                     }
                     $missingset = local_rtocompliance_missing_cert_settings();
                     if (!empty($missingset)) {
-                        return (['ok' => false, 'error' => 'Cannot issue — required RTO details are not configured: ' . implode(', ', $missingset) . '. Set them in RTO Settings before issuing.']);
+                        return (['ok' => false, 'error' => get_string(
+                            'csoa_err_missingsettings',
+                            'local_rtocompliance',
+                            implode(', ', $missingset)
+                        )]);
                         break;
                     }
 
@@ -203,7 +211,11 @@ class soa {
                         return (
                             [
                                 'ok'     => false,
-                                'error'  => 'Insufficient credits — current balance: ' . (int)($creditresult['credits'] ?? 0) . '. Each SOA costs 5 credits.',
+                                'error'  => get_string(
+                                    'csoa_err_credits',
+                                    'local_rtocompliance',
+                                    ['balance' => (int)($creditresult['credits'] ?? 0), 'cost' => 5]
+                                ),
                                 'buyUrl' => $creditresult['buyUrl'] ?? '',
                             ]);
                         break;
@@ -344,11 +356,11 @@ class soa {
                 }
 
                 default:
-                    return (['ok' => false, 'error' => 'Unknown action: ' . s($action)]);
+                    return (['ok' => false, 'error' => get_string('ccrt_bulk_unknownaction', 'local_rtocompliance', s($action))]);
             }
         } catch (\Throwable $e) {
             return (['ok' => false, 'error' => $e->getMessage()]);
         }
-        return ['ok' => false, 'error' => 'No response'];
+        return ['ok' => false, 'error' => get_string('ccrt_err_noresponse', 'local_rtocompliance')];
     }
 }

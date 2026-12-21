@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qual_cert_hub_detail
+
+    Qualification Certificate Hub detail page frame: banner, tabs and the active tab (qual_cert_hub.php?qualid=N).
+
+    Context variables required for this template:
+    * hublink - Hub home URL.
+    * qualtitle - Qualification code and name.
+    * linkedcount, completerscount, unitswithcode - Badge texts.
+    * gcqdetailurl - Classic generator URL.
+    * tabs - Tabs: url, label, active.
+    * tabhtml - Active tab HTML.
+
+    Example context (json):
+    {
+        "hublink": "#", "qualtitle": "BSB40120 — Certificate IV in Business", "linkedcount": "0 linked unit-course(s)",
+        "completerscount": "1 completers found", "unitswithcode": "3 unit(s) with code", "gcqdetailurl": "#",
+        "tabs": [{"url": "#", "label": "Ready to Issue", "active": true}], "tabhtml": ""
+    }
+}}
+<div class="chub-mb14">
+    <a href="{{hublink}}" class="chub-backlink">{{#str}} chub_backtoall, local_rtocompliance {{/str}}</a>
+</div>
+<div class="chub-detailbanner">
+    <div class="cgcc-smart-head">
+        <span class="cgcc-smart-tag">{{#str}} cgqc_tag, local_rtocompliance {{/str}}</span>
+        <span class="cgcc-smart-title">{{qualtitle}}</span>
+    </div>
+    <div class="chub-badges">
+        <span title="{{#cleanstr}} chub_t_linked, local_rtocompliance {{/cleanstr}}" class="chub-badge chub-badge-blue">{{linkedcount}}</span>
+        <span title="{{#cleanstr}} chub_t_completers, local_rtocompliance {{/cleanstr}}" class="chub-badge chub-badge-green">{{completerscount}}</span>
+        <span title="{{#cleanstr}} chub_t_unitswithcode, local_rtocompliance {{/cleanstr}}" class="chub-badge chub-badge-amber">{{unitswithcode}}</span>
+    </div>
+</div>
+<div class="chub-crosslink">
+    <span class="chub-crosslink-text">{{#str}} chub_detail_classic_text, local_rtocompliance {{/str}}</span>
+    <a href="{{gcqdetailurl}}" class="btn btn-outline-secondary btn-sm">{{#str}} chub_classic_btn, local_rtocompliance {{/str}}</a>
+</div>
+<div class="chub-tabs">
+    {{#tabs}}<a href="{{url}}" class="{{#active}}btn btn-primary btn-sm chub-tab chub-tab-active{{/active}}{{^active}}btn btn-outline-secondary btn-sm chub-tab{{/active}}">{{label}}</a>{{/tabs}}
+</div>
+<div class="chub-mb14">
+    <input type="text" id="rtoc-hub-rowfilter" placeholder="{{#cleanstr}} chub_rowfilter_ph, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} chub_rowfilter_ph, local_rtocompliance {{/cleanstr}}" class="chub-rowfilter">
+    <span id="rtoc-hub-rowfilter-count" class="chub-rowfilter-count"></span>
+</div>
+<div class="certificates-container">
+    {{{tabhtml}}}
+</div>

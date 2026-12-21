@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/issue_certificate
+
+    Manual certificate issue page (issue_certificate.php).
+
+    Context variables required for this template:
+    * notice - RTO settings notification HTML (may be empty).
+    * credit - configured, cost, balanceok, showbuy, buyurl, badgeclass, badge, after, warning.
+    * form - Rendered moodleform HTML.
+
+    Example context (json):
+    {
+        "notice": "",
+        "credit": {"configured": true, "cost": 5, "balanceok": true, "showbuy": true, "buyurl": "#",
+            "badgeclass": "csoa-bal-ok", "badge": "100 credits", "after": "After issue: 95 remaining", "warning": ""},
+        "form": "<form></form>"
+    }
+}}
+<div class="ccrt-ic-wrap">
+    {{{notice}}}
+    {{#credit}}
+    {{^configured}}
+    <div class="ccrt-ic-credit ccrt-ic-credit-col">
+        <h4 class="ccrt-ic-credit-h">&#128179; {{#str}} ccrt_ic_costtitle_nc, local_rtocompliance {{/str}}</h4>
+        <p class="ccrt-ic-credit-p">{{#str}} ccrt_ic_costtext_nc, local_rtocompliance, {{cost}} {{/str}}</p>
+    </div>
+    {{/configured}}
+    {{#configured}}
+    <div class="ccrt-ic-credit{{^balanceok}} ccrt-ic-credit-low{{/balanceok}}">
+        <div class="ccrt-ic-credit-row">
+            <div class="ccrt-ic-credit-main">
+                <h4 class="ccrt-ic-credit-h ccrt-m0">&#128179; {{#str}} ccrt_ic_costtitle, local_rtocompliance {{/str}}</h4>
+                <p class="ccrt-ic-credit-sub">{{#str}} ccrt_ic_costtext, local_rtocompliance, {{cost}} {{/str}}</p>
+            </div>
+            <div class="ccrt-ic-credit-side">
+                <div class="ccrt-ic-balrow">
+                    <span class="ccrt-ic-ballabel">{{#str}} csoa_currentbalance, local_rtocompliance {{/str}}&nbsp;</span>
+                    <span class="csoa-bal {{badgeclass}}">{{badge}}</span>
+                    {{#showbuy}}&ensp;<a href="{{buyurl}}" target="_blank" class="ccrt-ic-buylink">{{#str}} csoa_howcredits, local_rtocompliance {{/str}}</a>{{/showbuy}}
+                </div>
+                {{#after}}<div class="ccrt-ic-after"><span class="ccrt-ic-aftertext">{{after}}</span></div>{{/after}}
+            </div>
+        </div>
+        {{#warning}}<div class="ccrt-ic-warn">&#9888; {{{warning}}}</div>{{/warning}}
+    </div>
+    {{/configured}}
+    {{/credit}}
+
+    <div class="ccrt-ic-rules">
+        <h4 class="ccrt-ic-rules-h">{{#str}} ccrt_ic_rules, local_rtocompliance {{/str}}</h4>
+        <ul>
+            <li>{{#str}} ccrt_ic_rule_testamur, local_rtocompliance {{/str}}</li>
+            <li>{{#str}} ccrt_ic_rule_statement, local_rtocompliance {{/str}}</li>
+            <li>{{#str}} ccrt_ic_rule_record, local_rtocompliance {{/str}}</li>
+            <li>{{#str}} ccrt_ic_rule_attendance, local_rtocompliance {{/str}}</li>
+        </ul>
+    </div>
+
+    {{{form}}}
+</div>

@@ -41,36 +41,36 @@ $trainer = $DB->get_record('local_rtocompliance_trainers', ['id' => $trainerid],
 $traineruser = $DB->get_record('user', ['id' => $trainer->userid], 'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename');
 
 $PAGE->set_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'id' => $id]);
-$PAGE->set_title('Industry Currency Activities - ' . fullname($traineruser));
-$PAGE->set_heading('Industry Currency Activities');
+$PAGE->set_title(get_string('trc_pagetitle', 'local_rtocompliance', fullname($traineruser)));
+$PAGE->set_heading(get_string('trc_heading', 'local_rtocompliance'));
 
 $activitytypes = [
-    '' => 'Select activity type...',
-    'employment' => 'Ongoing industry employment',
-    'consulting' => 'Industry consulting/contracting',
-    'projects' => 'Industry projects or secondments',
-    'professional_membership' => 'Professional association membership',
-    'conferences' => 'Industry conferences and events',
-    'research' => 'Industry research and publications',
-    'mentoring' => 'Industry mentoring or advisory roles',
-    'cpd' => 'Industry-specific professional development',
-    'work_experience' => 'Structured work experience in industry',
-    'other' => 'Other (describe in notes)',
+    '' => get_string('trc_type_select', 'local_rtocompliance'),
+    'employment' => get_string('trc_type_employment', 'local_rtocompliance'),
+    'consulting' => get_string('trc_type_consulting', 'local_rtocompliance'),
+    'projects' => get_string('trc_type_projects', 'local_rtocompliance'),
+    'professional_membership' => get_string('trc_type_professional_membership', 'local_rtocompliance'),
+    'conferences' => get_string('trc_type_conferences', 'local_rtocompliance'),
+    'research' => get_string('trc_type_research', 'local_rtocompliance'),
+    'mentoring' => get_string('trc_type_mentoring', 'local_rtocompliance'),
+    'cpd' => get_string('trc_type_cpd', 'local_rtocompliance'),
+    'work_experience' => get_string('trc_type_work_experience', 'local_rtocompliance'),
+    'other' => get_string('trc_type_other', 'local_rtocompliance'),
 ];
 
 $evidencetypes = [
-    '' => 'Select evidence type...',
-    'employment_contract' => 'Employment contract',
-    'letter_employer' => 'Letter from employer',
-    'payslips' => 'Payslips/payment records',
-    'abn_invoices' => 'ABN registration/invoices',
-    'membership_card' => 'Professional membership card',
-    'conference_cert' => 'Conference attendance certificate',
-    'publication' => 'Published article/research',
-    'log_hours' => 'Log of hours/activities',
-    'photos' => 'Photos/evidence of activities',
-    'reference' => 'Reference/testimonial',
-    'other' => 'Other documentation',
+    '' => get_string('trc_ev_select', 'local_rtocompliance'),
+    'employment_contract' => get_string('trc_ev_employment_contract', 'local_rtocompliance'),
+    'letter_employer' => get_string('trc_ev_letter_employer', 'local_rtocompliance'),
+    'payslips' => get_string('trc_ev_payslips', 'local_rtocompliance'),
+    'abn_invoices' => get_string('trc_ev_abn_invoices', 'local_rtocompliance'),
+    'membership_card' => get_string('trc_ev_membership_card', 'local_rtocompliance'),
+    'conference_cert' => get_string('trc_ev_conference_cert', 'local_rtocompliance'),
+    'publication' => get_string('trc_ev_publication', 'local_rtocompliance'),
+    'log_hours' => get_string('trc_ev_log_hours', 'local_rtocompliance'),
+    'photos' => get_string('trc_ev_photos', 'local_rtocompliance'),
+    'reference' => get_string('trc_ev_reference', 'local_rtocompliance'),
+    'other' => get_string('trc_ev_other', 'local_rtocompliance'),
 ];
 
 if ($delete && $id && confirm_sesskey()) {
@@ -101,7 +101,7 @@ if ($delete && $id && confirm_sesskey()) {
 
     redirect(
         new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid]),
-        'Currency activity deleted',
+        get_string('trc_deleted', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -122,49 +122,54 @@ class trainer_currency_form extends moodleform {
         $mform->addElement('hidden', 'trainerid', $trainerid);
         $mform->setType('trainerid', PARAM_INT);
 
-        $mform->addElement('header', 'activityheader', 'Industry Currency Activity');
+        $mform->addElement('header', 'activityheader', get_string('trc_hdr_activity', 'local_rtocompliance'));
 
-        $mform->addElement('select', 'activitytype', 'Activity Type', $activitytypes);
-        $mform->addRule('activitytype', 'Required', 'required', null, 'client');
+        $mform->addElement('select', 'activitytype', get_string('trc_activitytype', 'local_rtocompliance'), $activitytypes);
+        $mform->addRule('activitytype', get_string('required'), 'required', null, 'client');
 
-        $mform->addElement('text', 'title', 'Activity Title/Role', ['size' => 50]);
+        $mform->addElement('text', 'title', get_string('trc_activitytitle', 'local_rtocompliance'), ['size' => 50]);
         $mform->setType('title', PARAM_TEXT);
-        $mform->addRule('title', 'Required', 'required', null, 'client');
+        $mform->addRule('title', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('title', 'currency_title', 'local_rtocompliance');
 
-        $mform->addElement('text', 'organisation', 'Organisation/Employer', ['size' => 50]);
+        $mform->addElement('text', 'organisation', get_string('trc_organisation', 'local_rtocompliance'), ['size' => 50]);
         $mform->setType('organisation', PARAM_TEXT);
 
-        $mform->addElement('header', 'datesheader', 'Activity Dates');
+        $mform->addElement('header', 'datesheader', get_string('trc_hdr_dates', 'local_rtocompliance'));
 
-        $mform->addElement('date_selector', 'startdate', 'Start Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'startdate', get_string('trc_startdate', 'local_rtocompliance'), ['optional' => true]);
 
-        $mform->addElement('advcheckbox', 'ongoing', 'Still Ongoing?', 'This activity is currently ongoing');
+        $mform->addElement(
+            'advcheckbox',
+            'ongoing',
+            get_string('trc_ongoing_q', 'local_rtocompliance'),
+            get_string('trc_ongoing_desc', 'local_rtocompliance')
+        );
 
-        $mform->addElement('date_selector', 'enddate', 'End Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'enddate', get_string('trc_enddate', 'local_rtocompliance'), ['optional' => true]);
         $mform->hideIf('enddate', 'ongoing', 'checked');
 
-        $mform->addElement('text', 'hoursperweek', 'Hours per Week (approx)', ['size' => 5]);
+        $mform->addElement('text', 'hoursperweek', get_string('trc_hoursperweek', 'local_rtocompliance'), ['size' => 5]);
         $mform->setType('hoursperweek', PARAM_INT);
 
-        $mform->addElement('header', 'detailsheader', 'Activity Details');
+        $mform->addElement('header', 'detailsheader', get_string('trc_hdr_details', 'local_rtocompliance'));
 
         $mform->addElement(
             'textarea',
             'description',
-            'Description of Activities',
-            ['rows' => 4, 'cols' => 60, 'placeholder' => 'Describe the industry activities undertaken and how they maintain your current skills...']
+            get_string('trc_description', 'local_rtocompliance'),
+            ['rows' => 4, 'cols' => 60, 'placeholder' => get_string('trc_description_ph', 'local_rtocompliance')]
         );
         $mform->setType('description', PARAM_TEXT);
 
-        $mform->addElement('header', 'evidenceheader', 'Evidence');
+        $mform->addElement('header', 'evidenceheader', get_string('trc_hdr_evidence', 'local_rtocompliance'));
 
-        $mform->addElement('select', 'evidencetype', 'Evidence Type', $evidencetypes);
+        $mform->addElement('select', 'evidencetype', get_string('trc_evidencetype', 'local_rtocompliance'), $evidencetypes);
 
         $mform->addElement(
             'filepicker',
             'evidencefile',
-            'Upload Evidence',
+            get_string('trc_uploadevidence', 'local_rtocompliance'),
             null,
             [
                 'maxbytes' => 10485760,
@@ -172,25 +177,25 @@ class trainer_currency_form extends moodleform {
             ]
         );
 
-        $mform->addElement('textarea', 'notes', 'Additional Notes', ['rows' => 2, 'cols' => 60]);
+        $mform->addElement('textarea', 'notes', get_string('trc_additionalnotes', 'local_rtocompliance'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
-        $this->add_action_buttons(true, $activity ? 'Update Activity' : 'Add Activity');
+        $this->add_action_buttons(true, get_string($activity ? 'trc_updateactivity' : 'trc_addactivity', 'local_rtocompliance'));
     }
 
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
 
         if (empty($data['activitytype'])) {
-            $errors['activitytype'] = 'Please select an activity type';
+            $errors['activitytype'] = get_string('trc_err_type', 'local_rtocompliance');
         }
 
         if (empty($data['title'])) {
-            $errors['title'] = 'Please enter an activity title';
+            $errors['title'] = get_string('trc_err_title', 'local_rtocompliance');
         }
 
         if (!empty($data['startdate']) && !empty($data['enddate']) && $data['enddate'] < $data['startdate']) {
-            $errors['enddate'] = 'End date cannot be before start date';
+            $errors['enddate'] = get_string('trc_err_enddate', 'local_rtocompliance');
         }
 
         return $errors;
@@ -310,139 +315,91 @@ if ($form->is_cancelled()) {
 
     redirect(
         new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid]),
-        'Currency activity saved',
+        get_string('trc_saved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Industry Currency Activities', 'Edit Trainer', '/local/rtocompliance/trainer_edit.php?id=' . $trainerid, 'trainers');
-echo local_rtocompliance_page_banner('Industry Currency Activities');
 
-echo html_writer::start_div('', ['style' => 'max-width: 1000px; margin: 0 auto; padding: 20px;']);
-
-echo html_writer::tag('p', 'Trainer: ' . html_writer::tag('strong', fullname($traineruser)));
-
+$templatedata = [
+    'trainername' => fullname($traineruser),
+    'isform' => false,
+];
 if ($action === 'add' || $id) {
-    echo html_writer::tag('h3', $id ? 'Edit Currency Activity' : 'Add Currency Activity');
-
-    echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
-    echo '<strong>ASQA Standards 2025 - Industry Currency</strong><br>';
-    echo 'Trainers must demonstrate current industry skills and knowledge. Record all activities that show you stay connected to your industry, including ongoing employment, consulting work, professional memberships, conferences, and industry projects.';
-    echo html_writer::end_div();
-
-    $form->display();
+    $templatedata['isform'] = true;
+    $templatedata['formheading'] = get_string($id ? 'trc_editcurrency' : 'trc_addcurrency', 'local_rtocompliance');
+    $templatedata['formhtml'] = $form->render();
 } else {
-    echo html_writer::start_div('', ['style' => 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;']);
-    echo html_writer::tag('h3', 'Industry Currency Activities', ['style' => 'margin: 0;']);
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'action' => 'add']),
-        'Add Currency Activity',
-        ['class' => 'btn btn-primary', 'title' => 'Record a new industry currency activity for this trainer']
-    );
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
-    echo '<strong>Why record multiple activities?</strong><br>';
-    echo 'ASQA expects trainers to maintain industry currency through various means. Recording multiple activities provides stronger evidence of your ongoing connection to industry. Include employment, consulting, professional memberships, conferences, and any other activities that demonstrate current industry skills.';
-    echo html_writer::end_div();
+    $templatedata['addurl'] = (new moodle_url(
+        '/local/rtocompliance/trainer_currency.php',
+        ['trainerid' => $trainerid, 'action' => 'add']
+    ))->out(false);
+    $templatedata['backurl'] = (new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]))->out(false);
 
     $activities = $DB->get_records('local_rtocompliance_trainer_currency', ['trainerid' => $trainerid], 'ongoing DESC, startdate DESC');
 
-    if ($activities) {
-        // BUG-MAY1-AUDIT-PASS2 #4 (v4.2.45): tester wanted simple no-box
-        // lists "throughout various stages of entry of data under Trainers
-        // and Assessors", not just on the voc-comp screen.  Replaced the
-        // generaltable here with the same flat <ul.rtoc-vc-list> pattern
-        // already shipped in trainer_voccomp.php (styles.css owns the look).
-        echo '<ul class="rtoc-vc-list">';
-
-        foreach ($activities as $act) {
-            $typelabel = $activitytypes[$act->activitytype] ?? $act->activitytype;
-
-            $period = '';
-            if ($act->startdate) {
-                $period = userdate($act->startdate, '%b %Y');
-            }
-            if ($act->ongoing) {
-                $period .= ' - Ongoing';
-            } else if ($act->enddate) {
-                $period .= ' - ' . userdate($act->enddate, '%b %Y');
-            }
-
-            $statustext  = $act->ongoing ? 'Ongoing' : 'Completed';
-            $statuscolor = $act->ongoing ? '#15803d' : '#475569';
-            $evidencetext  = !empty($act->evidencefilename) ? 'Evidence on file' : 'No evidence attached';
-            $evidencecolor = !empty($act->evidencefilename) ? '#0e7490' : '#9ca3af';
-
-            $editlink = html_writer::link(
-                new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'id' => $act->id]),
-                'Edit',
-                ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Edit this industry currency activity']
-            );
-            $deletelink = html_writer::link(
-                new moodle_url('/local/rtocompliance/trainer_currency.php', ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]),
-                'Delete',
-                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this industry currency activity', 'data-rtoc-confirm' => 'Delete this currency activity?']
-            );
-
-            echo '<li class="rtoc-vc-list-item">';
-            echo '<div class="rtoc-vc-title">' . s($act->title) . '</div>';
-            echo '<div class="rtoc-vc-actions">' . $editlink . ' ' . $deletelink . '</div>';
-            echo '<div class="rtoc-vc-meta">';
-            echo '<span>' . s($typelabel) . '</span>';
-            if (!empty($act->organisation)) {
-                echo '<span>' . s($act->organisation) . '</span>';
-            }
-            if ($period) {
-                echo '<span>' . s($period) . '</span>';
-            }
-            echo '<span style="color:' . $statuscolor . ';font-weight:600;">' . s($statustext) . '</span>';
-            echo '<span style="color:' . $evidencecolor . ';">' . s($evidencetext) . '</span>';
-            echo '</div>';
-            echo '</li>';
+    // BUG-MAY1-AUDIT-PASS2 #4 (v4.2.45): simple no-box list (ul.rtoc-vc-list), the same
+    // flat pattern used in trainer_voccomp.php (styles.css owns the look).
+    $items = [];
+    $ongoingcount = 0;
+    $evidencecount = 0;
+    foreach ($activities as $act) {
+        $start = $act->startdate ? userdate($act->startdate, '%b %Y') : '';
+        if ($act->ongoing) {
+            $period = $start !== ''
+                ? get_string('trc_period_ongoing', 'local_rtocompliance', $start)
+                : get_string('trc_ongoing', 'local_rtocompliance');
+        } else if ($act->enddate) {
+            $end = userdate($act->enddate, '%b %Y');
+            $period = $start !== ''
+                ? get_string('trc_period_range', 'local_rtocompliance', (object)['start' => $start, 'end' => $end])
+                : $end;
+        } else {
+            $period = $start;
         }
-
-        echo '</ul>';
-
-        $ongoingcount = 0;
-        $evidencecount = 0;
-        foreach ($activities as $act) {
-            if ($act->ongoing) {
-                $ongoingcount++;
-            }
-            if (!empty($act->evidencefilename)) {
-                $evidencecount++;
-            }
+        $hasevidence = !empty($act->evidencefilename);
+        if ($act->ongoing) {
+            $ongoingcount++;
         }
-
-        echo html_writer::start_div('alert alert-' . ($ongoingcount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
-        echo '<strong>Currency Summary:</strong> ';
-        echo count($activities) . ' activities recorded, ';
-        echo $ongoingcount . ' ongoing, ';
-        echo $evidencecount . ' with evidence uploaded.';
-        if ($ongoingcount === 0) {
-            echo '<br><em>Consider adding at least one ongoing activity to demonstrate current industry connection.</em>';
+        if ($hasevidence) {
+            $evidencecount++;
         }
-        echo html_writer::end_div();
-    } else {
-        echo html_writer::div(
-            html_writer::tag('p', 'No industry currency activities have been recorded for this trainer.') .
-            html_writer::tag('p', 'Click "Add Currency Activity" to start recording how this trainer maintains their industry currency.'),
-            'alert alert-warning'
-        );
+        $items[] = [
+            'title' => $act->title,
+            'typelabel' => $activitytypes[$act->activitytype] ?? $act->activitytype,
+            'organisation' => $act->organisation,
+            'period' => $period,
+            'ongoing' => !empty($act->ongoing),
+            'hasevidence' => $hasevidence,
+            'editurl' => (new moodle_url(
+                '/local/rtocompliance/trainer_currency.php',
+                ['trainerid' => $trainerid, 'id' => $act->id]
+            ))->out(false),
+            'deleteurl' => (new moodle_url(
+                '/local/rtocompliance/trainer_currency.php',
+                ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]
+            ))->out(false),
+        ];
     }
-
-    echo html_writer::start_div('', ['style' => 'margin-top: 20px;']);
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]),
-        'Back to Trainer Details',
-        ['class' => 'btn btn-secondary']
-    );
-    echo html_writer::end_div();
+    $templatedata['activities'] = $items;
+    $templatedata['hasactivities'] = !empty($items);
+    $templatedata['hasongoing'] = $ongoingcount > 0;
+    $templatedata['summary'] = get_string('trc_summary', 'local_rtocompliance', (object)[
+        'total' => count($items),
+        'ongoing' => $ongoingcount,
+        'evidence' => $evidencecount,
+    ]);
 }
 
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(
+    get_string('trc_heading', 'local_rtocompliance'),
+    get_string('trc_edittrainer', 'local_rtocompliance'),
+    '/local/rtocompliance/trainer_edit.php?id=' . $trainerid,
+    'trainers'
+);
+echo local_rtocompliance_page_banner(get_string('trc_heading', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/trainer_currency', $templatedata);
 echo $OUTPUT->footer();

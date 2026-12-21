@@ -33,13 +33,13 @@ admin_externalpage_setup('local_rtocompliance_marketing_info');
 require_capability('local/rtocompliance:manage', context_system::instance());
 require_login();
 $PAGE->set_url('/local/rtocompliance/marketing_cards.php');
-$PAGE->set_title('Standard 2.1 — Pre-Enrolment Information Cards');
-$PAGE->set_heading('Standard 2.1 — Pre-Enrolment Information Cards');
+$PAGE->set_title(get_string('hmc_pagetitle', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('hmc_pagetitle', 'local_rtocompliance'));
 
 $PAGE->add_body_class("path-local-rtocompliance");
 
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Standard 2.1 — Pre-Enrolment Information', null, null, 'marketing_info');
+echo local_rtocompliance_render_nav_header(get_string('hmc_navtitle', 'local_rtocompliance'), null, null, 'marketing_info');
 
 // =====================================================================
 // Pull RTO data server-side from existing tables. Falls back gracefully
@@ -158,20 +158,13 @@ try {
 // Fallback to admin config settings when policy table has no rows
 if (empty($policydocs)) {
     $policydocs = [
-        ['name' => 'Safe & Inclusive Learning Policy', 'link' => get_config('local_rtocompliance', 'policy_safe_learning_url') ?: ''],
-        ['name' => 'Equity & Diversity Policy', 'link' => get_config('local_rtocompliance', 'policy_equity_url') ?: ''],
-        ['name' => 'Cultural Safety Policy', 'link' => get_config('local_rtocompliance', 'policy_cultural_url') ?: ''],
-        ['name' => 'Anti-Discrimination Policy', 'link' => get_config('local_rtocompliance', 'policy_antidiscrimination_url') ?: ''],
-        ['name' => 'Student Code of Conduct', 'link' => get_config('local_rtocompliance', 'policy_codeofconduct_url') ?: ''],
+        ['name' => get_string('hmc_pol_safe', 'local_rtocompliance'), 'link' => get_config('local_rtocompliance', 'policy_safe_learning_url') ?: ''],
+        ['name' => get_string('hmc_pol_equity', 'local_rtocompliance'), 'link' => get_config('local_rtocompliance', 'policy_equity_url') ?: ''],
+        ['name' => get_string('hmc_pol_cultural', 'local_rtocompliance'), 'link' => get_config('local_rtocompliance', 'policy_cultural_url') ?: ''],
+        ['name' => get_string('hmc_pol_antidisc', 'local_rtocompliance'), 'link' => get_config('local_rtocompliance', 'policy_antidiscrimination_url') ?: ''],
+        ['name' => get_string('hmc_pol_conduct', 'local_rtocompliance'), 'link' => get_config('local_rtocompliance', 'policy_codeofconduct_url') ?: ''],
     ];
 }
-
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Standard 2.1 — Information about the organisation and training products');
-echo html_writer::end_div();
-
 
 // Standard 2.1 cards and their self-check, rendered from a template.
 $settingsurl = (new moodle_url('/local/rtocompliance/marketing_info.php'))->out(false);
@@ -180,83 +173,81 @@ $evidence = '&#128270; ';
 $supportstate = json_decode((string) get_config('local_rtocompliance', 'support_state'), true);
 $supportlist = array_keys((array) ($supportstate['supportServices'] ?? []));
 $feelines = array_values(array_filter([
-    $feedata['total'] !== '' ? 'Total: ' . $feedata['total'] : '',
+    $feedata['total'] !== '' ? get_string('hmc_feetotal', 'local_rtocompliance', $feedata['total']) : '',
     (string) $feedata['payment'],
     (string) $feedata['refund'],
 ]));
-$changelines = array_map(fn($c) => $c['date'] . ': ' . $c['message'], $changesdata);
+$changelines = array_map(fn($c) => get_string('hmc_changeline', 'local_rtocompliance', (object) $c), $changesdata);
 $policyitems = array_map(fn($p) => [
     'name' => $p['name'],
     'link' => $p['link'],
     'settingsurl' => $settingsurl,
 ], $policydocs);
 $websitebutton = $rtowebsitenotset
-    ? ['url' => $settingsurl, 'label' => 'Configure RTO Website URL', 'classes' => 'btn-warning']
-    : ['url' => $rtowebsiteurl, 'label' => html_entity_decode($evidence) . 'Show Evidence (Public Website)',
+    ? ['url' => $settingsurl, 'label' => get_string('hmc_configwebsite', 'local_rtocompliance'), 'classes' => 'btn-warning']
+    : ['url' => $rtowebsiteurl, 'label' => get_string('hmc_evidence_website', 'local_rtocompliance', html_entity_decode($evidence)),
         'classes' => 'btn-outline-primary', 'external' => true];
 $cards = [
     [
-        'title' => 'Training Product Information',
-        'warning' => $rtowebsitenotset ? 'RTO website URL not configured — auditors cannot view the public course catalogue.' : '',
+        'title' => get_string('hmc_card_training', 'local_rtocompliance'),
+        'warning' => $rtowebsitenotset ? get_string('hmc_warn_website', 'local_rtocompliance') : '',
         'buttons' => [$websitebutton],
     ],
     [
-        'title' => 'Support Services (Training + Wellbeing)',
+        'title' => get_string('hmc_card_support', 'local_rtocompliance'),
         'bullets' => $supportlist,
-        'empty' => $supportlist ? '' : 'No support services recorded — visit Student Support',
-        'buttons' => [['url' => $studentsupporturl, 'label' => html_entity_decode($evidence) . 'Show Evidence',
+        'empty' => $supportlist ? '' : get_string('hmc_empty_support', 'local_rtocompliance'),
+        'buttons' => [['url' => $studentsupporturl, 'label' => get_string('hmc_evidence', 'local_rtocompliance', html_entity_decode($evidence)),
             'classes' => 'btn-outline-primary']],
     ],
     [
-        'title' => 'Fees, Costs & Refunds',
+        'title' => get_string('hmc_card_fees', 'local_rtocompliance'),
         'paragraphs' => $feelines,
-        'empty' => $feelines ? '' : 'No fee record on file',
-        'buttons' => [['url' => $feeurl, 'label' => html_entity_decode($evidence) . 'Show Evidence', 'classes' => 'btn-outline-primary']],
+        'empty' => $feelines ? '' : get_string('hmc_empty_fees', 'local_rtocompliance'),
+        'buttons' => [['url' => $feeurl, 'label' => get_string('hmc_evidence', 'local_rtocompliance', html_entity_decode($evidence)), 'classes' => 'btn-outline-primary']],
     ],
     [
-        'title' => 'Student Obligations',
+        'title' => get_string('hmc_card_obligations', 'local_rtocompliance'),
         'bullets' => [
-            'Student Handbook — rights & obligations',
-            'Student behaviour expectations & code of conduct',
-            'How to lodge complaints & appeals',
-            'Responsibility to participate in training & assessment',
-            'Requirement to provide accurate information & evidence',
-            'Obligation to complete assessments honestly (no plagiarism)',
-            'Support services & adjustments available',
-            'Acknowledgement that this information was provided prior to/at enrolment',
+            get_string('hmc_ob_1', 'local_rtocompliance'),
+            get_string('hmc_ob_2', 'local_rtocompliance'),
+            get_string('hmc_ob_3', 'local_rtocompliance'),
+            get_string('hmc_ob_4', 'local_rtocompliance'),
+            get_string('hmc_ob_5', 'local_rtocompliance'),
+            get_string('hmc_ob_6', 'local_rtocompliance'),
+            get_string('hmc_ob_7', 'local_rtocompliance'),
+            get_string('hmc_ob_8', 'local_rtocompliance'),
         ],
         'buttons' => [
             $studenthandbooknotset
-                ? ['url' => $declarationsendurl, 'label' => html_entity_decode($evidence) . 'Show Evidence',
+                ? ['url' => $declarationsendurl, 'label' => get_string('hmc_evidence', 'local_rtocompliance', html_entity_decode($evidence)),
                     'classes' => 'btn-outline-primary']
-                : ['url' => $studenthandbookurl, 'label' => html_entity_decode($evidence) . 'Show Evidence (Student Handbook)',
+                : ['url' => $studenthandbookurl, 'label' => get_string('hmc_evidence_handbook', 'local_rtocompliance', html_entity_decode($evidence)),
                     'classes' => 'btn-outline-primary', 'external' => true],
-            ['url' => $declarationsendurl, 'label' => 'Send Declaration to Students', 'classes' => 'btn-primary'],
+            ['url' => $declarationsendurl, 'label' => get_string('hmc_senddeclaration', 'local_rtocompliance'), 'classes' => 'btn-primary'],
         ],
-        'note' => $studenthandbooknotset ? 'Student Handbook URL not configured — set it in Plugin Settings › Student Handbook URL'
-            . ' to link directly to your handbook.' : '',
+        'note' => $studenthandbooknotset ? get_string('hmc_note_handbook', 'local_rtocompliance') : '',
     ],
     [
-        'title' => 'Diversity and Inclusion Policies (Standard 2.5)',
+        'title' => get_string('hmc_card_diversity', 'local_rtocompliance'),
         'warning' => $rtowebsitenotset
-            ? 'RTO website URL not configured — set it in RTO Settings so the policy menu item is accessible.' : '',
-        'paragraphs' => $rtowebsitenotset ? [] : ['Policies are published on the RTO\'s website. Prospective and current students'
-            . ' can access them via the Policies menu item there.'],
+            ? get_string('hmc_warn_policies', 'local_rtocompliance') : '',
+        'paragraphs' => $rtowebsitenotset ? [] : [get_string('hmc_policies_text', 'local_rtocompliance')],
         'policies' => $rtowebsitenotset ? [] : $policyitems,
         'empty' => (!$rtowebsitenotset && !$policyitems)
-            ? 'No policy documents configured — add policy URLs in RTO Settings.' : '',
+            ? get_string('hmc_empty_policies', 'local_rtocompliance') : '',
         'buttons' => array_merge(
-            $rtowebsitenotset ? [] : [['url' => $rtowebsiteurl, 'label' => 'Open RTO Website',
+            $rtowebsitenotset ? [] : [['url' => $rtowebsiteurl, 'label' => get_string('hmc_openwebsite', 'local_rtocompliance'),
                 'classes' => 'btn-outline-secondary', 'external' => true]],
-            [['url' => $declarationsendurl, 'label' => html_entity_decode($evidence) . 'Show Evidence (Declaration by Students)',
+            [['url' => $declarationsendurl, 'label' => get_string('hmc_evidence_declaration', 'local_rtocompliance', html_entity_decode($evidence)),
                 'classes' => 'btn-outline-primary']]
         ),
     ],
     [
-        'title' => 'Changes to Training',
+        'title' => get_string('hmc_card_changes', 'local_rtocompliance'),
         'paragraphs' => $changelines,
-        'empty' => $changelines ? '' : 'No transitions recorded',
-        'buttons' => [['url' => $transitionsurl, 'label' => html_entity_decode($evidence) . 'Show Evidence',
+        'empty' => $changelines ? '' : get_string('hmc_empty_changes', 'local_rtocompliance'),
+        'buttons' => [['url' => $transitionsurl, 'label' => get_string('hmc_evidence', 'local_rtocompliance', html_entity_decode($evidence)),
             'classes' => 'btn-outline-primary']],
     ],
 ];
@@ -266,33 +257,25 @@ foreach ($cards as $i => $card) {
 }
 $issues = [];
 if (empty($policydocs)) {
-    $issues[] = 'Diversity & Inclusion: no policy documents configured — add URLs in Plugin Settings';
+    $issues[] = get_string('hmc_issue_policies', 'local_rtocompliance');
 }
 if ($rtowebsitenotset) {
-    $issues[] = 'RTO website URL not configured — auditors cannot view the public course catalogue (Plugin Settings › Website)';
+    $issues[] = get_string('hmc_issue_website', 'local_rtocompliance');
 }
 if ($studenthandbooknotset) {
-    $issues[] = 'Student Handbook URL not configured — Show Evidence links to Declaration page as fallback'
-        . ' (Plugin Settings › Student Handbook URL)';
+    $issues[] = get_string('hmc_issue_handbook', 'local_rtocompliance');
 }
-echo $OUTPUT->render_from_template('local_rtocompliance/marketing_cards', [
-    'hasissues' => !empty($issues),
-    'issuecount' => count($issues),
-    'issues' => $issues,
-    'cards' => $cards,
+echo $OUTPUT->render_from_template('local_rtocompliance/help_marketingcards', [
+    'cardshtml' => $OUTPUT->render_from_template('local_rtocompliance/marketing_cards', [
+        'hasissues' => !empty($issues),
+        'issuecount' => count($issues),
+        'issues' => $issues,
+        'cards' => $cards,
+    ]),
+    'marketingurl' => $settingsurl,
+    'supporturl' => $studentsupporturl,
+    'feeurl' => $feeurl,
+    'transitionsurl' => $transitionsurl,
 ]);
-
-// Related.
-echo html_writer::start_div('', ['style' => 'margin-top:2rem;padding:1.5rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;']);
-echo html_writer::tag('h4', 'Related pages', ['style' => 'margin:0 0 0.75rem;color:#0369a1;']);
-echo '<div style="display:flex;flex-wrap:wrap;gap:0.75rem;">';
-echo '<a href="' . (new moodle_url('/local/rtocompliance/marketing_info.php'))->out() . '" class="btn btn-outline-primary btn-sm">Marketing Information</a>';
-echo '<a href="' . $studentsupporturl . '" class="btn btn-outline-primary btn-sm">Student Support</a>';
-echo '<a href="' . $feeurl . '" class="btn btn-outline-primary btn-sm">Fee Protection</a>';
-echo '<a href="' . $transitionsurl . '" class="btn btn-outline-primary btn-sm">Training Product Transitions</a>';
-echo '</div>';
-echo html_writer::end_div();
-
-echo html_writer::end_div(); // compliance-container
 
 echo $OUTPUT->footer();

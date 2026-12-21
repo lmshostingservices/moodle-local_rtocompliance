@@ -176,11 +176,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
 }
 
 // ─── GET: Fill-Compliance-Gaps confirmation form ──────────────────────────────
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('students', 'local_rtocompliance'), null, null, 'students');
-echo local_rtocompliance_page_banner(get_string('students', 'local_rtocompliance'));
-echo $OUTPUT->heading(get_string('suitability_fill_gaps_title', 'local_rtocompliance'), 2);
-
 // Load approved TAS records with entry requirements
 $tasrecords = $DB->get_records_sql(
     "SELECT id, qualificationcode, qualificationname, entryrequirements
@@ -191,8 +186,10 @@ $tasrecords = $DB->get_records_sql(
     []
 );
 
+$notas = '';
+$gapform = false;
 if (empty($tasrecords)) {
-    echo $OUTPUT->notification(
+    $notas = $OUTPUT->notification(
         get_string('suitability_no_tas', 'local_rtocompliance'),
         \core\output\notification::NOTIFY_WARNING
     );
@@ -201,7 +198,7 @@ if (empty($tasrecords)) {
     $gapcount = [];
     $tasoptions = [];
     foreach ($tasrecords as $t) {
-        $tasoptions[$t->id] = s($t->qualificationcode) . ': ' . s($t->qualificationname);
+        $tasoptions[] = ['value' => $t->id, 'label' => $t->qualificationcode . ': ' . $t->qualificationname];
         $gapcount[$t->id] = (int) $DB->count_records_sql(
             "SELECT COUNT(u.id) FROM {user} u
               WHERE u.deleted = 0 AND u.suspended = 0
@@ -212,63 +209,18 @@ if (empty($tasrecords)) {
             ['tasid' => $t->id]
         );
     }
-
-    echo html_writer::start_div('generalbox mb-4 p-4');
-    echo html_writer::tag('p', get_string('suitability_fill_gaps_desc', 'local_rtocompliance'));
-
-    echo html_writer::start_tag(
-        'form',
-        [
-            'method' => 'post',
-            'action' => (new moodle_url(
-                '/local/rtocompliance/suitability_bulk.php',
-                [
-                    'action'  => 'fill_gaps',
-                    'sesskey' => sesskey(),
-                ]
-            ))->out(false),
-        ]
-    );
-
-    echo html_writer::tag(
-        'label',
-        get_string('suitability_select_tas', 'local_rtocompliance'),
-        ['for' => 'tasid', 'class' => 'd-block mb-1 font-weight-bold']
-    );
-    echo html_writer::select(
-        $tasoptions,
-        'tasid',
-        '',
-        false,
-        [
-            'id'    => 'tasid',
-            'class' => 'form-control mb-2',
-            'style' => 'max-width:500px',
-        ]
-    );
-
-    echo html_writer::tag('p', '', ['id' => 'gap-count', 'class' => 'text-muted small mt-1 mb-3',
-        'data-gaps' => json_encode($gapcount)]);
-
-    echo html_writer::tag(
-        'button',
-        get_string('suitability_fill_gaps_btn', 'local_rtocompliance'),
-        [
-                'type'    => 'submit',
-                'class'   => 'btn btn-warning',
-                'title'   => 'Email a Student Suitability Check to every student who has no record yet for the selected qualification',
-                'data-rtoc-confirm' => get_string('suitability_fill_gaps_confirm', 'local_rtocompliance'),
+    $gapform = [
+        'action' => (new moodle_url(
+            '/local/rtocompliance/suitability_bulk.php',
+            [
+                'action'  => 'fill_gaps',
+                'sesskey' => sesskey(),
             ]
-    );
-    echo ' ';
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/students.php'),
-        get_string('cancel'),
-        ['class' => 'btn btn-outline-secondary ml-2']
-    );
-
-    echo html_writer::end_tag('form');
-    echo html_writer::end_div();
+        ))->out(false),
+        'tasoptions' => $tasoptions,
+        'gaps' => json_encode($gapcount),
+        'cancelurl' => (new moodle_url('/local/rtocompliance/students.php'))->out(false),
+    ];
 
     $PAGE->requires->js_call_amd(
         'local_rtocompliance/pages',
@@ -277,4 +229,9 @@ if (empty($tasrecords)) {
     );
 }
 
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('students', 'local_rtocompliance'), null, null, 'students');
+echo local_rtocompliance_page_banner(get_string('students', 'local_rtocompliance'));
+echo $OUTPUT->heading(get_string('suitability_fill_gaps_title', 'local_rtocompliance'), 2);
+echo $OUTPUT->render_from_template('local_rtocompliance/suitability_bulk', ['notas' => $notas, 'form' => $gapform]);
 echo $OUTPUT->footer();

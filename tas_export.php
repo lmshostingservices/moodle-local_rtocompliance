@@ -41,39 +41,64 @@ $tas = $DB->get_record('local_rtocompliance_tas', ['id' => $id], '*', MUST_EXIST
 $PAGE->set_url(new moodle_url('/local/rtocompliance/tas_export.php', ['id' => $id, 'format' => $format]));
 $PAGE->set_pagelayout('print');
 
+/**
+ * Format the plain-text content of one TAS export section as HTML.
+ *
+ * @param string $content plain-text section content
+ * @return string HTML
+ */
 function local_rtocompliance_format_section_content($content) {
     if (empty($content)) {
-        return '<em class="text-muted">No content entered</em>';
+        return html_writer::tag('em', get_string('tasx_nocontent', 'local_rtocompliance'), ['class' => 'text-muted']);
     }
     return nl2br(htmlspecialchars($content));
 }
 
+/**
+ * Build a "Label:" heading followed by multi-line field content.
+ *
+ * @param string $key language string key of the label
+ * @param string $value field content
+ * @return string
+ */
+function local_rtocompliance_tas_export_block($key, $value) {
+    return get_string($key, 'local_rtocompliance') . "\n" . $value;
+}
+
+/**
+ * Build the plain-text content of one TAS export section.
+ *
+ * @param stdClass $tas TAS record
+ * @param int $sectionnum section number 1-16
+ * @return string plain text
+ */
 function local_rtocompliance_get_section_content($tas, $sectionnum) {
+    $c = 'local_rtocompliance';
     switch ($sectionnum) {
         case 1:
             $content = [];
-            $content[] = "Qualification Code: " . $tas->qualificationcode;
-            $content[] = "Qualification Name: " . $tas->qualificationname;
+            $content[] = get_string('tasx_l_qualcode', $c, $tas->qualificationcode);
+            $content[] = get_string('tasx_l_qualname', $c, $tas->qualificationname);
             if (!empty($tas->traininggovlink)) {
-                $content[] = "Training.gov.au: " . $tas->traininggovlink;
+                $content[] = get_string('tasx_l_tga', $c, $tas->traininggovlink);
             }
             if (!empty($tas->scopedetails)) {
-                $content[] = "Scope Details:\n" . $tas->scopedetails;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_scope', $tas->scopedetails);
             }
             return implode("\n\n", $content);
         case 2:
             $content = [];
             if (!empty($tas->targetcohort)) {
-                $content[] = "Target Learner Cohort:\n" . $tas->targetcohort;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_cohort', $tas->targetcohort);
             }
             if (!empty($tas->entryrequirements)) {
-                $content[] = "Entry Requirements:\n" . $tas->entryrequirements;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_entry', $tas->entryrequirements);
             }
             if (!empty($tas->llnrequirements)) {
-                $content[] = "LLN Requirements:\n" . $tas->llnrequirements;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_lln', $tas->llnrequirements);
             }
             if (!empty($tas->prerequisites)) {
-                $content[] = "Prerequisites:\n" . $tas->prerequisites;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_prereq', $tas->prerequisites);
             }
             return implode("\n\n", $content);
         case 3:
@@ -82,7 +107,7 @@ function local_rtocompliance_get_section_content($tas, $sectionnum) {
                 $content[] = $tas->industryconsultation;
             }
             if (!empty($tas->jobroles)) {
-                $content[] = "Job Roles & Outcomes:\n" . $tas->jobroles;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_jobroles', $tas->jobroles);
             }
             return implode("\n\n", $content);
         case 4:
@@ -92,69 +117,75 @@ function local_rtocompliance_get_section_content($tas, $sectionnum) {
                 if (is_string($modedata) && substr($modedata, 0, 1) === '[') {
                     $modes = json_decode($modedata, true);
                     if (is_array($modes)) {
-                        $content[] = "Delivery Modes: " . implode(', ', $modes);
+                        $content[] = get_string('tasx_l_modes', $c, implode(', ', $modes));
                     }
                 } else {
-                    $modes = ['classroom' => 'Classroom-based', 'workplace' => 'Workplace-based', 'online' => 'Online/Distance', 'blended' => 'Blended Delivery', 'mixed' => 'Mixed Mode'];
-                    $content[] = "Primary Delivery Mode: " . ($modes[$modedata] ?? $modedata);
+                    $modes = [
+                        'classroom' => get_string('tase_classroobased', $c),
+                        'workplace' => get_string('tase_workplacbased', $c),
+                        'online' => get_string('tase_onlinedistance', $c),
+                        'blended' => get_string('tase_blendeddelivery', $c),
+                        'mixed' => get_string('tase_mixedmode', $c),
+                    ];
+                    $content[] = get_string('tasx_l_primarymode', $c, $modes[$modedata] ?? $modedata);
                 }
             }
             if (!empty($tas->deliverystartdate)) {
-                $content[] = "Delivery Start Date: " . userdate($tas->deliverystartdate, '%d %B %Y');
+                $content[] = get_string('tasx_l_startdate', $c, userdate($tas->deliverystartdate, '%d %B %Y'));
             }
             if (!empty($tas->durationweeks)) {
-                $content[] = "Duration: " . $tas->durationweeks . " weeks";
+                $content[] = get_string('tasx_l_duration', $c, $tas->durationweeks);
             }
             if (!empty($tas->nominalhours)) {
-                $content[] = "Nominal Hours: " . $tas->nominalhours;
+                $content[] = get_string('tasx_l_nominal', $c, $tas->nominalhours);
             }
             if (!empty($tas->volumeoflearning)) {
-                $content[] = "Volume of Learning: " . $tas->volumeoflearning . " hours";
+                $content[] = get_string('tasx_l_vol', $c, $tas->volumeoflearning);
             }
             if (!empty($tas->hoursperweek)) {
-                $content[] = "Hours per Week per Unit: " . $tas->hoursperweek;
+                $content[] = get_string('tasx_l_hpw', $c, $tas->hoursperweek);
             }
             if (!empty($tas->deliveryschedule)) {
-                $content[] = "\nDelivery Schedule:\n" . $tas->deliveryschedule;
+                $content[] = "\n" . local_rtocompliance_tas_export_block('tasx_h_schedule', $tas->deliveryschedule);
             }
             if (!empty($tas->learningbreakdown)) {
-                $content[] = "\nVolume of Learning Breakdown:\n" . $tas->learningbreakdown;
+                $content[] = "\n" . local_rtocompliance_tas_export_block('tasx_h_breakdown', $tas->learningbreakdown);
             }
             if (!empty($tas->volumejustification)) {
-                $content[] = "\nTAS Volume of Learning Justification:\n" . $tas->volumejustification;
+                $content[] = "\n" . local_rtocompliance_tas_export_block('tasx_h_justification', $tas->volumejustification);
             }
             return implode("\n", $content);
         case 5:
             $content = [];
             if (!empty($tas->assessmentmethods)) {
-                $content[] = "Assessment Methods:\n" . $tas->assessmentmethods;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_methods', $tas->assessmentmethods);
             }
             if (!empty($tas->assessmentmapping)) {
-                $content[] = "Assessment Mapping to Units:\n" . $tas->assessmentmapping;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_mapping', $tas->assessmentmapping);
             }
             if (!empty($tas->validationschedule)) {
-                $content[] = "Assessment Validation Schedule:\n" . $tas->validationschedule;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_validation', $tas->validationschedule);
             }
             return implode("\n\n", $content);
         case 6:
             $content = [];
             if (!empty($tas->trainerrequirements)) {
-                $content[] = "Trainer/Assessor Requirements:\n" . $tas->trainerrequirements;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_trainerreq', $tas->trainerrequirements);
             }
             if (!empty($tas->supervisionarrangements)) {
-                $content[] = "Supervision Arrangements:\n" . $tas->supervisionarrangements;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_supervision', $tas->supervisionarrangements);
             }
             return implode("\n\n", $content);
         case 7:
             $content = [];
             if (!empty($tas->learningresources)) {
-                $content[] = "Learning Resources & Materials:\n" . $tas->learningresources;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_resources', $tas->learningresources);
             }
             if (!empty($tas->facilities)) {
-                $content[] = "Facilities & Equipment:\n" . $tas->facilities;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_facilities', $tas->facilities);
             }
             if (!empty($tas->technology)) {
-                $content[] = "Technology Requirements:\n" . $tas->technology;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_technology', $tas->technology);
             }
             return implode("\n\n", $content);
         case 8:
@@ -162,33 +193,33 @@ function local_rtocompliance_get_section_content($tas, $sectionnum) {
         case 9:
             $content = [];
             if (!empty($tas->learnersupport)) {
-                $content[] = "Learner Support Services:\n" . $tas->learnersupport;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_support', $tas->learnersupport);
             }
             if (!empty($tas->accessibility)) {
-                $content[] = "Accessibility & Reasonable Adjustments:\n" . $tas->accessibility;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_access', $tas->accessibility);
             }
             return implode("\n\n", $content);
         case 10:
             $content = [];
             if (!empty($tas->marketinginfo)) {
-                $content[] = "Pre-Enrolment Information:\n" . $tas->marketinginfo;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_preenrol', $tas->marketinginfo);
             }
             if (!empty($tas->feesinformation)) {
-                $content[] = "Fees & Payment Information:\n" . $tas->feesinformation;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_fees', $tas->feesinformation);
             }
             return implode("\n\n", $content);
         case 11:
             $content = [];
             if (!empty($tas->hasworkplacement)) {
-                $content[] = "Work Placement Required: Yes";
+                $content[] = get_string('tasx_l_placement_yes', $c);
                 if (!empty($tas->placementhours)) {
-                    $content[] = "Work Placement Hours: " . $tas->placementhours;
+                    $content[] = get_string('tasx_l_placementhours', $c, $tas->placementhours);
                 }
                 if (!empty($tas->placementdetails)) {
-                    $content[] = "Placement Details:\n" . $tas->placementdetails;
+                    $content[] = local_rtocompliance_tas_export_block('tasx_h_placement', $tas->placementdetails);
                 }
             } else {
-                $content[] = "Work Placement Required: No";
+                $content[] = get_string('tasx_l_placement_no', $c);
             }
             return implode("\n", $content);
         case 12:
@@ -201,44 +232,25 @@ function local_rtocompliance_get_section_content($tas, $sectionnum) {
             return $tas->continuousimprovement ?? '';
         case 16:
             $content = [];
-            $content[] = "Document Status: " . ucfirst($tas->status ?? 'draft');
-            $content[] = "Version: " . ($tas->version ?? '1.0');
+            $content[] = get_string('tasx_l_docstatus', $c, ucfirst($tas->status ?? 'draft'));
+            $content[] = get_string('tasx_l_version', $c, $tas->version ?? '1.0');
             if (!empty($tas->approvedby)) {
-                $content[] = "Approved By: " . $tas->approvedby;
+                $content[] = get_string('tasx_l_approvedby', $c, $tas->approvedby);
             }
             if (!empty($tas->approvaldate)) {
-                $content[] = "Approval Date: " . userdate($tas->approvaldate, '%d %B %Y');
+                $content[] = get_string('tasx_l_approvaldate', $c, userdate($tas->approvaldate, '%d %B %Y'));
             }
             if (!empty($tas->nextreviewdate)) {
-                $content[] = "Next Review Date: " . userdate($tas->nextreviewdate, '%d %B %Y');
+                $content[] = get_string('tasx_l_nextreview', $c, userdate($tas->nextreviewdate, '%d %B %Y'));
             }
             if (!empty($tas->revisionnotes)) {
-                $content[] = "Revision Notes:\n" . $tas->revisionnotes;
+                $content[] = local_rtocompliance_tas_export_block('tasx_h_revision', $tas->revisionnotes);
             }
             return implode("\n", $content);
         default:
             return '';
     }
 }
-
-$sectiondefinitions = [
-    1 => ['title' => 'RTO & Training Product Details'],
-    2 => ['title' => 'Target Learner Cohort & Entry Requirements'],
-    3 => ['title' => 'Industry Consultation'],
-    4 => ['title' => 'Training & Assessment Delivery Structure'],
-    5 => ['title' => 'Assessment Plan & Validation'],
-    6 => ['title' => 'Trainer & Assessor Requirements'],
-    7 => ['title' => 'Learning Resources & Equipment'],
-    8 => ['title' => 'Third-Party Arrangements'],
-    9 => ['title' => 'Learner Support & Wellbeing'],
-    10 => ['title' => 'Marketing & Pre-Enrolment Information'],
-    11 => ['title' => 'Work Placement Requirements'],
-    12 => ['title' => 'Transition, Expiry & Teach-Out Procedures'],
-    13 => ['title' => 'Risk Management'],
-    14 => ['title' => 'Complaints & Appeals'],
-    15 => ['title' => 'Continuous Improvement'],
-    16 => ['title' => 'TAS Approval & Review'],
-];
 
 $createdby = '';
 if (!empty($tas->createdby)) {
@@ -248,95 +260,40 @@ if (!empty($tas->createdby)) {
     }
 }
 
-$PAGE->set_title('TAS Export - ' . $tas->qualificationcode);
+$sections = [];
+for ($num = 1; $num <= 16; $num++) {
+    $sections[] = [
+        'num' => $num,
+        'sectiontitle' => get_string('tasx_sec' . $num, 'local_rtocompliance'),
+        'contenthtml' => local_rtocompliance_format_section_content(local_rtocompliance_get_section_content($tas, $num)),
+    ];
+}
+
+$status = $tas->status ?? '';
+$completeness = (int) ($tas->completeness ?? 0);
+
+$PAGE->set_title(get_string('tasx_pagetitle', 'local_rtocompliance', $tas->qualificationcode));
 $PAGE->add_body_class('rtoc-tas-export');
 $PAGE->requires->css(new moodle_url('/local/rtocompliance/styles/tas_export.css'));
 echo $OUTPUT->header();
-?>
-    <div class="no-print" style="margin-bottom: 20px;">
-        <button type="button" data-rtoc-print="1" style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 11pt;">
-            Print / Save as PDF
-        </button>
-        <a href="<?php echo new moodle_url('/local/rtocompliance/tas.php'); ?>" style="margin-left: 10px; color: #3b82f6; text-decoration: none;">
-            &larr; Back to TAS List
-        </a>
-    </div>
-
-    <div class="header">
-        <h1>Training and Assessment Strategy</h1>
-        <p class="subtitle"><?php echo htmlspecialchars($tas->qualificationcode . ' ' . $tas->qualificationname); ?></p>
-    </div>
-
-    <div class="meta-info">
-        <div class="meta-item">
-            <label>Qualification Code</label>
-            <span><?php echo htmlspecialchars($tas->qualificationcode); ?></span>
-        </div>
-        <div class="meta-item">
-            <label>Qualification Name</label>
-            <span><?php echo htmlspecialchars($tas->qualificationname); ?></span>
-        </div>
-        <div class="meta-item">
-            <label>Version</label>
-            <span>v<?php echo htmlspecialchars($tas->version); ?></span>
-        </div>
-        <div class="meta-item">
-            <label>Status</label>
-            <span class="badge badge-<?php
-                $safestatus = htmlspecialchars($tas->status ?? '', ENT_QUOTES, 'UTF-8');
-                echo ($tas->status === 'approved' || $tas->status === 'published') ? 'success' :
-                    ($tas->status === 'review' ? 'info' : 'warning');
-            ?>"><?php echo htmlspecialchars(ucfirst($tas->status ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
-        </div>
-        <div class="meta-item">
-            <label>Completeness</label>
-            <span><?php echo ($tas->completeness ?? 0) . '%'; ?></span>
-            <div class="completeness-bar">
-                <div class="completeness-fill" style="width: <?php echo (int)($tas->completeness ?? 0); ?>%"></div>
-            </div>
-        </div>
-        <div class="meta-item">
-            <label>Created By</label>
-            <span><?php echo htmlspecialchars($createdby ?: 'Unknown', ENT_QUOTES, 'UTF-8'); ?></span>
-        </div>
-        <div class="meta-item">
-            <label>Created</label>
-            <span><?php echo userdate($tas->timecreated, '%d %B %Y'); ?></span>
-        </div>
-        <div class="meta-item">
-            <label>Last Modified</label>
-            <span><?php echo userdate($tas->timemodified, '%d %B %Y'); ?></span>
-        </div>
-    </div>
-
-    <div class="toc">
-        <h2>Table of Contents</h2>
-        <ul class="toc-list">
-            <?php foreach ($sectiondefinitions as $num => $def) : ?>
-                <li><span class="num"><?php echo $num;
-                ?>.</span> <?php echo $def['title']; ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </div>
-
-    <?php foreach ($sectiondefinitions as $num => $def) : ?>
-        <div class="section" id="section-<?php echo $num; ?>">
-            <div class="section-header">
-                <span class="section-number">Section <?php echo $num; ?></span>
-                <h3 class="section-title"><?php echo $def['title']; ?></h3>
-            </div>
-            <div class="section-content">
-                <?php
-                $sectioncontent = local_rtocompliance_get_section_content($tas, $num);
-                echo local_rtocompliance_format_section_content($sectioncontent);
-                ?>
-            </div>
-        </div>
-    <?php endforeach; ?>
-
-    <div class="footer">
-        <p>Generated on <?php echo userdate(time(), '%d %B %Y at %H:%M'); ?> | RTO Compliance Management System</p>
-        <p>This is an official Training and Assessment Strategy document for ASQA compliance purposes.</p>
-    </div>
-<?php
+echo $OUTPUT->render_from_template('local_rtocompliance/tas_export', [
+    'backurl' => (new moodle_url('/local/rtocompliance/tas.php'))->out(false),
+    'subtitle' => $tas->qualificationcode . ' ' . $tas->qualificationname,
+    'qualcode' => $tas->qualificationcode,
+    'qualname' => $tas->qualificationname,
+    'versionlabel' => get_string('tasl_version', 'local_rtocompliance', $tas->version),
+    'statusbadge' => ($status === 'approved' || $status === 'published') ? 'success' : ($status === 'review' ? 'info' : 'warning'),
+    'statuslabel' => ucfirst($status),
+    'completelabel' => get_string('tasl_percent', 'local_rtocompliance', $tas->completeness ?? 0),
+    'completeness' => $completeness,
+    'createdby' => $createdby ?: get_string('tasx_unknown', 'local_rtocompliance'),
+    'created' => userdate($tas->timecreated, '%d %B %Y'),
+    'modified' => userdate($tas->timemodified, '%d %B %Y'),
+    'sections' => $sections,
+    'generated' => get_string(
+        'tasx_generated',
+        'local_rtocompliance',
+        userdate(time(), get_string('tasx_generated_format', 'local_rtocompliance'))
+    ),
+]);
 echo $OUTPUT->footer();

@@ -152,18 +152,7 @@ if (!$tableready) {
 $counts = recognition::count_by_state();
 $unknown = $counts[recognition::STATE_UNKNOWN];
 
-// What this page is for, in plain terms, because "unclassified" needs explaining.
-echo html_writer::start_div('alert alert-info');
-echo html_writer::tag('p', get_string('recognition_intro', 'local_rtocompliance'));
-echo html_writer::tag(
-    'p',
-    get_string('recognition_intro2', 'local_rtocompliance'),
-    ['class' => 'mb-0']
-);
-echo html_writer::end_div();
-
-// Counts.
-echo html_writer::start_div('row mb-3');
+$cards = [];
 foreach (
     [
     [recognition::STATE_RECOGNISED, $counts[recognition::STATE_RECOGNISED],
@@ -174,62 +163,15 @@ foreach (
         $unknown > 0 ? 'warning' : 'success', 'rtoc-count-unknown'],
     ] as [$state, $n, $colour, $countid]
 ) {
-    echo html_writer::start_div('col-md-4');
-    echo html_writer::start_div("card border-$colour mb-2");
-    echo html_writer::start_div('card-body py-2');
     // The id lets the progress script update the number live, so the cards are not
     // stale while a run is going.
-    echo html_writer::tag('h3', $n, ['class' => "mb-0 text-$colour", 'id' => $countid]);
-    echo html_writer::tag(
-        'div',
-        get_string('recognition_state_' . $state, 'local_rtocompliance'),
-        ['class' => 'small text-muted']
-    );
-    echo html_writer::end_div() . html_writer::end_div() . html_writer::end_div();
+    $cards[] = [
+        'count' => $n,
+        'colour' => $colour,
+        'id' => $countid,
+        'label' => get_string('recognition_state_' . $state, 'local_rtocompliance'),
+    ];
 }
-echo html_writer::end_div();
-
-// Run the register lookup.
-//
-// The form posts to this page and works with JavaScript off. With JavaScript on,
-// js/recognition_progress.js takes over the submit and runs the same work in small
-// batches against recognition_ajax.php, showing progress - because doing 65 lookups
-// inside one request means minutes on a blank page and, often, a timeout.
-echo html_writer::start_tag('form', ['method' => 'post', 'action' => $returnurl->out(false),
-    'class' => 'mb-2', 'id' => 'rtoc-recognition-lookup-form']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey',
-    'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',
-    'value' => 'lookup']);
-echo html_writer::tag(
-    'button',
-    get_string('recognition_runlookup', 'local_rtocompliance'),
-    ['type' => 'submit', 'class' => 'btn btn-primary']
-);
-echo html_writer::tag(
-    'span',
-    get_string('recognition_runlookup_help', 'local_rtocompliance'),
-    ['class' => 'text-muted ml-2 small']
-);
-echo html_writer::end_tag('form');
-
-// Progress panel. Hidden until a run starts; the script unhides it.
-echo html_writer::start_div('mb-4', ['id' => 'rtoc-recognition-progress', 'hidden' => 'hidden']);
-echo html_writer::start_div('progress', ['style' => 'height:1.25rem']);
-echo html_writer::div('', 'progress-bar progress-bar-striped progress-bar-animated', [
-    'id' => 'rtoc-recognition-bar',
-    'role' => 'progressbar',
-    'style' => 'width:0%',
-    'aria-valuenow' => '0',
-    'aria-valuemin' => '0',
-    'aria-valuemax' => '100',
-]);
-echo html_writer::end_div();
-echo html_writer::div('', 'mt-2', ['id' => 'rtoc-recognition-label',
-    'role' => 'status', 'aria-live' => 'polite']);
-echo html_writer::div('', 'mt-2', ['id' => 'rtoc-recognition-log',
-    'style' => 'max-height:12rem;overflow-y:auto']);
-echo html_writer::end_div();
 
 // Config for the progress script. Emitted here, after the elements it addresses, so
 // the script can run immediately without waiting on a load event. Strings are passed
@@ -279,118 +221,60 @@ $rows = $DB->get_records_sql(
     ['unknown' => recognition::STATE_UNKNOWN]
 );
 
-if (!$rows) {
-    echo $OUTPUT->notification(
-        get_string('recognition_none', 'local_rtocompliance'),
-        \core\output\notification::NOTIFY_INFO
-    );
-    echo $OUTPUT->footer();
-    exit;
-}
-
-$table = new html_table();
-$table->head = [
-    get_string('recognition_col_code', 'local_rtocompliance'),
-    get_string('recognition_col_state', 'local_rtocompliance'),
-    get_string('recognition_col_register', 'local_rtocompliance'),
-    get_string('recognition_col_students', 'local_rtocompliance'),
-    get_string('recognition_col_set', 'local_rtocompliance'),
-];
-$table->attributes['class'] = 'generaltable';
-
+$tablerows = [];
 $badges = [
     recognition::STATE_RECOGNISED     => 'badge-success',
     recognition::STATE_NOT_RECOGNISED => 'badge-secondary',
     recognition::STATE_UNKNOWN        => 'badge-warning',
 ];
+$stateoptions = [];
+foreach (recognition::get_states() as $st) {
+    $stateoptions[$st] = get_string('recognition_state_' . $st, 'local_rtocompliance');
+}
 
 foreach ($rows as $row) {
     // What the register said, and when — so a stale or failed lookup is visible
     // rather than looking like a decision.
-    $reg = '';
-    if (!empty($row->registerresult) && $row->registerresult !== 'never') {
-        $reg = get_string(
-            'recognition_register_' . $row->registerresult,
-            'local_rtocompliance'
-        );
-        if (!empty($row->registertitle)) {
-            $reg .= html_writer::tag(
-                'div',
-                s($row->registertitle),
-                ['class' => 'small text-muted']
-            );
-        }
-        if (!empty($row->registerchecked)) {
-            $reg .= html_writer::tag(
-                'div',
-                userdate($row->registerchecked, get_string('strftimedate', 'langconfig')),
-                ['class' => 'small text-muted']
-            );
-        }
-    } else {
-        $reg = html_writer::tag(
-            'span',
-            get_string('recognition_register_never', 'local_rtocompliance'),
-            ['class' => 'text-muted small']
-        );
-    }
-
-    $state = html_writer::tag(
-        'span',
-        get_string('recognition_state_' . $row->state, 'local_rtocompliance'),
-        ['class' => 'badge ' . ($badges[$row->state] ?? 'badge-light')]
-    );
-    if ($row->source === recognition::SOURCE_MANUAL) {
-        $state .= html_writer::tag(
-            'div',
-            get_string('recognition_setmanually', 'local_rtocompliance'),
-            ['class' => 'small text-muted']
-        );
-    }
-    if (!empty($row->notes)) {
-        $state .= html_writer::tag('div', s($row->notes), ['class' => 'small text-muted']);
-    }
+    $checked = !empty($row->registerresult) && $row->registerresult !== 'never';
 
     // Per-row set form. Three explicit choices, no default selected beyond the
     // current value — the operator says what is true, nothing is pre-guessed.
-    $form = html_writer::start_tag('form', ['method' => 'post',
-        'action' => $returnurl->out(false), 'class' => 'form-inline']);
-    $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey',
-        'value' => sesskey()]);
-    $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action',
-        'value' => 'setstate']);
-    $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'code',
-        'value' => $row->qualificationcode]);
-    $opts = [];
-    foreach (recognition::get_states() as $st) {
-        $opts[$st] = get_string('recognition_state_' . $st, 'local_rtocompliance');
+    $options = [];
+    foreach ($stateoptions as $st => $label) {
+        $options[] = ['value' => $st, 'label' => $label, 'selected' => (string)$st === (string)$row->state];
     }
-    $form .= html_writer::select(
-        $opts,
-        'state',
-        $row->state,
-        false,
-        ['class' => 'custom-select custom-select-sm mr-1']
-    );
-    $form .= html_writer::empty_tag('input', ['type' => 'text', 'name' => 'notes',
-        'class' => 'form-control form-control-sm mr-1', 'style' => 'max-width:14rem',
-        'placeholder' => get_string('recognition_notes_placeholder', 'local_rtocompliance'),
-        'value' => '']);
-    $form .= html_writer::tag(
-        'button',
-        get_string('save'),
-        ['type' => 'submit', 'class' => 'btn btn-sm btn-outline-primary']
-    );
-    $form .= html_writer::end_tag('form');
 
-    $table->data[] = [
-        html_writer::tag('code', s($row->qualificationcode)),
-        $state,
-        $reg,
-        (int)$row->students,
-        $form,
+    $tablerows[] = [
+        'code' => $row->qualificationcode,
+        'statelabel' => get_string('recognition_state_' . $row->state, 'local_rtocompliance'),
+        'badge' => $badges[$row->state] ?? 'badge-light',
+        'manual' => $row->source === recognition::SOURCE_MANUAL,
+        'notes' => (string)($row->notes ?? ''),
+        'checked' => $checked,
+        'register' => $checked
+            ? get_string('recognition_register_' . $row->registerresult, 'local_rtocompliance')
+            : '',
+        'registertitle' => $checked ? (string)($row->registertitle ?? '') : '',
+        'registerdate' => $checked && !empty($row->registerchecked)
+            ? userdate($row->registerchecked, get_string('strftimedate', 'langconfig'))
+            : '',
+        'students' => (int)$row->students,
+        'options' => $options,
     ];
 }
 
-echo html_writer::table($table);
+echo $OUTPUT->render_from_template('local_rtocompliance/program_recognition', [
+    'cards' => $cards,
+    'action' => $returnurl->out(false),
+    'sesskey' => sesskey(),
+    'hasrows' => !empty($tablerows),
+    'rows' => $tablerows,
+]);
+
+if (!$rows) {
+    echo $OUTPUT->notification(
+        get_string('recognition_none', 'local_rtocompliance'),
+        \core\output\notification::NOTIFY_INFO
+    );
+}
 echo $OUTPUT->footer();

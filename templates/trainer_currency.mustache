@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainer_currency
+
+    Industry currency activities for one trainer: list view or add/edit form.
+
+    Context variables required for this template:
+    * trainername - Trainer full name.
+    * isform - Show the add/edit form instead of the list.
+    * formheading - Form heading (form mode).
+    * formhtml - Rendered moodleform HTML (form mode).
+    * addurl - URL to add an activity (list mode).
+    * backurl - URL back to the trainer record (list mode).
+    * hasactivities - Whether any activities exist.
+    * activities - Activities: title, typelabel, organisation, period, ongoing, hasevidence, editurl, deleteurl.
+    * hasongoing - Whether at least one activity is ongoing.
+    * summary - Summary sentence.
+
+    Example context (json):
+    {
+        "trainername": "Jane Smith",
+        "isform": false,
+        "addurl": "https://example.com/add",
+        "backurl": "https://example.com/back",
+        "hasactivities": true,
+        "activities": [
+            {"title": "Site supervisor", "typelabel": "Ongoing industry employment", "organisation": "Acme",
+             "period": "Jan 2024 - Ongoing", "ongoing": true, "hasevidence": false,
+             "editurl": "https://example.com/e", "deleteurl": "https://example.com/d"}
+        ],
+        "hasongoing": true,
+        "summary": "1 activities recorded, 1 ongoing, 0 with evidence uploaded."
+    }
+}}
+<div class="trc-wrap">
+    <p>{{#str}} trc_trainerlabel, local_rtocompliance {{/str}} <strong>{{trainername}}</strong></p>
+    {{#isform}}
+    <h3>{{formheading}}</h3>
+    <div class="alert alert-info trc-info">
+        <strong>{{#str}} trc_info_title, local_rtocompliance {{/str}}</strong><br>
+        {{#str}} trc_info_body, local_rtocompliance {{/str}}
+    </div>
+    {{{formhtml}}}
+    {{/isform}}
+    {{^isform}}
+    <div class="trc-toolbar">
+        <h3 class="m-0">{{#str}} trc_heading, local_rtocompliance {{/str}}</h3>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#cleanstr}} trc_addcurrency_title, local_rtocompliance {{/cleanstr}}">{{#str}} trc_addcurrency, local_rtocompliance {{/str}}</a>
+    </div>
+    <div class="alert alert-info trc-info">
+        <strong>{{#str}} trc_why_title, local_rtocompliance {{/str}}</strong><br>
+        {{#str}} trc_why_body, local_rtocompliance {{/str}}
+    </div>
+    {{#hasactivities}}
+    <ul class="rtoc-vc-list">
+        {{#activities}}
+        <li class="rtoc-vc-list-item">
+            <div class="rtoc-vc-title">{{title}}</div>
+            <div class="rtoc-vc-actions"><a href="{{editurl}}" class="btn btn-sm btn-outline-secondary" title="{{#cleanstr}} trc_edit_title, local_rtocompliance {{/cleanstr}}">{{#str}} edit {{/str}}</a> <a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger" title="{{#cleanstr}} trc_delete_title, local_rtocompliance {{/cleanstr}}" data-rtoc-confirm="{{#cleanstr}} trc_delete_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} delete {{/str}}</a></div>
+            <div class="rtoc-vc-meta">
+                <span>{{typelabel}}</span>
+                {{#organisation}}<span>{{organisation}}</span>{{/organisation}}
+                {{#period}}<span>{{period}}</span>{{/period}}
+                {{#ongoing}}<span class="trc-status-ongoing">{{#str}} trc_ongoing, local_rtocompliance {{/str}}</span>{{/ongoing}}
+                {{^ongoing}}<span class="trc-status-completed">{{#str}} trc_completed, local_rtocompliance {{/str}}</span>{{/ongoing}}
+                {{#hasevidence}}<span class="trc-evidence-yes">{{#str}} trc_evidenceonfile, local_rtocompliance {{/str}}</span>{{/hasevidence}}
+                {{^hasevidence}}<span class="trc-evidence-no">{{#str}} trc_noevidence, local_rtocompliance {{/str}}</span>{{/hasevidence}}
+            </div>
+        </li>
+        {{/activities}}
+    </ul>
+    <div class="alert {{#hasongoing}}alert-success{{/hasongoing}}{{^hasongoing}}alert-warning{{/hasongoing}} trc-summary">
+        <strong>{{#str}} trc_summary_label, local_rtocompliance {{/str}}</strong> {{summary}}
+        {{^hasongoing}}<br><em>{{#str}} trc_summary_noongoing, local_rtocompliance {{/str}}</em>{{/hasongoing}}
+    </div>
+    {{/hasactivities}}
+    {{^hasactivities}}
+    <div class="alert alert-warning">
+        <p>{{#str}} trc_empty, local_rtocompliance {{/str}}</p>
+        <p>{{#str}} trc_empty_hint, local_rtocompliance {{/str}}</p>
+    </div>
+    {{/hasactivities}}
+    <div class="trc-back">
+        <a href="{{backurl}}" class="btn btn-secondary">{{#str}} trc_backtotrainer, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/isform}}
+</div>

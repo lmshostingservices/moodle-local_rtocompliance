@@ -1,0 +1,120 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_courses_page
+
+    Link Qual Builder units to Moodle courses, plus archive course links.
+
+    Context variables required for this template:
+    * autodetecturl - Auto-detect action URL (with sesskey)
+    * catname - Linked category name, when one is set
+    * nocategory - True when no category is linked
+    * editurl - Product edit URL
+    * progressclass - text-success / text-warning / text-danger
+    * linkedlabel - "N / M units linked"
+    * saveurl - Save form action
+    * sesskey - Session key
+    * units - Rows (typeclass, typelabel, unitcode, unitname, selectid, selectname, options [value,label,selected])
+    * hasarchive - True when the archive junction table exists
+    * archiverows - Rows (unitcode, unitname, links [label, semester, removeurl], addurl, unitid)
+    * archiveoptions - Archive course options (value, label)
+
+    Example context (json):
+    {"autodetecturl": "#", "catname": "Business", "nocategory": false, "editurl": "#", "progressclass": "text-danger", "linkedlabel": "0 / 1 units linked", "saveurl": "#", "sesskey": "abc", "units": [{"typeclass": "badge-primary", "typelabel": "Core", "unitcode": "BSBOPS401", "unitname": "Coordinate", "selectid": "menucourseid1", "selectname": "courseid[1]", "options": [{"value": 0, "label": "-- Not linked --", "selected": true}]}], "hasarchive": true, "archiverows": [{"unitcode": "BSBOPS401", "unitname": "Coordinate", "haslinks": true, "links": [{"label": "ARCH1", "semester": "S2 2010", "removeurl": "#"}], "addurl": "#", "unitid": 1}], "archiveoptions": [{"value": 5, "label": "ARCH1 — Archive"}]}
+}}
+<div class="compliance-header">
+    <h2>{{#str}} link_courses, local_rtocompliance {{/str}}</h2>
+    <a href="{{autodetecturl}}" class="btn btn-secondary" title="{{#str}} autodetect_courses_tip, local_rtocompliance {{/str}}">{{#str}} autodetect_courses, local_rtocompliance {{/str}}</a>
+</div>
+<p class="text-muted">{{#str}} link_courses_desc, local_rtocompliance {{/str}}</p>
+{{#catname}}
+<div class="alert alert-info dqb-mb-16"><strong>{{#str}} link_courses_category_label, local_rtocompliance {{/str}}: </strong>{{catname}} &mdash; {{#str}} link_courses_category_hint, local_rtocompliance {{/str}}</div>
+{{/catname}}
+{{#nocategory}}
+<div class="alert alert-warning dqb-mb-16"><strong>{{#str}} link_courses_no_category_title, local_rtocompliance {{/str}}: </strong>{{#str}} link_courses_no_category_hint, local_rtocompliance {{/str}} <a href="{{editurl}}">{{#str}} link_courses_go_to_settings, local_rtocompliance {{/str}}</a></div>
+{{/nocategory}}
+<p class="dqb-mb-20"><strong>{{#str}} linked_status, local_rtocompliance {{/str}}: </strong><span class="{{progressclass}}">{{linkedlabel}}</span></p>
+<form method="post" action="{{saveurl}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <table class="generaltable linking-table">
+        <thead>
+            <tr>
+                <th class="header c0" scope="col">{{#str}} unit_type, local_rtocompliance {{/str}}</th>
+                <th class="header c1" scope="col">{{#str}} unit_code, local_rtocompliance {{/str}}</th>
+                <th class="header c2" scope="col">{{#str}} unit_name, local_rtocompliance {{/str}}</th>
+                <th class="header c3 lastcol" scope="col">{{#str}} linked_course, local_rtocompliance {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#units}}
+            <tr>
+                <td class="cell c0"><span class="badge {{typeclass}}">{{typelabel}}</span></td>
+                <td class="cell c1">{{unitcode}}</td>
+                <td class="cell c2">{{unitname}}</td>
+                <td class="cell c3 lastcol"><select id="{{selectid}}" class="select form-select form-control" name="{{selectname}}">{{#options}}<option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{label}}</option>{{/options}}</select></td>
+            </tr>
+            {{/units}}
+        </tbody>
+    </table>
+    <div class="dqb-mt-20">
+        <input type="submit" value="{{#str}} save_links, local_rtocompliance {{/str}}" class="btn btn-primary"><a href="{{editurl}}" class="btn btn-secondary dqb-ml-10">{{#str}} back_to_product, local_rtocompliance {{/str}}</a>
+    </div>
+</form>
+{{#hasarchive}}
+<div class="dqb-mt-36">
+    <h4 class="dqb-mb-4">{{#str}} dqb_c_archive_heading, local_rtocompliance {{/str}}</h4>
+    <p class="text-muted dqb-mb-16">{{#str}} dqb_c_archive_intro, local_rtocompliance {{/str}}</p>
+    <table class="generaltable dqb-fs-09">
+        <thead>
+            <tr>
+                <th class="header c0" scope="col">{{#str}} dqb_c_th_unit, local_rtocompliance {{/str}}</th>
+                <th class="header c1" scope="col">{{#str}} dqb_c_th_linked, local_rtocompliance {{/str}}</th>
+                <th class="header c2 lastcol" scope="col">{{#str}} dqb_c_th_add, local_rtocompliance {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#archiverows}}
+            <tr>
+                <td class="cell c0"><strong>{{unitcode}}</strong><br><span class="text-muted dqb-fs-085">{{unitname}}</span></td>
+                <td class="cell c1">
+                    {{^haslinks}}<span class="text-muted">{{#str}} dqb_c_none, local_rtocompliance {{/str}}</span>{{/haslinks}}
+                    {{#haslinks}}
+                    <ul class="list-unstyled mb-0">
+                        {{#links}}
+                        <li class="dqb-mb-4">{{label}}{{#semester}} <span class="badge badge-secondary dqb-fs-075">{{semester}}</span>{{/semester}} <a href="{{removeurl}}" class="btn btn-sm btn-outline-danger dqb-btn-remove">&times; {{#str}} dqb_c_remove, local_rtocompliance {{/str}}</a></li>
+                        {{/links}}
+                    </ul>
+                    {{/haslinks}}
+                </td>
+                <td class="cell c2 lastcol">
+                    <form method="post" action="{{addurl}}" class="dqb-addform">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="unitid" value="{{unitid}}">
+                        <select name="archivecourseid" class="form-control form-control-sm dqb-addsel">
+                            <option value="0">{{#str}} dqb_c_select_archive, local_rtocompliance {{/str}}</option>
+                            {{#archiveoptions}}<option value="{{value}}">{{label}}</option>{{/archiveoptions}}
+                        </select>
+                        <input type="text" name="semester_label" placeholder="{{#str}} dqb_c_label_placeholder, local_rtocompliance {{/str}}" class="form-control form-control-sm dqb-addlabel">
+                        <button type="submit" class="btn btn-sm btn-primary">{{#str}} dqb_c_link, local_rtocompliance {{/str}}</button>
+                    </form>
+                </td>
+            </tr>
+            {{/archiverows}}
+        </tbody>
+    </table>
+</div>
+{{/hasarchive}}

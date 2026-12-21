@@ -37,8 +37,8 @@ require_capability('moodle/site:config', $systemcontext);
 $PAGE->set_url(new moodle_url('/local/rtocompliance/integrations.php'));
 $PAGE->set_context($systemcontext);
 $PAGE->set_pagelayout('admin');
-$PAGE->set_title('Integrations');
-$PAGE->set_heading('Integrations');
+$PAGE->set_title(get_string('lib_nav_integrations', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('lib_nav_integrations', 'local_rtocompliance'));
 
 $action = optional_param('action', '', PARAM_ALPHA);
 
@@ -46,44 +46,41 @@ $action = optional_param('action', '', PARAM_ALPHA);
 // inputs and are never echoed back into the form value.
 $integrations = [
     'netsuite' => [
-        'label'  => 'NetSuite (ERP)',
-        'blurb'  => 'Push issued certificates and student/enrolment records into NetSuite for '
-            . 'finance and reporting. Uses NetSuite REST Web Services (token-based authentication).',
-        'syncs'  => 'RTO Compliance → NetSuite: issued certificates, student records, enrolments.',
+        'label'  => get_string('hintg_netsuite_label', 'local_rtocompliance'),
+        'blurb'  => get_string('hintg_netsuite_blurb', 'local_rtocompliance'),
+        'syncs'  => get_string('hintg_netsuite_syncs', 'local_rtocompliance'),
         'fields' => [
-            'netsuite_enable'   => ['Enable NetSuite integration', 'checkbox'],
-            'netsuite_account'  => ['Account ID', 'text'],
-            'netsuite_baseurl'  => ['REST base URL (e.g. https://<account>.suitetalk.api.netsuite.com)', 'text'],
-            'netsuite_consumerkey'    => ['Consumer key', 'text'],
-            'netsuite_consumersecret' => ['Consumer secret', 'secret'],
-            'netsuite_tokenid'        => ['Token ID', 'text'],
-            'netsuite_tokensecret'    => ['Token secret', 'secret'],
+            'netsuite_enable'   => [get_string('hintg_netsuite_enable', 'local_rtocompliance'), 'checkbox'],
+            'netsuite_account'  => [get_string('hintg_netsuite_account', 'local_rtocompliance'), 'text'],
+            'netsuite_baseurl'  => [get_string('hintg_netsuite_baseurl', 'local_rtocompliance'), 'text'],
+            'netsuite_consumerkey'    => [get_string('hintg_netsuite_consumerkey', 'local_rtocompliance'), 'text'],
+            'netsuite_consumersecret' => [get_string('hintg_netsuite_consumersecret', 'local_rtocompliance'), 'secret'],
+            'netsuite_tokenid'        => [get_string('hintg_netsuite_tokenid', 'local_rtocompliance'), 'text'],
+            'netsuite_tokensecret'    => [get_string('hintg_netsuite_tokensecret', 'local_rtocompliance'), 'secret'],
         ],
         'required' => ['netsuite_account', 'netsuite_baseurl', 'netsuite_consumerkey', 'netsuite_consumersecret', 'netsuite_tokenid', 'netsuite_tokensecret'],
     ],
     'salesforce' => [
-        'label'  => 'Salesforce (CRM)',
-        'blurb'  => 'Sync learners and their qualification completions into Salesforce as Contacts '
-            . 'and related records. Uses a Salesforce Connected App (OAuth 2.0).',
-        'syncs'  => 'RTO Compliance → Salesforce: learners as Contacts, completions and certificate status.',
+        'label'  => get_string('hintg_salesforce_label', 'local_rtocompliance'),
+        'blurb'  => get_string('hintg_salesforce_blurb', 'local_rtocompliance'),
+        'syncs'  => get_string('hintg_salesforce_syncs', 'local_rtocompliance'),
         'fields' => [
-            'salesforce_enable'       => ['Enable Salesforce integration', 'checkbox'],
-            'salesforce_instanceurl'  => ['Instance URL (e.g. https://yourorg.my.salesforce.com)', 'text'],
-            'salesforce_clientid'     => ['Consumer key (Client ID)', 'text'],
-            'salesforce_clientsecret' => ['Consumer secret (Client secret)', 'secret'],
-            'salesforce_username'     => ['Integration username', 'text'],
-            'salesforce_password'     => ['Password + security token', 'secret'],
+            'salesforce_enable'       => [get_string('hintg_salesforce_enable', 'local_rtocompliance'), 'checkbox'],
+            'salesforce_instanceurl'  => [get_string('hintg_salesforce_instanceurl', 'local_rtocompliance'), 'text'],
+            'salesforce_clientid'     => [get_string('hintg_salesforce_clientid', 'local_rtocompliance'), 'text'],
+            'salesforce_clientsecret' => [get_string('hintg_salesforce_clientsecret', 'local_rtocompliance'), 'secret'],
+            'salesforce_username'     => [get_string('hintg_salesforce_username', 'local_rtocompliance'), 'text'],
+            'salesforce_password'     => [get_string('hintg_salesforce_password', 'local_rtocompliance'), 'secret'],
         ],
         'required' => ['salesforce_instanceurl', 'salesforce_clientid', 'salesforce_clientsecret', 'salesforce_username', 'salesforce_password'],
     ],
     'teams' => [
-        'label'  => 'Microsoft Teams',
-        'blurb'  => 'Send compliance notifications (certificates issued, USI verification results, '
-            . 'validation/consultation reminders) to a Teams channel via an Incoming Webhook.',
-        'syncs'  => 'RTO Compliance → Teams channel: notification messages.',
+        'label'  => get_string('hintg_teams_label', 'local_rtocompliance'),
+        'blurb'  => get_string('hintg_teams_blurb', 'local_rtocompliance'),
+        'syncs'  => get_string('hintg_teams_syncs', 'local_rtocompliance'),
         'fields' => [
-            'teams_enable'     => ['Enable Teams notifications', 'checkbox'],
-            'teams_webhookurl' => ['Incoming Webhook URL', 'text'],
+            'teams_enable'     => [get_string('hintg_teams_enable', 'local_rtocompliance'), 'checkbox'],
+            'teams_webhookurl' => [get_string('hintg_teams_webhookurl', 'local_rtocompliance'), 'text'],
         ],
         'required' => ['teams_webhookurl'],
     ],
@@ -114,7 +111,7 @@ if ($action === 'save' && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/integrations.php'),
-        'Integration settings saved.',
+        get_string('hintg_saved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -125,13 +122,12 @@ if ($action === 'testteams' && confirm_sesskey()) {
     $url = $cfg('teams_webhookurl');
     $redir = new moodle_url('/local/rtocompliance/integrations.php');
     if ($url === '' || !preg_match('#^https://#i', $url)) {
-        redirect($redir, 'Enter and save a valid https Teams webhook URL first.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redir, get_string('hintg_badwebhook', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
     require_once($CFG->libdir . '/filelib.php');
     $payload = json_encode(
         [
-            'text' => 'RTO Compliance test message — your Microsoft Teams integration is connected. '
-                . 'Sent ' . userdate(time()) . '.',
+            'text' => get_string('hintg_testmessage', 'local_rtocompliance', userdate(time())),
         ]
     );
     $curl = new \curl();
@@ -140,37 +136,22 @@ if ($action === 'testteams' && confirm_sesskey()) {
     $resp = $curl->post($url, $payload);
     $code = (int) ($curl->info['http_code'] ?? 0);
     if ($code >= 200 && $code < 300) {
-        redirect($redir, 'Test message sent to Teams — check your channel.', null, \core\output\notification::NOTIFY_SUCCESS);
+        redirect($redir, get_string('hintg_testsent', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
     redirect(
         $redir,
-        'Teams webhook test failed (HTTP ' . $code . '): ' . s(substr((string) $resp, 0, 200)),
+        get_string(
+            'hintg_testfailed',
+            'local_rtocompliance',
+            (object) ['code' => $code, 'response' => s(substr((string) $resp, 0, 200))]
+        ),
         null,
         \core\output\notification::NOTIFY_ERROR
     );
 }
 
-echo $OUTPUT->header();
-if (function_exists('local_rtocompliance_render_nav_header')) {
-    echo local_rtocompliance_render_nav_header('Integrations', null, null, 'link');
-}
-
-echo html_writer::tag(
-    'p',
-    'Connect RTO Compliance to your business systems. Credentials are '
-        . 'stored in Moodle configuration and used only to push your RTO\'s own data to these services.',
-    ['class' => 'text-muted']
-);
-
 $sk = sesskey();
-echo html_writer::start_tag(
-    'form',
-    ['method' => 'post',
-    'action' => new moodle_url('/local/rtocompliance/integrations.php')]
-);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => $sk]);
-
+$services = [];
 foreach ($integrations as $svckey => $svc) {
     $enabled = $cfg($svckey . '_enable') === '1';
     $complete = true;
@@ -180,55 +161,43 @@ foreach ($integrations as $svckey => $svc) {
             break;
         }
     }
-    $status = !$enabled ? '<span class="badge badge-secondary">Disabled</span>'
-        : ($complete ? '<span class="badge badge-success">Configured</span>'
-                     : '<span class="badge badge-warning">Incomplete</span>');
-
-    echo html_writer::start_div('card mb-3');
-    echo html_writer::start_div('card-body');
-    echo html_writer::tag('h4', s($svc['label']) . ' ' . $status);
-    echo html_writer::tag('p', s($svc['blurb']), ['class' => 'text-muted small']);
-    echo html_writer::tag('p', html_writer::tag('strong', 'Syncs: ') . s($svc['syncs']), ['class' => 'small']);
-
+    $fields = [];
     foreach ($svc['fields'] as $key => $meta) {
         [$label, $type] = $meta;
-        echo html_writer::start_div('form-group');
-        if ($type === 'checkbox') {
-            echo html_writer::empty_tag(
-                'input',
-                ['type' => 'checkbox', 'name' => $key, 'value' => 1,
-                'id' => $key,
-                'class' => 'mr-2'] + ($cfg($key) === '1' ? ['checked' => 'checked'] : [])
-            );
-            echo html_writer::tag('label', ' ' . s($label), ['for' => $key]);
-        } else {
-            echo html_writer::tag('label', s($label), ['for' => $key, 'class' => 'd-block small font-weight-bold']);
-            $inputtype = ($type === 'secret') ? 'password' : 'text';
+        $fields[] = [
+            'key' => $key,
+            'label' => $label,
+            'ischeckbox' => $type === 'checkbox',
+            'checked' => $type === 'checkbox' && $cfg($key) === '1',
+            'inputtype' => ($type === 'secret') ? 'password' : 'text',
             // Never render a stored secret back into the field; text fields show their value.
-            $value = ($type === 'secret') ? '' : $cfg($key);
-            $ph = ($type === 'secret' && $cfg($key) !== '') ? '(unchanged — enter a new value to replace)' : '';
-            echo html_writer::empty_tag(
-                'input',
-                ['type' => $inputtype, 'name' => $key, 'id' => $key,
-                'class' => 'form-control',
-                'value' => $value,
-                'placeholder' => $ph,
-                'style' => 'max-width:640px;']
-            );
-        }
-        echo html_writer::end_div();
+            'value' => ($type === 'secret' || $type === 'checkbox') ? '' : $cfg($key),
+            'placeholder' => ($type === 'secret' && $cfg($key) !== '')
+                ? get_string('hintg_unchanged', 'local_rtocompliance') : '',
+        ];
     }
-
-    if ($svckey === 'teams') {
-        $testurl = new moodle_url('/local/rtocompliance/integrations.php', ['action' => 'testteams', 'sesskey' => $sk]);
-        echo html_writer::link($testurl, 'Send test message to Teams', ['class' => 'btn btn-sm btn-outline-primary']);
-    }
-
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+    $services[] = [
+        'label' => $svc['label'],
+        'disabled' => !$enabled,
+        'configured' => $enabled && $complete,
+        'incomplete' => $enabled && !$complete,
+        'blurb' => $svc['blurb'],
+        'syncs' => $svc['syncs'],
+        'fields' => $fields,
+        'testurl' => $svckey === 'teams'
+            ? (new moodle_url('/local/rtocompliance/integrations.php', ['action' => 'testteams', 'sesskey' => $sk]))->out(false) : '',
+    ];
 }
 
-echo html_writer::empty_tag('input', ['type' => 'submit', 'class' => 'btn btn-primary', 'value' => 'Save integration settings']);
-echo html_writer::end_tag('form');
+echo $OUTPUT->header();
+if (function_exists('local_rtocompliance_render_nav_header')) {
+    echo local_rtocompliance_render_nav_header(get_string('lib_nav_integrations', 'local_rtocompliance'), null, null, 'link');
+}
+
+echo $OUTPUT->render_from_template('local_rtocompliance/help_integrations', [
+    'actionurl' => (new moodle_url('/local/rtocompliance/integrations.php'))->out(false),
+    'sesskey' => $sk,
+    'services' => $services,
+]);
 
 echo $OUTPUT->footer();

@@ -98,10 +98,11 @@ if ($action === 'buildmap') {
     $ins   = (int) ($res['inserted'] ?? 0);
     $skip  = (int) ($res['skipped'] ?? 0);
     $quals = isset($res['quals_scanned']) && is_array($res['quals_scanned']) ? count($res['quals_scanned']) : 0;
-    $msg = 'Course map rebuilt from Builder links: ' . $ins . ' new mapping(s) added'
-        . ($skip ? ', ' . $skip . ' already mapped' : '')
-        . ' across ' . $quals . ' qualification(s). Any unit still showing no map has no linked'
-        . ' delivery course, or uses a retired unit code with no course of its own.';
+    $msg = get_string(
+        $skip ? 'dqb_l_buildmap_done_skip' : 'dqb_l_buildmap_done',
+        'local_rtocompliance',
+        (object) ['inserted' => $ins, 'skipped' => $skip, 'quals' => $quals]
+    );
     redirect(
         new moodle_url('/local/rtocompliance/qualbuilder.php'),
         $msg,
@@ -114,86 +115,17 @@ $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo $navheader;
 
-echo html_writer::start_div('qualbuilder-container');
-
-echo html_writer::start_div('qualbuilder-header');
-echo html_writer::tag('h2', get_string('qualbuilder', 'local_rtocompliance'));
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder_edit.php'),
-    get_string('add_product', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary']
-);
-// AUTO-CREATE (v5.9.437): build products straight from the Moodle category tree.
-echo ' ' . html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder_autocreate.php'),
-    'Auto-Create from Categories',
-    ['class' => 'btn btn-outline-primary', 'title' =>
-        'Scan your Moodle category tree and create Qualification Builder products (with units and course links) automatically.']
-);
-// RECOVER (v5.9.442): map superseded/renumbered unit codes from archived courses to current units.
-echo ' ' . html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder_recover.php'),
-    'Recover Unmapped Completions',
-    ['class' => 'btn btn-outline-secondary', 'title' =>
-        'Map old/superseded unit codes from archived Moodle courses to your current units so the sync can credit those completions.']
-);
-// SEMESTER INTAKES (v5.9.444): create a separate product per semester intake category.
-echo ' ' . html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder_semester.php'),
-    'Semester Intake Builder',
-    ['class' => 'btn btn-outline-secondary', 'title' =>
-        'Create a separate qualification product for every semester intake category, with its units and courses linked.']
-);
-// BUILD COURSE MAP (v6.0.7): one-click populate the confirmed course map from the links already
-// in the Builder, so the Course Map column matches Linked Courses. Generic for any RTO / Moodle.
-echo ' ' . html_writer::link(
-    new moodle_url('/local/rtocompliance/qualbuilder.php', ['action' => 'buildmap', 'sesskey' => sesskey()]),
-    'Build Course Map from Links',
-    ['class' => 'btn btn-outline-success', 'title' =>
-        'Populate the Course Map from the delivery courses already linked to each unit here in the Builder, '
-        . 'so the Course Map column matches Linked Courses. Reads only your own products and categories, '
-        . 'adds only missing mappings, and changes nothing else.']
-);
-echo html_writer::end_div();
-
-echo html_writer::tag('p', get_string('qualbuilder_desc', 'local_rtocompliance'), ['class' => 'rtoc-page-desc']);
-
-echo html_writer::start_div('filter-tabs', ['id' => 'filters']);
 $filters = [
     'all' => get_string('all'),
     'qualification' => get_string('product_type_qualification', 'local_rtocompliance'),
     'skillset' => get_string('product_type_skillset', 'local_rtocompliance'),
     'singleunit' => get_string('product_type_singleunit', 'local_rtocompliance'),
 ];
+$filterlinks = [];
 foreach ($filters as $key => $label) {
     $url = new moodle_url('/local/rtocompliance/qualbuilder.php', ['filter' => $key]);
-    echo html_writer::link(
-        $url->out(false) . '#filters',
-        $label,
-        ['class' => 'btn btn-sm ' . ($filter === $key ? 'btn-primary' : 'btn-secondary')]
-    );
+    $filterlinks[] = ['url' => $url->out(false) . '#filters', 'label' => $label, 'active' => $filter === $key];
 }
-echo html_writer::end_div();
-
-// Version 5.9.369 QB-COLUMN-CLARITY: a plain-language legend so the three "readiness" columns
-// (Units / Linked Courses / Course Map) are unambiguous. The old table showed a fourth,
-// redundant "Map Coverage" column that duplicated "Course Map" with a different number.
-echo html_writer::start_div('', ['style' => 'background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px 16px;margin:0 0 16px;font-size:0.85rem;color:#334155;']);
-echo html_writer::tag('div', 'What the columns mean', ['style' => 'font-weight:700;color:#0369a1;margin-bottom:6px;']);
-echo html_writer::tag(
-    'div',
-    '<strong>Units</strong> — how many units make up this qualification (from its packaging rules).<br>' .
-        '<strong>Linked Courses</strong> — of those units, how many have a Moodle delivery course attached here in the Builder. This is what tells the system “completing <em>this course</em> = completing <em>this unit</em>”.<br>' .
-        '<strong>Course Map</strong> — of those units, how many are confirmed in the Course → Unit → Qualification map. The map also recognises completions in <em>archive / semester copies</em> of a course, and is what the SoA and certificate tools use to find completers.<br>' .
-        '<strong>Status</strong> — <em>Draft</em> while you build it; <em>Active</em> once it’s live and students completing it are queued for certificates. A green tick = packaging rules validated.',
-    ['style' => 'line-height:1.6;']
-);
-echo html_writer::tag(
-    'div',
-    'For reliable auto-certificates, aim to get both <strong>Linked Courses</strong> and <strong>Course Map</strong> to the full count (green), then set the product to <strong>Active</strong>.',
-    ['style' => 'margin-top:6px;color:#475569;']
-);
-echo html_writer::end_div();
 
 $sql = "SELECT qb.*,
         (SELECT COUNT(*) FROM {local_rtocompliance_qualunits} qu WHERE qu.qualbuilderid = qb.id AND qu.selected = 1) as unitcount,
@@ -224,9 +156,21 @@ $products = $DB->get_records_sql($sql, $params);
 $maptableexists = $DB->get_manager()->table_exists('local_rtocompliance_course_map');
 
 $producttypes = [
-    'qualification' => ['label' => get_string('product_type_qualification', 'local_rtocompliance'), 'badge' => 'badge-primary', 'tip' => 'A full nationally recognised qualification made up of several units.'],
-    'skillset' => ['label' => get_string('product_type_skillset', 'local_rtocompliance'), 'badge' => 'badge-info', 'tip' => 'A skill set: a smaller nationally recognised group of units, not a full qualification.'],
-    'singleunit' => ['label' => get_string('product_type_singleunit', 'local_rtocompliance'), 'badge' => 'badge-secondary', 'tip' => 'A single unit of competency delivered on its own.'],
+    'qualification' => [
+        'label' => get_string('product_type_qualification', 'local_rtocompliance'),
+        'badge' => 'badge-primary',
+        'tip' => get_string('dqb_l_type_qualification_tip', 'local_rtocompliance'),
+    ],
+    'skillset' => [
+        'label' => get_string('product_type_skillset', 'local_rtocompliance'),
+        'badge' => 'badge-info',
+        'tip' => get_string('dqb_l_type_skillset_tip', 'local_rtocompliance'),
+    ],
+    'singleunit' => [
+        'label' => get_string('product_type_singleunit', 'local_rtocompliance'),
+        'badge' => 'badge-secondary',
+        'tip' => get_string('dqb_l_type_singleunit_tip', 'local_rtocompliance'),
+    ],
 ];
 
 $statusbadges = [
@@ -234,170 +178,104 @@ $statusbadges = [
     'active' => 'badge-success',
     'superseded' => 'badge-danger',
 ];
+$statuslabels = [
+    'draft' => get_string('dqb_l_status_draft', 'local_rtocompliance'),
+    'active' => get_string('dqb_l_status_active', 'local_rtocompliance'),
+    'superseded' => get_string('dqb_l_status_superseded', 'local_rtocompliance'),
+];
 // Plain-English tooltip for each product status badge.
 $statustips = [
-    'draft' => 'Draft: still being set up and not yet issuing certificates automatically.',
-    'active' => 'Active: live; completing students are queued for certificate issue.',
-    'superseded' => 'Superseded: replaced by a newer version on the national register. Move learners to the current version.',
+    'draft' => get_string('dqb_l_status_draft_tip', 'local_rtocompliance'),
+    'active' => get_string('dqb_l_status_active_tip', 'local_rtocompliance'),
+    'superseded' => get_string('dqb_l_status_superseded_tip', 'local_rtocompliance'),
 ];
 
-if (empty($products)) {
-    echo html_writer::div(
-        html_writer::tag('p', get_string('no_products', 'local_rtocompliance')) .
-        html_writer::link(
-            new moodle_url('/local/rtocompliance/qualbuilder_edit.php'),
-            get_string('add_first_product', 'local_rtocompliance'),
-            ['class' => 'btn btn-primary']
-        ),
-        'no-deadlines'
-    );
-} else {
-    // Version 5.9.369 QB-COLUMN-CLARITY: header cells carry a plain-language tooltip so each
-    // column's meaning is obvious, and the redundant "Map Coverage" column is gone.
-    $hcell = function ($label, $tip) {
-        return html_writer::tag(
-            'span',
-            $label,
-            ['title' => $tip, 'style' => 'cursor:help;border-bottom:1px dotted #9ca3af;']
-        );
-    };
-    $table = new html_table();
-    $table->head = [
-        get_string('product_type', 'local_rtocompliance'),
-        get_string('qualification_code', 'local_rtocompliance'),
-        get_string('qualification_name', 'local_rtocompliance'),
-        'Stream / Variant',
-        $hcell(
-            get_string('units', 'local_rtocompliance'),
-            'How many units this training product packages (from TGA / packaging rules).'
-        ),
-        $hcell(
-            get_string('linked_courses', 'local_rtocompliance'),
-            'How many units have a Moodle delivery course attached in the Qualification Builder. This is how the system knows which course completion counts as which unit.'
-        ),
-        $hcell(
-            'Course Map',
-            'How many units are confirmed in the Course → Unit → Qualification map. This recognises completions even across semester / archive copies of a course, and is what the SoA and certificate generators rely on.'
-        ),
-        $hcell(
-            get_string('status'),
-            'Draft = still being set up. Active = live; completing students are queued for certificate issue. A green tick means the packaging rules passed validation.'
-        ),
-        get_string('actions'),
+$rows = [];
+foreach ($products as $product) {
+    $typeinfo = $producttypes[$product->producttype] ?? [
+        'label' => $product->producttype,
+        'badge' => 'badge-secondary',
+        'tip' => get_string('dqb_l_type_tip', 'local_rtocompliance'),
     ];
-    $table->attributes['class'] = 'generaltable qualbuilder-table';
 
-    foreach ($products as $product) {
-        $typeinfo = $producttypes[$product->producttype] ?? ['label' => $product->producttype, 'badge' => 'badge-secondary', 'tip' => 'The kind of training product this row represents.'];
-        $typebadge = html_writer::tag('span', $typeinfo['label'], ['class' => 'badge ' . $typeinfo['badge'], 'title' => $typeinfo['tip'] ?? 'The kind of training product this row represents.']);
+    // QB-LIST-TOTAL-FIX (v5.9.294): use TGA-sourced totalunits (stored on the QB record
+    // when the admin loads from TGA or pastes packaging rules) as the denominator for
+    // both the UNITS column and the LINKED X/Y counter.  This matches what the Edit page
+    // compliance panel shows — e.g. "6/12 linked" instead of "6/10 linked" when 2 elective
+    // units are required but not yet selected/saved.  Fall back to the DB selected-unit count
+    // only for old records that predate TGA loading (totalunits = 0).
+    $displaytotal = (!empty($product->totalunits) && (int)$product->totalunits > 0)
+        ? (int)$product->totalunits
+        : (int)$product->unitcount;
 
-        $statusbadge = html_writer::tag('span', ucfirst($product->status), ['class' => 'badge ' . ($statusbadges[$product->status] ?? 'badge-secondary'), 'title' => $statustips[$product->status] ?? 'The current lifecycle status of this training product.']);
+    // Version 5.9.369: cap the numerator so the fraction can never read e.g. "15/12"
+    // when a product has more selected/linked units than its TGA total.
+    $linkedcountdisp = min((int)$product->linkedcount, (int)$displaytotal);
 
-        if ($product->validationpassed) {
-            $statusbadge .= ' ' . html_writer::tag('span', '&#10003;', ['class' => 'text-success', 'title' => get_string('packaging_validated', 'local_rtocompliance')]);
-        }
-
-        // QB-LIST-TOTAL-FIX (v5.9.294): use TGA-sourced totalunits (stored on the QB record
-        // when the admin loads from TGA or pastes packaging rules) as the denominator for
-        // both the UNITS column and the LINKED X/Y counter.  This matches what the Edit page
-        // compliance panel shows — e.g. "6/12 linked" instead of "6/10 linked" when 2 elective
-        // units are required but not yet selected/saved.  Fall back to the DB selected-unit count
-        // only for old records that predate TGA loading (totalunits = 0).
-        $displaytotal = (!empty($product->totalunits) && (int)$product->totalunits > 0)
-            ? (int)$product->totalunits
-            : (int)$product->unitcount;
-
-        // Version 5.9.369: cap the numerator so the fraction can never read e.g. "15/12"
-        // when a product has more selected/linked units than its TGA total.
-        $linkedcountdisp = min((int)$product->linkedcount, (int)$displaytotal);
-        $linkedtext = $linkedcountdisp . '/' . $displaytotal;
-        $linkedtip = 'How many of the ' . $displaytotal . ' units have a delivery course linked. Link the rest so course completions count towards this product.';
-        if ($linkedcountdisp < $displaytotal) {
-            $linkedtext = html_writer::tag('span', $linkedtext, ['class' => 'text-warning', 'title' => $linkedtip]);
-        } else {
-            $linkedtext = html_writer::tag('span', $linkedtext, ['class' => 'text-success', 'title' => $linkedtip]);
-        }
-
-        // FIX-QB-SIMPLIFY (v5.9.270): removed the separate "Link Courses" button.
-        // Course linking happens inside the Edit (Smart Builder) page via inline dropdowns
-        // and auto-link — pointing users to a second page (qualbuilder_courses.php) was
-        // confusing because it used a cruder auto-detect and duplicated what Edit already does.
-        $actions = html_writer::link(
-            new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $product->id]),
-            get_string('edit'),
-            ['class' => 'btn btn-sm btn-primary mr-1']
-        );
-        $actions .= html_writer::link(
-            new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $product->id]),
-            get_string('view_results', 'local_rtocompliance'),
-            ['class' => 'btn btn-sm btn-outline-primary mr-1', 'title' => get_string('student_results_desc', 'local_rtocompliance')]
-        );
-        // QUAL-CERT-HUB (v5.9.339): direct link to cert hub detail for this qual.
-        $actions .= html_writer::link(
-            new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $product->id, 'tab' => 'ready']),
-            'Certs',
-            ['class' => 'btn btn-sm btn-outline-secondary mr-1', 'title' => 'Qualification Certificate Hub — view completers and issue certificates']
-        );
-        $actions .= html_writer::link(
-            new moodle_url('/local/rtocompliance/qualbuilder.php', ['action' => 'delete', 'id' => $product->id]),
-            get_string('delete'),
-            ['class' => 'btn btn-sm btn-outline-danger']
-        );
-
-        // TASK-50 (v5.9.349): Map coverage badge — shows how many selected units
-        // have at least one confirmed entry in local_rtocompliance_course_map.
-        $maptotal     = (int)$displaytotal;
-        $mapconfirmed = min((int)($product->mapconfirmed ?? 0), $maptotal); // Version 5.9.369: cap ≤ total
-        if ($maptotal === 0) {
-            $mapbadge = html_writer::tag('span', '—', ['class' => 'text-muted', 'title' => 'No units selected']);
-        } else if ($mapconfirmed >= $maptotal) {
-            $mapbadge = html_writer::link(
-                new moodle_url('/local/rtocompliance/course_map.php', ['filter' => $product->qualificationcode]),
-                '&#10003; All',
-                ['class' => 'badge badge-success', 'title' => 'All ' . $maptotal . ' units have a confirmed course map entry']
-            );
-        } else if ($mapconfirmed > 0) {
-            $mapbadge = html_writer::link(
-                new moodle_url('/local/rtocompliance/course_map.php', ['filter' => $product->qualificationcode]),
-                '&#9888; ' . $mapconfirmed . '/' . $maptotal,
-                ['class' => 'badge badge-warning', 'title' => $mapconfirmed . ' of ' . $maptotal . ' units confirmed in course map — click to review']
-            );
-        } else {
-            $mapbadge = html_writer::link(
-                new moodle_url('/local/rtocompliance/course_map.php', ['filter' => $product->qualificationcode]),
-                '&#10007; None',
-                ['class' => 'badge badge-danger', 'title' => 'No units have a confirmed course map entry — click to set up mapping']
-            );
-        }
-
-        $table->data[] = [
-            $typebadge,
-            $product->qualificationcode,
-            $product->qualificationname,
-            !empty($product->streamname) ? html_writer::tag('span', s($product->streamname), ['class' => 'badge badge-light text-secondary border', 'title' => 'The specific stream or variant of this training product.']) : html_writer::tag('span', '—', ['class' => 'text-muted']),
-            $displaytotal,
-            $linkedtext, // Linked Courses
-            $mapbadge, // Course Map (v5.9.369: adjacent to Linked Courses; Map Coverage removed)
-            $statusbadge,
-            $actions,
-        ];
+    // TASK-50 (v5.9.349): Map coverage badge — shows how many selected units
+    // have at least one confirmed entry in local_rtocompliance_course_map.
+    $maptotal     = (int)$displaytotal;
+    $mapconfirmed = min((int)($product->mapconfirmed ?? 0), $maptotal); // Version 5.9.369: cap ≤ total
+    $mapa = (object) ['confirmed' => $mapconfirmed, 'total' => $maptotal];
+    if ($maptotal === 0) {
+        $maptip = get_string('dqb_l_map_nounits', 'local_rtocompliance');
+    } else if ($mapconfirmed >= $maptotal) {
+        $maptip = get_string('dqb_l_map_all_tip', 'local_rtocompliance', $maptotal);
+    } else if ($mapconfirmed > 0) {
+        $maptip = get_string('dqb_l_map_partial_tip', 'local_rtocompliance', $mapa);
+    } else {
+        $maptip = get_string('dqb_l_map_none_tip', 'local_rtocompliance');
     }
 
-    echo html_writer::start_div('table-responsive');
-    echo html_writer::table($table);
-    echo html_writer::end_div();
+    // FIX-QB-SIMPLIFY (v5.9.270): removed the separate "Link Courses" button.
+    // Course linking happens inside the Edit (Smart Builder) page via inline dropdowns
+    // and auto-link — pointing users to a second page (qualbuilder_courses.php) was
+    // confusing because it used a cruder auto-detect and duplicated what Edit already does.
+    // QUAL-CERT-HUB (v5.9.339): direct link to cert hub detail for this qual.
+    $rows[] = [
+        'typelabel'   => $typeinfo['label'],
+        'typebadge'   => $typeinfo['badge'],
+        'typetip'     => $typeinfo['tip'],
+        'code'        => $product->qualificationcode,
+        'name'        => $product->qualificationname,
+        'stream'      => (string) ($product->streamname ?? ''),
+        'total'       => $displaytotal,
+        'linkedtext'  => $linkedcountdisp . '/' . $displaytotal,
+        'linkedclass' => $linkedcountdisp < $displaytotal ? 'text-warning' : 'text-success',
+        'linkedtip'   => get_string('dqb_l_linked_tip', 'local_rtocompliance', $displaytotal),
+        'mapnone'     => $maptotal === 0,
+        'mapall'      => $maptotal > 0 && $mapconfirmed >= $maptotal,
+        'mappartial'  => $maptotal > 0 && $mapconfirmed > 0 && $mapconfirmed < $maptotal,
+        'mapzero'     => $maptotal > 0 && $mapconfirmed === 0,
+        'maplabel'    => $mapconfirmed . '/' . $maptotal,
+        'maptip'      => $maptip,
+        'mapurl'      => (new moodle_url('/local/rtocompliance/course_map.php', ['filter' => $product->qualificationcode]))->out(false),
+        'statuslabel' => $statuslabels[$product->status] ?? ucfirst((string) $product->status),
+        'statusbadge' => $statusbadges[$product->status] ?? 'badge-secondary',
+        'statustip'   => $statustips[$product->status] ?? get_string('dqb_l_status_tip', 'local_rtocompliance'),
+        'validated'   => !empty($product->validationpassed),
+        'editurl'     => (new moodle_url('/local/rtocompliance/qualbuilder_edit.php', ['id' => $product->id]))->out(false),
+        'resultsurl'  => (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $product->id]))->out(false),
+        'certsurl'    => (new moodle_url(
+            '/local/rtocompliance/qual_cert_hub.php',
+            ['qualid' => $product->id, 'tab' => 'ready']
+        ))->out(false),
+        'deleteurl'   => (new moodle_url('/local/rtocompliance/qualbuilder.php', ['action' => 'delete', 'id' => $product->id]))->out(false),
+    ];
 }
 
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', get_string('certificate_credits', 'local_rtocompliance'));
-echo html_writer::tag(
-    'ul',
-    html_writer::tag('li', '<strong>' . get_string('product_type_singleunit', 'local_rtocompliance') . ':</strong> ' . get_string('soa_credits', 'local_rtocompliance')) .
-        html_writer::tag('li', '<strong>' . get_string('product_type_skillset', 'local_rtocompliance') . ':</strong> ' . get_string('soa_credits', 'local_rtocompliance')) .
-        html_writer::tag('li', '<strong>' . get_string('product_type_qualification', 'local_rtocompliance') . ':</strong> ' . get_string('qual_credits', 'local_rtocompliance'))
-);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
+// AUTO-CREATE (v5.9.437), RECOVER (v5.9.442), SEMESTER INTAKES (v5.9.444) and BUILD COURSE MAP
+// (v6.0.7) toolbar links. Version 5.9.369 QB-COLUMN-CLARITY: the legend and header tooltips
+// make the three "readiness" columns (Units / Linked Courses / Course Map) unambiguous.
+echo $OUTPUT->render_from_template('local_rtocompliance/qualbuilder_list', [
+    'addurl'        => (new moodle_url('/local/rtocompliance/qualbuilder_edit.php'))->out(false),
+    'autocreateurl' => (new moodle_url('/local/rtocompliance/qualbuilder_autocreate.php'))->out(false),
+    'recoverurl'    => (new moodle_url('/local/rtocompliance/qualbuilder_recover.php'))->out(false),
+    'semesterurl'   => (new moodle_url('/local/rtocompliance/qualbuilder_semester.php'))->out(false),
+    'buildmapurl'   => (new moodle_url('/local/rtocompliance/qualbuilder.php', ['action' => 'buildmap', 'sesskey' => sesskey()]))->out(false),
+    'filters'       => $filterlinks,
+    'empty'         => empty($products),
+    'products'      => $rows,
+]);
 
 echo $OUTPUT->footer();

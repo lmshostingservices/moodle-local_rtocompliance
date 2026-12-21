@@ -1,0 +1,192 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/data_import_archive_index
+
+    Archive Index admin page of the NAT data import (data_import.php?action=archive_index).
+
+    Context variables required for this template:
+    * totalrows - Number of indexed archive periods.
+    * hasunresolved, unresolved - Whether / how many conflicts still need a decision.
+    * allresolved - True when conflicts exist and all are resolved.
+    * hasnullrows, nullrows - Categories with no detected family.
+    * rebuildlabel - Last rebuilt text.
+    * needsrebuild - Category structure changed since the last rebuild.
+    * rebuildurl, backurl, assignurl, setactiveurl - Form and link URLs.
+    * empty - No index rows yet.
+    * nullrecords - Rows to assign: categoryid, categoryname, fullpath, year, sem, options (value, label).
+    * hasconflicts, conflicttotal, conflictbadge, unresolvedmsg - Conflict summary.
+    * conflicts - Conflict cards: title, cardclass, headerclass, resolved, auto, needsaction, actionmsg, family, year, sem,
+      candidates (categoryid, categoryname, fullpath, qualcodes, suggested, isactive, checked).
+    * hasfamilies, families - Full index: label, rows (categoryname, fullpath, year, sem, isactive).
+
+    Example context (json):
+    {
+        "totalrows": 3, "hasunresolved": true, "unresolved": 1, "hasnullrows": true, "nullrows": 1,
+        "rebuildlabel": "Last rebuilt 01 Jan 2026 10:00", "needsrebuild": false,
+        "rebuildurl": "#", "backurl": "#", "assignurl": "#", "setactiveurl": "#", "empty": false,
+        "nullrecords": [{"categoryid": 4, "categoryname": "2025", "fullpath": "Archive / 2025", "year": 2025, "sem": "S1",
+            "options": [{"value": "business", "label": "Business"}]}],
+        "hasconflicts": true, "conflicttotal": 1, "conflictbadge": "1 total, 1 unresolved", "unresolvedmsg": "1 period needs your decision.",
+        "conflicts": [{"title": "Business — 2025 S1", "cardclass": "border-danger", "headerclass": "bg-danger text-white",
+            "needsaction": true, "actionmsg": "Action needed", "family": "business", "year": 2025, "sem": "S1",
+            "candidates": [{"categoryid": 5, "categoryname": "S1", "fullpath": "Archive / BSB40120 / S1",
+                "qualcodes": ["BSB40120"], "checked": true}]}],
+        "hasfamilies": true,
+        "families": [{"label": "Business", "rows": [{"categoryname": "S1", "fullpath": "Archive / S1", "year": 2025, "sem": "S1", "isactive": true}]}]
+    }
+}}
+<h2>{{#str}} di_ai_heading, local_rtocompliance {{/str}}</h2>
+<p class="text-muted">{{#str}} di_ai_intro, local_rtocompliance {{/str}}</p>
+
+<div class="row mb-3">
+    <div class="col-auto"><div class="card text-center px-3 py-2"><div class="card-body p-0">
+        <small class="text-muted d-block">{{#str}} di_ai_periods_indexed, local_rtocompliance {{/str}}</small><strong>{{totalrows}}</strong>
+    </div></div></div>
+    {{#hasunresolved}}
+    <div class="col-auto"><div class="card border-danger text-center px-3 py-2"><div class="card-body p-0">
+        <small class="text-muted d-block">{{#str}} di_ai_conflicts_to_resolve, local_rtocompliance {{/str}}</small><strong class="text-danger">{{unresolved}}</strong>
+    </div></div></div>
+    {{/hasunresolved}}
+    {{#allresolved}}
+    <div class="col-auto"><div class="card border-success text-center px-3 py-2"><div class="card-body p-0">
+        <small class="text-muted d-block">{{#str}} di_ai_conflicts, local_rtocompliance {{/str}}</small><strong class="text-success">{{#str}} di_ai_all_resolved_tick, local_rtocompliance {{/str}}</strong>
+    </div></div></div>
+    {{/allresolved}}
+    {{#hasnullrows}}
+    <div class="col-auto"><div class="card border-warning text-center px-3 py-2"><div class="card-body p-0">
+        <small class="text-muted d-block">{{#str}} di_ai_unknown_type, local_rtocompliance {{/str}}</small><strong class="text-warning">{{nullrows}}</strong>
+    </div></div></div>
+    {{/hasnullrows}}
+    <div class="col-auto d-flex align-items-center"><small class="text-muted">{{rebuildlabel}}</small></div>
+</div>
+
+{{#needsrebuild}}
+<div class="alert alert-warning">{{#str}} di_ai_needs_rebuild, local_rtocompliance {{/str}}</div>
+{{/needsrebuild}}
+
+<form method="post" action="{{rebuildurl}}" class="mb-4">
+    <button type="submit" class="btn btn-primary" title="{{#str}} di_ai_rebuild_title, local_rtocompliance {{/str}}">{{#str}} di_ai_rebuild, local_rtocompliance {{/str}}</button>
+    <a href="{{backurl}}" class="btn btn-secondary ml-2">{{#str}} di_back_to_import, local_rtocompliance {{/str}}</a>
+</form>
+
+{{#empty}}
+<p class="text-muted"><em>{{#str}} di_ai_no_rows, local_rtocompliance {{/str}}</em></p>
+{{/empty}}
+{{^empty}}
+    {{#hasnullrows}}
+    <h4 class="mt-4">{{#str}} di_ai_unassigned, local_rtocompliance {{/str}} <span class="badge badge-warning" title="{{#str}} di_ai_unassigned_title, local_rtocompliance {{/str}}">{{nullrows}}</span></h4>
+    <p class="text-muted mb-3">{{#str}} di_ai_unassigned_desc, local_rtocompliance {{/str}}</p>
+    <table class="table table-sm table-bordered mb-4">
+        <thead class="thead-light"><tr>
+            <th title="{{#str}} di_th_category_title, local_rtocompliance {{/str}}">{{#str}} di_th_category, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_fullpath_title, local_rtocompliance {{/str}}">{{#str}} di_th_fullpath, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_year_title, local_rtocompliance {{/str}}">{{#str}} di_th_year, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_sem_title, local_rtocompliance {{/str}}">{{#str}} di_th_sem, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_assignfamily_title, local_rtocompliance {{/str}}">{{#str}} di_th_assignfamily, local_rtocompliance {{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#nullrecords}}
+            <tr>
+                <td>{{categoryname}}</td>
+                <td><small class="text-muted">{{fullpath}}</small></td>
+                <td>{{year}}</td><td>{{sem}}</td>
+                <td>
+                    <form method="post" action="{{assignurl}}" class="d-flex di-gap-6">
+                        <input type="hidden" name="categoryid" value="{{categoryid}}">
+                        <select name="family" class="form-control form-control-sm di-minw-180" aria-label="{{#str}} di_th_assignfamily, local_rtocompliance {{/str}}">
+                            {{#options}}<option value="{{value}}">{{label}}</option>{{/options}}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-warning" title="{{#str}} di_ai_assign_title, local_rtocompliance {{/str}}">{{#str}} di_ai_assign, local_rtocompliance {{/str}}</button>
+                    </form>
+                </td>
+            </tr>
+        {{/nullrecords}}
+        </tbody>
+    </table>
+    {{/hasnullrows}}
+
+    {{#hasconflicts}}
+    <div class="alert {{#hasunresolved}}alert-danger{{/hasunresolved}}{{^hasunresolved}}alert-success{{/hasunresolved}} mt-3">
+        {{#hasunresolved}}<strong>{{unresolvedmsg}}</strong> {{#str}} di_ai_needs_decision_desc, local_rtocompliance {{/str}}{{/hasunresolved}}
+        {{^hasunresolved}}{{#str}} di_ai_all_conflicts_resolved, local_rtocompliance {{/str}}{{/hasunresolved}}
+    </div>
+    <h4 class="mt-3">{{#str}} di_ai_conflicts, local_rtocompliance {{/str}} <span class="badge {{#hasunresolved}}badge-danger{{/hasunresolved}}{{^hasunresolved}}badge-success{{/hasunresolved}}" title="{{#str}} di_ai_conflicts_badge_title, local_rtocompliance {{/str}}">{{conflictbadge}}</span></h4>
+    {{#conflicts}}
+    <div class="card mb-3 {{cardclass}}">
+        <div class="card-header {{headerclass}}">
+            <strong>{{title}}</strong>
+            {{#resolved}} <span class="badge badge-success ml-2" title="{{#str}} di_ai_resolved_title, local_rtocompliance {{/str}}">{{#str}} di_ai_resolved, local_rtocompliance {{/str}}</span>{{/resolved}}
+            {{#auto}} <span class="badge badge-light ml-2" title="{{#str}} di_ai_autorouted_title, local_rtocompliance {{/str}}">{{#str}} di_ai_autorouted, local_rtocompliance {{/str}}</span>{{/auto}}
+            {{#needsaction}} <span class="badge badge-light ml-2" title="{{#str}} di_ai_pickone_title, local_rtocompliance {{/str}}">{{#str}} di_ai_pickone, local_rtocompliance {{/str}}</span>{{/needsaction}}
+        </div>
+        <div class="card-body py-2">
+            {{#auto}}
+            <div class="alert alert-info py-2 small mb-2">{{#str}} di_ai_auto_desc, local_rtocompliance {{/str}}</div>
+            {{/auto}}
+            {{#needsaction}}
+            <p class="text-danger small mb-2">{{{actionmsg}}}</p>
+            {{/needsaction}}
+            <form method="post" action="{{setactiveurl}}">
+                <input type="hidden" name="family" value="{{family}}">
+                <input type="hidden" name="year" value="{{year}}">
+                <input type="hidden" name="sem" value="{{sem}}">
+                {{#candidates}}
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="radio" name="categoryid" value="{{categoryid}}"{{#checked}} checked{{/checked}} id="pick_{{categoryid}}">
+                    <label class="form-check-label" for="pick_{{categoryid}}">
+                        <strong>{{categoryname}}</strong>
+                        {{#qualcodes}} <span class="badge badge-info" title="{{#str}} di_ai_qualcode_title, local_rtocompliance {{/str}}">{{.}}</span>{{/qualcodes}}
+                        {{#suggested}} <span class="badge badge-warning" title="{{#str}} di_ai_suggested_title, local_rtocompliance {{/str}}">{{#str}} di_ai_suggested, local_rtocompliance {{/str}}</span>{{/suggested}}
+                        <span class="text-muted small">({{fullpath}})</span>
+                        {{#isactive}} <span class="badge badge-success" title="{{#str}} di_ai_currentlyactive_title, local_rtocompliance {{/str}}">{{#str}} di_ai_currentlyactive, local_rtocompliance {{/str}}</span>{{/isactive}}
+                    </label>
+                </div>
+                {{/candidates}}
+                <button type="submit" class="btn btn-sm btn-warning mt-2" title="{{#str}} di_ai_setactive_title, local_rtocompliance {{/str}}">{{#str}} di_ai_setactive, local_rtocompliance {{/str}}</button>
+            </form>
+        </div>
+    </div>
+    {{/conflicts}}
+    {{/hasconflicts}}
+
+    <h4 class="mt-4">{{#str}} di_ai_fullindex, local_rtocompliance {{/str}}</h4>
+    {{^hasfamilies}}<p class="text-muted"><em>{{#str}} di_ai_no_family_rows, local_rtocompliance {{/str}}</em></p>{{/hasfamilies}}
+    {{#families}}
+    <h6 class="mt-3 text-secondary">{{label}}</h6>
+    <table class="table table-sm table-bordered mb-3">
+        <thead class="thead-light"><tr>
+            <th title="{{#str}} di_th_category_title, local_rtocompliance {{/str}}">{{#str}} di_th_category, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_fullpath_title, local_rtocompliance {{/str}}">{{#str}} di_th_fullpath, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_year_title, local_rtocompliance {{/str}}">{{#str}} di_th_year, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_sem_title, local_rtocompliance {{/str}}">{{#str}} di_th_sem, local_rtocompliance {{/str}}</th>
+            <th title="{{#str}} di_th_status_title, local_rtocompliance {{/str}}">{{#str}} di_th_status, local_rtocompliance {{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#rows}}
+            <tr{{^isactive}} class="table-warning"{{/isactive}}>
+                <td>{{categoryname}}</td>
+                <td><small class="text-muted">{{fullpath}}</small></td>
+                <td>{{year}}</td>
+                <td>{{sem}}</td>
+                <td>{{#isactive}}<span class="badge badge-success">{{#str}} di_ai_active, local_rtocompliance {{/str}}</span>{{/isactive}}{{^isactive}}<span class="badge badge-secondary">{{#str}} di_ai_inactive, local_rtocompliance {{/str}}</span>{{/isactive}}</td>
+            </tr>
+        {{/rows}}
+        </tbody>
+    </table>
+    {{/families}}
+{{/empty}}

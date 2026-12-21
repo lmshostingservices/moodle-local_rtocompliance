@@ -95,7 +95,7 @@ if ($action === 'bulk_unsuspend' && confirm_sesskey()) {
                 'filter' => 'suspended',
             ]
         ),
-        $count . ' account(s) activated successfully.',
+        get_string('stu_activated', 'local_rtocompliance', $count),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -111,7 +111,7 @@ if ($action === 'retry_pending_usi' && confirm_sesskey()) {
     $resetcount = $usiservice->reset_stuck_pending();
     redirect(
         new moodle_url('/local/rtocompliance/students.php', ['filter' => $filter]),
-        $resetcount . ' student(s) reset — verification will be retried on the next scheduled run.',
+        get_string('stu_retry_reset', 'local_rtocompliance', $resetcount),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -341,11 +341,14 @@ if ($action === 'sync_dobs_from_nat' && confirm_sesskey()) {
     }
 
     $totalfilled = $filledbyid + $filledbyidnumber + $filledbyname;
-    $msg = 'DOB backfill complete: ' . $totalfilled . ' student record(s) updated. '
-         . 'Matched by client ID: ' . $filledbyid . '; by ID number: ' . $filledbyidnumber
-         . '; by unique name: ' . $filledbyname . '. '
-         . 'Skipped (name maps to conflicting DOBs, or shared by two students): ' . $skippedambiguous . '. '
-         . 'Still unmatched (no DOB found in NAT data): ' . $stillunmatched . '.';
+    $msg = get_string('stu_dobsync_done', 'local_rtocompliance', (object) [
+        'total' => $totalfilled,
+        'byid' => $filledbyid,
+        'byidnumber' => $filledbyidnumber,
+        'byname' => $filledbyname,
+        'ambiguous' => $skippedambiguous,
+        'unmatched' => $stillunmatched,
+    ]);
     redirect(
         new moodle_url('/local/rtocompliance/students.php', ['filter' => 'usimissingdob']),
         $msg,
@@ -363,11 +366,21 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
 
     $upload = $_FILES['nat00080file'] ?? null;
     if (!$upload || (int)($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($upload['tmp_name'])) {
-        $errcodes = [UPLOAD_ERR_INI_SIZE => 'file too large (server limit)', UPLOAD_ERR_FORM_SIZE => 'file too large (form limit)', UPLOAD_ERR_PARTIAL => 'partial upload', UPLOAD_ERR_NO_FILE => 'no file selected', UPLOAD_ERR_NO_TMP_DIR => 'no temp directory', UPLOAD_ERR_CANT_WRITE => 'cannot write to disk', UPLOAD_ERR_EXTENSION => 'upload blocked by extension'];
-        $errmsg = $errcodes[$upload['error'] ?? UPLOAD_ERR_NO_FILE] ?? ('PHP upload error code ' . ($upload['error'] ?? '?'));
+        $errcodes = [
+            UPLOAD_ERR_INI_SIZE => 'stu_upl_inisize',
+            UPLOAD_ERR_FORM_SIZE => 'stu_upl_formsize',
+            UPLOAD_ERR_PARTIAL => 'stu_upl_partial',
+            UPLOAD_ERR_NO_FILE => 'stu_upl_nofile',
+            UPLOAD_ERR_NO_TMP_DIR => 'stu_upl_notmpdir',
+            UPLOAD_ERR_CANT_WRITE => 'stu_upl_cantwrite',
+            UPLOAD_ERR_EXTENSION => 'stu_upl_extension',
+        ];
+        $errkey = $errcodes[$upload['error'] ?? UPLOAD_ERR_NO_FILE] ?? null;
+        $errmsg = $errkey ? get_string($errkey, 'local_rtocompliance')
+            : get_string('stu_upl_code', 'local_rtocompliance', $upload['error'] ?? '?');
         redirect(
             new moodle_url('/local/rtocompliance/students.php'),
-            'Upload failed: ' . $errmsg,
+            get_string('stu_upl_failed', 'local_rtocompliance', $errmsg),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -377,7 +390,7 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     if ((int)($upload['size'] ?? 0) > 20 * 1024 * 1024) {
         redirect(
             new moodle_url('/local/rtocompliance/students.php'),
-            'File too large (max 20 MB). Use the Data Import page for files this size.',
+            get_string('stu_nat_toolarge', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -398,7 +411,7 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     if ($lines === false || count($lines) === 0) {
         redirect(
             new moodle_url('/local/rtocompliance/students.php'),
-            'Could not read the uploaded file. Please try again.',
+            get_string('stu_nat_unreadable', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -426,9 +439,7 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     if (empty($clienttodob)) {
         redirect(
             new moodle_url('/local/rtocompliance/students.php'),
-            "No valid DOB records found in the uploaded file ($parsedrows rows parsed, $skippedrows skipped). "
-                . "This parser expects a standard fixed-width NAT00080 file (AVETMISS 8.0). "
-                . "For tab-delimited or variant formats, use the Data Import page.",
+            get_string('stu_nat_novalid', 'local_rtocompliance', (object) ['parsed' => $parsedrows, 'skipped' => $skippedrows]),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -510,7 +521,7 @@ if ($action === 'upload_nat_dobs' && confirm_sesskey()) {
     $fname = s(basename($upload['name']));
     redirect(
         new moodle_url('/local/rtocompliance/students.php', ['filter' => 'usimissingdob']),
-        "DOB sync complete: $updated student record(s) updated from $parsedrows NAT00080 rows in '$fname'.",
+        get_string('stu_nat_done', 'local_rtocompliance', (object) ['updated' => $updated, 'parsed' => $parsedrows, 'file' => $fname]),
         null,
         $updated > 0 ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
     );
@@ -555,13 +566,13 @@ if ($action === 'upload_dob_csv' && confirm_sesskey()) {
     if (!$upload || (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($upload['tmp_name'])) {
         redirect(
             $redirurl,
-            'No CSV file was received. Please choose a file and try again.',
+            get_string('usi_s_dob_nofile', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
     }
     if ((int) ($upload['size'] ?? 0) > 10 * 1024 * 1024) {
-        redirect($redirurl, 'File too large (max 10 MB).', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redirurl, get_string('usi_s_dob_toolarge', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
 
     $parsedob = function ($raw) {
@@ -594,12 +605,12 @@ if ($action === 'upload_dob_csv' && confirm_sesskey()) {
 
     $handle = @fopen($upload['tmp_name'], 'r');
     if ($handle === false) {
-        redirect($redirurl, 'Could not read the uploaded file.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redirurl, get_string('usi_s_dob_unreadable', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
     $header = fgetcsv($handle);
     if ($header === false) {
         fclose($handle);
-        redirect($redirurl, 'The CSV appears to be empty.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect($redirurl, get_string('usi_s_dob_empty', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_ERROR);
     }
     if (isset($header[0])) {
         $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', $header[0]);
@@ -617,8 +628,7 @@ if ($action === 'upload_dob_csv' && confirm_sesskey()) {
         fclose($handle);
         redirect(
             $redirurl,
-            'CSV must have a "Date of birth" column and at least one of "Client identifier", "USI" or "Email". '
-                . 'Tip: use "Download DOB template (CSV)", fill in the Date of birth column, then re-upload.',
+            get_string('stu_dobcsv_badcols', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -683,20 +693,19 @@ if ($action === 'upload_dob_csv' && confirm_sesskey()) {
     }
     fclose($handle);
 
-    $msg = "DOB CSV upload complete: {$updated} updated.";
     $extra = [];
     if ($skipped > 0) {
-        $extra[] = "{$skipped} already had a DOB";
+        $extra[] = get_string('stu_dobcsv_hasdob', 'local_rtocompliance', $skipped);
     }
     if ($nomatch > 0) {
-        $extra[] = "{$nomatch} not matched to a student";
+        $extra[] = get_string('usi_s_dob_nomatch', 'local_rtocompliance', $nomatch);
     }
     if ($baddate > 0) {
-        $extra[] = "{$baddate} had an unreadable date";
+        $extra[] = get_string('usi_s_dob_baddate', 'local_rtocompliance', $baddate);
     }
-    if ($extra) {
-        $msg .= ' (' . implode(', ', $extra) . ').';
-    }
+    $msg = $extra
+        ? get_string('stu_dobcsv_done_extra', 'local_rtocompliance', (object) ['updated' => $updated, 'extra' => implode(', ', $extra)])
+        : get_string('stu_dobcsv_done', 'local_rtocompliance', $updated);
     redirect(
         $redirurl,
         $msg,
@@ -821,7 +830,7 @@ if ($action === 'sync_avetmiss_fields' && confirm_sesskey()) {
 
     redirect(
         new moodle_url('/local/rtocompliance/students.php'),
-        "AVETMISS profile sync complete: $updated student record(s) updated from imported NAT data.",
+        get_string('stu_avetmiss_done', 'local_rtocompliance', $updated),
         null,
         $updated > 0 ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
     );
@@ -835,10 +844,12 @@ if ($action === 'sync_avetmiss_fields' && confirm_sesskey()) {
 if ($action === 'rebuild_course_map' && confirm_sesskey()) {
     require_capability('moodle/site:config', context_system::instance());
     $result = local_rtocompliance_seed_course_map();
-    $notice = 'Course map rebuilt: ' . $result['inserted'] . ' new mapping(s) added, '
-            . $result['skipped'] . ' already existed across '
-            . count($result['quals_scanned']) . ' qualification(s). '
-            . 'View and confirm mappings at: <a href="/local/rtocompliance/course_map.php">Moodle Course Map</a>';
+    $notice = get_string('stu_coursemap_done', 'local_rtocompliance', (object) [
+        'inserted' => $result['inserted'],
+        'skipped' => $result['skipped'],
+        'quals' => count($result['quals_scanned']),
+        'url' => '/local/rtocompliance/course_map.php',
+    ]);
     \core\notification::success(html_entity_decode($notice));
     redirect(new moodle_url('/local/rtocompliance/students.php'));
 }
@@ -906,7 +917,7 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
     if ($skipped > 0) {
         redirect(
             new moodle_url('/local/rtocompliance/skipped_programcodes.php', ['updated' => $updated]),
-            "Sync complete: $updated record(s) updated. $skipped record(s) could not be resolved automatically — see below.",
+            get_string('stu_pc_partial', 'local_rtocompliance', (object) ['updated' => $updated, 'skipped' => $skipped]),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -914,7 +925,7 @@ if ($action === 'sync_programcodes' && confirm_sesskey()) {
 
     redirect(
         new moodle_url('/local/rtocompliance/students.php'),
-        "Qualification code sync complete: $updated enrolment record(s) updated from Moodle category tree. All records now have a qualification code.",
+        get_string('stu_pc_done', 'local_rtocompliance', $updated),
         null,
         $updated > 0 ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
     );
@@ -983,70 +994,12 @@ if ($usiapiconfigured) {
 
 $usisettingsurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
 
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('student_records', 'local_rtocompliance'), null, null, 'students');
-
-// ── USI setup popup / banner ──────────────────────────────────────────────────
-if (!$usiapiconfigured) {
-    // Hard gate: API not connected at all — show auto-opening modal.
-    // DECLUTTER (v5.9.419): converted the auto-opening full-screen USI modal into an
-    // inline banner (matching the softer one below). The modal popped up on every
-    // Students-page load, blocking the roster and duplicating the dashboard USI CTA —
-    // the same actionable message now sits inline without interrupting the workflow.
-    echo '
-<div style="background:#fee2e2;border:1px solid #ef4444;border-radius:8px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-  <svg style="flex-shrink:0;width:20px;height:20px" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-  <div style="flex:1;min-width:200px;">
-    <strong style="font-size:14px;color:#991b1b;">USI verification not configured</strong>
-    <span style="font-size:13px;color:#7f1d1d;margin-left:8px;">Your site isn\'t connected yet, so USI verification will fail. Connect the site + upload your machine credential.</span>
-  </div>
-  <a href="' . s($usisettingsurl) . '" class="btn btn-primary btn-sm" style="white-space:nowrap;flex-shrink:0;" title="Open USI verification settings to connect your site and upload your machine credential">Set Up USI Verification</a>
-</div>';
-} else if (!$usicertok) {
-    // API connected but no cert uploaded — show a softer inline banner.
-    echo '
-<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-  <svg style="flex-shrink:0;width:20px;height:20px" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-  <div style="flex:1;min-width:200px;">
-    <strong style="font-size:14px;color:#92400e;">USI Machine Credential not uploaded</strong>
-    <span style="font-size:13px;color:#78350f;margin-left:8px;">USI verification will fail until you upload your myID certificate.</span>
-  </div>
-  <a href="' . s($usisettingsurl) . '" class="btn btn-warning btn-sm" style="white-space:nowrap;flex-shrink:0;" title="Open USI verification settings to upload your myID machine credential">
-    <svg style="width:13px;height:13px;vertical-align:middle;margin-right:5px;margin-top:-2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-    Set Up USI Verification
-  </a>
-</div>';
-}
-
-echo html_writer::start_div('students-container');
-
-echo html_writer::start_div('students-header');
-echo html_writer::tag('h2', get_string('student_records', 'local_rtocompliance'));
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/usi_name_mismatches.php'),
-    get_string('name_compare_button', 'local_rtocompliance'),
-    [
-        'class' => 'btn btn-outline-primary btn-sm',
-        'title' => get_string('name_compare_intro', 'local_rtocompliance'),
-        'style' => 'margin-left:12px;',
-    ]
-);
-echo html_writer::end_div();
-
-// Plain-English explainer card for the student roster table.
-echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;">'
-    . '<div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">About this student list</div>'
-    . '<div style="font-size:14.5px;color:#334155;line-height:1.55;margin-bottom:8px;">Every row is one learner known to the RTO. Use the filters and search above to narrow the list, then use the Actions menu on a row to edit a profile, manage enrolments or view certificates. Here is what each column means:</div>'
-    . '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14.5px;color:#334155;line-height:1.5;">'
-    . '<div><strong>Name</strong> &mdash; the learner shown surname-first; click it to open the full profile.</div>'
-    . '<div><strong>Username</strong> &mdash; the current username on the learner&rsquo;s Moodle account.</div>'
-    . '<div><strong>Email</strong> &mdash; the email address on the Moodle account.</div>'
-    . '<div><strong>USI</strong> &mdash; the Unique Student Identifier and its verification status against usi.gov.au.</div>'
-    . '<div><strong>Residential State</strong> &mdash; the state or territory recorded for the learner.</div>'
-    . '<div><strong>Profile Status</strong> &mdash; whether the AVETMISS profile is complete, incomplete or missing.</div>'
-    . '<div><strong>Suitability</strong> &mdash; the pre-enrolment suitability check and its outcome.</div>'
-    . '<div><strong>Actions</strong> &mdash; per-row menu to edit, enrol, or view results and certificates.</div>'
-    . '</div></div>';
+$ctx = [
+    'usinotconfigured' => !$usiapiconfigured,
+    'usinocert' => $usiapiconfigured && !$usicertok,
+    'usisettingsurl' => $usisettingsurl,
+    'nameurl' => (new moodle_url('/local/rtocompliance/usi_name_mismatches.php'))->out(false),
+];
 
 // ── Site admin exclusion list (used by stats AND the main query below) ────────
 // In Moodle, site admins are stored in $CFG->siteadmins (comma-separated IDs),
@@ -1173,14 +1126,14 @@ $summarystats = [
         'tip' => get_string('stat_tiplearnerswhohaveanationalvetdatapro', 'local_rtocompliance'),
     ],
     [
-        'label' => get_string('complete', 'local_rtocompliance') . ' Profiles',
+        'label' => get_string('stu_stat_complete', 'local_rtocompliance'),
         'value' => $stats['complete'],
         'color' => 'green',
         'icon' => $iconcheck,
         'tip' => get_string('stat_tipprofileswitheverymandatoryreportin', 'local_rtocompliance'),
     ],
     [
-        'label' => get_string('usi', 'local_rtocompliance') . ' Recorded',
+        'label' => get_string('stu_stat_usirecorded', 'local_rtocompliance'),
         'value' => $stats['withusi'],
         'color' => 'amber',
         'icon' => $iconkey,
@@ -1236,54 +1189,28 @@ $summarystats = [
         'tip' => get_string('stat_tipnumberofindividualunitslearnershav', 'local_rtocompliance'),
     ],
 ];
-echo local_rtocompliance_render_stat_cards($summarystats);
+$ctx['statcards'] = local_rtocompliance_render_stat_cards($summarystats);
 
-$filterform = '
-<div class="rtoc-filter-bar">
-<form method="get" id="filters" action="">
-    <div class="rtoc-filter-fields">
-        <div class="rtoc-filter-group">
-            <label for="filter">' . get_string('filterbystatus', 'local_rtocompliance') . '</label>
-            <select name="filter" id="filter" class="form-control">
-                <option value="all"' . ($filter === 'all' ? ' selected' : '') . '>' . get_string('allstudents', 'local_rtocompliance') . '</option>
-                <option value="incomplete"' . ($filter === 'incomplete' ? ' selected' : '') . '>' . get_string('incompleteonly', 'local_rtocompliance') . '</option>
-                <option value="nousi"' . ($filter === 'nousi' ? ' selected' : '') . '>' . get_string('missingusionly', 'local_rtocompliance') . '</option>
-                <option value="usiverified"' . ($filter === 'usiverified' ? ' selected' : '') . '>USI Verified (usi.gov.au)</option>
-                <option value="usiunverified"' . ($filter === 'usiunverified' ? ' selected' : '') . '>USI Not Yet Verified</option>
-                <option value="usifailed"' . ($filter === 'usifailed' ? ' selected' : '') . '>USI Verification Failed</option>
-                <option value="usimissingdob"' . ($filter === 'usimissingdob' ? ' selected' : '') . '>USI Present, DOB Missing</option>
-                <option value="suspended"' . ($filter === 'suspended' ? ' selected' : '') . '>Suspended Accounts</option>
-            </select>
-        </div>
-        <div class="rtoc-filter-group">
-            <label for="state">' . get_string('filterbystate', 'local_rtocompliance') . '</label>
-            <select name="state" id="state" class="form-control">
-                <option value="">' . get_string('all') . '</option>';
-
-$states = avetmiss_codes::get_state_codes();
-foreach ($states as $code => $name) {
-    $selected = ($state === $code) ? ' selected' : '';
-    $filterform .= '<option value="' . $code . '"' . $selected . '>' . $name . '</option>';
+$filteropts = [
+    'all' => get_string('allstudents', 'local_rtocompliance'),
+    'incomplete' => get_string('incompleteonly', 'local_rtocompliance'),
+    'nousi' => get_string('missingusionly', 'local_rtocompliance'),
+    'usiverified' => get_string('stu_f_usiverified', 'local_rtocompliance'),
+    'usiunverified' => get_string('stu_f_usiunverified', 'local_rtocompliance'),
+    'usifailed' => get_string('stu_f_usifailed', 'local_rtocompliance'),
+    'usimissingdob' => get_string('stu_f_usimissingdob', 'local_rtocompliance'),
+    'suspended' => get_string('stu_f_suspended', 'local_rtocompliance'),
+];
+$ctx['filteropts'] = [];
+foreach ($filteropts as $k => $lbl) {
+    $ctx['filteropts'][] = ['value' => $k, 'label' => $lbl, 'selected' => ($filter === $k)];
 }
-
-$filterform .= '
-            </select>
-        </div>
-        <div class="rtoc-filter-group rtoc-filter-search">
-            <label for="search">' . get_string('searchstudent', 'local_rtocompliance') . '</label>
-            <input type="text" name="search" id="search" class="form-control"
-                   placeholder="' . get_string('searchstudent_identity_hint', 'local_rtocompliance') . '"
-                   value="' . s($search) . '">
-        </div>
-        <div class="rtoc-filter-group rtoc-filter-action">
-            <label>&nbsp;</label>
-            <button type="submit" class="btn btn-primary">' . get_string('search') . '</button>
-        </div>
-    </div>
-</form>
-</div>';
-
-echo $filterform;
+$states = avetmiss_codes::get_state_codes();
+$ctx['stateopts'] = [];
+foreach ($states as $code => $name) {
+    $ctx['stateopts'][] = ['value' => $code, 'label' => $name, 'selected' => ($state === $code)];
+}
+$ctx['search'] = $search;
 
 // DOB-FROM-NAT: Show a "Sync DOBs from NAT" button when any students are missing DOB.
 // This one-click backfill reads all previously uploaded NAT00080 data and writes
@@ -1309,72 +1236,23 @@ if ($stats['usi_missing_dob'] > 0) {
         $dobmsg = $stats['usi_missing_dob'] . ' student(s) have a USI but no date of birth — USI verification will be skipped. '
             . 'Upload a NAT00080 file first, then click <strong>Sync DOBs</strong> to automatically fill their date of birth.';
     }
-    // INLINE-NAT-UPLOAD (v5.9.307): Build the DOB-sync bar with an inline file
-    // upload form so the admin can pick a NAT00080 file right here without
-    // navigating to the full Data Import wizard first.
-    $uploadactionurl = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
-    $svgwarn  = '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 9v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-    $svgsync  = '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-    echo '<div class="rtoc-dob-sync-bar" style="flex-wrap:wrap;gap:8px;">'
-        // ── Warning message ───────────────────────────────────────────────
-        . '<span class="rtoc-dob-sync-msg" style="flex:1 1 100%">' . $svgwarn . $dobmsg . '</span>'
-        // ── Inline file upload form ───────────────────────────────────────
-        // Uses multipart/form-data to POST the NAT00080 file directly to
-        // students.php?action=upload_nat_dobs, which parses it and syncs DOBs
-        // in the same request — no redirect to the Data Import wizard needed.
-        . '<form method="post" action="' . htmlspecialchars($uploadactionurl, ENT_QUOTES) . '"'
-        .       ' enctype="multipart/form-data"'
-        .       ' style="display:inline-flex;align-items:center;gap:6px;margin:0"'
-        .       ' id="rtoc-nat-upload-form">'
-        .   '<input type="hidden" name="action"  value="upload_nat_dobs">'
-        .   '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
-        .   '<label for="rtoc-nat-file" class="btn btn-secondary btn-sm rtoc-dob-sync-btn mb-0" style="cursor:pointer;margin:0" title="Select your NAT00080 .txt file">'
-        .     '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="17 8 12 3 7 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-        .     '<span id="rtoc-nat-file-label">Choose NAT00080 file…</span>'
-        .   '</label>'
-        .   '<input type="file" id="rtoc-nat-file" name="nat00080file" accept=".txt,text/plain"'
-        .         ' style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"'
-        .         ' data-rtoc-filelabel="rtoc-nat-file-label" data-rtoc-nofile="No file chosen"'
-        .         ' data-rtoc-reveal="rtoc-nat-submit">'
-        .   '<button type="submit" id="rtoc-nat-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="Upload the chosen NAT00080 file and fill in missing dates of birth from it">'
-        .     $svgsync . 'Upload &amp; Sync DOBs'
-        .   '</button>'
-        . '</form>'
-        // ── Sync from previously-uploaded NAT data (if any exists) ────────
-        . ($hasnatdata
-            ? '<a href="' . htmlspecialchars($syncurl->out(false), ENT_QUOTES) . '" class="btn btn-outline-warning btn-sm rtoc-dob-sync-btn"'
-                . ' title="Re-sync from NAT00080 data already imported via the Data Import page">'
-                . $svgsync . 'Sync from imported data'
-              . '</a>'
-            : '')
-        // ── SIMPLE DOB CSV round-trip (v6.2.21): download a template of the
-        // missing-DOB students, fill the Date of birth column, re-upload it. ──
-        . '<span style="flex-basis:100%;height:0"></span>'
-        . '<span style="font-size:12px;color:#78350f;align-self:center;">Or use a simple CSV:</span>'
-        . '<a href="' . htmlspecialchars(
-            (new moodle_url(
-                '/local/rtocompliance/students.php',
-                ['action' => 'export_dob_csv', 'sesskey' => sesskey()]
-            ))->out(false),
-            ENT_QUOTES
-        ) . '"'
-            . ' class="btn btn-outline-secondary btn-sm rtoc-dob-sync-btn"'
-            . ' title="Download a CSV of the students missing a DOB, ready to fill in and re-upload">'
-            . 'Download DOB template (CSV)</a>'
-        . '<form method="post" action="' . htmlspecialchars($uploadactionurl, ENT_QUOTES) . '"'
-            . ' enctype="multipart/form-data" style="display:inline-flex;align-items:center;gap:6px;margin:0">'
-            . '<input type="hidden" name="action" value="upload_dob_csv">'
-            . '<input type="hidden" name="sesskey" value="' . sesskey() . '">'
-            . '<label for="rtoc-dobcsv-file" class="btn btn-secondary btn-sm rtoc-dob-sync-btn mb-0" style="cursor:pointer;margin:0" title="Choose a CSV with a Date of birth column and a Client identifier, USI or Email column">'
-            .   'Choose DOB CSV…</label>'
-            . '<input type="file" id="rtoc-dobcsv-file" name="dobcsv" accept=".csv,text/csv"'
-            .   ' style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"'
-            .   ' data-rtoc-reveal="rtoc-dobcsv-submit">'
-            . '<button type="submit" id="rtoc-dobcsv-submit" class="btn btn-warning btn-sm rtoc-dob-sync-btn" style="display:none" title="Upload the CSV and fill in missing dates of birth">'
-            .   $svgsync . 'Upload DOB CSV</button>'
-          . '</form>'
-        . '</div>';
+    // INLINE-NAT-UPLOAD (v5.9.307): the DOB-sync bar carries an inline file upload form
+    // (POSTs to students.php?action=upload_nat_dobs) so the admin can pick a NAT00080 file
+    // right here, plus the simple DOB CSV round-trip (v6.2.21).
+    $ctx['dobbar'] = [
+        'msg' => get_string(
+            $hasnatdata ? 'stu_dob_msg_nat' : 'stu_dob_msg_nonat',
+            'local_rtocompliance',
+            $stats['usi_missing_dob']
+        ),
+        'uploadurl' => (new moodle_url('/local/rtocompliance/students.php'))->out(false),
+        'sesskey' => sesskey(),
+        'syncurl' => $hasnatdata ? $syncurl->out(false) : '',
+        'csvurl' => (new moodle_url(
+            '/local/rtocompliance/students.php',
+            ['action' => 'export_dob_csv', 'sesskey' => sesskey()]
+        ))->out(false),
+    ];
 }
 
 // SYNC-AVETMISS-FIELDS (v5.9.316): Show a "Sync AVETMISS Fields" button when NAT data
@@ -1420,19 +1298,7 @@ if ($needsavetmisssync) {
             'sesskey' => sesskey(),
         ]
     );
-    $tmpsvgsync = '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#8b5cf6;">'
-        . '<span class="rtoc-dob-sync-msg">'
-        . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#8b5cf6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        . 'Student AVETMISS profiles have blank fields (sex, indigenous status, labour force, school level) even though NAT data has been imported. '
-        . 'Click <strong>Sync AVETMISS Fields</strong> to back-fill these from your imported NAT00080 data.'
-        . '</span>'
-        . ' <a href="' . htmlspecialchars($syncavetmissurl->out(false), ENT_QUOTES) . '"'
-        .   ' class="btn btn-sm rtoc-dob-sync-btn" style="background:#7c3aed;color:#fff !important;border:none"'
-        .   ' title="Read staged NAT00080 data and fill in blank AVETMISS fields for all matched students">'
-        . $tmpsvgsync . 'Sync AVETMISS Fields'
-        . '</a>'
-        . '</div>';
+    $ctx['avetmissurl'] = $syncavetmissurl->out(false);
 }
 
 // COURSE-MAP-TABLE (v5.9.335): Show a banner prompting the admin to seed the course map
@@ -1452,19 +1318,8 @@ if ($coursemapempty) {
             'sesskey' => sesskey(),
         ]
     );
-    echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#6366f1;">'
-        . '<span class="rtoc-dob-sync-msg">'
-        . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#6366f1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/></svg>'
-        . '<strong>Moodle Course Map is empty.</strong> The course → qual/unit mapping table has not yet been seeded. '
-        . 'Completion detection is currently using the slower regex fallback. '
-        . 'Click <strong>Seed Course Map</strong> to build the permanent mapping from your Qual Builder records and Moodle category tree — takes seconds, runs once.'
-        . '</span>'
-        . ' <a href="' . htmlspecialchars($rebuildurl->out(false), ENT_QUOTES) . '"'
-        .   ' class="btn btn-sm rtoc-dob-sync-btn" style="background:#4f46e5;color:#fff !important;border:none">'
-        . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        . 'Seed Course Map</a>'
-        . ' <a href="/local/rtocompliance/course_map.php" class="btn btn-sm btn-outline-secondary" style="margin-left:4px">View Map</a>'
-        . '</div>';
+    $ctx['coursemapurl'] = $rebuildurl->out(false);
+    $ctx['coursemapviewurl'] = '/local/rtocompliance/course_map.php';
 }
 
 // SYNC-PROGRAMCODES (v5.9.329 / updated v5.9.346): Show a banner when enrolment records
@@ -1494,30 +1349,11 @@ if ($hasblankprogramcodes) {
         ]
     );
     $skippedrpturl = new moodle_url('/local/rtocompliance/skipped_programcodes.php');
-    echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#f59e0b;">'
-        . '<span class="rtoc-dob-sync-msg">'
-        . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#f59e0b" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-        . 'Some enrolment records have no qualification code — these students will <strong>not appear as completers</strong> when generating certificates. '
-        . 'Click <strong>Sync Qualification Codes</strong> to auto-detect from the Moodle category tree, '
-        . 'or <strong>View report</strong> to see which courses are affected and why.'
-        . '</span>'
-        . ' <a href="' . htmlspecialchars($syncpcurl->out(false), ENT_QUOTES) . '"'
-        .   ' class="btn btn-sm rtoc-dob-sync-btn" style="background:#b45309;color:#fff !important;border:none"'
-        .   ' title="Walk the Moodle category ancestor tree to fill in the blank qualification code on enrolment records">'
-        . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        . 'Sync Qualification Codes'
-        . '</a>'
-        . ' <a href="' . htmlspecialchars($skippedrpturl->out(false), ENT_QUOTES) . '"'
-        .   ' class="btn btn-sm btn-outline-secondary" style="margin-left:4px">'
-        . 'View report</a>'
-        . ' <a href="' . htmlspecialchars(
-            (new moodle_url('/local/rtocompliance/repair_programcodes.php'))->out(false),
-            ENT_QUOTES
-        ) . '"'
-        .   ' class="btn btn-sm btn-outline-warning" style="margin-left:4px"'
-        .   ' title="Bulk-apply the correct qualification code to all enrolment rows that are still missing one">'
-        . 'Repair codes →</a>'
-        . '</div>';
+    $ctx['pcbar'] = [
+        'syncurl' => $syncpcurl->out(false),
+        'reporturl' => $skippedrpturl->out(false),
+        'repairurl' => (new moodle_url('/local/rtocompliance/repair_programcodes.php'))->out(false),
+    ];
 }
 
 // USI-STUCK-PENDING-FIX (v5.9.302): Show a "Retry pending USI verifications" button
@@ -1533,17 +1369,10 @@ if ($stats['usi_pending_retry'] > 0) {
             'sesskey' => sesskey(),
         ]
     );
-    echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#0ea5e9;">'
-        . '<span class="rtoc-dob-sync-msg">'
-        . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M12 8v4l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-        . $stats['usi_pending_retry'] . ' student(s) are stuck in USI pending status — their verification was attempted before the machine credential was active '
-        . '(platform returned CERT_PENDING). Now that the credential is accepted, click <strong>Retry</strong> to queue them for re-verification on the next scheduled run.'
-        . '</span>'
-        . ' <a href="' . htmlspecialchars($retryurl->out(false), ENT_QUOTES) . '" class="btn btn-info btn-sm rtoc-dob-sync-btn">'
-        . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        . 'Retry Pending USI Verifications'
-        . '</a>'
-        . '</div>';
+    $ctx['retrybar'] = [
+        'msg' => get_string('stu_retry_msg', 'local_rtocompliance', $stats['usi_pending_retry']),
+        'url' => $retryurl->out(false),
+    ];
 }
 
 // Exclude site administrators (stored in $CFG->siteadmins, not in role_assignments)
@@ -1665,7 +1494,11 @@ $tasrecords = $DB->get_records_sql(
 );
 $tasoptionsbulk = [];
 foreach ($tasrecords as $t) {
-    $tasoptionsbulk[$t->id] = s($t->qualificationcode) . ': ' . s($t->qualificationname);
+    $tasoptionsbulk[$t->id] = get_string(
+        'stu_tasopt',
+        'local_rtocompliance',
+        (object) ['code' => $t->qualificationcode, 'name' => $t->qualificationname]
+    );
 }
 
 // ── Bulk action bar ────────────────────────────────────────────────────────────
@@ -1684,50 +1517,25 @@ $fillgapsurl = (new moodle_url(
     ]
 ))->out(false);
 
-echo '<div class="rto-bulk-bar">';
-echo '<span class="rto-bulk-bar__label">' . get_string('suitability_bulk_heading', 'local_rtocompliance') . '</span>';
-
-if (!empty($tasoptionsbulk)) {
-    echo '<select id="bulk-tasid" class="form-control form-control-sm mr-2">';
-    echo '<option value="">' . get_string('suitability_bulk_select_tas', 'local_rtocompliance') . '</option>';
-    foreach ($tasoptionsbulk as $tid => $tlabel) {
-        echo '<option value="' . $tid . '">' . $tlabel . '</option>';
-    }
-    echo '</select>';
-    echo '<button id="bulk-send-btn" type="button" class="btn btn-sm btn-primary mr-3" disabled title="Send the suitability checklist to all selected learners for the chosen training product">'
-        . get_string('suitability_bulk_send_selected', 'local_rtocompliance') . '</button>';
+$ctx['tasopts'] = [];
+foreach ($tasoptionsbulk as $tid => $tlabel) {
+    $ctx['tasopts'][] = ['value' => $tid, 'label' => $tlabel];
 }
-
-echo html_writer::link(
-    $fillgapsurl,
-    get_string('suitability_fill_gaps_btn_short', 'local_rtocompliance'),
-    ['class' => 'btn btn-sm btn-warning', 'title' => 'Send suitability checklists to learners who have not yet received one']
-);
-
+$ctx['hastas'] = !empty($tasoptionsbulk);
+$ctx['fillgapsurl'] = $fillgapsurl;
 // BULK-UNSUSPEND (v5.2.72): Show "Activate Selected" button when viewing suspended accounts.
-if ($filter === 'suspended') {
-    echo ' <button id="bulk-unsuspend-btn" type="button" class="btn btn-sm btn-success ml-2" disabled title="Re-activate the selected suspended Moodle accounts">'
-        . 'Activate Selected Accounts</button>';
-}
-
-echo '</div>';
-
-// ── Hidden bulk-send form (submitted via JS) ──────────────────────────────────
-echo '<form id="bulk-send-form" method="post" action="' . s($bulkformurl) . '" style="display:none">';
-echo '<div id="bulk-form-fields"></div>';
-echo '</form>';
-
-// ── Student action form (v5.2.78): wraps the table so students[] checkboxes ───
-// POST natively when "Activate Selected Accounts" is clicked — no JS form-building.
-$studentactionurl = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
-echo '<form id="student-action-form" method="post" action="' . s($studentactionurl) . '">';
-echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
-echo '<input type="hidden" name="action"  value="bulk_unsuspend">';
+$ctx['showactivate'] = ($filter === 'suspended');
+// Hidden bulk-send form (submitted via JS).
+$ctx['bulkformurl'] = $bulkformurl;
+// Student action form (v5.2.78): wraps the table so students[] checkboxes POST natively
+// when "Activate Selected Accounts" is clicked — no JS form-building.
+$ctx['actionurl'] = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
+$ctx['sesskey'] = sesskey();
 
 // ── Student table ─────────────────────────────────────────────────────────────
-// Build sortable "Name" column header.
+// Sortable "Name" column header.
 $namenextdir   = ($sort === 'name' && $sortdir === 'asc') ? 'desc' : 'asc';
-$namesorturl   = new moodle_url(
+$ctx['namesorturl'] = (new moodle_url(
     '/local/rtocompliance/students.php',
     [
         'filter'  => $filter,
@@ -1737,290 +1545,151 @@ $namesorturl   = new moodle_url(
         'sortdir' => $namenextdir,
         'page'    => 0,
     ]
-);
-$namesortarrow = '';
-if ($sort === 'name') {
-    $namesortarrow = $sortdir === 'asc'
-        ? ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>'
-        : ' <svg style="width:10px;height:10px;vertical-align:middle" viewBox="0 0 10 10"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>';
-}
-$nameheader = html_writer::link(
-    $namesorturl,
-    get_string('name') . $namesortarrow,
-    ['style' => 'white-space:nowrap;text-decoration:none;color:inherit;font-weight:bold']
-);
+))->out(false);
+$ctx['sortasc'] = ($sort === 'name' && $sortdir === 'asc');
+$ctx['sortdesc'] = ($sort === 'name' && $sortdir === 'desc');
 
-$table = new html_table();
-$table->head = [
-    html_writer::checkbox('selectall', '1', false, '', ['id' => 'selectall-cb', 'title' => get_string('suitability_selectall', 'local_rtocompliance')]),
-    $nameheader,
-    html_writer::tag('span', 'Username', ['title' => 'Current username on the learner Moodle account']),
-    html_writer::tag('span', get_string('email'), ['title' => 'Email address on the learner Moodle account']),
-    html_writer::tag('span', get_string('usi', 'local_rtocompliance'), ['title' => 'Unique Student Identifier and its verification status against usi.gov.au']),
-    html_writer::tag('span', get_string('residentialstate', 'local_rtocompliance'), ['title' => 'State or territory recorded as the learner residential address']),
-    html_writer::tag('span', get_string('profilestatus', 'local_rtocompliance'), ['title' => 'Whether the AVETMISS profile is complete, incomplete or missing']),
-    html_writer::tag('span', get_string('suitability_col', 'local_rtocompliance'), ['title' => 'Pre-enrolment suitability check and its outcome']),
-    html_writer::tag('span', get_string('actions'), ['title' => 'Per-row actions such as edit, enrolments, results and certificates']),
-];
-$table->attributes['class'] = 'generaltable';
-
+$rows = [];
 foreach ($students as $student) {
-    // Display as "Surname, Firstname" so the list reads surname-first
-    // and sorts naturally on the already-applied ORDER BY u.lastname.
-    $fullname = s(trim($student->lastname)) . ', ' . s(trim($student->firstname));
-
-    // Pre-build URLs here so the USI cell (DOB-missing branch) can use $editurl.
-    $editurlpre  = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->id]);
-
-    // WORLD-CLASS-PROFILE: the student name is now a one-click link straight to the
-    // full student profile page. Keeps the "Surname, Firstname" text; any future
-    // badges can be appended to $namecell after the link.
-    $namecell = html_writer::link(
-        $editurlpre,
-        $fullname,
-        ['class' => 'rtoc-student-name-link', 'title' => get_string('studentprofile', 'local_rtocompliance')]
-    );
+    $editurl  = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->id]);
+    $enrolurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $student->id]);
+    $row = [
+        'id' => (int) $student->id,
+        // Display as "Surname, Firstname" so the list reads surname-first.
+        'fullname' => get_string(
+            'stu_namefmt',
+            'local_rtocompliance',
+            (object) ['last' => trim($student->lastname), 'first' => trim($student->firstname)]
+        ),
+        'editurl' => $editurl->out(false),
+        'username' => (string) $student->username,
+        'email' => (string) $student->email,
+        'statename' => !empty($student->statecode) ? ($states[$student->statecode] ?? $student->statecode) : '',
+    ];
     $namecomparison = \local_rtocompliance\local\student_name_comparison::compare_values(
         $student->rtofirstname,
         $student->rtolastname,
         $student->firstname,
         $student->lastname
     );
-    if ($namecomparison['mismatch']) {
-        $nameediturl = new moodle_url(
-            '/local/rtocompliance/student_profile.php',
-            ['userid' => $student->id],
-            'id_firstname'
-        );
-        $namecell .= ' ' . html_writer::link(
-            $nameediturl,
-            get_string('name_mismatch_badge', 'local_rtocompliance'),
-            [
-                'class' => 'badge badge-warning',
-                'title' => get_string('name_mismatch_review', 'local_rtocompliance'),
-                'style' => 'white-space:nowrap;',
-            ]
-        );
-    }
+    $row['namemismatch'] = !empty($namecomparison['mismatch']);
+    $row['nameediturl'] = (new moodle_url(
+        '/local/rtocompliance/student_profile.php',
+        ['userid' => $student->id],
+        'id_firstname'
+    ))->out(false);
 
-    // ── USI cell: rich verification status display ──────────────────────────
-    // Pattern: USI code in monospace + status badge referencing usi.gov.au
-    // Modelled on VETtrak / WISENET / aXcelerate conventions.
-    $usicell = '';
-    if (!empty($student->usi)) {
-        $vstat = (int)($student->usiverified ?? 0);
-        $vdate = '';
-        if (!empty($student->usiverifieddate)) {
-            $vdate = userdate($student->usiverifieddate, get_string('strftimedatefullshort', 'langconfig'));
-        }
+    // ── USI cell: rich verification status display (shared with the USI verify web service).
+    $usirecord = (object) [
+        'usi' => $student->usi,
+        'usiverified' => $student->usiverified,
+        'usiverifieddate' => $student->usiverifieddate,
+        'usiexempt' => $student->usiexempt,
+        'dateofbirth' => $student->dateofbirth,
+    ];
+    $row['usicell'] = \local_rtocompliance\local\endpoints\usi_verify::usi_cell_context($usirecord, (int) $student->profileid);
 
-        // USI code in monospace
-        $usicell = '<code class="rtoc-usi-code">' . s($student->usi) . '</code>';
-
-        if ($vstat === 1) {
-            // Verified against usi.gov.au — green shield
-            $usicell .= '<span class="rtoc-usi-badge rtoc-usi-verified" title="This USI has been checked and confirmed against the national USI registry at usi.gov.au. Nothing more to do.">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1L2 3.5V8c0 3.3 2.5 5.8 6 6.9 3.5-1.1 6-3.6 6-6.9V3.5L8 1z" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5.5 8l1.8 1.8 3.2-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-                . ' Verified via <strong>usi.gov.au</strong>'
-                . ($vdate ? '<span class="rtoc-usi-date"> &mdash; ' . $vdate . '</span>' : '')
-                . '</span>';
-        } else if ($vstat === 2) {
-            // Verification failed — red badge + retry
-            $usicell .= '<span class="rtoc-usi-badge rtoc-usi-failed" title="The USI could not be confirmed against usi.gov.au. Check the number and the learner name and date of birth, then retry.">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                . ' Verification failed'
-                . '</span>'
-                . ($student->profileid ? ' <button type="button" class="rtoc-usi-verify-btn" data-profileid="' . $student->profileid . '" title="Retry USI verification against usi.gov.au for this learner">Retry &#x21BB;</button>' : '');
-        } else if ($vstat === 3) {
-            // Pending
-            $usicell .= '<span class="rtoc-usi-badge rtoc-usi-pending" title="The USI check has been sent to usi.gov.au and is waiting for a result. No action needed right now.">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3.5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                . ' Verification pending'
-                . '</span>';
-        } else if ($vstat === 4) {
-            // Manual review needed
-            $usicell .= '<span class="rtoc-usi-badge rtoc-usi-review" title="The automatic USI check was inconclusive and needs a person to look at it before it can be confirmed.">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2l1.3 2.6 2.9.4-2.1 2.1.5 2.9L8 8.6 5.4 10l.5-2.9L3.8 5l2.9-.4L8 2z" stroke="currentColor" stroke-width="1.2"/></svg>'
-                . ' Needs manual review'
-                . '</span>'
-                . ($student->profileid ? ' <button type="button" class="rtoc-usi-verify-btn" data-profileid="' . $student->profileid . '" title="Run USI verification against usi.gov.au for this learner">Verify</button>' : '');
-        } else {
-            // Not yet verified (status=0).
-            // DOB-MISSING-USI-FIX (v5.2.88): if DOB is absent, USI verification will
-            // silently skip this student. Show a specific warning + "Add DOB" link
-            // instead of the misleading "Verify" button that does nothing.
-            $hasdob = !empty($student->dateofbirth) && (int)$student->dateofbirth !== 0;
-            if (!$hasdob) {
-                $usicell .= '<span class="rtoc-usi-badge rtoc-usi-nodob" title="A date of birth is needed before this USI can be checked against usi.gov.au. Add one to the learner profile.">'
-                    . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3.5M8 10h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                    . ' DOB required to verify'
-                    . '</span>';
-            } else {
-                // DOB present — normal unverified state with Verify button.
-                $usicell .= '<span class="rtoc-usi-badge rtoc-usi-unverified" title="This USI has not been checked against usi.gov.au yet. Run a check to confirm it before issuing a certificate.">'
-                    . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1L2 3.5V8c0 3.3 2.5 5.8 6 6.9 3.5-1.1 6-3.6 6-6.9V3.5L8 1z" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 6v3M8 10.5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                    . ' Not yet verified'
-                    . '</span>'
-                    . ($student->profileid ? ' <button type="button" class="rtoc-usi-verify-btn" data-profileid="' . $student->profileid . '" title="Run USI verification against usi.gov.au for this learner">Verify via usi.gov.au &#x2192;</button>' : '');
-            }
-        }
-    } else if (!empty($student->usiexempt)) {
-        // USI-EXEMPTION (v6.3.19): this learner is recorded as exempt from the USI
-        // requirement, so a blank USI is not a gap to chase.
-        $usicell = '<span class="rtoc-usi-badge rtoc-usi-exempt" style="background:#dbeafe;color:#1d4ed8;" title="Recorded as exempt from the USI requirement — for example an international student who completed all study outside Australia. Certificates can be issued without a USI.">'
-            . 'USI exempt'
-            . '</span>';
-    } else {
-        $usicell = '<span class="rtoc-usi-missing" title="No USI on file for this learner. Collect their USI number before issuing any certificate.">'
-            . '<svg style="width:11px;height:11px;vertical-align:middle;margin-right:3px" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2C4.7 2 2 4.7 2 8s2.7 6 6 6 6-2.7 6-6-2.7-6-6-6zm0 3v3.5M8 11h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-            . 'Missing'
-            . '</span>';
-    }
-
-    // USI-CELL-STACK (v6.2.37): stack the USI code, status badge and verify button
-    // vertically so the pill + button no longer sit side-by-side and force the column wide.
-    // Layout is handled by the .rtoc-usi-cell CSS (flex column).
-    $usicell = '<div class="rtoc-usi-cell">' . $usicell . '</div>';
-
-    $statename = '';
-    if (!empty($student->statecode)) {
-        $statename = $states[$student->statecode] ?? $student->statecode;
-    }
-
-    $statuscell = '';
+    // Profile status badge.
     if (!empty($student->suspended)) {
-        $statuscell = '<span class="badge badge-danger" title="This account is suspended in Moodle">SUSPENDED</span>';
+        $row['status'] = ['cls' => 'badge-danger', 'text' => get_string('stu_suspended', 'local_rtocompliance'),
+            'tip' => get_string('stu_suspended_tip', 'local_rtocompliance')];
     } else if ($student->profileid && $student->profilecomplete) {
-        $statuscell = '<span class="badge badge-success" title="This learner profile has every mandatory national reporting field filled in and is ready to submit.">' . get_string('complete', 'local_rtocompliance') . '</span>';
+        $row['status'] = ['cls' => 'badge-success', 'text' => get_string('complete', 'local_rtocompliance'),
+            'tip' => get_string('stu_complete_tip', 'local_rtocompliance')];
     } else if ($student->profileid) {
-        $statuscell = '<span class="badge badge-warning" title="Some mandatory national reporting fields are still missing. Open the profile to finish it.">' . get_string('incomplete', 'local_rtocompliance') . '</span>';
+        $row['status'] = ['cls' => 'badge-warning', 'text' => get_string('incomplete', 'local_rtocompliance'),
+            'tip' => get_string('stu_incomplete_tip', 'local_rtocompliance')];
     } else {
-        $statuscell = '<span class="badge badge-secondary" title="No national reporting (AVETMISS) profile has been created for this learner yet.">' . get_string('noprofile', 'local_rtocompliance') . '</span>';
+        $row['status'] = ['cls' => 'badge-secondary', 'text' => get_string('noprofile', 'local_rtocompliance'),
+            'tip' => get_string('stu_noprofile_tip', 'local_rtocompliance')];
     }
-
-    // NOTE: $editurl/$enrolurl are also used in the USI cell above (DOB-missing link), so they
-    // must be defined before the USI cell is rendered. Keep this definition in place — both
-    // the USI cell code above and the Actions cell below reference these variables.
-    $editurl  = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $student->id]);
-    $enrolurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $student->id]);
-    // WORLD-CLASS-PROFILE: quick jumps to this student's certificates and their
-    // results/enrolments, surfaced directly in the row Actions menu.
-    $certsurl   = new moodle_url('/local/rtocompliance/mycerts.php', ['userid' => $student->id]);
-    $resultsurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $student->id]);
 
     // FIX-SUSPENDED-UNSUSPEND (v5.2.38): for suspended accounts show an Unsuspend button
     // instead of the normal Actions menu (suspended users can't be enrolled/edited anyway).
-    if (!empty($student->suspended)) {
-        $unsuspendurl = new moodle_url(
+    $row['suspended'] = !empty($student->suspended);
+    if ($row['suspended']) {
+        $row['unsuspendurl'] = (new moodle_url(
             '/local/rtocompliance/students.php',
             [
                 'action'       => 'unsuspend',
                 'actionuserid' => $student->id,
                 'sesskey'      => sesskey(),
             ]
-        );
-        $actions = html_writer::link(
-            $unsuspendurl,
-            'Unsuspend Account',
-            ['class' => 'btn btn-sm btn-warning', 'title' => 'Re-activate this Moodle account']
-        );
+        ))->out(false);
     } else {
-        // Body-appended custom menu — no Bootstrap dropdown, escapes overflow/transform clipping.
-        $actions  = '<button class="btn btn-sm btn-outline-secondary rtoc-act-btn" type="button" title="Open the actions menu for this learner (edit profile, enrolments, results, certificates)"'
-        . ' data-edit-url="'  . htmlspecialchars($editurl->out(false), ENT_QUOTES) . '"'
-        . ' data-enrol-url="' . htmlspecialchars($enrolurl->out(false), ENT_QUOTES) . '"'
-        . ' data-edit-label="'  . htmlspecialchars(get_string('editprofile', 'local_rtocompliance'), ENT_QUOTES) . '"'
-        . ' data-enrol-label="' . htmlspecialchars(get_string('enrolments', 'local_rtocompliance'), ENT_QUOTES) . '"'
-        . ' data-certs-url="'    . htmlspecialchars($certsurl->out(false), ENT_QUOTES) . '"'
-        . ' data-certs-label="Certificates"'
-        . ' data-results-url="'  . htmlspecialchars($resultsurl->out(false), ENT_QUOTES) . '"'
-        . ' data-results-label="Results / Enrolments">'
-        . 'Actions &#9660;'
-        . '</button>';
+        // Body-appended custom menu (rtoc-act-btn) — escapes overflow/transform clipping.
+        $row['enrolurl'] = $enrolurl->out(false);
+        $row['certsurl'] = (new moodle_url('/local/rtocompliance/mycerts.php', ['userid' => $student->id]))->out(false);
+        $row['resultsurl'] = $enrolurl->out(false);
     }
 
-    // Suitability column + checkbox logic
-    $suitcell    = '';
-    $cbdisabled  = false;
-
-    // BUG-MAY1-AUDIT #8 (v4.2.44): tester clicked Send Checklist on the
-    // Guest user row and got the email_to_user error "User 1 (Guest user)
-    // email (root@localhost) is invalid".  v4.2.42 already added a hard
-    // server-side guard inside suitability_send.php; here we hide the
-    // button entirely on the list when the student row obviously cannot
-    // receive email (no address, root@localhost, or guest user id 1) so
-    // the admin never reaches the broken state in the first place.
+    // Suitability column + checkbox logic.
+    // BUG-MAY1-AUDIT #8 (v4.2.44): hide the send button when the row obviously cannot
+    // receive email (no address, root@localhost, or guest user id 1).
     $cannotemail = empty($student->email)
         || strpos($student->email, '@') === false
         || $student->email === 'root@localhost'
         || (int)$student->id === 1;
-
+    $cbdisabled = false;
+    $suit = [];
+    $sendurl = (new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => $student->id]))->out(false);
     if ($cannotemail) {
-        $suitcell = '<span class="badge badge-secondary" title="No valid email address">No email</span>';
+        $suit['noemail'] = true;
     } else if (empty($student->suitabilityid)) {
-        $sendurl  = new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => $student->id]);
-        $suitcell = html_writer::link($sendurl, get_string('suitability_send_btn_short', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Send the pre-enrolment suitability checklist to this learner']);
+        $suit['sendurl'] = $sendurl;
     } else {
-        $viewurl  = new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $student->suitabilityid]);
-        $sendurl  = new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => $student->id]);
+        $viewurl = (new moodle_url('/local/rtocompliance/suitability_view.php', ['id' => $student->suitabilityid]))->out(false);
         $ststatus = $student->suitabilitystatus;
-
         if ($ststatus === 'pending') {
-            $suitcell  = '<span class="badge badge-info" title="The suitability checklist has been sent and is waiting for the learner to complete it.">' . get_string('suitability_status_pending', 'local_rtocompliance') . '</span><br>';
-            $resendurl = new moodle_url(
-                '/local/rtocompliance/suitability_send.php',
-                [
-                    'userid'   => $student->id,
-                    'resendid' => $student->suitabilityid,
-                    'sesskey'  => sesskey(),
-                ]
-            );
-            $suitcell .= html_writer::link($resendurl, get_string('suitability_resend', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-secondary mt-1', 'title' => 'Resend the suitability checklist to this learner']);
+            $suit['badge'] = ['cls' => 'badge-info', 'text' => get_string('suitability_status_pending', 'local_rtocompliance'),
+                'tip' => get_string('stu_suit_pending_tip', 'local_rtocompliance')];
+            $suit['link'] = [
+                'url' => (new moodle_url(
+                    '/local/rtocompliance/suitability_send.php',
+                    [
+                        'userid'   => $student->id,
+                        'resendid' => $student->suitabilityid,
+                        'sesskey'  => sesskey(),
+                    ]
+                ))->out(false),
+                'cls' => 'btn-outline-secondary',
+                'text' => get_string('suitability_resend', 'local_rtocompliance'),
+                'tip' => get_string('stu_suit_resend_tip', 'local_rtocompliance'),
+            ];
         } else if ($ststatus === 'suitable') {
             $cbdisabled = true;
-            $suitcell   = '<span class="badge badge-success" title="The learner completed the pre-enrolment check and was found suitable for the course.">' . get_string('suitability_status_suitable', 'local_rtocompliance') . '</span><br>';
-            $suitcell  .= html_writer::link($viewurl, get_string('view'), ['class' => 'btn btn-sm btn-outline-success mt-1', 'title' => 'View this completed suitability check']);
+            $suit['badge'] = ['cls' => 'badge-success', 'text' => get_string('suitability_status_suitable', 'local_rtocompliance'),
+                'tip' => get_string('stu_suit_suitable_tip', 'local_rtocompliance')];
+            $suit['link'] = ['url' => $viewurl, 'cls' => 'btn-outline-success', 'text' => get_string('view'),
+                'tip' => get_string('stu_suit_view_tip', 'local_rtocompliance')];
         } else if ($ststatus === 'not_suitable') {
-            $suitcell  = '<span class="badge badge-danger" title="The pre-enrolment check flagged the learner as not suitable. Review the result and override it if appropriate.">' . get_string('suitability_status_not_suitable', 'local_rtocompliance') . '</span><br>';
-            $suitcell .= html_writer::link($viewurl, get_string('suitability_view_override', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-danger mt-1', 'title' => 'View the not-suitable result and override it if needed']);
+            $suit['badge'] = ['cls' => 'badge-danger', 'text' => get_string('suitability_status_not_suitable', 'local_rtocompliance'),
+                'tip' => get_string('stu_suit_notsuitable_tip', 'local_rtocompliance')];
+            $suit['link'] = ['url' => $viewurl, 'cls' => 'btn-outline-danger',
+                'text' => get_string('suitability_view_override', 'local_rtocompliance'),
+                'tip' => get_string('stu_suit_override_view_tip', 'local_rtocompliance')];
         } else if ($ststatus === 'override_suitable') {
             $cbdisabled = true;
-            $suitcell   = '<span class="badge badge-warning" title="A staff member manually marked this learner suitable, overriding the checklist result.">' . get_string('suitability_status_override', 'local_rtocompliance') . '</span><br>';
-            $suitcell  .= html_writer::link($viewurl, get_string('view'), ['class' => 'btn btn-sm btn-outline-warning mt-1', 'title' => 'View this overridden suitability check']);
+            $suit['badge'] = ['cls' => 'badge-warning', 'text' => get_string('suitability_status_override', 'local_rtocompliance'),
+                'tip' => get_string('stu_suit_override_tip', 'local_rtocompliance')];
+            $suit['link'] = ['url' => $viewurl, 'cls' => 'btn-outline-warning', 'text' => get_string('view'),
+                'tip' => get_string('stu_suit_overridden_view_tip', 'local_rtocompliance')];
         } else {
-            $suitcell = html_writer::link($sendurl, get_string('suitability_send_btn_short', 'local_rtocompliance'), ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Send the pre-enrolment suitability checklist to this learner']);
+            $suit['sendurl'] = $sendurl;
         }
     }
-
-    $cbattrs = ['class' => 'student-cb', 'data-userid' => $student->id];
-    if ($cbdisabled) {
-        $cbattrs['disabled'] = 'disabled';
-        $cbattrs['title']    = get_string('suitability_cb_already_suitable', 'local_rtocompliance');
-    }
-    $checkbox = html_writer::checkbox('students[]', $student->id, false, '', $cbattrs);
-
-    $table->data[] = [
-        $checkbox,
-        $namecell,
-        '<code class="rtoc-username">' . s((string)$student->username) . '</code>',
-        $student->email,
-        $usicell,
-        $statename,
-        $statuscell,
-        $suitcell,
-        $actions,
-    ];
+    $row['suit'] = $suit;
+    $row['cbdisabled'] = $cbdisabled;
+    $rows[] = $row;
 }
+$ctx['rows'] = $rows;
+$ctx['hasrows'] = !empty($rows);
+$ctx['noresults'] = empty($rows) ? $OUTPUT->notification(get_string('noresults'), \core\output\notification::NOTIFY_INFO) : '';
+$ctx['pagingbar'] = !empty($rows) ? $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url) : '';
 
-if (empty($students)) {
-    echo $OUTPUT->notification(get_string('noresults'), \core\output\notification::NOTIFY_INFO);
-} else {
-    echo '<div class="rtoc-table-wrapper">';
-    echo html_writer::table($table);
-    echo '</div>';
-    echo $OUTPUT->paging_bar($totalcount, $page, $perpage, $PAGE->url);
-}
-echo '</form>'; // Closes student-action-form
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('student_records', 'local_rtocompliance'), null, null, 'students');
+echo $OUTPUT->render_from_template('local_rtocompliance/students', $ctx);
 
 // ── JS for checkboxes + bulk send ─────────────────────────────────────────────
 $PAGE->requires->js_call_amd('local_rtocompliance/students', 'init', [[
@@ -2035,5 +1704,4 @@ $PAGE->requires->js_call_amd('local_rtocompliance/students', 'init', [[
     'moodlename' => get_string('students_js_moodlename', 'local_rtocompliance'),
 ]]);
 
-echo html_writer::end_div(); // .students-container
 echo $OUTPUT->footer();

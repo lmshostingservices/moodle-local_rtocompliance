@@ -270,24 +270,29 @@ class cert_template {
         // attained_statement, record_of_results_heading, rto.logo —
         // all NEW first-class typed fields so authors don't have to
         // hand-type the mandatory phrases as plain text.
-        return [
+        $catalogue = [
             // ── Student ─────────────────────────────────────────────────
-            'student.fullname'                       => ['label' => 'Student full name', 'group' => 'Student', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => 'Jane Citizen'],
-            'student.usi'                            => ['label' => 'Unique Student Identifier (USI)', 'group' => 'Student', 'required_for' => [], 'sample' => 'AB12CD34EF', 'forbidden_for' => ['testamur', 'statement', 'record', 'completion', 'attendance']],
-            'student.dob'                            => ['label' => 'Date of birth', 'group' => 'Student', 'required_for' => [], 'sample' => '01/01/1990'],
+            'student.fullname'                       => ['label' => get_string('cte_dyn_studentfullname', 'local_rtocompliance'), 'group' => 'student', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => 'Jane Citizen'],
+            'student.usi'                            => ['label' => get_string('cte_dyn_studentusi', 'local_rtocompliance'), 'group' => 'student', 'required_for' => [], 'sample' => 'AB12CD34EF', 'forbidden_for' => ['testamur', 'statement', 'record', 'completion', 'attendance']],
+            'student.dob' => [
+                'label' => get_string('cte_dyn_studentdob', 'local_rtocompliance'),
+                'group' => 'student',
+                'required_for' => [],
+                'sample' => '01/01/1990',
+            ],
             // STUDENT-DETAILS-TABLE (v6.2.51): one formatted table — STUDENT NAME | USI |
             // QUALIFICATION — for the Record of Results header. Placing it satisfies the
             // ASQA student-name + qualification-code + qualification-name requirements
             // (the three values live inside the table), so the separate fields aren't needed.
-            'student.detailstable'                   => ['label' => 'Student details table (Name / Qualification)', 'group' => 'Student', 'required_for' => [], 'sample' => '[Student details table]', 'forbidden_for' => []],
+            'student.detailstable'                   => ['label' => get_string('cte_dyn_studentdetailstable', 'local_rtocompliance'), 'group' => 'student', 'required_for' => [], 'sample' => '[Student details table]', 'forbidden_for' => []],
 
             // ── Qualification / Course ──────────────────────────────────
             // ASQA-RECORD-COMPLIANCE (v5.2.54): 'statement' removed from required_for on
             // qualification.code and qualification.name. On a SoA the unit code/name
             // appears inside the qualification.units table, not as a separate field.
             // The statement validator does not check for qualificationCode/qualificationName.
-            'qualification.code'                     => ['label' => 'Qualification code', 'group' => 'Qualification', 'required_for' => ['testamur', 'record'], 'sample' => 'BSB30120'],
-            'qualification.name'                     => ['label' => 'Qualification name', 'group' => 'Qualification', 'required_for' => ['testamur', 'record'], 'sample' => 'Certificate III in Business'],
+            'qualification.code'                     => ['label' => get_string('cte_dyn_qualificationcode', 'local_rtocompliance'), 'group' => 'qualification', 'required_for' => ['testamur', 'record'], 'sample' => 'BSB30120'],
+            'qualification.name'                     => ['label' => get_string('cte_dyn_qualificationname', 'local_rtocompliance'), 'group' => 'qualification', 'required_for' => ['testamur', 'record'], 'sample' => 'Certificate III in Business'],
             // UNITS-TABLE (v6.2.55): the Statement of Attainment units table. Placing this on a
             // SoA draws the shaded Unit Code | Unit Title | Date table. (The Record of Results
             // uses the dedicated "Units of competency table" field kind from the palette, which
@@ -296,38 +301,48 @@ class cert_template {
             // fields were removed from the palette in v6.2.55 to avoid confusion — there is now
             // one units table per certificate type. Existing templates that still carry the old
             // column keys keep rendering (the payload still provides them).
-            'qualification.units'                    => ['label' => 'Units of competency table (Statement of Attainment)', 'group' => 'Qualification', 'required_for' => ['statement'], 'sample' => 'BSBCMM311 Apply critical thinking skills…'],
-            'qualification.partofstatement'          => ['label' => '"These competencies form part of" line', 'group' => 'Qualification', 'required_for' => [], 'sample' => 'These competencies form part of BSB30120 Certificate III in Business.'],
-            'qualification.completionofcoursestatement' => ['label' => '"Completion of course" statement (auto-built with qual code)', 'group' => 'Qualification', 'required_for' => [], 'sample' => 'These competencies were attained in completion of BSB30120 course in Certificate III in Business.'],
-            'cert.coursetitle'                       => ['label' => 'Course / activity name', 'group' => 'Qualification', 'required_for' => ['completion'], 'sample' => 'Workplace First Aid (Non-Accredited)'],
+            'qualification.units'                    => ['label' => get_string('cte_dyn_qualificationunits', 'local_rtocompliance'), 'group' => 'qualification', 'required_for' => ['statement'], 'sample' => 'BSBCMM311 Apply critical thinking skills…'],
+            'qualification.partofstatement'          => ['label' => get_string('cte_dyn_qualificationpartofstatement', 'local_rtocompliance'), 'group' => 'qualification', 'required_for' => [], 'sample' => 'These competencies form part of BSB30120 Certificate III in Business.'],
+            'qualification.completionofcoursestatement' => ['label' => get_string('cte_dyn_qualificationcompletionofcoursestatement', 'local_rtocompliance'), 'group' => 'qualification', 'required_for' => [], 'sample' => 'These competencies were attained in completion of BSB30120 course in Certificate III in Business.'],
+            'cert.coursetitle'                       => ['label' => get_string('cte_dyn_certcoursetitle', 'local_rtocompliance'), 'group' => 'qualification', 'required_for' => ['completion'], 'sample' => 'Workplace First Aid (Non-Accredited)'],
 
             // ── Certificate metadata ────────────────────────────────────
-            'cert.number'                            => ['label' => 'Certificate number', 'group' => 'Certificate', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => 'CERT-2026-000123'],
-            'cert.issuedate'                         => ['label' => 'Date of issue', 'group' => 'Certificate', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => '01 May 2026'],
-            'cert.completiondate'                    => ['label' => 'Completion date', 'group' => 'Certificate', 'required_for' => [], 'sample' => '15 April 2026'],
+            'cert.number'                            => ['label' => get_string('cte_dyn_certnumber', 'local_rtocompliance'), 'group' => 'certificate', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => 'CERT-2026-000123'],
+            'cert.issuedate'                         => ['label' => get_string('cte_dyn_certissuedate', 'local_rtocompliance'), 'group' => 'certificate', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => '01 May 2026'],
+            'cert.completiondate' => [
+                'label' => get_string('cte_dyn_certcompletiondate', 'local_rtocompliance'),
+                'group' => 'certificate',
+                'required_for' => [],
+                'sample' => '15 April 2026',
+            ],
 
             // ── RTO ─────────────────────────────────────────────────────
-            'rto.name'                               => ['label' => 'RTO organisation name', 'group' => 'RTO', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => 'National Compliance Training'],
-            'rto.code'                               => ['label' => 'RTO code (TOID/RTO ID)', 'group' => 'RTO', 'required_for' => ['testamur', 'statement', 'record'], 'sample' => 'TOID 50918'],
-            'rto.logo'                               => ['label' => 'RTO logo (from Branding panel)', 'group' => 'RTO', 'required_for' => [], 'sample' => '[RTO logo]'],
-            'rto.secondary_logo'                     => ['label' => 'Secondary RTO / partner logo (from Branding panel)', 'group' => 'RTO', 'required_for' => [], 'sample' => '[Secondary logo]'],
+            'rto.name'                               => ['label' => get_string('cte_dyn_rtoname', 'local_rtocompliance'), 'group' => 'rto', 'required_for' => ['testamur', 'statement', 'record', 'completion'], 'sample' => 'National Compliance Training'],
+            'rto.code'                               => ['label' => get_string('cte_dyn_rtocode', 'local_rtocompliance'), 'group' => 'rto', 'required_for' => ['testamur', 'statement', 'record'], 'sample' => 'TOID 50918'],
+            'rto.logo' => [
+                'label' => get_string('cte_dyn_rtologo', 'local_rtocompliance'),
+                'group' => 'rto',
+                'required_for' => [],
+                'sample' => '[RTO logo]',
+            ],
+            'rto.secondary_logo'                     => ['label' => get_string('cte_dyn_rtosecondarylogo', 'local_rtocompliance'), 'group' => 'rto', 'required_for' => [], 'sample' => '[Secondary logo]'],
 
             // ── Signatory ───────────────────────────────────────────────
-            'signatory.name'                         => ['label' => 'Authorised signatory name', 'group' => 'Signatory', 'required_for' => ['testamur', 'statement', 'record'], 'sample' => 'Dr A. Authorised'],
-            'signatory.title'                        => ['label' => 'Signatory position/title', 'group' => 'Signatory', 'required_for' => [], 'sample' => 'Chief Executive Officer'],
-            'signatory.signature'                    => ['label' => 'Signatory signature (from Branding panel)', 'group' => 'Signatory', 'required_for' => [], 'sample' => '[CEO signature image]'],
+            'signatory.name'                         => ['label' => get_string('cte_dyn_signatoryname', 'local_rtocompliance'), 'group' => 'signatory', 'required_for' => ['testamur', 'statement', 'record'], 'sample' => 'Dr A. Authorised'],
+            'signatory.title'                        => ['label' => get_string('cte_dyn_signatorytitle', 'local_rtocompliance'), 'group' => 'signatory', 'required_for' => [], 'sample' => 'Chief Executive Officer'],
+            'signatory.signature'                    => ['label' => get_string('cte_dyn_signatorysignature', 'local_rtocompliance'), 'group' => 'signatory', 'required_for' => [], 'sample' => '[CEO signature image]'],
 
             // ── Mandatory ASQA phrases (typed text fields) ──────────────
             // Testamur phrases (ASQA Sample Forms fact sheet p.2)
-            'certify_statement'                      => ['label' => '"This is to certify that" (testamur opening)', 'group' => 'Mandatory phrases', 'required_for' => ['testamur'], 'forbidden_for' => ['statement'], 'sample' => 'This is to certify that'],
-            'attained_statement'                     => ['label' => '"has fulfilled the requirements for" (testamur)', 'group' => 'Mandatory phrases', 'required_for' => ['testamur'], 'forbidden_for' => ['statement'], 'sample' => 'has fulfilled the requirements for'],
+            'certify_statement'                      => ['label' => get_string('cte_dyn_certifystatement', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['testamur'], 'forbidden_for' => ['statement'], 'sample' => 'This is to certify that'],
+            'attained_statement'                     => ['label' => get_string('cte_dyn_attainedstatement', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['testamur'], 'forbidden_for' => ['statement'], 'sample' => 'has fulfilled the requirements for'],
             // SoA phrases (ASQA Sample Forms fact sheet p.4) — different wording to testamur
-            'soa_intro_statement'                    => ['label' => '"This is a statement that" (SoA opening)', 'group' => 'Mandatory phrases', 'required_for' => ['statement'], 'forbidden_for' => ['testamur'], 'sample' => 'This is a statement that'],
-            'soa_attained_statement'                 => ['label' => '"has attained" (SoA attainment phrase)', 'group' => 'Mandatory phrases', 'required_for' => ['statement'], 'forbidden_for' => ['testamur'], 'sample' => 'has attained'],
-            'statement_of_attainment_heading'        => ['label' => '"Statement of Attainment" heading', 'group' => 'Mandatory phrases', 'required_for' => ['statement'], 'sample' => 'Statement of Attainment'],
-            'record_of_results_heading'              => ['label' => '"Record of Results" heading', 'group' => 'Mandatory phrases', 'required_for' => ['record'], 'sample' => 'Record of Results'],
-            'aqf_statement'                          => ['label' => 'AQF recognition statement', 'group' => 'Mandatory phrases', 'required_for' => ['testamur'], 'sample' => 'This qualification is recognised within the Australian Qualifications Framework.'],
-            'not_a_testamur_statement'               => ['label' => 'NOT-A-TESTAMUR statement', 'group' => 'Mandatory phrases', 'required_for' => ['statement'], 'sample' => 'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.'],
+            'soa_intro_statement'                    => ['label' => get_string('cte_dyn_soaintrostatement', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['statement'], 'forbidden_for' => ['testamur'], 'sample' => 'This is a statement that'],
+            'soa_attained_statement'                 => ['label' => get_string('cte_dyn_soaattainedstatement', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['statement'], 'forbidden_for' => ['testamur'], 'sample' => 'has attained'],
+            'statement_of_attainment_heading'        => ['label' => get_string('cte_dyn_statementofattainmentheading', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['statement'], 'sample' => 'Statement of Attainment'],
+            'record_of_results_heading'              => ['label' => get_string('cte_dyn_recordofresultsheading', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['record'], 'sample' => 'Record of Results'],
+            'aqf_statement'                          => ['label' => get_string('cte_dyn_aqfstatement', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['testamur'], 'sample' => 'This qualification is recognised within the Australian Qualifications Framework.'],
+            'not_a_testamur_statement'               => ['label' => get_string('cte_dyn_notatestamurstatement', 'local_rtocompliance'), 'group' => 'phrases', 'required_for' => ['statement'], 'sample' => 'A STATEMENT OF ATTAINMENT IS ISSUED BY A REGISTERED TRAINING ORGANISATION WHEN AN INDIVIDUAL HAS COMPLETED ONE OR MORE ACCREDITED UNITS. THIS IS NOT A TESTAMUR.'],
 
             // ── Compliance marks (logos + authenticity + seal) ──────────
             // v4.4.0 NRT-LOGO-COMPLIANCE — nrt_logo is now FORBIDDEN on
@@ -344,11 +359,16 @@ class cert_template {
             // NOTE FOR RTO ADMINS: Because your Certificate of Completion is NOT a
             // nationally-recognised-training (AQF) document, the NRT logo must NOT
             // appear on it. Use your own RTO logo and an authenticity measure instead.
-            'nrt_logo'                               => ['label' => 'NRT logo — Nationally Recognised Training (required for AQF certs only; FORBIDDEN on completion/attendance)', 'group' => 'Compliance', 'required_for' => ['testamur', 'statement'], 'sample' => '[NRT logo]', 'forbidden_for' => ['record', 'attendance', 'completion']],
-            'aqf_logo'                               => ['label' => 'AQF logo (optional)', 'group' => 'Compliance', 'required_for' => [], 'sample' => '[AQF logo]'],
-            'state_training_authority_logo'          => ['label' => 'Compliance logo 1 (state funder, etc.)', 'group' => 'Compliance', 'required_for' => [], 'sample' => '[Compliance logo]'],
-            'compliance_logo_2'                      => ['label' => 'Compliance logo 2 (additional funder/partner)', 'group' => 'Compliance', 'required_for' => [], 'sample' => '[Compliance logo 2]'],
-            'organisation_seal'                      => ['label' => 'Organisation seal / corporate identifier / watermark', 'group' => 'Compliance', 'required_for' => [], 'sample' => '[Org seal]'],
+            'nrt_logo'                               => ['label' => get_string('cte_dyn_nrtlogo', 'local_rtocompliance'), 'group' => 'compliance', 'required_for' => ['testamur', 'statement'], 'sample' => '[NRT logo]', 'forbidden_for' => ['record', 'attendance', 'completion']],
+            'aqf_logo' => [
+                'label' => get_string('cte_dyn_aqflogo', 'local_rtocompliance'),
+                'group' => 'compliance',
+                'required_for' => [],
+                'sample' => '[AQF logo]',
+            ],
+            'state_training_authority_logo'          => ['label' => get_string('cte_dyn_statetrainingauthoritylogo', 'local_rtocompliance'), 'group' => 'compliance', 'required_for' => [], 'sample' => '[Compliance logo]'],
+            'compliance_logo_2'                      => ['label' => get_string('cte_dyn_compliancelogo2', 'local_rtocompliance'), 'group' => 'compliance', 'required_for' => [], 'sample' => '[Compliance logo 2]'],
+            'organisation_seal'                      => ['label' => get_string('cte_dyn_organisationseal', 'local_rtocompliance'), 'group' => 'compliance', 'required_for' => [], 'sample' => '[Org seal]'],
             // AUTHENTICITY-MEASURE-COMPLETION (v4.4.9): ASQA fact sheet requires an
             // AUTHENTICITY MEASURE on testamur, record, and statement. It is also
             // strongly recommended for completion/attendance (fraud reduction).
@@ -357,19 +377,28 @@ class cert_template {
             // https://yourrto.com/verify/CERT-2026-000123"). For a physical seal,
             // watermark, or corporate identifier, upload it in the Branding panel —
             // it will be overlaid on the PDF as the organisation_seal field.
-            'authenticity_measure'                   => ['label' => 'Authenticity measure — verification URL (ASQA required on AQF certs; strongly recommended on all certs)', 'group' => 'Compliance', 'required_for' => ['testamur', 'statement', 'record'], 'recommended_for' => ['completion', 'attendance'], 'sample' => 'Verify at: https://example.com/verify/CERT-2026-000123'],
+            'authenticity_measure'                   => ['label' => get_string('cte_dyn_authenticitymeasure', 'local_rtocompliance'), 'group' => 'compliance', 'required_for' => ['testamur', 'statement', 'record'], 'recommended_for' => ['completion', 'attendance'], 'sample' => 'Verify at: https://example.com/verify/CERT-2026-000123'],
 
             // ── Optional descriptors ────────────────────────────────────
-            'industry_descriptor'                    => ['label' => 'Industry descriptor (optional)', 'group' => 'Optional descriptors', 'required_for' => [], 'sample' => 'Business Services'],
-            'occupational_stream'                    => ['label' => 'Occupational stream (optional)', 'group' => 'Optional descriptors', 'required_for' => [], 'sample' => 'Administration'],
-            'australian_apprenticeship'              => ['label' => 'Australian Apprenticeship statement', 'group' => 'Optional descriptors', 'required_for' => [], 'sample' => 'Completed under an Australian Apprenticeship.'],
-            'language_statement'                     => ['label' => 'Language of issue statement', 'group' => 'Optional descriptors', 'required_for' => [], 'sample' => 'These unit/modules have been delivered and assessed in [insert language].'],
-            'skill_set_statement'                    => ['label' => 'Skill set statement (SOA only)', 'group' => 'Optional descriptors', 'required_for' => [], 'sample' => 'These units form part of the Workplace First Aid skill set.'],
+            'industry_descriptor'                    => ['label' => get_string('cte_dyn_industrydescriptor', 'local_rtocompliance'), 'group' => 'descriptors', 'required_for' => [], 'sample' => 'Business Services'],
+            'occupational_stream'                    => ['label' => get_string('cte_dyn_occupationalstream', 'local_rtocompliance'), 'group' => 'descriptors', 'required_for' => [], 'sample' => 'Administration'],
+            'australian_apprenticeship'              => ['label' => get_string('cte_dyn_australianapprenticeship', 'local_rtocompliance'), 'group' => 'descriptors', 'required_for' => [], 'sample' => 'Completed under an Australian Apprenticeship.'],
+            'language_statement'                     => ['label' => get_string('cte_dyn_languagestatement', 'local_rtocompliance'), 'group' => 'descriptors', 'required_for' => [], 'sample' => 'These unit/modules have been delivered and assessed in [insert language].'],
+            'skill_set_statement'                    => ['label' => get_string('cte_dyn_skillsetstatement', 'local_rtocompliance'), 'group' => 'descriptors', 'required_for' => [], 'sample' => 'These units form part of the Workplace First Aid skill set.'],
 
             // ── Verification ────────────────────────────────────────────
-            'qrcode'                                 => ['label' => 'Verification QR code', 'group' => 'Verification', 'required_for' => [], 'sample' => '[QR]'],
-            'verify.url'                             => ['label' => 'Verification URL (text)', 'group' => 'Verification', 'required_for' => [], 'sample' => 'https://example.com/verify/CERT-2026-000123'],
+            'qrcode' => [
+                'label' => get_string('cte_dyn_qrcode', 'local_rtocompliance'),
+                'group' => 'verification',
+                'required_for' => [],
+                'sample' => '[QR]',
+            ],
+            'verify.url'                             => ['label' => get_string('cte_dyn_verifyurl', 'local_rtocompliance'), 'group' => 'verification', 'required_for' => [], 'sample' => 'https://example.com/verify/CERT-2026-000123'],
         ];
+        foreach ($catalogue as $key => $meta) {
+            $catalogue[$key]['grouplabel'] = get_string('cte_grp_' . $meta['group'], 'local_rtocompliance');
+        }
+        return $catalogue;
     }
 
     /**
@@ -1828,7 +1857,7 @@ class cert_template {
             throw new \invalid_parameter_exception('Template not found: ' . $id);
         }
         if ($template->status === 'archived') {
-            return ['ok' => false, 'validation' => ['errors' => [['message' => 'Archived templates cannot be re-submitted.  Duplicate the template first.']], 'warnings' => []]];
+            return ['ok' => false, 'validation' => ['errors' => [['message' => get_string('cte_archivedresubmit', 'local_rtocompliance')]], 'warnings' => []]];
         }
 
         $design = self::decode_design($template);
@@ -2242,16 +2271,11 @@ class cert_template {
             foreach (['L', 'P'] as $orientation) {
                 $design = self::build_starter_design($certtype, $orientation);
                 $isactive = ($orientation === $defaultorientation) ? 1 : 0;
-                $orientationlabel = ($orientation === 'L') ? 'Landscape' : 'Portrait';
-                $certtypelabel = ucfirst(
-                    $certtype === 'statement' ? 'Statement of Attainment'
-                                           : ($certtype === 'record' ? 'Record of Results'
-                                           : ($certtype === 'completion' ? 'Certificate of Completion'
-                    : 'Testamur'))
-                );
-
                 $record = new \stdClass();
-                $record->name          = 'Default ' . $certtypelabel . ' (' . $orientationlabel . ')';
+                $record->name          = get_string(
+                    'cte_defaultname_' . $certtype . '_' . strtolower($orientation),
+                    'local_rtocompliance'
+                );
                 $record->certtype      = $certtype;
                 // Version 4.3.0 — system-seeded starters are always the 'default'
                 // audience template. Admins create per-audience variants

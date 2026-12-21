@@ -1,0 +1,240 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_results_product
+
+    Unit-by-unit results grid for one training product (qualbuilder_results.php?id=N).
+
+    Context variables required for this template:
+    * producttype - Product type label.
+    * productlower - Product type label in lower case.
+    * code - Qualification code.
+    * name - Qualification name.
+    * rosterurl - Master roster URL.
+    * statcards - Stat cards HTML.
+    * qualbuilderid - Product id.
+    * statusfilters - Status options: value, label, selected.
+    * search - Search text.
+    * exporturl - CSV export URL.
+    * hascoverage - Whether the course coverage panel is shown.
+    * coverage - hasgap, gapsummary, zerounits (code, name), mapurl, openmap, allmapped.
+    * hasstudents - Whether students exist.
+    * showing - "Showing X of Y" text.
+    * showbulk - Whether the bulk issue bar is shown.
+    * unitheaders - Unit columns: code, name, iscore, hasmap, nomap, maplabel, maptip.
+    * students - Rows: userid, fullname, username, email, hasmeta, meta, hasusi, usi, usiverified, cells (enrolled, badge,
+      label, short), pct, barclass, showmissing, missingsummary, missingunits (code, name), iscomplete, allcertsissued,
+      certbadges (number, tip), qualbuilderid, profileurl, enrolurl, docsurl.
+    * pagingbar - Paging bar HTML.
+    * legend - Outcome legend: badge, short, label.
+    * qualbuilderurl - Qualification Builder URL.
+
+    Example context (json):
+    {
+        "producttype": "Qualification",
+        "productlower": "qualification",
+        "code": "BSB40120",
+        "name": "Certificate IV in Business",
+        "rosterurl": "#",
+        "statcards": "",
+        "qualbuilderid": 1,
+        "statusfilters": [{"value": "all", "label": "All Students", "selected": true}],
+        "search": "",
+        "exporturl": "#",
+        "hascoverage": true,
+        "coverage": {"hasgap": true, "gapsummary": "0 of 1 unit(s) have mapped courses.", "zerounits": [{"code": "BSBWHS411", "name": "Implement WHS"}],
+            "mapurl": "#", "openmap": "Open Course Map for BSB40120", "allmapped": ""},
+        "hasstudents": true,
+        "showing": "Showing 1 of 1 students",
+        "showbulk": true,
+        "unitheaders": [{"code": "BSBWHS411", "name": "Implement WHS", "iscore": true, "hasmap": true, "nomap": true, "maplabel": "", "maptip": ""}],
+        "students": [{"userid": 3, "fullname": "Sam Student", "username": "stu1", "email": "stu1@example.com", "hasmeta": false, "meta": "",
+            "hasusi": true, "usi": "ABCDE12345", "usiverified": false, "cells": [{"enrolled": true, "badge": "badge-success", "label": "Competent", "short": "C"}],
+            "pct": 100, "barclass": "cqr-bar-good", "showmissing": false, "missingsummary": "", "missingunits": [], "iscomplete": true,
+            "allcertsissued": false, "certbadges": [], "qualbuilderid": 1, "profileurl": "#", "enrolurl": "#", "docsurl": "#"}],
+        "pagingbar": "",
+        "legend": [{"badge": "badge-success", "short": "C", "label": "Competent"}],
+        "qualbuilderurl": "#"
+    }
+}}
+<div class="compliance-header">
+    <h2>{{#str}} student_results, local_rtocompliance {{/str}}</h2>
+</div>
+<p class="text-muted cqr-prodline">{{producttype}}: <strong>{{code}} {{name}}</strong></p>
+<p class="cqr-backline"><a href="{{rosterurl}}" class="cqr-backlink">&larr; {{#str}} cqr_allstudents, local_rtocompliance {{/str}}</a></p>
+
+<div class="cqr-explainer">
+    <div class="cqr-explainer-title">{{#str}} cqr_about_title, local_rtocompliance {{/str}}</div>
+    <div class="cqr-explainer-body">{{#str}} cqr_about_body, local_rtocompliance {{/str}}</div>
+    <div class="cqr-explainer-grid">
+        <div><strong>{{#str}} student, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} cqr_about_student, local_rtocompliance {{/str}}</div>
+        <div><strong>{{#str}} cqr_th_usi, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} cqr_about_usi, local_rtocompliance {{/str}}</div>
+        <div><strong>{{#str}} cqr_about_unitcols, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} cqr_about_unitcols_desc, local_rtocompliance {{/str}}</div>
+        <div><strong>{{#str}} cqr_progress, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} cqr_about_progress, local_rtocompliance {{/str}}</div>
+        <div><strong>{{#str}} cqr_th_actions, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} cqr_about_actions_desc, local_rtocompliance {{/str}}</div>
+    </div>
+</div>
+
+{{{statcards}}}
+
+<div class="filter-section cqr-filtersection">
+    <form method="get" class="form-inline cqr-filterform">
+        <input type="hidden" name="id" value="{{qualbuilderid}}">
+        <div class="form-group">
+            <label for="filter" class="mr-2 cqr-label">{{#str}} cqr_statuslabel, local_rtocompliance {{/str}}</label>
+            <select name="filter" id="filter" class="form-control" data-rtoc-autosubmit="1">
+                {{#statusfilters}}
+                <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                {{/statusfilters}}
+            </select>
+        </div>
+        <div class="form-group">
+            <input type="text" name="search" id="search" class="form-control cqr-minw-200" placeholder="{{#cleanstr}} cqr_prodsearch_placeholder, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} cqr_prodsearch_placeholder, local_rtocompliance {{/cleanstr}}" value="{{search}}">
+        </div>
+        <button type="submit" class="btn btn-primary">{{#str}} cqr_search, local_rtocompliance {{/str}}</button>
+        <a href="{{exporturl}}" class="btn btn-outline-secondary">{{#str}} cqr_exportcsv, local_rtocompliance {{/str}}</a>
+    </form>
+</div>
+
+{{#hascoverage}}
+{{#coverage}}
+{{#hasgap}}
+<div class="cqr-gap">
+    <strong class="cqr-gap-title">&#9888; {{#str}} cqr_gap_title, local_rtocompliance {{/str}}</strong> &nbsp;
+    <span class="cqr-gap-text">{{gapsummary}}</span>
+    <div class="cqr-gap-units">
+        {{#zerounits}}<span class="cqr-gap-unit" title="{{name}}">{{code}}</span>{{/zerounits}}
+    </div>
+    <div class="mt-2">
+        <a href="{{mapurl}}" class="btn btn-xs btn-warning btn-sm cqr-small12" title="{{#cleanstr}} cqr_gap_openmap_tip, local_rtocompliance {{/cleanstr}}">&#9654; {{openmap}}</a>
+    </div>
+</div>
+{{/hasgap}}
+{{^hasgap}}
+<div class="cqr-covered">
+    &#10003; {{allmapped}}
+    <a href="{{mapurl}}" class="cqr-covered-link">{{#str}} cqr_gap_review, local_rtocompliance {{/str}} &#8599;</a>
+</div>
+{{/hasgap}}
+{{/coverage}}
+{{/hascoverage}}
+
+{{^hasstudents}}
+<div class="no-students-message">
+    <div class="cqr-empty">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="cqr-empty-icon" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <p class="cqr-empty-title">{{#str}} cqr_nostudents, local_rtocompliance, {{productlower}} {{/str}}</p>
+        <p class="cqr-empty-body">{{#str}} cqr_nostudents_help, local_rtocompliance {{/str}}</p>
+    </div>
+</div>
+{{/hasstudents}}
+{{#hasstudents}}
+<p class="text-muted cqr-showing12">{{showing}}</p>
+{{#showbulk}}
+<div id="rto-bulk-cert-bar" class="cqr-bulkbar">
+    <button type="button" id="rto-issue-all-btn" class="btn btn-success btn-sm" title="{{#cleanstr}} cqr_issueall_tip, local_rtocompliance {{/cleanstr}}">&#9654; {{#str}} cqr_issueall, local_rtocompliance {{/str}}</button>
+    <span id="rto-bulk-status" class="cqr-bulkstatus"></span>
+</div>
+{{/showbulk}}
+<div class="cqr-tablewrap">
+    <table class="table table-striped cqr-grid">
+        <thead class="cqr-thead">
+            <tr>
+                <th class="cqr-stickyhead cqr-minw-180" title="{{#cleanstr}} cqr_grid_student_tip, local_rtocompliance {{/cleanstr}}">{{#str}} student, local_rtocompliance {{/str}}</th>
+                <th class="cqr-minw-100" title="{{#cleanstr}} cqr_th_usi_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_usi, local_rtocompliance {{/str}}</th>
+                {{#unitheaders}}
+                <th class="text-center cqr-unithead{{#nomap}} cqr-unithead-nomap{{/nomap}}" title="{{name}}">
+                    {{code}}<br>
+                    {{#iscore}}<span class="cqr-typebadge cqr-typebadge-core" title="{{#cleanstr}} cqr_core_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_core_short, local_rtocompliance {{/str}}</span>{{/iscore}}
+                    {{^iscore}}<span class="cqr-typebadge cqr-typebadge-elective" title="{{#cleanstr}} cqr_elective_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_elective_short, local_rtocompliance {{/str}}</span>{{/iscore}}
+                    {{#hasmap}}
+                    {{#nomap}}<br><span class="cqr-mapbadge cqr-mapbadge-none" title="{{#cleanstr}} cqr_map_none_tip, local_rtocompliance {{/cleanstr}}">&#9888; {{#str}} cqr_map_none, local_rtocompliance {{/str}}</span>{{/nomap}}
+                    {{^nomap}}<br><span class="cqr-mapbadge cqr-mapbadge-ok" title="{{maptip}}">{{maplabel}}</span>{{/nomap}}
+                    {{/hasmap}}
+                </th>
+                {{/unitheaders}}
+                <th class="text-center cqr-minw-80" title="{{#cleanstr}} cqr_progress_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_progress, local_rtocompliance {{/str}}</th>
+                <th class="text-center cqr-minw-100" title="{{#cleanstr}} cqr_about_actions, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_th_actions, local_rtocompliance {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#students}}
+            <tr>
+                <td class="cqr-stickycell">
+                    <strong>{{fullname}}</strong><br>
+                    {{#username}}<small class="text-muted">{{#str}} cqr_username, local_rtocompliance, {{username}} {{/str}}</small><br>{{/username}}
+                    <small class="text-muted">{{email}}</small>
+                    {{#hasmeta}}<br><small class="text-muted cqr-small">{{meta}}</small>{{/hasmeta}}
+                </td>
+                <td>
+                    {{#hasusi}}
+                        {{#usiverified}}<span class="badge badge-success" title="{{#cleanstr}} cqr_usiverified_tip, local_rtocompliance {{/cleanstr}}">{{usi}}</span>{{/usiverified}}
+                        {{^usiverified}}<span class="badge badge-warning" title="{{#cleanstr}} cqr_usinotverified_tip, local_rtocompliance {{/cleanstr}}">{{usi}}</span>{{/usiverified}}
+                    {{/hasusi}}
+                    {{^hasusi}}<span class="badge badge-danger" title="{{#cleanstr}} cqr_usimissing_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_missing, local_rtocompliance {{/str}}</span>{{/hasusi}}
+                </td>
+                {{#cells}}
+                <td class="text-center">
+                    {{#enrolled}}<span class="badge {{badge}}" title="{{label}}">{{short}}</span>{{/enrolled}}
+                    {{^enrolled}}<span class="badge badge-light" title="{{#cleanstr}} cqr_notenrolled, local_rtocompliance {{/cleanstr}}">-</span>{{/enrolled}}
+                </td>
+                {{/cells}}
+                <td class="text-center">
+                    <div class="cqr-bar cqr-bar-60"><div class="cqr-bar-fill {{barclass}}" style="width: {{pct}}%;"></div></div>
+                    <small class="font-weight-bold">{{pct}}%</small>
+                    {{#showmissing}}
+                    <details class="cqr-missing">
+                        <summary class="cqr-missing-summary" title="{{#cleanstr}} cqr_stillneeded_tip, local_rtocompliance {{/cleanstr}}">&#9656; {{missingsummary}}</summary>
+                        <ul class="cqr-missing-list">
+                            {{#missingunits}}<li class="text-nowrap"><strong>{{code}}</strong> <span class="cqr-grey">{{name}}</span></li>{{/missingunits}}
+                        </ul>
+                    </details>
+                    {{/showmissing}}
+                </td>
+                <td class="text-center cqr-minw-220">
+                    <a href="{{profileurl}}" class="btn btn-sm btn-outline-primary" title="{{#cleanstr}} cqr_viewprofile, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_profile, local_rtocompliance {{/str}}</a>
+                    <a href="{{enrolurl}}" class="btn btn-sm btn-outline-secondary" title="{{#cleanstr}} cqr_manageenrolments, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_enrolments, local_rtocompliance {{/str}}</a>
+                    <a href="{{docsurl}}" class="btn btn-sm btn-outline-info" title="{{#cleanstr}} cqr_viewdocs, local_rtocompliance {{/cleanstr}}">{{#str}} cqr_docs, local_rtocompliance {{/str}}</a>
+                    {{#iscomplete}}
+                    <div id="rto-cert-row-{{userid}}" class="cqr-certrow">
+                        {{#allcertsissued}}
+                            {{#certbadges}}<span class="badge badge-success" title="{{tip}}">{{number}}</span> {{/certbadges}}
+                        {{/allcertsissued}}
+                        {{^allcertsissued}}
+                        <button class="btn btn-sm btn-success rto-issue-cert-btn" data-userid="{{userid}}" data-qualbuilderid="{{qualbuilderid}}" data-studentname="{{fullname}}" title="{{#cleanstr}} cqr_issuecert_tip, local_rtocompliance {{/cleanstr}}">&#127941; {{#str}} cqr_issuecert, local_rtocompliance {{/str}}</button>
+                        {{/allcertsissued}}
+                    </div>
+                    {{/iscomplete}}
+                </td>
+            </tr>
+            {{/students}}
+        </tbody>
+    </table>
+</div>
+{{{pagingbar}}}
+{{/hasstudents}}
+
+<div class="legend-section cqr-legend">
+    <h4 class="cqr-legend-title">{{#str}} cqr_legend, local_rtocompliance {{/str}}</h4>
+    <div class="cqr-legend-items">
+        {{#legend}}<span class="badge {{badge}} cqr-small12">{{short}} = {{label}}</span>{{/legend}}
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="{{qualbuilderurl}}" class="btn btn-secondary">&larr; {{#str}} cqr_backqb, local_rtocompliance {{/str}}</a>
+</div>

@@ -53,22 +53,13 @@ $PAGE->set_url(
         ]
     )
 );
-$PAGE->set_title('Audit Log');
+$PAGE->set_title(get_string('gaud_title', 'local_rtocompliance'));
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Audit Log');
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Audit Log');
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Compliance Audit Trail');
-echo html_writer::tag('p', 'Complete audit trail of all actions taken within the RTO Compliance system. Records are retained for 2 years per ASQA requirements for regulatory evidence.');
-echo html_writer::end_div();
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
 
 $perpage = 50;
 $offset = $page * $perpage;
@@ -90,74 +81,17 @@ if ($to) {
     $filters['to'] = $to;
 }
 
-echo html_writer::start_div('rtoc-filter-section');
-echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out_omit_querystring()]);
-
-echo html_writer::start_div('rtoc-filter-row-flex');
-
-$entitytypes = [
-    '' => 'All Entity Types',
-    'student' => 'Student',
-    'enrolment' => 'Enrolment',
-    'trainer' => 'Trainer',
-    'certificate' => 'Certificate',
-    'nat_export' => 'NAT Export',
-    'tas' => 'TAS',
-    'validation' => 'Validation',
-    'governance' => 'Governance',
-    'thirdparty' => 'Third Party',
-    'deadline' => 'Deadline',
-    'alert' => 'Alert',
-    'survey' => 'Survey',
-    'fee' => 'Fee',
-];
-
-echo html_writer::start_div('rtoc-filter-field');
-echo html_writer::tag('label', 'Entity Type', ['for' => 'entitytype']);
-echo html_writer::select($entitytypes, 'entitytype', $entitytype, null, ['id' => 'entitytype', 'class' => 'form-control']);
-echo html_writer::end_div();
-
-$actions = [
-    '' => 'All Actions',
-    'create' => 'Create',
-    'update' => 'Update',
-    'delete' => 'Delete',
-    'view' => 'View',
-    'export' => 'Export',
-    'approve' => 'Approve',
-    'reject' => 'Reject',
-];
-
-echo html_writer::start_div('rtoc-filter-field');
-echo html_writer::tag('label', 'Action', ['for' => 'action']);
-echo html_writer::select($actions, 'action', $action, null, ['id' => 'action', 'class' => 'form-control']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('rtoc-filter-field');
-echo html_writer::tag('label', 'User ID', ['for' => 'userid']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'number',
-        'name' => 'userid',
-        'id' => 'userid',
-        'value' => $userid ?: '',
-        'class' => 'form-control',
-        'placeholder' => 'User ID',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::tag('button', 'Filter', ['type' => 'submit', 'class' => 'btn btn-primary', 'title' => 'Apply the selected filters to the audit log']);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/audit.php'),
-    'Clear',
-    ['class' => 'btn btn-secondary']
-);
-
-echo html_writer::end_div();
-echo html_writer::end_tag('form');
-echo html_writer::end_div();
+$entityoptions = [['value' => '', 'label' => $str('gaud_et_all'), 'selected' => $entitytype === '']];
+foreach (
+    ['student', 'enrolment', 'trainer', 'certificate', 'nat_export', 'tas', 'validation', 'governance',
+        'thirdparty', 'deadline', 'alert', 'survey', 'fee'] as $et
+) {
+    $entityoptions[] = ['value' => $et, 'label' => $str('gaud_et_' . $et), 'selected' => $entitytype === $et];
+}
+$actionoptions = [['value' => '', 'label' => $str('gaud_ac_all'), 'selected' => $action === '']];
+foreach (['create', 'update', 'delete', 'view', 'export', 'approve', 'reject'] as $ac) {
+    $actionoptions[] = ['value' => $ac, 'label' => $str('gaud_ac_' . $ac), 'selected' => $action === $ac];
+}
 
 $logs = audit_logger::get_logs($filters, $perpage + 1, $offset);
 $hasmore = count($logs) > $perpage;
@@ -165,73 +99,53 @@ if ($hasmore) {
     array_pop($logs);
 }
 
+$actionclasses = ['create' => 'badge-success', 'delete' => 'badge-danger', 'update' => 'badge-warning', 'export' => 'badge-purple'];
+$table = null;
+$prevurl = '';
+$nexturl = '';
 if ($logs) {
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Time', ['title' => 'Date and time the action was recorded']);
-    echo html_writer::tag('th', 'User', ['title' => 'User who performed the action, or System for automated events']);
-    echo html_writer::tag('th', 'Action', ['title' => 'Operation that was carried out, such as create or update']);
-    echo html_writer::tag('th', 'Entity', ['title' => 'Type of record the action affected']);
-    echo html_writer::tag('th', 'ID', ['title' => 'Identifier of the affected record']);
-    echo html_writer::tag('th', 'Description', ['title' => 'Summary of what the action changed']);
-    echo html_writer::tag('th', 'IP Address', ['title' => 'Network address the action originated from']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
+    $rows = [];
     foreach ($logs as $log) {
-        $actionclass = 'badge-info';
-        if ($log->action === 'create') {
-            $actionclass = 'badge-success';
-        } else if ($log->action === 'delete') {
-            $actionclass = 'badge-danger';
-        } else if ($log->action === 'update') {
-            $actionclass = 'badge-warning';
-        } else if ($log->action === 'export') {
-            $actionclass = 'badge-purple';
-        }
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', html_writer::tag('span', userdate($log->timecreated, '%d %b %Y %H:%M'), ['style' => 'white-space: nowrap;']));
-        echo html_writer::tag('td', $log->firstname ? $log->firstname . ' ' . $log->lastname : 'System');
-        echo html_writer::tag('td', html_writer::tag('span', audit_logger::format_action_label($log->action), ['class' => 'badge ' . $actionclass]));
-        echo html_writer::tag('td', audit_logger::format_entity_label($log->entitytype));
-        echo html_writer::tag('td', $log->entityid ?: '-');
-        echo html_writer::tag('td', $log->description ? format_string(substr($log->description, 0, 100)) : '-');
-        echo html_writer::tag('td', html_writer::tag('code', $log->ipaddress ?: '-', ['style' => 'font-size: 0.75rem;']));
-        echo html_writer::end_tag('tr');
+        $rows[] = ['cells' => [
+            ['tdclass' => 'text-nowrap', 'text' => userdate($log->timecreated, '%d %b %Y %H:%M')],
+            ['text' => $log->firstname
+                ? $str('gaud_username', (object)['firstname' => $log->firstname, 'lastname' => $log->lastname])
+                : $str('gaud_system')],
+            [
+                'badge' => true,
+                'badgeclass' => $actionclasses[$log->action] ?? 'badge-info',
+                'text' => audit_logger::format_action_label($log->action),
+            ],
+            ['text' => audit_logger::format_entity_label($log->entitytype)],
+            ['text' => $log->entityid ?: '-'],
+            ['html' => $log->description ? format_string(substr($log->description, 0, 100)) : '-'],
+            ['html' => html_writer::tag('code', s($log->ipaddress ?: '-'), ['class' => 'gaud-ip'])],
+        ]];
     }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-
-    echo html_writer::start_div('rtoc-center-actions');
+    $headers = [];
+    foreach (['time', 'user', 'action', 'entity', 'id', 'desc', 'ip'] as $col) {
+        $headers[] = ['label' => $str('gaud_th_' . $col), 'title' => $str('gaud_th_' . $col . '_t')];
+    }
+    $table = ['tableclass' => 'data-table', 'headers' => $headers, 'rows' => $rows];
     if ($page > 0) {
-        $prevparams = array_merge($filters, ['page' => $page - 1]);
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/audit.php', $prevparams),
-            'Previous',
-            ['class' => 'btn btn-secondary', 'title' => 'Go to the previous page of audit records']
-        );
+        $prevurl = (new moodle_url('/local/rtocompliance/audit.php', array_merge($filters, ['page' => $page - 1])))->out(false);
     }
     if ($hasmore) {
-        $nextparams = array_merge($filters, ['page' => $page + 1]);
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/audit.php', $nextparams),
-            'Next',
-            ['class' => 'btn btn-secondary', 'title' => 'Go to the next page of audit records']
-        );
+        $nexturl = (new moodle_url('/local/rtocompliance/audit.php', array_merge($filters, ['page' => $page + 1])))->out(false);
     }
-    echo html_writer::end_div();
-} else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/log', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No Audit Records Found');
-    echo html_writer::tag('p', 'Audit records will appear here as actions are performed in the system.');
-    echo html_writer::end_div();
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header($str('gaud_title'));
+echo $OUTPUT->render_from_template('local_rtocompliance/audit', [
+    'formaction' => $PAGE->url->out_omit_querystring(),
+    'entityoptions' => $entityoptions,
+    'actionoptions' => $actionoptions,
+    'userid' => $userid ?: '',
+    'clearurl' => (new moodle_url('/local/rtocompliance/audit.php'))->out(false),
+    'table' => $table,
+    'prevurl' => $prevurl,
+    'nexturl' => $nexturl,
+    'emptyiconhtml' => $logs ? '' : $OUTPUT->pix_icon('i/log', '', 'moodle', ['class' => 'empty-state-icon']),
+]);
 echo $OUTPUT->footer();

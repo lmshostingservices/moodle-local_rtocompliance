@@ -657,7 +657,7 @@ if ($action === 'natdownload' && $importid) {
         }
         redirect(
             new moodle_url('/local/rtocompliance/reconcile.php', ['importid' => $importid]),
-            'ZIP generation failed — try downloading files individually.',
+            get_string('drc_zip_failed', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -790,7 +790,7 @@ if ($action === 'download' && $download && $token) {
     if (!is_file($filepath)) {
         redirect(
             new moodle_url('/local/rtocompliance/reconcile.php', ['importid' => $importid]),
-            'Report file has expired — please re-run the analysis to regenerate it.',
+            get_string('drc_report_expired', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -877,7 +877,7 @@ if ($action === 'savequalmapping') {
                 'importid' => $sqimportid > 0 ? $sqimportid : $importid,
             ]
         ),
-        'Qualification mappings saved — re-running reconciliation with updated mappings.',
+        get_string('drc_mappings_saved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -942,7 +942,7 @@ if ($action === 'importmapping') {
                 $imcats = $DB->get_records('course_categories', ['id' => (int)$imcatv], '', 'id,name', 0, 1);
                 $imcr = $imcats ? reset($imcats) : null;
                 if (!$imcr) {
-                    $immissed[] = $imqc . ' — category ID ' . (int)$imcatv . ' does not exist';
+                    $immissed[] = get_string('drc_map_noid', 'local_rtocompliance', (object) ['code' => $imqc, 'id' => (int)$imcatv]);
                     continue;
                 }
             } else {
@@ -956,11 +956,11 @@ if ($action === 'importmapping') {
                     2
                 ); // Fetch up to 2 to detect ambiguity
                 if (count($imcats) === 0) {
-                    $immissed[] = $imqc . ' — no category with exact name "' . $imcatv . '" (use numeric ID, or fix the name)';
+                    $immissed[] = get_string('drc_map_noname', 'local_rtocompliance', (object) ['code' => $imqc, 'name' => $imcatv]);
                     continue;
                 }
                 if (count($imcats) > 1) {
-                    $immissed[] = $imqc . ' — "' . $imcatv . '" matches multiple categories (use numeric category ID to be unambiguous)';
+                    $immissed[] = get_string('drc_map_multi', 'local_rtocompliance', (object) ['code' => $imqc, 'name' => $imcatv]);
                     continue;
                 }
                 $imcr = reset($imcats);
@@ -1002,14 +1002,18 @@ if ($action === 'importmapping') {
         fclose($fh);
     }
 
-    $immsg   = count($immatched) . ' qualification(s) mapped from CSV.';
+    $immsg   = get_string('drc_map_done', 'local_rtocompliance', count($immatched));
     $imlevel = \core\output\notification::NOTIFY_SUCCESS;
     if (!empty($immissed)) {
-        $immsg  .= ' ' . count($immissed) . ' row(s) could not be mapped — fix the CSV and re-import: ' . implode('; ', $immissed) . '.';
+        $immsg   = get_string('drc_map_done_missed', 'local_rtocompliance', (object) [
+            'mapped' => count($immatched),
+            'missed' => count($immissed),
+            'rows' => implode('; ', $immissed),
+        ]);
         $imlevel = \core\output\notification::NOTIFY_WARNING;
     }
     if (empty($immatched) && empty($immissed)) {
-        $immsg   = 'No data found in the uploaded CSV. Check the file format: qualcode,category_id_or_exact_name.';
+        $immsg   = get_string('drc_map_nodata', 'local_rtocompliance');
         $imlevel = \core\output\notification::NOTIFY_WARNING;
     }
     redirect(
@@ -1113,18 +1117,18 @@ if ($action === 'analyse' && $importid) {
                     $amcats = $DB->get_records('course_categories', ['id' => (int)$amcatv], '', 'id,name', 0, 1);
                     $amcr = $amcats ? reset($amcats) : null;
                     if (!$amcr) {
-                        $ammissed[] = $amqc . ' — category ID ' . (int)$amcatv . ' not found';
+                        $ammissed[] = get_string('drc_map_noid', 'local_rtocompliance', (object) ['code' => $amqc, 'id' => (int)$amcatv]);
                         continue;
                     }
                 } else {
                     // Exact case-insensitive name match only — no partial/contains matching.
                     $amcats = $DB->get_records_sql("SELECT id, name FROM {course_categories} WHERE LOWER(name) = LOWER(:name)", ['name' => $amcatv], 0, 2);
                     if (count($amcats) === 0) {
-                        $ammissed[] = $amqc . ' — no category named "' . $amcatv . '" (use numeric ID, or fix the name)';
+                        $ammissed[] = get_string('drc_map_noname', 'local_rtocompliance', (object) ['code' => $amqc, 'name' => $amcatv]);
                         continue;
                     }
                     if (count($amcats) > 1) {
-                        $ammissed[] = $amqc . ' — "' . $amcatv . '" matches multiple categories (use numeric category ID)';
+                        $ammissed[] = get_string('drc_map_multi', 'local_rtocompliance', (object) ['code' => $amqc, 'name' => $amcatv]);
                         continue;
                     }
                     $amcr = reset($amcats);
@@ -1141,11 +1145,12 @@ if ($action === 'analyse' && $importid) {
             }
             fclose($amfh);
             if ($ammapped > 0 || !empty($ammissed)) {
-                $analysemapnote = $ammapped . ' qualcode(s) auto-mapped from CSV';
-                if (!empty($ammissed)) {
-                    $analysemapnote .= '; unmatched: ' . implode(', ', $ammissed);
-                }
-                $analysemapnote .= '.';
+                $analysemapnote = empty($ammissed)
+                    ? get_string('drc_map_note', 'local_rtocompliance', $ammapped)
+                    : get_string('drc_map_note_missed', 'local_rtocompliance', (object) [
+                        'mapped' => $ammapped,
+                        'rows' => implode(', ', $ammissed),
+                    ]);
             }
         }
     }
@@ -1180,7 +1185,7 @@ if ($action === 'analyse' && $importid) {
     if (!$importrec) {
         redirect(
             new moodle_url('/local/rtocompliance/reconcile.php'),
-            'Import #' . $importid . ' not found.',
+            get_string('drc_import_notfound', 'local_rtocompliance', $importid),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -1267,7 +1272,7 @@ if ($action === 'analyse' && $importid) {
     if (empty($natclientids)) {
         redirect(
             new moodle_url('/local/rtocompliance/reconcile.php', ['importid' => $importid]),
-            'No enrolment records (NAT00120) found in the staging data for import #' . $importid . '.',
+            get_string('drc_import_noenrol', 'local_rtocompliance', $importid),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -3427,9 +3432,13 @@ if ($action === 'analyse' && $importid) {
                 if (!$hasarc6 && $topcount6 > 1 && !$hassem6 && !$hasyear6) {
                     // Multiple current courses tied with no time signal → UNRESOLVED
                     $frreason6 = ($dk6 === '')
-                        ? ('No parseable semester in startdate "' . $sd6 . '"')
-                        : ($currentcands6 . ' current deliveries for ' . $uc6
-                            . '; no semester "' . $dk6 . '" match (score ' . $bestscore6 . ')');
+                        ? get_string('drc_csv_nosemester', 'local_rtocompliance', $sd6)
+                        : get_string('drc_csv_nosemmatch', 'local_rtocompliance', (object) [
+                            'count' => $currentcands6,
+                            'unit' => $uc6,
+                            'key' => $dk6,
+                            'score' => $bestscore6,
+                        ]);
                     if (!isset($addunresolved[$uid6])) {
                         $addunresolved[$uid6] = [];
                     }
@@ -3783,7 +3792,7 @@ if ($action === 'analyse' && $importid) {
                     // No unit code — cannot cross-reference NAT
                     $class7 = 'REVIEW';
                     $conf7  = 'Medium';
-                    $rsn7   = 'Course has no unit code — cannot cross-reference NAT data; verify manually';
+                    $rsn7   = get_string('drc_csv_rt_nounit', 'local_rtocompliance');
                     $rtcountrtreview++;
                 } else if (isset($natset7[$fbuc7])) {
                     // Unit IS in student's NAT
@@ -3793,15 +3802,15 @@ if ($action === 'analyse' && $importid) {
                         $replacesn = $coursedetail[$pireplacecid]->shortname ?? '';
                         $class7 = 'POST_IMPORT_REPLACED';
                         $conf7  = 'High';
-                        $rsn7   = 'Unit already covered by post-import enrolment'
-                                   . ($replacesn !== '' ? " ({$replacesn})" : '')
-                                   . ' — replaced by IMIS or manual admin enrolment after NAT import; no restore needed';
+                        $rsn7   = $replacesn !== ''
+                            ? get_string('drc_csv_rt_replaced_by', 'local_rtocompliance', $replacesn)
+                            : get_string('drc_csv_rt_replaced', 'local_rtocompliance');
                         $rtcountpireplaced++;
                     } else {
                         // Unit in NAT, not replaced — genuine RESTORE candidate
                         $class7 = 'RESTORE';
                         $conf7  = 'High';
-                        $rsn7   = 'Enrolment missing from Moodle, unit still expected by NAT, no post-import replacement found — restore recommended';
+                        $rsn7   = get_string('drc_csv_rt_restore', 'local_rtocompliance');
                         $rtcountrestore++;
                         $restorecandidates[$uid7][$cid7] = true;
                     }
@@ -3809,7 +3818,7 @@ if ($action === 'analyse' && $importid) {
                     // Unit NOT in student's NAT — removal was correct
                     $class7 = 'LEGITIMATE_REMOVE';
                     $conf7  = 'High';
-                    $rsn7   = 'Unit not in student\'s current NAT data — removal was correct; do not restore';
+                    $rsn7   = get_string('drc_csv_rt_legit', 'local_rtocompliance');
                     $rtcountlegitremove++;
                 }
                 $fridaybackupmissing[$uid7][$cid7] = [
@@ -4397,7 +4406,7 @@ if ($action === 'analyse' && $importid) {
             $tracedatalist[] = [
                 'found'    => false,
                 'clientid' => $tracerawid,
-                'error'    => 'Client ID "' . $tracerawid . '" was not matched in this import (tried idnumber, student profile, username, email, USI paths).',
+                'error'    => get_string('drc_trace_nomatch', 'local_rtocompliance', $tracerawid),
             ];
         }
     }
@@ -4575,37 +4584,37 @@ if ($action === 'analyse' && $importid) {
                     $rccls = 'resource_qual_course';
                     $rcconf = 'Medium';
                     $rcrec = 'REVIEW';
-                    $rcrsn = 'The extracted code (' . $rcuc . ') matches a qualification code pattern, not a unit code. This appears to be a resource, induction, or qualification-level course rather than a standard AVETMISS unit course.';
+                    $rcrsn = get_string('drc_csv_rm_resource', 'local_rtocompliance', $rcuc);
                 } else if ($rchasreplacement) {
                     $rccls = 'duplicate_delivery';
                     $rcconf = 'High';
                     $rcrec = 'REMOVE';
-                    $rcrsn = 'Student is already KEEP-enrolled in another delivery of unit ' . $rcuc . '. This is a duplicate — the active delivery covers the NAT requirement.';
+                    $rcrsn = get_string('drc_csv_rm_duplicate', 'local_rtocompliance', $rcuc);
                 } else if ($rcisarchive && $rcishistorical) {
                     $rccls = 'historical_archive';
                     $rcconf = 'High';
                     $rcrec = 'KEEP';
-                    $rcrsn = 'Archive course from ' . $rcdelivyear . ' (' . $rccatname . '). Historical delivery — not expected in current NAT. Retain unless deliberately removing all archive enrolments.';
+                    $rcrsn = get_string('drc_csv_rm_archiveyear', 'local_rtocompliance', (object) ['year' => $rcdelivyear, 'category' => $rccatname]);
                 } else if ($rcisarchive) {
                     $rccls = 'historical_archive';
                     $rcconf = 'Medium';
                     $rcrec = 'KEEP';
-                    $rcrsn = 'Course is in an archive category or is hidden (' . $rccatname . '). Likely a historical delivery not represented in the current NAT. Verify before removing.';
+                    $rcrsn = get_string('drc_csv_rm_archivecat', 'local_rtocompliance', $rccatname);
                 } else if ($rcishistorical) {
                     $rccls = 'historical_archive';
                     $rcconf = 'Medium';
                     $rcrec = 'KEEP';
-                    $rcrsn = 'Delivery year ' . $rcdelivyear . ' is more than 2 years ago — historical delivery not in current NAT.';
+                    $rcrsn = get_string('drc_csv_rm_old', 'local_rtocompliance', $rcdelivyear);
                 } else if ($rcfoedeleted) {
                     $rccls = 'foe_deleted';
                     $rcconf = 'Medium';
                     $rcrec = 'REVIEW';
-                    $rcrsn = 'An admin/FOE enrolment deletion event was found for this student+course in the logstore around the NAT import date. Unit is absent from current NAT — investigate whether this should be restored.';
+                    $rcrsn = get_string('drc_csv_rm_foe', 'local_rtocompliance');
                 } else {
                     $rccls = 'unknown';
                     $rcconf = 'Low';
                     $rcrec = 'REVIEW';
-                    $rcrsn = 'Unit code (' . $rcuc . ') is not in student\'s current NAT data and the enrolment predates the NAT import. No archive/historical indicators found — manual investigation recommended.';
+                    $rcrsn = get_string('drc_csv_rm_unknown', 'local_rtocompliance', $rcuc);
                 }
 
                 $removeclass[$rcuid][$rccid] = [
@@ -4747,7 +4756,7 @@ if ($action === 'analyse' && $importid) {
                     $meta['qualcode'] ?? '',
                     $meta['lookup_mode'] ?? '',
                     $meta['delivery_type'], $meta['confidence'],
-                    'NAT unit has no enrolment in any delivery — recommended preferred course shown',
+                    get_string('drc_csv_add_recommended', 'local_rtocompliance'),
                 ],
                 ',',
                 '"',
@@ -4797,7 +4806,7 @@ if ($action === 'analyse' && $importid) {
                         $splitpct,
                         (int)($meta['score'] ?? 0),
                         $sc($meta['score_flags'] ?? ''),
-                        'NAT unit has no enrolment in any delivery - course found but not confirmed',
+                        get_string('drc_csv_add_unconfirmed', 'local_rtocompliance'),
                     ],
                     ',',
                     '"',
@@ -4813,9 +4822,9 @@ if ($action === 'analyse' && $importid) {
                 : ($dbgqc !== '' ? 'UNMAPPED' : '');
             $dbglm    = $meta['lookup_mode'] ?? '';
             $dbglmlabels = [
-                'qual_delivery'      => 'Exact semester match — qual-scoped (score: ' . ($meta['score'] ?? '?') . ')',
-                'global_delivery'    => 'Exact semester match — global (score: ' . ($meta['score'] ?? '?') . ')',
-                'historical_archive' => 'Archive-only delivery — no current delivery, no semester match',
+                'qual_delivery'      => get_string('drc_csv_lm_qual', 'local_rtocompliance', $meta['score'] ?? '?'),
+                'global_delivery'    => get_string('drc_csv_lm_global', 'local_rtocompliance', $meta['score'] ?? '?'),
+                'historical_archive' => get_string('drc_csv_lm_archive', 'local_rtocompliance'),
             ];
             fputcsv(
                 $fdebug,
@@ -4831,7 +4840,7 @@ if ($action === 'analyse' && $importid) {
                     ($meta['semesterMatch'] ?? false) ? 'Yes' : 'No',
                     ($meta['yearMatch'] ?? false) ? 'Yes' : 'No',
                     ($dbglm === 'historical_archive') ? 'Yes' : 'No',
-                    ($dbglm === 'historical_archive') ? 'No semester match; only archive deliveries found for this unit' : '',
+                    ($dbglm === 'historical_archive') ? get_string('drc_csv_lm_archive_note', 'local_rtocompliance') : '',
                     'No', // By construction: unit had zero active manual enrolment coverage
                 ],
                 ',',
@@ -4877,7 +4886,7 @@ if ($action === 'analyse' && $importid) {
                     $urdata['currentCands'] ?? 0,
                     $urdata['archiveCands'] ?? 0,
                     'UNRESOLVED' . ($urcurrdet ? ' (current: ' . (string)$urcurrdet->shortname . ')' : ''),
-                    'UNRESOLVED — current delivery exists but no exact semester match',
+                    get_string('drc_csv_unresolved', 'local_rtocompliance'),
                     'No',
                     'No',
                     'No',
@@ -4908,7 +4917,7 @@ if ($action === 'analyse' && $importid) {
                     $rcl['foe_deleted'] ?? 'NO',
                     $rcl['confidence'] ?? 'Low',
                     $rcl['recommendation'] ?? 'REVIEW',
-                    $rcl['reason'] ?? 'Unit code not in NAT data (enrolment predates NAT import — may be genuine mismatch)',
+                    $rcl['reason'] ?? get_string('drc_csv_extra_default', 'local_rtocompliance'),
                 ],
                 ',',
                 '"',
@@ -4929,7 +4938,7 @@ if ($action === 'analyse' && $importid) {
                     $cd ? (string)$cd->shortname : '', $cd ? (string)$cd->fullname : '',
                     $cd ? (string)$cd->catname : '', $tmpuc,
                     $enrts ? date('Y-m-d H:i:s', $enrts) : '',
-                    'Created after NAT import — legitimate admin/IMIS enrolment; do not remove',
+                    get_string('drc_csv_postimport', 'local_rtocompliance'),
                 ],
                 ',',
                 '"',
@@ -4947,7 +4956,7 @@ if ($action === 'analyse' && $importid) {
                     $un, $tmpidn, $tmpfn, $ln, $cid,
                     $cd ? (string)$cd->shortname : '', $cd ? (string)$cd->fullname : '',
                     $cd ? (string)$cd->catname : '',
-                    'Course has no unit code — verify manually (may be orientation, LLN, or other non-unit course)',
+                    get_string('drc_csv_review', 'local_rtocompliance'),
                 ],
                 ',',
                 '"',
@@ -5460,17 +5469,20 @@ if ($action === 'analyse' && $importid) {
     ))->out(false);
     $tmpbackurl = (new moodle_url('/local/rtocompliance/reconcile.php'))->out(false);
 
-    $importlabel = 'Import #' . $importid
-        . (isset($importrec->collectionyear) && $importrec->collectionyear
-            ? ' (' . htmlspecialchars($importrec->collectionyear) . ')'
-            : '')
-        . ' — ' . date('d M Y', (int)$importrec->timecreated);
+    $importlabel = get_string(
+        !empty($importrec->collectionyear) ? 'drc_r_importlabel_year' : 'drc_r_importlabel',
+        'local_rtocompliance',
+        (object) [
+            'id' => $importid,
+            'year' => (string) ($importrec->collectionyear ?? ''),
+            'date' => date('d M Y', (int)$importrec->timecreated),
+        ]
+    );
 
     $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
     $PAGE->requires->js_call_amd('local_rtocompliance/reconcile', 'init');
     echo $OUTPUT->header();
-    ?>
-    <?php
+
     // ── Pre-build all download URLs ───────────────────────────────────────────
     $urlmoodleupload   = clone $dlbase;
     $urlmoodleupload->param('download', 'moodle_upload');
@@ -5502,7 +5514,7 @@ if ($action === 'analyse' && $importid) {
         $restoreallcount = $diagtotalrestore + $diagtotalpireplaced + $diagtotallegitremove + $diagtotalrtreview;
     }
     // ── Qual discovery panel state (for advanced section) ────────────────────
-    $qmcatoptions = [0 => '— None / clear mapping —'];
+    $qmcatoptions = [0 => s(get_string('drc_r_qm_none_option', 'local_rtocompliance'))];
     $qmcatrs = $DB->get_recordset_sql(
         "SELECT id, name, depth FROM {course_categories} WHERE visible >= 0 ORDER BY sortorder ASC"
     );
@@ -5598,6 +5610,12 @@ if ($action === 'analyse' && $importid) {
     // both refer to the same concept — students linked vs not linked via nat_classification.
     // Previously this used the ADD-engine ratio (matchedStudentCount / natClientIds) which
     // is a different denominator and a different definition of "matched".
+    // v6.9.0: this count used to be computed only further down, so the match rate below read an
+    // undefined variable (a PHP warning) and always showed 100%.
+    $nctotalstudents = (int)$DB->count_records_sql(
+        'SELECT COUNT(DISTINCT clientid) FROM {local_rtocompliance_nat_classification} WHERE importid = ?',
+        [$importid]
+    );
     $hdmatchrate = $nctotalstudents > 0
         ? round(($nctotalstudents - (int)$rcunlinked) / $nctotalstudents * 100, 1) : 100;
     $cstotalstudents = array_sum($confstats);
@@ -5606,36 +5624,18 @@ if ($action === 'analyse' && $importid) {
     $cslowpct    = $cstotalstudents > 0 ? round($confstats['Low'] / $cstotalstudents * 100) : 0;
     $csrevpct    = $cstotalstudents > 0 ? round($confstats['Review'] / $cstotalstudents * 100) : 0;
     $csautoready = ($confstats['High'] / max(1, $cstotalstudents)) >= 0.90;
-    ?>
+    $n = fn($v) => local_rtocompliance_reconcile_n((int) $v);
+    $rs = fn(string $key, $a = null) => get_string($key, 'local_rtocompliance', $a);
 
-    <?php // Version 5.9.404: open the layout wrap + left sidebar + content (this analyse
-          // view previously rendered a bare rtoc-main-content with no sidebar).
-          echo '<div class="rtoc-layout-wrap">' . local_rtocompliance_render_sidebar()
-             . '<div class="rtoc-main-content">'; ?>
-
-    <nav aria-label="breadcrumb">
-      <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="<?= local_rtocompliance_reconcile_h($backurl ?? $tmpbackurl) ?>">NAT Reconciliation Tool</a></li>
-        <li class="breadcrumb-item active">Results — <?= local_rtocompliance_reconcile_h($importlabel) ?></li>
-      </ol>
-    </nav>
-
-    <h3>&#128202; Reconciliation Results</h3>
-    <p class="text-muted" style="font-size:0.93em;">
-      Import: <strong><?= local_rtocompliance_reconcile_h($importlabel) ?></strong> &mdash;
-      Read-only. No changes made to Moodle enrolments.
-    </p>
-
-    <?php
     // Pre-compute classification row data here so $nctotalrows is available for the
     // CEO statement which now appears BEFORE the technical-detail collapsed section.
     $ncdisplaycats = [
-        'MATCHED'                 => ['label' => 'Matched &amp; covered', 'icon' => '&#9989;', 'color' => '#198754', 'bg' => '#d1e7dd', 'desc' => 'Student is enrolled in a Moodle course covering this unit.'],
-        'ENROLMENT_GAP_REVIEW'    => ['label' => 'Enrolment gap &mdash; review', 'icon' => '&#9888;', 'color' => '#fd7e14', 'bg' => '#fff3cd', 'desc' => 'Course exists, student is linked in Moodle, but enrolment is missing.'],
-        'UNLINKED_STUDENT_REVIEW' => ['label' => 'Unlinked student &mdash; review', 'icon' => '&#10067;', 'color' => '#0d6efd', 'bg' => '#cfe2ff', 'desc' => 'Course exists but the client ID could not be matched to any Moodle user.'],
-        'HISTORICAL_NO_COURSE'    => ['label' => 'Historical (pre-2012)', 'icon' => '&#128564;', 'color' => '#6c757d', 'bg' => '#e9ecef', 'desc' => 'No Moodle course for this unit; studied before the LMS was in use (&lt; 2012).'],
-        'RECENT_NO_COURSE_REVIEW' => ['label' => 'Missing course &mdash; review', 'icon' => '&#128683;', 'color' => '#dc3545', 'bg' => '#f8d7da', 'desc' => 'No Moodle course exists for this unit; the AVETMISS record is retained as required. Confirm delivery if needed.'],
-        'UNCLASSIFIED'            => ['label' => 'Unclassified', 'icon' => '&#10060;', 'color' => '#6c757d', 'bg' => '#f8f9fa', 'desc' => 'Could not be placed into any category. Should always be zero.'],
+        'MATCHED'                 => ['icon' => '&#9989;', 'color' => '#198754', 'bg' => '#d1e7dd'],
+        'ENROLMENT_GAP_REVIEW'    => ['icon' => '&#9888;', 'color' => '#fd7e14', 'bg' => '#fff3cd'],
+        'UNLINKED_STUDENT_REVIEW' => ['icon' => '&#10067;', 'color' => '#0d6efd', 'bg' => '#cfe2ff'],
+        'HISTORICAL_NO_COURSE'    => ['icon' => '&#128564;', 'color' => '#6c757d', 'bg' => '#e9ecef'],
+        'RECENT_NO_COURSE_REVIEW' => ['icon' => '&#128683;', 'color' => '#dc3545', 'bg' => '#f8d7da'],
+        'UNCLASSIFIED'            => ['icon' => '&#10060;', 'color' => '#6c757d', 'bg' => '#f8f9fa'],
     ];
     $ncrowdata = [];
     foreach ($ncdisplaycats as $nckey => $ncmeta) {
@@ -5650,10 +5650,7 @@ if ($action === 'analyse' && $importid) {
     // Authoritative student count from nat_classification (3,733 — includes all categories).
     // This is the correct full-cohort figure; $matchedstudentcount is the older ADD-engine figure
     // which misses HISTORICAL_NO_COURSE students, giving the stale "3,728 / 5 unmatched" stat.
-    $nctotalstudents = (int)$DB->count_records_sql(
-        'SELECT COUNT(DISTINCT clientid) FROM {local_rtocompliance_nat_classification} WHERE importid = ?',
-        [$importid]
-    );
+    // The authoritative $nctotalstudents is computed above, before the ID match rate that uses it.
     $ncregressionok = $rccheck1pass && $rccheck2pass && $rccheck3pass && $rccheck4pass && $rccheck5pass;
     // Base URL for NAT file downloads (used in the download section below).
     $natdlbase = new moodle_url(
@@ -5663,807 +5660,437 @@ if ($action === 'analyse' && $importid) {
             'importid' => $importid,
         ]
     );
-    ?>
 
-    <!-- ══ CEO STATEMENT ════════════════════════════════════════════════════════ -->
-    <?php
-    $ceohasreview    = ($ncneedsreviewrecs > 0 || !$ncregressionok);
+    // ══ CEO STATEMENT ════════════════════════════════════════════════════════
     $ceomatchedrecs  = (int)($ncrowdata['MATCHED']['records'] ?? 0);
     $ceohistrecs     = (int)($ncrowdata['HISTORICAL_NO_COURSE']['records'] ?? 0);
     $ceomanagedrecs  = (int)$ncneedsreviewrecs;
-    ?>
-    <div style="border:2px solid #198754;border-radius:10px;overflow:hidden;margin-bottom:1rem;max-width:860px;">
-      <!-- Green header — always positive -->
-      <div style="background:#198754;color:#fff;padding:1.1rem 1.5rem;display:flex;align-items:center;gap:1.2rem;">
-        <span style="font-size:2.2rem;line-height:1;">&#9989;</span>
-        <div>
-          <div style="font-weight:800;font-size:1.25rem;line-height:1.2;">Reconciliation Complete</div>
-          <div style="font-weight:400;font-size:0.9rem;opacity:0.92;margin-top:0.25rem;">
-            All <strong><?= local_rtocompliance_reconcile_n($nctotalrows) ?></strong> government-reported enrolments
-            across <strong><?= local_rtocompliance_reconcile_n($nctotalstudents) ?></strong> students have been verified and classified.
-          </div>
-        </div>
-      </div>
-      <!-- Three-column summary -->
-      <div style="background:#f8fdf8;padding:0.9rem 1.5rem;border-top:1px solid #c3e6cb;">
-        <div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #c3e6cb;border-radius:7px;overflow:hidden;background:#fff;">
-          <!-- Column 1: Confirmed -->
-          <div style="flex:1;min-width:180px;padding:0.9rem 1.2rem;border-right:1px solid #c3e6cb;" title="Enrolments in the national report that are matched to a live Moodle course and confirmed correct. Nothing to do here.">
-            <div style="font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#198754;margin-bottom:0.3rem;">Confirmed in Moodle</div>
-            <div style="font-size:1.9rem;font-weight:800;color:#198754;line-height:1.1;"><?= local_rtocompliance_reconcile_n($ceomatchedrecs) ?></div>
-            <div style="font-size:0.82em;color:#6c757d;margin-top:0.2rem;">enrolments matched and verified</div>
-          </div>
-          <!-- Column 2: Retained -->
-          <div style="flex:1;min-width:180px;padding:0.9rem 1.2rem;border-right:1px solid #c3e6cb;" title="Older enrolments from before this online system was used. They are kept on file because the national data rules require it. No action needed.">
-            <div style="font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#0d6efd;margin-bottom:0.3rem;">Retained for Compliance</div>
-            <div style="font-size:1.9rem;font-weight:800;color:#0d6efd;line-height:1.1;"><?= local_rtocompliance_reconcile_n($ceohistrecs) ?></div>
-            <div style="font-size:0.82em;color:#6c757d;margin-top:0.2rem;">pre-LMS records kept as AVETMISS requires</div>
-          </div>
-          <!-- Column 3: Under management -->
-          <div style="flex:1;min-width:180px;padding:0.9rem 1.2rem;" title="Enrolments your team is still working through, such as a missing enrolment to add or a record to check.">
-            <div style="font-size:0.72em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.3rem;">Under Active Management</div>
-            <div style="font-size:1.9rem;font-weight:800;color:<?= $ceomanagedrecs === 0 ? '#198754' : '#495057' ?>;line-height:1.1;"><?= local_rtocompliance_reconcile_n($ceomanagedrecs) ?></div>
-            <div style="font-size:0.82em;color:#6c757d;margin-top:0.2rem;"><?= $ceomanagedrecs === 0 ? 'nothing outstanding' : 'enrolments being reviewed by your team' ?></div>
-          </div>
-        </div>
-        <!-- Context note -->
-        <p style="margin:0.75rem 0 0.65rem;font-size:0.87rem;color:#495057;line-height:1.55;">
-          Every record in this import has been categorised. Pre-LMS and historical enrolments are retained
-          exactly as AVETMISS reporting requires &mdash; no action is needed on those records.
-          <?php if ($ceomanagedrecs > 0) : ?>
-          The <?= local_rtocompliance_reconcile_n($ceomanagedrecs) ?> records under active management are being worked
-          through by your administration team in the normal course of operations.
-          <?php endif; ?>
-        </p>
-        <!-- Government file downloads -->
-        <div style="padding-top:0.65rem;border-top:1px solid #c3e6cb;">
-          <span style="color:#555;font-size:0.88em;font-weight:600;">&#128196; Government reporting files</span>
-          <span style="color:#6c757d;font-size:0.85em;"> &mdash; download for ASQA, NCVER, or auditors if required:</span>
-          <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.45rem;">
-            <a href="<?= $natdlbase->out(false) ?>&amp;natfile=nat00120" class="btn btn-outline-secondary btn-sm" style="font-size:0.82em;">&#128229; NAT00120 Enrolments</a>
-            <a href="<?= $natdlbase->out(false) ?>&amp;natfile=nat00080" class="btn btn-outline-secondary btn-sm" style="font-size:0.82em;">&#128229; NAT00080 Students</a>
-            <?php if ($DB->count_records('local_rtocompliance_avetmiss_completion', ['importid' => $importid]) > 0) : ?>
-            <a href="<?= $natdlbase->out(false) ?>&amp;natfile=nat00130" class="btn btn-outline-secondary btn-sm" style="font-size:0.82em;">&#128229; NAT00130 Completions</a>
-            <?php endif; ?>
-            <?php if ($DB->count_records('local_rtocompliance_avetmiss_programme', ['importid' => $importid]) > 0) : ?>
-            <a href="<?= $natdlbase->out(false) ?>&amp;natfile=nat00030" class="btn btn-outline-secondary btn-sm" style="font-size:0.82em;">&#128229; NAT00030 Programmes</a>
-            <?php endif; ?>
-            <a href="<?= $natdlbase->out(false) ?>&amp;natfile=nat_all_zip" class="btn btn-outline-secondary btn-sm" style="font-size:0.82em;">&#128190; Download All as ZIP</a>
-          </div>
-        </div>
-      </div>
-    </div>
+    $natfiles = [['nat00120', '&#128229;', 'drc_r_nat00120'], ['nat00080', '&#128229;', 'drc_r_nat00080']];
+    if ($DB->count_records('local_rtocompliance_avetmiss_completion', ['importid' => $importid]) > 0) {
+        $natfiles[] = ['nat00130', '&#128229;', 'drc_r_nat00130'];
+    }
+    if ($DB->count_records('local_rtocompliance_avetmiss_programme', ['importid' => $importid]) > 0) {
+        $natfiles[] = ['nat00030', '&#128229;', 'drc_r_nat00030'];
+    }
+    $natfiles[] = ['nat_all_zip', '&#128190;', 'drc_r_natzip'];
+    $natfilebuttons = [];
+    foreach ($natfiles as [$natfile, $naticon, $natkey]) {
+        $natfileurl = clone $natdlbase;
+        $natfileurl->param('natfile', $natfile);
+        $natfilebuttons[] = ['url' => $natfileurl->out(false), 'icon' => $naticon, 'label' => $rs($natkey)];
+    }
+    $ceoa = (object) ['records' => $n($nctotalrows), 'students' => $n($nctotalstudents), 'managed' => $n($ceomanagedrecs)];
 
-
-    <!-- ══ ADVANCED / IT AUDIT (collapsed) ══════════════════════════════════ -->
-    <details style="margin-bottom:2rem;border:1px solid #dee2e6;border-radius:6px;overflow:hidden;">
-      <summary style="cursor:pointer;padding:0.7rem 1rem;background:#f8f9fa;font-weight:600;color:#495057;font-size:0.92em;list-style:none;display:flex;align-items:center;gap:0.5rem;">
-        <span style="font-size:1em;">&#9660;</span>
-        Advanced / IT Audit
-        <span style="font-weight:400;font-size:0.85em;color:#6c757d;">
-          &mdash; qualification mapping, system checks, all CSV downloads, developer tools
-        </span>
-      </summary>
-      <div style="padding:1rem;background:#fff;">
-
-        <!-- NAT Record Classification (source of truth) -->
-        <div style="margin-bottom:1.25rem;">
-          <h6 style="font-weight:700;color:#495057;margin-bottom:0.4rem;">&#128202; NAT Record Classification</h6>
-          <?php if ($ncunlinkedstudents > 0) : ?>
-          <div class="alert alert-warning" style="font-size:0.9em;margin-bottom:0.6rem;">
-            <strong>&#9888; <?= local_rtocompliance_reconcile_n($ncunlinkedstudents) ?> student<?= $ncunlinkedstudents !== 1 ? 's' : '' ?> in the NAT file could not be linked to a Moodle account.</strong>
-            Courses exist for their units but no Moodle user matches their client ID. See UNLINKED_STUDENT_REVIEW below.
-          </div>
-          <?php endif; ?>
-          <p style="font-size:0.82em;color:#6c757d;margin-bottom:0.5rem;">
-            Source: <code>mdl_local_rtocompliance_nat_classification</code> &mdash;
-            Import #<?= (int)$importid ?>, all <?= local_rtocompliance_reconcile_n($nctotalrows) ?> records classified across <?= local_rtocompliance_reconcile_n($nctotalstudents) ?> students.
-          </p>
-          <table style="width:100%;border-collapse:collapse;font-size:0.88em;margin-bottom:0.6rem;">
-            <thead>
-              <tr style="background:#f8f9fa;border-bottom:2px solid #dee2e6;">
-                <th style="padding:0.5rem 1rem;text-align:left;font-weight:600;width:35%;" title="Classification group the records were sorted into">Category</th>
-                <th style="padding:0.5rem 0.75rem;text-align:center;font-weight:600;width:12%;" title="Number of NAT records in this category">Records</th>
-                <th style="padding:0.5rem 0.75rem;text-align:center;font-weight:600;width:12%;" title="Number of distinct students in this category">Students</th>
-                <th style="padding:0.5rem 1rem;text-align:left;font-weight:600;" title="What this category means">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($ncdisplaycats as $nckey => $ncmeta) :
-                    $ncrow = $ncrowdata[$nckey];
-              ?>
-              <tr style="border-bottom:1px solid #e9ecef;<?= $ncrow['records'] > 0 ? 'background:' . local_rtocompliance_reconcile_h($ncmeta['bg']) . '22;' : '' ?>">
-                <td style="padding:0.5rem 1rem;">
-                  <span style="color:<?= local_rtocompliance_reconcile_h($ncmeta['color']) ?>;"><?= $ncmeta['icon'] ?></span>
-                  <strong style="color:<?= local_rtocompliance_reconcile_h($ncmeta['color']) ?>;margin-left:0.35rem;"><?= $ncmeta['label'] ?></strong>
-                </td>
-                <td style="padding:0.5rem 0.75rem;text-align:center;font-weight:<?= $ncrow['records'] > 0 ? '700' : '400' ?>;color:<?= $ncrow['records'] > 0 ? local_rtocompliance_reconcile_h($ncmeta['color']) : '#adb5bd' ?>;">
-                    <?= local_rtocompliance_reconcile_n($ncrow['records']) ?>
-                </td>
-                <td style="padding:0.5rem 0.75rem;text-align:center;color:<?= $ncrow['records'] > 0 ? '#495057' : '#adb5bd' ?>;">
-                    <?= local_rtocompliance_reconcile_n($ncrow['students']) ?>
-                </td>
-                <td style="padding:0.5rem 1rem;color:#6c757d;font-size:0.9em;"><?= $ncmeta['desc'] ?></td>
-              </tr>
-              <?php endforeach; ?>
-              <?php
-                $ncsumparts = [];
-                foreach ($ncdisplaycats as $ncsumkey => $ncsummeta) {
-                    $ncsumparts[] = local_rtocompliance_reconcile_n($ncrowdata[$ncsumkey]['records']);
-                }
-              ?>
-              <tr style="background:#f8f9fa;border-top:2px solid #dee2e6;">
-                <td style="padding:0.5rem 1rem;font-weight:700;">Total</td>
-                <td style="padding:0.5rem 0.75rem;text-align:center;font-weight:700;color:#198754;"><?= local_rtocompliance_reconcile_n($nctotalrows) ?> &#10003;</td>
-                <td colspan="2" style="padding:0.5rem 0.75rem;color:#6c757d;font-size:0.82em;">
-                  <?= implode(' + ', $ncsumparts) ?> = <?= local_rtocompliance_reconcile_n($nctotalrows) ?> &#10003; &mdash; every record in Import #<?= (int)$importid ?> is accounted for.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div style="padding:0.5rem 0.85rem;background:#f8f9fa;border:1px solid #dee2e6;border-radius:4px;font-size:0.8em;color:#6c757d;display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;">
-            <strong style="color:#495057;margin-right:0.25rem;">Regression checks:</strong>
-            <?php
-            $ncchecks = [
-              ['pass' => $rccheck1pass, 'label' => 'C1 All classified'],
-              ['pass' => $rccheck2pass, 'label' => 'C2 Matched ≥ KEEP'],
-              ['pass' => $rccheck3pass, 'label' => 'C3 Zero UNCLASSIFIED'],
-              ['pass' => $rccheck4pass, 'label' => 'C4 Unlinked ≤ unmatched'],
-              ['pass' => $rccheck5pass, 'label' => 'C5 Year boundaries'],
-            ];
-            foreach ($ncchecks as $ncc) :
-            ?>
-            <span style="padding:0.2rem 0.5rem;border-radius:4px;background:<?= $ncc['pass'] ? '#d1e7dd' : '#f8d7da' ?>;color:<?= $ncc['pass'] ? '#155724' : '#721c24' ?>;font-weight:600;" title="An automatic check that the results add up correctly. A tick means it passed; a cross means it needs a look.">
-                <?= $ncc['pass'] ? '&#10003;' : '&#10007;' ?> <?= local_rtocompliance_reconcile_h($ncc['label']) ?>
-            </span>
-            <?php endforeach; ?>
-          </div>
-        </div>
-
-        <!-- Run stamp -->
-        <div style="background:#f0f4ff;border:1px solid #c5d3f7;border-radius:4px;padding:0.45rem 0.85rem;margin-bottom:1rem;font-size:0.82em;font-family:monospace;color:#1a3a7c;display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;">
-          <span>&#128197; Generated: <strong><?= htmlspecialchars($runtimestamp) ?></strong></span>
-          <span style="color:#aac;">|</span>
-          <span>Plugin: <strong><?= htmlspecialchars($pluginrelease) ?></strong></span>
-          <span style="color:#aac;">|</span>
-          <span>Run: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;"><?= htmlspecialchars($runshorttoken) ?></code></span>
-          <span style="color:#aac;">|</span>
-          <span title="Short MD5 of missing_enrolments.csv">missing: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;"><?= htmlspecialchars($runmissinghash) ?></code></span>
-          <span title="Short MD5 of moodle_upload.csv">upload: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;"><?= htmlspecialchars($runuploadhash) ?></code></span>
-          <span title="Short MD5 of review_required.csv">review: <code style="background:#e8eeff;padding:0.05rem 0.3rem;border-radius:3px;"><?= htmlspecialchars($runreviewhash) ?></code></span>
-        </div>
-
-        <!-- Stats summary -->
-        <div style="border:1px solid #dee2e6;border-radius:6px;overflow:hidden;margin-bottom:1.25rem;">
-          <div style="background:#f8f9fa;padding:0.5rem 1rem;font-weight:700;font-size:0.9em;color:#495057;">
-            &#128202; Reconciliation Statistics
-          </div>
-          <div style="background:#fff;padding:0.85rem 1rem;">
-            <div style="display:flex;flex-wrap:wrap;gap:2rem;align-items:flex-start;">
-              <div title="Total number of students in the national report file that were checked in this run.">
-                <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">Students Analysed</div>
-                <div style="font-size:1.8rem;font-weight:800;color:#212529;line-height:1.1;"><?= local_rtocompliance_reconcile_n($nctotalstudents) ?></div>
-                <div style="font-size:0.78em;color:#6c757d;">full NAT cohort</div>
-              </div>
-              <div title="Share of students whose national record was successfully linked to a Moodle account. Higher is better.">
-                <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">ID Match Rate</div>
-                <div style="font-size:1.8rem;font-weight:800;color:<?= $ncunlinkedstudents === 0 ? '#198754' : '#dc3545' ?>;line-height:1.1;"><?= $hdmatchrate ?>%</div>
-                <div style="font-size:0.78em;color:#6c757d;"><?= $rcunlinked > 0 ? local_rtocompliance_reconcile_n((int)$rcunlinked) . ' unlinked' : 'all linked' ?></div>
-              </div>
-              <div title="How many of the qualifications in the file were matched to a Moodle course category. All mapped means every one was found.">
-                <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">Qual Discoveries</div>
-                <div style="font-size:1.8rem;font-weight:800;color:<?= $allmapped ? '#198754' : '#fd7e14' ?>;line-height:1.1;"><?= $allmapped ? '100%' : (count($qualmap) . '/' . (count($qualmap) + $qmcntunmapped)) ?></div>
-                <div style="font-size:0.78em;color:#6c757d;"><?= $allmapped ? 'All mapped' : $qmcntunmapped . ' unmapped' ?></div>
-              </div>
-              <div title="Share of linked students the tool is highly sure it matched correctly. Higher means fewer records need a person to check them.">
-                <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">Confidence</div>
-                <div style="font-size:1.8rem;font-weight:800;color:<?= $csautoready ? '#198754' : '#fd7e14' ?>;line-height:1.1;"><?= $cshighpct ?>% High</div>
-                <div style="font-size:0.78em;color:#6c757d;"><?= local_rtocompliance_reconcile_n($confstats['High']) ?> of <?= local_rtocompliance_reconcile_n($cstotalstudents) ?> linked students</div>
-              </div>
-              <?php if ($fridaybackuploaded) : ?>
-              <div title="Enrolments found in the backup file that may need restoring. Restore means putting back an enrolment that was removed.">
-                <div style="font-size:0.7em;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#6c757d;margin-bottom:0.2rem;">Backup Candidates</div>
-                <div style="font-size:1.8rem;font-weight:800;color:<?= $totalrestore > 0 ? '#6f42c1' : '#198754' ?>;line-height:1.1;"><?= local_rtocompliance_reconcile_n($totalrestore) ?></div>
-                <div style="font-size:0.78em;color:#6c757d;">RESTORE class &mdash; <?= local_rtocompliance_reconcile_n($restoreallcount) ?> total in file</div>
-              </div>
-              <?php endif; ?>
-            </div>
-          </div>
-        </div>
-
-        <!-- Qualification Discovery panel -->
-        <div class="card mb-3" style="border:2px solid <?= $qmpanelcolor ?>;font-size:0.88em;">
-          <div class="card-header" style="background:<?= $qmpanelcolor ?>;color:#fff;font-weight:600;cursor:pointer;"
-               data-rtoc-toggle-next="1">
-            <?= $qmpanelicon ?>
-            Qualification Discovery &mdash; Auto-Discovery Engine
-            &nbsp;<span style="font-weight:400;font-size:0.9em;">
-              <?php $qmparts = []; ?>
-              <?php if ($qmcntcathier) :
-?><?php $qmparts[] = $qmcntcathier . ' by category name';
-              ?><?php
-              endif; ?>
-              <?php if ($qmcntfingerp) :
-?><?php $qmparts[] = $qmcntfingerp . ' by unit root discovery';
-              ?><?php
-              endif; ?>
-              <?php if ($qmcntmanual) :
-?><?php $qmparts[] = $qmcntmanual  . ' manual';
-              ?><?php
-              endif; ?>
-              <?php if ($qmneedsattn) :
-?><?php $qmparts[] = '<strong>' . $qmneedsattn . ' need attention</strong>';
-              ?><?php
-              endif; ?>
-              <?= implode(' &middot; ', $qmparts) ?>
-            </span>
-            &nbsp;&mdash; click to expand / collapse
-          </div>
-          <div class="card-body" style="display:<?= $qmpanelok ? 'none' : 'block' ?>;">
-            <?php if (!empty($analysemapnote)) : ?>
-            <div class="alert alert-info" style="font-size:0.9em;margin-bottom:12px;">
-              &#128196; <?= htmlspecialchars($analysemapnote, ENT_QUOTES, 'UTF-8') ?>
-            </div>
-            <?php endif; ?>
-            <div style="margin-bottom:1rem;padding:0.75rem;background:#f0f8ff;border:1px solid #b8d4f0;border-radius:6px;">
-              <strong style="font-size:0.9em;">&#128196; Import mappings from CSV</strong>
-              <span style="font-size:0.82em;color:#555;margin-left:0.5rem;">
-                Upload a 2-column CSV (<code>qualcode,category_name</code> or <code>qualcode,category_id</code>) to set or override mappings.
-              </span>
-              <form method="post" action="" enctype="multipart/form-data"
-                    style="display:flex;gap:0.5rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap;">
-                <input type="hidden" name="action"      value="importmapping">
-                <input type="hidden" name="sesskey"     value="<?= sesskey() ?>">
-                <input type="hidden" name="importid_im" value="<?= (int)$importid ?>">
-                <input type="file" name="mapping_csv" accept=".csv,.txt"
-                       class="form-control form-control-sm" style="max-width:320px;font-size:0.85em;">
-                <button type="submit" class="btn btn-outline-primary btn-sm" title="Import the uploaded qualification mappings and re-run the analysis">
-                  &#128229; Import &amp; Re-run
-                </button>
-              </form>
-              <div style="font-size:0.78em;color:#6c757d;margin-top:0.4rem;">
-                Column 1: NAT qualcode &nbsp;&nbsp;Column 2: numeric category ID or exact category name.<br>
-                <a href="<?= (new moodle_url('/local/rtocompliance/reconcile.php', ['action' => 'exportmapping', 'sesskey' => sesskey()]))->out() ?>">Download current mappings CSV</a>
-              </div>
-            </div>
-            <?php if ($qmneedsattn > 0) : ?>
-            <div class="alert alert-warning" style="font-size:0.9em;margin-bottom:12px;">
-              <strong>&#9888; <?= $qmneedsattn ?> qualification<?= $qmneedsattn > 1 ? 's' : '' ?> need attention.</strong>
-                <?php if ($qmcntunmapped) :
-?><?= $qmcntunmapped ?> could not be auto-discovered &mdash; set manually below.<?php
-                endif; ?>
-                <?php if ($qmcntlowconf) :
-?><?= $qmcntlowconf ?> auto-discovered with low confidence &mdash; review and confirm or override.<?php
-                endif; ?>
-            </div>
-            <?php endif; ?>
-            <form method="post" action="<?= local_rtocompliance_reconcile_h($qmsaveurl) ?>">
-              <input type="hidden" name="sesskey" value="<?= sesskey() ?>">
-              <input type="hidden" name="importid_save" value="<?= (int)$importid ?>">
-              <table class="table table-sm table-bordered" style="max-width:1040px;">
-                <thead>
-                  <tr style="background:#f8f9fa;">
-                    <th style="width:120px;" title="AVETMISS qualification code from the NAT file">Qualcode</th>
-                    <th style="width:150px;" title="How this qualification was mapped to a category">Method</th>
-                    <th style="width:85px;text-align:center;" title="Confidence score of the automatic mapping">Confidence</th>
-                    <th title="Moodle course category this qualification maps to">Root Category</th>
-                    <th style="width:72px;text-align:center;" title="Number of students under this qualification">Students</th>
-                    <th style="width:60px;text-align:center;" title="Number of units under this qualification">Units</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <?php foreach ($importqualrows as $iqqckey => $iqrow) :
-                        $iqmapped   = ($iqrow['mapped_catid'] !== null);
-                        $iqconf     = (int)($iqrow['confidence'] ?? 0);
-                        $iqmethod   = (string)$iqrow['method'];
-                        $iqhighconf = ($iqmapped && (
-                        ($iqmethod === 'unit_root_discovery' && $iqconf >= 90) ||
-                        ($iqmethod !== 'unit_root_discovery' && $iqconf >= 80)
-                        ));
-                        $iqrowid    = 'qm-' . preg_replace('/[^a-z0-9]/i', '', $iqqckey);
-                        $iqufdiag   = $ufqualfingerdiag[$iqqckey] ?? null;
-                        $iqwinner = null;
-                        if ($iqufdiag && !empty($iqufdiag['candidates'])) {
-                            foreach ($iqufdiag['candidates'] as $iqwc) {
-                                if (!empty($iqwc['winner'])) {
-                                    $iqwinner = $iqwc;
-                                    break;
-                                }
-                            }
-                        }
-                        $iqisallhist = !empty($qmallhistquals[$iqqckey]);
-                        if ($iqisallhist) {
-                            $iqrowbg = 'background:#f4f4f4;';
-                        } else if (!$iqmapped) {
-                            $iqrowbg = 'background:#fff3f3;';
-                        } else if (!$iqhighconf) {
-                            $iqrowbg = 'background:#fffbf0;';
-                        } else {
-                            $iqrowbg = '';
-                        }
-                        if ($iqmethod === 'category_hierarchy') {
-                            $iqmethbadge = '<span title="This qualification was matched to a course category because the code was found in the category name." style="display:inline-block;padding:1px 7px;border-radius:4px;background:#198754;color:#fff;font-size:0.76em;white-space:nowrap;">&#128269; Category Name</span>';
-                        } else if ($iqmethod === 'unit_root_discovery') {
-                            $iqmethbadge = '<span title="This qualification was matched by comparing its units against course categories to find the best fit." style="display:inline-block;padding:1px 7px;border-radius:4px;background:#0d6efd;color:#fff;font-size:0.76em;white-space:nowrap;">&#128300; Unit Root Discovery</span>';
-                        } else if ($iqmethod === 'manual') {
-                            $iqmethbadge = '<span title="This qualification was matched to a course category by hand, not automatically." style="display:inline-block;padding:1px 7px;border-radius:4px;background:#6c757d;color:#fff;font-size:0.76em;white-space:nowrap;">&#128274; Manual</span>';
-                        } else {
-                            $iqmethbadge = '<span title="This qualification has not been matched to any course category yet." style="display:inline-block;padding:1px 7px;border-radius:4px;background:#adb5bd;color:#333;font-size:0.76em;white-space:nowrap;">&mdash; Unmapped</span>';
-                        }
-                        $iqgreenthr  = ($iqmethod === 'unit_root_discovery') ? 90 : 80;
-                        if ($iqisallhist) {
-                            $iqconfbadge = '<span title="Pre-LMS means this qualification was studied before this online learning system was in use, so there is no course to match it to." style="display:inline-block;padding:1px 7px;border-radius:4px;background:#adb5bd;color:#333;font-size:0.76em;white-space:nowrap;">pre-LMS</span>';
-                        } else if (!$iqmapped) {
-                            $iqconfbadge = '<span style="color:#dc3545;font-weight:700;">&#10007;</span>';
-                        } else if ($iqconf >= 100) {
-                            $iqconfbadge = '<span style="display:inline-block;padding:1px 7px;border-radius:4px;background:#198754;color:#fff;font-size:0.76em;">100%</span>';
-                        } else if ($iqconf >= $iqgreenthr) {
-                            $iqconfbadge = '<span style="display:inline-block;padding:1px 7px;border-radius:4px;background:#198754;color:#fff;font-size:0.76em;">' . $iqconf . '%</span>';
-                        } else if ($iqconf >= 60) {
-                            $iqconfbadge = '<span style="display:inline-block;padding:1px 7px;border-radius:4px;background:#fd7e14;color:#fff;font-size:0.76em;">' . $iqconf . '%</span>';
-                        } else {
-                            $iqconfbadge = '<span style="display:inline-block;padding:1px 7px;border-radius:4px;background:#dc3545;color:#fff;font-size:0.76em;">' . $iqconf . '%</span>';
-                        }
-                  ?>
-                  <tr style="<?= $iqrowbg ?>">
-                    <td>
-                      <code><?= local_rtocompliance_reconcile_h($iqqckey) ?></code>
-                      <input type="hidden" name="qcodes[]" value="<?= local_rtocompliance_reconcile_h($iqqckey) ?>"
-                             id="<?= local_rtocompliance_reconcile_h($iqrowid) ?>-qci"<?= $iqhighconf ? ' disabled' : '' ?>>
-                    </td>
-                    <td><?= $iqmethbadge ?></td>
-                    <td style="text-align:center;">
-                        <?= $iqconfbadge ?>
-                        <?php if ($iqwinner) : ?>
-                      <div style="font-size:0.68em;color:#888;margin-top:3px;line-height:1.5;white-space:nowrap;">
-                        Cov&nbsp;<strong><?= (int)$iqwinner['coverage_pct'] ?>%</strong>
-                        &middot; Pur&nbsp;<strong><?= (int)$iqwinner['purity_pct'] ?>%</strong><br>
-                        Margin&nbsp;<strong><?= (int)($iqufdiag['margin'] ?? 0) ?></strong>
-                            <?php if ((int)($iqufdiag['margin'] ?? 100) <= 5) : ?>
-                        <span style="color:#dc3545;">&#9888;</span>
-                            <?php endif; ?>
-                      </div>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php if ($iqisallhist) : ?>
-                      <span style="font-size:0.83em;color:#6c757d;font-style:italic;">
-                        All records are HISTORICAL_NO_COURSE &mdash; pre-2012 qualification with no Moodle course.
-                        Mapping is not applicable.
-                      </span>
-                      <input type="hidden" name="qcodes[]" value="<?= local_rtocompliance_reconcile_h($iqqckey) ?>" disabled>
-                      <input type="hidden" name="catids[]" value="0" disabled>
-                        <?php else : ?>
-                            <?php if ($iqhighconf) : ?>
-                      <span id="<?= local_rtocompliance_reconcile_h($iqrowid) ?>-nm" style="font-size:0.9em;"><?= local_rtocompliance_reconcile_h($iqrow['catname'] ?: '&mdash;') ?></span>
-                      <a href="#" data-rtoc-qm-override="<?= local_rtocompliance_reconcile_h($iqrowid) ?>"
-                         id="<?= local_rtocompliance_reconcile_h($iqrowid) ?>-ovl"
-                         style="font-size:0.78em;margin-left:6px;color:#6c757d;text-decoration:underline;">Override</a>
-                            <?php endif; ?>
-                      <select name="catids[]" id="<?= local_rtocompliance_reconcile_h($iqrowid) ?>-sel"
-                              class="form-select form-select-sm"
-                              style="font-size:0.85em;max-width:380px;<?= $iqhighconf ? 'display:none;' : '' ?>"
-                              <?= $iqhighconf ? 'disabled' : '' ?>>
-                            <?php foreach ($qmcatoptions as $qmoptid => $qmoptlabel) : ?>
-                        <option value="<?= (int)$qmoptid ?>"<?=
-                            ($iqrow['mapped_catid'] == $qmoptid && $qmoptid > 0) ? ' selected'
-                            : (($qmoptid === 0 && !$iqmapped) ? ' selected' : '')
-                        ?>><?= $qmoptlabel ?></option>
-                            <?php endforeach; ?>
-                      </select>
-                            <?php
-                            if ($iqmethod === 'unit_root_discovery' && !empty($iqufdiag['candidates'])) :
-                                $dtogid = 'ufdiag-' . preg_replace('/[^a-z0-9]/i', '', $iqqckey);
-                            ?>
-                      <div style="margin-top:5px;">
-                        <a href="#" data-rtoc-toggle="<?= $dtogid ?>"
-                           style="font-size:0.75em;color:#0d6efd;text-decoration:none;">&#128300; Discovery details</a>
-                        <div id="<?= $dtogid ?>" style="display:none;margin-top:4px;padding:6px 8px;background:#f0f4ff;border:1px solid #c8d9f8;border-radius:4px;font-size:0.76em;">
-                                <?php
-                                $dtotal    = (int)$iqufdiag['total'];
-                                $dmargin   = (int)($iqufdiag['margin'] ?? 100);
-                                $drunnerup = (int)($iqufdiag['runner_up_conf'] ?? 0);
-                                $dmissing  = $iqufdiag['missing_units'] ?? [];
-                                $dsrc = $iqufdiag['discovery_src'] ?? 'unit_root_heuristic';
-                                $dsrclabel = ($dsrc === 'qual_code')
-                                    ? '<span style="display:inline-block;padding:1px 6px;border-radius:3px;background:#198754;color:#fff;font-size:0.9em;">&#128273; Qualification code in category name</span>'
-                                    : '<span style="display:inline-block;padding:1px 6px;border-radius:3px;background:#0d6efd;color:#fff;font-size:0.9em;">&#128300; Unit-root heuristic (fallback)</span>';
-                                $dunitcode = (int)($iqufdiag['units_via_qual_code'] ?? 0);
-                                $dunitfall = (int)($iqufdiag['units_via_fallback'] ?? 0);
-                                $dunitmix  = (int)($iqufdiag['units_mixed'] ?? 0);
-                                ?>
-                          <div style="margin-bottom:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <span style="color:#555;font-weight:600;font-size:0.9em;">Resolution:</span>
-                                  <?= $dsrclabel ?>
-                          </div>
-                                <?php if ($dunitcode + $dunitfall + $dunitmix > 0) : ?>
-                          <div style="margin-bottom:5px;padding:3px 6px;background:#f8f9fa;border:1px solid #dee2e6;border-radius:3px;font-size:0.85em;">
-                            <strong>Unit resolution trace:</strong>
-                                    <?php if ($dunitcode > 0) :
-?><span style="color:#198754;">&#128273; <?= $dunitcode ?> via qual code</span><?php
-                                    endif; ?>
-                                    <?php if ($dunitmix > 0) :
-?>&nbsp;<span style="color:#fd7e14;">&#9888; <?= $dunitmix ?> mixed</span><?php
-                                    endif; ?>
-                                    <?php if ($dunitfall > 0) :
-?>&nbsp;<span style="color:#0d6efd;">&#128300; <?= $dunitfall ?> via heuristic</span><?php
-                                    endif; ?>
-                          </div>
-                                <?php endif; ?>
-                          <div style="margin-bottom:4px;color:#555;font-style:italic;">
-                            Scored <?= $dtotal ?> NAT unit<?= ($dtotal !== 1) ? 's' : '' ?> against all qualification root candidates.
-                                <?php if ($drunnerup > 0) : ?>
-                              Margin over runner-up: <strong><?= $dmargin ?> pts</strong>
-                                    <?php if ($dmargin <= 5) :
-?><span style="color:#dc3545;font-weight:600;">&#9888; Close call &mdash; review recommended</span><?php
-                                    endif; ?>
-                                <?php endif; ?>
-                          </div>
-                                <?php foreach ($iqufdiag['candidates'] as $dcand) :
-                                    $dcov = (int)$dcand['coverage_pct'];
-                                    $dpur = (int)$dcand['purity_pct'];
-                                    $dcmb = (int)$dcand['combined_pct'];
-                                    $dbr  = (int)$dcand['branch_units'];
-                                    $draw = (int)$dcand['raw_matched'];
-                                    $ddep = (int)$dcand['depth'];
-                                    $dcmbcol = $dcmb >= 90 ? '#198754' : ($dcmb >= 60 ? '#fd7e14' : '#dc3545');
-                          ?>
-                          <div style="margin-bottom:5px;padding:4px 6px;border-radius:3px;<?= $dcand['winner'] ? 'background:#e8f5e9;border:1px solid #a5d6a7;' : 'background:#f8f9fa;border:1px solid #dee2e6;color:#666;' ?>">
-                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                                    <?php if ($dcand['winner']) :
-?><span style="color:#198754;font-weight:700;">&#9654; Winner</span><?php
-                                    else :
-?><span style="color:#aaa;">&#9656; Alt</span><?php
-                                    endif; ?>
-                              <strong><?= local_rtocompliance_reconcile_h($dcand['catname']) ?></strong>
-                              <span style="color:#555;font-size:0.88em;"><?= $draw ?> / <?= $dtotal ?> NAT units &bull; <?= $dbr ?> in branch &bull; depth <?= $ddep ?></span>
-                            </div>
-                            <div style="display:flex;gap:12px;margin-top:3px;font-size:0.88em;">
-                              <span>Coverage: <strong><?= $dcov ?>%</strong></span>
-                              <span>Purity: <strong><?= $dpur ?>%</strong></span>
-                              <span>Combined: <strong style="color:<?= $dcmbcol ?>;"><?= $dcmb ?>%</strong></span>
-                            </div>
-                          </div>
-                                <?php endforeach;
-                                unset($dcand, $dcov, $dpur, $dcmb, $dbr, $draw, $ddep, $dcmbcol); ?>
-                                <?php if (!empty($dmissing)) : ?>
-                          <div style="margin-top:5px;padding:4px 6px;background:#fff3cd;border:1px solid #ffc107;border-radius:3px;font-size:0.88em;">
-                            <strong style="color:#856404;">&#9888; <?= count($dmissing) ?> NAT unit<?= count($dmissing) !== 1 ? 's' : '' ?> not found under winner branch:</strong>
-                            <code style="font-size:0.9em;"><?= local_rtocompliance_reconcile_h(implode(', ', $dmissing)) ?></code>
-                          </div>
-                                <?php endif; ?>
-                                <?php unset($dtotal, $dmargin, $drunnerup, $dmissing, $dsrc, $dsrclabel, $dunitcode, $dunitfall, $dunitmix); ?>
-                        </div>
-                      </div>
-                                <?php unset($dtogid);
-                            endif; ?>
-                        <?php endif; // End: !$iqisallhist ?>
-                    </td>
-                    <td style="text-align:center;"><?= (int)$iqrow['student_count'] ?></td>
-                    <td style="text-align:center;"><?= (int)$iqrow['unit_count'] ?></td>
-                  </tr>
-                  <?php endforeach; ?>
-                  <?php if (empty($importqualrows)) : ?>
-                  <tr><td colspan="6" class="text-muted text-center">No qualification codes found in this import&rsquo;s NAT data.</td></tr>
-                  <?php endif; ?>
-                </tbody>
-              </table>
-              <?php if (!empty($importqualrows)) : ?>
-              <button type="submit" class="btn btn-primary btn-sm" title="Save the manual qualification mapping overrides and re-run the analysis">&#128190; Save Overrides &amp; Re-run</button>
-              <span style="font-size:0.82em;color:#6c757d;margin-left:8px;">Click <em>Override</em> on any auto-mapped row, select a category, then save.</span>
-              <?php endif; ?>
-            </form>
-          </div>
-        </div><!-- /.qual-discovery -->
-
-        <!-- Reconciliation System Checks -->
-        <div class="card mb-3" style="border:2px solid <?= $panelcolor ?>;font-size:0.88em;">
-          <div class="card-header" style="background:<?= $panelcolor ?>;color:#fff;font-weight:600;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem;"
-               data-rtoc-toggle-next="1">
-            <span><?= $pipelineok ? '&#9989;' : '&#9888;' ?> Reconciliation System Checks</span>
-            <span style="display:inline-flex;gap:0.4rem;flex-wrap:wrap;font-size:0.85em;font-weight:400;">
-              <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="Overall check that the matching process ran from start to finish. Tick means it completed.">Pipeline <?= $pipelineok ? '&#9989;' : '&#10060;' ?></span>
-              <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="Check that students in the file were linked to Moodle accounts. Tick means it worked.">Student matching <?= $scstudentok ? '&#9989;' : '&#10060;' ?></span>
-              <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="Check that unit codes were linked to Moodle courses. Tick means it worked.">Course matching <?= $sccourseok ? '&#9989;' : '&#10060;' ?></span>
-              <span style="background:rgba(255,255,255,0.22);padding:1px 9px;border-radius:10px;" title="Check that every qualification was matched to a course category. Tick means all were matched.">Qual mapping <?= $allmapped ? '&#9989;' : '&#10060;' ?></span>
-            </span>
-            <span style="margin-left:auto;font-size:0.8em;font-weight:400;opacity:0.85;">&#9660; detail</span>
-          </div>
-          <div class="card-body" style="display:none;">
-            <table class="table table-sm table-bordered mb-3" style="max-width:520px;">
-              <thead><tr><th title="Stage of the reconciliation pipeline being checked">Pipeline stage</th><th title="Number of records at this stage">Count</th><th title="Whether this stage passed or needs attention">Verdict</th></tr></thead>
-              <tbody>
-                <tr>
-                  <td>NAT client IDs in staging</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagnatclientids) ?></strong></td>
-                  <td><?= $diagnatclientids > 0 ? '&#9989; OK' : '&#10060; NO DATA &mdash; wrong import?' ?></td>
-                </tr>
-                <tr>
-                  <td>Matched to Moodle accounts</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagmatchedusers) ?></strong></td>
-                  <td><?= $diagmatchedusers > 0 ? '&#9989; OK' : '&#10060; 0 matched &mdash; 5-path matching failed entirely' ?></td>
-                </tr>
-                <tr>
-                  <td>Unique NAT unit codes (across all students)</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagnatunits) ?></strong></td>
-                  <td><?= $diagnatunits > 0 ? '&#9989; OK' : '&#10060; NO UNITS in NAT00120' ?></td>
-                </tr>
-                <tr>
-                  <td>Unit codes with a preferred Moodle course</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagunitsmapped) ?> / <?= local_rtocompliance_reconcile_n($diagnatunits) ?></strong></td>
-                  <td><?= $diagunitsmapped > 0 ? ($diagunitsmapped === $diagnatunits ? '&#9989; All mapped' : '&#9888; Partial') : '&#10060; NONE mapped' ?></td>
-                </tr>
-                <tr>
-                  <td>Total actual manual enrolments loaded</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalactual) ?></strong></td>
-                  <td><?= $diagtotalactual > 0 ? '&#9989; OK' : '&#10060; 0 &mdash; no manual enrolments found' ?></td>
-                </tr>
-                <tr>
-                  <td>Verified KEEP (unit in NAT, any delivery)</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalkeep) ?></strong></td>
-                  <td><?= $diagtotalkeep > 0 ? '&#9989; Legitimate enrolments confirmed' : '&#9888; 0 KEEP &mdash; check unit code extraction from courses' ?></td>
-                </tr>
-                <tr>
-                  <td>Enrolments Not Explained by Current NAT</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalremove) ?></strong></td>
-                  <td><?= $diagtotalremove === 0 ? '&#9989; None' : '&#9888; Classified &mdash; see breakdown below' ?></td>
-                </tr>
-                <tr style="background:#e7f3ff;">
-                  <td>POST-IMPORT (created after NAT import date)</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalpostimport) ?></strong></td>
-                  <td><?= $diagtotalpostimport === 0 ? '&#9989; None' : '&#128274; Protected &mdash; do not remove' ?></td>
-                </tr>
-                <?php if ($fridaybackuploaded) : ?>
-                <tr style="background:#f0e7ff;">
-                  <td colspan="3" style="font-weight:600;color:#4b2f8a;">
-                    &#9851; Backup File Analysis &mdash; <?= local_rtocompliance_reconcile_n($diagtotalrestoreall) ?> classified
-                  </td>
-                </tr>
-                <tr style="background:#f8f2ff;">
-                  <td style="padding-left:2rem;">&#8627; RESTORE &mdash; unit still in NAT, no post-import replacement</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalrestore) ?></strong></td>
-                  <td><?= $diagtotalrestore === 0 ? '&#9989; None' : '&#9888; Enrolments to restore' ?></td>
-                </tr>
-                <tr style="background:#f8f2ff;">
-                  <td style="padding-left:2rem;">&#8627; POST_IMPORT_REPLACED &mdash; covered by later enrolment</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalpireplaced) ?></strong></td>
-                  <td><?= $diagtotalpireplaced === 0 ? '&#9989; None' : '&#128274; Already replaced' ?></td>
-                </tr>
-                <tr style="background:#f8f2ff;">
-                  <td style="padding-left:2rem;">&#8627; LEGITIMATE_REMOVE &mdash; unit NOT in student&rsquo;s current NAT</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotallegitremove) ?></strong></td>
-                  <td><?= $diagtotallegitremove === 0 ? '&#9989; None' : '&#9989; Removal was correct' ?></td>
-                </tr>
-                <tr style="background:#f8f2ff;">
-                  <td style="padding-left:2rem;">&#8627; REVIEW &mdash; course has no unit code</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalrtreview) ?></strong></td>
-                  <td><?= $diagtotalrtreview === 0 ? '&#9989; None' : '&#9888; Verify manually' ?></td>
-                </tr>
-                <?php endif; ?>
-                <tr>
-                  <td>Flagged REVIEW (no unit code &mdash; verify manually)</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotalreview) ?></strong></td>
-                  <td><?= $diagtotalreview === 0 ? '&#9989; All enrolments have unit codes' : '&#9888; Some courses have no unit code (orientation, LLN, etc.)' ?></td>
-                </tr>
-                <tr>
-                  <td>ADD recommendations (&ge;50% confidence, unit with no current enrolment)</td>
-                  <td><strong><?= local_rtocompliance_reconcile_n($diagtotaladd) ?></strong></td>
-                  <td><?= $diagtotaladd === 0 ? '&#9989; All units already covered' : '&#9888; Some NAT units have no enrolment in any delivery (see moodle_upload + review_required; unmatched_add shows ' . local_rtocompliance_reconcile_n($totalunmatchedadd) . ' more with no course found)' ?></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div><!-- /.system-checks -->
-
-        <?php if (!empty($removesummary)) : ?>
-            <?php
-            $rmlabels = [
-            'historical_archive'   => ['&#128203; Historical Archive', '#d1ecf1', '#0c5460'],
-            'duplicate_delivery'   => ['&#9654; Duplicate Delivery', '#d1e7dd', '#155724'],
-            'resource_qual_course' => ['&#128218; Resource / Qual-Level Course', '#fff3cd', '#856404'],
-            'foe_deleted'          => ['&#9889; Admin/FOE Deleted', '#f8d7da', '#842029'],
-            'unknown'              => ['&#10067; Unknown / Investigate', '#e2e3e5', '#343a40'],
-            ];
-            $rmtotal = array_sum($removesummary);
-        ?>
-        <div style="margin-top:0.75rem;border:2px solid #fd7e14;border-radius:6px;overflow:hidden;" class="mb-3">
-          <div style="background:#fd7e14;color:#fff;font-weight:700;padding:0.45rem 0.75rem;cursor:pointer;font-size:0.86em;"
-               data-rtoc-toggle-next="1">
-            &#128203; Enrolments Not Explained by Current NAT &mdash; Classification Breakdown (<?= local_rtocompliance_reconcile_n($rmtotal) ?> rows) &mdash; click to expand
-          </div>
-          <div style="padding:0.75rem;background:#fff8f0;font-size:0.85em;display:none;">
-            <p style="margin-bottom:0.5rem;color:#6c757d;">
-              These enrolments are not explained by the student&rsquo;s <em>current</em> NAT data. They are <strong>not necessarily errors</strong>.
-              Download <strong>Potential Incorrect Enrolments</strong> for full detail.
-            </p>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-              <?php foreach ($rmlabels as $rmcls => [$rmlbl, $rmbg, $rmfg]) : ?>
-                    <?php if (!isset($removesummary[$rmcls])) {
-                        continue;
-                    } ?>
-              <div style="background:<?= $rmbg ?>;color:<?= $rmfg ?>;border-radius:6px;padding:0.3rem 0.6rem;display:inline-flex;align-items:center;gap:0.4rem;" title="Number of enrolments in this group that the student&rsquo;s current national report does not explain. These are not necessarily errors.">
-                <strong><?= local_rtocompliance_reconcile_n($removesummary[$rmcls]) ?></strong>
-                <span><?= $rmlbl ?></span>
-              </div>
-              <?php endforeach; ?>
-            </div>
-          </div>
-        </div>
-        <?php endif; ?>
-
-        <?php if ($matchedstudentcount > 0) : ?>
-        <div style="border:2px solid <?= $csautoready ? '#198754' : '#0d6efd' ?>;border-radius:6px;overflow:hidden;" class="mb-3">
-          <div style="background:<?= $csautoready ? '#198754' : '#0d6efd' ?>;color:#fff;font-weight:700;padding:0.45rem 0.75rem;cursor:pointer;font-size:0.86em;"
-               data-rtoc-toggle-next="1">
-            &#127919; Reconciliation Confidence Summary &mdash; <?= $cstotalstudents ?> students scored &mdash; click to expand
-          </div>
-          <div style="padding:0.75rem;background:#f0f9ff;font-size:0.85em;display:none;">
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
-              <div style="background:#d1e7dd;color:#155724;border-radius:6px;padding:0.3rem 0.6rem;" title="Students the tool is almost certain it matched to the right records. Safe to accept."><strong><?= local_rtocompliance_reconcile_n($confstats['High']) ?></strong> &#9989; High (95&ndash;100)</div>
-              <div style="background:#fff3cd;color:#856404;border-radius:6px;padding:0.3rem 0.6rem;" title="Students the tool is fairly sure about. Worth a quick look."><strong><?= local_rtocompliance_reconcile_n($confstats['Medium']) ?></strong> &#9888; Medium (80&ndash;94)</div>
-              <div style="background:#f8d7da;color:#842029;border-radius:6px;padding:0.3rem 0.6rem;" title="Students the tool is unsure about. Please check these."><strong><?= local_rtocompliance_reconcile_n($confstats['Low']) ?></strong> &#128308; Low (60&ndash;79)</div>
-              <div style="background:#e2e3e5;color:#343a40;border-radius:6px;padding:0.3rem 0.6rem;" title="Students the tool could not match with confidence. These need a person to review them."><strong><?= local_rtocompliance_reconcile_n($confstats['Review']) ?></strong> &#10060; Review (&lt;60)</div>
-            </div>
-            <?php if ($csautoready) : ?>
-            <div style="background:#d1e7dd;color:#155724;border-radius:4px;padding:0.4rem 0.6rem;font-weight:600;">
-              &#9989; <?= $cshighpct ?>% of students scored High &mdash; reconciliation engine operating with high confidence.
-            </div>
-            <?php else : ?>
-            <div style="background:#fff3cd;color:#856404;border-radius:4px;padding:0.4rem 0.6rem;">
-              &#9888; <?= $cshighpct ?>% High / <?= $csmedpct ?>% Medium / <?= ($cslowpct + $csrevpct) ?>% Low-or-Review.
-              Review qualification mappings and course unit codes to improve confidence.
-            </div>
-            <?php endif; ?>
-          </div>
-        </div>
-        <?php endif; ?>
-
-        <!-- NAT Classification Exports (match the on-screen panel exactly) -->
-        <?php
-        $ncdneedsreviewcnt = ($ncrowdata['ENROLMENT_GAP_REVIEW']['records'] ?? 0)
-                            + ($ncrowdata['UNLINKED_STUDENT_REVIEW']['records'] ?? 0)
-                            + ($ncrowdata['RECENT_NO_COURSE_REVIEW']['records'] ?? 0);
-        // NCD-URL-FIX (v5.9.222): moodle_url::param() returns void in Moodle 4.x —
-        // chaining ->param('category', ...)->out(false) threw "Call to a member
-        // function out() on string/null". Fix: pre-build each URL object separately
-        // (same pattern as $urlmoodleupload etc. pre-built above).
-        $ncdbase = new moodle_url(
-            '/local/rtocompliance/reconcile.php',
-            [
-                'action'   => 'natclassdownload',
-                'importid' => $importid,
-            ]
-        );
-        $ncdurlneedsreview  = clone $ncdbase;
-        $ncdurlneedsreview->param('category', 'needs_review');
-        $ncdurlenrolgap     = clone $ncdbase;
-        $ncdurlenrolgap->param('category', 'ENROLMENT_GAP_REVIEW');
-        $ncdurlunlinked     = clone $ncdbase;
-        $ncdurlunlinked->param('category', 'UNLINKED_STUDENT_REVIEW');
-        $ncdurlrecentnc     = clone $ncdbase;
-        $ncdurlrecentnc->param('category', 'RECENT_NO_COURSE_REVIEW');
-        $ncdurlhistnc       = clone $ncdbase;
-        $ncdurlhistnc->param('category', 'HISTORICAL_NO_COURSE');
-        // Map category key → [label, btn-class, pre-built url object]
-        $ncdcategorymap = [
-            'ENROLMENT_GAP_REVIEW'    => ['&#128274; Enrolment Gap', 'btn-outline-warning', $ncdurlenrolgap],
-            'UNLINKED_STUDENT_REVIEW' => ['&#10067; Unlinked Students', 'btn-outline-secondary', $ncdurlunlinked],
-            'RECENT_NO_COURSE_REVIEW' => ['&#128270; Recent No Course', 'btn-outline-info', $ncdurlrecentnc],
-            'HISTORICAL_NO_COURSE'    => ['&#128203; Historical (pre-LMS)', 'btn-outline-secondary', $ncdurlhistnc],
+    // ══ NAT RECORD CLASSIFICATION ════════════════════════════════════════════
+    $nccats = [];
+    $ncsumparts = [];
+    foreach ($ncdisplaycats as $nckey => $ncmeta) {
+        $ncrow = $ncrowdata[$nckey];
+        $nclower = strtolower($nckey);
+        $nccats[] = [
+            'icon'       => $ncmeta['icon'],
+            'color'      => $ncmeta['color'],
+            'bg'         => $ncmeta['bg'],
+            'label'      => $rs('drc_r_nc_' . $nclower),
+            'desc'       => $rs('drc_r_nc_' . $nclower . '_desc'),
+            'records'    => $n($ncrow['records']),
+            'students'   => $n($ncrow['students']),
+            'hasrecords' => $ncrow['records'] > 0,
         ];
-        ?>
-        <h6 style="margin-top:1.25rem;margin-bottom:0.4rem;font-weight:700;color:#495057;">&#128202; NAT Classification Exports</h6>
-        <p style="font-size:0.82em;color:#6c757d;margin-bottom:0.6rem;">
-          These files are generated directly from the same <code>nat_classification</code> table that drives the on-screen panel &mdash;
-          row counts always match what you see above. Use these for auditor-facing exports.
-        </p>
-        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.25rem;">
-          <?php if ($ncdneedsreviewcnt > 0) : ?>
-          <a href="<?= local_rtocompliance_reconcile_h($ncdurlneedsreview->out(false)) ?>"
-             class="btn btn-warning btn-sm" download>
-            &#9888; Needs Review (combined) &mdash; <?= local_rtocompliance_reconcile_n($ncdneedsreviewcnt) ?> rows
-          </a>
-          <?php endif; ?>
-          <?php foreach ($ncdcategorymap as $ncdcat => [$ncdlbl, $ncdbtncls, $ncdurl]) :
-                $ncdcnt = $ncrowdata[$ncdcat]['records'] ?? 0;
-                if ($ncdcnt === 0) {
-                    continue;
+        $ncsumparts[] = $n($ncrow['records']);
+    }
+    $ncchecks = [];
+    foreach ([1 => $rccheck1pass, 2 => $rccheck2pass, 3 => $rccheck3pass, 4 => $rccheck4pass, 5 => $rccheck5pass] as $ncci => $nccpass) {
+        $ncchecks[] = ['pass' => (bool) $nccpass, 'label' => $rs('drc_r_nc_check' . $ncci)];
+    }
+
+    // ══ QUALIFICATION DISCOVERY ═══════════════════════════════════════════════
+    $qmparts = [];
+    if ($qmcntcathier) {
+        $qmparts[] = s($rs('drc_r_qm_bycat', $qmcntcathier));
+    }
+    if ($qmcntfingerp) {
+        $qmparts[] = s($rs('drc_r_qm_byroot', $qmcntfingerp));
+    }
+    if ($qmcntmanual) {
+        $qmparts[] = s($rs('drc_r_qm_manual', $qmcntmanual));
+    }
+    if ($qmneedsattn) {
+        $qmparts[] = '<strong>' . s($rs('drc_r_qm_needattn', $qmneedsattn)) . '</strong>';
+    }
+    $qmattention = '';
+    if ($qmneedsattn > 0) {
+        $qmattention = '<strong>&#9888; ' . s($rs($qmneedsattn > 1 ? 'drc_r_qm_attention' : 'drc_r_qm_attention_one', $qmneedsattn)) . '</strong>';
+        if ($qmcntunmapped) {
+            $qmattention .= ' ' . $rs('drc_r_qm_attn_unmapped', $qmcntunmapped);
+        }
+        if ($qmcntlowconf) {
+            $qmattention .= ' ' . $rs('drc_r_qm_attn_lowconf', $qmcntlowconf);
+        }
+    }
+    $qmrows = [];
+    foreach ($importqualrows as $iqqckey => $iqrow) {
+        $iqmapped   = ($iqrow['mapped_catid'] !== null);
+        $iqconf     = (int)($iqrow['confidence'] ?? 0);
+        $iqmethod   = (string)$iqrow['method'];
+        $iqhighconf = ($iqmapped && (
+            ($iqmethod === 'unit_root_discovery' && $iqconf >= 90) ||
+            ($iqmethod !== 'unit_root_discovery' && $iqconf >= 80)
+        ));
+        $iqrowid    = 'qm-' . preg_replace('/[^a-z0-9]/i', '', $iqqckey);
+        $iqufdiag   = $ufqualfingerdiag[$iqqckey] ?? null;
+        $iqwinner = null;
+        if ($iqufdiag && !empty($iqufdiag['candidates'])) {
+            foreach ($iqufdiag['candidates'] as $iqwc) {
+                if (!empty($iqwc['winner'])) {
+                    $iqwinner = $iqwc;
+                    break;
                 }
-          ?>
-          <a href="<?= local_rtocompliance_reconcile_h($ncdurl->out(false)) ?>"
-             class="btn <?= $ncdbtncls ?> btn-sm" download>
-                <?= $ncdlbl ?> &mdash; <?= local_rtocompliance_reconcile_n($ncdcnt) ?> rows
-          </a>
-          <?php endforeach; ?>
-        </div>
+            }
+        }
+        $iqisallhist = !empty($qmallhistquals[$iqqckey]);
+        if ($iqisallhist) {
+            $iqrowbg = 'background:#f4f4f4;';
+        } else if (!$iqmapped) {
+            $iqrowbg = 'background:#fff3f3;';
+        } else if (!$iqhighconf) {
+            $iqrowbg = 'background:#fffbf0;';
+        } else {
+            $iqrowbg = '';
+        }
+        $iqgreenthr = ($iqmethod === 'unit_root_discovery') ? 90 : 80;
+        $iqconfclass = '';
+        if (!$iqisallhist && $iqmapped) {
+            if ($iqconf >= $iqgreenthr || $iqconf >= 100) {
+                $iqconfclass = '#198754';
+            } else if ($iqconf >= 60) {
+                $iqconfclass = '#fd7e14';
+            } else {
+                $iqconfclass = '#dc3545';
+            }
+        }
+        $iqoptions = [];
+        foreach ($qmcatoptions as $qmoptid => $qmoptlabel) {
+            $iqoptions[] = [
+                'value'    => (int)$qmoptid,
+                'label'    => $qmoptlabel,
+                'selected' => ($iqrow['mapped_catid'] == $qmoptid && $qmoptid > 0) || ($qmoptid === 0 && !$iqmapped),
+            ];
+        }
+        $iqdiag = false;
+        if (!$iqisallhist && $iqmethod === 'unit_root_discovery' && !empty($iqufdiag['candidates'])) {
+            $dtotal    = (int)$iqufdiag['total'];
+            $dmargin   = (int)($iqufdiag['margin'] ?? 100);
+            $drunnerup = (int)($iqufdiag['runner_up_conf'] ?? 0);
+            $dmissing  = $iqufdiag['missing_units'] ?? [];
+            $dunitcode = (int)($iqufdiag['units_via_qual_code'] ?? 0);
+            $dunitfall = (int)($iqufdiag['units_via_fallback'] ?? 0);
+            $dunitmix  = (int)($iqufdiag['units_mixed'] ?? 0);
+            $dcands = [];
+            foreach ($iqufdiag['candidates'] as $dcand) {
+                $dcmb = (int)$dcand['combined_pct'];
+                $dcands[] = [
+                    'winner'        => !empty($dcand['winner']),
+                    'catname'       => $dcand['catname'],
+                    'summary'       => $rs('drc_r_qm_candsummary', (object) [
+                        'matched' => (int)$dcand['raw_matched'],
+                        'total'   => $dtotal,
+                        'branch'  => (int)$dcand['branch_units'],
+                        'depth'   => (int)$dcand['depth'],
+                    ]),
+                    'coverage'      => (int)$dcand['coverage_pct'],
+                    'purity'        => (int)$dcand['purity_pct'],
+                    'combined'      => $dcmb,
+                    'combinedcolor' => $dcmb >= 90 ? '#198754' : ($dcmb >= 60 ? '#fd7e14' : '#dc3545'),
+                ];
+            }
+            $iqdiag = [
+                'togid'        => 'ufdiag-' . preg_replace('/[^a-z0-9]/i', '', $iqqckey),
+                'srcqual'      => ($iqufdiag['discovery_src'] ?? 'unit_root_heuristic') === 'qual_code',
+                'hastrace'     => $dunitcode + $dunitfall + $dunitmix > 0,
+                'viacode'      => $dunitcode,
+                'mixed'        => $dunitmix,
+                'viafall'      => $dunitfall,
+                'scored'       => $rs($dtotal !== 1 ? 'drc_r_qm_scored' : 'drc_r_qm_scored_one', $dtotal),
+                'hasrunnerup'  => $drunnerup > 0,
+                'margin'       => $dmargin,
+                'closecall'    => $dmargin <= 5,
+                'candidates'   => $dcands,
+                'missing'      => !empty($dmissing) ? implode(', ', $dmissing) : '',
+                'missinglabel' => $rs(count($dmissing) !== 1 ? 'drc_r_qm_missing' : 'drc_r_qm_missing_one', count($dmissing)),
+            ];
+        }
+        $qmrows[] = [
+            'rowstyle'    => $iqrowbg,
+            'code'        => $iqqckey,
+            'rowid'       => $iqrowid,
+            'highconf'    => $iqhighconf,
+            'methcat'     => $iqmethod === 'category_hierarchy',
+            'methroot'    => $iqmethod === 'unit_root_discovery',
+            'methmanual'  => $iqmethod === 'manual',
+            'methnone'    => !in_array($iqmethod, ['category_hierarchy', 'unit_root_discovery', 'manual'], true),
+            'confallhist' => $iqisallhist,
+            'confnone'    => !$iqisallhist && !$iqmapped,
+            'confclass'   => $iqconfclass,
+            'confvalue'   => ($iqconf >= 100 ? 100 : $iqconf) . '%',
+            'winner'      => $iqwinner ? [
+                'coverage'  => (int)$iqwinner['coverage_pct'],
+                'purity'    => (int)$iqwinner['purity_pct'],
+                'margin'    => (int)($iqufdiag['margin'] ?? 0),
+                'closecall' => (int)($iqufdiag['margin'] ?? 100) <= 5,
+            ] : false,
+            'allhist'     => $iqisallhist,
+            'catname'     => $iqrow['catname'] ?: '—',
+            'options'     => $iqoptions,
+            'diag'        => $iqdiag,
+            'students'    => (int)$iqrow['student_count'],
+            'units'       => (int)$iqrow['unit_count'],
+        ];
+    }
 
-        <!-- All CSV Downloads -->
-        <h6 style="margin-top:0;margin-bottom:0.6rem;font-weight:700;color:#495057;">&#128229; ADD Engine Exports (for Moodle bulk import)</h6>
-        <p style="font-size:0.85em;color:#6c757d;margin-bottom:0.75rem;">
-          Built by the ADD engine during analysis &mdash; confidence-filtered and formatted for Moodle bulk import.
-          If links expire, click <strong>Re-run Analysis</strong> to regenerate. All files include a UTF-8 BOM.
-        </p>
-        <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:1rem;">
-          <a href="<?= $urlmoodleupload->out(false) ?>" class="btn btn-success btn-sm" download="moodle_upload.csv">
-            &#10133; Enrol File &mdash; <?= local_rtocompliance_reconcile_n(count($moodleuploadbuffer)) ?> student rows (<?= local_rtocompliance_reconcile_n($totalmoodleupload) ?> enrolments)
-          </a>
-          <a href="<?= $urlreviewrequired->out(false) ?>" class="btn btn-warning btn-sm" download="review_required.csv">
-            &#9888; Review Required &mdash; <?= local_rtocompliance_reconcile_n($totalreviewrequired) ?> rows
-          </a>
-          <a href="<?= $urlunmatchedadd->out(false) ?>" class="btn btn-secondary btn-sm" download="unmatched_add.csv">
-            &#10067; Unmatched / Ignore &mdash; <?= local_rtocompliance_reconcile_n($totalunmatchedadd) ?> rows
-          </a>
-          <a href="<?= $urlmissing->out(false) ?>" class="btn btn-outline-primary btn-sm" download="missing_enrolments.csv">
-            &#10133; All Missing &mdash; <?= local_rtocompliance_reconcile_n($totalmissing) ?> rows (&ge;50% conf)
-          </a>
-          <a href="<?= $urlextra->out(false) ?>" class="btn btn-outline-danger btn-sm" download="extra_enrolments.csv">
-            &#10134; Potential Incorrect &mdash; <?= local_rtocompliance_reconcile_n($totalextra) ?> rows
-          </a>
-          <a href="<?= $urlpostimport->out(false) ?>" class="btn btn-outline-primary btn-sm" download="post_import_enrolments.csv">
-            &#128274; Protected Post-Import &mdash; <?= local_rtocompliance_reconcile_n($totalpostimport) ?> rows
-          </a>
-          <a href="<?= $urlreview->out(false) ?>" class="btn btn-outline-warning btn-sm" download="review_enrolments.csv">
-            &#9888; Non-AVETMISS Courses &mdash; <?= local_rtocompliance_reconcile_n($totalreview) ?> rows
-          </a>
-          <?php if ($fridaybackuploaded) : ?>
-          <a href="<?= $urlrestore->out(false) ?>" class="btn btn-outline-secondary btn-sm" download="restore_candidates.csv">
-            &#128260; Backup File &mdash; <?= local_rtocompliance_reconcile_n($restoreallcount) ?> rows
-          </a>
-          <?php endif; ?>
-          <a href="<?= $urlsummary->out(false) ?>" class="btn btn-secondary btn-sm" download="student_summary.csv">
-            &#128203; Student Summary &mdash; <?= local_rtocompliance_reconcile_n($matchedstudentcount) ?> rows (linked students only<?= $unmatchedstudentcount > 0 ? '; ' . local_rtocompliance_reconcile_n($unmatchedstudentcount) . ' unlinked excluded' : '' ?>)
-          </a>
-          <a href="<?= $urlaudit->out(false) ?>" class="btn btn-dark btn-sm" download="audit_report.csv">
-            &#128196; Full Audit Report
-          </a>
-        </div>
+    // ══ RECONCILIATION SYSTEM CHECKS ══════════════════════════════════════════
+    $ok = '&#9989; ' . s($rs('drc_r_sc_ok'));
+    $none = '&#9989; ' . s($rs('drc_r_sc_none'));
+    $sc = function (string $key, string $count, string $verdict, string $rowstyle = '', bool $indent = false) use ($rs) {
+        return ['header' => false, 'label' => $rs('drc_r_sc_' . $key), 'count' => $count, 'verdict' => $verdict,
+            'rowstyle' => $rowstyle, 'indent' => $indent];
+    };
+    $scrows = [
+        $sc('natids', $n($diagnatclientids), $diagnatclientids > 0 ? $ok : '&#10060; ' . $rs('drc_r_sc_natids_bad')),
+        $sc('matched', $n($diagmatchedusers), $diagmatchedusers > 0 ? $ok : '&#10060; ' . $rs('drc_r_sc_matched_bad')),
+        $sc('units', $n($diagnatunits), $diagnatunits > 0 ? $ok : '&#10060; ' . $rs('drc_r_sc_units_bad')),
+        $sc(
+            'unitsmapped',
+            $n($diagunitsmapped) . ' / ' . $n($diagnatunits),
+            $diagunitsmapped > 0
+                ? ($diagunitsmapped === $diagnatunits ? '&#9989; ' . $rs('drc_r_sc_allmapped') : '&#9888; ' . $rs('drc_r_sc_partial'))
+                : '&#10060; ' . $rs('drc_r_sc_nonemapped')
+        ),
+        $sc('actual', $n($diagtotalactual), $diagtotalactual > 0 ? $ok : '&#10060; ' . $rs('drc_r_sc_actual_bad')),
+        $sc('keep', $n($diagtotalkeep), $diagtotalkeep > 0 ? '&#9989; ' . $rs('drc_r_sc_keep_ok') : '&#9888; ' . $rs('drc_r_sc_keep_bad')),
+        $sc('remove', $n($diagtotalremove), $diagtotalremove === 0 ? $none : '&#9888; ' . $rs('drc_r_sc_remove_bad')),
+        $sc(
+            'postimport',
+            $n($diagtotalpostimport),
+            $diagtotalpostimport === 0 ? $none : '&#128274; ' . $rs('drc_r_sc_postimport_bad'),
+            'background:#e7f3ff;'
+        ),
+    ];
+    if ($fridaybackuploaded) {
+        $scrows[] = ['header' => true, 'label' => '&#9851; ' . $rs('drc_r_sc_backup', $n($diagtotalrestoreall))];
+        $scrows[] = $sc('restore', $n($diagtotalrestore), $diagtotalrestore === 0 ? $none : '&#9888; ' . $rs('drc_r_sc_restore_bad'), 'background:#f8f2ff;', true);
+        $scrows[] = $sc('replaced', $n($diagtotalpireplaced), $diagtotalpireplaced === 0 ? $none : '&#128274; ' . $rs('drc_r_sc_replaced_bad'), 'background:#f8f2ff;', true);
+        $scrows[] = $sc('legit', $n($diagtotallegitremove), $diagtotallegitremove === 0 ? $none : '&#9989; ' . $rs('drc_r_sc_legit_bad'), 'background:#f8f2ff;', true);
+        $scrows[] = $sc('rtreview', $n($diagtotalrtreview), $diagtotalrtreview === 0 ? $none : '&#9888; ' . $rs('drc_r_sc_rtreview_bad'), 'background:#f8f2ff;', true);
+    }
+    $scrows[] = $sc('review', $n($diagtotalreview), $diagtotalreview === 0
+        ? '&#9989; ' . $rs('drc_r_sc_review_ok') : '&#9888; ' . $rs('drc_r_sc_review_bad'));
+    $scrows[] = $sc('add', $n($diagtotaladd), $diagtotaladd === 0
+        ? '&#9989; ' . $rs('drc_r_sc_add_ok') : '&#9888; ' . $rs('drc_r_sc_add_bad', $n($totalunmatchedadd)));
 
-        <!-- Developer tools -->
-        <h6 style="font-weight:700;color:#495057;margin-bottom:0.5rem;">&#128268; Developer Tools</h6>
-        <div style="background:#fff8e6;border:1px solid #ffe0a0;border-radius:6px;padding:0.6rem 0.85rem;font-size:0.82em;color:#6c757d;margin-bottom:0.6rem;">
-          <strong style="color:#856404;">&#128274; qualdebug DB table is deprecated.</strong>
-          The <code>local_rtocompliance_qualdebug</code> table is a partial scoring diagnostic (covers only a subset of qualifications).
-          For authoritative, complete record classification use <code>local_rtocompliance_nat_classification</code>
-          or download from the <em>NAT Classification Exports</em> section above. Do not make decisions from qualdebug.
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem;">
-          <a href="<?= $urlambiguous->out(false) ?>" class="btn btn-outline-info btn-sm" download="ambiguous_unit_mappings.csv">
-            &#9874; Ambiguous Unit Mappings
-          </a>
-          <a href="<?= $urlcourseaudit->out(false) ?>" class="btn btn-outline-secondary btn-sm" download="course_unit_validation.csv">
-            &#128196; Course Unit Validation
-          </a>
-          <a href="<?= $urldebug->out(false) ?>" class="btn btn-outline-danger btn-sm" download="missing_enrolments_debug.csv">
-            &#128030; ADD Engine Debug CSV
-            <?php if ($totalunresolved > 0) : ?>
-              <br><small><?= local_rtocompliance_reconcile_n($totalunresolved) ?> UNRESOLVED included</small>
-            <?php endif; ?>
-          </a>
-          <a href="<?= local_rtocompliance_reconcile_h($rerunurl) ?>" class="btn btn-outline-secondary btn-sm">
-            &#128260; Re-run Analysis
-          </a>
-        </div>
+    // ══ NOT-EXPLAINED BREAKDOWN ═══════════════════════════════════════════════
+    $removepanel = false;
+    if (!empty($removesummary)) {
+        $rmlabels = [
+            'historical_archive'   => ['&#128203;', '#d1ecf1', '#0c5460'],
+            'duplicate_delivery'   => ['&#9654;', '#d1e7dd', '#155724'],
+            'resource_qual_course' => ['&#128218;', '#fff3cd', '#856404'],
+            'foe_deleted'          => ['&#9889;', '#f8d7da', '#842029'],
+            'unknown'              => ['&#10067;', '#e2e3e5', '#343a40'],
+        ];
+        $rmitems = [];
+        foreach ($rmlabels as $rmcls => [$rmicon, $rmbg, $rmfg]) {
+            if (!isset($removesummary[$rmcls])) {
+                continue;
+            }
+            $rmitems[] = ['count' => $n($removesummary[$rmcls]), 'icon' => $rmicon, 'bg' => $rmbg, 'fg' => $rmfg,
+                'label' => $rs('drc_r_rm_' . $rmcls)];
+        }
+        $removepanel = ['total' => $n(array_sum($removesummary)), 'items' => $rmitems];
+    }
 
-      </div>
-    </details><!-- /.advanced -->
+    // ══ CONFIDENCE SUMMARY ════════════════════════════════════════════════════
+    $confpanel = false;
+    if ($matchedstudentcount > 0) {
+        $confpanel = [
+            'color'     => $csautoready ? '#198754' : '#0d6efd',
+            'total'     => $cstotalstudents,
+            'high'      => $n($confstats['High']),
+            'medium'    => $n($confstats['Medium']),
+            'low'       => $n($confstats['Low']),
+            'review'    => $n($confstats['Review']),
+            'autoready' => $csautoready,
+            'highpct'   => $cshighpct,
+            'breakdown' => $rs('drc_r_cf_breakdown', (object) [
+                'high' => $cshighpct,
+                'medium' => $csmedpct,
+                'low' => $cslowpct + $csrevpct,
+            ]),
+        ];
+    }
 
-    <div class="alert alert-info" style="font-size:0.88em;margin-bottom:1.5rem;max-width:820px;">
-      <strong>This tool is read-only.</strong>
-      No enrolments have been added or removed. All decisions to act on these reports must be made by an administrator.
-    </div>
+    // ══ NAT CLASSIFICATION EXPORTS (match the on-screen panel exactly) ════════
+    $ncdneedsreviewcnt = ($ncrowdata['ENROLMENT_GAP_REVIEW']['records'] ?? 0)
+                        + ($ncrowdata['UNLINKED_STUDENT_REVIEW']['records'] ?? 0)
+                        + ($ncrowdata['RECENT_NO_COURSE_REVIEW']['records'] ?? 0);
+    // NCD-URL-FIX (v5.9.222): moodle_url::param() returns void in Moodle 4.x — pre-build
+    // each URL object separately (same pattern as $urlmoodleupload etc. pre-built above).
+    $ncdbase = new moodle_url(
+        '/local/rtocompliance/reconcile.php',
+        [
+            'action'   => 'natclassdownload',
+            'importid' => $importid,
+        ]
+    );
+    $ncdbuttons = [];
+    if ($ncdneedsreviewcnt > 0) {
+        $ncdurl = clone $ncdbase;
+        $ncdurl->param('category', 'needs_review');
+        $ncdbuttons[] = ['url' => $ncdurl->out(false), 'cls' => 'btn-warning', 'icon' => '&#9888;',
+            'label' => $rs('drc_r_ncd_needsreview', $n($ncdneedsreviewcnt))];
+    }
+    // Map category key → [icon, btn-class].
+    $ncdcategorymap = [
+        'ENROLMENT_GAP_REVIEW'    => ['&#128274;', 'btn-outline-warning'],
+        'UNLINKED_STUDENT_REVIEW' => ['&#10067;', 'btn-outline-secondary'],
+        'RECENT_NO_COURSE_REVIEW' => ['&#128270;', 'btn-outline-info'],
+        'HISTORICAL_NO_COURSE'    => ['&#128203;', 'btn-outline-secondary'],
+    ];
+    foreach ($ncdcategorymap as $ncdcat => [$ncdicon, $ncdbtncls]) {
+        $ncdcnt = $ncrowdata[$ncdcat]['records'] ?? 0;
+        if ($ncdcnt === 0) {
+            continue;
+        }
+        $ncdurl = clone $ncdbase;
+        $ncdurl->param('category', $ncdcat);
+        $ncdbuttons[] = ['url' => $ncdurl->out(false), 'cls' => $ncdbtncls, 'icon' => $ncdicon,
+            'label' => $rs('drc_r_ncd_' . strtolower($ncdcat), $n($ncdcnt))];
+    }
 
-    <p>
-      <a href="<?= local_rtocompliance_reconcile_h($rerunurl) ?>" class="btn btn-outline-secondary btn-sm">&#128260; Re-run Analysis</a>
-      &nbsp;
-      <a href="<?= local_rtocompliance_reconcile_h($tmpbackurl) ?>" class="btn btn-secondary btn-sm">&#8592; Back to Reconciliation Tool</a>
-    </p>
+    // ══ ADD ENGINE EXPORTS ════════════════════════════════════════════════════
+    $dl = fn(moodle_url $u, string $cls, string $file, string $icon, string $label) =>
+        ['url' => $u->out(false), 'cls' => $cls, 'download' => $file, 'icon' => $icon, 'label' => $label];
+    $downloads = [
+        $dl($urlmoodleupload, 'btn-success', 'moodle_upload.csv', '&#10133;', $rs('drc_r_dl_upload', (object) [
+            'rows' => $n(count($moodleuploadbuffer)),
+            'enrolments' => $n($totalmoodleupload),
+        ])),
+        $dl($urlreviewrequired, 'btn-warning', 'review_required.csv', '&#9888;', $rs('drc_r_dl_reviewrequired', $n($totalreviewrequired))),
+        $dl($urlunmatchedadd, 'btn-secondary', 'unmatched_add.csv', '&#10067;', $rs('drc_r_dl_unmatched', $n($totalunmatchedadd))),
+        $dl($urlmissing, 'btn-outline-primary', 'missing_enrolments.csv', '&#10133;', $rs('drc_r_dl_missing', $n($totalmissing))),
+        $dl($urlextra, 'btn-outline-danger', 'extra_enrolments.csv', '&#10134;', $rs('drc_r_dl_extra', $n($totalextra))),
+        $dl($urlpostimport, 'btn-outline-primary', 'post_import_enrolments.csv', '&#128274;', $rs('drc_r_dl_postimport', $n($totalpostimport))),
+        $dl($urlreview, 'btn-outline-warning', 'review_enrolments.csv', '&#9888;', $rs('drc_r_dl_review', $n($totalreview))),
+    ];
+    if ($fridaybackuploaded) {
+        $downloads[] = $dl($urlrestore, 'btn-outline-secondary', 'restore_candidates.csv', '&#128260;', $rs('drc_r_dl_restore', $n($restoreallcount)));
+    }
+    $downloads[] = $dl($urlsummary, 'btn-secondary', 'student_summary.csv', '&#128203;', $unmatchedstudentcount > 0
+        ? $rs('drc_r_dl_summary_excl', (object) ['rows' => $n($matchedstudentcount), 'unlinked' => $n($unmatchedstudentcount)])
+        : $rs('drc_r_dl_summary', $n($matchedstudentcount)));
+    $downloads[] = $dl($urlaudit, 'btn-dark', 'audit_report.csv', '&#128196;', $rs('drc_r_dl_audit'));
 
-    </div>
-    <?php
+    $devbuttons = [
+        $dl($urlambiguous, 'btn-outline-info', 'ambiguous_unit_mappings.csv', '&#9874;', $rs('drc_r_dev_ambiguous')),
+        $dl($urlcourseaudit, 'btn-outline-secondary', 'course_unit_validation.csv', '&#128196;', $rs('drc_r_dev_courseaudit')),
+        $dl($urldebug, 'btn-outline-danger', 'missing_enrolments_debug.csv', '&#128030;', $rs('drc_r_dev_debug'))
+            + ['sub' => $totalunresolved > 0 ? $rs('drc_r_dev_unresolved', $n($totalunresolved)) : ''],
+        ['url' => $rerunurl, 'cls' => 'btn-outline-secondary', 'download' => '', 'icon' => '&#128260;', 'label' => $rs('drc_r_rerun')],
+    ];
+
+    // Version 5.9.404: open the layout wrap + left sidebar + content (this analyse
+    // view previously rendered a bare rtoc-main-content with no sidebar). As in
+    // local_rtocompliance_render_nav_header(), the outer wrapper is left for the browser to close.
+    echo html_writer::start_div('rtoc-layout-wrap') . local_rtocompliance_render_sidebar()
+        . html_writer::start_div('rtoc-main-content');
+    echo $OUTPUT->render_from_template('local_rtocompliance/reconcile_results', [
+        'backurl'     => $backurl ?? $tmpbackurl,
+        'rerunurl'    => $rerunurl,
+        'importlabel' => $importlabel,
+        'importid'    => (int)$importid,
+        'ceo'         => [
+            'title'       => $rs('drc_r_ceo_title', $ceoa),
+            'matched'     => $n($ceomatchedrecs),
+            'hist'        => $n($ceohistrecs),
+            'managed'     => $n($ceomanagedrecs),
+            'managedzero' => $ceomanagedrecs === 0,
+            'managedsub'  => $rs($ceomanagedrecs === 0 ? 'drc_r_ceo_managed_none' : 'drc_r_ceo_managed_sub'),
+            'note'        => $rs($ceomanagedrecs > 0 ? 'drc_r_ceo_note_managed' : 'drc_r_ceo_note', $ceoa),
+        ],
+        'natfiles'    => $natfilebuttons,
+        'classification' => [
+            'unlinked'  => $ncunlinkedstudents > 0
+                ? $rs($ncunlinkedstudents !== 1 ? 'drc_r_nc_unlinked' : 'drc_r_nc_unlinked_one', $n($ncunlinkedstudents)) : '',
+            'source'    => $rs('drc_r_nc_source', (object) [
+                'importid' => (int)$importid,
+                'records' => $n($nctotalrows),
+                'students' => $n($nctotalstudents),
+            ]),
+            'cats'      => $nccats,
+            'total'     => $n($nctotalrows),
+            'totalnote' => $rs('drc_r_nc_totalnote', (object) [
+                'sum' => implode(' + ', $ncsumparts),
+                'total' => $n($nctotalrows),
+                'importid' => (int)$importid,
+            ]),
+            'checks'    => $ncchecks,
+        ],
+        'runstamp'    => [
+            'generated' => $runtimestamp,
+            'release'   => $pluginrelease,
+            'token'     => $runshorttoken,
+            'missing'   => $runmissinghash,
+            'upload'    => $runuploadhash,
+            'review'    => $runreviewhash,
+        ],
+        'stats'       => [
+            'students'   => $n($nctotalstudents),
+            'matchrate'  => $hdmatchrate . '%',
+            'matchok'    => $ncunlinkedstudents === 0,
+            'matchsub'   => $rcunlinked > 0 ? $rs('drc_r_st_unlinked', $n($rcunlinked)) : $rs('drc_r_st_alllinked'),
+            'qualok'     => $allmapped,
+            'qualvalue'  => $allmapped ? '100%' : (count($qualmap) . '/' . (count($qualmap) + $qmcntunmapped)),
+            'qualsub'    => $allmapped ? $rs('drc_r_st_allmapped') : $rs('drc_r_st_unmapped', $qmcntunmapped),
+            'confok'     => $csautoready,
+            'confvalue'  => $rs('drc_r_st_highpct', $cshighpct),
+            'confsub'    => $rs('drc_r_st_confsub', (object) ['high' => $n($confstats['High']), 'total' => $n($cstotalstudents)]),
+            'hasbackup'  => (bool) $fridaybackuploaded,
+            'restoreany' => $totalrestore > 0,
+            'restore'    => $n($totalrestore),
+            'restoresub' => $fridaybackuploaded ? $rs('drc_r_st_restoresub', $n($restoreallcount)) : '',
+        ],
+        'qm'          => [
+            'color'     => $qmpanelcolor,
+            'icon'      => $qmpanelicon,
+            'summary'   => implode(' &middot; ', $qmparts),
+            'open'      => !$qmpanelok,
+            'mapnote'   => (string) ($analysemapnote ?? ''),
+            'sesskey'   => sesskey(),
+            'importid'  => (int)$importid,
+            'exporturl' => (new moodle_url('/local/rtocompliance/reconcile.php', ['action' => 'exportmapping', 'sesskey' => sesskey()]))->out(false),
+            'attention' => $qmattention,
+            'saveurl'   => $qmsaveurl,
+            'rows'      => $qmrows,
+            'norows'    => empty($importqualrows),
+        ],
+        'sc'          => [
+            'color'    => $panelcolor,
+            'pipeline' => $pipelineok,
+            'student'  => $scstudentok,
+            'course'   => $sccourseok,
+            'qual'     => $allmapped,
+            'rows'     => $scrows,
+        ],
+        'remove'      => $removepanel,
+        'conf'        => $confpanel,
+        'ncd'         => $ncdbuttons,
+        'downloads'   => $downloads,
+        'dev'         => $devbuttons,
+    ]);
+    echo html_writer::end_div();
     echo $OUTPUT->footer();
     exit;
 }
-
 // ─────────────────────────────────────────────────────────────────────────────
 // DEFAULT PAGE — import selector
 // ─────────────────────────────────────────────────────────────────────────────
@@ -6476,232 +6103,96 @@ $imports = $DB->get_records_sql(
     50
 );
 
+// The plugin's stylesheet is scoped to this body class, which admin_externalpage_setup() pages
+// do not get on their own (the results view above adds it the same way).
+$PAGE->add_body_class('path-local-rtocompliance');
 echo $OUTPUT->header();
 // Version 5.9.404: render the plugin's left-hand sidebar (this page was missing it). This
 // opens rtoc-layout-wrap + sidebar + rtoc-main-content, replacing the bare
 // rtoc-main-content div that previously left the page with no sidebar.
-echo local_rtocompliance_render_nav_header('NAT Reconciliation');
-echo local_rtocompliance_page_banner('NAT Reconciliation');
-?>
+echo local_rtocompliance_render_nav_header(get_string('drc_idx_title', 'local_rtocompliance'));
+echo local_rtocompliance_page_banner(get_string('drc_idx_title', 'local_rtocompliance'));
 
-<h3>&#128202; NAT Enrolment Reconciliation Tool</h3>
-
-<div class="alert alert-info" style="font-size:0.92em;max-width:780px;">
-  <strong>Read-only reconciliation — this tool never modifies Moodle.</strong><br>
-  Select a NAT import below.  The tool uses a unit-centric engine: for each student it compares
-  their NAT unit codes against the unit codes extracted from their actual Moodle enrolments.
-  An enrolment in <em>any</em> delivery of a NAT unit is considered legitimate (<strong>KEEP</strong>).
-  Enrolments not in NAT that were created <em>after</em> the NAT import date are protected as
-  <strong>POST-IMPORT</strong> — these are legitimate admin or IMIS enrolments and must <strong>not</strong> be removed.
-  Enrolments not in NAT that predate the import are classified as <strong>Enrolments Not Explained by Current NAT</strong> — automatically categorised by root cause (historical archive, duplicate delivery, resource course, admin-deleted, or unknown) with per-row confidence and recommendation.
-  Enrolments in courses with <em>no</em> unit code are separated into a manual review list (<strong>REVIEW</strong>)
-  — typically Orientation, LLN, or other non-unit courses; never auto-remove these.
-  NAT units with no enrolment coverage generate an ADD recommendation.
-  Optionally upload a Backup File CSV to detect <strong>RESTORE</strong> candidates — enrolments from a
-  general Moodle enrolments export that are currently missing from Moodle.
-</div>
-
-<?php if (empty($imports)) : ?>
-<div class="alert alert-warning">No NAT imports found.  Please upload a NAT file via the
-  <a href="<?= (new moodle_url('/local/rtocompliance/data_import.php'))->out() ?>">Data Import</a> page first.</div>
-<?php else : ?>
-<form method="post" action="" enctype="multipart/form-data" style="max-width:720px;">
-  <input type="hidden" name="action" value="analyse">
-  <input type="hidden" name="sesskey" value="<?= sesskey() ?>">
-
-  <div class="form-group">
-    <label for="importid" style="font-weight:600;">Select NAT Import</label>
-    <?php
-    // ── Duplicate import detection (v5.9.212) ─────────────────────────────────
-    // Multiple imports sharing the same collection year almost always mean the
-    // same NAT file was uploaded more than once (e.g. imports 16, 17, 18).
-    // Flag them so the admin knows to select the most recent one.
-    $yeargroups = [];
-    foreach ($imports as $gi) {
-        $gy = trim((string)($gi->collectionyear ?? ''));
-        if ($gy === '') {
-            continue;
-        }
-        $yeargroups[$gy][] = (int)$gi->id;
+// ── Duplicate import detection (v5.9.212) ─────────────────────────────────
+// Multiple imports sharing the same collection year almost always mean the
+// same NAT file was uploaded more than once (e.g. imports 16, 17, 18).
+// Flag them so the admin knows to select the most recent one.
+$yeargroups = [];
+foreach ($imports as $gi) {
+    $gy = trim((string)($gi->collectionyear ?? ''));
+    if ($gy === '') {
+        continue;
     }
-    $dupyears = array_filter($yeargroups, fn($ids) => count($ids) > 1);
-    $dupimportids = [];
-    foreach ($dupyears as $dyids) {
-        $latestid = max($dyids);
-        foreach ($dyids as $did) {
-            if ($did !== $latestid) {
-                $dupimportids[$did] = true;
-            }
+    $yeargroups[$gy][] = (int)$gi->id;
+}
+$dupyears = array_filter($yeargroups, fn($ids) => count($ids) > 1);
+$dupimportids = [];
+foreach ($dupyears as $dyids) {
+    $latestid = max($dyids);
+    foreach ($dyids as $did) {
+        if ($did !== $latestid) {
+            $dupimportids[$did] = true;
         }
     }
-    if (!empty($dupyears)) : ?>
-    <div class="alert alert-warning" style="max-width:720px;font-size:0.9em;margin-bottom:1rem;">
-      <strong>&#9888; Possible duplicate imports detected.</strong><br>
-        <?php foreach ($dupyears as $gy => $dyids) : ?>
-      Collection year <strong><?= htmlspecialchars($gy) ?></strong>
-      has <?= count($dyids) ?> imports (<?php echo '#' . implode(', #', $dyids); ?>).
-        <?php endforeach; ?>
-      Always use the <strong>most recent</strong> import for each year as your source of truth.
-      Earlier uploads of the same NAT file contain identical student data and produce
-      the same (or worse) results — importing the same file twice does not improve accuracy.
-    </div>
-    <?php endif; ?>
-    <select name="importid" id="importid" class="form-control" required>
-      <option value="">— choose an import —</option>
-      <?php foreach ($imports as $imp) :
-            $iid    = (int)$imp->id;
-            $iyear  = trim((string)($imp->collectionyear ?? ''));
-            $label  = 'Import #' . $iid;
-            if ($iyear !== '') {
-                $label .= ' (' . htmlspecialchars($iyear) . ')';
-            }
-            $label .= ' — ' . date('d M Y', (int)$imp->timecreated);
-            $label .= ' — ' . number_format((int)$imp->totalstudents) . ' students';
-            $label .= ' / ' . number_format((int)$imp->totalenrolments) . ' enrolments';
-            if (isset($dupimportids[$iid])) {
-                $label .= '  ⚠ POSSIBLE DUPLICATE — use a later import';
-            }
-      ?>
-      <option value="<?= $iid ?>"
-            <?= ($importid === $iid ? 'selected' : '') ?>>
-            <?= htmlspecialchars($label) ?>
-      </option>
-      <?php endforeach; ?>
-    </select>
-    <small class="form-text text-muted">
-      Showing the 50 most recent imports.  Use the latest complete import as your source of truth.
-    </small>
-  </div>
+}
+$duplines = [];
+foreach ($dupyears as $gy => $dyids) {
+    $duplines[] = ['text' => get_string('drc_idx_dup_year', 'local_rtocompliance', (object) [
+        'year' => s($gy),
+        'count' => count($dyids),
+        'ids' => '#' . implode(', #', $dyids),
+    ])];
+}
 
-  <div class="form-group mt-3">
-    <label for="traceclientids" style="font-weight:600;">Trace students <span style="font-weight:400;color:#6c757d;">(optional — one Client ID per line, or comma-separated)</span></label>
-    <textarea name="traceclientids" id="traceclientids" class="form-control" rows="4"
-              placeholder="e.g.&#10;8215&#10;12043&#10;7901"
-              style="font-family:monospace;font-size:0.9em;"><?= local_rtocompliance_reconcile_h($traceclientids !== '' ? $traceclientids : $traceclientid) ?></textarea>
-    <small class="form-text text-muted">
-      Enter one or more NAT Client IDs (one per line or comma-separated).  Each matched student
-      gets a separate panel showing: unit-by-unit NAT coverage, date-aware delivery key, actual
-      manual enrolments with KEEP / REMOVE / POST-IMPORT verdict, and any ADD recommendations.
-    </small>
-  </div>
-
-  <div class="form-group mt-3" style="border:1px solid #dee2e6;border-radius:6px;padding:1rem;background:#f8f9fa;">
-    <label for="fridaybackup" style="font-weight:600;">
-      Backup File CSV
-      <span style="font-weight:400;color:#6c757d;">(optional — enables RESTORE detection)</span>
-    </label>
-    <div style="margin-top:0.4rem;">
-      <input type="file" name="fridaybackup" id="fridaybackup" class="form-control-file" accept=".csv">
-    </div>
-    <small class="form-text text-muted" style="margin-top:0.5rem;display:block;">
-      Upload a general Moodle enrolments CSV export. When provided, the tool compares it
-      against the current Moodle state and identifies enrolments that appear in the backup
-      but are currently missing — classified as <strong>RESTORE</strong> candidates.<br>
-      Expected columns (0-indexed): [2]&nbsp;user_id, [11]&nbsp;course_id (Moodle IDs).
-    </small>
-  </div>
-
-  <div class="form-group mt-3" style="border:1px solid #b8d4f0;border-radius:6px;padding:1rem;background:#f0f8ff;">
-    <label for="mapping_csv" style="font-weight:600;">
-      &#128196; Qualification Mapping CSV
-      <span style="font-weight:400;color:#555;">(optional &mdash; override automatic qualification discovery)</span>
-    </label>
-    <p style="font-size:0.88em;color:#555;margin:0.4rem 0 0.6rem;">
-      Normally the reconciliation engine automatically discovers the correct Moodle qualification root by analysing the
-      category hierarchy and unit structure. Upload a CSV only if you need to override that automatic mapping —
-      for example, unusual category structures, multiple branches with similar confidence, or restoring a previously
-      approved mapping after a migration.
-    </p>
-    <div style="margin-top:0.5rem;">
-      <input type="file" name="mapping_csv" id="mapping_csv" class="form-control-file" accept=".csv,.txt">
-    </div>
-    <small class="form-text text-muted" style="margin-top:0.6rem;display:block;">
-      <strong>Format:</strong> 2 columns — <strong>column 1</strong> = NAT qualcode, <strong>column 2</strong> = numeric Moodle category ID (recommended) or exact category name.<br>
-      <strong>Matching:</strong> numeric IDs are preferred; category names are matched exactly (case-insensitive). No partial matching — if an exact name match cannot be found, that row is reported as an error.<br>
-      <strong>Examples:</strong> <code>ABC12345,25</code> &nbsp;or&nbsp; <code>ABC12345,a Diploma qualification (ABC12345)</code><br>
-      <strong>Existing mappings</strong> not in the CSV are left unchanged. Uploaded rows are saved as manual overrides and the auto-discovery engine will not overwrite them on future runs.<br>
-      <strong>Important:</strong> map to the qualification <em>root</em> category only — not to semester, archive, RPL or delivery sub-folders.
-    </small>
-  </div>
-
-  <button type="submit" class="btn btn-primary" title="Run the reconciliation analysis for the selected import">
-    &#128202; Run Reconciliation Analysis
-  </button>
-  <a href="<?= (new moodle_url('/local/rtocompliance/data_import.php'))->out() ?>"
-     class="btn btn-outline-secondary" style="margin-left:0.5rem;">
-    &#8592; Back to Data Import
-  </a>
-</form>
-
-<hr style="margin-top:2rem;">
-
-<h5 style="margin-top:1.5rem;">&#128203; What the reports contain</h5>
-<div class="row" style="max-width:900px;">
-    <?php
-    $reportdocs = [
-      ['missing_enrolments.csv',
-       'btn-danger',
-       'Missing Units (ADD)',
-       'One row per NAT unit code with no active enrolment in any Moodle delivery. Shows the recommended preferred course.<br>
-        Columns: username, idnumber, firstname, lastname, courseid, shortname, fullname, category, unit_code, reason.'],
-      ['extra_enrolments.csv',
-       'btn-danger',
-       'Genuine Mismatches (REMOVE)',
-       'One row per enrolment where a unit code <em>was</em> extracted from the course but is absent from the student\'s NAT data.<br>
-        Columns: username, idnumber, firstname, lastname, courseid, shortname, fullname, category, unit_code, reason.'],
-      ['review_enrolments.csv',
-       'btn-warning',
-       'Manual Review (REVIEW)',
-       'One row per enrolment in a course with <em>no</em> extractable unit code (orientation, LLN, community courses, etc.).<br>
-        <strong>Do not auto-remove.</strong> An administrator must verify whether each enrolment is legitimate.<br>
-        Columns: username, idnumber, firstname, lastname, courseid, shortname, fullname, category, reason.'],
-      ['post_import_enrolments.csv',
-       'btn-primary',
-       'Post-Import Enrolments (POST-IMPORT)',
-       'Enrolments not in NAT data but created <strong>after</strong> the NAT import date — these are legitimate<br>
-        admin or IMIS enrolments and must <strong>not</strong> be removed.<br>
-        Columns: username, idnumber, firstname, lastname, courseid, shortname, fullname, category, unit_code, enrol_date, reason.'],
-      ['student_summary.csv',
-       'btn-secondary',
-       'Student Summary',
-       'One row per student with unit-code totals.<br>
-        Columns: username, student, nat_units, units_covered, units_missing, extra_enrolments, post_import_enrolments, restore_candidates, review_enrolments.'],
-      ['audit_report.csv',
-       'btn-dark',
-       'Full Audit Report',
-       'One row per enrolment with action: KEEP / ADD / REMOVE / POST-IMPORT / RESTORE / REVIEW.<br>
-        Columns: username, student, courseid, course, category, unit_code, unit_in_nat, enrolled, action.'],
-      ['ambiguous_unit_mappings.csv',
-       'btn-info',
-       'Ambiguous Unit Mappings',
-       'Every NAT unit code that maps to 2 or more Moodle courses, with delivery key, category, visibility,
-        manual enrolment count, and whether each course was selected as the reconciler\'s fallback choice.<br>
-        Columns: unit_code, course_id, shortname, fullname, category, visible, delivery_key, manual_enrolments, is_chosen_fallback.'],
-      ['course_unit_validation.csv',
-       'btn-secondary',
-       'Course Unit Validation',
-       'All Moodle courses scanned by the reconciler, showing how the unit code was extracted and any data-quality flags.<br>
-        Columns: course_id, shortname, fullname, extracted_unit_code, extraction_source, codes_in_fullname, codes_in_fullname_list, flags.<br>
-        <strong>Flags:</strong> <code>NO_UNIT_CODE</code> — no valid AVETMISS code found;
-        <code>MULTIPLE_IN_FULLNAME</code> — fullname contains more than one unit code;
-        <code>INCONSISTENT_SOURCES</code> — idnumber, shortname and fullname yield different codes.'],
+$importoptions = [];
+foreach ($imports as $imp) {
+    $iid   = (int)$imp->id;
+    $iyear = trim((string)($imp->collectionyear ?? ''));
+    $a = (object) [
+        'id'          => $iid,
+        'year'        => $iyear,
+        'date'        => date('d M Y', (int)$imp->timecreated),
+        'students'    => number_format((int)$imp->totalstudents),
+        'enrolments'  => number_format((int)$imp->totalenrolments),
     ];
-    foreach ($reportdocs as [$filename, $btnclass, $title, $desc]) : ?>
-  <div class="col-md-6" style="margin-bottom:1rem;">
-    <div class="card h-100">
-      <div class="card-body" style="font-size:0.88em;">
-        <p style="margin-bottom:0.3rem;">
-          <strong class="badge <?= $btnclass ?>" style="font-size:0.85em;"><?= $filename ?></strong>
-        </p>
-        <p style="font-weight:600;margin-bottom:0.25rem;"><?= $title ?></p>
-        <p style="color:#6c757d;margin-bottom:0;"><?= $desc ?></p>
-      </div>
-    </div>
-  </div>
-    <?php endforeach; ?>
-</div>
-<?php endif; ?>
+    $key = 'drc_idx_option' . ($iyear !== '' ? '_year' : '') . (isset($dupimportids[$iid]) ? '_dup' : '');
+    $importoptions[] = [
+        'id'       => $iid,
+        'label'    => get_string($key, 'local_rtocompliance', $a),
+        'selected' => $importid === $iid,
+    ];
+}
 
-</div>
-<?php
+$reportdocs = [];
+foreach (
+    [
+        ['missing_enrolments.csv', 'btn-danger', 'missing'],
+        ['extra_enrolments.csv', 'btn-danger', 'extra'],
+        ['review_enrolments.csv', 'btn-warning', 'review'],
+        ['post_import_enrolments.csv', 'btn-primary', 'postimport'],
+        ['student_summary.csv', 'btn-secondary', 'summary'],
+        ['audit_report.csv', 'btn-dark', 'audit'],
+        ['ambiguous_unit_mappings.csv', 'btn-info', 'ambiguous'],
+        ['course_unit_validation.csv', 'btn-secondary', 'courseaudit'],
+    ] as [$filename, $btnclass, $dockey]
+) {
+    $reportdocs[] = [
+        'filename' => $filename,
+        'btnclass' => $btnclass,
+        'title'    => get_string('drc_doc_' . $dockey . '_title', 'local_rtocompliance'),
+        'desc'     => get_string('drc_doc_' . $dockey . '_desc', 'local_rtocompliance'),
+    ];
+}
+
+echo $OUTPUT->render_from_template('local_rtocompliance/reconcile_index', [
+    'noimports'     => empty($imports),
+    'dataimporturl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+    'sesskey'       => sesskey(),
+    'hasdups'       => !empty($dupyears),
+    'dupyears'      => $duplines,
+    'imports'       => $importoptions,
+    'tracevalue'    => $traceclientids !== '' ? $traceclientids : $traceclientid,
+    'reportdocs'    => $reportdocs,
+]);
+echo html_writer::end_div();
 echo $OUTPUT->footer();

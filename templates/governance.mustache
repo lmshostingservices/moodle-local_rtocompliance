@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/governance
+
+    Governance register page: header, requirements card, tabs, notices and one tab's table or empty state.
+
+    Context variables required for this template:
+    * heading - Page heading.
+    * addbutton - Add button: url, label, tooltip.
+    * tabs - Tabs: url, label, active.
+    * notices - Warning cards: heading, text.
+    * table - Table context for local_rtocompliance/trainers_register_table (or null).
+    * empty - Empty state: iconhtml, heading, text, url, label, tooltip (or null).
+
+    Example context (json):
+    {
+        "heading": "Governance Register",
+        "addbutton": {"url": "https://example.com/add", "label": "Add Governing Person", "tooltip": "Add a person"},
+        "tabs": [{"url": "https://example.com/t", "label": "Governing Persons", "active": true}],
+        "notices": [{"heading": "10 Business Day Requirement", "text": "Notify ASQA."}],
+        "table": null,
+        "empty": {"iconhtml": "", "heading": "No Governing Persons Recorded", "text": "Add directors.",
+                  "url": "https://example.com/add", "label": "Add Governing Person", "tooltip": "Add a person"}
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+        {{#addbutton}}<a href="{{url}}" class="btn btn-primary" title="{{tooltip}}">{{label}}</a>{{/addbutton}}
+    </div>
+    <div class="info-card">
+        <h4>{{#str}} gov_req_title, local_rtocompliance {{/str}}</h4>
+        <p><strong>{{#str}} gov_std41_label, local_rtocompliance {{/str}}</strong> {{#str}} gov_std41_text, local_rtocompliance {{/str}}<br><strong>{{#str}} gov_std42_label, local_rtocompliance {{/str}}</strong> {{#str}} gov_std42_text, local_rtocompliance {{/str}}</p>
+    </div>
+    <div class="tab-nav">
+        {{#tabs}}<a href="{{url}}" class="{{#active}}active{{/active}}">{{label}}</a>{{/tabs}}
+    </div>
+    {{#notices}}
+    <div class="info-card warning">
+        <h4>{{heading}}</h4>
+        <p>{{text}}</p>
+    </div>
+    {{/notices}}
+    {{#table}}{{> local_rtocompliance/trainers_register_table }}{{/table}}
+    {{#empty}}
+    <div class="empty-state">
+        {{{iconhtml}}}
+        <h3>{{heading}}</h3>
+        <p>{{text}}</p>
+        <a href="{{url}}" class="btn btn-primary" title="{{tooltip}}">{{label}}</a>
+    </div>
+    {{/empty}}
+</div>

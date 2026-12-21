@@ -1,0 +1,146 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/workforce_management
+
+    VET workforce management page with the workforce check calculator (driven by
+    local_rtocompliance/workforce_management, which relies on the wfm-* element ids).
+
+    Context variables required for this template:
+    * doclist - "What to document here" items.
+    * unitmapplaceholder - Placeholder text for the unit map textarea.
+    * related - Related page buttons: url, label, tooltip.
+
+    Example context (json):
+    {
+        "doclist": ["Current workforce summary"],
+        "unitmapplaceholder": "BSBCRT511 | Sarah Jones",
+        "related": [{"url": "https://example.com/trainers.php", "label": "Trainer & Assessor Register", "tooltip": "Open"}]
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} gwf_title, local_rtocompliance {{/str}}</h2>
+    </div>
+    <div class="info-card">
+        <h4>{{#str}} gwf_std_title, local_rtocompliance {{/str}}</h4>
+        <p><strong>{{#str}} gwf_std_label, local_rtocompliance {{/str}}</strong> {{#str}} gwf_std_text1, local_rtocompliance {{/str}}<br><br>{{#str}} gwf_std_text2, local_rtocompliance {{/str}}</p>
+    </div>
+    <div class="info-card gwf-mt">
+        <h4>{{#str}} gwf_doc_title, local_rtocompliance {{/str}}</h4>
+        <ul class="gwf-doclist">
+            {{#doclist}}<li>{{.}}</li>{{/doclist}}
+        </ul>
+    </div>
+    <div class="info-card gwf-mt">
+        <h4>{{#str}} gwf_check_title, local_rtocompliance {{/str}}</h4>
+        <p>{{#str}} gwf_check_text, local_rtocompliance {{/str}}</p>
+
+        <div class="wfm-section">
+            <h5>{{#str}} gwf_step1, local_rtocompliance {{/str}}</h5>
+            <div class="wfm-input-row">
+                <div>
+                    <label>{{#str}} gwf_trainers, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-trainers" class="wfm-input" min="1" value="2">
+                </div>
+                <div>
+                    <label>{{#str}} gwf_students, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-students" class="wfm-input" min="1" value="20">
+                </div>
+            </div>
+            <div class="wfm-input-row">
+                <div>
+                    <label>{{#str}} gwf_mode, local_rtocompliance {{/str}}</label>
+                    <select id="wfm-mode" class="wfm-input">
+                        <option value="face-to-face">{{#str}} gwf_mode_f2f, local_rtocompliance {{/str}}</option>
+                        <option value="online">{{#str}} gwf_mode_online, local_rtocompliance {{/str}}</option>
+                        <option value="workplace">{{#str}} gwf_mode_workplace, local_rtocompliance {{/str}}</option>
+                        <option value="mixed">{{#str}} gwf_mode_mixed, local_rtocompliance {{/str}}</option>
+                    </select>
+                </div>
+                <div>
+                    <label>{{#str}} gwf_fte, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-fte" class="wfm-input" min="1" max="40" value="20">
+                    <small class="gwf-hint">{{#str}} gwf_fte_hint, local_rtocompliance {{/str}}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="wfm-section">
+            <h5>{{#str}} gwf_step2, local_rtocompliance {{/str}}</h5>
+            <div class="wfm-input-row">
+                <div>
+                    <label>{{#str}} gwf_quals, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-quals" class="wfm-input" min="1" value="1">
+                </div>
+                <div>
+                    {{! BUG-WFD-FIELD FIX: this field is the count of assessments per qualification (wfmRun() "assessPerQual"). }}
+                    <label>{{#str}} gwf_assess, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-assess" class="wfm-input" min="1" value="5">
+                </div>
+            </div>
+            <div class="wfm-input-row">
+                <div>
+                    {{! BUG-WFD-FIELD FIX: direct number input for the average marking hours per assessment. }}
+                    <label>{{#str}} gwf_assesshours, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-assess-type" class="wfm-input" min="0.5" max="20" step="0.5" value="2">
+                </div>
+                <div>
+                    <label>{{#str}} gwf_weeks, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-weeks" class="wfm-input" min="1" max="52" value="10">
+                    <small class="gwf-hint">{{#str}} gwf_weeks_hint, local_rtocompliance {{/str}}</small>
+                </div>
+            </div>
+            <div class="wfm-input-row">
+                <div>
+                    <label>{{#str}} gwf_capacity, local_rtocompliance {{/str}}</label>
+                    <input type="number" id="wfm-capacity" class="wfm-input" min="1" value="30">
+                    <small class="gwf-hint">{{#str}} gwf_capacity_hint, local_rtocompliance {{/str}}</small>
+                </div>
+                <div></div>
+            </div>
+        </div>
+
+        <div class="wfm-section">
+            <h5>{{#str}} gwf_step3, local_rtocompliance {{/str}}</h5>
+            <p class="gwf-step3-text">{{#str}} gwf_step3_text, local_rtocompliance {{/str}}</p>
+            <textarea id="wfm-unit-map" class="wfm-input gwf-unitmap" rows="6" placeholder="{{unitmapplaceholder}}"></textarea>
+            <div id="wfm-mapping-output"></div>
+        </div>
+
+        <div id="wfm-result" class="wfm-result-card gwf-result">
+            <p class="gwf-result-hint">{{#str}} gwf_result_hint, local_rtocompliance {{/str}}</p>
+        </div>
+
+        <div id="wfm-alerts"></div>
+
+        <div id="wfm-trainer-output" class="gwf-trainer-output"></div>
+
+        <div id="wfm-compliance-section" class="gwf-compliance-section">
+            <h5 class="gwf-summary-title">{{#str}} gwf_summary_title, local_rtocompliance {{/str}}</h5>
+            <p class="gwf-summary-text">{{#str}} gwf_summary_text, local_rtocompliance {{/str}}</p>
+            <div id="wfm-compliance-text" class="wfm-compliance-text"></div>
+        </div>
+    </div>
+
+    <div class="gwf-related">
+        <h4 class="gwf-related-title">{{#str}} gwf_related, local_rtocompliance {{/str}}</h4>
+        <div class="gwf-related-links">
+            {{#related}}<a href="{{url}}" class="btn btn-outline-primary btn-sm" title="{{tooltip}}">{{label}}</a>{{/related}}
+        </div>
+    </div>
+</div>

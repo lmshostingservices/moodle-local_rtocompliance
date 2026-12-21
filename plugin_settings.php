@@ -68,7 +68,7 @@ $PAGE->add_body_class('path-local-rtocompliance');
 if ($data = data_submitted()) {
     require_sesskey();
     $count = admin_write_settings($data);
-    $msg  = ($count > 0) ? get_string('changessaved') : get_string('nochanges');
+    $msg  = ($count > 0) ? get_string('changessaved') : get_string('lib_ps_nochanges', 'local_rtocompliance');
     $type = ($count > 0)
         ? \core\output\notification::NOTIFY_SUCCESS
         : \core\output\notification::NOTIFY_INFO;
@@ -79,69 +79,62 @@ if ($data = data_submitted()) {
 $adminroot    = admin_get_root(false, true);
 $settingspage = $adminroot->locate($section, true);
 
-// Tab definitions (section key => display label).
+// Tab definitions (section key => display label string key).
 $tabs = [
-    'local_rtocompliance_settings'    => 'RTO Details',
-    'local_rtocompliance_api'         => 'Platform API',
-    'local_rtocompliance_certs'       => 'Certificates',
-    'local_rtocompliance_usi'         => 'USI Settings',
-    'local_rtocompliance_autosurvey'  => 'Auto-Survey',
-    'local_rtocompliance_asqa2025'    => 'ASQA 2025',
-    'local_rtocompliance_statefunding' => 'State Funding',
-    'local_rtocompliance_maintenance' => 'Maintenance',
+    'local_rtocompliance_settings'    => 'rtodetails',
+    'local_rtocompliance_api'         => 'lib_ps_tab_api',
+    'local_rtocompliance_certs'       => 'certificates',
+    'local_rtocompliance_usi'         => 'lib_ps_tab_usi',
+    'local_rtocompliance_autosurvey'  => 'lib_ps_tab_autosurvey',
+    'local_rtocompliance_asqa2025'    => 'lib_ps_tab_asqa2025',
+    'local_rtocompliance_statefunding' => 'lib_nav_state_funding',
+    'local_rtocompliance_maintenance' => 'maintenancesettings',
 ];
+
+$templatedata = [
+    'tabs' => [],
+    'notice' => '',
+    'hasform' => false,
+    'formaction' => $thisurl->out(false),
+    'sesskey' => sesskey(),
+    'section' => $section,
+    'settingshtml' => '',
+];
+foreach ($tabs as $tabsection => $tablabelkey) {
+    $templatedata['tabs'][] = [
+        'url' => (new moodle_url('/local/rtocompliance/plugin_settings.php', ['section' => $tabsection]))->out(false),
+        'label' => get_string($tablabelkey, 'local_rtocompliance'),
+        'active' => ($tabsection === $section),
+    ];
+}
+
+if (!$settingspage instanceof admin_settingpage) {
+    $templatedata['notice'] = $OUTPUT->notification(
+        get_string('lib_ps_section_notfound', 'local_rtocompliance', s($section)),
+        'error'
+    );
+} else if (empty($settingspage->settings)) {
+    $templatedata['notice'] = $OUTPUT->notification(
+        get_string('lib_ps_section_empty', 'local_rtocompliance'),
+        'info'
+    );
+} else {
+    $templatedata['hasform'] = true;
+    foreach ($settingspage->settings as $setting) {
+        // Headings ignore $data; all others use the stored value for pre-filling.
+        $value = ($setting instanceof admin_setting_heading) ? '' : $setting->get_setting();
+        $templatedata['settingshtml'] .= $setting->output_html($value, '');
+    }
+}
 
 // ── Output ────────────────────────────────────────────────────────────────────
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
-    'Plugin Settings',
+    get_string('pluginsettings', 'local_rtocompliance'),
     null,
     null,
     'settings'
 );
-echo local_rtocompliance_page_banner('Plugin Settings');
-
-// Tab bar.
-echo '<div class="rtoc-stabs" role="tablist">';
-foreach ($tabs as $tabsection => $tablabel) {
-    $active = ($tabsection === $section) ? ' rtoc-stab-active' : '';
-    $taburl = (new moodle_url('/local/rtocompliance/plugin_settings.php', ['section' => $tabsection]))->out(false);
-    echo '<a href="' . $taburl . '" class="rtoc-stab' . $active . '" role="tab">'
-       . htmlspecialchars($tablabel) . '</a>';
-}
-echo '</div>';
-
-echo '<div class="rtoc-settings-body">';
-
-if (!$settingspage instanceof admin_settingpage) {
-    echo $OUTPUT->notification(
-        'Settings section "' . s($section) . '" not found. The plugin may need to be reinstalled.',
-        'error'
-    );
-} else if (empty($settingspage->settings)) {
-    echo $OUTPUT->notification(
-        'No settings are available for this section.',
-        'info'
-    );
-} else {
-    $formaction = $thisurl->out(false);
-    echo '<form method="post" action="' . $formaction . '"'
-       . ' enctype="multipart/form-data" id="adminsettings" autocomplete="on">';
-    echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-    echo '<input type="hidden" name="return" value="' . s($section) . '">';
-
-    foreach ($settingspage->settings as $setting) {
-        // Headings ignore $data; all others use the stored value for pre-filling.
-        $value = ($setting instanceof admin_setting_heading) ? '' : $setting->get_setting();
-        echo $setting->output_html($value, '');
-    }
-
-    echo '<div class="rtoc-settings-save">';
-    echo '<button type="submit" class="btn btn-primary">'
-       . get_string('savechanges') . '</button>';
-    echo '</div>';
-    echo '</form>';
-}
-
-echo '</div>'; // .rtoc-settings-body
+echo local_rtocompliance_page_banner(get_string('pluginsettings', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/lib_plugin_settings', $templatedata);
 echo $OUTPUT->footer();

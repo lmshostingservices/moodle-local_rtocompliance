@@ -39,8 +39,8 @@ $id = optional_param('id', 0, PARAM_INT);
 $filter = optional_param('filter', 'all', PARAM_ALPHA);
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/alerts.php', ['filter' => $filter]));
-$PAGE->set_title('Compliance Alerts');
-$PAGE->navbar->add('Compliance Alerts');
+$PAGE->set_title(get_string('galr_title', 'local_rtocompliance'));
+$PAGE->navbar->add(get_string('galr_title', 'local_rtocompliance'));
 
 $predictor = new compliance_predictor();
 
@@ -49,7 +49,7 @@ if ($action === 'scan' && confirm_sesskey()) {
     audit_logger::log('scan', audit_logger::ENTITY_ALERT, 0, null, 'Compliance scan executed', null, ['alerts_count' => count($alerts)]);
     redirect(
         new moodle_url('/local/rtocompliance/alerts.php'),
-        count($alerts) . ' compliance checks completed. ' . count($alerts) . ' alerts generated/updated.',
+        get_string('galr_scandone', 'local_rtocompliance', count($alerts)),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -74,7 +74,7 @@ if ($action === 'acknowledge' && $id > 0 && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/alerts.php', ['filter' => $filter]),
-        'Alert acknowledged.',
+        get_string('galr_acknowledged', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -99,7 +99,7 @@ if ($action === 'resolve' && $id > 0 && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/alerts.php', ['filter' => $filter]),
-        'Alert resolved.',
+        get_string('galr_resolved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -123,40 +123,15 @@ if ($action === 'dismiss' && $id > 0 && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/alerts.php', ['filter' => $filter]),
-        'Alert dismissed.',
+        get_string('galr_dismissed', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_INFO
     );
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Compliance Alerts');
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Predictive Compliance Alerts');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'scan', 'sesskey' => sesskey()]),
-    'Run Compliance Scan',
-    ['class' => 'btn btn-primary']
-);
-echo html_writer::end_div();
 
 $summary = $predictor->get_compliance_summary();
-
-$statuscolor = '#22c55e';
-$statusicon = '✓';
-if ($summary['overall_status'] === 'critical') {
-    $statuscolor = '#ef4444';
-    $statusicon = '!';
-} else if ($summary['overall_status'] === 'warning') {
-    $statuscolor = '#f59e0b';
-    $statusicon = '⚠';
-} else if ($summary['overall_status'] === 'attention') {
-    $statuscolor = '#3b82f6';
-    $statusicon = 'i';
-}
 
 $statuscardcolor = 'green';
 if ($summary['overall_status'] === 'critical') {
@@ -167,9 +142,8 @@ if ($summary['overall_status'] === 'critical') {
     $statuscardcolor = 'blue';
 }
 
-echo html_writer::start_div('form-card', ['style' => 'margin-bottom: 24px;']);
 $statuskey = 'alerts_status_' . $summary['overall_status'];
-echo local_rtocompliance_render_stat_cards([
+$statcardshtml = local_rtocompliance_render_stat_cards([
     ['label' => get_string('alerts_card_status', 'local_rtocompliance'),
         'value' => get_string_manager()->string_exists($statuskey, 'local_rtocompliance')
             ? get_string($statuskey, 'local_rtocompliance') : ucfirst($summary['overall_status']),
@@ -185,147 +159,66 @@ echo local_rtocompliance_render_stat_cards([
     ['label' => get_string('alerts_card_low', 'local_rtocompliance'), 'value' => $summary['by_severity']['low'],
         'color' => 'green', 'icon' => 'check'],
 ]);
-echo html_writer::end_div();
 
-echo html_writer::start_div('filter-tabs', ['id' => 'filters', 'style' => 'margin-bottom: 20px; display: flex; gap: 8px; flex-wrap: wrap;']);
-$filters = ['all' => 'All', 'critical' => 'Critical', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low'];
-foreach ($filters as $key => $label) {
-    $class = $filter === $key ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+$filterlabels = [
+    'all' => get_string('galr_f_all', 'local_rtocompliance'),
+    'critical' => get_string('alerts_card_critical', 'local_rtocompliance'),
+    'high' => get_string('alerts_card_high', 'local_rtocompliance'),
+    'medium' => get_string('alerts_card_medium', 'local_rtocompliance'),
+    'low' => get_string('alerts_card_low', 'local_rtocompliance'),
+];
+$filterbuttons = [];
+foreach ($filterlabels as $key => $label) {
     $url = new moodle_url('/local/rtocompliance/alerts.php', ['filter' => $key]);
-    echo html_writer::link(
-        $url->out(false) . '#filters',
-        $label,
-        ['class' => $class]
-    );
+    $filterbuttons[] = ['url' => $url->out(false) . '#filters', 'label' => $label, 'active' => $filter === $key];
 }
-echo html_writer::end_div();
 
 $severityfilter = $filter === 'all' ? null : $filter;
 $alerts = $predictor->get_active_alerts($severityfilter);
 
-if ($alerts) {
-    echo html_writer::start_div('alerts-list');
-
-    foreach ($alerts as $alert) {
-        $severityclass = 'alert-info';
-        $severitybg = '#f0f9ff';
-        $severityborder = '#0ea5e9';
-
-        if ($alert->severity === 'critical') {
-            $severityclass = 'alert-critical';
-            $severitybg = '#fef2f2';
-            $severityborder = '#ef4444';
-        } else if ($alert->severity === 'high') {
-            $severityclass = 'alert-high';
-            $severitybg = '#fffbeb';
-            $severityborder = '#f59e0b';
-        } else if ($alert->severity === 'medium') {
-            $severityclass = 'alert-medium';
-            $severitybg = '#f0f9ff';
-            $severityborder = '#3b82f6';
-        } else if ($alert->severity === 'low') {
-            $severityclass = 'alert-low';
-            $severitybg = '#f9fafb';
-            $severityborder = '#6b7280';
-        }
-
-        echo html_writer::start_div(
-            'alert-card',
-            [
-                'style' => "background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);",
-            ]
-        );
-
-        echo html_writer::start_div('', ['style' => 'display: flex; justify-content: space-between; align-items: flex-start;']);
-
-        echo html_writer::start_div('');
-        echo html_writer::tag(
-            'span',
-            ucfirst($alert->severity),
-            [
-                'class' => 'badge',
-                'style' => "background: $severityborder; color: white; margin-right: 8px;",
-            ]
-        );
-        echo html_writer::tag(
-            'span',
-            $alert->alerttype,
-            [
-                'class' => 'badge badge-secondary',
-                'style' => 'margin-right: 8px;',
-            ]
-        );
-        if (!empty($alert->daysuntildue)) {
-            $daystext = $alert->daysuntildue <= 0 ? 'Overdue' : $alert->daysuntildue . ' days left';
-            echo html_writer::tag('span', $daystext, ['class' => 'text-muted', 'style' => 'font-size: 0.875rem;']);
-        }
-        echo html_writer::end_div();
-
-        if (!empty($alert->riskscore)) {
-            echo html_writer::tag(
-                'span',
-                'Risk: ' . round($alert->riskscore) . '%',
-                [
-                    'style' => 'font-weight: 600; color: ' . $severityborder . ';',
-                ]
-            );
-        }
-
-        echo html_writer::end_div();
-
-        echo html_writer::tag('h4', format_string($alert->title), ['style' => 'margin: 12px 0 8px 0;']);
-        echo html_writer::tag('p', format_text($alert->description, FORMAT_PLAIN), ['style' => 'margin: 0 0 12px 0; color: #374151;']);
-
-        if (!empty($alert->recommendation)) {
-            echo html_writer::tag(
-                'p',
-                html_writer::tag('strong', 'Recommended Action: ') . format_text($alert->recommendation, FORMAT_PLAIN),
-                [
-                    'style' => 'margin: 0 0 12px 0; font-size: 0.9rem; color: #4b5563;',
-                ]
-            );
-        }
-
-        echo html_writer::start_div('', ['style' => 'display: flex; gap: 8px; margin-top: 12px;']);
-
-        if ($alert->status === 'active') {
-            echo html_writer::link(
-                new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'acknowledge', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey()]),
-                'Acknowledge',
-                ['class' => 'btn btn-sm btn-secondary']
-            );
-        }
-
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'resolve', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey()]),
-            'Resolve',
-            ['class' => 'btn btn-sm btn-primary']
-        );
-
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'dismiss', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey()]),
-            'Dismiss',
-            ['class' => 'btn btn-sm btn-outline-secondary']
-        );
-
-        echo html_writer::end_div();
-
-        echo html_writer::end_div();
+$alertitems = [];
+foreach ($alerts as $alert) {
+    $severity = in_array($alert->severity, ['critical', 'high', 'medium', 'low'], true) ? $alert->severity : 'info';
+    $item = [
+        'severityclass' => 'galr-sev-' . $severity,
+        'severity' => ucfirst($alert->severity),
+        'alerttype' => $alert->alerttype,
+        'daystext' => '',
+        'risktext' => '',
+        'title' => format_string($alert->title),
+        'description' => format_text($alert->description, FORMAT_PLAIN),
+        'recommendation' => !empty($alert->recommendation) ? format_text($alert->recommendation, FORMAT_PLAIN) : '',
+        'acknowledgeurl' => '',
+        'resolveurl' => (new moodle_url('/local/rtocompliance/alerts.php', [
+            'action' => 'resolve', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey(),
+        ]))->out(false),
+        'dismissurl' => (new moodle_url('/local/rtocompliance/alerts.php', [
+            'action' => 'dismiss', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey(),
+        ]))->out(false),
+    ];
+    if (!empty($alert->daysuntildue)) {
+        $item['daystext'] = $alert->daysuntildue <= 0
+            ? get_string('galr_overdue', 'local_rtocompliance')
+            : get_string('galr_daysleft', 'local_rtocompliance', $alert->daysuntildue);
     }
-
-    echo html_writer::end_div();
-} else {
-    echo html_writer::start_div('empty-state');
-    echo html_writer::tag('div', '✓', ['style' => 'font-size: 3rem; color: #22c55e; margin-bottom: 16px;']);
-    echo html_writer::tag('h3', 'No Active Alerts');
-    echo html_writer::tag('p', 'All compliance checks passed. Run a scan to check for new issues.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'scan', 'sesskey' => sesskey()]),
-        'Run Compliance Scan',
-        ['class' => 'btn btn-primary']
-    );
-    echo html_writer::end_div();
+    if (!empty($alert->riskscore)) {
+        $item['risktext'] = get_string('galr_risk', 'local_rtocompliance', round($alert->riskscore));
+    }
+    if ($alert->status === 'active') {
+        $item['acknowledgeurl'] = (new moodle_url('/local/rtocompliance/alerts.php', [
+            'action' => 'acknowledge', 'id' => $alert->id, 'filter' => $filter, 'sesskey' => sesskey(),
+        ]))->out(false);
+    }
+    $alertitems[] = $item;
 }
 
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('galr_title', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/alerts', [
+    'scanurl' => (new moodle_url('/local/rtocompliance/alerts.php', ['action' => 'scan', 'sesskey' => sesskey()]))->out(false),
+    'statcardshtml' => $statcardshtml,
+    'filters' => $filterbuttons,
+    'hasalerts' => !empty($alertitems),
+    'alerts' => $alertitems,
+]);
 echo $OUTPUT->footer();

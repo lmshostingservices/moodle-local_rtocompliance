@@ -85,49 +85,49 @@ class usi_verify {
      * @return string
      */
     public static function build_usi_cell(object $student): string {
+        global $OUTPUT;
+        return $OUTPUT->render_from_template(
+            'local_rtocompliance/students_usicell',
+            self::usi_cell_context($student, (int) ($student->id ?? 0))
+        );
+    }
+
+    /**
+     * Template context for the USI cell (template local_rtocompliance/students_usicell).
+     *
+     * @param object $student Record with usi, usiverified, usiverifieddate, usiexempt and dateofbirth.
+     * @param int $profileid Student profile id for the verify button (0 hides the button).
+     * @return array
+     */
+    public static function usi_cell_context(object $student, int $profileid): array {
+        $ctx = ['profileid' => $profileid, 'hasprofile' => $profileid > 0];
         if (empty($student->usi)) {
-            return '<span class="rtoc-usi-missing">Missing</span>';
+            if (!empty($student->usiexempt)) {
+                // USI-EXEMPTION (v6.3.19): a blank USI is not a gap to chase.
+                $ctx['exempt'] = true;
+            } else {
+                $ctx['missing'] = true;
+            }
+            return $ctx;
         }
-
-        $vstat = (int)($student->usiverified ?? 0);
-        $vdate = '';
-        if (!empty($student->usiverifieddate)) {
-            $vdate = userdate($student->usiverifieddate, get_string('strftimedatefullshort', 'langconfig'));
-        }
-
-        $html = '<code class="rtoc-usi-code">' . s($student->usi) . '</code>';
-
+        $ctx['usi'] = (string) $student->usi;
+        $vstat = (int) ($student->usiverified ?? 0);
         if ($vstat === 1) {
-            $html .= '<span class="rtoc-usi-badge rtoc-usi-verified">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1L2 3.5V8c0 3.3 2.5 5.8 6 6.9 3.5-1.1 6-3.6 6-6.9V3.5L8 1z" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5.5 8l1.8 1.8 3.2-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-                . ' Verified via <strong>usi.gov.au</strong>'
-                . ($vdate ? '<span class="rtoc-usi-date"> &mdash; ' . $vdate . '</span>' : '')
-                . '</span>';
+            $ctx['verified'] = true;
+            $ctx['vdate'] = !empty($student->usiverifieddate)
+                ? userdate($student->usiverifieddate, get_string('strftimedatefullshort', 'langconfig')) : '';
         } else if ($vstat === 2) {
-            $html .= '<span class="rtoc-usi-badge rtoc-usi-failed">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                . ' Verification failed'
-                . '</span>'
-                . ' <button type="button" class="rtoc-usi-verify-btn" data-profileid="' . $student->id . '">Retry &#x21BB;</button>';
+            $ctx['failed'] = true;
         } else if ($vstat === 3) {
-            $html .= '<span class="rtoc-usi-badge rtoc-usi-pending">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v3.5l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                . ' Verification pending'
-                . '</span>';
+            $ctx['pending'] = true;
         } else if ($vstat === 4) {
-            $html .= '<span class="rtoc-usi-badge rtoc-usi-review">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 2l1.3 2.6 2.9.4-2.1 2.1.5 2.9L8 8.6 5.4 10l.5-2.9L3.8 5l2.9-.4L8 2z" stroke="currentColor" stroke-width="1.2"/></svg>'
-                . ' Needs manual review'
-                . '</span>'
-                . ' <button type="button" class="rtoc-usi-verify-btn" data-profileid="' . $student->id . '">Verify</button>';
+            $ctx['review'] = true;
+        } else if (!property_exists($student, 'dateofbirth') || (!empty($student->dateofbirth) && (int) $student->dateofbirth !== 0)) {
+            $ctx['unverified'] = true;
         } else {
-            $html .= '<span class="rtoc-usi-badge rtoc-usi-unverified">'
-                . '<svg class="rtoc-usi-icon-svg" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1L2 3.5V8c0 3.3 2.5 5.8 6 6.9 3.5-1.1 6-3.6 6-6.9V3.5L8 1z" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 6v3M8 10.5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
-                . ' Not yet verified'
-                . '</span>'
-                . ' <button type="button" class="rtoc-usi-verify-btn" data-profileid="' . $student->id . '">Verify via usi.gov.au &#x2192;</button>';
+            // DOB-MISSING-USI-FIX (v5.2.88): verification cannot run without a date of birth.
+            $ctx['nodob'] = true;
         }
-
-        return $html;
+        return $ctx;
     }
 }

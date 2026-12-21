@@ -56,18 +56,9 @@ $forceregen = optional_param('forceregen', 0, PARAM_INT);
 // ── No qualification selected — show picker ───────────────────────────────────
 if (!$qualid) {
     $PAGE->set_url('/local/rtocompliance/generate_qual_certs.php');
-    $PAGE->set_title('Generate Certificates by Qualification');
-    $PAGE->set_heading('Generate Certificates by Qualification');
+    $PAGE->set_title(get_string('cgqc_title', 'local_rtocompliance'));
+    $PAGE->set_heading(get_string('cgqc_title', 'local_rtocompliance'));
     $PAGE->add_body_class('path-local-rtocompliance');
-
-    echo $OUTPUT->header();
-    echo local_rtocompliance_render_nav_header(
-        get_string('generate_qual_certs', 'local_rtocompliance'),
-        get_string('certificates', 'local_rtocompliance'),
-        new moodle_url('/local/rtocompliance/certificates.php'),
-        'certificates'
-    );
-    echo local_rtocompliance_page_banner(get_string('generate_qual_certs', 'local_rtocompliance'));
 
     // The same qualification code is legitimately held more than once — one row per
     // semester intake, distinguished by streamname (e.g. "26 DCB S1" / "26 DCB S2").
@@ -87,66 +78,46 @@ if (!$qualid) {
          ORDER BY q.qualificationcode ASC, q.streamname ASC, q.qualificationname ASC"
     );
 
-    echo html_writer::start_div('certificates-container');
-    echo html_writer::tag('h2', 'Generate by Full Qualification', ['style' => 'margin-bottom:6px;']);
-    echo html_writer::tag('p', 'Bulk-issue Testamur + Record of Results for all students who have completed every unit linked to a qualification in the Qualification Builder.', ['style' => 'color:#6b7280;margin-bottom:20px;']);
-
-    if (empty($quals)) {
-        echo html_writer::div(
-            html_writer::tag('p', 'No active qualifications found in the Qualification Builder.') .
-            html_writer::tag('p', 'Build a qualification, link its unit-of-competency courses, then set its status to Active.') .
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/qualbuilder.php'),
-                'Open Qualification Builder →',
-                ['class' => 'btn btn-primary mt-2', 'title' => 'Build qualifications and link their unit-of-competency courses']
-            ),
-            'no-deadlines'
-        );
-    } else {
-        echo html_writer::start_tag(
-            'form',
-            [
-                'method' => 'get',
-                'action' => (new moodle_url('/local/rtocompliance/generate_qual_certs.php'))->out(false),
-                'class'  => 'form-inline mb-3',
-            ]
-        );
-        $options = [];
-        foreach ($quals as $q) {
-            $label = $q->qualificationcode . ' ' . format_string($q->qualificationname);
-            // Intake/stream is what actually separates two rows sharing a code.
-            $stream = trim((string) ($q->streamname ?? ''));
-            if ($stream !== '') {
-                $label .= ' — ' . format_string($stream);
-            }
-            // Unit count makes an unpopulated or short-linked intake obvious before selection.
-            $units = (int) ($q->linkedunits ?? 0);
-            $total = (int) ($q->totalunits ?? 0);
-            $label .= ' (' . $units . ' unit' . ($units === 1 ? '' : 's');
-            if ($total > 0 && $total !== $units) {
-                $label .= ' of ' . $total;
-            }
-            $label .= ')';
-            if ($stream === '') {
-                $label .= ' #' . (int) $q->id;
-            }
-            $options[$q->id] = $label;
-        }
-        echo '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">';
-        echo html_writer::select($options, 'qualid', '', ['0' => 'Select a qualification...'], ['class' => 'custom-select', 'id' => 'gq-qual-picker', 'style' => 'min-width:320px;flex:1;']);
-        echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => 'Go', 'class' => 'btn btn-success']);
-        echo '</div>';
-        echo html_writer::end_tag('form');
+    $options = [];
+    foreach ($quals as $q) {
+        // Intake/stream is what actually separates two rows sharing a code.
+        $stream = trim((string) ($q->streamname ?? ''));
+        // Unit count makes an unpopulated or short-linked intake obvious before selection.
+        $units = (int) ($q->linkedunits ?? 0);
+        $total = (int) ($q->totalunits ?? 0);
+        $a = (object) [
+            'code' => s($q->qualificationcode),
+            'name' => format_string($q->qualificationname),
+            'stream' => format_string($stream),
+            'units' => $units,
+            'total' => $total,
+            'id' => (int) $q->id,
+        ];
+        $unitkey = ($units === 1 ? 'cgqc_units_one' : 'cgqc_units') . (($total > 0 && $total !== $units) ? '_of' : '');
+        $a->unitstext = get_string($unitkey, 'local_rtocompliance', $a);
+        $options[] = [
+            'id' => (int) $q->id,
+            'label' => get_string($stream !== '' ? 'cgqc_qualoption_stream' : 'cgqc_qualoption', 'local_rtocompliance', $a),
+        ];
     }
 
-    // Crosslink back to unit-by-unit generator
-    $courseurl = (new moodle_url('/local/rtocompliance/generate_course_certs.php'))->out(false);
-    echo '<div style="margin-top:24px;padding:16px 20px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">';
-    echo '<div style="color:#374151;"><strong>Generating for a single unit of competency?</strong><br><span style="font-size:0.88rem;color:#6b7280;">Issue certificates for all students who completed one specific Moodle course.</span></div>';
-    echo '<a href="' . s($courseurl) . '" class="btn btn-outline-primary" title="Issue certificates for all students who completed one specific Moodle course">Generate by Unit &rarr;</a>';
-    echo '</div>';
+    $data = [
+        'hasquals' => !empty($quals),
+        'options' => $options,
+        'formurl' => (new moodle_url('/local/rtocompliance/generate_qual_certs.php'))->out(false),
+        'qualbuilderurl' => (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false),
+        'courseurl' => (new moodle_url('/local/rtocompliance/generate_course_certs.php'))->out(false),
+    ];
 
-    echo html_writer::end_div();
+    echo $OUTPUT->header();
+    echo local_rtocompliance_render_nav_header(
+        get_string('generate_qual_certs', 'local_rtocompliance'),
+        get_string('certificates', 'local_rtocompliance'),
+        new moodle_url('/local/rtocompliance/certificates.php'),
+        'certificates'
+    );
+    echo local_rtocompliance_page_banner(get_string('generate_qual_certs', 'local_rtocompliance'));
+    echo $OUTPUT->render_from_template('local_rtocompliance/generate_qual_certs_picker', $data);
     echo $OUTPUT->footer();
     exit;
 }
@@ -155,8 +126,8 @@ if (!$qualid) {
 $qual = $DB->get_record('local_rtocompliance_qualbuilder', ['id' => $qualid], '*', MUST_EXIST);
 
 $PAGE->set_url('/local/rtocompliance/generate_qual_certs.php', ['qualid' => $qualid]);
-$PAGE->set_title('Generate Certificates — ' . format_string($qual->qualificationname));
-$PAGE->set_heading('Generate Certificates by Qualification');
+$PAGE->set_title(get_string('cgqc_title_qual', 'local_rtocompliance', format_string($qual->qualificationname)));
+$PAGE->set_heading(get_string('cgqc_title', 'local_rtocompliance'));
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // All unit-courses linked to this qualification (for completion detection).
@@ -322,7 +293,7 @@ if ($action === 'generate' && confirm_sesskey()) {
     // This check must run BEFORE write_close(), or its redirect message is queued into a
     // session that can no longer be written and the admin sees a bare page reload.
     if (empty($userids)) {
-        redirect($PAGE->url, 'No students selected.', null, \core\output\notification::NOTIFY_WARNING);
+        redirect($PAGE->url, get_string('cgcc_nostudents', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_WARNING);
     }
 
     \core\session\manager::write_close();
@@ -354,7 +325,11 @@ if ($action === 'generate' && confirm_sesskey()) {
             // indication of how many students were skipped.  Now we track the flag and
             // break cleanly at the outer loop boundary so the summary counts are correct.
             $failed++;
-            $messages[] = fullname(core_user::get_user($userid) ?: (object)['firstname' => '', 'lastname' => $userid]) . ' — SKIPPED: insufficient credits (not attempted)';
+            $messages[] = get_string(
+                'cgqc_msg_notattempted',
+                'local_rtocompliance',
+                fullname(core_user::get_user($userid) ?: (object)['firstname' => '', 'lastname' => $userid])
+            );
             continue;
         }
 
@@ -492,7 +467,11 @@ if ($action === 'generate' && confirm_sesskey()) {
                 }
                 $issued++;
                 $issuedthisstudent++;
-                $messages[] = fullname($user) . ' — ' . $certtype . ' issued (' . $result['certnumber'] . ')';
+                $messages[] = get_string(
+                    'cgcc_msg_issued',
+                    'local_rtocompliance',
+                    (object) ['name' => fullname($user), 'certtype' => $certtype, 'certnumber' => $result['certnumber']]
+                );
                 // ROR-PAGE-ALERT (v5.9.350): after the 'record' cert is inserted,
                 // render it in-memory so cert_template_renderer::$lastrorpagecount
                 // is populated from this student's actual unit list.  programmatic_issue_cert()
@@ -531,7 +510,7 @@ if ($action === 'generate' && confirm_sesskey()) {
                 // CERT-CREDITS-BREAK-FIX (v5.9.297): replaced 'break 2' with a flag so
                 // the outer loop counts remaining students as failed and the summary shows
                 // exactly how many were skipped due to credit exhaustion.
-                $messages[] = fullname($user) . ' — SKIPPED: insufficient credits';
+                $messages[] = get_string('cgcc_msg_nocredits', 'local_rtocompliance', fullname($user));
                 $failed++;
                 $creditsexhausted = true;
                 break; // Break inner (cert-type) loop only; outer loop checks flag
@@ -546,10 +525,24 @@ if ($action === 'generate' && confirm_sesskey()) {
                 // saw only 'FAILED: NO_USI' buried in a truncated summary.
                 $usiskipped++;
                 $heldthisstudent++;
-                $messages[] = fullname($user) . ' — NOT ISSUED (' . $certtype . '): '
-                    . ($result['reason'] ?? 'refused by a pre-issue check. No credits were charged.');
+                $messages[] = get_string(
+                    'cgqc_msg_notissued',
+                    'local_rtocompliance',
+                    (object) [
+                        'name' => fullname($user),
+                        'certtype' => $certtype,
+                        'reason' => $result['reason'] ?? get_string('cgqc_msg_refused', 'local_rtocompliance'),
+                    ]
+                );
             } else {
-                $messages[] = fullname($user) . ' — FAILED: ' . ($result['error'] ?? 'unknown error');
+                $messages[] = get_string(
+                    'cgcc_msg_failed',
+                    'local_rtocompliance',
+                    (object) [
+                        'name' => fullname($user),
+                        'error' => $result['error'] ?? get_string('cgqc_msg_unknownerror', 'local_rtocompliance'),
+                    ]
+                );
                 $failed++;
                 $failedthisstudent++;
             }
@@ -611,15 +604,19 @@ if ($action === 'generate' && confirm_sesskey()) {
         }
     }
 
-    $modelabel = $forceregen ? 'Force-regenerated' : 'Issued';
-    $usinote   = $usiskipped > 0
-        ? " NOT ISSUED — refused by a pre-issue check: {$usiskipped} certificate(s) (no credits charged)."
-        : '';
-    $summary   = "{$modelabel}: {$issued} certificate(s). Voided (superseded): {$voided}. Skipped (already held): {$skipped}.{$usinote} Failed: {$failed}.";
+    $summarya = (object) [
+        'issued' => $issued,
+        'voided' => $voided,
+        'skipped' => $skipped,
+        'usiskipped' => $usiskipped,
+        'failed' => $failed,
+    ];
+    $summarykey = ($forceregen ? 'cgqc_sum_regen' : 'cgqc_sum_issued') . ($usiskipped > 0 ? '_usi' : '');
+    $summary   = get_string($summarykey, 'local_rtocompliance', $summarya);
     if (!empty($messages)) {
         $summary .= ' ' . implode('; ', array_slice($messages, 0, 5));
         if (count($messages) > 5) {
-            $summary .= ' … and ' . (count($messages) - 5) . ' more.';
+            $summary .= ' ' . get_string('cgqc_sum_more', 'local_rtocompliance', count($messages) - 5);
         }
     }
     $notiftype = ($failed > 0 || $usiskipped > 0)
@@ -634,11 +631,17 @@ if ($action === 'generate' && confirm_sesskey()) {
     if ($multipagerorcount > 0) {
         $rornames = implode(', ', array_slice($multipagerornames, 0, 5));
         if (count($multipagerornames) > 5) {
-            $rornames .= ' … and ' . (count($multipagerornames) - 5) . ' more';
+            $rornames = get_string(
+                'cgqc_ror_namesmore',
+                'local_rtocompliance',
+                (object) ['names' => $rornames, 'more' => count($multipagerornames) - 5]
+            );
         }
-        $summary .= ' ⚠ ' . $multipagerorcount . ' student' . ($multipagerorcount === 1 ? '' : 's') .
-            ' had Record of Results that required continuation pages: ' . $rornames .
-            '. Consider increasing the ror_table field height or reducing the font size on the cert template.';
+        $summary .= ' ' . get_string(
+            $multipagerorcount === 1 ? 'cgqc_ror_notice_one' : 'cgqc_ror_notice',
+            'local_rtocompliance',
+            (object) ['count' => $multipagerorcount, 'names' => $rornames]
+        );
         // Upgrade to WARNING so the notice stands out even when no certs failed.
         $notiftype = \core\output\notification::NOTIFY_WARNING;
     }
@@ -657,83 +660,49 @@ if ($action === 'generate' && confirm_sesskey()) {
 }
 
 // ── GET: display UI ───────────────────────────────────────────────────────────
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(
-    'Generate Certificates by Qualification',
-    get_string('certificates', 'local_rtocompliance'),
-    new moodle_url('/local/rtocompliance/certificates.php'),
-    'certificates'
-);
-echo local_rtocompliance_page_banner('Generate Certificates by Qualification');
+
+/**
+ * Print the Generate Certificates by Qualification page around its template context.
+ *
+ * @param array $data Context for the local_rtocompliance/generate_qual_certs template.
+ * @return void
+ */
+function local_rtocompliance_generate_qual_certs_output(array $data): void {
+    global $OUTPUT;
+    echo $OUTPUT->header();
+    echo local_rtocompliance_render_nav_header(
+        get_string('cgqc_title', 'local_rtocompliance'),
+        get_string('certificates', 'local_rtocompliance'),
+        new moodle_url('/local/rtocompliance/certificates.php'),
+        'certificates'
+    );
+    echo local_rtocompliance_page_banner(get_string('cgqc_title', 'local_rtocompliance'));
+    echo $OUTPUT->render_from_template('local_rtocompliance/generate_qual_certs', $data);
+    echo $OUTPUT->footer();
+}
+
+$data = [];
 
 // GEN-SUMMARY-STASH (v6.3.13): show the result of the generation run we just redirected from.
 $gqstashed = local_rtocompliance_pop_gen_summary('qualcerts_' . (int)($USER->id ?? 0) . '_' . $qualid);
-if ($gqstashed !== null) {
-    echo $OUTPUT->notification($gqstashed['summary'], $gqstashed['type']);
-}
-
-echo html_writer::start_div('certificates-container');
+$data['stashed'] = ($gqstashed !== null) ? $OUTPUT->notification($gqstashed['summary'], $gqstashed['type']) : '';
 
 // HUB-LINK (v5.9.339): crosslink to Qual Cert Hub for the unified view.
-$hubdetailurl = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid]))->out(false);
-echo '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">';
-echo '<span style="font-size:0.87rem;color:#374151;">🎓 <strong>New:</strong> View completion stats, issue all pending, and browse the autocert queue in the <strong>Qualification Certificate Hub</strong>.</span>';
-echo '<a href="' . s($hubdetailurl) . '" class="btn btn-outline-success btn-sm" title="View completion stats, issue all pending, and browse the autocert queue">Open Hub for this Qual &rarr;</a>';
-echo '</div>';
+$data['hubdetailurl'] = (new moodle_url('/local/rtocompliance/qual_cert_hub.php', ['qualid' => $qualid]))->out(false);
 
 // ── Qualification summary banner ──────────────────────────────────────────────
-echo html_writer::start_div('', ['style' => 'background:#f0f7ff;border:1px solid #bfdbfe;border-radius:8px;padding:16px 20px;margin-bottom:20px;']);
-echo html_writer::start_div('', ['style' => 'display:flex;align-items:center;gap:8px;margin-bottom:10px;']);
-echo html_writer::tag('span', 'Qualification', ['style' => 'font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#2563eb;background:#dbeafe;padding:2px 8px;border-radius:4px;']);
-echo html_writer::tag('span', 'Testamur + Record of Results Generation', ['style' => 'font-size:1rem;font-weight:700;color:#1e3a5f;']);
-echo html_writer::end_div();
-
 // Confirm the intake on the detail page too: with several active streams per code,
 // the heading alone cannot tell the admin which one they picked.
-$qualheading = html_writer::tag('strong', htmlspecialchars($qual->qualificationcode), ['style' => 'color:#1e40af;'])
-    . ' — ' . format_string($qual->qualificationname);
-if (trim((string) ($qual->streamname ?? '')) !== '') {
-    $qualheading .= html_writer::tag(
-        'span',
-        format_string($qual->streamname),
-        ['style' => 'margin-left:10px;background:#eef2ff;color:#3730a3;padding:2px 8px;'
-        . 'border-radius:4px;font-size:0.85rem;font-weight:600;']
-    );
-}
-echo html_writer::tag(
-    'p',
-    $qualheading,
-    ['style' => 'margin:0 0 8px;font-size:0.95rem;color:#374151;']
+$data['qualheading'] = get_string(
+    'cgqc_heading',
+    'local_rtocompliance',
+    (object) ['code' => s($qual->qualificationcode), 'name' => format_string($qual->qualificationname)]
 );
-
-echo html_writer::start_div('', ['style' => 'display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px;']);
-echo html_writer::tag(
-    'span',
-    'Certificate Types: Testamur + Record of Results',
-    ['style' => 'background:#dbeafe;color:#1d4ed8;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
-);
-echo html_writer::tag(
-    'span',
-    $effectivelinkedunitcount . ' linked unit-course(s)',
-    ['style' => 'background:#dcfce7;color:#16a34a;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
-);
-echo html_writer::tag(
-    'span',
-    count($allunits) . ' unit(s) of competency',
-    ['style' => 'background:#fef9c3;color:#92400e;padding:4px 10px;border-radius:6px;font-size:0.85rem;font-weight:600;']
-);
-echo html_writer::end_div();
-
-if ($effectivelinkedunitcount === 0) {
-    echo html_writer::tag(
-        'p',
-        'No Moodle courses are linked to any units in this qualification (via direct link, variant, or category tree). '
-            . 'Open the Qualification Builder, select each unit, and link it to its Moodle course. '
-            . 'Completion is also detected automatically from the qualification\'s Moodle category tree.',
-        ['style' => 'color:#dc2626;font-size:0.87rem;margin:0;']
-    );
-}
-echo html_writer::end_div();
+$data['streamname'] = trim((string) ($qual->streamname ?? '')) !== '' ? format_string($qual->streamname) : '';
+$data['linkedcount'] = get_string('cgqc_linkedcount', 'local_rtocompliance', $effectivelinkedunitcount);
+$data['unitcount'] = get_string('cgqc_unitcount', 'local_rtocompliance', count($allunits));
+$data['nolinked'] = ($effectivelinkedunitcount === 0);
+$data['qualbuilderurl'] = (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false);
 
 // FIX-QUAL-COMPLETION (v5.2.71): Count selected active units that have a unitcode.
 // This is used for the outcome-based completion check (SOURCE 2 below) which does NOT
@@ -748,22 +717,9 @@ $numunits = (int)$DB->count_records_sql(
     ['qbid' => $qualid]
 );
 
-// ── Guard: no linked courses AND no units with codes ──────────────────────────
-// Exit early only when BOTH methods have nothing to check.
-// If there are unit codes (even with no Moodle course links) we can still use
-// the plugin's outcome records to find completers (SOURCE 2).
-if ($effectivelinkedunitcount === 0 && $numunits === 0) {
-    echo html_writer::div(
-        html_writer::tag('p', 'Cannot determine qualification completions: no Moodle courses are linked and no unit codes are set for this qualification\'s units.') .
-        html_writer::link(
-            new moodle_url('/local/rtocompliance/qualbuilder.php'),
-            'Open Qualification Builder →',
-            ['class' => 'btn btn-primary mt-2', 'title' => 'Build qualifications and link their unit-of-competency courses']
-        ),
-        'no-deadlines'
-    );
-    echo html_writer::end_div();
-    echo $OUTPUT->footer();
+$data['cannotdetermine'] = ($effectivelinkedunitcount === 0 && $numunits === 0);
+if ($data['cannotdetermine']) {
+    local_rtocompliance_generate_qual_certs_output($data);
     exit;
 }
 
@@ -906,27 +862,20 @@ if (
     );
 }
 
+$data['nocompleters'] = empty($allcompleters);
 if (empty($allcompleters)) {
-    $hint = $effectivelinkedunitcount > 0
-        ? 'A student appears here once Moodle marks them complete in all linked unit-courses (' . $effectivelinkedunitcount . ' unit(s) required, including category-tree courses), OR once the plugin records a competent outcome (C/RPL/CT) for every unit.'
-        : 'A student appears here once the plugin records a competent outcome (Competent / RPL / Credit Transfer) for every selected unit of the qualification.';
-    echo html_writer::div(
-        html_writer::tag('p', 'No students have completed all units of this qualification yet.') .
-        html_writer::tag('p', $hint),
-        'no-deadlines'
-    );
-    echo html_writer::end_div();
-    echo $OUTPUT->footer();
+    $data['nocompletershint'] = $effectivelinkedunitcount > 0
+        ? get_string('cgqc_hint_linked', 'local_rtocompliance', $effectivelinkedunitcount)
+        : get_string('cgqc_hint_outcomes', 'local_rtocompliance');
+    local_rtocompliance_generate_qual_certs_output($data);
     exit;
 }
 
 // ── USI PREFLIGHT (v6.3.13) ───────────────────────────────────────────────────
 // This page issues a Testamur + Record of Results, both of which the issuance gate in
 // local_rtocompliance_programmatic_issue_cert() refuses outright unless the student has a
-// USI that is VERIFIED with the USI Registry. Until now the worklist showed no USI at all:
-// every completer was pre-ticked, the admin confirmed a credit charge, and the refusal
-// happened silently server-side. Resolve the status for the whole list in one query and
-// make an ineligible student visibly, physically unselectable.
+// USI that is VERIFIED with the USI Registry. Resolve the status for the whole list in one
+// query and make an ineligible student visibly, physically unselectable.
 $gqusimap     = local_rtocompliance_usi_issue_status_map(array_keys($allcompleters));
 // The other pre-credit refusal: missing RTO identity fields. It blocks EVERY student, so it
 // has to hold the tick boxes too — a red banner over a page of enabled boxes would leave the
@@ -941,121 +890,36 @@ foreach ($allcompleters as $gqstudent) {
         $gqblocked++;
     }
 }
-if (!empty($gqmissingsettings)) {
-    echo '<div style="background:#fef2f2;border:1px solid #fecaca;border-left:4px solid #dc2626;'
-        . 'border-radius:8px;padding:14px 18px;margin-bottom:16px;">'
-        . '<div style="font-weight:700;color:#991b1b;margin-bottom:6px;font-size:15px;">'
-        . 'No certificate can be issued — required RTO details are missing</div>'
-        . '<div style="font-size:14px;color:#7f1d1d;line-height:1.55;">'
-        . 'These AQF-required fields are not configured: <strong>'
-        . s(implode(', ', $gqmissingsettings)) . '</strong>. '
-        . 'Every certificate will be refused until they are set. '
-        . '<a href="' . s(
-            (new moodle_url(
-                '/local/rtocompliance/plugin_settings.php',
-                ['section' => 'local_rtocompliance_settings']
-            ))->out(false)
-        )
-        . '" style="font-weight:600;">Open RTO Settings &rarr;</a></div></div>';
-}
-
-echo local_rtocompliance_usi_blocked_callout(
+$data['missingsettings'] = !empty($gqmissingsettings) ? implode(', ', $gqmissingsettings) : '';
+$data['settingsurl'] = (new moodle_url(
+    '/local/rtocompliance/plugin_settings.php',
+    ['section' => 'local_rtocompliance_settings']
+))->out(false);
+$data['usicallout'] = local_rtocompliance_usi_blocked_callout(
     $gqblocked,
     count($allcompleters),
-    !empty($gqmissingsettings)
-        ? 'Every student is currently held because the RTO details above are not set.'
-        : null
+    !empty($gqmissingsettings) ? get_string('cgqc_allheld', 'local_rtocompliance') : null
 );
 
 // ── Generation form ───────────────────────────────────────────────────────────
-$formurl = new moodle_url(
+$data['formurl'] = (new moodle_url(
     '/local/rtocompliance/generate_qual_certs.php',
     [
         'qualid'  => $qualid,
         'action'  => 'generate',
         'sesskey' => sesskey(),
     ]
-);
+))->out(false);
+$controla = (object) [
+    'count' => count($allcompleters),
+    'units' => $effectivelinkedunitcount,
+    'eligible' => $gqeligible,
+    'blocked' => $gqblocked,
+];
+$data['controlsummary'] = get_string($gqblocked > 0 ? 'cgqc_controls_held' : 'cgqc_controls', 'local_rtocompliance', $controla);
+$data['anyeligible'] = ($gqeligible > 0);
 
-echo html_writer::start_tag('form', ['method' => 'post', 'action' => $formurl->out(false)]);
-
-// Controls bar
-echo html_writer::start_div('', ['style' => 'display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:16px;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;']);
-echo html_writer::tag(
-    'span',
-    count($allcompleters) . ' student(s) completed all ' . $effectivelinkedunitcount . ' unit-course(s)'
-        . ($gqblocked > 0
-            ? ' — ' . $gqeligible . ' can be issued, ' . $gqblocked . ' held (no verified USI)'
-            : ''),
-    ['style' => 'font-weight:600;color:#1e3a5f;flex:1 1 auto;']
-);
-echo html_writer::tag(
-    'label',
-    html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'forceregen', 'value' => '1', 'id' => 'gq-forceregen', 'style' => 'margin-right:6px;'])
-        . 'Force regenerate (void existing)',
-    ['for' => 'gq-forceregen', 'style' => 'font-size:0.87rem;color:#374151;cursor:pointer;margin:0;font-weight:400;']
-);
-// SENDEMAIL-UNCHECKED-FIX (v6.3.16): an unchecked checkbox submits NOTHING, so
-// optional_param('sendemail', 1) fell back to its default of 1 and the certificate
-// was emailed even when the admin had deliberately unticked the box. The hidden
-// field below always submits 0; when the box IS ticked its value is submitted after
-// the hidden one and wins. Reported 20 Aug 2026 by an admin who unticked "Notify
-// students" and found the register showing the students as emailed.
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sendemail', 'value' => '0']);
-echo html_writer::tag(
-    'label',
-    html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'sendemail', 'value' => '1', 'id' => 'gq-sendemail', 'checked' => 'checked', 'style' => 'margin-right:6px;'])
-        . 'Notify students',
-    ['for' => 'gq-sendemail', 'style' => 'font-size:0.87rem;color:#374151;cursor:pointer;margin:0;font-weight:400;']
-);
-// USI-PREFLIGHT (v6.3.13): :not(:disabled) — never tick a student the gate would refuse.
-echo html_writer::tag(
-    'a',
-    'Select all eligible',
-    ['href' => '#', 'data-rtoc-setchecks' => '.gq-cbx', 'data-rtoc-value' => '1',
-         'style' => 'font-size:0.85rem;text-decoration:none;color:#2563eb;',
-         'title' => 'Tick every student who has a verified USI']
-);
-echo html_writer::tag('span', '/', ['style' => 'color:#9ca3af;']);
-echo html_writer::tag(
-    'a',
-    'None',
-    ['href' => '#', 'data-rtoc-setchecks' => '.gq-cbx', 'data-rtoc-value' => '0',
-         'style' => 'font-size:0.85rem;text-decoration:none;color:#2563eb;']
-);
-echo html_writer::end_div();
-
-// ── Explainer card (who is in this list) ──────────────────────────────────────
-echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Eligible Students</div><div style="font-size:14.5px;color:#334155;line-height:1.55;">Every student listed below has completed all required units of this qualification and is ready to receive a <strong>Testamur</strong> and <strong>Record of Results</strong>. Tick the students you want, then use the Generate button at the bottom. Rows that already hold both certificates are shown with a green tick and are left unticked by default. '
-    . 'The <strong>USI</strong> column shows whether each student can legally be issued: a student without a '
-    . 'USI verified with the USI Registry cannot be ticked, because the certificate would be refused. '
-    . 'Use the <strong>Add / verify USI</strong> link on the row to fix it.</div></div>';
-
-echo '<div style="margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
-    . '<label for="gq-student-search" style="font-size:0.85rem;font-weight:600;margin:0;">Find student</label>'
-    . '<input type="search" id="gq-student-search" placeholder="Search name, username or email…"'
-    . ' aria-label="Search eligible students" style="min-width:280px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;">'
-    . '<span id="gq-student-count" style="font-size:0.8rem;color:#64748b;"></span>'
-    . '</div>';
-
-// Students table
-echo html_writer::start_div('', ['style' => 'overflow-x:auto;']);
-echo '<table id="gq-student-table" class="generaltable" style="width:100%;">';
-echo '<thead><tr style="background:#f1f5f9;">';
-echo '<th style="width:36px;padding:10px 8px;" title="Select students to generate certificates for">'
-    . '<input type="checkbox" id="gq-selectall" title="Select/deselect all eligible students"'
-    . ' data-rtoc-checkall=".gq-cbx"'
-    . ($gqeligible > 0 ? ' checked' : ' disabled') . '>'
-    . '</th>';
-echo '<th style="padding:10px 8px;" title="Student name and account status">Student</th>';
-echo '<th style="padding:10px 8px;" title="Moodle username">Username</th>';
-echo '<th style="padding:10px 8px;" title="Student email address">Email</th>';
-echo '<th style="padding:10px 8px;" title="Date the student finished all required units">All Units Completed</th>';
-// USI-PREFLIGHT (v6.3.13)
-echo '<th style="padding:10px 8px;" title="A USI verified with the USI Registry is required before a Testamur or Record of Results can be issued">USI</th>';
-echo '<th style="padding:10px 8px;" title="Certificates already issued to this student for this qualification">Existing Certificates</th>';
-echo '</tr></thead><tbody>';
-
+$data['rows'] = [];
 foreach ($allcompleters as $student) {
     $existingtestamur = $DB->record_exists_sql(
         "SELECT 1 FROM {local_rtocompliance_certs}
@@ -1069,109 +933,65 @@ foreach ($allcompleters as $student) {
            AND status = 'issued' AND (reissued_at IS NULL OR reissued_at = 0)",
         ['uid' => $student->id, 'qcode' => $qual->qualificationcode]
     );
-
-    $hasboth   = $existingtestamur && $existingrecord;
-    $rowstyle  = $hasboth ? 'background:#f0fdf4;' : '';
-    $certbadge = '';
-    if ($existingtestamur) {
-        $certbadge .= '<span style="background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:4px;font-size:0.78rem;margin-right:4px;">Testamur ✓</span>';
-    }
-    if ($existingrecord) {
-        $certbadge .= '<span style="background:#dcfce7;color:#16a34a;padding:2px 8px;border-radius:4px;font-size:0.78rem;">Record ✓</span>';
-    }
-    if (!$certbadge) {
-        $certbadge = '<span style="color:#6b7280;font-size:0.85rem;">None yet</span>';
-    }
+    $hasboth = $existingtestamur && $existingrecord;
 
     // USI-PREFLIGHT (v6.3.13)
-    $usistatus  = $gqusimap[(int)$student->id] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
-    $canissue   = empty($gqmissingsettings) && !empty($usistatus['canissue']);
-    $usicell    = local_rtocompliance_usi_status_badge($usistatus);
-    if (!$canissue) {
-        $usicell .= '<div style="font-size:0.75rem;color:#92400e;margin-top:4px;max-width:320px;line-height:1.4;">'
-            . s($usistatus['reason'] ?? '') . '</div>'
-            . '<div style="margin-top:4px;">' . local_rtocompliance_usi_fix_link((int)$student->id) . '</div>';
-    }
-
-    $issuspended   = !empty($student->suspended);
-    $suspendbadge  = $issuspended
-        ? ' <span style="background:#fee2e2;color:#b91c1c;padding:2px 7px;border-radius:4px;font-size:0.75rem;font-weight:600;vertical-align:middle;">SUSPENDED</span>'
-        : '';
-    // NO-CORE-WRITES (v5.9.411): activate-account checkbox removed; the plugin no
-    // longer unsuspends Moodle accounts. Certs still issue for suspended students.
-    $activatecb    = $issuspended
-        ? '<br><span style="font-size:0.75rem;color:#9ca3af;margin-top:4px;display:inline-block;">Account suspended — activate in Moodle user admin if required.</span>'
-        : '';
+    $usistatus = $gqusimap[(int)$student->id] ?? ['status' => 'norecord', 'canissue' => false, 'usi' => '', 'reason' => ''];
+    $canissue  = empty($gqmissingsettings) && !empty($usistatus['canissue']);
+    $issuspended = !empty($student->suspended);
 
     // USI-PREFLIGHT (v6.3.13): a held row is tinted amber and its tick box is DISABLED, so
     // the admin cannot submit a student the issuance gate would refuse. The server-side gate
     // remains the real enforcement — this is the warning, not the lock.
     // Suspended keeps its own (stronger) tint; the USI hold is still conveyed by the
     // disabled tick box, the badge and the reason text in the USI column.
-    $rowtint = $issuspended ? 'background:#fff7f7;' : '';
-    if (!$canissue && !$issuspended) {
-        $rowtint = 'background:#fffbeb;';
+    $rowclass = $hasboth ? 'cgqc-row-hasboth' : '';
+    if ($issuspended) {
+        $rowclass .= ' cgqc-row-suspended';
+    } else if (!$canissue) {
+        $rowclass .= ' cgqc-row-held';
     }
-    $studentsearch = fullname($student) . ' ' . $student->username . ' ' . $student->email;
-    echo '<tr data-student-search="' . s($studentsearch) . '" style="' . $rowstyle . $rowtint . ($canissue ? '' : 'opacity:0.85;') . '">';
-    echo '<td style="padding:8px;">'
-        . '<input type="checkbox" name="userids[]" value="' . $student->id . '" class="gq-cbx"'
-        . ($canissue ? ($hasboth ? '' : ' checked') : ' disabled')
-        . ' title="' . ($canissue
-            ? 'Select this student'
-            : 'Cannot be issued — ' . s($usistatus['reason'] ?? 'no verified USI')) . '">'
-        . '</td>';
-    echo '<td style="padding:8px;font-weight:500;">' . htmlspecialchars(fullname($student)) . $suspendbadge . $activatecb . '</td>';
-    echo '<td style="padding:8px;color:#374151;">' . s($student->username) . '</td>';
-    echo '<td style="padding:8px;color:#6b7280;">' . htmlspecialchars($student->email) . '</td>';
-    echo '<td style="padding:8px;color:#374151;">' . userdate($student->timecompleted, '%d %b %Y') . '</td>';
-    echo '<td style="padding:8px;">' . $usicell . '</td>';
-    echo '<td style="padding:8px;">' . $certbadge . '</td>';
-    echo '</tr>';
-}
+    if (!$canissue) {
+        $rowclass .= ' cgqc-row-dim';
+    }
 
-echo '</tbody></table>';
-echo html_writer::end_div(); // overflow-x:auto
+    $data['rows'][] = [
+        'id' => (int)$student->id,
+        'search' => fullname($student) . ' ' . $student->username . ' ' . $student->email,
+        'rowclass' => trim($rowclass),
+        'canissue' => $canissue,
+        'checked' => $canissue && !$hasboth,
+        'checktitle' => $canissue
+            ? get_string('cgcc_t_selectstudent', 'local_rtocompliance')
+            : get_string('cgcc_t_cannotissue', 'local_rtocompliance', $usistatus['reason'] ?? get_string('cgqc_nousi', 'local_rtocompliance')),
+        'fullname' => fullname($student),
+        // NO-CORE-WRITES (v5.9.411): activate-account checkbox removed; the plugin no
+        // longer unsuspends Moodle accounts. Certs still issue for suspended students.
+        'suspended' => $issuspended,
+        'username' => $student->username,
+        'email' => $student->email,
+        'completed' => userdate($student->timecompleted, '%d %b %Y'),
+        'usibadge' => local_rtocompliance_usi_status_badge($usistatus),
+        'usireason' => $canissue ? '' : ($usistatus['reason'] ?? ''),
+        'fixlink' => $canissue ? '' : local_rtocompliance_usi_fix_link((int)$student->id),
+        'hastestamur' => $existingtestamur,
+        'hasrecord' => $existingrecord,
+        'hasnone' => !$existingtestamur && !$existingrecord,
+    ];
+}
 $PAGE->requires->js_call_amd(
     'local_rtocompliance/widgets',
     'rowFilter',
-    ['gq-student-search', 'gq-student-table', 'gq-student-count', 'tbody tr[data-student-search]', 'data-student-search', 'students']
+    ['gq-student-search', 'gq-student-table', 'gq-student-count', 'tbody tr[data-student-search]', 'data-student-search',
+        get_string('js_widgets_studentsshown', 'local_rtocompliance')]
 );
 
-// Submit buttons
-echo html_writer::start_div('', ['style' => 'margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;']);
 // CERT-COST-CONFIRM: state the credit/dollar cost before generating. Each student issued gets a
 // Testamur + Record of Results (2 certificates), and every certificate is charged 5 credits
 // (~A$0.50) through the central issuer — including nothing that generates for free.
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type'    => 'submit',
-        'value'   => 'Generate Testamur + Record of Results',
-        'class'   => 'btn btn-success btn-lg',
-        'title'   => 'Issue a Testamur and Record of Results for each ticked student',
-        'data-rtoc-countconfirm' => '.gq-cbx',
-        'data-rtoc-per' => 10,
-        'data-rtoc-none' => "Select at least one student with a verified USI first.\n\nStudents without a verified USI cannot be"
-            . ' ticked — a Testamur or Record of Results cannot be issued without one.',
-        'data-rtoc-message' => "Generate certificates for {n} student(s)?\n\nEach student receives a Testamur + Record of"
-            . " Results (2 certificates), and every certificate costs 5 credits (about A$0.50).\n\nThis will charge {credits}"
-            . " credits (about A\${cost}) in total.\n\nContinue?",
-    ]
-);
-echo '<span style="font-size:12.5px;color:#64748b;">Each certificate costs 5 credits (&#8776; A$0.50). Testamur + Record of Results = 2 per student.</span>';
-echo html_writer::link(
-    $PAGE->url->out(false),
-    'Refresh',
-    ['class' => 'btn btn-secondary']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/generate_qual_certs.php'),
-    '← Change Qualification',
-    ['class' => 'btn btn-outline-secondary']
-);
-echo html_writer::end_div();
+$data['confirmnone'] = get_string('cgqc_confirm_none', 'local_rtocompliance');
+$data['confirmmessage'] = get_string('cgqc_confirm_message', 'local_rtocompliance');
+$data['refreshurl'] = $PAGE->url->out(false);
+$data['changeurl'] = (new moodle_url('/local/rtocompliance/generate_qual_certs.php'))->out(false);
 
-echo html_writer::end_tag('form');
-echo html_writer::end_div(); // certificates-container
-echo $OUTPUT->footer();
+local_rtocompliance_generate_qual_certs_output($data);

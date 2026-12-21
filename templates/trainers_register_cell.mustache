@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers_register_cell
+
+    One table cell / inline value for the trainers/governance group of pages.
+    All visible text arrives already translated from PHP.
+
+    Context variables required for this template:
+    * text - Escaped text.
+    * html - Already safe HTML (format_string(), userdate(), $OUTPUT output).
+    * strong - Wrap the value in <strong>.
+    * small - Wrap the value in <small>.
+    * muted - Wrap the value in a text-muted span.
+    * badge - Render the value as a badge with badgeclass and badgetitle.
+    * sub - Optional muted second line.
+    * links - Links/buttons: url, label, class, linktitle, confirm.
+    * suffix - Optional text after the value.
+    * pill - Optional CSS class list for a plain span around the value (e.g. "status-badge status-ok").
+    * codeline - Optional code value shown first, followed by a line break.
+    * extrabadges - Optional badges after the value: badgeclass, badgetitle, text.
+    * links.newtab - Open the link in a new tab (target=_blank, rel=noopener noreferrer).
+
+    Example context (json):
+    {
+        "badge": true,
+        "badgeclass": "badge-success",
+        "badgetitle": "Completed",
+        "text": "Completed",
+        "sub": "on 1 Jan 2026",
+        "links": [{"url": "https://example.com", "label": "Edit", "class": "btn btn-sm btn-secondary", "linktitle": "Edit", "confirm": ""}]
+    }
+}}
+{{#codeline}}<code>{{codeline}}</code><br>{{/codeline}}{{#badge}}<span class="badge {{badgeclass}}"{{#badgetitle}} title="{{badgetitle}}"{{/badgetitle}}>{{/badge}}{{#pill}}<span class="{{pill}}">{{/pill}}{{#strong}}<strong>{{/strong}}{{#small}}<small>{{/small}}{{#muted}}<span class="text-muted">{{/muted}}{{text}}{{{html}}}{{#muted}}</span>{{/muted}}{{#small}}</small>{{/small}}{{#strong}}</strong>{{/strong}}{{#pill}}</span>{{/pill}}{{#badge}}</span>{{/badge}}{{#suffix}} {{suffix}}{{/suffix}}{{#extrabadges}} <span class="badge {{badgeclass}}"{{#badgetitle}} title="{{badgetitle}}"{{/badgetitle}}>{{text}}</span>{{/extrabadges}}{{#sub}}<br><small class="text-muted">{{sub}}</small>{{/sub}}{{#links}} <a href="{{url}}" class="{{class}}"{{#linktitle}} title="{{linktitle}}"{{/linktitle}}{{#confirm}} data-rtoc-confirm="{{confirm}}"{{/confirm}}{{#newtab}} target="_blank" rel="noopener noreferrer"{{/newtab}}>{{label}}</a>{{/links}}

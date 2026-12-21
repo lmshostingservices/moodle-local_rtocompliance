@@ -71,15 +71,9 @@ if (!$user) {
         'students'
     );
     echo local_rtocompliance_page_banner(get_string('enrolments', 'local_rtocompliance'));
-    echo html_writer::div(
-        html_writer::tag('p', get_string('error_student_not_found', 'local_rtocompliance')) .
-        html_writer::link(
-            new moodle_url('/local/rtocompliance/students.php'),
-            get_string('students', 'local_rtocompliance'),
-            ['class' => 'btn btn-primary']
-        ),
-        'alert alert-danger'
-    );
+    echo $OUTPUT->render_from_template('local_rtocompliance/student_enrolments_notfound', [
+        'studentsurl' => (new moodle_url('/local/rtocompliance/students.php'))->out(false),
+    ]);
     echo $OUTPUT->footer();
     return;
 }
@@ -318,11 +312,10 @@ if ($action === 'delete' && $enrolid) {
             );
             if ($linked) {
                 $lrec = reset($linked);
-                $orphanwarning = ' This result was granted by an approved '
-                    . ($lrec->rpltype === 'credit_transfer' ? 'credit transfer' : 'RPL')
-                    . ' decision, which still shows as Approved. Reverse or delete that record in '
-                    . 'RPL &amp; Credit Transfer as well, or the paperwork will claim credit the '
-                    . 'student no longer holds.';
+                $orphanwarning = get_string(
+                    $lrec->rpltype === 'credit_transfer' ? 'sen_orphan_ct' : 'sen_orphan_rpl',
+                    'local_rtocompliance'
+                );
             }
         }
         $DB->delete_records('local_rtocompliance_enrolments', ['id' => $enrolid, 'studentid' => $student->id]);
@@ -344,7 +337,7 @@ if ($action === 'delete' && $enrolid) {
         );
         if ($orphanwarning !== '') {
             \core\notification::add(
-                get_string('enrolment_deleted', 'local_rtocompliance') . $orphanwarning,
+                $orphanwarning,
                 \core\output\notification::NOTIFY_WARNING
             );
             redirect(new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid]));
@@ -406,21 +399,21 @@ if ($action === 'markcomplete' && $enrolid) {
         }
         redirect(
             new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid]),
-            'Enrolment marked as completed.',
+            get_string('sen_markcomplete_done', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_SUCCESS
         );
     } catch (\dml_missing_record_exception $e) {
         redirect(
             new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid]),
-            'Could not find this enrolment for the current student. It may have already been updated.',
+            get_string('sen_markcomplete_notfound', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
     } catch (\Throwable $e) {
         redirect(
             new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid]),
-            'An error occurred while completing the enrolment: ' . $e->getMessage(),
+            get_string('sen_markcomplete_error', 'local_rtocompliance', $e->getMessage()),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -707,10 +700,11 @@ if ($action === 'edit' || $action === 'add') {
                 $err   = property_exists($e, 'error') ? (string) $e->error : '';
                 $detail = trim($err . ' ' . substr($debug, 0, 200));
             }
-            $userfacing = "Could not save enrolment ({$cls}): {$msg}";
-            if ($detail !== '') {
-                $userfacing .= ' [' . $detail . ']';
-            }
+            $userfacing = get_string(
+                $detail !== '' ? 'sen_save_error_detail' : 'sen_save_error',
+                'local_rtocompliance',
+                ['cls' => $cls, 'msg' => $msg, 'detail' => $detail]
+            );
             // Always log the full trace server-side so we can grep for "[rto/enrolment-save]".
             debugging(
                 '[rto/enrolment-save] ' . $cls . ' studentid=' . $student->id
@@ -777,8 +771,11 @@ if ($action === 'edit' || $action === 'add') {
         $saved = $DB->get_record('local_rtocompliance_enrolments', ['id' => $data->id], 'id, outcomeidentifier, status', IGNORE_MISSING);
         $verifymsg = get_string('enrolment_saved', 'local_rtocompliance');
         if ($saved) {
-            $verifymsg .= ' (outcome=' . ($saved->outcomeidentifier ?? '?')
-                . ', status=' . ($saved->status ?? '?') . ')';
+            $verifymsg = get_string('sen_saved_verify', 'local_rtocompliance', [
+                'saved' => $verifymsg,
+                'outcome' => $saved->outcomeidentifier ?? '?',
+                'status' => $saved->status ?? '?',
+            ]);
             debugging(
                 '[rto/enrolment-save-debug] PERSISTED enrolid=' . $saved->id
                     . ' outcome=' . var_export($saved->outcomeidentifier, true)
@@ -841,16 +838,12 @@ if ($action === 'edit' || $action === 'add') {
             } else if (get_string_manager()->string_exists($field, 'core')) {
                 $label = get_string($field);
             }
-            $errfields[] = s($label) . ' — ' . s($msg);
+            $errfields[] = get_string('sen_validation_field', 'local_rtocompliance', ['label' => $label, 'msg' => $msg]);
         }
-        $banner = 'The enrolment was NOT saved because the form has validation errors. Please review the highlighted fields below and click Save again.';
-        if (!empty($errfields)) {
-            $banner .= '<ul style="margin:8px 0 0 18px;">';
-            foreach ($errfields as $line) {
-                $banner .= '<li>' . $line . '</li>';
-            }
-            $banner .= '</ul>';
-        }
+        $banner = $OUTPUT->render_from_template('local_rtocompliance/student_enrolments_validation', [
+            'fields' => $errfields,
+            'hasfields' => !empty($errfields),
+        ]);
         \core\notification::error($banner);
         debugging(
             '[rto/enrolment-save-validfail] action=' . $action
@@ -875,26 +868,12 @@ $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('enrolments', 'local_rtocompliance'), get_string('students', 'local_rtocompliance'), '/local/rtocompliance/students.php', 'students');
 echo local_rtocompliance_page_banner(get_string('enrolments', 'local_rtocompliance'));
-echo $OUTPUT->heading(fullname($user) . ' - ' . get_string('enrolments', 'local_rtocompliance'), 3);
+echo $OUTPUT->heading(get_string('sen_heading', 'local_rtocompliance', fullname($user)), 3);
 
-$addurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'add']);
-echo html_writer::link($addurl, get_string('add_enrolment', 'local_rtocompliance'), ['class' => 'btn btn-primary mb-3', 'title' => 'Add a new unit enrolment record for this learner']);
-
-$profileurl = new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $userid]);
-echo html_writer::link($profileurl, get_string('editprofile', 'local_rtocompliance'), ['class' => 'btn btn-outline-secondary mb-3 ml-2', 'title' => 'Open and edit the AVETMISS profile for this learner']);
-
-// Plain-English explainer card for the enrolments table.
-echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;">'
-    . '<div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">About this enrolments list</div>'
-    . '<div style="font-size:14.5px;color:#334155;line-height:1.55;margin-bottom:8px;">Each row is one unit of competency this learner is enrolled in, with its AVETMISS result. These records feed national reporting and certificate issuance. Here is what each column means:</div>'
-    . '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14.5px;color:#334155;line-height:1.5;">'
-    . '<div><strong>Unit</strong> &mdash; the unit code and title the learner is enrolled in.</div>'
-    . '<div><strong>Start date</strong> &mdash; the activity start date for the unit.</div>'
-    . '<div><strong>Outcome</strong> &mdash; the AVETMISS national outcome, or Not yet assessed if none is recorded.</div>'
-    . '<div><strong>Status</strong> &mdash; whether the enrolment is active, completed, withdrawn or on hold.</div>'
-    . '<div><strong>Contract</strong> &mdash; the purchasing contract for state-funded enrolments (shown only when relevant).</div>'
-    . '<div><strong>Actions</strong> &mdash; edit, mark complete, or delete the enrolment record.</div>'
-    . '</div></div>';
+$ctx = [
+    'addurl' => (new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'add']))->out(false),
+    'profileurl' => (new moodle_url('/local/rtocompliance/student_profile.php', ['userid' => $userid]))->out(false),
+];
 
 // ----------------------------------------------------------------
 // Detect Moodle-native course enrolments not yet in the RTO table.
@@ -913,25 +892,18 @@ foreach ($moodlecourses as $mc) {
     }
 }
 
+$ctx['import'] = false;
 if (!empty($unimported)) {
-    // Show info panel listing courses that exist in Moodle but have no RTO record yet.
-    echo html_writer::start_div('alert alert-info rto-import-panel');
-    echo html_writer::tag('strong', get_string('moodle_enrolments_found', 'local_rtocompliance'));
-    echo html_writer::tag('p', get_string('moodle_enrolments_found_desc', 'local_rtocompliance'));
-
-    echo html_writer::start_tag('ul', ['class' => 'rto-import-course-list']);
+    // Info panel listing courses that exist in Moodle but have no RTO record yet.
+    $impcourses = [];
     foreach ($unimported as $mc) {
-        $label = s($mc->fullname);
-        if ($mc->shortname) {
-            $label .= ' <small class="text-muted">(' . s($mc->shortname) . ')</small>';
-        }
-        if ($mc->timestart) {
-            $label .= ' — enrolled ' . userdate($mc->timestart, get_string('strftimedate', 'langconfig')); // Version 5.9.405: include year.
-        }
-        echo html_writer::tag('li', $label);
+        $impcourses[] = [
+            'fullname' => $mc->fullname,
+            'shortname' => $mc->shortname,
+            // Version 5.9.405: include year.
+            'enrolled' => $mc->timestart ? userdate($mc->timestart, get_string('strftimedate', 'langconfig')) : '',
+        ];
     }
-    echo html_writer::end_tag('ul');
-
     $importurl = new moodle_url(
         '/local/rtocompliance/student_enrolments.php',
         [
@@ -940,10 +912,6 @@ if (!empty($unimported)) {
             'sesskey' => sesskey(),
         ]
     );
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $importurl->out(false)]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'import']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => $userid]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 
     // TASK-32 (v5.9.325): Contract slot selector — only shown when at least one QLD
     // purchasing contract is configured.  Defaults to Auto so existing behaviour is
@@ -951,6 +919,7 @@ if (!empty($unimported)) {
     $impqldc1 = get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '';
     $impqldc2 = get_config('local_rtocompliance', 'qld_purchasing_contract_2') ?: '';
     $impqldc3 = get_config('local_rtocompliance', 'qld_purchasing_contract_3') ?: '';
+    $slotopts = [];
     if ($impqldc1 !== '' || $impqldc2 !== '' || $impqldc3 !== '') {
         $impslots = ['auto' => get_string('purchasingcontract_slot_auto', 'local_rtocompliance')];
         $slot1label = $impqldc1 ?: get_string('purchasingcontract_slot_notset', 'local_rtocompliance');
@@ -961,34 +930,21 @@ if (!empty($unimported)) {
         if ($impqldc3 !== '') {
             $impslots['contract3'] = get_string('purchasingcontract_slot_3', 'local_rtocompliance', $impqldc3);
         }
-
-        $selecthtml = html_writer::start_div('form-group d-flex align-items-center mb-2', ['style' => 'gap:0.5rem']);
-        $selecthtml .= html_writer::tag(
-            'label',
-            get_string('purchasingcontract_slot', 'local_rtocompliance') . ':',
-            ['for' => 'import_contract_slot', 'class' => 'mb-0 font-weight-bold', 'style' => 'white-space:nowrap']
-        );
-        $selectopts = '';
         foreach ($impslots as $val => $label) {
-            $selectopts .= html_writer::tag('option', s($label), ['value' => $val]);
+            $slotopts[] = ['value' => $val, 'label' => $label];
         }
-        $selecthtml .= html_writer::tag(
-            'select',
-            $selectopts,
-            ['name' => 'purchasingcontract_slot', 'id' => 'import_contract_slot', 'class' => 'custom-select custom-select-sm', 'style' => 'max-width:280px']
-        );
-        $selecthtml .= html_writer::end_div();
-        echo $selecthtml;
     }
 
-    echo html_writer::tag(
-        'button',
-        get_string('import_moodle_enrolments_btn', 'local_rtocompliance', ['count' => count($unimported)]),
-        ['type' => 'submit', 'class' => 'btn btn-primary', 'title' => 'Create RTO enrolment records from the Moodle course enrolments listed above']
-    );
-    echo html_writer::end_tag('form');
-    echo html_writer::tag('p', get_string('import_moodle_enrolments_hint', 'local_rtocompliance'), ['class' => 'mt-2 mb-0 text-muted small']);
-    echo html_writer::end_div();
+    $ctx['import'] = [
+        'courses' => $impcourses,
+        'importurl' => $importurl->out(false),
+        'userid' => $userid,
+        'sesskey' => sesskey(),
+        'hasslots' => !empty($slotopts),
+        'slotlabel' => get_string('sen_slot_label', 'local_rtocompliance', get_string('purchasingcontract_slot', 'local_rtocompliance')),
+        'slots' => $slotopts,
+        'buttonlabel' => get_string('import_moodle_enrolments_btn', 'local_rtocompliance', ['count' => count($unimported)]),
+    ];
 }
 
 $enrolments = $DB->get_records('local_rtocompliance_enrolments', ['studentid' => $student->id], 'activitystartdate DESC');
@@ -1007,123 +963,74 @@ $rtodefaultcontract = $hasstatefunded
     ? (get_config('local_rtocompliance', 'qld_purchasing_contract_1') ?: '')
     : '';
 
+$ctx['notice'] = '';
+$ctx['hasenrolments'] = !empty($enrolments);
+$ctx['hasstatefunded'] = $hasstatefunded;
+$ctx['rows'] = [];
 if (empty($enrolments)) {
     if (empty($moodlecourses)) {
         // Truly not enrolled anywhere.
-        echo $OUTPUT->notification(get_string('no_enrolments_anywhere', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
+        $ctx['notice'] = $OUTPUT->notification(get_string('no_enrolments_anywhere', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
     } else {
         // Has Moodle enrolments but none imported yet — the banner above handles the CTA.
-        echo $OUTPUT->notification(get_string('no_enrolments_use_import', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
+        $ctx['notice'] = $OUTPUT->notification(get_string('no_enrolments_use_import', 'local_rtocompliance'), \core\output\notification::NOTIFY_INFO);
     }
 } else {
-    $table = new html_table();
-    $table->head = [
-        html_writer::tag('span', get_string('unit', 'local_rtocompliance'), ['title' => 'The unit of competency code and title the learner is enrolled in']),
-        html_writer::tag('span', get_string('activitystartdate', 'local_rtocompliance'), ['title' => 'The activity start date recorded for this unit']),
-        html_writer::tag('span', get_string('outcome', 'local_rtocompliance'), ['title' => 'The AVETMISS national outcome, or Not yet assessed if none is recorded']),
-        html_writer::tag('span', get_string('enrolmentstatus', 'local_rtocompliance'), ['title' => 'Whether the enrolment is active, completed, withdrawn or on hold']),
-    ];
-    // TASK-31: Show Contract column only when at least one state-funded enrolment exists.
-    if ($hasstatefunded) {
-        $table->head[] = html_writer::tag('span', get_string('col_contract', 'local_rtocompliance'), ['title' => 'The purchasing contract for this state-funded enrolment']);
-    }
-    $table->head[] = html_writer::tag('span', get_string('actions'), ['title' => 'Edit, mark complete or delete this enrolment record']);
-    $table->attributes['class'] = 'generaltable';
-
     $outcomes = avetmiss_codes::get_outcome_identifiers();
-    // FIX: load only the courses actually referenced by this student's enrolments
-    // instead of fetching every course on the site into memory.
-    $courseids = array_unique(array_column((array)$enrolments, 'courseid'));
-    $courses = [];
-    if (!empty($courseids)) {
-        [$insql, $inparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
-        $courses = $DB->get_records_sql(
-            "SELECT id, fullname FROM {course} WHERE id $insql",
-            $inparams
-        );
-        $courses = array_column((array)$courses, 'fullname', 'id');
-    }
+    $statuslabels = [
+        'active' => ['cls' => 'primary', 'label' => get_string('active', 'local_rtocompliance')],
+        'completed' => ['cls' => 'success', 'label' => get_string('completed')],
+        'withdrawn' => ['cls' => 'danger', 'label' => get_string('withdrawn', 'local_rtocompliance')],
+        'hold' => ['cls' => 'warning', 'label' => get_string('onhold', 'local_rtocompliance')],
+    ];
 
     foreach ($enrolments as $enrolment) {
-        $coursename = $courses[$enrolment->courseid] ?? get_string('unknown', 'local_rtocompliance');
-
-        $unitcell = '';
-        if (!empty($enrolment->unitcode)) {
-            $unitcell = $enrolment->unitcode;
-            if (!empty($enrolment->unitname)) {
-                $unitcell .= '<br><small class="text-muted">' . s($enrolment->unitname) . '</small>';
-            }
-        }
-
         // Version 5.9.405: use the FULL date (with year) — strftimedateshort omits the year.
         $startdate = $enrolment->activitystartdate ? userdate($enrolment->activitystartdate, get_string('strftimedate', 'langconfig')) : '-';
 
         // Version 5.9.405: '00'/'10'/blank are not valid AVETMISS national outcomes — they mean
         // "no result recorded yet". Show a clear label instead of the raw code.
         $oc = trim((string)$enrolment->outcomeidentifier);
-        $outcomename = $outcomes[$oc] ?? (($oc === '' || $oc === '00' || $oc === '10') ? 'Not yet assessed' : $oc);
-
-        $statusbadge = '';
-        switch ($enrolment->status) {
-            case 'active':
-                $statusbadge = '<span class="badge badge-primary">' . get_string('active', 'local_rtocompliance') . '</span>';
-                break;
-            case 'completed':
-                $statusbadge = '<span class="badge badge-success">' . get_string('completed') . '</span>';
-                break;
-            case 'withdrawn':
-                $statusbadge = '<span class="badge badge-danger">' . get_string('withdrawn', 'local_rtocompliance') . '</span>';
-                break;
-            case 'hold':
-                $statusbadge = '<span class="badge badge-warning">' . get_string('onhold', 'local_rtocompliance') . '</span>';
-                break;
-        }
-
-        $editurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'edit', 'enrolid' => $enrolment->id]);
-        $deleteurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'delete', 'enrolid' => $enrolment->id]);
-        $completeurl = new moodle_url('/local/rtocompliance/student_enrolments.php', ['userid' => $userid, 'action' => 'markcomplete', 'enrolid' => $enrolment->id, 'sesskey' => sesskey()]);
-
-        $actions = html_writer::link($editurl, get_string('edit'), ['class' => 'btn btn-sm btn-outline-primary mr-1', 'title' => 'Edit this enrolment record']);
-        if ($enrolment->status !== 'completed') {
-            $actions .= html_writer::link($completeurl, 'Complete', ['class' => 'btn btn-sm btn-outline-success mr-1', 'title' => 'Mark this enrolment as completed (outcome: Competency Achieved)']);
-        }
-        $actions .= html_writer::link($deleteurl, get_string('delete'), ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this enrolment record']);
+        $outcomename = $outcomes[$oc]
+            ?? (($oc === '' || $oc === '00' || $oc === '10') ? get_string('sen_notassessed', 'local_rtocompliance') : $oc);
 
         // TASK-31: Build the contract cell for state-funded rows.
-        $contractcell = '';
-        if ($hasstatefunded) {
-            if (in_array((string)$enrolment->fundingsourcenat, ['13', '15'])) {
-                $val = trim($enrolment->purchasingcontract1 ?? '');
-                if ($val !== '') {
-                    $contractcell = s($val);
-                } else if ($rtodefaultcontract !== '') {
-                    // Empty on the enrolment — NAT export will use the RTO default.
-                    $contractcell = html_writer::tag(
-                        'span',
-                        s($rtodefaultcontract),
-                        ['class' => 'text-muted', 'title' => get_string('col_contract_default_tip', 'local_rtocompliance')]
-                    );
-                } else {
-                    $contractcell = html_writer::tag('span', '—', ['class' => 'text-muted']);
-                }
+        $contract = ['value' => '', 'isdefault' => false, 'isdash' => false];
+        if ($hasstatefunded && in_array((string)$enrolment->fundingsourcenat, ['13', '15'])) {
+            $val = trim($enrolment->purchasingcontract1 ?? '');
+            if ($val !== '') {
+                $contract['value'] = $val;
+            } else if ($rtodefaultcontract !== '') {
+                // Empty on the enrolment — NAT export will use the RTO default.
+                $contract['value'] = $rtodefaultcontract;
+                $contract['isdefault'] = true;
+            } else {
+                $contract['isdash'] = true;
             }
-            // Non-state-funded rows: leave $contractcell empty (no contract applies).
         }
+        // Non-state-funded rows: leave the contract cell empty (no contract applies).
 
-        $row = [
-            $unitcell,
-            $startdate,
-            $outcomename,
-            $statusbadge,
+        $ctx['rows'][] = [
+            'unitcode' => (string)($enrolment->unitcode ?? ''),
+            'unitname' => !empty($enrolment->unitcode) ? (string)($enrolment->unitname ?? '') : '',
+            'startdate' => $startdate,
+            'outcome' => $outcomename,
+            'status' => $statuslabels[$enrolment->status] ?? false,
+            'contract' => $contract,
+            'editurl' => (new moodle_url('/local/rtocompliance/student_enrolments.php', [
+                'userid' => $userid, 'action' => 'edit', 'enrolid' => $enrolment->id,
+            ]))->out(false),
+            'deleteurl' => (new moodle_url('/local/rtocompliance/student_enrolments.php', [
+                'userid' => $userid, 'action' => 'delete', 'enrolid' => $enrolment->id,
+            ]))->out(false),
+            'completeurl' => (new moodle_url('/local/rtocompliance/student_enrolments.php', [
+                'userid' => $userid, 'action' => 'markcomplete', 'enrolid' => $enrolment->id, 'sesskey' => sesskey(),
+            ]))->out(false),
+            'cancomplete' => $enrolment->status !== 'completed',
         ];
-        if ($hasstatefunded) {
-            $row[] = $contractcell;
-        }
-        $row[] = $actions;
-        $table->data[] = $row;
     }
-
-    echo html_writer::table($table);
 }
+
+echo $OUTPUT->render_from_template('local_rtocompliance/student_enrolments', $ctx);
 
 echo $OUTPUT->footer();

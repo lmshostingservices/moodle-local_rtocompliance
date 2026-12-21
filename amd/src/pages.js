@@ -109,8 +109,9 @@ export const declarationCount = () => {
  * @param {string} previewBase URL of cert_test.php.
  * @param {string} renderingText Text shown while rendering, with {type} for the certificate type.
  * @param {string} openText Label of the "open full size" link.
+ * @param {string} sampleName Sample student name printed on the preview.
  */
-export const certPreview = (previewBase, renderingText, openText) => {
+export const certPreview = (previewBase, renderingText, openText, sampleName) => {
     ready(() => {
         const tabs = Array.from(document.querySelectorAll('[data-certtype]'));
         const iframe = document.getElementById('rtocPreviewIframe');
@@ -135,7 +136,7 @@ export const certPreview = (previewBase, renderingText, openText) => {
                 '&orientation=' +
                 encodeURIComponent(tab.dataset.orient) +
                 '&studentname=' +
-                encodeURIComponent('Alex Sample');
+                encodeURIComponent(sampleName);
             placeholder.style.display = 'flex';
             const p = placeholder.querySelector('p');
             if (p) {

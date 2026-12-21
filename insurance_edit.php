@@ -44,13 +44,13 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/insurance_edit.php', ['id' =
 $insurance = null;
 if ($id) {
     $insurance = $DB->get_record('local_rtocompliance_insurance', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Insurance Policy');
+    $PAGE->set_title(get_string('ginse_edit_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('insurance', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/insurance.php'));
-    $PAGE->navbar->add('Edit Policy');
+    $PAGE->navbar->add(get_string('ginse_edit', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('New Insurance Policy');
+    $PAGE->set_title(get_string('ginse_new_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('insurance', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/insurance.php'));
-    $PAGE->navbar->add('New Policy');
+    $PAGE->navbar->add(get_string('ginse_new', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
@@ -114,9 +114,14 @@ if ($form->is_cancelled()) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($id ? 'Edit Policy' : 'New Policy', get_string('insurance', 'local_rtocompliance'), '/local/rtocompliance/insurance.php', 'insurance');
-echo local_rtocompliance_page_banner($id ? 'Edit Policy' : 'New Policy');
-echo $OUTPUT->heading($id ? 'Edit Insurance Policy' : 'New Insurance Policy');
+echo local_rtocompliance_render_nav_header(
+    get_string($id ? 'ginse_edit' : 'ginse_new', 'local_rtocompliance'),
+    get_string('insurance', 'local_rtocompliance'),
+    '/local/rtocompliance/insurance.php',
+    'insurance'
+);
+echo local_rtocompliance_page_banner(get_string($id ? 'ginse_edit' : 'ginse_new', 'local_rtocompliance'));
+echo $OUTPUT->heading(get_string($id ? 'ginse_edit_title' : 'ginse_new_title', 'local_rtocompliance'));
 
 $form->display();
 

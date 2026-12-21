@@ -1,0 +1,92 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_list
+
+    Qualification Builder product list with toolbar, filters, legend and credits card.
+
+    Context variables required for this template:
+    * addurl, autocreateurl, recoverurl, semesterurl, buildmapurl - Toolbar URLs
+    * filters - Filter buttons (url, label, active)
+    * empty - True when no products match
+    * products - Rows (typelabel, typebadge, typetip, code, name, stream, total, linkedtext, linkedclass, linkedtip, map*, statuslabel, statusbadge, statustip, validated, editurl, resultsurl, certsurl, deleteurl)
+
+    Example context (json):
+    {"addurl": "#", "autocreateurl": "#", "recoverurl": "#", "semesterurl": "#", "buildmapurl": "#", "filters": [{"url": "#", "label": "All", "active": true}], "empty": false, "products": [{"typelabel": "Qualification", "typebadge": "badge-primary", "typetip": "Tip", "code": "BSB40120", "name": "Cert IV", "stream": "", "total": 12, "linkedtext": "0/12", "linkedclass": "text-warning", "linkedtip": "Tip", "mapnone": true, "mapall": false, "mappartial": false, "mapzero": false, "maplabel": "", "maptip": "Tip", "mapurl": "#", "statuslabel": "Draft", "statusbadge": "badge-warning", "statustip": "Tip", "validated": false, "editurl": "#", "resultsurl": "#", "certsurl": "#", "deleteurl": "#"}]}
+}}
+<div class="qualbuilder-container">
+    <div class="qualbuilder-header">
+        <h2>{{#str}} qualbuilder, local_rtocompliance {{/str}}</h2>
+        <a href="{{addurl}}" class="btn btn-primary">{{#str}} add_product, local_rtocompliance {{/str}}</a>
+        <a href="{{autocreateurl}}" class="btn btn-outline-primary" title="{{#str}} dqb_l_autocreate_title, local_rtocompliance {{/str}}">{{#str}} dqb_l_autocreate, local_rtocompliance {{/str}}</a>
+        <a href="{{recoverurl}}" class="btn btn-outline-secondary" title="{{#str}} dqb_l_recover_title, local_rtocompliance {{/str}}">{{#str}} dqb_l_recover, local_rtocompliance {{/str}}</a>
+        <a href="{{semesterurl}}" class="btn btn-outline-secondary" title="{{#str}} dqb_l_semester_title, local_rtocompliance {{/str}}">{{#str}} dqb_l_semester, local_rtocompliance {{/str}}</a>
+        <a href="{{buildmapurl}}" class="btn btn-outline-success" title="{{#str}} dqb_l_buildmap_title, local_rtocompliance {{/str}}">{{#str}} dqb_l_buildmap, local_rtocompliance {{/str}}</a>
+    </div>
+    <p class="rtoc-page-desc">{{#str}} qualbuilder_desc, local_rtocompliance {{/str}}</p>
+    <div class="filter-tabs" id="filters">{{#filters}}<a href="{{url}}" class="btn btn-sm {{#active}}btn-primary{{/active}}{{^active}}btn-secondary{{/active}}">{{label}}</a>{{/filters}}</div>
+    <div class="dqb-legend">
+        <div class="dqb-legend-title">{{#str}} dqb_l_legend_title, local_rtocompliance {{/str}}</div>
+        <div class="dqb-legend-body">{{#str}} dqb_l_legend_body, local_rtocompliance {{/str}}</div>
+        <div class="dqb-legend-foot">{{#str}} dqb_l_legend_foot, local_rtocompliance {{/str}}</div>
+    </div>
+    {{#empty}}
+    <div class="no-deadlines"><p>{{#str}} no_products, local_rtocompliance {{/str}}</p><a href="{{addurl}}" class="btn btn-primary">{{#str}} add_first_product, local_rtocompliance {{/str}}</a></div>
+    {{/empty}}
+    {{^empty}}
+    <div class="table-responsive">
+        <table class="generaltable qualbuilder-table">
+            <thead>
+                <tr>
+                    <th class="header c0" scope="col">{{#str}} product_type, local_rtocompliance {{/str}}</th>
+                    <th class="header c1" scope="col">{{#str}} qualification_code, local_rtocompliance {{/str}}</th>
+                    <th class="header c2" scope="col">{{#str}} qualification_name, local_rtocompliance {{/str}}</th>
+                    <th class="header c3" scope="col">{{#str}} dqb_l_th_stream, local_rtocompliance {{/str}}</th>
+                    <th class="header c4" scope="col"><span class="dqb-help" title="{{#str}} dqb_l_th_units_title, local_rtocompliance {{/str}}">{{#str}} units, local_rtocompliance {{/str}}</span></th>
+                    <th class="header c5" scope="col"><span class="dqb-help" title="{{#str}} dqb_l_th_linked_title, local_rtocompliance {{/str}}">{{#str}} linked_courses, local_rtocompliance {{/str}}</span></th>
+                    <th class="header c6" scope="col"><span class="dqb-help" title="{{#str}} dqb_l_th_map_title, local_rtocompliance {{/str}}">{{#str}} dqb_l_th_map, local_rtocompliance {{/str}}</span></th>
+                    <th class="header c7" scope="col"><span class="dqb-help" title="{{#str}} dqb_l_th_status_title, local_rtocompliance {{/str}}">{{#str}} status {{/str}}</span></th>
+                    <th class="header c8 lastcol" scope="col">{{#str}} actions {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#products}}
+                <tr>
+                    <td class="cell c0"><span class="badge {{typebadge}}" title="{{typetip}}">{{typelabel}}</span></td>
+                    <td class="cell c1">{{code}}</td>
+                    <td class="cell c2">{{name}}</td>
+                    <td class="cell c3">{{#stream}}<span class="badge badge-light text-secondary border" title="{{#str}} dqb_l_stream_title, local_rtocompliance {{/str}}">{{stream}}</span>{{/stream}}{{^stream}}<span class="text-muted">—</span>{{/stream}}</td>
+                    <td class="cell c4">{{total}}</td>
+                    <td class="cell c5"><span class="{{linkedclass}}" title="{{linkedtip}}">{{linkedtext}}</span></td>
+                    <td class="cell c6">{{#mapnone}}<span class="text-muted" title="{{maptip}}">—</span>{{/mapnone}}{{#mapall}}<a href="{{mapurl}}" class="badge badge-success" title="{{maptip}}">&#10003; {{#str}} dqb_l_map_all, local_rtocompliance {{/str}}</a>{{/mapall}}{{#mappartial}}<a href="{{mapurl}}" class="badge badge-warning" title="{{maptip}}">&#9888; {{maplabel}}</a>{{/mappartial}}{{#mapzero}}<a href="{{mapurl}}" class="badge badge-danger" title="{{maptip}}">&#10007; {{#str}} dqb_l_map_none, local_rtocompliance {{/str}}</a>{{/mapzero}}</td>
+                    <td class="cell c7"><span class="badge {{statusbadge}}" title="{{statustip}}">{{statuslabel}}</span>{{#validated}} <span class="text-success" title="{{#str}} packaging_validated, local_rtocompliance {{/str}}">&#10003;</span>{{/validated}}</td>
+                    <td class="cell c8 lastcol"><a href="{{editurl}}" class="btn btn-sm btn-primary mr-1">{{#str}} edit {{/str}}</a><a href="{{resultsurl}}" class="btn btn-sm btn-outline-primary mr-1" title="{{#str}} student_results_desc, local_rtocompliance {{/str}}">{{#str}} view_results, local_rtocompliance {{/str}}</a><a href="{{certsurl}}" class="btn btn-sm btn-outline-secondary mr-1" title="{{#str}} dqb_l_certs_title, local_rtocompliance {{/str}}">{{#str}} dqb_l_certs, local_rtocompliance {{/str}}</a><a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger">{{#str}} delete {{/str}}</a></td>
+                </tr>
+                {{/products}}
+            </tbody>
+        </table>
+    </div>
+    {{/empty}}
+    <div class="info-card">
+        <h4>{{#str}} certificate_credits, local_rtocompliance {{/str}}</h4>
+        <ul>
+            <li><strong>{{#str}} product_type_singleunit, local_rtocompliance {{/str}}:</strong> {{#str}} soa_credits, local_rtocompliance {{/str}}</li>
+            <li><strong>{{#str}} product_type_skillset, local_rtocompliance {{/str}}:</strong> {{#str}} soa_credits, local_rtocompliance {{/str}}</li>
+            <li><strong>{{#str}} product_type_qualification, local_rtocompliance {{/str}}:</strong> {{#str}} qual_credits, local_rtocompliance {{/str}}</li>
+        </ul>
+    </div>
+</div>

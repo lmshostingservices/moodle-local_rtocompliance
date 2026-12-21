@@ -46,10 +46,29 @@ $PAGE->set_pagelayout('embedded');
 $PAGE->set_title(get_string('verify_certificate', 'local_rtocompliance'));
 
 
-$PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
+/**
+ * Format an AVETMISS DDMMYYYY date as DD/MM/YYYY for the staff cross-reference panel.
+ *
+ * Same rules as the Data Import page: not-stated (@@@@@@@@) and all-zero dates show a dash,
+ * a compact 4-digit year is shown as is.
+ *
+ * @param string|null $raw Raw AVETMISS date.
+ * @return string
+ */
+function local_rtocompliance_verify_format_ddmmyyyy(?string $raw): string {
+    if (!$raw || preg_match('/^[@\s0]+$/', $raw)) {
+        return get_string('cqr_dash', 'local_rtocompliance');
+    }
+    if (strlen($raw) === 4 && ctype_digit($raw)) {
+        return $raw;
+    }
+    if (strlen($raw) < 8) {
+        return get_string('cqr_dash', 'local_rtocompliance');
+    }
+    return substr($raw, 0, 2) . '/' . substr($raw, 2, 2) . '/' . substr($raw, 4, 4);
+}
 
-echo html_writer::start_div('verify-container');
+$PAGE->add_body_class("path-local-rtocompliance");
 
 // SUPERSEDED-VERIFY-FIX (v5.9.406): a reissued/superseded ORIGINAL keeps
 // status='issued' and is distinguished ONLY by reissued_at being set. The old
@@ -71,19 +90,14 @@ if ($certrow) {
 }
 $cert = ($verifystate === 'valid') ? $certrow : false;
 
+$data = ['valid' => (bool)$cert];
+
 if ($cert) {
     $user = core_user::get_user($cert->userid);
     $rtoname = get_config('local_rtocompliance', 'rtoname');
     $rtocode = get_config('local_rtocompliance', 'rtocode');
 
     $certtypes = local_rtocompliance_get_certificate_types();
-
-    echo html_writer::start_div('verify-card verify-success');
-    echo html_writer::tag('div', '✓', ['class' => 'verify-icon']);
-    echo html_writer::tag('h2', get_string('certificate_verified', 'local_rtocompliance'), ['class' => 'verify-title']);
-    echo html_writer::tag('p', 'This certificate has been verified as authentic.', ['class' => 'text-muted']);
-
-    echo html_writer::start_div('verify-details');
 
     // Bug H fix: This page is publicly accessible (no login -- intentional for QR
     // scanning). Showing the student's full legal name to anyone with the URL
@@ -100,35 +114,38 @@ if ($cert) {
     }
 
     $details = [
-        'Certificate Number' => $cert->certnumber,
-        'Certificate Type'   => $certtypes[$cert->certtype] ?? $cert->certtype,
-        'Student Name'       => $displayname,
-        'Issue Date'         => userdate($cert->issuedate, '%d %B %Y'),
+        ['label' => get_string('cval_v_certnumber', 'local_rtocompliance'), 'value' => $cert->certnumber],
+        ['label' => get_string('cval_v_certtype', 'local_rtocompliance'), 'value' => $certtypes[$cert->certtype] ?? $cert->certtype],
+        ['label' => get_string('cval_v_studentname', 'local_rtocompliance'), 'value' => $displayname],
+        ['label' => get_string('cval_v_issuedate', 'local_rtocompliance'), 'value' => userdate($cert->issuedate, '%d %B %Y')],
     ];
 
     if ($cert->qualificationcode) {
-        $details['Qualification'] = $cert->qualificationcode . ' ' . $cert->qualificationname;
+        $details[] = [
+            'label' => get_string('cval_v_qualification', 'local_rtocompliance'),
+            'value' => $cert->qualificationcode . ' ' . $cert->qualificationname,
+        ];
     }
 
     if ($cert->units) {
         $units = json_decode($cert->units, true);
         if ($units) {
-            $details['Units'] = count($units) . ' unit(s) of competency';
+            $details[] = [
+                'label' => get_string('cval_v_units', 'local_rtocompliance'),
+                'value' => get_string('cval_v_unitcount', 'local_rtocompliance', count($units)),
+            ];
         }
     }
 
     if ($rtoname) {
-        $details['Issued By'] = $rtoname . ($rtocode ? ' (RTO ' . $rtocode . ')' : '');
+        $details[] = [
+            'label' => get_string('cval_v_issuedby', 'local_rtocompliance'),
+            'value' => $rtocode
+                ? get_string('cval_v_rtowithcode', 'local_rtocompliance', ['name' => $rtoname, 'code' => $rtocode])
+                : $rtoname,
+        ];
     }
-
-    foreach ($details as $label => $value) {
-        echo html_writer::start_div('verify-detail-row');
-        echo html_writer::tag('span', $label, ['class' => 'verify-detail-label']);
-        echo html_writer::tag('span', $value, ['class' => 'verify-detail-value']);
-        echo html_writer::end_div();
-    }
-
-    echo html_writer::end_div();   // Close .verify-details
+    $data['details'] = $details;
 
     // ── AVETMISS cross-reference (staff only) ──────────────────────────────
     // v4.9.115: For staff with issuecerts capability, cross-reference the
@@ -138,7 +155,9 @@ if ($cert) {
     // local_rtocompliance_avetmiss_completion (by clientid + qualcode).
     // No schema change — pure read-only query of existing import tables.
     $sysctx = context_system::instance();
-    if (isloggedin() && !isguestuser() && has_capability('local/rtocompliance:issuecerts', $sysctx)) {
+    $isstaff = isloggedin() && !isguestuser() && has_capability('local/rtocompliance:issuecerts', $sysctx);
+    $data['isstaff'] = $isstaff;
+    if ($isstaff) {
         $dbman = $DB->get_manager();
         $usi   = null;
         if ($dbman->table_exists('local_rtocompliance_students')) {
@@ -167,143 +186,64 @@ if ($cert) {
             }
         }
 
-        echo '<div class="verify-avetmiss-panel">';
-        echo '<div class="verify-avetmiss-heading">NCVER / AVETMISS Reporting</div>';
-
+        $data['avetmissfound'] = (bool)$avetmissrecord;
         if ($avetmissrecord) {
-            $hasparc = !empty(trim((string)$avetmissrecord->parchmentnumber));
-            echo '<div class="verify-avetmiss-status verify-avetmiss-found">';
-            echo '<span class="verify-avetmiss-badge verify-avetmiss-badge-ok">Reported to NCVER</span>';
-            echo '<div class="verify-avetmiss-rows">';
-            if ($hasparc) {
-                echo '<div class="verify-avetmiss-row">';
-                echo '<span class="verify-avetmiss-label">Parchment / Cert #</span>';
-                echo '<span class="verify-avetmiss-val"><code>' . s(trim($avetmissrecord->parchmentnumber)) . '</code></span>';
-                echo '</div>';
-            }
-            if ($avetmissrecord->completiondate) {
-                echo '<div class="verify-avetmiss-row">';
-                echo '<span class="verify-avetmiss-label">Completion date</span>';
-                echo '<span class="verify-avetmiss-val">'
-                    . s(local_rtocompliance_format_ddmmyyyy($avetmissrecord->completiondate)) . '</span>';
-                echo '</div>';
-            }
-            if ($avetmissrecord->certificatedate) {
-                echo '<div class="verify-avetmiss-row">';
-                echo '<span class="verify-avetmiss-label">Certificate date</span>';
-                echo '<span class="verify-avetmiss-val">'
-                    . s(local_rtocompliance_format_ddmmyyyy($avetmissrecord->certificatedate)) . '</span>';
-                echo '</div>';
-            }
-            if (!$hasparc) {
-                echo '<div class="verify-avetmiss-row">';
-                echo '<span class="verify-avetmiss-label">Parchment / Cert #</span>';
-                echo '<span class="verify-avetmiss-val text-muted"><em>not recorded in this submission</em></span>';
-                echo '</div>';
-            }
-            echo '</div>'; // .verify-avetmiss-rows
-            echo '<p class="verify-avetmiss-note">This qualification appears in the AVETMISS data imported into this '
-                . 'system. The parchment number is the identifier reported to NCVER — it provides an audit trail '
-                . 'independent of any internal certificate renumbering.</p>';
-            echo '</div>'; // .verify-avetmiss-status
+            $parchment = trim((string)$avetmissrecord->parchmentnumber);
+            $data['parchment'] = $parchment;
+            $data['completiondate'] = $avetmissrecord->completiondate
+                ? local_rtocompliance_verify_format_ddmmyyyy($avetmissrecord->completiondate) : '';
+            $data['certificatedate'] = $avetmissrecord->certificatedate
+                ? local_rtocompliance_verify_format_ddmmyyyy($avetmissrecord->certificatedate) : '';
         } else {
-            $reason = '';
             if (!$usi) {
-                $reason = 'No USI on file for this student.';
+                $data['notfoundreason'] = get_string('cval_v_nousi', 'local_rtocompliance');
             } else if (!$cert->qualificationcode) {
-                $reason = 'Certificate has no qualification code.';
+                $data['notfoundreason'] = get_string('cval_v_noqualcode', 'local_rtocompliance');
             } else {
-                $reason = 'No matching AVETMISS completion record found for USI ' . s($usi) . ' + ' . s($cert->qualificationcode) . '.';
+                $data['notfoundreason'] = get_string(
+                    'cval_v_nomatch',
+                    'local_rtocompliance',
+                    ['usi' => $usi, 'qual' => $cert->qualificationcode]
+                );
             }
-            echo '<div class="verify-avetmiss-status verify-avetmiss-notfound">';
-            echo '<span class="verify-avetmiss-badge verify-avetmiss-badge-na">Not in AVETMISS data</span>';
-            echo '<p class="verify-avetmiss-note">' . s($reason)
-                . ' This may mean AVETMISS data has not been imported yet, or the student\'s records '
-                . 'were submitted before this system was in use.</p>';
-            echo '</div>';
         }
-        echo '</div>'; // .verify-avetmiss-panel
-    }
-    // BUG-MAY1-AUDIT #11/#14 (v4.2.44): when an authenticated staff member
-    // with the issuecerts capability lands on this page (e.g. by clicking
-    // "Verify" on the Certificates list), give them quick action buttons so
-    // they don't have to bounce back to the list to download or email the
-    // certificate.  Public visitors (anonymous QR scans) see only the
-    // verification result — no action buttons.
-    // Note: $sysctx is already defined above in the AVETMISS cross-reference block.
-    if (isloggedin() && !isguestuser() && has_capability('local/rtocompliance:issuecerts', $sysctx)) {
-        echo html_writer::start_div('verify-actions');
 
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/certificates.php'),
-            'Back to Certificates',
-            ['class' => 'btn btn-secondary', 'data-testid' => 'link-back-certs']
-        );
-
-        // BUG-MAY1-AUDIT-PASS2 (v4.2.46): mirror the certificates.php
-        // behaviour — when the USI is unverified, render Download / Email
-        // as normal-looking buttons that pop a clear alert on click rather
-        // than letting the user reach the server-side block page.
+        // BUG-MAY1-AUDIT #11/#14 (v4.2.44): when an authenticated staff member
+        // with the issuecerts capability lands on this page (e.g. by clicking
+        // "Verify" on the Certificates list), give them quick action buttons so
+        // they don't have to bounce back to the list to download or email the
+        // certificate.  Public visitors (anonymous QR scans) see only the
+        // verification result — no action buttons.
+        // BUG-MAY2-USI-WARN-NOT-BLOCK (v4.2.55): when the USI is unverified the
+        // Download / Email buttons still point at the real action URLs; the shared
+        // actions module shows the Clause 12 reminder (data-rtoc-confirm) before
+        // the browser follows the link, so the action is not blocked.
         $usirequired = in_array($cert->certtype, ['testamur', 'statement']);
         $usiverified = true;
         if ($usirequired) {
-            $dbman = $DB->get_manager();
             if ($dbman->table_exists('local_rtocompliance_students')) {
                 $student = $DB->get_record('local_rtocompliance_students', ['userid' => $cert->userid]);
                 $usiverified = ($student && local_rtocompliance_usi_is_verified($student->usiverified));
             }
         }
-
-        // BUG-MAY2-USI-WARN-NOT-BLOCK (v4.2.55): downgraded the USI
-        // verification gate on this page from a hard block to a
-        // non-blocking advisory.  Both Download PDF and Email to Student
-        // now point at the real action URLs; an inline alert() pops the
-        // Clause 12 reminder per click but does NOT return false, so the
-        // browser follows the link and the action completes.  The matching
-        // server-side throws in download_cert.php / email_cert.php were
-        // also relaxed in this release.
-        $usiwarnattrs = [];
-        if (!$usiverified) {
-            $usiwarnmsg = "Note: this student's USI has not yet been verified with the USI Registry.\n\nUnder Clause 12 of the Standards for RTOs 2025, a verified USI should be on file before issuing a Testamur or Statement of Attainment. You can still download or email this certificate, but please verify the student's USI on the Students register as soon as possible.";
-            $usiwarnattrs['onclick'] = 'alert(' . json_encode($usiwarnmsg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ');';
-        }
-
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
-            'Download PDF',
-            array_merge(['class' => 'btn btn-primary', 'target' => '_blank', 'data-testid' => $usiverified ? 'link-download-cert' : 'link-download-cert-warn'], $usiwarnattrs)
-        );
-
+        $data['usiverified'] = $usiverified;
+        $data['usiwarning'] = $usiverified ? '' : get_string('cval_v_usiwarning', 'local_rtocompliance');
+        $data['certsurl'] = (new moodle_url('/local/rtocompliance/certificates.php'))->out(false);
+        $data['downloadurl'] = (new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]))->out(false);
         // The email_cert.php page exposes a legacy GET path that shows a confirm
-        // dialog before sending — perfect for a manual click here.  (The
-        // certificates list uses the X-Requested-With AJAX path; we keep
-        // the deliberate confirm step on the verify page so a casual
-        // staff click can't accidentally re-email a learner.)
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/email_cert.php', ['id' => $cert->id]),
-            'Email to Student',
-            array_merge(['class' => 'btn btn-secondary', 'data-testid' => $usiverified ? 'link-email-cert' : 'link-email-cert-warn'], $usiwarnattrs)
-        );
-
-        echo html_writer::end_div();   // Close .verify-actions
+        // dialog before sending — perfect for a manual click here.
+        $data['emailurl'] = (new moodle_url('/local/rtocompliance/email_cert.php', ['id' => $cert->id]))->out(false);
     }
-
-    echo html_writer::end_div();   // Close .verify-card
 } else {
-    echo html_writer::start_div('verify-card verify-failed');
-    echo html_writer::tag('div', '✗', ['class' => 'verify-icon']);
-    echo html_writer::tag('h2', get_string('certificate_invalid', 'local_rtocompliance'), ['class' => 'verify-title']);
     if ($verifystate === 'superseded') {
-        $failmsg = 'This certificate has been SUPERSEDED — the issuing RTO has replaced it with a newer certificate, so this copy is no longer current. Please contact the RTO for the current certificate.';
+        $data['failmsg'] = get_string('cval_v_superseded', 'local_rtocompliance');
     } else if ($verifystate === 'revoked') {
-        $failmsg = 'This certificate has been REVOKED by the issuing RTO and is no longer valid.';
+        $data['failmsg'] = get_string('cval_v_revoked', 'local_rtocompliance');
     } else {
-        $failmsg = 'This certificate could not be verified. The verification code is incorrect or no such certificate exists.';
+        $data['failmsg'] = get_string('cval_v_invalid', 'local_rtocompliance');
     }
-    echo html_writer::tag('p', $failmsg);
-    echo html_writer::end_div();
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('local_rtocompliance/verify', $data);
 echo $OUTPUT->footer();

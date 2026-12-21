@@ -57,10 +57,10 @@ $PAGE->set_url(
         ]
     )
 );
-$PAGE->set_title('Industry Consultation - ' . $tas->qualificationcode);
+$PAGE->set_title(get_string('tasc_pagetitle', 'local_rtocompliance', $tas->qualificationcode));
 $PAGE->navbar->add(get_string('tas', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/tas.php'));
-$PAGE->navbar->add('Edit TAS', new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $tasid]));
-$PAGE->navbar->add('Industry Consultation');
+$PAGE->navbar->add(get_string('tase_edittas', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $tasid]));
+$PAGE->navbar->add(get_string('tasc_navbar', 'local_rtocompliance'));
 
 $tablename = 'local_rtocompliance_tas_consult';
 
@@ -73,7 +73,7 @@ if ($deleteid && confirm_sesskey()) {
     $DB->set_field('local_rtocompliance_tas', 'industryconsultation', $narrative, ['id' => $tasid]);
     redirect(
         new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tasid]),
-        'Consultation record deleted.',
+        get_string('tasc_deleted', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -121,20 +121,20 @@ if ($generatetemplate) {
         . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
 
     $body = '';
-    $body .= '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Industry Consultation Log</w:t></w:r></w:p>';
+    $body .= '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>'
+        . htmlspecialchars(get_string('tasc_doc_title', 'local_rtocompliance')) . '</w:t></w:r></w:p>';
     $body .= '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>' . htmlspecialchars($qualcode . ' - ' . $qualtitle) . '</w:t></w:r></w:p>';
     $body .= '<w:p><w:r><w:t> </w:t></w:r></w:p>';
 
-    $headers = ['Date', 'Organisation', 'Industry Representative', 'Role', 'Contact Details',
-                'Consultation Method', 'Key Feedback', 'Impact on Training Delivery', 'Impact on Assessment Design'];
+    $headers = [];
+    foreach (['date', 'org', 'rep', 'role', 'contact', 'method', 'feedback', 'impacttraining', 'impactassessment'] as $hkey) {
+        $headers[] = get_string('tasc_doc_h_' . $hkey, 'local_rtocompliance');
+    }
 
-    $methods = [
-        'meetings with workplace supervisors and managers',
-        'email consultation with business representatives',
-        'informal discussions with industry contacts',
-        'trainer discussions with industry stakeholders',
-        'review of workplace documentation and administrative procedures',
-    ];
+    $methods = [];
+    foreach (['meetings', 'email', 'informal', 'trainer', 'review'] as $mkey) {
+        $methods[] = get_string('tasc_doc_m_' . $mkey, 'local_rtocompliance');
+    }
 
     $body .= '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr>';
     $body .= '<w:tr>';
@@ -146,7 +146,8 @@ if ($generatetemplate) {
     $body .= '</w:tr>';
 
     $methodcellxml = '<w:tc>';
-    $methodcellxml .= '<w:p><w:r><w:rPr><w:b/><w:sz w:val="16"/></w:rPr><w:t>Select most appropriate:</w:t></w:r></w:p>';
+    $methodcellxml .= '<w:p><w:r><w:rPr><w:b/><w:sz w:val="16"/></w:rPr><w:t>'
+        . htmlspecialchars(get_string('tasc_doc_select', 'local_rtocompliance')) . '</w:t></w:r></w:p>';
     foreach ($methods as $m) {
         $methodcellxml .= '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr>'
             . '<w:t xml:space="preserve">- ' . htmlspecialchars($m) . '</w:t></w:r></w:p>';
@@ -167,28 +168,32 @@ if ($generatetemplate) {
     $body .= '</w:tbl>';
 
     $body .= '<w:p><w:r><w:t> </w:t></w:r></w:p>';
-    $body .= '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Summary of Industry Feedback</w:t></w:r></w:p>';
+    $body .= '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>'
+        . htmlspecialchars(get_string('tasc_doc_summary', 'local_rtocompliance')) . '</w:t></w:r></w:p>';
     // TAS-NO-FABRICATION (v6.2.39): do NOT pre-write an industry "finding" before any
     // consultation has happened — that put fabricated consensus into a compliance document.
     // Prompt the RTO to record only the feedback actually received.
     $body .= '<w:p><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">'
-        . 'Summarise below the key feedback that the industry representatives listed above actually provided in relation to '
-        . htmlspecialchars($qualcode . ' ' . $qualtitle)
-        . '. Record only feedback genuinely received - do not state a pre-determined conclusion.'
+        . htmlspecialchars(get_string('tasc_doc_summary_text', 'local_rtocompliance', $qualcode . ' ' . $qualtitle))
         . '</w:t></w:r></w:p>';
     $body .= '<w:p><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">'
-        . '[Enter the summary of key feedback themes here]'
+        . htmlspecialchars(get_string('tasc_doc_summary_ph', 'local_rtocompliance'))
         . '</w:t></w:r></w:p>';
 
     $body .= '<w:p><w:r><w:t> </w:t></w:r></w:p>';
-    $body .= '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Ongoing Industry Engagement</w:t></w:r></w:p>';
+    $body .= '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>'
+        . htmlspecialchars(get_string('tasc_doc_ongoing', 'local_rtocompliance')) . '</w:t></w:r></w:p>';
     $body .= '<w:p><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">'
-        . 'Industry consultation will continue throughout the delivery of this qualification through periodic meetings, '
-        . 'employer feedback, trainer industry engagement, and review of industry trends.'
+        . htmlspecialchars(get_string('tasc_doc_ongoing_text', 'local_rtocompliance'))
         . '</w:t></w:r></w:p>';
 
     $body .= '<w:p><w:r><w:t> </w:t></w:r></w:p>';
-    $nextheaders = ['Date', 'With Whom', 'Purpose of Meeting', 'Outcome of Meeting'];
+    $nextheaders = [
+        get_string('tasc_doc_h_date', 'local_rtocompliance'),
+        get_string('tasc_doc_h_withwhom', 'local_rtocompliance'),
+        get_string('tasc_doc_h_purpose', 'local_rtocompliance'),
+        get_string('tasc_doc_h_outcome', 'local_rtocompliance'),
+    ];
     $body .= '<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr>';
     $body .= '<w:tr>';
     foreach ($nextheaders as $h) {
@@ -225,16 +230,16 @@ if ($generatetemplate) {
 }
 
 $consultationmethods = [
-    '' => '-- Select method --',
-    'meeting' => 'Meeting with workplace supervisors/managers',
-    'email' => 'Email consultation with industry representatives',
-    'informal' => 'Informal discussions with industry contacts',
-    'trainer' => 'Trainer discussions with industry stakeholders',
-    'review' => 'Review of workplace documentation and procedures',
-    'advisory' => 'Industry advisory committee',
-    'site_visit' => 'Site visit / workplace observation',
-    'survey' => 'Industry survey / questionnaire',
-    'other' => 'Other',
+    '' => get_string('tasc_selectmethod', 'local_rtocompliance'),
+    'meeting' => get_string('tasc_meetingworkplacsupervism', 'local_rtocompliance'),
+    'email' => get_string('tasc_emailconsultaindustryrep', 'local_rtocompliance'),
+    'informal' => get_string('tasc_informaldiscussiindustry', 'local_rtocompliance'),
+    'trainer' => get_string('tasc_trainerdiscussiindustrys', 'local_rtocompliance'),
+    'review' => get_string('tasc_reviewworkplacdocumentpr', 'local_rtocompliance'),
+    'advisory' => get_string('tasc_industryadvisorycommitte', 'local_rtocompliance'),
+    'site_visit' => get_string('tasc_sitevisitworkplacobserva', 'local_rtocompliance'),
+    'survey' => get_string('tasc_industrysurveyquestion', 'local_rtocompliance'),
+    'other' => get_string('tasc_other', 'local_rtocompliance'),
 ];
 
 class consultation_form extends moodleform {
@@ -257,35 +262,35 @@ class consultation_form extends moodleform {
         $mform->addElement('hidden', 'addnew', $this->_customdata['addnew'] ?? 0);
         $mform->setType('addnew', PARAM_INT);
 
-        $mform->addElement('text', 'participantname', 'Industry Representative Name', ['size' => 50]);
+        $mform->addElement('text', 'participantname', get_string('tasc_industryrepresenname', 'local_rtocompliance'), ['size' => 50]);
         $mform->setType('participantname', PARAM_TEXT);
-        $mform->addRule('participantname', 'Required', 'required', null, 'client');
+        $mform->addRule('participantname', get_string('required'), 'required', null, 'client');
 
-        $mform->addElement('text', 'participantorg', 'Organisation', ['size' => 50]);
+        $mform->addElement('text', 'participantorg', get_string('tasc_th_org', 'local_rtocompliance'), ['size' => 50]);
         $mform->setType('participantorg', PARAM_TEXT);
 
-        $mform->addElement('text', 'participantrole', 'Role / Position', ['size' => 50]);
+        $mform->addElement('text', 'participantrole', get_string('tasc_roleposition', 'local_rtocompliance'), ['size' => 50]);
         $mform->setType('participantrole', PARAM_TEXT);
 
-        $mform->addElement('text', 'contactdetails', 'Contact Details', ['size' => 50, 'placeholder' => 'Email or phone']);
+        $mform->addElement('text', 'contactdetails', get_string('tasc_contactdetails', 'local_rtocompliance'), ['size' => 50, 'placeholder' => get_string('tasc_emailphone', 'local_rtocompliance')]);
         $mform->setType('contactdetails', PARAM_TEXT);
 
-        $mform->addElement('select', 'consultationmethod', 'Consultation Method', $methods);
-        $mform->addRule('consultationmethod', 'Required', 'required', null, 'client');
+        $mform->addElement('select', 'consultationmethod', get_string('tasc_consultamethod', 'local_rtocompliance'), $methods);
+        $mform->addRule('consultationmethod', get_string('required'), 'required', null, 'client');
 
-        $mform->addElement('date_selector', 'consultationdate', 'Consultation Date');
+        $mform->addElement('date_selector', 'consultationdate', get_string('tasc_consultadate', 'local_rtocompliance'));
 
         $feedbackoptions = [
-            'critical_thinking'   => 'Critical Thinking & Problem Solving',
-            'digital_tools'       => 'Digital Tools & Technology Skills',
-            'communication'       => 'Communication & Interpersonal Skills',
-            'time_management'     => 'Time Management & Prioritisation',
-            'workplace_realism'   => 'Workplace Realism & Practical Application',
-            'compliance'          => 'Regulatory Compliance & Workplace Safety',
-            'customer_service'    => 'Customer Service & Client Interaction',
-            'teamwork'            => 'Teamwork & Collaboration',
-            'professionalism'     => 'Professional & Ethical Conduct',
-            'leadership'          => 'Leadership & Decision Making',
+            'critical_thinking'   => get_string('tasc_criticalthinkingproblems', 'local_rtocompliance'),
+            'digital_tools'       => get_string('tasc_digitaltoolstechnoloskil', 'local_rtocompliance'),
+            'communication'       => get_string('tasc_communicinterperskills', 'local_rtocompliance'),
+            'time_management'     => get_string('tasc_timemanagemeprioriti', 'local_rtocompliance'),
+            'workplace_realism'   => get_string('tasc_workplacrealismpracticaa', 'local_rtocompliance'),
+            'compliance'          => get_string('tasc_regulatocomplianworkplac', 'local_rtocompliance'),
+            'customer_service'    => get_string('tasc_customerserviceclientint', 'local_rtocompliance'),
+            'teamwork'            => get_string('tasc_teamworkcollabor', 'local_rtocompliance'),
+            'professionalism'     => get_string('tasc_professiethicalconduct', 'local_rtocompliance'),
+            'leadership'          => get_string('tasc_leadershdecisionmaking', 'local_rtocompliance'),
         ];
         // BUG-TAS-OVERLAP-2 (v4.2.21): The original helper used a fixed-height
         // <select multiple size="5"> listbox.  On the EDIT view the surrounding
@@ -297,7 +302,7 @@ class consultation_form extends moodleform {
         $feedbackselect = local_rtocompliance_render_quickadd_helper(
             'rtoc-feedback-grid',
             'id_feedback',
-            'Quick-add Feedback Categories:',
+            get_string('tasc_quickaddfeedbackcategori', 'local_rtocompliance'),
             $feedbackoptions
         );
         // BUG-TAS-OVERLAP-3 (v4.2.23): use 'html' raw insertion instead of 'static'
@@ -309,99 +314,129 @@ class consultation_form extends moodleform {
         // FIX-RTO-TESTER-FEEDBACK-MAY1 #6: add AI Generate button beneath each
         // of the three free-text consultation boxes (feedback, impacttraining,
         // impactassessment) — wired to ajax.php new contexttypes.
-        $mform->addElement('textarea', 'feedback', 'Key Feedback', ['rows' => 3, 'cols' => 60, 'placeholder' => 'What key feedback was provided by the industry representative?']);
+        $mform->addElement('textarea', 'feedback', get_string('tasc_th_feedback', 'local_rtocompliance'), ['rows' => 3, 'cols' => 60, 'placeholder' => get_string('tasc_whatkeyfeedbackwas', 'local_rtocompliance')]);
         $mform->setType('feedback', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
             'static',
             'feedbackaihelp',
             '',
-            '<div class="rtoc-ai-box">' .
-                '<button type="button" id="rtoc-ai-consult-feedback" class="btn btn-primary" title="Draft a key-feedback summary from the participant details and ticked feedback categories" data-target="id_feedback" data-context="consult_feedback">' .
-                '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Key Feedback' .
-                '</button>' .
-                '<span id="rtoc-ai-consult-feedback-status" class="rtoc-ai-status"></span>' .
-                '<small class="rtoc-ai-hint d-block mt-1 text-muted">Uses the participant role/organisation, consultation method and ticked feedback categories to draft a 3-5 sentence summary of the key feedback.</small>' .
-            '</div>'
+            html_writer::div(
+                html_writer::tag(
+                    'button',
+                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('tasc_ai_feedback', 'local_rtocompliance'),
+                    [
+                        'type' => 'button',
+                        'id' => 'rtoc-ai-consult-feedback',
+                        'class' => 'btn btn-primary',
+                        'title' => get_string('tasc_ai_feedback_t', 'local_rtocompliance'),
+                        'data-target' => 'id_feedback',
+                        'data-context' => 'consult_feedback',
+                    ]
+                ) .
+                html_writer::span('', 'rtoc-ai-status', ['id' => 'rtoc-ai-consult-feedback-status']) .
+                html_writer::tag('small', get_string('tasc_ai_feedback_hint', 'local_rtocompliance'), ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']),
+                'rtoc-ai-box'
+            )
         );
 
         $trainingoptions = [
-            'scenario_based'   => 'Scenario-Based Learning & Case Studies',
-            'practical_tasks'  => 'Increased Practical Tasks & Workplace Simulations',
-            'digital_integration' => 'Digital Tool Integration in Delivery',
-            'problem_solving'  => 'Problem-Solving Activities & Critical Thinking Exercises',
-            'time_simulation'  => 'Time-Pressured & Prioritisation Simulations',
-            'guest_speakers'   => 'Industry Guest Speakers & Site Visits',
-            'contextualised'   => 'Contextualised Delivery to Industry Sector',
-            'workplace_proj'   => 'Workplace Projects & On-the-Job Activities',
-            'coaching'         => 'Coaching & Mentoring from Industry Practitioners',
-            'flipped'          => 'Flipped Classroom & Self-Directed Pre-Reading',
+            'scenario_based'   => get_string('tasc_scenariobasedlearningcas', 'local_rtocompliance'),
+            'practical_tasks'  => get_string('tasc_increasepracticataskswor', 'local_rtocompliance'),
+            'digital_integration' => get_string('tasc_digitaltoolintegratdeliv', 'local_rtocompliance'),
+            'problem_solving'  => get_string('tasc_problemsolvingactiviticr', 'local_rtocompliance'),
+            'time_simulation'  => get_string('tasc_timepressureprioritisimu', 'local_rtocompliance'),
+            'guest_speakers'   => get_string('tasc_industryguestspeakerssit', 'local_rtocompliance'),
+            'contextualised'   => get_string('tasc_contextudeliveryindustry', 'local_rtocompliance'),
+            'workplace_proj'   => get_string('tasc_workplacprojectsjobactiv', 'local_rtocompliance'),
+            'coaching'         => get_string('tasc_coachingmentorinindustry', 'local_rtocompliance'),
+            'flipped'          => get_string('tasc_flippedclassrooselfdirec', 'local_rtocompliance'),
         ];
         // BUG-TAS-OVERLAP-2 (v4.2.21): see feedback helper above for rationale.
         $trainingselect = local_rtocompliance_render_quickadd_helper(
             'rtoc-training-grid',
             'id_impacttraining',
-            'Quick-add Training Delivery Impact:',
+            get_string('tasc_quickaddtrainingdelivery', 'local_rtocompliance'),
             $trainingoptions
         );
         // BUG-TAS-OVERLAP-3 (v4.2.23): see feedback helper above for rationale.
         $mform->addElement('html', $trainingselect);
 
-        $mform->addElement('textarea', 'impacttraining', 'Impact on Training Delivery', ['rows' => 3, 'cols' => 60, 'placeholder' => 'How has this feedback been incorporated into training delivery?']);
+        $mform->addElement('textarea', 'impacttraining', get_string('tasc_impacttrainingdelivery', 'local_rtocompliance'), ['rows' => 3, 'cols' => 60, 'placeholder' => get_string('tasc_howhasfeedbackbeen2', 'local_rtocompliance')]);
         $mform->setType('impacttraining', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
             'static',
             'impacttrainingaihelp',
             '',
-            '<div class="rtoc-ai-box">' .
-                '<button type="button" id="rtoc-ai-consult-training" class="btn btn-primary" title="Draft a statement on how this feedback shapes training delivery" data-target="id_impacttraining" data-context="consult_impact_training">' .
-                '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Impact on Training Delivery' .
-                '</button>' .
-                '<span id="rtoc-ai-consult-training-status" class="rtoc-ai-status"></span>' .
-                '<small class="rtoc-ai-hint d-block mt-1 text-muted">Drafts a 3-5 sentence statement explaining how the feedback above and the ticked training-delivery categories will be incorporated into the qualification\'s training plan.</small>' .
-            '</div>'
+            html_writer::div(
+                html_writer::tag(
+                    'button',
+                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('tasc_ai_training', 'local_rtocompliance'),
+                    [
+                        'type' => 'button',
+                        'id' => 'rtoc-ai-consult-training',
+                        'class' => 'btn btn-primary',
+                        'title' => get_string('tasc_ai_training_t', 'local_rtocompliance'),
+                        'data-target' => 'id_impacttraining',
+                        'data-context' => 'consult_impact_training',
+                    ]
+                ) .
+                html_writer::span('', 'rtoc-ai-status', ['id' => 'rtoc-ai-consult-training-status']) .
+                html_writer::tag('small', get_string('tasc_ai_training_hint', 'local_rtocompliance'), ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']),
+                'rtoc-ai-box'
+            )
         );
 
         $assessmentoptions = [
-            'authentic'      => 'More Authentic Workplace-Based Assessments',
-            'portfolio'      => 'Portfolio Evidence & Workplace Documentation',
-            'observation'    => 'Observation & Demonstration in Workplace Settings',
-            'third_party'    => 'Third-Party Supervisor Evidence Reports',
-            'rpl'            => 'Recognition of Prior Learning Pathways Strengthened',
-            'timed'          => 'Timed/Realistic Workplace Assessment Conditions',
-            'digital_tools2' => 'Digital Tool Proficiency Assessed',
-            'feedback'       => 'Structured Assessor Feedback & Moderation',
+            'authentic'      => get_string('tasc_moreauthentiworkplacbase', 'local_rtocompliance'),
+            'portfolio'      => get_string('tasc_portfolievidenceworkplac', 'local_rtocompliance'),
+            'observation'    => get_string('tasc_observatdemonstrworkplac', 'local_rtocompliance'),
+            'third_party'    => get_string('tasc_thirdpartysuperviseviden', 'local_rtocompliance'),
+            'rpl'            => get_string('tasc_recognitpriorlearningpat', 'local_rtocompliance'),
+            'timed'          => get_string('tasc_timedrealistiworkplacass', 'local_rtocompliance'),
+            'digital_tools2' => get_string('tasc_digitaltoolproficieasses', 'local_rtocompliance'),
+            'feedback'       => get_string('tasc_structurassessorfeedback', 'local_rtocompliance'),
         ];
         // BUG-TAS-OVERLAP-2 (v4.2.21): see feedback helper above for rationale.
         $assessmentselect = local_rtocompliance_render_quickadd_helper(
             'rtoc-assessment-grid',
             'id_impactassessment',
-            'Quick-add Assessment Design Impact:',
+            get_string('tasc_quickaddassessmedesign', 'local_rtocompliance'),
             $assessmentoptions
         );
         // BUG-TAS-OVERLAP-3 (v4.2.23): see feedback helper above for rationale.
         $mform->addElement('html', $assessmentselect);
 
-        $mform->addElement('textarea', 'impactassessment', 'Impact on Assessment Design', ['rows' => 3, 'cols' => 60, 'placeholder' => 'How has this feedback been incorporated into assessment design?']);
+        $mform->addElement('textarea', 'impactassessment', get_string('tasc_impactassessmedesign', 'local_rtocompliance'), ['rows' => 3, 'cols' => 60, 'placeholder' => get_string('tasc_howhasfeedbackbeen', 'local_rtocompliance')]);
         $mform->setType('impactassessment', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addElement(
             'static',
             'impactassessmentaihelp',
             '',
-            '<div class="rtoc-ai-box">' .
-                '<button type="button" id="rtoc-ai-consult-assessment" class="btn btn-primary" title="Draft a statement on how this feedback shapes assessment design" data-target="id_impactassessment" data-context="consult_impact_assessment">' .
-                '<i class="fa fa-magic" aria-hidden="true"></i> AI: Generate Impact on Assessment Design' .
-                '</button>' .
-                '<span id="rtoc-ai-consult-assessment-status" class="rtoc-ai-status"></span>' .
-                '<small class="rtoc-ai-hint d-block mt-1 text-muted">Drafts a 3-5 sentence statement explaining how the feedback above and the ticked assessment-design categories will be incorporated into the qualification\'s assessment instruments.</small>' .
-            '</div>'
+            html_writer::div(
+                html_writer::tag(
+                    'button',
+                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('tasc_ai_assessment', 'local_rtocompliance'),
+                    [
+                        'type' => 'button',
+                        'id' => 'rtoc-ai-consult-assessment',
+                        'class' => 'btn btn-primary',
+                        'title' => get_string('tasc_ai_assessment_t', 'local_rtocompliance'),
+                        'data-target' => 'id_impactassessment',
+                        'data-context' => 'consult_impact_assessment',
+                    ]
+                ) .
+                html_writer::span('', 'rtoc-ai-status', ['id' => 'rtoc-ai-consult-assessment-status']) .
+                html_writer::tag('small', get_string('tasc_ai_assessment_hint', 'local_rtocompliance'), ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']),
+                'rtoc-ai-box'
+            )
         );
 
-        $mform->addElement('date_selector', 'nextmeetingdate', 'Next Meeting Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'nextmeetingdate', get_string('tasc_nextmeetingdate', 'local_rtocompliance'), ['optional' => true]);
 
         $mform->addElement(
             'filepicker',
             'evidencefile',
-            'Upload Evidence Document',
+            get_string('tasc_uploadevidencedocument', 'local_rtocompliance'),
             null,
             [
                 'maxbytes' => 10485760,
@@ -412,12 +447,15 @@ class consultation_form extends moodleform {
         // hint in Moodle's fitem/felement divs which renders as a bordered box in
         // the Boost theme, making each file-type name appear boxed.  Replaced with
         // addElement('html',...) which injects the text as raw HTML with no wrapper.
-        $mform->addElement('html', '<p class="text-muted" style="margin:2px 0 8px;font-size:0.82rem">Accepted file types: PDF, Word (.doc, .docx), images (.jpg, .png) and Excel (.xls, .xlsx) — max 10 MB</p>');
+        $mform->addElement(
+            'html',
+            html_writer::tag('p', get_string('tasc_filetypes', 'local_rtocompliance'), ['class' => 'text-muted tasc-filetypes'])
+        );
 
-        $mform->addElement('textarea', 'topicsdiscussed', 'Additional Notes', ['rows' => 2, 'cols' => 60]);
+        $mform->addElement('textarea', 'topicsdiscussed', get_string('tasc_additionnotes', 'local_rtocompliance'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('topicsdiscussed', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
-        $this->add_action_buttons(true, $entry ? 'Update Consultation Record' : 'Add Consultation Record');
+        $this->add_action_buttons(true, $entry ? get_string('tasc_updateconsultarecord', 'local_rtocompliance') : get_string('tasc_addconsultarecord', 'local_rtocompliance'));
     }
 }
 
@@ -490,7 +528,7 @@ if ($form && ($data = $form->get_data())) {
         $record->id = $data->editid;
         $DB->update_record($tablename, $record);
         $recordid = $data->editid;
-        $message = 'Consultation record updated.';
+        $message = get_string('tasc_consultarecordupdated', 'local_rtocompliance');
     } else {
         $record->timecreated = time();
         $record->createdby = $USER->id;
@@ -499,7 +537,7 @@ if ($form && ($data = $form->get_data())) {
         // all Moodle DB drivers.
         $record->evidencedocument = '';
         $recordid = $DB->insert_record($tablename, $record);
-        $message = 'Consultation record added.';
+        $message = get_string('tasc_consultarecordadded', 'local_rtocompliance');
     }
 
     // Version 4.2.57 #6 (FIX-RTO-EVIDENCE-NOTSHOW): a customer reported that uploaded
@@ -566,7 +604,7 @@ $consultations = $DB->get_records($tablename, ['tasid' => $tasid], 'consultation
 $now = time();
 $twelvemonthsago = $now - (365 * 24 * 60 * 60);
 $compliancestatus = 'NO_EVIDENCE';
-$statusmsg = 'No consultation records uploaded yet.';
+$statusmsg = get_string('tasc_status_none', 'local_rtocompliance');
 $latestdate = 0;
 
 if ($consultations) {
@@ -575,15 +613,16 @@ if ($consultations) {
             $latestdate = $c->consultationdate;
         }
     }
+    $latestlabel = userdate($latestdate, '%d %B %Y');
     if ($latestdate >= $twelvemonthsago) {
         $compliancestatus = 'OK';
-        $statusmsg = 'Latest consultation is within the last 12 months (' . userdate($latestdate, '%d %B %Y') . ').';
+        $statusmsg = get_string('tasc_status_ok', 'local_rtocompliance', $latestlabel);
     } else if ($latestdate >= $twelvemonthsago - (90 * 24 * 60 * 60)) {
         $compliancestatus = 'DUE';
-        $statusmsg = 'Latest consultation is 12-15 months old (' . userdate($latestdate, '%d %B %Y') . '). Schedule a new consultation soon.';
+        $statusmsg = get_string('tasc_status_due', 'local_rtocompliance', $latestlabel);
     } else {
         $compliancestatus = 'OVERDUE';
-        $statusmsg = 'Latest consultation is over 15 months old (' . userdate($latestdate, '%d %B %Y') . '). Urgent: schedule industry consultation.';
+        $statusmsg = get_string('tasc_status_overdue', 'local_rtocompliance', $latestlabel);
     }
 }
 
@@ -592,137 +631,96 @@ if ($consultations) {
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(
-    'Industry Consultation Evidence',
-    'Edit TAS',
+    get_string('tase_consult_title', 'local_rtocompliance'),
+    get_string('tase_edittas', 'local_rtocompliance'),
     '/local/rtocompliance/tas_edit.php?id=' . $tasid,
     'tas'
 );
-echo local_rtocompliance_page_banner('Industry Consultation Evidence');
+echo local_rtocompliance_page_banner(get_string('tase_consult_title', 'local_rtocompliance'));
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 20px;']);
-echo html_writer::tag('h3', $tas->qualificationcode . ' ' . ($tas->qualificationname ?: 'Unnamed'), ['style' => 'margin: 0 0 8px 0;']);
-echo html_writer::tag(
-    'p',
-    'Manage industry consultation evidence for this Training and Assessment Strategy. '
-        . 'Download the pre-filled consultation log template, record consultation details, and upload completed evidence documents. '
-        . 'The TAS "Industry Consultation Evidence" section will be auto-generated from your records.',
-    ['class' => 'text-muted', 'style' => 'margin: 0;']
-);
-echo html_writer::end_div();
-
-$badgecolors = [
-    'OK' => 'background: #d4edda; color: #155724; border: 1px solid #c3e6cb;',
-    'DUE' => 'background: #fff3cd; color: #856404; border: 1px solid #ffeeba;',
-    'OVERDUE' => 'background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;',
-    'NO_EVIDENCE' => 'background: #e2e3e5; color: #383d41; border: 1px solid #d6d8db;',
+$badgeclasses = [
+    'OK' => 'tasc-badge-ok',
+    'DUE' => 'tasc-badge-due',
+    'OVERDUE' => 'tasc-badge-overdue',
+    'NO_EVIDENCE' => 'tasc-badge-none',
 ];
-$badgestyle = $badgecolors[$compliancestatus] ?? $badgecolors['NO_EVIDENCE'];
+$statuslabels = [
+    'OK' => get_string('tase_consult_ok', 'local_rtocompliance'),
+    'DUE' => get_string('tase_consult_due', 'local_rtocompliance'),
+    'OVERDUE' => get_string('tase_consult_overdue', 'local_rtocompliance'),
+    'NO_EVIDENCE' => get_string('tasc_status_noevidence', 'local_rtocompliance'),
+];
 
-echo html_writer::start_div('', ['style' => 'display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; padding: 12px 16px; border-radius: 8px; border: 1px solid #dee2e6; background: #fafafa;']);
-echo html_writer::tag('span', $compliancestatus, ['style' => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; ' . $badgestyle]);
-echo html_writer::tag('span', $statusmsg, ['style' => 'color: #555; font-size: 14px;']);
-echo html_writer::end_div();
-
-$templateurl = new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tasid, 'generatetemplate' => 1]);
-echo html_writer::start_div('', ['style' => 'margin-bottom: 24px;']);
-echo html_writer::tag(
-    'a',
-    'Download Industry Consultation Log Template (DOCX)',
-    ['href' => $templateurl->out(false), 'class' => 'btn btn-outline-primary', 'style' => 'margin-right: 12px;', 'title' => 'Download a Word template pre-filled for this qualification to record consultation details']
-);
-echo html_writer::tag('span', 'Pre-filled for ' . $tas->qualificationcode, ['style' => 'color: #888; font-size: 13px;']);
-echo html_writer::end_div();
-
-if ($consultations) {
-    echo html_writer::tag('h4', 'Consultation Register (' . count($consultations) . ' records)', ['style' => 'margin-bottom: 12px;']);
-
-    echo '<div style="overflow-x:auto;">';
-    echo '<table class="generaltable" style="width: 100%; margin-bottom: 24px; table-layout: fixed; word-break: break-word; overflow-wrap: break-word;">
-        <colgroup>
-            <col style="width:90px">
-            <col style="width:15%">
-            <col style="width:15%">
-            <col style="width:15%">
-            <col>
-            <col style="width:12%">
-            <col style="width:110px">
-        </colgroup>
-        <thead><tr>
-        <th title="Date the industry consultation took place">Date</th><th title="Organisation the industry representative belongs to">Organisation</th><th title="Name and role of the industry representative consulted">Representative</th><th title="How the consultation was conducted (meeting, email, site visit, etc.)">Method</th><th title="Summary of the key feedback provided by the representative">Key Feedback</th><th title="Uploaded evidence document supporting this consultation">Evidence</th><th style="white-space:nowrap" title="Actions available for this consultation record">Actions</th>
-        </tr></thead><tbody>';
-
-    $methodlabels = $consultationmethods;
-    foreach ($consultations as $c) {
-        $deleteurl = new moodle_url(
-            '/local/rtocompliance/tas_consultation.php',
-            [
-                'tasid' => $tasid, 'deleteid' => $c->id, 'sesskey' => sesskey(),
-            ]
-        );
-        $editurl = new moodle_url(
-            '/local/rtocompliance/tas_consultation.php',
-            [
-                'tasid' => $tasid, 'editid' => $c->id,
-            ]
-        );
-        $methodlabel = $methodlabels[$c->consultationtype] ?? $c->consultationtype;
-        $age = $now - $c->consultationdate;
-        $rowstyle = '';
-        if ($age > 365 * 24 * 60 * 60) {
-            $rowstyle = 'background: #fff5f5;';
-        }
-        $feedbackshort = mb_strlen($c->feedback) > 80 ? mb_substr($c->feedback, 0, 80) . '...' : $c->feedback;
-        if (!empty($c->evidencedocument)) {
-            $evidenceurl = moodle_url::make_pluginfile_url(
-                $context->id,
-                'local_rtocompliance',
-                'consultation_evidence',
-                $c->id,
-                '/',
-                $c->evidencedocument
-            );
-            $evidencedisplay = '<a href="' . $evidenceurl->out(false) . '" target="_blank">' . s($c->evidencedocument) . '</a>';
-        } else {
-            $evidencedisplay = '<span style="color:#999;">None</span>';
-        }
-
-        echo '<tr style="' . $rowstyle . '">';
-        echo '<td style="white-space:nowrap;">' . userdate($c->consultationdate, '%d %b %Y') . '</td>';
-        echo '<td>' . s($c->participantorg) . '</td>';
-        echo '<td>' . s($c->participantname) . '<br><small style="color:#888;">' . s($c->participantrole) . '</small></td>';
-        echo '<td><small>' . s($methodlabel) . '</small></td>';
-        echo '<td><small>' . s($feedbackshort) . '</small></td>';
-        echo '<td><small>' . $evidencedisplay . '</small></td>';
-        echo '<td style="white-space:nowrap;">'
-            . '<a href="' . $editurl->out(false) . '" class="btn btn-sm btn-outline-secondary" style="margin-right:4px;" title="Edit this consultation record">Edit</a>'
-            . '<a href="' . $deleteurl->out(false) . '" class="btn btn-sm btn-outline-danger" title="Permanently delete this consultation record" data-rtoc-confirm="' . s('Delete this consultation record?') . '">Delete</a>'
-            . '</td>';
-        echo '</tr>';
-    }
-    echo '</tbody></table>';
-    echo '</div>';
-
-    echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 24px;']);
-    echo html_writer::tag('h4', 'Auto-Generated TAS Narrative', ['style' => 'margin: 0 0 8px 0;']);
-    echo html_writer::tag(
-        'p',
-        'This text is automatically written into the TAS "Industry Consultation Evidence" field from your consultation records above.',
-        ['style' => 'color: #888; font-size: 13px; margin: 0 0 8px 0;']
+$rows = [];
+foreach ($consultations as $c) {
+    $deleteurl = new moodle_url(
+        '/local/rtocompliance/tas_consultation.php',
+        [
+            'tasid' => $tasid, 'deleteid' => $c->id, 'sesskey' => sesskey(),
+        ]
     );
-    $narrative = local_rtocompliance_generate_consultation_narrative($tas, $consultations);
-    echo html_writer::tag('pre', s($narrative), ['style' => 'white-space: pre-wrap; background: #f8f9fa; border: 1px solid #eee; padding: 12px; border-radius: 8px; font-size: 13px; max-height: 300px; overflow-y: auto;']);
-    echo html_writer::end_div();
+    $editurl = new moodle_url(
+        '/local/rtocompliance/tas_consultation.php',
+        [
+            'tasid' => $tasid, 'editid' => $c->id,
+        ]
+    );
+    $evidenceurl = '';
+    if (!empty($c->evidencedocument)) {
+        $evidenceurl = moodle_url::make_pluginfile_url(
+            $context->id,
+            'local_rtocompliance',
+            'consultation_evidence',
+            $c->id,
+            '/',
+            $c->evidencedocument
+        )->out(false);
+    }
+    $rows[] = [
+        'stale' => ($now - $c->consultationdate) > 365 * 24 * 60 * 60,
+        'date' => userdate($c->consultationdate, '%d %b %Y'),
+        'org' => $c->participantorg,
+        'name' => $c->participantname,
+        'role' => $c->participantrole,
+        'method' => $consultationmethods[$c->consultationtype] ?? $c->consultationtype,
+        'feedbackshort' => mb_strlen($c->feedback) > 80 ? mb_substr($c->feedback, 0, 80) . '...' : $c->feedback,
+        'evidenceurl' => $evidenceurl,
+        'evidencename' => $c->evidencedocument,
+        'editurl' => $editurl->out(false),
+        'deleteurl' => $deleteurl->out(false),
+    ];
 }
 
+$formheading = '';
+$formhtml = '';
+$addurl = '';
 if ($form) {
-    echo html_writer::tag('h4', $editid ? 'Edit Consultation Record' : 'Add New Consultation Record', ['style' => 'margin-bottom: 8px;']);
-    $form->display();
+    $formheading = get_string($editid ? 'tasc_form_edit' : 'tasc_form_add', 'local_rtocompliance');
+    $formhtml = $form->render();
 } else {
-    $addurl = new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tasid, 'addnew' => 1]);
-    echo html_writer::tag('a', 'Log New Consultation Record', ['href' => $addurl->out(false), 'class' => 'btn btn-primary', 'style' => 'margin-bottom: 24px; display: inline-block;', 'title' => 'Record a new industry consultation for this TAS']);
+    $addurl = (new moodle_url('/local/rtocompliance/tas_consultation.php', ['tasid' => $tasid, 'addnew' => 1]))->out(false);
 }
+
+echo $OUTPUT->render_from_template('local_rtocompliance/tas_consultation', [
+    'qualheading' => $tas->qualificationcode . ' '
+        . ($tas->qualificationname ?: get_string('tasc_unnamed', 'local_rtocompliance')),
+    'statuslabel' => $statuslabels[$compliancestatus],
+    'statusclass' => $badgeclasses[$compliancestatus],
+    'statusmsg' => $statusmsg,
+    'templateurl' => (new moodle_url(
+        '/local/rtocompliance/tas_consultation.php',
+        ['tasid' => $tasid, 'generatetemplate' => 1]
+    ))->out(false),
+    'prefilled' => get_string('tasc_prefilled', 'local_rtocompliance', $tas->qualificationcode),
+    'hasrows' => !empty($rows),
+    'registerheading' => get_string('tasc_register', 'local_rtocompliance', count($rows)),
+    'rows' => $rows,
+    'narrative' => $rows ? local_rtocompliance_generate_consultation_narrative($tas, $consultations) : '',
+    'hasform' => (bool) $form,
+    'formheading' => $formheading,
+    'formhtml' => $formhtml,
+    'addurl' => $addurl,
+]);
 
 // FIX-RTO-TESTER-FEEDBACK-MAY1 #6 (v4.2.42): wire the three "AI Generate"
 // buttons on the industry consultation form.  Each button reads its
@@ -737,5 +735,4 @@ $PAGE->requires->js_call_amd('local_rtocompliance/ai_draft', 'consultation', [[
     'network' => get_string('ai_draft_network', 'local_rtocompliance'),
 ]]);
 
-echo html_writer::end_div();
 echo $OUTPUT->footer();

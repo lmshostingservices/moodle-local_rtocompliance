@@ -59,7 +59,7 @@ class insurance_form extends \moodleform {
         $mform->addRule('policynumber', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('policynumber', 'policynumber', 'local_rtocompliance');
 
-        $mform->addElement('header', 'coverage', 'Coverage Details');
+        $mform->addElement('header', 'coverage', get_string('ginf_coveragedetails', 'local_rtocompliance'));
         $mform->addHelpButton('coverage', 'coverage_header', 'local_rtocompliance');
 
         $mform->addElement('text', 'coverageamount', get_string('coverage_amount', 'local_rtocompliance'), ['size' => 20]);
@@ -82,20 +82,20 @@ class insurance_form extends \moodleform {
         $mform->setType('exclusions', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('exclusions', 'exclusions', 'local_rtocompliance');
 
-        $mform->addElement('header', 'coveragemapping', 'Coverage Mapping');
+        $mform->addElement('header', 'coveragemapping', get_string('ginf_coveragemapping', 'local_rtocompliance'));
         $mform->addHelpButton('coveragemapping', 'coveragemapping_header', 'local_rtocompliance');
 
         $mform->addElement(
             'static',
             'coveragehelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;"><strong>TAS Linking:</strong> Link this insurance policy to the qualifications, delivery modes and locations it covers. This is required for ASQA compliance to demonstrate appropriate insurance coverage for your training products.</div>'
+            \html_writer::div(get_string('ginf_alert1', 'local_rtocompliance'), 'alert alert-info ginf-alert')
         );
 
         $mform->addElement(
             'textarea',
             'qualificationscovered',
-            'Qualifications Covered (TAS Link)',
+            get_string('ginf_qualificcoveredtaslink', 'local_rtocompliance'),
             ['rows' => 3, 'cols' => 80, 'placeholder' => 'BSB50420 - Diploma of Leadership and Management
 CHC50121 - Diploma of Early Childhood Education and Care
 SIS40221 - Certificate IV in Fitness']
@@ -106,7 +106,7 @@ SIS40221 - Certificate IV in Fitness']
             'textarea',
             'deliverymodes',
             get_string('delivery_modes', 'local_rtocompliance'),
-            ['rows' => 2, 'cols' => 80, 'placeholder' => 'Classroom, Online, Workplace, Blended']
+            ['rows' => 2, 'cols' => 80, 'placeholder' => get_string('ginf_classrooonlineworkplacbl', 'local_rtocompliance')]
         );
         $mform->setType('deliverymodes', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('deliverymodes', 'deliverymodes', 'local_rtocompliance');
@@ -121,7 +121,7 @@ Training Centre - 456 Training Rd, Melbourne VIC 3000']
         $mform->setType('locations', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('locations', 'insurance_locations', 'local_rtocompliance');
 
-        $mform->addElement('header', 'policydates', 'Policy Period');
+        $mform->addElement('header', 'policydates', get_string('ginf_policyperiod', 'local_rtocompliance'));
         $mform->addHelpButton('policydates', 'policydates_header', 'local_rtocompliance');
 
         $mform->addElement('date_selector', 'startdate', get_string('start_date', 'local_rtocompliance'));
@@ -138,9 +138,9 @@ Training Centre - 456 Training Rd, Melbourne VIC 3000']
         $mform->addHelpButton('renewalreminderdays', 'renewalreminderdays', 'local_rtocompliance');
 
         $statusoptions = [
-            'active' => 'Active',
-            'expired' => 'Expired',
-            'cancelled' => 'Cancelled',
+            'active' => get_string('ginf_active', 'local_rtocompliance'),
+            'expired' => get_string('ginf_expired', 'local_rtocompliance'),
+            'cancelled' => get_string('ginf_cancelle', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'status', get_string('status', 'local_rtocompliance'), $statusoptions);
         $mform->setDefault('status', 'active');

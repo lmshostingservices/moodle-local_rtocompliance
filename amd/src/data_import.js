@@ -25,6 +25,46 @@
 import Notification from 'core/notification';
 import {ask, ready} from 'local_rtocompliance/actions';
 import {h, fill} from 'local_rtocompliance/dom';
+import {loadStrings, fmt, fmtNodes} from 'local_rtocompliance/lang';
+
+const STRINGS = [
+    'back',
+    'backarrow',
+    'error',
+    'reload',
+    'nopending',
+    'nopending_help',
+    'progress',
+    'progress_errors',
+    'removed',
+    'removed_completions',
+    'witherrors',
+    'done',
+    'rowmatch',
+    'rowsmatch',
+    'noauto',
+    'noauto_continue',
+    'enrolconfirm_one',
+    'enrolconfirm',
+];
+// Language strings, loaded once by strings().
+let S = {};
+let stringsPromise = null;
+
+/**
+ * Load this module's language strings once.
+ *
+ * @returns {Promise<Object>}
+ */
+const strings = () => {
+    if (!stringsPromise) {
+        stringsPromise = loadStrings('js_data_import_', STRINGS).then((loaded) => {
+            S = loaded;
+            return S;
+        });
+    }
+    return stringsPromise;
+};
 
 /**
  * Apply the queued over-enrolment removals in chunks and show progress.
@@ -41,7 +81,7 @@ export const foeProgress = (cfg) => {
     let completions = 0;
     let dbtotal = 0;
     let known = false;
-    const back = () => h('a', {href: cfg.backurl}, 'Back to Import');
+    const back = () => h('a', {href: cfg.backurl}, S.back);
 
     const nextChunk = async() => {
         const bar = document.getElementById('foe-bar');
@@ -56,11 +96,7 @@ export const foeProgress = (cfg) => {
             const response = await fetch(cfg.ajaxurl, {method: 'POST', body: fd});
             d = await response.json();
         } catch (e) {
-            fill(
-                status,
-                h('span', {className: 'text-danger'}, h('strong', null, 'Error:'), ' ' + e.message),
-                ' — reload the page to retry.'
-            );
+            fill(status, h('span', {className: 'text-danger'}, h('strong', null, S.error), ' ' + e.message), ' ', S.reload);
             return;
         }
         if (d.batch_empty) {
@@ -70,14 +106,7 @@ export const foeProgress = (cfg) => {
             bar.textContent = '0%';
             fill(
                 status,
-                h(
-                    'span',
-                    {className: 'text-danger'},
-                    h('strong', null, '\u26A0 No pending rows found.'),
-                    ' The unenrolments were not queued — please go back and click \u201CFix Over-Enrolments\u201D again. (',
-                    back(),
-                    ')'
-                )
+                h('span', {className: 'text-danger'}, h('strong', null, S.nopending), ' ', fmtNodes(S.nopending_help, back()))
             );
             count.textContent = '0';
             return;
@@ -95,8 +124,11 @@ export const foeProgress = (cfg) => {
         bar.style.width = Math.max(pct, 1) + '%';
         bar.textContent = pct + '%';
         bar.setAttribute('aria-valuenow', pct);
-        status.textContent =
-            total - d.remaining + ' of ' + total + ' removed' + (errors ? ' (' + errors + ' error(s))' : '') + '…';
+        status.textContent = fmt(errors ? S.progress_errors : S.progress, {
+            done: total - d.remaining,
+            total: total,
+            errors: errors,
+        });
         if (!d.finished) {
             setTimeout(() => {
                 nextChunk().catch(Notification.exception);
@@ -104,23 +136,25 @@ export const foeProgress = (cfg) => {
             return;
         }
         bar.classList.remove('progress-bar-animated', 'progress-bar-striped');
-        let message = done + ' over-enrolment(s) removed';
+        let message = fmt(S.removed, done);
         if (completions > 0) {
-            message += ', ' + completions + ' phantom completion record(s) cleared';
+            message = fmt(S.removed_completions, {done: done, completions: completions});
         }
         if (errors > 0) {
-            message += ' (' + errors + ' error(s) — check Moodle debugging log)';
+            message = fmt(S.witherrors, {message: message, errors: errors});
         }
         fill(
             status,
-            h('strong', {className: 'text-success'}, '\u2713 Done!'),
+            h('strong', {className: 'text-success'}, S.done),
             ' ' + message + '. ',
-            h('a', {href: cfg.backurl}, 'Back to Import \u2192')
+            h('a', {href: cfg.backurl}, S.backarrow)
         );
         count.textContent = done;
     };
     ready(() => {
-        nextChunk().catch(Notification.exception);
+        strings()
+            .then(() => nextChunk())
+            .catch(Notification.exception);
     });
 };
 
@@ -129,48 +163,55 @@ export const foeProgress = (cfg) => {
  */
 export const foeFilter = () => {
     ready(() => {
-        const box = document.getElementById('foe-search');
-        if (!box) {
-            return;
-        }
-        const run = () => {
-            const q = (box.value || '').toLowerCase().trim();
-            const rows = document.querySelectorAll('tr[data-foe-search]');
-            let shown = 0;
-            rows.forEach((tr) => {
-                const match = !q || tr.getAttribute('data-foe-search').indexOf(q) !== -1;
-                tr.style.display = match ? '' : 'none';
-                if (match) {
-                    shown++;
+        strings()
+            .then(() => {
+                const box = document.getElementById('foe-search');
+                if (!box) {
+                    return S;
                 }
-            });
-            const label = document.getElementById('foe-match-count');
-            if (label) {
-                label.textContent = q ? shown + ' of ' + rows.length + ' row' + (rows.length !== 1 ? 's' : '') + ' match' : '';
-            }
-            document.querySelectorAll('.foe-cat-table').forEach((table) => {
-                const visible = Array.from(table.querySelectorAll('tr[data-foe-search]')).some(
-                    (r) => r.style.display !== 'none'
-                );
-                const wrap = table.closest('.table-responsive');
-                const heading = wrap ? wrap.previousElementSibling : null;
-                if (wrap) {
-                    wrap.style.display = visible ? '' : 'none';
+                const run = () => {
+                    const q = (box.value || '').toLowerCase().trim();
+                    const rows = document.querySelectorAll('tr[data-foe-search]');
+                    let shown = 0;
+                    rows.forEach((tr) => {
+                        const match = !q || tr.getAttribute('data-foe-search').indexOf(q) !== -1;
+                        tr.style.display = match ? '' : 'none';
+                        if (match) {
+                            shown++;
+                        }
+                    });
+                    const label = document.getElementById('foe-match-count');
+                    if (label) {
+                        label.textContent = q
+                            ? fmt(rows.length !== 1 ? S.rowsmatch : S.rowmatch, {shown: shown, total: rows.length})
+                            : '';
+                    }
+                    document.querySelectorAll('.foe-cat-table').forEach((table) => {
+                        const visible = Array.from(table.querySelectorAll('tr[data-foe-search]')).some(
+                            (r) => r.style.display !== 'none'
+                        );
+                        const wrap = table.closest('.table-responsive');
+                        const heading = wrap ? wrap.previousElementSibling : null;
+                        if (wrap) {
+                            wrap.style.display = visible ? '' : 'none';
+                        }
+                        if (heading && heading.classList.contains('foe-cat-heading')) {
+                            heading.style.display = visible ? '' : 'none';
+                        }
+                    });
+                };
+                box.addEventListener('input', run);
+                const clear = document.getElementById('foe-search-clear');
+                if (clear) {
+                    clear.addEventListener('click', () => {
+                        box.value = '';
+                        run();
+                    });
                 }
-                if (heading && heading.classList.contains('foe-cat-heading')) {
-                    heading.style.display = visible ? '' : 'none';
-                }
-            });
-        };
-        box.addEventListener('input', run);
-        const clear = document.getElementById('foe-search-clear');
-        if (clear) {
-            clear.addEventListener('click', () => {
-                box.value = '';
-                run();
-            });
-        }
-        box.focus();
+                box.focus();
+                return S;
+            })
+            .catch(Notification.exception);
     });
 };
 
@@ -210,25 +251,30 @@ export const verifyFilter = () => {
  */
 export const autoenrolGuard = (skipurl, n) => {
     ready(() => {
-        const form = document.getElementById('rtoc-autoenrol-form');
-        if (!form) {
-            return;
-        }
-        form.addEventListener('submit', async(e) => {
-            if (form.dataset.rtocConfirmed) {
-                return;
-            }
-            e.preventDefault();
-            if (form.querySelectorAll('input[name="qualcodes[]"]').length === 0) {
-                if (await ask('No AUTO matches \u2014 no students will be enrolled.\nContinue to skip to results.')) {
-                    window.location.href = skipurl;
+        strings()
+            .then(() => {
+                const form = document.getElementById('rtoc-autoenrol-form');
+                if (!form) {
+                    return S;
                 }
-                return;
-            }
-            if (await ask('Enrol students from ' + n + ' matched archive intake' + (n !== 1 ? 's' : '') + '?')) {
-                form.dataset.rtocConfirmed = '1';
-                form.submit();
-            }
-        });
+                form.addEventListener('submit', async(e) => {
+                    if (form.dataset.rtocConfirmed) {
+                        return;
+                    }
+                    e.preventDefault();
+                    if (form.querySelectorAll('input[name="qualcodes[]"]').length === 0) {
+                        if (await ask(S.noauto + '\n' + S.noauto_continue)) {
+                            window.location.href = skipurl;
+                        }
+                        return;
+                    }
+                    if (await ask(fmt(n !== 1 ? S.enrolconfirm : S.enrolconfirm_one, n))) {
+                        form.dataset.rtocConfirmed = '1';
+                        form.submit();
+                    }
+                });
+                return S;
+            })
+            .catch(Notification.exception);
     });
 };

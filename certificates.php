@@ -70,57 +70,11 @@ if (!in_array($sort, $validsorts, true)) {
 $dir = (strtoupper($dir) === 'ASC') ? 'ASC' : 'DESC';
 
 $PAGE->add_body_class('path-local-rtocompliance');
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('certificates', 'local_rtocompliance'), null, null, 'certificates');
 
-echo html_writer::start_div('certificates-container');
-
-// ── Header + Issue button ───────────────────────────────────────────────────
-echo html_writer::start_div('certificates-header');
-echo html_writer::tag('h2', get_string('certificates', 'local_rtocompliance'));
-echo html_writer::start_div('d-flex gap-2 flex-wrap');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/issue_certificate.php'),
-    get_string('issue_certificate', 'local_rtocompliance'),
-    ['class' => 'btn btn-secondary', 'title' => 'Manually issue a single certificate to one student']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/soa_issue.php'),
-    get_string('soa_issue', 'local_rtocompliance'),
-    ['class' => 'btn btn-primary', 'title' => 'Issue a Statement of Attainment listing multiple units of competency with automatic compliance validation']
-);
-// Version 4.7.104 BULK-COURSE-CERTS — Generate all certificates for a course
-echo html_writer::tag(
-    'button',
-    'Generate by Course',
-    [
-            'type'            => 'button',
-            'class'           => 'btn btn-success',
-            // Dual BS4 + BS5 attributes so the modal opens on Moodle 4.4 (Bootstrap 4)
-            // and Moodle 5.x (Bootstrap 5). v5.9.341.
-            'data-toggle'     => 'modal',
-            'data-target'     => '#generateCourseModal',
-            'data-bs-toggle'  => 'modal',
-            'data-bs-target'  => '#generateCourseModal',
-            'title'           => 'Bulk-generate certificates for all students who completed a specific unit-of-competency course',
-        ]
-);
-// GEN-BY-QUAL (v5.2.0) — Generate Testamur + RoR directly from a Qualification Builder qualification
-echo html_writer::tag(
-    'button',
-    'Generate by Qualification',
-    [
-            'type'            => 'button',
-            'class'           => 'btn btn-primary',
-            'data-toggle'     => 'modal',
-            'data-target'     => '#generateQualModal',
-            'data-bs-toggle'  => 'modal',
-            'data-bs-target'  => '#generateQualModal',
-            'title'           => 'Bulk-generate Testamur + Record of Results for all students who completed all units of a full qualification',
-        ]
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
+$data = [
+    'issueurl' => (new moodle_url('/local/rtocompliance/issue_certificate.php'))->out(false),
+    'soaurl' => (new moodle_url('/local/rtocompliance/soa_issue.php'))->out(false),
+];
 
 // ── Generate by Course modal ──────────────────────────────────────────────────
 // FIX-MODAL-URL (v5.0.5): pre-compute URL via moodle_url so the modal works
@@ -135,32 +89,18 @@ $allcourses = $DB->get_records_sql(
     0,
     500
 );
-$courseopts = '<option value="">— Select a course —</option>';
+$data['courses'] = [];
 foreach ($allcourses as $c) {
-    $courseopts .= '<option value="' . $c->id . '">' . htmlspecialchars($c->fullname) . ' (' . htmlspecialchars($c->shortname) . ')</option>';
+    $data['courses'][] = [
+        'id' => $c->id,
+        'label' => get_string(
+            'ccrt_reg_courseoption',
+            'local_rtocompliance',
+            (object) ['fullname' => $c->fullname, 'shortname' => $c->shortname]
+        ),
+    ];
 }
-echo '
-<div class="modal fade" id="generateCourseModal" tabindex="-1" role="dialog" aria-labelledby="generateCourseModalLabel" aria-hidden="true">
-  <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="generateCourseModalLabel">Generate Certificates for a Course</h5>
-        <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-      </div>
-      <div class="modal-body">
-        <p class="text-muted">Select a unit-of-competency course to see all students who have completed it. The system automatically determines the correct certificate type (Testamur + RoR, Statement of Attainment, or Completion Certificate) based on the course\'s qualification settings.</p>
-        <div class="form-group">
-          <label for="generateCourseSelect"><strong>Course</strong></label>
-          <select id="generateCourseSelect" class="form-control">' . $courseopts . '</select>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-success" data-rtoc-select="generateCourseSelect" data-rtoc-goto="' . s($generatecoursebaseurl . '?courseid=') . '" data-rtoc-none="Please select a course">Go to Course</button>
-      </div>
-    </div>
-  </div>
-</div>';
+$data['coursegotourl'] = $generatecoursebaseurl . '?courseid=';
 
 // ── Generate by Qualification modal ──────────────────────────────────────────
 // GEN-BY-QUAL (v5.2.0): Lists active qualifications from the Qualification Builder
@@ -173,37 +113,19 @@ $activequals = $DB->get_records_sql(
        AND status = 'active'
      ORDER BY qualificationname ASC"
 );
-$qualopts = '<option value="">— Select a qualification —</option>';
+$data['quals'] = [];
 foreach ($activequals as $aq) {
-    $qualopts .= '<option value="' . $aq->id . '">'
-        . htmlspecialchars($aq->qualificationcode) . ' — '
-        . format_string($aq->qualificationname)
-        . '</option>';
+    $data['quals'][] = [
+        'id' => $aq->id,
+        'label' => get_string(
+            'ccrt_reg_qualoption',
+            'local_rtocompliance',
+            (object) ['code' => s($aq->qualificationcode), 'name' => format_string($aq->qualificationname)]
+        ),
+    ];
 }
-echo '
-<div class="modal fade" id="generateQualModal" tabindex="-1" role="dialog" aria-labelledby="generateQualModalLabel" aria-hidden="true">
-  <div class="modal-dialog" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="generateQualModalLabel">Generate Certificates for a Qualification</h5>
-        <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-      </div>
-      <div class="modal-body">
-        <p class="text-muted">Select a qualification to see all students who have completed every linked unit of competency. The system will generate a <strong>Testamur + Record of Results</strong> for each eligible student.</p>
-        <div class="form-group">
-          <label for="generateQualSelect"><strong>Qualification</strong></label>
-          <select id="generateQualSelect" class="form-control">' . $qualopts . '</select>
-        </div>'
-        . (empty($activequals) ? '<p class="text-warning mt-2">No active qualifications found. Build and activate qualifications in the Qualification Builder first.</p>' : '')
-        . '
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" data-rtoc-select="generateQualSelect" data-rtoc-goto="' . s($generatequalbaseurl . '?qualid=') . '" data-rtoc-none="Please select a qualification">Go to Qualification</button>
-      </div>
-    </div>
-  </div>
-</div>';
+$data['noquals'] = empty($activequals);
+$data['qualgotourl'] = $generatequalbaseurl . '?qualid=';
 
 // ── Clause banner ────────────────────────────────────────────────────────────
 $templateurl    = (new moodle_url('/local/rtocompliance/cert_templates.php'))->out(false);
@@ -261,19 +183,10 @@ $summarystats = [
         'tip' => get_string('stat_tipcertificatesissuedtostudentswhoseu', 'local_rtocompliance'),
     ],
 ];
-echo local_rtocompliance_render_stat_cards($summarystats);
-
-if ($usimissing > 0) {
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', 'Clause 12 Alert — USI Not Verified');
-    echo html_writer::tag('p', 'There are ' . $usimissing . ' certificate(s) issued to students whose USI has not been verified with the USI Registry. Under Clause 12, a verified USI is required before a Testamur or Statement of Attainment can be issued. Review these students\' USI status in the Students register.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/students.php'),
-        'Review Students USI Status',
-        ['class' => 'btn btn-warning btn-sm', 'title' => 'Open the Students register to check and verify USI status']
-    );
-    echo html_writer::end_div();
-}
+$data['statcards'] = local_rtocompliance_render_stat_cards($summarystats);
+$data['usimissing'] = ($usimissing > 0);
+$data['usialert'] = get_string('ccrt_reg_usialert_desc', 'local_rtocompliance', $usimissing);
+$data['studentsurl'] = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
 
 $certtypes = local_rtocompliance_get_certificate_types();
 
@@ -289,93 +202,44 @@ $yearoptions = $DB->get_fieldset_sql(
      WHERE issuedate > 0 ORDER BY yr DESC"
 );
 
-echo html_writer::start_tag(
-    'form',
-    [
-        'method' => 'get',
-        'action' => new moodle_url('/local/rtocompliance/certificates.php'),
-        'class'  => 'rtoc-filter-bar',
-        'id'     => 'rtoc-cert-filters',
-        'style'  => 'background: var(--rtoc-card-bg, #f7f7f9); border: 1px solid var(--rtoc-border, #e1e1e8); border-radius: 6px; padding: 12px 16px; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 12px; align-items: end;',
-    ]
-);
 
-// Search
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_search', 'local_rtocompliance') . '</label>';
-echo '<input type="text" name="search" value="' . s($search) . '" class="form-control form-control-sm" placeholder="Name, username, email, or CERT-..." style="width:100%;"></div>';
-
-// Cert type
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_certtype', 'local_rtocompliance') . '</label>';
-echo '<select name="certtype" class="form-control form-control-sm" style="width:100%;">';
-echo '<option value="">All types</option>';
+$data['formurl'] = (new moodle_url('/local/rtocompliance/certificates.php'))->out(false);
+$data['search'] = $search;
+$data['certtypes'] = [];
 foreach ($certtypes as $key => $label) {
-    $sel = ($certtype === $key) ? ' selected' : '';
-    echo '<option value="' . s($key) . '"' . $sel . '>' . s($label) . '</option>';
+    $data['certtypes'][] = ['value' => $key, 'label' => $label, 'selected' => ($certtype === $key)];
 }
-echo '</select></div>';
-
-// Qualification
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_qualification', 'local_rtocompliance') . '</label>';
-echo '<select name="qualcode" class="form-control form-control-sm" style="width:100%;">';
-echo '<option value="">All qualifications</option>';
+$data['qualcodes'] = [];
 foreach ($qualcodeoptions as $qc) {
-    $sel = ($qualcode === $qc) ? ' selected' : '';
-    echo '<option value="' . s($qc) . '"' . $sel . '>' . s($qc) . '</option>';
+    $data['qualcodes'][] = ['value' => $qc, 'label' => $qc, 'selected' => ($qualcode === $qc)];
 }
-echo '</select></div>';
-
-// Year
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_year', 'local_rtocompliance') . '</label>';
-echo '<select name="year" class="form-control form-control-sm" style="width:100%;">';
-echo '<option value="0">All years</option>';
+$data['years'] = [];
 foreach ($yearoptions as $yr) {
     $yri = (int)$yr;
-    $sel = ($year === $yri) ? ' selected' : '';
-    echo '<option value="' . $yri . '"' . $sel . '>' . $yri . '</option>';
+    $data['years'][] = ['value' => $yri, 'label' => $yri, 'selected' => ($year === $yri)];
 }
-echo '</select></div>';
-
-// Date from
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_datefrom', 'local_rtocompliance') . '</label>';
-echo '<input type="date" name="datefrom" value="' . s($datefrom) . '" class="form-control form-control-sm" style="width:100%;"></div>';
-
-// Date to
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_dateto', 'local_rtocompliance') . '</label>';
-echo '<input type="date" name="dateto" value="' . s($dateto) . '" class="form-control form-control-sm" style="width:100%;"></div>';
-
-// USI status
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_usi', 'local_rtocompliance') . '</label>';
-echo '<select name="usistatus" class="form-control form-control-sm" style="width:100%;">';
-echo '<option value="">All</option>';
-echo '<option value="verified"'   . ($usistatus === 'verified' ? ' selected' : '') . '>USI verified</option>';
-echo '<option value="unverified"' . ($usistatus === 'unverified' ? ' selected' : '') . '>USI not verified</option>';
-echo '<option value="exempt"'     . ($usistatus === 'exempt' ? ' selected' : '') . '>USI exempt</option>';
-echo '</select></div>';
-
-// Email status
-echo '<div><label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;">' . get_string('certificates_filter_email', 'local_rtocompliance') . '</label>';
-echo '<select name="emailstatus" class="form-control form-control-sm" style="width:100%;">';
-echo '<option value="">All</option>';
-echo '<option value="sent"'    . ($emailstatus === 'sent' ? ' selected' : '') . '>Emailed</option>';
-echo '<option value="notsent"' . ($emailstatus === 'notsent' ? ' selected' : '') . '>Not emailed</option>';
-echo '</select></div>';
-
+$data['datefrom'] = $datefrom;
+$data['dateto'] = $dateto;
+$data['usioptions'] = [];
+foreach (['verified', 'unverified', 'exempt'] as $opt) {
+    $data['usioptions'][] = [
+        'value' => $opt,
+        'label' => get_string('ccrt_reg_usiopt_' . $opt, 'local_rtocompliance'),
+        'selected' => ($usistatus === $opt),
+    ];
+}
+$data['emailoptions'] = [];
+foreach (['sent', 'notsent'] as $opt) {
+    $data['emailoptions'][] = [
+        'value' => $opt,
+        'label' => get_string('ccrt_reg_emailopt_' . $opt, 'local_rtocompliance'),
+        'selected' => ($emailstatus === $opt),
+    ];
+}
 // Preserve view + sort across filter submission.
-echo '<input type="hidden" name="view" value="' . s($view) . '">';
-echo '<input type="hidden" name="sort" value="' . s($sort) . '">';
-echo '<input type="hidden" name="dir"  value="' . s($dir)  . '">';
-
-// Buttons row (full-width)
-echo '<div style="grid-column: 1 / -1; display:flex; gap: 8px; justify-content: flex-end; margin-top: 4px;">';
-echo '<button type="submit" class="btn btn-primary btn-sm">' . get_string('certificates_filter_apply', 'local_rtocompliance') . '</button>';
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/certificates.php'),
-    get_string('certificates_filter_clear', 'local_rtocompliance'),
-    ['class' => 'btn btn-secondary btn-sm']
-);
-echo '</div>';
-
-echo html_writer::end_tag('form');
+$data['view'] = $view;
+$data['sort'] = $sort;
+$data['dir'] = $dir;
 
 // ── Build query (filter WHERE + count + paged fetch) ────────────────────────
 $where  = ["c.status = 'issued'"];
@@ -501,450 +365,189 @@ if (!empty($displayedsourceids)) {
 
 // ── View toggle + result counter ─────────────────────────────────────────────
 $baseparams = compact('search', 'certtype', 'qualcode', 'year', 'datefrom', 'dateto', 'usistatus', 'emailstatus', 'sort', 'dir');
-$cardsurl = new moodle_url('/local/rtocompliance/certificates.php', $baseparams + ['view' => 'cards']);
-$tableurl = new moodle_url('/local/rtocompliance/certificates.php', $baseparams + ['view' => 'table']);
+$data['cardsurl'] = (new moodle_url('/local/rtocompliance/certificates.php', $baseparams + ['view' => 'cards']))->out(false);
+$data['tableurl'] = (new moodle_url('/local/rtocompliance/certificates.php', $baseparams + ['view' => 'table']))->out(false);
+$data['cardsactive'] = ($view === 'cards');
+$data['tableactive'] = ($view === 'table');
 
-// ── Explainer card (column legend for the register) ──────────────────────────
-echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Certificate Register</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14.5px;color:#334155;line-height:1.5;"><div><strong>Cert #</strong> &mdash; unique certificate number used for tracking and verification</div><div><strong>Student</strong> &mdash; name and email of the person the certificate belongs to</div><div><strong>Type</strong> &mdash; Testamur, Statement of Attainment, Record of Results or Completion</div><div><strong>Qualification</strong> &mdash; national code and title the certificate is issued for</div><div><strong>Issued</strong> &mdash; date the certificate was generated</div><div><strong>USI</strong> &mdash; whether the student&rsquo;s Unique Student Identifier is verified (Clause 12)</div><div><strong>Email</strong> &mdash; whether the certificate has been emailed to the student</div><div><strong>Actions</strong> &mdash; download, email, reissue, view, verify or delete the certificate</div></div></div>';
-
-echo html_writer::start_div('', ['style' => 'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin: 12px 0;']);
-
+$data['showing'] = '';
 if ($totalmatching > 0) {
     $from = ($page * $perpage) + 1;
     $to   = min($from + $perpage - 1, $totalmatching);
-    echo html_writer::tag(
-        'div',
-        get_string('certificates_showing', 'local_rtocompliance', (object)['from' => $from, 'to' => $to, 'total' => $totalmatching]),
-        ['class' => 'text-muted', 'style' => 'font-size:0.9rem;']
+    $data['showing'] = get_string(
+        'certificates_showing',
+        'local_rtocompliance',
+        (object)['from' => $from, 'to' => $to, 'total' => $totalmatching]
     );
-} else {
-    echo html_writer::tag('div', '', ['class' => 'text-muted']);
 }
 
-echo html_writer::start_div('', ['style' => 'display:flex; gap:6px;']);
-echo html_writer::link(
-    $tableurl,
-    get_string('certificates_view_table', 'local_rtocompliance'),
-    ['class' => 'btn btn-sm ' . ($view === 'table' ? 'btn-primary' : 'btn-secondary'),
-     'title' => 'Show certificates as a sortable table']
-);
-echo html_writer::link(
-    $cardsurl,
-    get_string('certificates_view_cards', 'local_rtocompliance'),
-    ['class' => 'btn btn-sm ' . ($view === 'cards' ? 'btn-primary' : 'btn-secondary'),
-     'title' => 'Show certificates as compact cards']
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// ── Helper closure: build action button HTML for one cert ───────────────────
-$buildactions = function ($cert, $usimissingvalue, $isreplacedoriginal) use ($USER) {
-    $sesskey = sesskey();
-    $out = '';
-    $replacedtitle = 'Original cert preserved for audit trail — see the replacement row for actions';
-
-    // BUG-MAY2-USI-WARN-NOT-BLOCK (v4.2.55): the tester reported that
-    // the v4.2.46 popup was a hard block — clicking OK simply dismissed
-    // the alert without ever performing the download/view/email, even in
-    // legitimate cases (e.g. she'd already verified the student's USI
-    // offline with USI Registry but the local flag had not yet been
-    // refreshed).  Downgrade to a NON-BLOCKING advisory: the popup still
-    // surfaces the Clause 12 reminder per click so the admin sees which student
-    // is unverified, but after she clicks OK the original action proceeds.
-    // The Email button now uses the SAME AJAX wiring as the normal path
-    // (the inline alert pops first, then the click bubbles to the
-    // delegated rtoc-cert-email-btn handler).  The matching server-side
-    // throws in download_cert.php and email_cert.php were also downgraded
-    // to soft notifications in this release so the action completes end
-    // to end.
-    $usiwarnmsg = "Note: this student's USI has not yet been verified with the USI Registry.\n\nUnder Clause 12 of the Standards for RTOs 2025, a verified USI should be on file before issuing a Testamur or Statement of Attainment. You can still download or email this certificate, but please verify the student's USI on the Students register as soon as possible.";
-
-    // Download
-    if ($isreplacedoriginal) {
-        $out .= html_writer::tag(
-            'button',
-            get_string('certificates_action_download', 'local_rtocompliance'),
-            ['class' => 'btn btn-sm btn-secondary', 'disabled' => 'disabled', 'title' => $replacedtitle, 'style' => 'cursor:not-allowed; opacity:0.55;']
-        );
-    } else {
-        $downloadattrs = ['class' => 'btn btn-sm btn-primary', 'title' => 'Download this certificate as a PDF', 'data-testid' => ($usimissingvalue ? 'link-download-warn-' : 'link-download-') . $cert->id];
-        if ($usimissingvalue) {
-            $downloadattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
-        }
-        $out .= html_writer::link(
-            new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
-            get_string('certificates_action_download', 'local_rtocompliance'),
-            $downloadattrs
-        );
-    }
-
-    // Email (AJAX) — usiMissing path now uses the same AJAX wiring as the
-    // normal path; the inline alert() pops first, then the click bubbles
-    // to the delegated rtoc-cert-email-btn handler which performs the
-    // AJAX send.
-    if ($isreplacedoriginal) {
-        $out .= ' ' . html_writer::tag(
-            'button',
-            get_string('certificates_action_email', 'local_rtocompliance'),
-            ['class' => 'btn btn-sm btn-secondary', 'disabled' => 'disabled', 'title' => $replacedtitle, 'style' => 'cursor:not-allowed; opacity:0.55;']
-        );
-    } else if ($cert->emailsent) {
+/**
+ * Build the template context for one certificate's action buttons.
+ *
+ * @param stdClass $cert Certificate row joined with user fields.
+ * @param bool $usimissingvalue Whether the student's USI is required but not verified.
+ * @param bool $isreplacedoriginal Whether this certificate has been reissued.
+ * @return array Context for the local_rtocompliance/certificates_actions template.
+ */
+function local_rtocompliance_certificates_action_context($cert, bool $usimissingvalue, bool $isreplacedoriginal): array {
+    // BUG-MAY2-USI-WARN-NOT-BLOCK (v4.2.55): the USI reminder is a NON-BLOCKING
+    // advisory. The data-rtoc-usiwarn toast surfaces the Clause 12 reminder per
+    // click so the admin sees which student is unverified, and the original
+    // action still proceeds. The matching server-side checks in download_cert.php
+    // and email_cert.php are soft notifications too.
+    $ctx = [
+        'id' => (int)$cert->id,
+        'certnumber' => $cert->certnumber,
+        'fullname' => fullname($cert),
+        'sesskey' => sesskey(),
+        'replaced' => $isreplacedoriginal,
+        'usimissing' => $usimissingvalue,
+        'usiwarn' => $usimissingvalue ? get_string('ccrt_reg_usiwarn', 'local_rtocompliance') : '',
+        'downloadurl' => (new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]))->out(false),
+        'verifyurl' => (new moodle_url('/local/rtocompliance/verify.php', ['token' => $cert->verifytoken]))->out(false),
+        'emailsent' => !empty($cert->emailsent),
+        'sentdate' => '',
+        'showpack' => false,
+        'packurl' => '',
+    ];
+    if (!empty($cert->emailsent)) {
         // FIX-EMAIL-BADGE (v5.2.52): Show a green pill badge with the sent date.
         // Guard against emailsentdate = 0 (epoch) which happened when certs were
         // issued before lib.php was fixed to save emailsentdate at issuance time.
-        $sentdatestr = (!empty($cert->emailsentdate) && $cert->emailsentdate > 86400)
+        $ctx['sentdate'] = (!empty($cert->emailsentdate) && $cert->emailsentdate > 86400)
             ? userdate($cert->emailsentdate, '%d %b %Y')
-            : date('d M Y'); // Fallback to today for legacy rows with missing date
-        $out .= ' ' . html_writer::tag(
-            'span',
-            '&#10003; Emailed ' . $sentdatestr,
-            [
-                    'class' => 'badge',
-                    'style' => 'background-color:#16a34a; color:#fff; padding:5px 10px; border-radius:20px; font-size:0.78rem; font-weight:600; white-space:nowrap; letter-spacing:0.01em;',
-                    'title' => 'Certificate emailed on ' . $sentdatestr,
-                ]
-        );
-    } else {
-        $emailattrs = [
-            'type'           => 'button',
-            'class'          => 'btn btn-sm btn-secondary rtoc-cert-email-btn',
-            'title'          => 'Email this certificate to the student',
-            'data-cert-id'   => $cert->id,
-            'data-sesskey'   => $sesskey,
-            'data-testid'    => ($usimissingvalue ? 'button-email-warn-' : 'button-email-') . $cert->id,
-        ];
-        if ($usimissingvalue) {
-            $emailattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
-        }
-        $out .= ' ' . html_writer::tag('button', get_string('certificates_action_email', 'local_rtocompliance'), $emailattrs);
+            : date('d M Y'); // Fallback to today for legacy rows with missing date.
     }
-
-    // Reissue (AJAX with confirm) — gated only by replaced-original status,
-    // not by USI.  USI verification is a download / email gate, not an
-    // issue / reissue gate.
-    if ($isreplacedoriginal) {
-        $out .= ' ' . html_writer::tag(
-            'button',
-            get_string('certificates_action_reissue', 'local_rtocompliance'),
-            ['class' => 'btn btn-sm btn-secondary', 'disabled' => 'disabled', 'title' => 'Already reissued', 'style' => 'cursor:not-allowed; opacity:0.55;']
-        );
-    } else {
-        $out .= ' ' . html_writer::tag(
-            'button',
-            get_string('certificates_action_reissue', 'local_rtocompliance'),
-            [
-                'type'              => 'button',
-                'class'             => 'btn btn-sm btn-warning rtoc-cert-reissue-btn',
-                'title'             => 'Issue a replacement with a fresh number (charges credits; original kept for audit)',
-                'data-cert-id'      => $cert->id,
-                'data-cert-number'  => $cert->certnumber,
-                'data-fullname'     => fullname($cert),
-                'data-sesskey'      => $sesskey,
-                'data-testid'       => 'button-reissue-' . $cert->id,
-            ]
-        );
-    }
-
     // PACK-DOWNLOAD (v5.9.246): For testamur and record certs, add a combined
     // "Download Pack" button that fetches both PDFs and streams them as a ZIP.
-    // This solves the issue where admins saw only one cert per row download link
-    // and had no affordance to get the paired testamur + RoR together.
     if (!$isreplacedoriginal && in_array($cert->certtype, ['testamur', 'record'], true) && !empty($cert->qualificationcode)) {
-        $packattrs = [
-            'class'       => 'btn btn-sm btn-outline-primary',
-            'title'       => 'Download Testamur + Record of Results as a ZIP',
-            'data-testid' => 'link-pack-' . $cert->id,
-        ];
-        if ($usimissingvalue) {
-            $packattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
-        }
-        $out .= ' ' . html_writer::link(
-            new moodle_url(
-                '/local/rtocompliance/download_cert_pack.php',
-                [
-                    'userid'   => $cert->userid,
-                    'qualcode' => $cert->qualificationcode,
-                ]
-            ),
-            '&#128230; Pack',
-            $packattrs
-        );
+        $ctx['showpack'] = true;
+        $ctx['packurl'] = (new moodle_url(
+            '/local/rtocompliance/download_cert_pack.php',
+            ['userid' => $cert->userid, 'qualcode' => $cert->qualificationcode]
+        ))->out(false);
     }
+    return $ctx;
+}
 
-    // View — opens the rendered certificate PDF in a new tab.  When USI
-    // is unverified the warning popup is shown but does NOT block the
-    // open (v4.2.55 — see comment block above).
-    if (!$isreplacedoriginal) {
-        $viewattrs = ['class' => 'btn btn-sm btn-link', 'target' => '_blank', 'title' => 'Open the certificate PDF in a new tab', 'data-testid' => ($usimissingvalue ? 'link-view-warn-' : 'link-view-') . $cert->id];
-        if ($usimissingvalue) {
-            $viewattrs['data-rtoc-usiwarn'] = $usiwarnmsg;
-        }
-        $out .= ' ' . html_writer::link(
-            new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
-            get_string('certificates_action_view', 'local_rtocompliance'),
-            $viewattrs
-        );
-    }
-    $out .= ' ' . html_writer::link(
-        new moodle_url('/local/rtocompliance/verify.php', ['token' => $cert->verifytoken]),
-        'Verify',
-        ['class' => 'btn btn-sm btn-link', 'target' => '_blank', 'data-testid' => 'link-verify-' . $cert->id, 'title' => 'Open the public QR-verification page']
-    );
+$data['hascerts'] = !empty($certs);
+$data['istable'] = ($view === 'table');
+$data['studentstableexists'] = $studentstableexists;
 
-    // Delete — revokes the certificate (soft-delete, audit trail preserved).
-    $out .= ' ' . html_writer::tag(
-        'button',
-        get_string('certificates_action_delete', 'local_rtocompliance'),
-        [
-            'type'              => 'button',
-            'class'             => 'btn btn-sm btn-outline-danger rtoc-cert-delete-btn',
-            'data-cert-id'      => $cert->id,
-            'data-cert-number'  => $cert->certnumber,
-            'data-fullname'     => fullname($cert),
-            'data-sesskey'      => $sesskey,
-            'data-testid'       => 'button-delete-' . $cert->id,
-            'title'             => 'Revoke and remove this certificate',
-        ]
-    );
-
-    return $out;
-};
-
-// ── Render: TABLE view ──────────────────────────────────────────────────────
-if (!$certs) {
-    echo html_writer::div(
-        html_writer::tag('p', get_string('certificates_no_results', 'local_rtocompliance')),
-        'no-deadlines'
-    );
-} else if ($view === 'table') {
-    // Sortable column header link helper.
-    $sortlink = function ($column, $label) use ($baseparams, $sort, $dir, $view) {
+// Sortable column headers.
+$data['heads'] = [];
+$headdefs = [
+    ['certnumber', 'ccrt_reg_col_certno', 'ccrt_reg_colt_certno'],
+    ['lastname', 'ccrt_reg_col_student', 'ccrt_reg_colt_student'],
+    ['certtype', 'ccrt_reg_col_type', 'ccrt_reg_colt_type'],
+    ['qualificationcode', 'ccrt_reg_col_qual', 'ccrt_reg_colt_qual'],
+    ['issuedate', 'ccrt_reg_col_issued', 'ccrt_reg_colt_issued'],
+];
+if ($studentstableexists) {
+    $headdefs[] = ['', 'ccrt_reg_col_usi', 'ccrt_reg_colt_usi'];
+}
+$headdefs[] = ['emailsent', 'ccrt_reg_col_email', 'ccrt_reg_colt_email'];
+$headdefs[] = ['', 'ccrt_reg_col_actions', 'ccrt_reg_colt_actions'];
+foreach ($headdefs as [$column, $labelkey, $titlekey]) {
+    $head = [
+        'label' => get_string($labelkey, 'local_rtocompliance'),
+        'title' => get_string($titlekey, 'local_rtocompliance'),
+        'sortable' => ($column !== ''),
+        'url' => '',
+        'arrow' => '',
+    ];
+    if ($column !== '') {
         $newdir = ($sort === $column && $dir === 'ASC') ? 'DESC' : 'ASC';
-        $url = new moodle_url(
+        $head['url'] = (new moodle_url(
             '/local/rtocompliance/certificates.php',
             $baseparams + ['view' => $view, 'sort' => $column, 'dir' => $newdir]
-        );
-        $arrow = '';
+        ))->out(false);
         if ($sort === $column) {
-            $arrow = ' ' . ($dir === 'ASC' ? '▲' : '▼');
+            $head['arrow'] = ($dir === 'ASC' ? '▲' : '▼');
         }
-        return html_writer::link($url, $label . $arrow, ['style' => 'text-decoration:none; color:inherit; font-weight:600;']);
-    };
-
-    echo '<div class="rtoc-table-wrapper" style="overflow-x:auto;"><table class="generaltable" style="width:100%;" data-testid="table-certificates">';
-    echo '<thead><tr>';
-    echo '<th style="width:32px;" title="Select certificates for bulk actions"><input type="checkbox" id="rtoc-select-all" data-testid="checkbox-select-all" title="Select/deselect all on this page"></th>';
-    echo '<th title="Unique certificate number used for tracking and verification">' . $sortlink('certnumber', 'Cert #') . '</th>';
-    echo '<th title="Name, username and email of the person the certificate belongs to">' . $sortlink('lastname', 'Student') . '</th>';
-    echo '<th title="Certificate type: Testamur, Statement of Attainment, Record of Results or Completion">' . $sortlink('certtype', 'Type') . '</th>';
-    echo '<th title="National code and title the certificate is issued for">' . $sortlink('qualificationcode', 'Qualification') . '</th>';
-    echo '<th title="Date the certificate was generated">' . $sortlink('issuedate', 'Issued') . '</th>';
-    if ($studentstableexists) {
-        echo '<th title="Whether the student&rsquo;s Unique Student Identifier is verified (Clause 12)">USI</th>';
     }
-    echo '<th title="Whether the certificate has been emailed to the student">' . $sortlink('emailsent', 'Email') . '</th>';
-    echo '<th title="Actions you can take on each certificate">Actions</th>';
-    echo '</tr></thead><tbody>';
+    $data['heads'][] = $head;
+}
 
-    foreach ($certs as $cert) {
-        $requiresusi = in_array($cert->certtype, ['testamur', 'statement']);
-        $usiverified = local_rtocompliance_usi_is_verified($cert->usiverified);
-        // USI-EXEMPTION (v6.3.19): an exempt student is not missing a USI.
-        $usimissingvalue  = $studentstableexists && $requiresusi && !$usiverified
-            && empty($cert->usiexempt);
-        $isreplacedoriginal = !empty($cert->reissued_at);
-        $isreissue          = !empty($cert->replacement_of);
-        $rowstyle = $isreplacedoriginal ? 'opacity:0.6;' : '';
+$data['rows'] = [];
+foreach ($certs as $cert) {
+    $requiresusi = in_array($cert->certtype, ['testamur', 'statement']);
+    $usiverified = local_rtocompliance_usi_is_verified($cert->usiverified ?? null);
+    // USI-EXEMPTION (v6.3.19): an exempt student is not missing a USI.
+    $usimissingvalue  = $studentstableexists && $requiresusi && !$usiverified
+        && empty($cert->usiexempt);
+    $isreplacedoriginal = !empty($cert->reissued_at);
+    $isreissue          = !empty($cert->replacement_of);
 
-        echo '<tr style="' . $rowstyle . '" data-testid="row-cert-' . $cert->id . '">';
-
-        // Bulk-select checkbox
-        echo '<td><input type="checkbox" class="rtoc-cert-checkbox" value="' . (int)$cert->id . '" data-testid="checkbox-cert-' . $cert->id . '"></td>';
-
-        // Cert #
-        echo '<td><span class="certificate-number" data-testid="text-certnumber-' . $cert->id . '">' . s($cert->certnumber) . '</span>';
-        if ($isreplacedoriginal && isset($replacedbymap[(int)$cert->id])) {
-            echo '<br><span class="badge badge-secondary" style="font-size:0.7rem;" title="This certificate was reissued. The number shown is the replacement now in use; this original is kept only for the audit trail." data-testid="badge-replaced-' . $cert->id . '">'
-                . s(get_string('certificates_replaced_by', 'local_rtocompliance', $replacedbymap[(int)$cert->id])) . '</span>';
-        }
-        if ($isreissue && isset($replacesmap[(int)$cert->replacement_of])) {
-            echo '<br><span class="badge badge-info" style="font-size:0.7rem;" title="This is a reissued certificate that takes the place of the earlier certificate number shown." data-testid="badge-replaces-' . $cert->id . '">'
-                . s(get_string('certificates_replaces', 'local_rtocompliance', $replacesmap[(int)$cert->replacement_of])) . '</span>';
-        }
-        echo '</td>';
-
-        // Student
-        echo '<td>' . s(fullname($cert))
-            . (!empty($cert->username) ? '<br><span class="text-muted" style="font-size:0.8rem;">Username ' . s($cert->username) . '</span>' : '')
-            . '<br><span class="text-muted" style="font-size:0.8rem;">' . s($cert->email) . '</span></td>';
-
-        // Type
-        echo '<td>' . s($certtypes[$cert->certtype] ?? $cert->certtype) . '</td>';
-
-        // Qualification
-        $qualtxt = $cert->qualificationcode;
-        if (!empty($cert->qualificationname)) {
-            $qualtxt .= ' — ' . $cert->qualificationname;
-        }
-        echo '<td>' . s($qualtxt) . '</td>';
-
-        // Issued
-        echo '<td>' . userdate($cert->issuedate, '%d %b %Y') . '</td>';
-
-        // USI
-        if ($studentstableexists) {
-            if (!$requiresusi) {
-                echo '<td><span class="text-muted">n/a</span></td>';
-            } else if ($usiverified) {
-                echo '<td><span class="badge badge-success" data-testid="badge-usi-' . $cert->id . '">Verified</span></td>';
-            } else if (!empty($cert->usiexempt)) {
-                // USI-EXEMPTION (v6.3.19).
-                echo '<td><span class="badge badge-info" title="Recorded as exempt from the USI requirement." data-testid="badge-usi-' . $cert->id . '">Exempt</span></td>';
-            } else {
-                echo '<td><span class="badge badge-danger" data-testid="badge-usi-' . $cert->id . '">Not verified</span></td>';
-            }
-        }
-
-        // Email
-        if ($cert->emailsent) {
-            echo '<td><span class="badge badge-success" data-testid="badge-email-' . $cert->id . '">Sent</span></td>';
-        } else {
-            echo '<td><span class="badge badge-secondary" data-testid="badge-email-' . $cert->id . '">Not sent</span></td>';
-        }
-
-        // Actions
-        echo '<td style="white-space:nowrap;">' . $buildactions($cert, $usimissingvalue, $isreplacedoriginal) . '</td>';
-
-        echo '</tr>';
+    $cardclass = 'certificate-card';
+    if ($usimissingvalue) {
+        $cardclass .= ' compliance-warning';
     }
-    echo '</tbody></table></div>';
-} else {
-    // ── Render: CARDS view (preserves v4.2.35 look, adds reissue + AJAX email) ──
-    echo html_writer::start_div('certificates-grid');
-    foreach ($certs as $cert) {
-        $requiresusi = in_array($cert->certtype, ['testamur', 'statement']);
-        $usiverified = local_rtocompliance_usi_is_verified($cert->usiverified);
-        // USI-EXEMPTION (v6.3.19): an exempt student is not missing a USI.
-        $usimissingvalue  = $studentstableexists && $requiresusi && !$usiverified
-            && empty($cert->usiexempt);
-        $isreplacedoriginal = !empty($cert->reissued_at);
-        $isreissue          = !empty($cert->replacement_of);
-
-        $cardclass = 'certificate-card';
-        if ($usimissingvalue) {
-            $cardclass .= ' compliance-warning';
-        }
-        if ($isreplacedoriginal) {
-            $cardclass .= ' rtoc-cert-replaced';
-        }
-
-        echo html_writer::start_div($cardclass, ['style' => $isreplacedoriginal ? 'opacity:0.6;' : '']);
-        echo html_writer::tag('h4', fullname($cert));
-        if (!empty($cert->username)) {
-            echo html_writer::tag('p', 'Username: ' . s($cert->username), ['class' => 'text-muted']);
-        }
-        echo html_writer::tag('p', $certtypes[$cert->certtype] ?? $cert->certtype);
-        echo html_writer::tag('p', html_writer::tag('span', $cert->certnumber, ['class' => 'certificate-number']));
-
-        if ($isreplacedoriginal && isset($replacedbymap[(int)$cert->id])) {
-            echo html_writer::tag(
-                'p',
-                html_writer::tag(
-                    'span',
-                    get_string('certificates_replaced_by', 'local_rtocompliance', $replacedbymap[(int)$cert->id]),
-                    ['class' => 'badge badge-secondary', 'title' => 'This certificate was reissued. The number shown is the replacement now in use; this original is kept only for the audit trail.']
-                )
-            );
-        }
-        if ($isreissue && isset($replacesmap[(int)$cert->replacement_of])) {
-            echo html_writer::tag(
-                'p',
-                html_writer::tag(
-                    'span',
-                    get_string('certificates_replaces', 'local_rtocompliance', $replacesmap[(int)$cert->replacement_of]),
-                    ['class' => 'badge badge-info', 'title' => 'This is a reissued certificate that takes the place of the earlier certificate number shown.']
-                )
-            );
-        }
-
-        echo html_writer::tag('p', 'Issued: ' . userdate($cert->issuedate, '%d %b %Y'));
-        if ($cert->qualificationname) {
-            echo html_writer::tag('p', $cert->qualificationcode . ' ' . $cert->qualificationname, ['class' => 'text-muted']);
-        }
-
-        if ($studentstableexists && $requiresusi) {
-            if ($usiverified) {
-                $usiverifieddate = !empty($cert->usiverifieddate) ? ' (' . userdate($cert->usiverifieddate, '%d %b %Y') . ')' : '';
-                echo html_writer::tag(
-                    'p',
-                    html_writer::tag('span', 'USI Verified' . $usiverifieddate, ['class' => 'badge badge-success', 'title' => 'The student USI (the student ID number) has been checked against the USI Registry, so this certificate meets Clause 12.'])
-                );
-            } else if (!empty($cert->usiexempt)) {
-                // USI-EXEMPTION (v6.3.19).
-                echo html_writer::tag(
-                    'p',
-                    html_writer::tag('span', 'USI Exempt', ['class' => 'badge badge-info', 'title' => 'This student is recorded as exempt from the USI requirement — for example an international student who completed all study outside Australia.'])
-                );
-            } else {
-                echo html_writer::tag(
-                    'p',
-                    html_writer::tag('span', 'USI Not Verified — Clause 12 Issue', ['class' => 'badge badge-danger', 'title' => 'The student USI (the student ID number) has not been checked yet. Verify it on the Students page as soon as you can (Clause 12).'])
-                );
-            }
-        }
-
-        echo html_writer::start_div('certificate-actions', ['style' => 'display:flex; flex-wrap:wrap; gap:6px;']);
-        echo $buildactions($cert, $usimissingvalue, $isreplacedoriginal);
-        echo html_writer::end_div();
-        echo html_writer::end_div();
+    if ($isreplacedoriginal) {
+        $cardclass .= ' rtoc-cert-replaced';
     }
-    echo html_writer::end_div();
+
+    $qualtxt = $cert->qualificationcode;
+    if (!empty($cert->qualificationname)) {
+        $qualtxt = get_string(
+            'ccrt_reg_qualtxt',
+            'local_rtocompliance',
+            (object) ['code' => $cert->qualificationcode, 'name' => $cert->qualificationname]
+        );
+    }
+
+    $data['rows'][] = [
+        'id' => (int)$cert->id,
+        'certnumber' => $cert->certnumber,
+        'faded' => $isreplacedoriginal,
+        'cardclass' => $cardclass,
+        'replacedby' => ($isreplacedoriginal && isset($replacedbymap[(int)$cert->id]))
+            ? get_string('certificates_replaced_by', 'local_rtocompliance', $replacedbymap[(int)$cert->id]) : '',
+        'replaces' => ($isreissue && isset($replacesmap[(int)$cert->replacement_of]))
+            ? get_string('certificates_replaces', 'local_rtocompliance', $replacesmap[(int)$cert->replacement_of]) : '',
+        'fullname' => fullname($cert),
+        'username' => $cert->username ?? '',
+        'email' => $cert->email,
+        'typelabel' => $certtypes[$cert->certtype] ?? $cert->certtype,
+        'qualtxt' => $qualtxt,
+        'qualcode' => $cert->qualificationcode,
+        'qualname' => $cert->qualificationname ?? '',
+        'issued' => userdate($cert->issuedate, '%d %b %Y'),
+        'showusi' => $studentstableexists && $requiresusi,
+        'usina' => !$requiresusi,
+        'usiverified' => $usiverified,
+        'usiexempt' => !$usiverified && !empty($cert->usiexempt),
+        'usinotverified' => !$usiverified && empty($cert->usiexempt),
+        'usiverifieddate' => ($usiverified && !empty($cert->usiverifieddate))
+            ? userdate($cert->usiverifieddate, '%d %b %Y') : '',
+        'emailsent' => !empty($cert->emailsent),
+        'actions' => local_rtocompliance_certificates_action_context($cert, $usimissingvalue, $isreplacedoriginal),
+    ];
 }
 
 // ── Pagination ──────────────────────────────────────────────────────────────
+$data['pagingbar'] = '';
 if ($totalmatching > $perpage) {
     $pageurl = new moodle_url('/local/rtocompliance/certificates.php', $baseparams + ['view' => $view]);
-    echo $OUTPUT->paging_bar($totalmatching, $page, $perpage, $pageurl);
+    $data['pagingbar'] = $OUTPUT->paging_bar($totalmatching, $page, $perpage, $pageurl);
 }
 
 // ── Transitions footer card ──────────────────────────────────────────────────
-echo html_writer::start_div('info-card info-accent-blue');
-echo html_writer::tag('h4', 'Training Products Transitions Register (Clause 14)');
-echo html_writer::tag('p', 'Certificates for superseded, deleted, or transitioned qualifications must only be issued within the teach-out period. Verify certificate qualification codes against the Training Product Transitions register.');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/transitions.php'),
-    'View Training Product Transitions',
-    ['class' => 'btn btn-secondary btn-sm', 'title' => 'Open the plugin&rsquo;s Training Product Transitions register']
+$data['transitionsurl'] = (new moodle_url('/local/rtocompliance/transitions.php'))->out(false);
+$data['tgatransitionsurl'] = $transitionsurl;
+$data['asqafactsheet'] = $asqafactsheet;
+$data['bulkselected'] = get_string(
+    'ccrt_reg_bulkselected',
+    'local_rtocompliance',
+    html_writer::tag('strong', '0', ['id' => 'rtoc-bulk-count'])
 );
-echo ' ';
-echo html_writer::link(
-    $transitionsurl,
-    'Training.gov.au Transitions Register ↗',
-    ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank', 'title' => 'Open the official Training.gov.au transitions register in a new tab']
-);
-echo ' ';
-echo html_writer::link(
-    $asqafactsheet,
-    'ASQA Fact Sheet ↗',
-    ['class' => 'btn btn-outline-secondary btn-sm', 'target' => '_blank', 'title' => 'Open the ASQA certification documentation fact sheet in a new tab']
-);
-echo html_writer::end_div();
 
-echo html_writer::end_div(); // .certificates-container
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('certificates', 'local_rtocompliance'), null, null, 'certificates');
+echo $OUTPUT->render_from_template('local_rtocompliance/certificates', $data);
 
 // One-click email, reissue, delete and the bulk action bar (amd/src/certificates.js).
 $bulkendpoint    = (new moodle_url('/local/rtocompliance/bulk_action_cert.php'))->out(false);
-?>
-<?php if ($view === 'table') : ?>
-<div id="rtoc-bulk-bar" style="visibility:hidden; position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#1f2937; color:#fff; padding:10px 18px; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,0.3); display:flex; align-items:center; gap:10px; z-index:1050;" data-testid="bar-bulk-actions">
-  <span data-testid="text-bulk-count" style="font-size:0.9rem;font-weight:600;white-space:nowrap;margin-right:4px;"><strong id="rtoc-bulk-count">0</strong> selected</span>
-  <button type="button" class="btn btn-sm btn-light" id="rtoc-bulk-email" data-testid="button-bulk-email" title="Email all selected certificates to their students" style="min-width:80px;font-size:0.82rem;padding:5px 14px;font-weight:500;">Email</button>
-  <button type="button" class="btn btn-sm btn-light" id="rtoc-bulk-zip" data-testid="button-bulk-zip" title="Download all selected certificates as a single ZIP" style="min-width:120px;font-size:0.82rem;padding:5px 14px;font-weight:500;">Download ZIP</button>
-  <button type="button" class="btn btn-sm btn-light" id="rtoc-bulk-csv" data-testid="button-bulk-csv" style="min-width:100px;font-size:0.82rem;padding:5px 14px;font-weight:500;">Export CSV</button>
-  <button type="button" class="btn btn-sm btn-light" id="rtoc-bulk-clear" data-testid="button-bulk-clear" style="min-width:60px;font-size:0.82rem;padding:5px 14px;font-weight:500;opacity:0.75;">Clear</button>
-</div>
-<?php endif; ?>
-<?php
 $PAGE->requires->js_call_amd('local_rtocompliance/certificates', 'init', [$bulkendpoint]);
 
 echo $OUTPUT->footer();

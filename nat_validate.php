@@ -54,7 +54,7 @@ $export = optional_param('export', '', PARAM_ALPHA);
 
 $strtitle = (get_string_manager()->string_exists('natvalidate', 'local_rtocompliance'))
     ? get_string('natvalidate', 'local_rtocompliance')
-    : 'AVETMISS Validation';
+    : get_string('dnv_title', 'local_rtocompliance');
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/nat_validate.php'));
 $PAGE->set_title($strtitle);
@@ -110,7 +110,7 @@ if (!function_exists('local_rtocompliance_natval_fullname')) {
             return $cache[$userid];
         }
         try {
-            $u = $DB->get_record('user', ['id' => $userid], 'id, firstname, lastname');
+            $u = $DB->get_record('user', ['id' => $userid], 'id, ' . implode(', ', \core_user\fields::get_name_fields()));
             $cache[$userid] = $u ? fullname($u) : '';
         } catch (\Throwable $e) {
             $cache[$userid] = '';
@@ -120,6 +120,11 @@ if (!function_exists('local_rtocompliance_natval_fullname')) {
 }
 
 // ─── Finding collector ────────────────────────────────────────────────────────
+$blank = get_string('dnv_blank', 'local_rtocompliance');
+$sevlabels = [
+    'ERROR' => get_string('dnv_sev_error', 'local_rtocompliance'),
+    'WARNING' => get_string('dnv_sev_warning', 'local_rtocompliance'),
+];
 $findings = [];   // Flat list: each = severity, category, ref, field, message
 $add = function (string $severity, string $category, string $ref, string $field, string $message) use (&$findings) {
     $findings[] = [
@@ -154,7 +159,7 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
         }
         $rs->close();
     } catch (\Throwable $e) {
-        $dataerror .= 'Could not read enrolment ownership: ' . $e->getMessage() . ' ';
+        $dataerror .= get_string('dnv_err_ownership', 'local_rtocompliance', $e->getMessage()) . ' ';
     }
 }
 
@@ -166,7 +171,7 @@ if ($DB->get_manager()->table_exists($studenttable)) {
         }
         $rs->close();
     } catch (\Throwable $e) {
-        $dataerror .= 'Could not read student index: ' . $e->getMessage() . ' ';
+        $dataerror .= get_string('dnv_err_studentindex', 'local_rtocompliance', $e->getMessage()) . ' ';
     }
 }
 
@@ -196,10 +201,12 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             // USI --------------------------------------------------------------
             $usires = avetmiss_codes::validate_usi($s->usi);
             if (local_rtocompliance_natval_blank($s->usi) || empty($usires['valid'])) {
-                $why = local_rtocompliance_natval_blank($s->usi) ? 'is missing' : ('is invalid (' . ($usires['error'] ?? 'bad format') . ')');
-                $add('ERROR', 'USI', $ref, 'usi', "USI $why. A valid verified USI is required for every reportable student.");
+                $msg = local_rtocompliance_natval_blank($s->usi)
+                    ? get_string('dnv_msg_usi_missing', 'local_rtocompliance')
+                    : get_string('dnv_msg_usi_invalid', 'local_rtocompliance', $usires['error'] ?? get_string('dnv_bad_format', 'local_rtocompliance'));
+                $add('ERROR', get_string('dnv_cat_usi', 'local_rtocompliance'), $ref, 'usi', $msg);
             } else if ((int)$s->usiverified === 0) {
-                $add('WARNING', 'USI', $ref, 'usiverified', 'USI is present and valid but has not been verified with the USI Registry — certificates cannot be issued until verified.');
+                $add('WARNING', get_string('dnv_cat_usi', 'local_rtocompliance'), $ref, 'usiverified', get_string('dnv_msg_usi_unverified', 'local_rtocompliance'));
             }
 
             // Date of birth ----------------------------------------------------
@@ -209,13 +216,13 @@ if ($DB->get_manager()->table_exists($studenttable)) {
                 local_rtocompliance_natval_blank($s->dateofbirth) || !is_numeric($s->dateofbirth) || (int)$s->dateofbirth === 0
                     || (int)$s->dateofbirth < -2208988800 || (int)$s->dateofbirth > time()
             ) {
-                $add('ERROR', 'Date of birth', $ref, 'dateofbirth', 'Date of birth is empty or invalid — NCVER requires a real date of birth.');
+                $add('ERROR', get_string('dnv_cat_dob', 'local_rtocompliance'), $ref, 'dateofbirth', get_string('dnv_msg_dob', 'local_rtocompliance'));
             }
 
             // Sex (real value required; '@' Not stated is an ERROR here) --------
             $sexval = trim((string)$s->sex);
             if ($sexval !== 'M' && $sexval !== 'F') {
-                $add('ERROR', 'Sex', $ref, 'sex', "Sex code '" . ($sexval === '' ? '(blank)' : $sexval) . "' is not a valid gender — a real value (M or F) is required.");
+                $add('ERROR', get_string('dnv_cat_sex', 'local_rtocompliance'), $ref, 'sex', get_string('dnv_msg_sex', 'local_rtocompliance', $sexval === '' ? $blank : $sexval));
             }
 
             // Postcode (4 digits unless overseas '99' / placeholder) -----------
@@ -223,50 +230,50 @@ if ($DB->get_manager()->table_exists($studenttable)) {
             $isoverseas = (trim((string)$s->statecode) === '99');
             $pcplaceholder = ($pc === '' || $pc === '0000' || $pc === '9999');
             if (!$isoverseas && !preg_match('/^\d{4}$/', $pc)) {
-                $add('ERROR', 'Postcode', $ref, 'postcode', "Postcode '" . ($pc === '' ? '(blank)' : $pc) . "' is not a valid 4-digit Australian postcode.");
+                $add('ERROR', get_string('dnv_cat_postcode', 'local_rtocompliance'), $ref, 'postcode', get_string('dnv_msg_postcode', 'local_rtocompliance', $pc === '' ? $blank : $pc));
             } else if ($isoverseas && !$pcplaceholder && !preg_match('/^\d{4}$/', $pc)) {
-                $add('ERROR', 'Postcode', $ref, 'postcode', "Overseas postcode '" . $pc . "' must be 4 digits or the '0000' placeholder.");
+                $add('ERROR', get_string('dnv_cat_postcode', 'local_rtocompliance'), $ref, 'postcode', get_string('dnv_msg_postcode_os', 'local_rtocompliance', $pc));
             }
 
             // State code -------------------------------------------------------
             if (local_rtocompliance_natval_blank($s->statecode) || !local_rtocompliance_natval_valid_code($s->statecode, $statecodes)) {
-                $add('ERROR', 'State', $ref, 'statecode', "State code '" . trim((string)$s->statecode) . "' is not a valid AVETMISS state/territory code.");
+                $add('ERROR', get_string('dnv_cat_state', 'local_rtocompliance'), $ref, 'statecode', get_string('dnv_msg_state', 'local_rtocompliance', trim((string)$s->statecode)));
             }
 
             // Country of birth -------------------------------------------------
             if (local_rtocompliance_natval_blank($s->countryofbirth) || !local_rtocompliance_natval_valid_code($s->countryofbirth, $countrycodes)) {
-                $add('ERROR', 'Country of birth', $ref, 'countryofbirth', "Country of birth '" . trim((string)$s->countryofbirth) . "' is blank or not a valid SACC country code.");
+                $add('ERROR', get_string('dnv_cat_country', 'local_rtocompliance'), $ref, 'countryofbirth', get_string('dnv_msg_country', 'local_rtocompliance', trim((string)$s->countryofbirth)));
             }
 
             // Language at home -------------------------------------------------
             if (local_rtocompliance_natval_blank($s->languageathome) || !local_rtocompliance_natval_valid_code($s->languageathome, $langcodes)) {
-                $add('ERROR', 'Language', $ref, 'languageathome', "Language spoken at home '" . trim((string)$s->languageathome) . "' is blank or not a valid ASCL language code.");
+                $add('ERROR', get_string('dnv_cat_language', 'local_rtocompliance'), $ref, 'languageathome', get_string('dnv_msg_language', 'local_rtocompliance', trim((string)$s->languageathome)));
             }
 
             // Indigenous status (‘@’ Not stated is permitted) ------------------
             if (!local_rtocompliance_natval_valid_code($s->indigenousstatus, $indigcodes)) {
-                $add('ERROR', 'Indigenous status', $ref, 'indigenousstatus', "Indigenous status '" . trim((string)$s->indigenousstatus) . "' is not a valid code (1-4, or @ Not stated).");
+                $add('ERROR', get_string('dnv_cat_indigenous', 'local_rtocompliance'), $ref, 'indigenousstatus', get_string('dnv_msg_indigenous', 'local_rtocompliance', trim((string)$s->indigenousstatus)));
             }
 
             // Labour force status (‘@@’ Not stated permitted) ------------------
             if (!local_rtocompliance_natval_valid_code($s->labourforcestatus, $labourcodes)) {
-                $add('ERROR', 'Labour force status', $ref, 'labourforcestatus', "Labour force status '" . trim((string)$s->labourforcestatus) . "' is not a valid AVETMISS code.");
+                $add('ERROR', get_string('dnv_cat_labour', 'local_rtocompliance'), $ref, 'labourforcestatus', get_string('dnv_msg_labour', 'local_rtocompliance', trim((string)$s->labourforcestatus)));
             }
 
             // Highest school level (‘@@’ Not stated permitted) -----------------
             if (!local_rtocompliance_natval_valid_code($s->highestschoollevel, $schoolcodes)) {
-                $add('ERROR', 'School level', $ref, 'highestschoollevel', "Highest school level completed '" . trim((string)$s->highestschoollevel) . "' is not a valid code.");
+                $add('ERROR', get_string('dnv_cat_school', 'local_rtocompliance'), $ref, 'highestschoollevel', get_string('dnv_msg_school', 'local_rtocompliance', trim((string)$s->highestschoollevel)));
             }
 
             // At-school flag (Y/N only) ----------------------------------------
             if (!local_rtocompliance_natval_valid_code($s->atschoolflag, $atschoolcodes)) {
-                $add('ERROR', 'At-school flag', $ref, 'atschoolflag', "At-school flag '" . trim((string)$s->atschoolflag) . "' must be Y or N.");
+                $add('ERROR', get_string('dnv_cat_atschool', 'local_rtocompliance'), $ref, 'atschoolflag', get_string('dnv_msg_atschool', 'local_rtocompliance', trim((string)$s->atschoolflag)));
             }
 
             // Disability flag = Y but no disability-type detail (NAT00090) -----
             $distypes = isset($s->disabilitytypes) ? trim((string)$s->disabilitytypes) : '';
             if (trim((string)$s->disabilityflag) === 'Y' && $distypes === '') {
-                $add('WARNING', 'Disability detail', $ref, 'disabilitytypes', 'Disability flag is Yes but no NAT00090 disability-type detail is recorded — capture the disability type(s) before submission.');
+                $add('WARNING', get_string('dnv_cat_disability', 'local_rtocompliance'), $ref, 'disabilitytypes', get_string('dnv_msg_disability', 'local_rtocompliance'));
             }
 
             // Prior-education flag = Y but no prior-ed detail (NAT00100) --------
@@ -278,12 +285,12 @@ if ($DB->get_manager()->table_exists($studenttable)) {
                 }
             }
             if (trim((string)$s->prioreducationflag) === 'Y' && !$haspriored) {
-                $add('WARNING', 'Prior education detail', $ref, 'prioreducationflag', 'Prior-education flag is Yes but no NAT00100 prior-achievement detail is recorded — capture the prior qualification(s).');
+                $add('WARNING', get_string('dnv_cat_priored', 'local_rtocompliance'), $ref, 'prioreducationflag', get_string('dnv_msg_priored', 'local_rtocompliance'));
             }
         }
         $rs->close();
     } catch (\Throwable $e) {
-        $dataerror .= 'Student validation aborted: ' . $e->getMessage() . ' ';
+        $dataerror .= get_string('dnv_err_students', 'local_rtocompliance', $e->getMessage()) . ' ';
     }
 }
 
@@ -301,7 +308,7 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
             }
             $enrolmentschecked++;
 
-            $unit = !local_rtocompliance_natval_blank($en->unitcode) ? trim($en->unitcode) : '(blank unit)';
+            $unit = !local_rtocompliance_natval_blank($en->unitcode) ? trim($en->unitcode) : get_string('dnv_blank_unit', 'local_rtocompliance');
             $sidmeta = $studentmeta[(int)$en->studentid] ?? null;
             $cid = ($sidmeta && !local_rtocompliance_natval_blank($sidmeta['clientid'])) ? trim($sidmeta['clientid']) : ('student#' . (int)$en->studentid);
             $ref = $unit . ' / ' . $cid;
@@ -313,59 +320,59 @@ if ($DB->get_manager()->table_exists($enrolmenttable)) {
 
             // Outcome identifier -----------------------------------------------
             if ($outcome === '' || !in_array($outcome, $validoutcomes, true)) {
-                $add('ERROR', 'Outcome identifier', $ref, 'outcomeidentifier', "Outcome identifier '" . ($outcome === '' ? '(blank)' : $outcome) . "' is not a valid AVETMISS outcome code.");
+                $add('ERROR', get_string('dnv_cat_outcome', 'local_rtocompliance'), $ref, 'outcomeidentifier', get_string('dnv_msg_outcome', 'local_rtocompliance', $outcome === '' ? $blank : $outcome));
             }
 
             // Final outcome with no end date -----------------------------------
             if (in_array($outcome, $finaloutcomes, true) && $end <= 0) {
-                $add('ERROR', 'End date missing', $ref, 'activityenddate', "Outcome '$outcome' is a final result but there is no activity end date.");
+                $add('ERROR', get_string('dnv_cat_enddate', 'local_rtocompliance'), $ref, 'activityenddate', get_string('dnv_msg_enddate', 'local_rtocompliance', $outcome));
             }
 
             // Start date missing -----------------------------------------------
             if ($start <= 0) {
-                $add('ERROR', 'Start date missing', $ref, 'activitystartdate', 'Activity start date is missing — every training activity record requires a start date.');
+                $add('ERROR', get_string('dnv_cat_startdate', 'local_rtocompliance'), $ref, 'activitystartdate', get_string('dnv_msg_startdate', 'local_rtocompliance'));
             }
 
             // End before start -------------------------------------------------
             if ($start > 0 && $end > 0 && $end < $start) {
-                $add('ERROR', 'Date order', $ref, 'activityenddate', 'Activity end date is earlier than the activity start date.');
+                $add('ERROR', get_string('dnv_cat_dateorder', 'local_rtocompliance'), $ref, 'activityenddate', get_string('dnv_msg_dateorder', 'local_rtocompliance'));
             }
 
             // Program code blank -----------------------------------------------
             if (local_rtocompliance_natval_blank($en->programcode)) {
-                $add('ERROR', 'Program code', $ref, 'programcode', 'Program / qualification code is blank.');
+                $add('ERROR', get_string('dnv_cat_programcode', 'local_rtocompliance'), $ref, 'programcode', get_string('dnv_msg_programcode', 'local_rtocompliance'));
             }
 
             // Unit code blank --------------------------------------------------
             if (local_rtocompliance_natval_blank($en->unitcode)) {
-                $add('ERROR', 'Unit code', $ref, 'unitcode', 'Subject / unit code is blank.');
+                $add('ERROR', get_string('dnv_cat_unitcode', 'local_rtocompliance'), $ref, 'unitcode', get_string('dnv_msg_unitcode', 'local_rtocompliance'));
             }
 
             // Continuing (70) but end date already in the past -----------------
             if ($outcome === '70' && $end > 0 && $end < $now) {
-                $add('WARNING', 'Continuing/past end', $ref, 'outcomeidentifier', 'Outcome is 70 (continuing) but the activity end date is in the past — this looks finalised yet is reported as still in progress.');
+                $add('WARNING', get_string('dnv_cat_continuing', 'local_rtocompliance'), $ref, 'outcomeidentifier', get_string('dnv_msg_continuing', 'local_rtocompliance'));
             }
 
             // Delivery mode invalid --------------------------------------------
             if (!local_rtocompliance_natval_valid_code($en->deliverymode, $deliverycodes)) {
-                $add('WARNING', 'Delivery mode', $ref, 'deliverymode', "Delivery mode '" . $delivery . "' is not a valid national delivery-mode code (10/20/30/40/90).");
+                $add('WARNING', get_string('dnv_cat_delivery', 'local_rtocompliance'), $ref, 'deliverymode', get_string('dnv_msg_delivery', 'local_rtocompliance', $delivery));
             }
 
             // Funding source (national) invalid --------------------------------
             if (!local_rtocompliance_natval_valid_code($en->fundingsourcenat, $fundingcodes)) {
-                $add('WARNING', 'Funding source', $ref, 'fundingsourcenat', "National funding source '" . trim((string)$en->fundingsourcenat) . "' is not a valid code.");
+                $add('WARNING', get_string('dnv_cat_funding', 'local_rtocompliance'), $ref, 'fundingsourcenat', get_string('dnv_msg_funding', 'local_rtocompliance', trim((string)$en->fundingsourcenat)));
             }
 
             // Scheduled hours empty for a delivered unit -----------------------
             $hoursempty = ($en->scheduledhours === null || (string)$en->scheduledhours === '' || (int)$en->scheduledhours <= 0);
             $isrplorct  = ($outcome === '51' || $outcome === '60');
             if ($hoursempty && !$isrplorct && $delivery !== '90') {
-                $add('WARNING', 'Scheduled hours', $ref, 'scheduledhours', 'Scheduled hours are empty for a delivered unit (not RPL/Credit Transfer) — a nominal hours value is expected.');
+                $add('WARNING', get_string('dnv_cat_hours', 'local_rtocompliance'), $ref, 'scheduledhours', get_string('dnv_msg_hours', 'local_rtocompliance'));
             }
         }
         $rs->close();
     } catch (\Throwable $e) {
-        $dataerror .= 'Enrolment validation aborted: ' . $e->getMessage() . ' ';
+        $dataerror .= get_string('dnv_err_enrolments', 'local_rtocompliance', $e->getMessage()) . ' ';
     }
 }
 
@@ -404,16 +411,13 @@ if (
         foreach ($unclassified as $row) {
             $add(
                 'WARNING',
-                'Program not classified',
+                get_string('dnv_cat_unclassified', 'local_rtocompliance'),
                 $row->code,
                 'programcode',
-                'Nobody has recorded whether this program is nationally recognised '
-                . 'training (' . (int)$row->enrolments . ' enrolment(s), '
-                . (int)$row->students . ' student(s)). Its activity IS still included '
-                . 'in the NAT file - nothing is held back - but if it is not '
-                . 'nationally recognised it does not belong in the collection at all, '
-                . 'and its students may be being chased for a USI they do not need. '
-                . 'Classify it in Program Recognition.'
+                get_string('dnv_msg_unclassified', 'local_rtocompliance', (object)[
+                    'enrolments' => (int)$row->enrolments,
+                    'students' => (int)$row->students,
+                ])
             );
         }
 
@@ -431,24 +435,20 @@ if (
             );
             $add(
                 'ERROR',
-                'Program not classified',
+                get_string('dnv_cat_unclassified', 'local_rtocompliance'),
                 'ALL',
                 'programcode',
-                $noprogram . ' enrolment(s) covering ' . $nostudents . ' student(s) '
-                . 'have NO program code at all. Verified against nat_generator: these '
-                . 'are DROPPED from NAT00030 (programs) and NAT00130 (program '
-                . 'completions), but are still written into NAT00120 (subject '
-                . 'activity) with a BLANK associated course identifier - so the '
-                . 'activity is lodged against no program. They also cannot be '
-                . 'classified, and their students are counted as needing a USI by '
-                . 'default. Fix them with Repair program codes on the Students page.'
+                get_string('dnv_msg_noprogram', 'local_rtocompliance', (object)[
+                    'enrolments' => $noprogram,
+                    'students' => $nostudents,
+                ])
             );
         }
     } catch (\Throwable $e) {
         // table_ready() above already covers the not-yet-upgraded case, so anything
         // reaching here is a real fault worth surfacing - but not worth aborting the
         // rest of the report for.
-        $dataerror .= 'Program recognition check failed: ' . $e->getMessage() . ' ';
+        $dataerror .= get_string('dnv_err_recognition', 'local_rtocompliance', $e->getMessage()) . ' ';
     }
 }
 
@@ -490,9 +490,15 @@ if ($export === 'csv') {
     header('Content-Disposition: attachment; filename="nat_validation_' . date('Ymd_His') . '.csv"');
     header('Cache-Control: no-cache, must-revalidate');
     $fh = fopen('php://output', 'w');
-    fputcsv($fh, ['Severity', 'Category', 'Client ID / Unit', 'Field', 'Message'], ',', '"', '\\');
+    fputcsv($fh, [
+        get_string('dnv_th_severity', 'local_rtocompliance'),
+        get_string('dnv_csv_category', 'local_rtocompliance'),
+        get_string('dnv_th_ref', 'local_rtocompliance'),
+        get_string('dnv_th_field', 'local_rtocompliance'),
+        get_string('dnv_th_message', 'local_rtocompliance'),
+    ], ',', '"', '\\');
     foreach ($findings as $f) {
-        fputcsv($fh, [$f['severity'], $f['category'], $f['ref'], $f['field'], $f['message']], ',', '"', '\\');
+        fputcsv($fh, [$sevlabels[$f['severity']], $f['category'], $f['ref'], $f['field'], $f['message']], ',', '"', '\\');
     }
     fclose($fh);
     exit;
@@ -503,101 +509,59 @@ $ready       = ($errorcount === 0);
 $csvurl      = new moodle_url('/local/rtocompliance/nat_validate.php', ['export' => 'csv', 'sesskey' => sesskey()]);
 $refreshurl  = new moodle_url('/local/rtocompliance/nat_validate.php');
 
+$caps = [];
+if ($studentstruncated) {
+    $caps[] = get_string('dnv_cap_students', 'local_rtocompliance', LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS);
+}
+if ($enroltruncated) {
+    $caps[] = get_string('dnv_cap_enrol', 'local_rtocompliance', LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL);
+}
+$cards = [];
+foreach ($bycategory as $cat => $grp) {
+    $rows = [];
+    $total = count($grp['rows']);
+    $shown = min($total, LOCAL_RTOCOMPLIANCE_NATVAL_ROWS_PER_CARD);
+    for ($i = 0; $i < $shown; $i++) {
+        $f = $grp['rows'][$i];
+        $rows[] = [
+            'severity' => $f['severity'],
+            'severitylabel' => $sevlabels[$f['severity']],
+            'ref' => $f['ref'],
+            'field' => $f['field'],
+            'message' => $f['message'],
+        ];
+    }
+    $cards[] = [
+        'category' => $cat,
+        'open' => $grp['ERROR'] > 0,
+        'errors' => $grp['ERROR'] > 0
+            ? get_string($grp['ERROR'] === 1 ? 'dnv_pill_error' : 'dnv_pill_errors', 'local_rtocompliance', $grp['ERROR']) : '',
+        'warnings' => $grp['WARNING'] > 0
+            ? get_string($grp['WARNING'] === 1 ? 'dnv_pill_warning' : 'dnv_pill_warnings', 'local_rtocompliance', $grp['WARNING']) : '',
+        'rows' => $rows,
+        'more' => $total > $shown ? get_string('dnv_more', 'local_rtocompliance', $total - $shown) : '',
+    ];
+}
+
 $PAGE->add_body_class('path-local-rtocompliance'); // Version 5.9.445: scoped CSS needs this on admin_externalpage pages.
 echo $OUTPUT->header();
 // Version 5.9.404: render the plugin's left-hand sidebar (this page was missing it).
 echo local_rtocompliance_render_nav_header($strtitle);
 echo local_rtocompliance_page_banner($strtitle);
-?>
-
-<div class="natval-wrap">
-
-  <div class="natval-hero<?php echo $ready ? ' is-ready' : ''; ?>">
-    <h2><?php echo $ready ? 'Ready to submit' : ($errorcount . ' error' . ($errorcount === 1 ? '' : 's') . ' to fix'); ?></h2>
-    <div class="verdict">
-      <?php
-        echo $ready
-          ? 'No blocking AVETMISS edit-rule errors were found in the checked records.'
-          : 'These records will be rejected by NCVER unless the errors below are corrected before export.';
-      ?>
-    </div>
-    <div class="natval-stats">
-      <div class="natval-stat" title="How many student records were looked at in this check."><div class="n"><?php echo $studentschecked; ?></div><div class="l">Students checked</div></div>
-      <div class="natval-stat" title="How many course enrolment records were looked at in this check."><div class="n"><?php echo $enrolmentschecked; ?></div><div class="l">Enrolments checked</div></div>
-      <div class="natval-stat" title="Serious problems that must be fixed. Records with an error will be rejected by the national reporting system unless corrected."><div class="n"><?php echo $errorcount; ?></div><div class="l">Errors</div></div>
-      <div class="natval-stat" title="Possible problems worth checking. Warnings will not stop your report, but may still need a look."><div class="n"><?php echo $warningcount; ?></div><div class="l">Warnings</div></div>
-    </div>
-  </div>
-
-  <div class="natval-toolbar">
-    <a class="natval-btn natval-btn-primary" href="<?php echo $csvurl->out(false); ?>">Export all findings (CSV)</a>
-    <a class="natval-btn natval-btn-ghost" href="<?php echo $refreshurl->out(false); ?>">Re-run validation</a>
-    <span class="natval-note">Read-only report &mdash; nothing is written to the database.</span>
-  </div>
-
-  <?php if ($dataerror !== '') { ?>
-    <div class="natval-alert"><strong>Note:</strong> <?php echo s($dataerror); ?></div>
-  <?php } ?>
-  <?php if ($studentstruncated || $enroltruncated) { ?>
-    <div class="natval-alert">
-      Working-set cap reached
-        <?php if ($studentstruncated) {
-            echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_STUDENTS . ' reportable students shown) ';
-        } ?>
-        <?php if ($enroltruncated) {
-            echo '(first ' . LOCAL_RTOCOMPLIANCE_NATVAL_MAX_ENROL . ' enrolments shown) ';
-        } ?>
-      &mdash; export the CSV for the full run or narrow the data set.
-    </div>
-  <?php } ?>
-
-  <?php if (empty($findings)) { ?>
-    <div class="natval-card"><div class="natval-empty">
-      &#10003; No validation findings. Every checked student and enrolment passed the AVETMISS edit rules.
-    </div></div>
-  <?php } else { ?>
-      <?php foreach ($bycategory as $cat => $grp) {
-            $rows = $grp['rows'];
-            $total = count($rows);
-            $shown = min($total, LOCAL_RTOCOMPLIANCE_NATVAL_ROWS_PER_CARD);
-            $openattr = $grp['ERROR'] > 0 ? ' open' : '';
-    ?>
-      <details class="natval-card"<?php echo $openattr; ?>>
-        <summary class="natval-card-head">
-          <h3><?php echo s($cat); ?></h3>
-            <?php if ($grp['ERROR'] > 0) { ?>
-            <span class="natval-pill pill-error" title="Number of serious problems in this group that must be fixed before the report can be submitted."><?php echo $grp['ERROR'];
-            ?> error<?php echo $grp['ERROR'] === 1 ? '' : 's'; ?></span>
-            <?php } ?>
-            <?php if ($grp['WARNING'] > 0) { ?>
-            <span class="natval-pill pill-warn" title="Number of possible problems in this group worth checking. These will not block the report but may still need attention."><?php echo $grp['WARNING'];
-            ?> warning<?php echo $grp['WARNING'] === 1 ? '' : 's'; ?></span>
-            <?php } ?>
-        </summary>
-        <table class="natval-table">
-          <thead>
-            <tr><th style="width:90px;" title="Whether the finding blocks submission (Error) or should be reviewed (Warning)">Severity</th><th style="width:230px;" title="Student client identifier, or unit and student the finding relates to">Client ID / Unit</th><th style="width:150px;" title="Data field that triggered this finding">Field</th><th title="Explanation of the issue and what NCVER expects">Message</th></tr>
-          </thead>
-          <tbody>
-            <?php for ($i = 0; $i < $shown; $i++) {
-                $f = $rows[$i]; ?>
-            <tr>
-              <td><span class="sev-tag sev-<?php echo $f['severity'];
-              ?>"><?php echo $f['severity']; ?></span></td>
-              <td><?php echo s($f['ref']); ?></td>
-              <td><?php echo s($f['field']); ?></td>
-              <td><?php echo s($f['message']); ?></td>
-            </tr>
-            <?php } ?>
-          </tbody>
-        </table>
-            <?php if ($total > $shown) { ?>
-          <div class="natval-more">+<?php echo ($total - $shown); ?> more in this category &mdash; use <strong>Export all findings (CSV)</strong> for the full list.</div>
-            <?php } ?>
-      </details>
-      <?php } ?>
-  <?php } ?>
-
-</div>
-<?php
+echo $OUTPUT->render_from_template('local_rtocompliance/nat_validate_page', [
+    'ready' => $ready,
+    'heading' => $ready
+        ? get_string('dnv_ready', 'local_rtocompliance')
+        : get_string($errorcount === 1 ? 'dnv_tofix_one' : 'dnv_tofix', 'local_rtocompliance', $errorcount),
+    'studentschecked' => $studentschecked,
+    'enrolmentschecked' => $enrolmentschecked,
+    'errorcount' => $errorcount,
+    'warningcount' => $warningcount,
+    'csvurl' => $csvurl->out(false),
+    'refreshurl' => $refreshurl->out(false),
+    'dataerror' => trim($dataerror),
+    'caps' => $caps ? get_string('dnv_cap', 'local_rtocompliance', implode(' ', $caps)) : '',
+    'hasfindings' => !empty($findings),
+    'cards' => $cards,
+]);
 echo $OUTPUT->footer();

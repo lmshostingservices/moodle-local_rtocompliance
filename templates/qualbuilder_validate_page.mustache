@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/qualbuilder_validate_page
+
+    Packaging rules validation results for a Qual Builder product.
+
+    Context variables required for this template:
+    * product - Code and name line
+    * passed - True when compliant
+    * tgasourced - True when rules came live from TGA
+    * checks - Check rows (name, expected, actual, passed)
+    * errors - Error strings
+    * haserrors - True when errors exist
+    * warnings - Display warnings
+    * haswarnings - True when warnings exist
+    * tgaunavailable - True when TGA could not be reached
+    * backurl - Back to product URL
+
+    Example context (json):
+    {"product": "BSB40120 Certificate IV in Business", "passed": true, "tgasourced": false, "checks": [{"name": "Total units", "expected": ">= 12", "actual": 12, "passed": true}], "errors": [], "haserrors": false, "warnings": ["Note"], "haswarnings": true, "tgaunavailable": true, "backurl": "#"}
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{#str}} packaging_validation_results, local_rtocompliance {{/str}}</h2>
+    </div>
+    <p class="text-muted dqb-mb-15">{{product}}</p>
+    {{#passed}}
+    <div class="alert alert-success"><h3>&#10003; {{#str}} packaging_compliant, local_rtocompliance {{/str}}{{> local_rtocompliance/qualbuilder_validate_badge }}</h3></div>
+    {{/passed}}
+    {{^passed}}
+    <div class="alert alert-danger"><h3>&#10007; {{#str}} packaging_noncompliant, local_rtocompliance {{/str}}{{> local_rtocompliance/qualbuilder_validate_badge }}</h3></div>
+    {{/passed}}
+    <h4 class="dqb-mt-30">{{#str}} validation_checks, local_rtocompliance {{/str}}</h4>
+    <table class="generaltable validation-table">
+        <thead>
+            <tr>
+                <th class="header c0" scope="col">{{#str}} check, local_rtocompliance {{/str}}</th>
+                <th class="header c1" scope="col">{{#str}} expected, local_rtocompliance {{/str}}</th>
+                <th class="header c2" scope="col">{{#str}} actual, local_rtocompliance {{/str}}</th>
+                <th class="header c3 lastcol" scope="col">{{#str}} status {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#checks}}
+            <tr>
+                <td class="cell c0">{{name}}</td>
+                <td class="cell c1">{{expected}}</td>
+                <td class="cell c2">{{actual}}</td>
+                <td class="cell c3 lastcol">{{#passed}}<span class="text-success dqb-icon">&#10003;</span>{{/passed}}{{^passed}}<span class="text-danger dqb-icon">&#10007;</span>{{/passed}}</td>
+            </tr>
+            {{/checks}}
+        </tbody>
+    </table>
+    {{#haserrors}}
+    <h4 class="dqb-mt-30">{{#str}} validation_errors, local_rtocompliance {{/str}}</h4>
+    <div class="alert alert-warning"><ul>{{#errors}}<li>{{{.}}}</li>{{/errors}}</ul></div>
+    {{/haserrors}}
+    {{#haswarnings}}
+    <h4 class="dqb-mt-20">{{#str}} warnings, local_rtocompliance {{/str}}</h4>
+    <div class="alert alert-info"><ul>{{#warnings}}<li>{{{.}}}</li>{{/warnings}}</ul></div>
+    {{/haswarnings}}
+    {{#tgaunavailable}}
+    <div class="alert alert-warning dqb-mt-16">&#9888; {{#str}} dqb_val_tga_down, local_rtocompliance {{/str}}</div>
+    {{/tgaunavailable}}
+    <div class="dqb-mt-30">
+        <a href="{{backurl}}" class="btn btn-primary">{{#str}} back_to_product, local_rtocompliance {{/str}}</a>
+    </div>
+</div>

@@ -43,7 +43,13 @@ $PAGE->set_heading($course->fullname);
 $existing = $DB->get_record('local_rtocompliance_courses', ['courseid' => $courseid]);
 $recordid = $existing ? $existing->id : 0;
 
+/**
+ * Per-course RTO Compliance settings form.
+ */
 class course_settings_form extends moodleform {
+    /**
+     * Form definition.
+     */
     protected function definition() {
         $mform = $this->_form;
 
@@ -146,16 +152,8 @@ echo html_writer::tag('p', get_string('rtocompliance_settings_desc', 'local_rtoc
 $form->display();
 
 // Version 4.7.104 BULK-COURSE-CERTS — quick-action link to bulk cert generation for this course
-echo html_writer::start_div('card mt-4');
-echo html_writer::start_div('card-body');
-echo html_writer::tag('h5', 'Certificate Actions', ['class' => 'card-title']);
-echo html_writer::tag('p', 'Generate certificates for all students who have completed this course. The system automatically detects the correct certificate type based on the course qualification settings.', ['class' => 'text-muted']);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/generate_course_certs.php', ['courseid' => $courseid]),
-    'Generate Certificates for This Course',
-    ['class' => 'btn btn-success']
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/lib_course_settings_actions', [
+    'generateurl' => (new moodle_url('/local/rtocompliance/generate_course_certs.php', ['courseid' => $courseid]))->out(false),
+]);
 
 echo $OUTPUT->footer();

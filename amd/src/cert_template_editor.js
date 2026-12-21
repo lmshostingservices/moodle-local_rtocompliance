@@ -44,7 +44,7 @@
    design keys such as x_mm mirror the stored JSON, and the long builder functions
    are being split up. */
 /* eslint-disable camelcase, complexity, max-len, max-statements-per-line, no-nested-ternary */
-define('local_rtocompliance/cert_template_editor', ['core/notification'], function(Notification) { // FIX-AMD-NAMED-DEFINE (v5.9.279): anonymous define() allowed Moodle combo-loader to overwrite the AMD slot
+define('local_rtocompliance/cert_template_editor', ['core/notification', 'core/str'], function(Notification, Str) { // FIX-AMD-NAMED-DEFINE (v5.9.279): anonymous define() allowed Moodle combo-loader to overwrite the AMD slot
     'use strict';
 
     var BASE_SCALE = 3.0; // Px per mm at 100% zoom (A4 landscape = 891x630).
@@ -53,6 +53,30 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
     var MARGIN_MM = 10; // SMART-SNAP (v6.2.29): editor-only page safety margin (snap + overlay).
     var EQ_TOL_MM = 0.8; // SMART-SNAP: tolerance for equal-gap / distribution detection.
     var UNDO_LIMIT = 50;
+
+    // Language strings (js_cert_template_editor_*), filled by loadStrings() before the editor starts.
+    var S = {
+        showpanel: '', widecanvas: '', exitfullscreen: '', fullscreen: '', caption_l: '', caption_p: '',
+        resultkey: '', imageplaceholder: '', textplaceholder: '', zfront: '', zforward: '', zbackward: '',
+        zback: '', duplicatetitle: '', duplicate: '', newtext: '', savefailed: ''
+    };
+
+    /**
+     * Load every string above from the language pack into S.
+     *
+     * @return {Promise} resolved once the strings are in place
+     */
+    function loadStrings() {
+        var names = Object.keys(S);
+        return Str.get_strings(names.map(function(name) {
+            return {key: 'js_cert_template_editor_' + name, component: 'local_rtocompliance'};
+        })).then(function(values) {
+            names.forEach(function(name, i) {
+                S[name] = values[i];
+            });
+            return S;
+        });
+    }
 
     var canvas, captionEl, propsEmpty, propsForm;
     var design = null;
@@ -94,10 +118,9 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
      *
      * @param {Object} field the selected template field (may be null)
      * @param {String} slot  code|title|date|result|enroldate|completiondate|student|usi|qual
-     * @param {String} fallback built-in default wording
      * @return {String} heading text
      */
-    function headingFor(field, slot, fallback) {
+    function headingFor(field, slot) {
         var own = (field && (field['head_' + slot] !== null && field['head_' + slot] !== undefined)) ? String(field['head_' + slot]).trim() : '';
         if (own !== '') {
             return own;
@@ -106,7 +129,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         if (site !== '') {
             return site;
         }
-        return fallback;
+        return tableHeadDefaults[slot] ? String(tableHeadDefaults[slot]) : '';
     }
 
     var pageW = 297,
@@ -130,6 +153,13 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
      * Init.
      */
     function init() {
+        loadStrings().then(setup).catch(Notification.exception);
+    }
+
+    /**
+     * Start the editor once its strings are loaded.
+     */
+    function setup() {
         var data = {};
         var dataEl = document.getElementById('rtoc-tmpl-data');
         if (dataEl) {
@@ -231,7 +261,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             grid.setAttribute('data-manual-wide', '1');
             var collapsed = grid.classList.toggle('rtoc-inspector-collapsed');
             btn.classList.toggle('active', collapsed);
-            btn.textContent = collapsed ? '\u2194 Show panel' : '\u2194 Wide canvas';
+            btn.textContent = collapsed ? S.showpanel : S.widecanvas;
         });
     }
 
@@ -256,7 +286,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         if (fsBtn && lp) {
             var setFs = function(on) {
                 lp.classList.toggle('rtoc-fullscreen', on);
-                fsBtn.textContent = on ? 'Exit full screen' : 'Full screen';
+                fsBtn.textContent = on ? S.exitfullscreen : S.fullscreen;
                 document.body.style.overflow = on ? 'hidden' : '';
             };
             fsBtn.addEventListener('click', function() {
@@ -582,8 +612,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         canvas.style.width = (w * s) + 'px';
         canvas.style.height = (h * s) + 'px';
         if (captionEl) {
-            captionEl.textContent = 'A4 ' + (orient === 'L' ? '297 x 210 mm landscape' : '210 x 297 mm portrait')
-                + ' -- drag to move, corner handle to resize, arrow keys to nudge';
+            captionEl.textContent = orient === 'L' ? S.caption_l : S.caption_p;
         }
     }
 
@@ -715,7 +744,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
      */
     function previewTextFor(field) {
         if (field.kind === 'text') {
-            return field.text || '(text)';
+            return field.text || S.textplaceholder;
         }
         if (field.kind === 'date') {
             return formatPreviewDate(field.dateformat || 'd M Y');
@@ -853,11 +882,11 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             var aligns = ['center', 'left', 'left', 'center', 'center'];
             // CERT-TABLE-HEADINGS (v6.3.20): field override → site setting → ASQA default.
             var heads5 = [
-                headingFor(field, 'enroldate', 'ENROLMENT DATE'),
-                headingFor(field, 'code', 'UNIT CODE'),
-                headingFor(field, 'title', 'UNIT TITLE'),
-                headingFor(field, 'result', 'RESULT'),
-                headingFor(field, 'completiondate', 'COMPLETION DATE')
+                headingFor(field, 'enroldate'),
+                headingFor(field, 'code'),
+                headingFor(field, 'title'),
+                headingFor(field, 'result'),
+                headingFor(field, 'completiondate')
             ];
             var headrow5 = h('tr', {}, heads5.map(function(text, ci) {
                 return h('th', {style: mockHeadStyle({textAlign: aligns[ci]})}, [text]);
@@ -872,10 +901,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
                 }));
             }));
             frag.appendChild(h('table', {className: 'rtoc-tmpl-ror-mock'}, [h('thead', {}, [headrow5]), body5]));
-            frag.appendChild(h('div', {className: 'rtoc-tmpl-ror-key'}, [
-                'Result key:  C = Competent   NYC = Not Yet Competent   '
-                + 'CT = Credit Transfer   RPL = Recognition of Prior Learning'
-            ]));
+            frag.appendChild(h('div', {className: 'rtoc-tmpl-ror-key'}, [S.resultkey]));
             return frag;
         }
 
@@ -899,8 +925,8 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         // CERT-TABLE-HEADINGS (v6.3.20): field override → site setting → built-in default.
         var isResultCol = (field.kind === 'ror_table' && field.col3mode === 'result');
         var c3head = isResultCol
-            ? headingFor(field, 'result', 'RESULTS')
-            : headingFor(field, 'date', 'DATE');
+            ? headingFor(field, 'result')
+            : headingFor(field, 'date');
         var sampleRows = [
             ['BSBCMM311', 'Apply critical thinking skills in a team environment', '15 Mar 2024'],
             ['BSBCRT311', 'Apply critical thinking skills', '02 May 2024'],
@@ -911,8 +937,8 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             return h('col', {style: {width: (c / tot * 100).toFixed(2) + '%'}});
         }));
         var headrow = h('tr', {}, [
-            h('th', {style: mockHeadStyle()}, [headingFor(field, 'code', 'UNIT CODE')]),
-            h('th', {style: mockHeadStyle({textAlign: 'left'})}, [headingFor(field, 'title', 'UNIT TITLE')]),
+            h('th', {style: mockHeadStyle()}, [headingFor(field, 'code')]),
+            h('th', {style: mockHeadStyle({textAlign: 'left'})}, [headingFor(field, 'title')]),
             h('th', {style: mockHeadStyle({textAlign: 'center'})}, [c3head])
         ]);
         var body = h('tbody', {}, sampleRows.map(function(r, i) {
@@ -958,9 +984,9 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             })),
             h('thead', {}, [h('tr', {}, [
                 // CERT-TABLE-HEADINGS (v6.3.20): field override → site setting → default.
-                h('th', {style: mockHeadStyle()}, [headingFor(field, 'student', 'STUDENT NAME')]),
-                h('th', {style: mockHeadStyle()}, [headingFor(field, 'usi', 'USI')]),
-                h('th', {style: mockHeadStyle()}, [headingFor(field, 'qual', 'QUALIFICATION')])
+                h('th', {style: mockHeadStyle()}, [headingFor(field, 'student')]),
+                h('th', {style: mockHeadStyle()}, [headingFor(field, 'usi')]),
+                h('th', {style: mockHeadStyle()}, [headingFor(field, 'qual')])
             ])]),
             h('tbody', {}, [h('tr', {}, [
                 h('td', {style: bold}, [sampleValue('student.fullname', 'Jane Citizen')]),
@@ -1048,7 +1074,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
                 content = h('img', {className: 'rtoc-tmpl-field-img'});
                 content.src = field.imageurl;
             } else {
-                content = h('div', {className: 'rtoc-tmpl-field-imgplaceholder'}, ['[image]']);
+                content = h('div', {className: 'rtoc-tmpl-field-imgplaceholder'}, [S.imageplaceholder]);
             }
         } else {
             preview = previewTextFor(field);
@@ -2141,11 +2167,11 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
         wrap.className = 'btn-group btn-group-sm mt-2';
         wrap.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
         [
-            ['p-zfront', 'Bring to front', '\u2B06'],
-            ['p-zforward', 'Forward one', '\u2191'],
-            ['p-zbackward', 'Back one', '\u2193'],
-            ['p-zback', 'Send to back', '\u2B07'],
-            ['p-duplicate', 'Duplicate (Ctrl+D)', 'Duplicate']
+            ['p-zfront', S.zfront, '\u2B06'],
+            ['p-zforward', S.zforward, '\u2191'],
+            ['p-zbackward', S.zbackward, '\u2193'],
+            ['p-zback', S.zback, '\u2B07'],
+            ['p-duplicate', S.duplicatetitle, S.duplicate]
         ].forEach(function(b) {
             var zbtn = h('button', {className: 'btn btn-sm btn-outline-secondary'}, [b[2]]);
             zbtn.type = 'button';
@@ -2359,11 +2385,11 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             }
             field = makeFieldFromStarter(dk, dropXMm, dropYMm);
         } else if (add === 'text') {
-            var tw = measureTextMm('New text', 14, false, 'helvetica') + 8;
+            var tw = measureTextMm(S.newtext, 14, false, 'helvetica') + 8;
             var th = Math.round(14 * 0.3528 * 1.8 * 2) / 2;
             var txMm = ((dropXMm !== null && dropXMm !== undefined)) ? Math.max(0, Math.min(dropXMm - tw / 2, pageW - tw)) : Math.round((pageW - tw) / 2 * 2) / 2;
             var tyMm = ((dropYMm !== null && dropYMm !== undefined)) ? Math.max(0, dropYMm - th / 2) : nextAutoYMm();
-            field = makeField('text', {text: 'New text', w_mm: tw, h_mm: th, x_mm: txMm, y_mm: tyMm, align: 'C'});
+            field = makeField('text', {text: S.newtext, w_mm: tw, h_mm: th, x_mm: txMm, y_mm: tyMm, align: 'C'});
         } else if (add === 'date') {
             var dw = measureTextMm('01 January 2026', 14, false, 'helvetica') + 8;
             var dh = Math.round(14 * 0.3528 * 1.8 * 2) / 2;
@@ -2643,8 +2669,7 @@ define('local_rtocompliance/cert_template_editor', ['core/notification'], functi
             // "malformed design payload". Cancel instead, so the saved copy is untouched.
             if (!json || json === 'null' || json.charAt(0) !== '{') {
                 ev.preventDefault();
-                Notification.alert('', 'The certificate layout could not be prepared for saving. '
-                    + 'Please reload the page and try again. Your last saved version is intact.');
+                Notification.alert('', S.savefailed);
                 return;
             }
             el.value = json;

@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_asqamap
+
+    ASQA compliance mapping: each Standard mapped to the plugin feature with a coverage status (asqa_standards_map.php).
+
+    Context variables required for this template:
+    * total, covered, partial, gap - Status counts.
+    * sections - Quality areas: code, title, color, rows (ref, oblig, feature, url, note, status, statuslabel).
+
+    Example context (json):
+    {
+        "total": 1, "covered": 1, "partial": 0, "gap": 0,
+        "sections": [{"code": "QA1", "title": "Quality Area 1 — Training & Assessment", "color": "blue",
+            "rows": [{"ref": "1.1", "oblig": "Strategies meet needs", "feature": "Training Strategies (TAS)",
+                "url": "https://example.com/local/rtocompliance/tas.php", "note": "", "status": "covered", "statuslabel": "Covered"}]}]
+    }
+}}
+<div class="amap-wrap">
+    <p class="amap-lead">{{#str}} hmap_lead, local_rtocompliance {{/str}}</p>
+    <div class="amap-summary">
+        <div class="amap-stat"><div class="n rtoc-hmap-n-total">{{total}}</div><div class="l">{{#str}} hmap_outcomesmapped, local_rtocompliance {{/str}}</div></div>
+        <div class="amap-stat"><div class="n rtoc-hmap-n-covered">{{covered}}</div><div class="l">{{#str}} hmap_status_covered, local_rtocompliance {{/str}}</div></div>
+        <div class="amap-stat"><div class="n rtoc-hmap-n-partial">{{partial}}</div><div class="l">{{#str}} hmap_status_partial, local_rtocompliance {{/str}}</div></div>
+        <div class="amap-stat"><div class="n rtoc-hmap-n-gap">{{gap}}</div><div class="l">{{#str}} hmap_status_gap, local_rtocompliance {{/str}}</div></div>
+    </div>
+    {{#sections}}
+    <div class="amap-section">
+        <div class="amap-head rtoc-hmap-head-{{color}}"><span class="tag">{{code}}</span>{{title}}</div>
+        {{#rows}}
+        <div class="amap-row">
+            <div class="amap-ref">{{ref}}</div>
+            <div>
+                <div class="amap-oblig">{{oblig}}</div>
+                <div class="amap-feat">{{feature}} &nbsp;·&nbsp; <a href="{{url}}">{{#str}} hmap_open, local_rtocompliance {{/str}}</a></div>
+                {{#note}}<div class="amap-note">{{note}}</div>{{/note}}
+            </div>
+            <div class="amap-status"><span class="rtoc-hmap-badge rtoc-hmap-badge-{{status}}">{{statuslabel}}</span></div>
+        </div>
+        {{/rows}}
+    </div>
+    {{/sections}}
+    <p class="amap-foot">{{#str}} hmap_foot, local_rtocompliance {{/str}}</p>
+</div>

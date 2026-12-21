@@ -1,0 +1,50 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/supervision_edit
+
+    Supervision log edit page: validation badge/actions and the edit form.
+
+    Context variables required for this template:
+    * hasrecord - Whether an existing record is being edited.
+    * validateurl - URL to validate as RTO Manager (when not yet validated).
+    * validatedtext - "Validated by X on Y" badge text (when validated).
+    * deleteurl - URL to delete the record.
+    * formhtml - Rendered moodleform HTML.
+
+    Example context (json):
+    {
+        "hasrecord": true,
+        "validatedtext": "Validated by Admin User on 01 Jan 2026",
+        "deleteurl": "https://example.com/delete",
+        "formhtml": "<form></form>"
+    }
+}}
+<div class="gsue-wrap">
+    {{#hasrecord}}
+    <div class="gsue-actions">
+        {{#validateurl}}
+        <a href="{{validateurl}}" class="btn btn-success" data-rtoc-confirm="{{#cleanstr}} gsue_validate_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} gsue_validate, local_rtocompliance {{/str}}</a>
+        {{/validateurl}}
+        {{#validatedtext}}
+        <span class="badge badge-success gsue-badge">{{validatedtext}}</span>
+        {{/validatedtext}}
+        <a href="{{deleteurl}}" class="btn btn-outline-danger" data-rtoc-confirm="{{#cleanstr}} gsue_delete_confirm, local_rtocompliance {{/cleanstr}}">{{#str}} delete {{/str}}</a>
+    </div>
+    {{/hasrecord}}
+    {{{formhtml}}}
+</div>

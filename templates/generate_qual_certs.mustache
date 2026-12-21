@@ -1,0 +1,159 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/generate_qual_certs
+
+    Generate Certificates by Qualification for one qualification (generate_qual_certs.php?qualid=N).
+
+    Context variables required for this template:
+    * stashed - Result notification HTML from the last run.
+    * hubdetailurl - Qual Cert Hub URL for this qualification.
+    * qualheading (HTML), streamname (HTML) - Qualification heading.
+    * linkedcount, unitcount - Badge texts.
+    * nolinked - Whether no Moodle courses are linked.
+    * qualbuilderurl - Qualification Builder URL.
+    * cannotdetermine - Whether completions cannot be determined at all.
+    * nocompleters, nocompletershint - No completers message.
+    * missingsettings, settingsurl - Missing RTO settings banner.
+    * usicallout - USI callout HTML.
+    * formurl - Generation form URL.
+    * controlsummary - Controls bar summary text.
+    * anyeligible - Whether any student can be issued.
+    * rows - Students: id, search, rowclass, canissue, checked, checktitle, fullname, suspended, username, email,
+      completed, usibadge, usireason, fixlink, hastestamur, hasrecord, hasnone.
+    * confirmnone, confirmmessage - Confirmation texts for the generate button.
+    * refreshurl, changeurl - Footer links.
+
+    Example context (json):
+    {
+        "stashed": "", "hubdetailurl": "#", "qualheading": "<strong>BSB40120</strong> — Certificate IV in Business",
+        "streamname": "", "linkedcount": "1 linked unit-course(s)", "unitcount": "12 unit(s) of competency",
+        "nolinked": false, "qualbuilderurl": "#", "cannotdetermine": false, "nocompleters": false,
+        "nocompletershint": "", "missingsettings": "", "settingsurl": "#", "usicallout": "", "formurl": "#",
+        "controlsummary": "1 student(s) completed all 1 unit-course(s)", "anyeligible": true,
+        "rows": [{"id": 3, "search": "Sam Student stu1", "rowclass": "", "canissue": true, "checked": true,
+            "checktitle": "Select this student", "fullname": "Sam Student", "suspended": false, "username": "stu1",
+            "email": "stu1@example.com", "completed": "19 Dec 2026", "usibadge": "", "usireason": "", "fixlink": "",
+            "hastestamur": false, "hasrecord": false, "hasnone": true}],
+        "confirmnone": "Select at least one student first.", "confirmmessage": "Generate certificates for {n} student(s)?",
+        "refreshurl": "#", "changeurl": "#"
+    }
+}}
+{{{stashed}}}
+<div class="certificates-container">
+    <div class="cgqc-hublink">
+        <span class="cgqc-hublink-text">{{#str}} cgqc_hub_text, local_rtocompliance {{/str}}</span>
+        <a href="{{hubdetailurl}}" class="btn btn-outline-success btn-sm" title="{{#cleanstr}} cgqc_t_hub, local_rtocompliance {{/cleanstr}}">{{#str}} cgqc_hub_btn, local_rtocompliance {{/str}}</a>
+    </div>
+
+    <div class="cgcc-smart">
+        <div class="cgcc-smart-head">
+            <span class="cgcc-smart-tag">{{#str}} cgqc_tag, local_rtocompliance {{/str}}</span>
+            <span class="cgcc-smart-title">{{#str}} cgqc_banner_title, local_rtocompliance {{/str}}</span>
+        </div>
+        <p class="cgqc-heading">{{{qualheading}}}{{#streamname}}<span class="cgqc-stream">{{{streamname}}}</span>{{/streamname}}</p>
+        <div class="cgcc-smart-pills cgqc-mb8">
+            <span class="cgcc-pill cgcc-pill-type">{{#str}} cgqc_types, local_rtocompliance {{/str}}</span>
+            <span class="cgcc-pill cgcc-pill-yes">{{linkedcount}}</span>
+            <span class="cgcc-pill cgqc-pill-units">{{unitcount}}</span>
+        </div>
+        {{#nolinked}}<p class="cgqc-nolinked">{{#str}} cgqc_nolinked, local_rtocompliance {{/str}}</p>{{/nolinked}}
+    </div>
+
+    {{#cannotdetermine}}
+    <div class="no-deadlines">
+        <p>{{#str}} cgqc_cannotdetermine, local_rtocompliance {{/str}}</p>
+        <a href="{{qualbuilderurl}}" class="btn btn-primary mt-2" title="{{#cleanstr}} cgqc_t_qualbuilder, local_rtocompliance {{/cleanstr}}">{{#str}} cgqc_openqualbuilder, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/cannotdetermine}}
+    {{^cannotdetermine}}
+    {{#nocompleters}}
+    <div class="no-deadlines">
+        <p>{{#str}} cgqc_nocompleters, local_rtocompliance {{/str}}</p>
+        <p>{{nocompletershint}}</p>
+    </div>
+    {{/nocompleters}}
+    {{^nocompleters}}
+    {{#missingsettings}}
+    <div class="cgcc-missing">
+        <div class="cgcc-missing-title">{{#str}} cgqc_missing_title, local_rtocompliance {{/str}}</div>
+        <div class="cgcc-missing-body">{{#str}} cgqc_missing_desc, local_rtocompliance, {{missingsettings}} {{/str}} <a href="{{settingsurl}}" class="fw-bold">{{#str}} cte_list_brand_open, local_rtocompliance {{/str}}</a></div>
+    </div>
+    {{/missingsettings}}
+    {{{usicallout}}}
+
+    <form method="post" action="{{formurl}}">
+        <div class="cgqc-controls">
+            <span class="cgqc-controls-summary">{{controlsummary}}</span>
+            <label for="gq-forceregen" class="cgqc-controls-label"><input type="checkbox" name="forceregen" value="1" id="gq-forceregen" class="cgqc-mr6">{{#str}} cgqc_forceregen, local_rtocompliance {{/str}}</label>
+            <input type="hidden" name="sendemail" value="0">
+            <label for="gq-sendemail" class="cgqc-controls-label"><input type="checkbox" name="sendemail" value="1" id="gq-sendemail" checked="checked" class="cgqc-mr6">{{#str}} cgqc_notify, local_rtocompliance {{/str}}</label>
+            <a href="#" data-rtoc-setchecks=".gq-cbx" data-rtoc-value="1" class="cgqc-link" title="{{#cleanstr}} cgqc_t_selecteligible, local_rtocompliance {{/cleanstr}}">{{#str}} cgqc_selecteligible, local_rtocompliance {{/str}}</a>
+            <span class="cgqc-sep">/</span>
+            <a href="#" data-rtoc-setchecks=".gq-cbx" data-rtoc-value="0" class="cgqc-link">{{#str}} cgqc_selectnone, local_rtocompliance {{/str}}</a>
+        </div>
+
+        <div class="ccrt-reg-legend">
+            <div class="ccrt-reg-legend-title">{{#str}} cgqc_explain_title, local_rtocompliance {{/str}}</div>
+            <div class="cgqc-explain-body">{{#str}} cgqc_explain_body, local_rtocompliance {{/str}}</div>
+        </div>
+
+        <div class="cgqc-search">
+            <label for="gq-student-search" class="cgqc-search-label">{{#str}} cgqc_findstudent, local_rtocompliance {{/str}}</label>
+            <input type="search" id="gq-student-search" placeholder="{{#cleanstr}} cgqc_search_ph, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} cgqc_search_aria, local_rtocompliance {{/cleanstr}}" class="cgqc-search-input">
+            <span id="gq-student-count" class="cgqc-search-count"></span>
+        </div>
+
+        <div class="ccrt-reg-tablewrap">
+            <table id="gq-student-table" class="generaltable w-100">
+                <thead>
+                    <tr class="cgqc-thead">
+                        <th class="cgqc-th cgqc-th-check" title="{{#cleanstr}} cgqc_colt_select, local_rtocompliance {{/cleanstr}}"><input type="checkbox" id="gq-selectall" title="{{#cleanstr}} cgqc_t_selectall, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} cgqc_t_selectall, local_rtocompliance {{/cleanstr}}" data-rtoc-checkall=".gq-cbx"{{#anyeligible}} checked{{/anyeligible}}{{^anyeligible}} disabled{{/anyeligible}}></th>
+                        <th class="cgqc-th" title="{{#cleanstr}} cgqc_colt_student, local_rtocompliance {{/cleanstr}}">{{#str}} cgcc_col_student, local_rtocompliance {{/str}}</th>
+                        <th class="cgqc-th" title="{{#cleanstr}} cgqc_colt_username, local_rtocompliance {{/cleanstr}}">{{#str}} cgqc_col_username, local_rtocompliance {{/str}}</th>
+                        <th class="cgqc-th" title="{{#cleanstr}} cgqc_colt_email, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_col_email, local_rtocompliance {{/str}}</th>
+                        <th class="cgqc-th" title="{{#cleanstr}} cgqc_colt_completed, local_rtocompliance {{/cleanstr}}">{{#str}} cgqc_col_completed, local_rtocompliance {{/str}}</th>
+                        <th class="cgqc-th" title="{{#cleanstr}} cgqc_colt_usi, local_rtocompliance {{/cleanstr}}">{{#str}} cgcc_col_usi, local_rtocompliance {{/str}}</th>
+                        <th class="cgqc-th" title="{{#cleanstr}} cgqc_colt_existing, local_rtocompliance {{/cleanstr}}">{{#str}} cgqc_col_existing, local_rtocompliance {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr data-student-search="{{search}}" class="{{rowclass}}">
+                        <td class="cgqc-td"><input type="checkbox" name="userids[]" value="{{id}}" class="gq-cbx" aria-label="{{fullname}}"{{#checked}} checked{{/checked}}{{^canissue}} disabled{{/canissue}} title="{{checktitle}}"></td>
+                        <td class="cgqc-td cgqc-td-name">{{fullname}}{{#suspended}} <span class="cgcc-suspended">{{#str}} cgcc_suspended, local_rtocompliance {{/str}}</span><br><span class="cgqc-suspended-note">{{#str}} cgcc_suspended_note, local_rtocompliance {{/str}}</span>{{/suspended}}</td>
+                        <td class="cgqc-td cgqc-td-dark">{{username}}</td>
+                        <td class="cgqc-td cgqc-td-muted">{{email}}</td>
+                        <td class="cgqc-td cgqc-td-dark">{{completed}}</td>
+                        <td class="cgqc-td">{{{usibadge}}}{{^canissue}}<div class="cgqc-usireason">{{usireason}}</div><div class="cgcc-mt4">{{{fixlink}}}</div>{{/canissue}}</td>
+                        <td class="cgqc-td">{{#hastestamur}}<span class="cgqc-certbadge cgqc-mr4">{{#str}} cgqc_hastestamur, local_rtocompliance {{/str}}</span>{{/hastestamur}}{{#hasrecord}}<span class="cgqc-certbadge">{{#str}} cgqc_hasrecord, local_rtocompliance {{/str}}</span>{{/hasrecord}}{{#hasnone}}<span class="cgqc-nonyet">{{#str}} cgqc_noneyet, local_rtocompliance {{/str}}</span>{{/hasnone}}</td>
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="cgqc-submitrow">
+            <input type="submit" value="{{#cleanstr}} cgqc_generate, local_rtocompliance {{/cleanstr}}" class="btn btn-success btn-lg" title="{{#cleanstr}} cgqc_t_generate, local_rtocompliance {{/cleanstr}}" data-rtoc-countconfirm=".gq-cbx" data-rtoc-per="10" data-rtoc-none="{{confirmnone}}" data-rtoc-message="{{confirmmessage}}">
+            <span class="cgqc-costnote">{{#str}} cgqc_costnote, local_rtocompliance {{/str}}</span>
+            <a href="{{refreshurl}}" class="btn btn-secondary">{{#str}} cgqc_refresh, local_rtocompliance {{/str}}</a>
+            <a href="{{changeurl}}" class="btn btn-outline-secondary">{{#str}} cgqc_change, local_rtocompliance {{/str}}</a>
+        </div>
+    </form>
+    {{/nocompleters}}
+    {{/cannotdetermine}}
+</div>

@@ -40,7 +40,7 @@ class delete_cert {
 
         $cert = $DB->get_record('local_rtocompliance_certs', ['id' => $certid]);
         if (!$cert) {
-            return (['ok' => false, 'error' => 'Certificate not found']);
+            return (['ok' => false, 'error' => get_string('ccrt_err_certnotfound', 'local_rtocompliance')]);
         }
 
         // Idempotent: if already revoked, treat as success (no double-error).
@@ -82,6 +82,6 @@ class delete_cert {
         );
 
         return (['ok' => true, 'certnumber' => $cert->certnumber]);
-        return ['ok' => false, 'error' => 'No response'];
+        return ['ok' => false, 'error' => get_string('ccrt_err_noresponse', 'local_rtocompliance')];
     }
 }

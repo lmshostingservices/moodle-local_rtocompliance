@@ -86,228 +86,90 @@ if (!function_exists('local_rtocompliance_support_icon')) {
 } // End if (!function_exists('support_icon'))
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('support_internal', 'local_rtocompliance'));
 
-// Prominent link to the quick-answer FAQ.
-$faqurl = (new moodle_url('/local/rtocompliance/faq.php'))->out();
-echo '<a href="' . $faqurl . '" style="display:flex;align-items:center;gap:14px;text-decoration:none;'
-    . 'background:linear-gradient(135deg,#eef2ff,#faf5ff);border:1px solid #e0e7ff;border-radius:12px;'
-    . 'padding:16px 20px;margin-bottom:20px;">'
-    . '<span style="flex:0 0 auto;width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#4f46e5,#7c3aed);'
-    . 'color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px -4px rgba(79,70,229,.5);">'
-    . '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h8M8 14h5"/><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>'
-    . '<span style="flex:1;"><span style="display:block;font-size:16px;font-weight:800;color:#3730a3;">Looking for a quick answer? Read the FAQ</span>'
-    . '<span style="display:block;font-size:13.5px;color:#475569;margin-top:2px;">100 plain-English questions across 20 topics — how to link courses, import NAT files, issue an SoA, and more.</span></span>'
-    . '<span style="flex:0 0 auto;color:#6366f1;font-weight:700;font-size:14px;">Open FAQ &rarr;</span>'
-    . '</a>';
-
-$rtoname = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
-
-echo html_writer::start_div('support-container');
-
-echo html_writer::start_div('support-header');
-echo html_writer::tag('h1', local_rtocompliance_support_icon('book-open', 'header-icon') . ' Support Centre', ['class' => 'support-title']);
-echo html_writer::tag('p', 'Help and compliance guides for ' . s($rtoname), ['class' => 'support-subtitle']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('support-intro');
-echo html_writer::tag(
-    'p',
-    "Welcome to the RTO Compliance Support Centre. Whether you're new to the Standards for RTOs 2025 " .
-        "or preparing for an ASQA audit, these guides explain the <strong>what</strong>, <strong>why</strong>, " .
-        "and <strong>how</strong> of each compliance area in plain English.",
-    ['class' => 'intro-text']
-);
-echo html_writer::start_div('intro-badges');
-echo html_writer::tag('span', 'ASQA 2025 Aligned', ['class' => 'intro-badge badge-rose']);
-echo html_writer::tag('span', 'Beginner Friendly', ['class' => 'intro-badge badge-sky']);
-echo html_writer::tag('span', 'Step-by-Step Guides', ['class' => 'intro-badge badge-green']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('get-started-section');
-echo html_writer::start_div('get-started-header');
-echo html_writer::start_div('get-started-icon-wrap');
-echo local_rtocompliance_support_icon('rocket', 'get-started-icon');
-echo html_writer::end_div();
-echo html_writer::start_div('get-started-title-wrap');
-echo html_writer::tag('h2', 'Get Started Guide', ['class' => 'get-started-title']);
-echo html_writer::tag('p', 'New to RTO Compliance? Follow these 6 simple steps to set up your system.', ['class' => 'get-started-subtitle']);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::start_div('get-started-steps');
+$faqurl = (new moodle_url('/local/rtocompliance/faq.php'))->out(false);
+$rtoname = get_config('local_rtocompliance', 'rtoname') ?: get_string('hsup_yourrto', 'local_rtocompliance');
 
 $getstartedsteps = [
     [
         'number' => '1',
         'icon' => 'settings',
-        'title' => 'Configure Your RTO Details',
-        'description' => 'Enter your RTO name, code, and contact details in the plugin settings. This information appears on certificates and reports.',
+        'title' => get_string('hsupgs_1_title', 'local_rtocompliance'),
+        'description' => get_string('hsupgs_1_description', 'local_rtocompliance'),
         'link' => new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']),
-        'link_text' => 'Open Settings',
+        'link_text' => get_string('hsupgs_1_linktext', 'local_rtocompliance'),
         'color' => 'sky',
     ],
     [
         'number' => '2',
         'icon' => 'book-open',
-        'title' => 'Build Your Qualifications',
-        'description' => 'Create qualifications, skill sets, or single unit courses. Use the training.gov.au integration to auto-fetch units and packaging rules.',
+        'title' => get_string('hsupgs_2_title', 'local_rtocompliance'),
+        'description' => get_string('hsupgs_2_description', 'local_rtocompliance'),
         'link' => new moodle_url('/local/rtocompliance/qualbuilder.php'),
-        'link_text' => 'Open Qualification Builder',
+        'link_text' => get_string('hsupm_qualbuilder_linktext', 'local_rtocompliance'),
         'color' => 'purple',
     ],
     [
         'number' => '3',
         'icon' => 'user-plus',
-        'title' => 'Add Your Students',
-        'description' => 'Create student records with USI and AVETMISS data, or let them populate from a NAT import. Click any student\'s name to open their full profile — AVETMISS summary, completeness check, unit results and issued certificates. The plugin only reads your Moodle enrolments; it never creates accounts or enrols anyone.',
+        'title' => get_string('hsupgs_3_title', 'local_rtocompliance'),
+        'description' => get_string('hsupgs_3_description', 'local_rtocompliance'),
         'link' => new moodle_url('/local/rtocompliance/students.php'),
-        'link_text' => 'Open Student Records',
+        'link_text' => get_string('hsupm_students_linktext', 'local_rtocompliance'),
         'color' => 'blue',
     ],
     [
         'number' => '4',
         'icon' => 'user-check',
-        'title' => 'Register Your Trainers',
-        'description' => 'Add your trainers and assessors with their TAE qualifications, vocational competency evidence, and industry currency records.',
+        'title' => get_string('hsupgs_4_title', 'local_rtocompliance'),
+        'description' => get_string('hsupgs_4_description', 'local_rtocompliance'),
         'link' => new moodle_url('/local/rtocompliance/trainers.php'),
-        'link_text' => 'Open Trainer Register',
+        'link_text' => get_string('hsupm_trainers_linktext', 'local_rtocompliance'),
         'color' => 'amber',
     ],
     [
         'number' => '5',
         'icon' => 'target',
-        'title' => 'Track Student Results',
-        'description' => 'The Master Roster shows every student across every qualification in one table, with search and filters. Use "Sync results from Moodle completions" to pull in course completions, then drill into any qualification for the unit-by-unit grid.',
+        'title' => get_string('hsupgs_5_title', 'local_rtocompliance'),
+        'description' => get_string('hsupgs_5_description', 'local_rtocompliance'),
         'link' => new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-        'link_text' => 'Open Student Results',
+        'link_text' => get_string('hsupm_qualresults_linktext', 'local_rtocompliance'),
         'color' => 'emerald',
     ],
     [
         'number' => '6',
         'icon' => 'award',
-        'title' => 'Issue Certificates',
-        'description' => 'Generate AQF-compliant testamurs and statements of attainment. Certificates are automatically added to your 30-year register.',
+        'title' => get_string('hsupgs_6_title', 'local_rtocompliance'),
+        'description' => get_string('hsupgs_6_description', 'local_rtocompliance'),
         'link' => new moodle_url('/local/rtocompliance/certificates.php'),
-        'link_text' => 'Open Certificates',
+        'link_text' => get_string('hsupm_certificates_linktext', 'local_rtocompliance'),
         'color' => 'green',
     ],
 ];
 
-foreach ($getstartedsteps as $step) {
-    echo html_writer::start_div('get-started-step step-' . $step['color']);
-
-    echo html_writer::start_div('step-number-wrap number-' . $step['color']);
-    echo html_writer::tag('span', $step['number'], ['class' => 'step-number']);
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('step-content');
-    echo html_writer::start_div('step-header');
-    echo html_writer::start_div('step-icon-small icon-' . $step['color']);
-    echo local_rtocompliance_support_icon($step['icon']);
-    echo html_writer::end_div();
-    echo html_writer::tag('h3', $step['title'], ['class' => 'step-title']);
-    echo html_writer::end_div();
-    echo html_writer::tag('p', $step['description'], ['class' => 'step-description']);
-    echo html_writer::tag(
-        'a',
-        $step['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'),
-        [
-            'href' => $step['link'],
-            'class' => 'step-link link-' . $step['color'],
-        ]
-    );
-    echo html_writer::end_div();
-
-    echo html_writer::end_div();
-}
-
-echo html_writer::end_div();
-
-echo html_writer::start_div('get-started-tip');
-echo local_rtocompliance_support_icon('lightbulb', 'tip-icon');
-echo html_writer::tag(
-    'p',
-    '<strong>Pro Tip:</strong> New here? Open <a href="' . (new moodle_url('/local/rtocompliance/how_it_works.php'))->out() . '"><strong>How It Works</strong></a> (top of the left menu) for a plain-English overview of the whole system first. ' .
-        'Then start with steps 1-3 to get your basic setup running — you can add trainers and configure advanced features as you go.',
-    ['class' => 'tip-text']
-);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-
-// What's New panel — updated each audit/release cycle
-echo html_writer::start_div('whats-new-panel');
-echo html_writer::start_div('whats-new-header');
-echo local_rtocompliance_support_icon('star', 'whats-new-icon');
-echo html_writer::tag('h2', "What's New — v5.9.425", ['class' => 'whats-new-title']);
-echo html_writer::end_div();
-echo html_writer::tag(
-    'p',
-    'The latest releases (v5.9.420–425) sharpen the compliance depth and make the whole system easier to learn. '
-        . 'Highlights: every page now opens with a consistent <strong>What&nbsp;/&nbsp;Why&nbsp;/&nbsp;How</strong> orientation card; '
-        . '<strong>nominal hours</strong> are wired end-to-end (a real qualification total in the Qualification Builder and the TAS volume of learning, '
-        . 'sourced from the plugin&rsquo;s own authoritative reference table because training.gov.au does not publish them); '
-        . '<strong>RPL &amp; Credit Transfer</strong> now capture the assessor&rsquo;s identity with a live TAE-currency check, whether the student was told the outcome, '
-        . 'superseded&rarr;current unit mapping, and an evidence-to-criteria matrix; a per-student <strong>pre-enrolment readiness</strong> panel and a Compliance Health metric '
-        . 'surface the four pre-enrolment gates; and a declutter pass removed duplicated on-page noise. '
-        . 'These build on the v5.9.399 integrity foundation — the plugin still creates and deletes <strong>nothing</strong> in Moodle core; it only reads it. '
-        . 'The full list is below.',
-    ['class' => 'whats-new-intro']
-);
-echo html_writer::start_tag('ul', ['class' => 'whats-new-list']);
 $whatsnew = [
-    '<strong>Guided help on every page (v5.9.425)</strong> — '
-    . 'Every page now opens with a consistent, tabbed &ldquo;What it is / Why it matters / How to use it&rdquo; card directly under the breadcrumb, so a first-time user always gets the same clear orientation: what the page does, the compliance it supports, and the steps to use it.',
-    '<strong>RPL evidence rigour (v5.9.424)</strong> — '
-    . 'RPL &amp; Credit Transfer records now capture the superseded/prior unit a student holds and its TGA equivalence (Equivalent / Not equivalent) to the current unit — with an advisory that a not-equivalent mapping needs gap assessment — plus an evidence-to-criteria matrix mapping each item of evidence to the unit requirement it satisfies with an assessor judgement (rules of evidence, Standard 1.2).',
-    '<strong>Pre-enrolment readiness (v5.9.423)</strong> — '
-    . 'Each student profile shows a four-gate readiness card (suitability assessed, student declaration signed, USI verified, information provided), and Compliance Health flags students who have results but no completed suitability review. It reuses your existing suitability and USI data and never touches Moodle enrolments.',
-    '<strong>RPL assessor identity &amp; procedural fairness (v5.9.422)</strong> — '
-    . 'RPL/CT decisions are now tied to a registered assessor chosen from your trainer workforce, with a live green/amber check on their TAE currency (Standard 1.5), and record whether the outcome was communicated to the student, when and how (Standard 1.6). The register gained a &ldquo;Student Notified&rdquo; column.',
-    '<strong>Nominal hours wired end-to-end (v5.9.421)</strong> — '
-    . 'The Qualification Builder now rolls a real qualification nominal-hours total up from the plugin&rsquo;s own authoritative reference table (training.gov.au does not publish nominal hours), flags units still missing a value, and the TAS &ldquo;Total Nominal Hours&rdquo; and volume-of-learning pre-fill from that total.',
-    '<strong>Page declutter (v5.9.420)</strong> — '
-    . 'Removed duplicated, no-compliance-purpose noise: Student Results trimmed to the four meaningful summary tiles, the triple &ldquo;no Moodle accounts created&rdquo; assurance on Data Import collapsed to one, and the Marketing &ldquo;Related pages&rdquo; card removed.',
-    '<strong>Compliance Health (v5.9.399)</strong> — '
-    . 'A live &ldquo;are we audit-ready right now?&rdquo; command centre — first item in the left menu. It shows an overall audit-readiness score plus Quality-Area cards for overdue validations, working-towards trainer deadlines, stale trainer currency, students with results but an unverified USI (certificates you can\'t yet issue), incomplete AVETMISS profiles, survey response rate, and open complaints/appeals — each with a one-click fix link.',
-    '<strong>AVETMISS Validation (v5.9.399)</strong> — '
-    . 'A pre-submission checker (Data &amp; Reporting) that validates every student and enrolment against NCVER edit rules <em>before</em> you export NAT files, so your quarterly submission isn\'t rejected. It splits findings into Errors (will fail) and Warnings, gives a &ldquo;Ready to submit&rdquo; verdict, and exports the full list to CSV.',
-    '<strong>ASQA Compliance Mapping (v5.9.399)</strong> — '
-    . 'Maps every 2025 Standard for RTOs (QA1–QA4) to the plugin feature that supports it, with an honest Covered / Partial / Gap status. Doubles as Standard 4.3/4.4 self-assurance evidence.',
-    '<strong>World-class student profile (v5.9.399)</strong> — '
-    . 'Student Records now has clickable names. Each profile opens with a read-only AVETMISS summary (all codes shown as human-readable labels), a completeness indicator that lists missing fields, the student\'s unit results, and their issued certificates with one-click download.',
-    '<strong>Student certificate access (v5.9.399)</strong> — '
-    . 'Students get a persistent &ldquo;My Certificates&rdquo; link in their navigation and a companion &ldquo;My Certificates&rdquo; dashboard block (installed separately), plus the profile-page link. The portal (mycerts.php) lets them download their own certificate PDFs.',
-    '<strong>Automated weekly compliance alerts (v5.9.399)</strong> — '
-    . 'A scheduled task emails administrators a digest when validations, working-towards deadlines, USI-blocked certificates, 30-day certificate breaches, or incomplete profiles need attention. It sends only when action is actually needed.',
-    '<strong>No writes to Moodle core (v5.9.399)</strong> — '
-    . 'Following a full ASQA practice-guide audit, the plugin now creates and deletes nothing in Moodle core — no enrolments, no course completions, no user accounts. It only reads them. NAT imports flow into the results register and student profiles without touching Moodle enrolments.',
-    '<strong>Certificate integrity safeguards (v5.9.399)</strong> — '
-    . 'Certificates now require a USI that is <em>verified</em> with the Registry (not merely present) before issuing, and issuance is blocked if mandatory RTO details (legal name, provider code, signatory) aren\'t configured. Each certificate snapshots the RTO identity and USI as-issued, so a later settings change can\'t rewrite an old certificate; reissues are faithful copies; and a render-time backstop enforces AQF rules (NRT logo never on a Record of Results, USI never on a Testamur/SoA).',
-    '<strong>Validation, workforce &amp; QI hardening (v5.9.399)</strong> — '
-    . 'Assessment validation now records validator independence and a five-year cycle with overdue tracking; &ldquo;working towards&rdquo; trainers have an enforced 2-year TAE deadline; the Quality Indicator surveys are now the official AQTF Learner/Employer Questionnaires with a proper QI Annual Summary; per-student support/wellbeing records are stored server-side; and complaints, appeals and improvements are audit-logged.',
-    '<strong>Full NAT demographic + address propagation (v5.9.399)</strong> — '
-    . 'After a NAT import, the student\'s AVETMISS demographics AND full street address now flow into their existing profile automatically. The manual &ldquo;Backfill Student Records&rdquo; step carries the full profile too.',
-    '<strong>How It Works page (v5.9.378)</strong> — '
-    . 'A new plain-English overview page, first item in the left menu, explaining the whole system for newcomers.',
-    '<strong>Master Student Roster (v5.9.373)</strong> — '
-    . 'Student Results now opens on a cross-qualification roster: every student in one table with search, qualification/category/status/USI filters, summary pivots, CSV export, and a drill-down to each qualification\'s unit-by-unit grid.',
-    '<strong>Sync results from Moodle completions (v5.9.374)</strong> — '
-    . 'A button on Student Results reads Moodle course completions across every delivery course (any category, including archived and semester-copy courses) and records the competent outcomes in the results register. A "Download unmapped completions" CSV lists any courses it could not match to a unit. Writes only to the plugin register — never creates Moodle accounts, enrolments or completions.',
-    '<strong>Multi-unit courses &amp; old-code equivalents (v5.9.377)</strong> — '
-    . 'A course that teaches more than one unit (e.g. a title listing two unit codes) now credits every unit it delivers. A new setting maps retired unit codes to their current equivalent so completions in older-coded courses still count.',
-    '<strong>Data Import simplified (v5.9.372)</strong> — '
-    . 'The import is now data-only: it populates student profiles and writes unit outcomes to the results register, and sends unmatched students to a review CSV. The old auto-enrol wizard and the Backfill / Fix-Over-Enrolments / Rollback tools have been removed — import never creates Moodle accounts or enrolments.',
+    get_string('hsupwn_1', 'local_rtocompliance'),
+    get_string('hsupwn_2', 'local_rtocompliance'),
+    get_string('hsupwn_3', 'local_rtocompliance'),
+    get_string('hsupwn_4', 'local_rtocompliance'),
+    get_string('hsupwn_5', 'local_rtocompliance'),
+    get_string('hsupwn_6', 'local_rtocompliance'),
+    get_string('hsupwn_7', 'local_rtocompliance'),
+    get_string('hsupwn_8', 'local_rtocompliance'),
+    get_string('hsupwn_9', 'local_rtocompliance'),
+    get_string('hsupwn_10', 'local_rtocompliance'),
+    get_string('hsupwn_11', 'local_rtocompliance'),
+    get_string('hsupwn_12', 'local_rtocompliance'),
+    get_string('hsupwn_13', 'local_rtocompliance'),
+    get_string('hsupwn_14', 'local_rtocompliance'),
+    get_string('hsupwn_15', 'local_rtocompliance'),
+    get_string('hsupwn_16', 'local_rtocompliance'),
+    get_string('hsupwn_17', 'local_rtocompliance'),
+    get_string('hsupwn_18', 'local_rtocompliance'),
+    get_string('hsupwn_19', 'local_rtocompliance'),
+    get_string('hsupwn_20', 'local_rtocompliance'),
+    get_string('hsupwn_21', 'local_rtocompliance'),
 ];
-foreach ($whatsnew as $item) {
-    echo html_writer::tag('li', $item);
-}
-echo html_writer::end_tag('ul');
-echo html_writer::end_div();
-
 $supportmodules = [
 
     // ── COMPLIANCE HEALTH ──────────────────────────────────────────────────
@@ -315,19 +177,19 @@ $supportmodules = [
         'anchor'      => 'compliancehealth',
         'icon'        => 'shield',
         'color'       => 'rose',
-        'title'       => 'Compliance Health',
-        'subtitle'    => 'Are we audit-ready right now?',
-        'description' => "The first item in the left menu and your live audit-readiness command centre. It shows an overall readiness score plus a card for each Quality Area, surfacing overdue validations, working-towards trainer deadlines, stale trainer currency, students who have results but an unverified USI (certificates you can't yet issue), incomplete AVETMISS profiles, your survey response rate, and open complaints/appeals. Every item has a one-click fix link so you can act immediately.",
-        'clause_ref'  => 'Standards QA4.3–QA4.4',
-        'clause_text' => 'RTOs must self-assure against the Standards and use monitoring information to identify and address non-compliance before it affects learners',
+        'title'       => get_string('compliancehealth', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_compliancehealth_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_compliancehealth_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_compliancehealth_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_compliancehealth_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/compliance_health.php'),
-        'link_text'   => 'Open Compliance Health',
+        'link_text'   => get_string('hsupm_compliancehealth_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Compliance Health — it is the first item at the top of the left menu',
-            'Read the audit-readiness score at the top for an at-a-glance verdict',
-            'Work down the Quality-Area cards — each lists exactly what is overdue or blocking',
-            'Click any item\'s fix link to jump straight to the record that needs attention',
-            'Re-open the page after resolving items to watch the score climb',
+            get_string('hsupm_compliancehealth_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_compliancehealth_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_compliancehealth_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_compliancehealth_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_compliancehealth_howto_5', 'local_rtocompliance'),
         ],
     ],
 
@@ -336,18 +198,18 @@ $supportmodules = [
         'anchor'      => 'asqamap',
         'icon'        => 'check-circle',
         'color'       => 'teal',
-        'title'       => 'ASQA Compliance Mapping',
-        'subtitle'    => 'Every 2025 Standard mapped to a feature',
-        'description' => "Maps every 2025 Standard for RTOs (QA1–QA4) to the plugin feature that supports it, with an honest Covered / Partial / Gap status for each. It shows at a glance where you are protected and where you still need to do work outside the system — and doubles as Standard 4.3/4.4 self-assurance evidence you can show an auditor.",
-        'clause_ref'  => 'Standards QA1–QA4 (self-assurance 4.3/4.4)',
-        'clause_text' => 'RTOs must be able to demonstrate how they meet each Standard and maintain evidence of ongoing self-assurance',
+        'title'       => get_string('asqamap', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_asqamap_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_asqamap_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_asqamap_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_asqamap_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/asqa_standards_map.php'),
-        'link_text'   => 'Open ASQA Compliance Mapping',
+        'link_text'   => get_string('hsupm_asqamap_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open ASQA Compliance Mapping from the top group of the left menu',
-            'Scan the QA1–QA4 rows to see which plugin feature covers each Standard',
-            'Note any row marked Partial or Gap — these are the areas to address manually',
-            'Use the page as self-assurance evidence in your next ASQA engagement',
+            get_string('hsupm_asqamap_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_asqamap_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_asqamap_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_asqamap_howto_4', 'local_rtocompliance'),
         ],
     ],
 
@@ -356,13 +218,13 @@ $supportmodules = [
         'anchor'      => 'dashboard',
         'icon'        => 'layout-dashboard',
         'color'       => 'sky',
-        'title'       => 'Compliance Dashboard',
-        'subtitle'    => 'Your compliance command centre',
-        'description' => "The dashboard gives you a real-time view of your RTO's compliance health across all four QA areas. Colour-coded action groups highlight overdue items so you know exactly what needs attention before ASQA comes knocking.",
-        'clause_ref'  => 'Standard QA4.2',
-        'clause_text' => 'RTOs must maintain a quality management system that drives continuous improvement and monitors compliance across all standards',
+        'title'       => get_string('dashboard', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_dashboard_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_dashboard_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_dashboard_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_dashboard_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/index.php'),
-        'link_text'   => 'Open Dashboard',
+        'link_text'   => get_string('hsupm_dashboard_linktext', 'local_rtocompliance'),
     ],
 
     // ── QA1 – TRAINING & ASSESSMENT ────────────────────────────────────────
@@ -370,157 +232,146 @@ $supportmodules = [
         'anchor'      => 'tas',
         'icon'        => 'clipboard-list',
         'color'       => 'amber',
-        'title'       => 'TAS Generator',
-        'subtitle'    => 'Training & Assessment Strategy',
-        'description' => "Create compliant Training and Assessment Strategies covering all 9 mandated sections — industry engagement, volume of learning, trainer credentials, assessment design, and more. Export to HTML or PDF as audit evidence.",
-        'clause_ref'  => 'Standards QA1.1–QA1.4',
-        'clause_text' => 'RTOs must develop and implement a documented training and assessment strategy for each qualification and skill set, incorporating industry engagement and volume of learning requirements',
+        'title'       => get_string('hsupm_tas_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('tas', 'local_rtocompliance'),
+        'description' => get_string('hsupm_tas_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_tas_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_tas_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/tas.php'),
-        'link_text'   => 'Open TAS Generator',
+        'link_text'   => get_string('hsupm_tas_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to TAS Generator in the left sidebar',
-            'Click "Create New TAS"',
-            'Select the qualification — units are auto-populated from training.gov.au',
-            'Total Nominal Hours and Volume of Learning pre-fill from the qualification\'s authoritative nominal-hours total (you can refine against AQF expectations)',
-            'Complete each of the 9 sections (the progress bar shows completion)',
-            'Use the AI Generate buttons to draft industry consultation feedback and impact statements',
-            'Click "Preview" to review the full document before export',
-            'Click "Export HTML" or print to PDF for your audit evidence folder',
+            get_string('hsupm_tas_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_7', 'local_rtocompliance'),
+            get_string('hsupm_tas_howto_8', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'validation',
         'icon'        => 'check-circle',
         'color'       => 'blue',
-        'title'       => 'Validation Schedule',
-        'subtitle'    => 'Assessment validation register',
-        'description' => "Plan and track all assessment validation activities. Ensures every training product in scope is validated within a 5-year cycle using risk-based prioritisation. Flags overdue validations on the dashboard.",
-        'clause_ref'  => 'Standard QA1.5',
-        'clause_text' => 'RTOs must systematically validate assessment practices and tools within a 5-year cycle using risk-based prioritisation',
+        'title'       => get_string('validation', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_validation_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_validation_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_validation_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_validation_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/validation.php'),
-        'link_text'   => 'Open Validation Schedule',
+        'link_text'   => get_string('trainer_validation_open', 'local_rtocompliance'),
         'how_to'      => [
-            'Open the Validation Schedule from the QA1 sidebar group',
-            'Click "Add Validation" to schedule a new validation activity',
-            'Select the qualification and assessment tool being validated',
-            'Set the due date (risk-based: high-risk products should be validated more frequently)',
-            'Record the validation panel members and outcome',
-            'Any overdue validations appear as warnings on the compliance dashboard',
+            get_string('hsupm_validation_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_validation_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_validation_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_validation_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_validation_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_validation_howto_6', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'rpl',
         'icon'        => 'rpl',
         'color'       => 'teal',
-        'title'       => 'RPL & Credit Transfer',
-        'subtitle'    => 'Recognition of prior learning register',
-        'description' => "Record and track Recognition of Prior Learning (RPL) applications and Credit Transfer (CT) grants with a full evidence trail. Capture the assessor (from your trainer workforce, with a live TAE-currency check), upload RPL evidence and the source certificate for CT, map each item of evidence to the unit criteria it satisfies, record the superseded→current unit mapping and its TGA equivalence, and note that the outcome was communicated to the student. An approved decision posts the competent outcome (RPL 51 / CT 60) straight into Student Results, certificates and AVETMISS.",
-        'clause_ref'  => 'Standard 1.5–1.7',
-        'clause_text' => 'RTOs must have fair, flexible, valid and consistent processes for recognising the current skills and knowledge of applicants, including RPL and credit transfer, delivered by competent assessors.',
+        'title'       => get_string('rpl_credit', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_rpl_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_rpl_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_rpl_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_rpl_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/rpl.php'),
-        'link_text'   => 'Open RPL & Credit Transfer',
+        'link_text'   => get_string('hsupm_rpl_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open RPL & Credit Transfer from the QA1 sidebar group',
-            'Record an application — select the student, qualification and unit; choose the assessor from your registered trainers (the form checks their TAE currency)',
-            'Attach the evidence files and complete the evidence-to-criteria matrix (each evidence item → the unit requirement it meets + judgement)',
-            'For a superseded unit, enter the prior code and its TGA equivalence; a "not equivalent" mapping needs gap assessment',
-            'For Credit Transfer, upload the issuing RTO source certificate and verify the USI transcript; record the decision and tick "outcome communicated"',
-            'Approved RPL/CT posts the competent outcome into Student Results and flows to certificates and NAT',
+            get_string('hsupm_rpl_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_rpl_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_rpl_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_rpl_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_rpl_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_rpl_howto_6', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'locations',
         'icon'        => 'building-2',
         'color'       => 'sky',
-        'title'       => 'Delivery Locations',
-        'subtitle'    => 'Training environment register',
-        'description' => "Maintain a register of all locations where training and assessment is delivered — physical campuses, workplaces, online environments, and third-party venues. ASQA requires evidence that every delivery location is suitable and properly resourced.",
-        'clause_ref'  => 'Standard QA1.8',
-        'clause_text' => 'RTOs must ensure training and assessment is delivered in environments that are safe and appropriate for the training product and learner cohort',
+        'title'       => get_string('delivery_locations', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_locations_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_locations_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_locations_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_locations_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/locations.php'),
-        'link_text'   => 'Open Delivery Locations',
+        'link_text'   => get_string('hsupm_locations_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Delivery Locations from the QA1 sidebar group',
-            'Click "Add Location" to register a new site',
-            'Enter the location name, address, type (campus / workplace / online), and capacity',
-            'Record the WHS compliance status and last inspection date',
-            'Link qualifications to the locations where they are delivered',
+            get_string('hsupm_locations_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_locations_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_locations_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_locations_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_locations_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'transitions',
         'icon'        => 'refresh',
         'color'       => 'amber',
-        'title'       => 'Training Product Transitions',
-        'subtitle'    => 'Superseded qualification teach-out',
-        'description' => "Track qualifications and units that have been superseded or deleted from training.gov.au. Manage student transition planning, teach-out periods, and enrolment controls. Can automatically close Moodle course self-enrolment when a product enters teach-out.",
-        'clause_ref'  => 'Standard QA1.5',
-        'clause_text' => 'RTOs must ensure students are transitioned to current training products within teach-out periods and cannot be enrolled in superseded qualifications after transition',
+        'title'       => get_string('transitions', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_transitions_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_transitions_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_validation_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_transitions_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/transitions.php'),
-        'link_text'   => 'Open Training Transitions',
+        'link_text'   => get_string('hsupm_transitions_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Training Transitions from the QA1 sidebar group',
-            'Click "Add Transition Plan" for any superseded qualification',
-            'Set the teach-out end date and link the Moodle course',
-            'Enable "Close enrolments on teach-out date" to auto-disable self-enrolment',
-            'Record the transition strategy for students still enrolled',
-            'The dashboard will flag overdue transition plans as compliance actions',
+            get_string('hsupm_transitions_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_transitions_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_transitions_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_transitions_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_transitions_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_transitions_howto_6', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'qualbuilder',
         'icon'        => 'book-open',
         'color'       => 'purple',
-        'title'       => 'Qualification Builder',
-        'subtitle'    => 'Qualifications, skill sets &amp; course variants',
-        'description' => "The Qualification Builder is the central blueprint for every qualification and skill set your RTO delivers. " .
-                         "It integrates with the training.gov.au SOAP API to auto-fetch TGA unit data, links each unit to its Moodle delivery course, " .
-                         "and drives the enrolment reconciler and autocert engine. " .
-                         "Each QB record is a blueprint: select a semester, choose your units, link each unit to a primary Moodle course, " .
-                         "and optionally attach teacher-cohort variant courses (e.g. EL, CD, ND delivery streams of the same unit). " .
-                         "When a student completes all units — in any linked course — their AVETMISS enrolment record is created and " .
-                         "they are queued for their Testamur. Nothing issues it on its own: an admin runs Process Queue on the " .
-                         "qualification's Detail page, or a generation page. Use the Stream / Variant Name field to distinguish multiple QB records " .
-                         "for the same qualification code (e.g. evening intake vs day class).",
-        'clause_ref'  => 'Standard QA1.1',
-        'clause_text' => 'RTOs must develop and implement training and assessment strategies for each qualification and skill set on their scope of registration',
+        'title'       => get_string('qualificationbuilder', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_qualbuilder_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_qualbuilder_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_qualbuilder_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_qualbuilder_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/qualbuilder.php'),
-        'link_text'   => 'Open Qualification Builder',
+        'link_text'   => get_string('hsupm_qualbuilder_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to Qualification Builder from the Data &amp; Reports sidebar group and click "Add Qualification"',
-            'Enter the qualification code (e.g. ABC12345) and click "Fetch from training.gov.au" — core units are added automatically and electives are presented for selection',
-            'Select your semester from the dropdown — the unit-course mapping panel then shows all Moodle courses in that semester',
-            'Click "Map All Courses" to auto-link each unit to its matching Moodle course based on the unit code in the course name',
-            'Review the auto-detected teacher-cohort variant chips on each unit row (e.g. [✓ EL] [CD ×] [ND ×]) — remove any streams that should not be tracked',
-            'Use the [+ add variant…] dropdown on any unit to add a course that was not auto-detected',
-            'Nominal hours resolve automatically from the plugin\'s authoritative reference table (training.gov.au does not publish them) and roll up to a qualification total; the compliance card flags any unit still missing a value. They flow into your AVETMISS NAT00120 export and the TAS volume of learning',
-            'Optionally fill in the Stream / Variant Name field to distinguish this QB record from others with the same qualification code',
-            'Click "Validate Packaging" to confirm the unit mix meets training package rules (core count, elective count, prerequisites)',
-            'Click "Save" — the reconciler is now watching all linked and variant courses; AVETMISS records are created automatically and certificates are queued',
-            'After creating or importing products, click "Build Course Map from Links" at the top of the Qualification Builder to populate the Course Map from the courses already linked to each unit — this is what turns the Course Map column from "None"/partial into "All" so completion detection and queued certificate/SoA issuance can find completers. It only adds missing mappings, changes nothing else, and is safe to run repeatedly',
+            get_string('hsupm_qualbuilder_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_7', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_8', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_9', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_10', 'local_rtocompliance'),
+            get_string('hsupm_qualbuilder_howto_11', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'qualresults',
         'icon'        => 'bar-chart',
         'color'       => 'emerald',
-        'title'       => 'Student Results',
-        'subtitle'    => 'Unit-by-unit competency tracking &amp; autocert',
-        'description' => "The main table your RTO looks at. It opens on the Master Roster — every student across every qualification in one place, with search (name, email, USI, client ID) and filters by qualification, category, status and USI health, plus summary pivots and a full-field CSV export. " .
-                         "Click any student to open their qualification's unit-by-unit grid (C / NYC / RPL / CT). Results come from both live Moodle completions and imported history. " .
-                         "Use \"Sync results from Moodle completions\" to pull in completions across every delivery course (any category, including archived/semester-copy courses), and \"Download unmapped completions\" to see any courses that could not be matched to a unit. " .
-                         "When all of a qualification's units are Competent (C, RPL, or CT), the system automatically queues a Testamur; issuing it still needs Process Queue or a generation page. The 30-day issuance clock starts from the final unit completion date.",
-        'clause_ref'  => 'Compliance Requirements Clause 9(2)',
-        'clause_text' => 'RTOs must issue AQF qualifications and statements of attainment only to learners who have been assessed as meeting all requirements',
+        'title'       => get_string('student_results', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_qualresults_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_qualresults_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_qualresults_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_qualresults_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
-        'link_text'   => 'Open Student Results',
+        'link_text'   => get_string('hsupm_qualresults_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Student Results from the sidebar — you land on the Master Roster showing every student across all qualifications',
-            'Search by name, email, USI or client ID, and filter by qualification, category, status or USI health; sort and export the whole roster to CSV',
-            'Click "Sync results from Moodle completions" to record competent outcomes from Moodle course completions (safe to run repeatedly; writes only to the plugin register)',
-            'Click "Download unmapped completions" to get a CSV of courses the sync could not match to a unit — link or rename those, then sync again',
-            'Click a student\'s "Units" (or open a qualification) to see the unit-by-unit grid: C = Competent (20), NYC = Not Yet Competent (30), RPL = Prior Learning (51/52), CT = Credit Transfer (60)',
-            'Students with all units complete can be queued for a Testamur, then issued when you run Process Queue or manually via the "Issue Certificate" button',
+            get_string('hsupm_qualresults_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_qualresults_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_qualresults_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_qualresults_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_qualresults_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_qualresults_howto_6', 'local_rtocompliance'),
         ],
     ],
 
@@ -529,261 +380,261 @@ $supportmodules = [
         'anchor'      => 'marketing',
         'icon'        => 'info',
         'color'       => 'blue',
-        'title'       => 'Marketing Information',
-        'subtitle'    => 'Standard 2.1 compliance register',
-        'description' => "Maintain a register of marketing review schedules, approval records, and marketing materials to demonstrate that all advertising and promotional content is accurate, honest, and not misleading — as required by Standard 2.1.",
-        'clause_ref'  => 'Standard QA2.1',
-        'clause_text' => 'RTOs must provide accurate and accessible information to prospective and current students about its training products, services, fees, and requirements',
+        'title'       => get_string('lib_hc_marketing_info_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_marketing_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_marketing_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_marketing_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_marketing_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/marketing_info.php'),
-        'link_text'   => 'Open Marketing Information',
+        'link_text'   => get_string('hsupm_marketing_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Marketing Information from the QA2 sidebar group',
-            'Review the Standard 2.1 Information Cards checklist for required disclosures',
-            'Record each marketing asset (website, brochure, social) and its last review date',
-            'Note the approver and any corrections made',
-            'This register is your evidence that marketing content has been reviewed for accuracy',
+            get_string('hsupm_marketing_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_marketing_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_marketing_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_marketing_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_marketing_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'students',
         'icon'        => 'users',
         'color'       => 'blue',
-        'title'       => 'Student Records',
-        'subtitle'    => 'AVETMISS student profiles',
-        'description' => "Manage student records with complete AVETMISS data fields. Track USI verification status, personal details, disabilities and support needs, and enrolment history for all nationally recognised training. Student names in the list are now clickable: each opens a world-class profile with a read-only AVETMISS summary (codes shown as plain-English labels), a completeness indicator that lists any missing fields, the student's unit results, and their issued certificates with one-click download. The plugin only reads Moodle enrolments — it never creates accounts or enrols anyone.",
-        'clause_ref'  => 'Compliance Standard 7',
-        'clause_text' => 'RTOs must accurately collect and report training activity data in accordance with the AVETMISS standard for all nationally recognised training',
+        'title'       => get_string('student_records', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_students_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_students_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_students_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_students_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/students.php'),
-        'link_text'   => 'Open Student Records',
+        'link_text'   => get_string('hsupm_students_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to Student Records from the Students &amp; Support sidebar group',
-            'Click "Add Student" to create a new record, or let profiles populate from a NAT import',
-            'Enter personal details and USI, then complete all AVETMISS fields (employment status, prior education, disability, indigenous status, country of birth, language at home)',
-            'Click a student\'s name to open their full profile — AVETMISS summary, completeness check, unit results, issued certificates, and a pre-enrolment readiness panel',
-            'Read the pre-enrolment readiness card: suitability assessed, student declaration signed, USI verified, information provided — each shown as met / warning / not met',
-            'Use the completeness indicator to see exactly which mandatory fields are still missing',
-            'Use the USI Verification button to confirm the USI against the national registry (a verified USI is required before certificates can be issued)',
+            get_string('hsupm_students_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_students_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_students_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_students_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_students_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_students_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_students_howto_7', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'studentsupport',
         'icon'        => 'users',
         'color'       => 'teal',
-        'title'       => 'Student Support System',
-        'subtitle'    => 'Standards 2.3–2.6 compliance',
-        'description' => "Configure the organisation-level student support, reasonable adjustments, diversity, and wellbeing options that are offered to all learners. These selections are the source of the support options shown to trainers when they complete per-student support plans.",
-        'clause_ref'  => 'Standards QA2.3–QA2.6',
-        'clause_text' => 'RTOs must provide support to learners, make reasonable adjustments for learners with disabilities, and promote and protect the wellbeing and safety of all learners',
+        'title'       => get_string('hsupm_studentsupport_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_studentsupport_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_studentsupport_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_studentsupport_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_studentsupport_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/student_support.php'),
-        'link_text'   => 'Open Student Support',
+        'link_text'   => get_string('hsupm_studentsupport_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Student Support from the QA2 sidebar group',
-            'Select which support services your RTO offers (language support, counselling, financial assistance, etc.)',
-            'Configure reasonable adjustment types available',
-            'Set diversity and wellbeing policies and references',
-            'Trainers use the Trainer Input page to record individual student support arrangements against these options',
+            get_string('hsupm_studentsupport_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_studentsupport_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_studentsupport_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_studentsupport_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_studentsupport_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'suitability',
         'icon'        => 'check-sq',
         'color'       => 'purple',
-        'title'       => 'Student Suitability Check',
-        'subtitle'    => 'Entry requirements & LLN assessment',
-        'description' => "Send students a 4-stage Student Suitability Check covering evidence of entry requirements, LLN (Language, Literacy and Numeracy) level, a system-generated suitability decision, and a signed student declaration. Supports both manual and webhook-based LLN adapters.",
-        'clause_ref'  => 'Standard QA2.2',
-        'clause_text' => 'RTOs must have fair and transparent admissions processes, assess applicants\' suitability and LLN skills prior to enrolment, and provide pre-enrolment information',
+        'title'       => get_string('hsupm_suitability_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_suitability_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_suitability_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_suitability_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_suitability_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/suitability_send.php', ['userid' => 0]),
-        'link_text'   => 'Open Student Suitability Check',
+        'link_text'   => get_string('hsupm_suitability_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to a student in Student Records and click "Send Student Suitability Check"',
-            'Or go to the Suitability Send page directly and select a student',
-            'Select the qualification and enter any trainer-assessed LLN level (if using manual adapter)',
-            'Click "Send" — the student receives an email with a link to their personalised checklist',
-            'The student completes Stage 1 (evidence), Stage 2 (LLN review), Stage 3 (system decision), and Stage 4 (declaration)',
-            'You receive an admin notification when the form is submitted',
-            'Review the outcome in Suitability View — override the decision if required',
+            get_string('hsupm_suitability_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_suitability_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_suitability_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_suitability_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_suitability_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_suitability_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_suitability_howto_7', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'certificates',
         'icon'        => 'award',
         'color'       => 'green',
-        'title'       => 'Certificates',
-        'subtitle'    => 'AQF-compliant issuance register',
-        'description' => "Issue all four AQF certificate types: Testamur (full qualification), Statement of Attainment (partial completion), Record of Results, and Certificate of Completion (non-accredited training). Issuance is now gated for integrity: the student's USI must be VERIFIED with the Registry (not merely present), and mandatory RTO details (legal name, provider code, signatory) must be configured, or issuance is blocked. Each certificate snapshots the RTO identity and USI as-issued, so a later settings change can't rewrite an old certificate, and reissues are faithful copies. A render-time backstop enforces the AQF rules (NRT logo never on a Record of Results, USI never on a Testamur/SoA). Certificates are stored in the 30-year register with QR code verification, and students can download their own via the My Certificates portal.",
-        'clause_ref'  => 'Compliance Requirements Clause 9(2)',
-        'clause_text' => 'RTOs must issue AQF qualifications and statements of attainment that meet all AQF requirements within 30 calendar days of a student completing all requirements',
+        'title'       => get_string('certificates', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_certificates_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_certificates_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_qualresults_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_certificates_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/certificates.php'),
-        'link_text'   => 'Open Certificates',
+        'link_text'   => get_string('hsupm_certificates_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to Issued Certificates in the Certificates sidebar group',
-            'View the list of issued certificates — the dashboard flags any certificates overdue for issue (30+ days since completion)',
-            'To issue a new certificate, go to Student Results and click "Issue Certificate" for a completed student',
-            'Select the certificate type (Testamur / Statement of Attainment / Record of Results / Certificate of Completion)',
-            'Select the certificate audience (general, apprentice, VET-FEE, etc.) to apply the correct template design',
-            'Click "Generate" — the PDF is created using your active custom template and the RTO identity + USI are snapshotted onto it',
-            'Download, email to the student, or reissue from the certificate register (reissues are exact copies of the original)',
-            'Issuance is blocked if the student\'s USI is not verified or mandatory RTO details are missing — resolve these first (Compliance Health lists the blocked students)',
+            get_string('hsupm_certificates_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_7', 'local_rtocompliance'),
+            get_string('hsupm_certificates_howto_8', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'certtemplates',
         'icon'        => 'layout',
         'color'       => 'purple',
-        'title'       => 'Certificate Templates',
-        'subtitle'    => 'Visual template builder',
-        'description' => "Design ASQA-compliant certificate templates with a drag-and-drop visual editor. Supports all four certificate types and nine audience variants (apprentice, VET-FEE, international, etc.). Validates mandatory fields per the ASQA Sample Forms fact sheet before allowing approval.",
-        'clause_ref'  => 'Compliance Requirements Clause 9(2)',
-        'clause_text' => 'AQF certification documentation must meet the requirements of the AQF certification documentation specification, including all mandatory elements',
+        'title'       => get_string('cert_templates', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_certtemplates_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_certtemplates_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_qualresults_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_certtemplates_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/cert_templates.php'),
-        'link_text'   => 'Open Certificate Templates',
+        'link_text'   => get_string('hsupm_certtemplates_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Certificate Templates from the QA2 sidebar group (or from the Certificates page header)',
-            'Click "Create New Template" — a pre-populated ASQA-compliant starter design is loaded automatically',
-            'Use the visual editor to move, resize, and configure fields',
-            'The validator panel on the right shows which mandatory ASQA fields are present/missing',
-            'Upload your RTO logo, NRT mark, and AQF logo via the Branding panel',
-            'Click "Submit for Approval" — the validator hard-blocks submission if mandatory fields are missing',
-            'Activate the template to make it the live design for its certificate type and audience',
-            'Use "Reset to ASQA Starter" to restore the default layout at any time',
+            get_string('hsupm_certtemplates_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_7', 'local_rtocompliance'),
+            get_string('hsupm_certtemplates_howto_8', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'certtest',
         'icon'        => 'play-sq',
         'color'       => 'emerald',
-        'title'       => 'Test Certificate',
-        'subtitle'    => 'Preview your certificate design',
-        'description' => "Generate a test PDF certificate for any certificate type using a synthetic student record. The test PDF uses the exact same render pipeline as real certificates — including your active custom template — so what you see is exactly what students will receive. Nothing is saved; no credits are charged.",
-        'clause_ref'  => 'Compliance Requirements Clause 9(2)',
-        'clause_text' => 'RTOs must ensure their certification documentation meets AQF requirements before issuing certificates to students',
+        'title'       => get_string('lib_hc_cert_test_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_certtest_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_certtest_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_qualresults_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_certtest_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/cert_test.php'),
-        'link_text'   => 'Open Test Certificate Generator',
+        'link_text'   => get_string('hsupm_certtest_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Test Certificate from the QA2 sidebar group',
-            'Select the certificate type to test (Testamur / Statement of Attainment / Record of Results / Certificate of Completion)',
-            'The page shows which active template will be used (or "built-in default" if no template is active)',
-            'Optionally enter a sample student name',
-            'Click "Generate Test PDF" — the PDF opens in a new tab',
-            'Use this to check layout, logos, wording, and mandatory fields before approving for live use',
+            get_string('hsupm_certtest_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_certtest_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_certtest_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_certtest_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_certtest_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_certtest_howto_6', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'natvalidate',
         'icon'        => 'check-circle',
         'color'       => 'emerald',
-        'title'       => 'AVETMISS Validation',
-        'subtitle'    => 'Pre-submission NAT checker',
-        'description' => "Run this before you export your NAT files. It validates every student and enrolment against the NCVER edit rules that the collection system applies — so your quarterly submission isn't rejected after you upload it. Findings are split into Errors (which will fail the submission) and Warnings, you get a clear \"Ready to submit\" verdict, and the full list exports to CSV so you can work through it.",
-        'clause_ref'  => 'Compliance Standard 7 / AVETMISS 8.0',
-        'clause_text' => 'RTOs must submit training activity data that conforms to the AVETMISS standard and NCVER validation rules',
+        'title'       => get_string('natvalidate', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_natvalidate_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_natvalidate_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_natvalidate_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_natvalidate_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/nat_validate.php'),
-        'link_text'   => 'Open AVETMISS Validation',
+        'link_text'   => get_string('hsupm_natvalidate_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open AVETMISS Validation from the Data &amp; Reporting sidebar group',
-            'Run the check — every student and enrolment is tested against the NCVER edit rules',
-            'Fix the Errors first (these will fail your submission); then review the Warnings',
-            'Export the findings to CSV if you want to work through them offline',
-            'When you reach the "Ready to submit" verdict, go to AVETMISS Export and generate your NAT files',
+            get_string('hsupm_natvalidate_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_natvalidate_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_natvalidate_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_natvalidate_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_natvalidate_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'natexport',
         'icon'        => 'database',
         'color'       => 'blue',
-        'title'       => 'AVETMISS / NAT Export',
-        'subtitle'    => 'National data collection files',
-        'description' => "Generate all 10 NAT files required for NCVER reporting. All AVETMISS outcome codes are verified against NCVER Release 8.0 specifications. AVETMISS reporting is mandatory for all nationally recognised training — government funding depends on accurate submissions.",
-        'clause_ref'  => 'Compliance Standard 7',
-        'clause_text' => 'RTOs must report training activity data in accordance with AVETMISS requirements for all nationally recognised training delivered',
+        'title'       => get_string('hsupm_natexport_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_natexport_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_natexport_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_students_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_natexport_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/natexport.php'),
-        'link_text'   => 'Open NAT Export',
+        'link_text'   => get_string('hsupm_natexport_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to AVETMISS Export in the Data & Reports sidebar group',
-            'Select the reporting year and collection type (government-funded or fee-for-service)',
-            'Review any validation warnings before generating (missing USIs, incomplete AVETMISS profiles, etc.)',
-            'Click "Generate NAT Files" to produce all 10 files as a ZIP download',
-            'Upload the ZIP to your State Training Authority portal or NCVER direct submission',
+            get_string('hsupm_natexport_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_natexport_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_natexport_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_natexport_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_natexport_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'statefunding',
         'icon'        => 'wallet',
         'color'       => 'emerald',
-        'title'       => 'State Funding & Reporting',
-        'subtitle'    => 'Configure state-funded training for all eight states & territories',
-        'description' => "If your RTO holds a government training contract with any Australian State or Territory, the State Funding settings page is your single control panel. Configure QLD DTET contract codes, NSW Smart &amp; Skilled commitment IDs, VIC Skills First contract references, and equivalents for SA, WA, TAS, NT, and ACT — all in one place. Once saved, these values pre-fill the relevant fields on every new enrolment so staff never have to type contract codes manually. State funding data flows automatically into your AVETMISS NAT export.",
-        'clause_ref'  => 'AVETMISS Standard 8 / State STA requirements',
-        'clause_text' => 'RTOs delivering government-funded training must capture state-specific data fields (funding source, concession status, purchasing contract codes) and report them accurately to their State Training Authority via AVETMISS NAT files',
+        'title'       => get_string('statefunding_settings', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_statefunding_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_statefunding_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_statefunding_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_statefunding_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/plugin_settings.php', ['section' => 'local_rtocompliance_statefunding']),
-        'link_text'   => 'Open State Funding Settings',
+        'link_text'   => get_string('hsupm_statefunding_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            '<strong>Step 1 — Open State Funding Settings:</strong> Go to <em>Settings &amp; Support &rarr; State Funding</em> in the left-hand sidebar, or via <em>Site Administration &rarr; Plugins &rarr; Local plugins &rarr; AI RTO Compliance &rarr; State Funding</em>.',
-            '<strong>Step 2 — Complete only the states you deliver in:</strong> Each state has its own collapsible section. If your RTO holds a QLD DTET contract, fill in the QLD section — enter your QLD RTO Identifier (the DTET-assigned ID, different from your ASQA code) and up to three purchasing contract codes (e.g. QS102922). Leave all other state sections blank if you don\'t deliver there.',
-            '<strong>Step 3 — Set default funding source codes:</strong> Each state section includes a default funding source code dropdown. Select the code that applies to most of your funded enrolments (e.g. QL1 for Cert 3 Guarantee in QLD, code 22 for Smart &amp; Skilled Standard in NSW). Staff can override this per enrolment if needed.',
-            '<strong>Step 4 — Save settings:</strong> Click "Save changes" at the bottom of the page. Default values are now active — new enrolments will pre-populate with these codes automatically.',
-            '<strong>Step 5 — Enrolment form:</strong> When a trainer creates a new enrolment for a state-funded student, the enrolment form will show a <em>Funding Source State Code</em> field (pre-filled with your default), a <em>Concession Status</em> field (F / C / E), and a <em>Purchasing Contract Code</em> dropdown (pre-filled with your contract codes). Staff select or confirm the values for that specific enrolment.',
-            '<strong>Step 6 — Student profile (school-based only):</strong> For students flagged as <em>At School</em>, a <em>School Type</em> field (GOV / CAT / IND / OTH) will appear on their student profile. This is required for QLD (DTET) and VIC (Skills First) school-based apprenticeship and VETiS enrolments.',
-            '<strong>Step 7 — Check your NAT export:</strong> Before your next AVETMISS submission, run the pre-export validation in NAT Export. It will flag any enrolments with missing state funding fields so you can resolve them before generating the NAT files.',
+            get_string('hsupm_statefunding_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_statefunding_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_statefunding_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_statefunding_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_statefunding_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_statefunding_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_statefunding_howto_7', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'dataimport',
         'icon'        => 'upload',
         'color'       => 'sky',
-        'title'       => 'Data Import',
-        'subtitle'    => 'Bulk import from NAT files or CSV',
-        'description' => "Import student profile and outcome data in bulk from AVETMISS NAT files or CSV, e.g. when migrating from another student management system or bringing in historical records. Import is data-only: it populates student profiles and writes unit outcomes to the results register. It does NOT create Moodle accounts, enrol students, or issue certificates. Students who can't be matched to an existing profile go to a review CSV. Set up Qual Builder first — it defines your qualifications, units, and which Moodle courses deliver each unit.",
-        'clause_ref'  => 'Compliance Standard 7',
-        'clause_text' => 'RTOs must maintain accurate and complete student records in accordance with AVETMISS data requirements',
+        'title'       => get_string('lib_hc_data_import_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_dataimport_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_dataimport_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_students_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_dataimport_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/data_import.php'),
-        'link_text'   => 'Open Data Import',
+        'link_text'   => get_string('hsupm_dataimport_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            '<strong>Before you start — Set up Qual Builder:</strong> Go to <em>Qualification Builder</em> in the sidebar. Add every qualification your RTO delivers (use "Fetch from TGA" to auto-fill units), and for each unit link the Moodle course that delivers it. You only need to do this once — update it when you add new qualifications.',
-            '<strong>Step 1 — Upload NAT files:</strong> On the Data Import page, choose your NAT file set (NAT00080, NAT00120, etc.) and upload. This loads the student data into the RTO Compliance database. No Moodle accounts are created.',
-            '<strong>Step 2 — Confirm &amp; import:</strong> Review the groups of students by qualification and semester, then confirm each group. This populates the matching student profiles and writes their unit outcomes into the results register — the same register Student Results reads from.',
-            '<strong>Step 3 — Review unmatched students:</strong> Any students in the file that can\'t be matched to an existing profile are listed for you to download as a review CSV and reconcile manually. Import never creates Moodle logins or enrolments — the auto-enrol wizard and the old Backfill / Fix-Over-Enrolments / Rollback tools have been removed.',
-            '<strong>Check your work:</strong> Use <em>Verify NAT Data</em> to cross-check students against the AVETMISS database and their Student Records, and open <em>Student Results</em> to see the imported outcomes in the roster. To pull in current Moodle completions as well, use "Sync results from Moodle completions" on Student Results.',
+            get_string('hsupm_dataimport_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_dataimport_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_dataimport_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_dataimport_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_dataimport_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'surveys',
         'icon'        => 'message',
         'color'       => 'rose',
-        'title'       => 'Quality Indicator Surveys',
-        'subtitle'    => 'Learner & employer feedback',
-        'description' => "Collect, track, and analyse Quality Indicator feedback from learners and employers. QI data must be submitted to NCVER annually. Results drive continuous improvement actions and can be exported for the annual NCVER Quality Indicator submission.",
-        'clause_ref'  => 'Standard QA4.4',
-        'clause_text' => 'Surveys relate to Outcome Standard 4.4(2). RTOs must collect and respond to feedback from learners and employers as part of their continuous improvement system, and submit Quality Indicator data to NCVER annually',
+        'title'       => get_string('surveys', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_surveys_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_surveys_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_surveys_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_surveys_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/surveys.php'),
-        'link_text'   => 'Open QI Surveys',
+        'link_text'   => get_string('hsupm_surveys_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Quality Indicator Surveys from the QA2 sidebar group',
-            'Click "Send Survey" to email a learner or employer survey to one or more students',
-            'Students complete the survey online — responses are captured automatically',
-            'Use the Reports tab to view aggregated results and satisfaction rates',
-            'Export to CSV for your annual NCVER Quality Indicator submission',
+            get_string('hsupm_surveys_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_surveys_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_surveys_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_surveys_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_surveys_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'complaints',
         'icon'        => 'message-circle',
         'color'       => 'rose',
-        'title'       => 'Complaints & Appeals',
-        'subtitle'    => 'Feedback, complaints & appeals register',
-        'description' => "Record, investigate, and resolve complaints, appeals, and improvement actions. Full audit trail from lodgement through investigation to outcome. Link systemic issues to continuous improvement actions.",
-        'clause_ref'  => 'Standards QA2.7–QA2.8',
-        'clause_text' => 'RTOs must have a complaints and appeals policy, manage all matters fairly and in a timely manner, and maintain records of all complaints and appeals received',
+        'title'       => get_string('complaints_appeals', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_complaints_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_complaints_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_complaints_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_complaints_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/complaints.php'),
-        'link_text'   => 'Open Complaints Register',
+        'link_text'   => get_string('hsupm_complaints_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Navigate to Feedback, Complaints & Appeals in the QA2 sidebar group',
-            'Use the Complaints tab to record a new complaint (anonymous or identified)',
-            'Assign an investigator and set a resolution due date',
-            'Document investigation notes and the resolution outcome',
-            'Use the Appeals tab for formal appeals against assessment decisions',
-            'Use the Improvement tab to record improvement actions — link complaints to improvements for ASQA evidence',
+            get_string('hsupm_complaints_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_complaints_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_complaints_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_complaints_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_complaints_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_complaints_howto_6', 'local_rtocompliance'),
         ],
     ],
 
@@ -792,59 +643,59 @@ $supportmodules = [
         'anchor'      => 'workforce',
         'icon'        => 'users',
         'color'       => 'sky',
-        'title'       => 'VET Workforce Management',
-        'subtitle'    => 'Workforce planning register',
-        'description' => "Maintain a workforce planning register demonstrating that your RTO has sufficient qualified trainers and assessors to meet its scope of registration. Records current workforce summary, capability assessments, succession arrangements, and staffing ratios aligned to student load.",
-        'clause_ref'  => 'Standard QA3.2',
-        'clause_text' => 'RTOs must have, and maintain, a sufficient number of trainers and assessors who collectively have the vocational competencies, industry currency, and training and assessment competencies required for the training products on the RTO\'s scope',
+        'title'       => get_string('hsupm_workforce_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_workforce_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_workforce_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_workforce_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_workforce_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/workforce_management.php'),
-        'link_text'   => 'Open VET Workforce Management',
+        'link_text'   => get_string('hsupm_workforce_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open VET Workforce Management from the QA3 sidebar group',
-            'Review the current workforce summary — trainers and assessors mapped to qualification scope',
-            'Record workforce planning notes, succession arrangements, and planned recruitment',
-            'Use this page as evidence for Standard QA3.2 during ASQA audits',
+            get_string('hsupm_workforce_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_workforce_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_workforce_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_workforce_howto_4', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'trainers',
         'icon'        => 'user-check',
         'color'       => 'amber',
-        'title'       => 'Trainers & Assessors',
-        'subtitle'    => 'Credential & currency register',
-        'description' => "ASQA requires trainers to hold TAE qualifications AND current vocational competency. Track credentials, TAE qualification details, industry currency evidence, expiry dates, and role classifications (1A–3B) for every trainer and assessor.",
-        'clause_ref'  => 'Standard QA3.2',
-        'clause_text' => 'Trainers and assessors must hold the required TAE qualifications and demonstrate current vocational competency and industry currency relevant to the training they deliver',
+        'title'       => get_string('trainers', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_trainers_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_trainers_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_workforce_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_trainers_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/trainers.php'),
-        'link_text'   => 'Open Trainer Register',
+        'link_text'   => get_string('hsupm_trainers_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Trainer & Assessor Competencies from the QA3 sidebar group',
-            'Click "Add Trainer" and select the Moodle user',
-            'Choose their role classification (1A–1E trainer, 2A–2C assessor, 3A–3B validator)',
-            'Enter TAE qualification details (cert number, date achieved, expiry)',
-            'Select vocational competency evidence types (formal qual, industry experience, professional development)',
-            'Set the next review date — overdue reviews appear on the dashboard',
-            'Attach credential documents for the audit evidence trail',
+            get_string('hsupm_trainers_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_trainers_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_trainers_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_trainers_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_trainers_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_trainers_howto_6', 'local_rtocompliance'),
+            get_string('hsupm_trainers_howto_7', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'supervision',
         'icon'        => 'eye',
         'color'       => 'purple',
-        'title'       => 'Supervision Log',
-        'subtitle'    => 'Trainee trainer supervision records',
-        'description' => "When trainers are working towards full qualifications (roles 1C, 1D, 2B), RTOs must supervise and document their progress. This log records every supervision session with the supervisor, date, duration, activities covered, and sign-off.",
-        'clause_ref'  => 'Standard QA3.2',
-        'clause_text' => 'RTOs must support trainers and assessors to maintain and develop their competencies, including providing supervision for those working towards required qualifications',
+        'title'       => get_string('supervision_log', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_supervision_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_supervision_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_workforce_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_supervision_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/supervision.php'),
-        'link_text'   => 'Open Supervision Log',
+        'link_text'   => get_string('hsupm_supervision_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open the Supervision Log from the QA3 sidebar group',
-            'Click "Add Supervision Session"',
-            'Select the trainee trainer and their supervising trainer',
-            'Enter the session date, duration, and activities covered',
-            'Record the supervisor sign-off',
-            'Sessions are linked to the trainee\'s trainer profile as evidence of supervised practice',
+            get_string('hsupm_supervision_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_supervision_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_supervision_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_supervision_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_supervision_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_supervision_howto_6', 'local_rtocompliance'),
         ],
     ],
 
@@ -853,39 +704,39 @@ $supportmodules = [
         'anchor'      => 'governance',
         'icon'        => 'building',
         'color'       => 'purple',
-        'title'       => 'Governance',
-        'subtitle'    => 'ADC, governing persons & minutes',
-        'description' => "Manage your Annual Declaration of Compliance (ADC), governing persons register, board/committee meeting minutes, and material change notifications to ASQA. All governance records are stored with timestamps for the audit trail.",
-        'clause_ref'  => 'Standard QA4.1',
-        'clause_text' => 'RTOs must have effective governance and leadership arrangements, including governing persons who are fit and proper, and must notify ASQA of any material changes',
+        'title'       => get_string('category_governance', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_governance_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_governance_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_governance_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_governance_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/governance.php'),
-        'link_text'   => 'Open Governance',
+        'link_text'   => get_string('hsupm_governance_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Governance from the QA4 sidebar group',
-            'Use the Governing Persons tab to register all directors, trustees, and key management personnel',
-            'Record the annual ADC lodgement date and reference number',
-            'Upload board/committee meeting minutes as governance evidence',
-            'Use the Material Changes tab to record and track any changes notified to ASQA',
+            get_string('hsupm_governance_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_governance_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_governance_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_governance_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_governance_howto_5', 'local_rtocompliance'),
         ],
     ],
     [
         'anchor'      => 'risk',
         'icon'        => 'shield',
         'color'       => 'rose',
-        'title'       => 'Risk Management',
-        'subtitle'    => 'Risk register & treatment plans',
-        'description' => "Maintain a risk register covering strategic, operational, financial, and compliance risks. Record risk ratings (likelihood × consequence), treatment plans, and review dates. Demonstrates to ASQA that your RTO has a systematic approach to risk management.",
-        'clause_ref'  => 'Standard QA4.2',
-        'clause_text' => 'RTOs must have systematic and continuous improvement processes, including identifying and managing risks that may affect the quality of training and assessment',
+        'title'       => get_string('risk_management', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_risk_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_risk_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_dashboard_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_risk_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/risk.php'),
-        'link_text'   => 'Open Risk Register',
+        'link_text'   => get_string('hsupm_risk_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Risk Management from the QA4 sidebar group',
-            'Click "Add Risk" to record a new risk',
-            'Select the risk category (strategic / operational / financial / compliance)',
-            'Rate the likelihood and consequence — the system calculates the overall risk rating',
-            'Record the treatment plan and risk owner',
-            'Set a review date — overdue risks appear on the compliance dashboard',
+            get_string('hsupm_risk_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_risk_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_risk_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_risk_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_risk_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_risk_howto_6', 'local_rtocompliance'),
         ],
     ],
 
@@ -894,43 +745,43 @@ $supportmodules = [
         'anchor'      => 'thirdparty',
         'icon'        => 'handshake',
         'color'       => 'teal',
-        'title'       => 'Third-Party Arrangements',
-        'subtitle'    => 'Partner & subcontractor register',
-        'description' => "Track all written agreements with partner organisations, subcontractors, and auspicing arrangements. Record quality control oversight obligations and maintain evidence that your RTO monitors all third-party delivery on its behalf.",
-        'clause_ref'  => 'Compliance Requirements, Division 3 Clause 17',
-        'clause_text' => 'RTOs must enter into written agreements with third parties and ensure the quality of training and assessment delivered by or through those parties',
+        'title'       => get_string('thirdparty', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_thirdparty_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_thirdparty_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_thirdparty_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_thirdparty_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/thirdparty.php'),
-        'link_text'   => 'Open Third-Party Register',
+        'link_text'   => get_string('hsupm_thirdparty_linktext', 'local_rtocompliance'),
     ],
     [
         'anchor'      => 'feeprotection',
         'icon'        => 'wallet',
         'color'       => 'green',
-        'title'       => 'Fee Protection',
-        'subtitle'    => '$1,500 prepaid fee threshold',
-        'description' => "Track prepaid fees to ensure you never collect more than $1,500 per student before training commences. Record fee agreements, refund policy acknowledgements, and any approved fee protection mechanisms in use.",
-        'clause_ref'  => 'Compliance Requirements, Division 3 Clause 18',
-        'clause_text' => 'RTOs must not collect more than $1,500 in prepaid fees from an individual student before the commencement of training',
+        'title'       => get_string('feeprotection', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_feeprotection_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_feeprotection_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_feeprotection_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_feeprotection_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/feeprotection.php'),
-        'link_text'   => 'Open Fee Protection',
+        'link_text'   => get_string('hsupm_feeprotection_linktext', 'local_rtocompliance'),
     ],
     [
         'anchor'      => 'insurance',
         'icon'        => 'umbrella',
         'color'       => 'teal',
-        'title'       => 'Insurance Register',
-        'subtitle'    => 'Policy expiry tracking',
-        'description' => "Maintain records of public liability, professional indemnity, and workers compensation insurance policies. Receive alerts before policies expire so your coverage never lapses during an ASQA audit.",
-        'clause_ref'  => 'Compliance Standard 8',
-        'clause_text' => 'RTOs must maintain appropriate insurance coverage, including public liability and professional indemnity insurance, adequate for the scale and nature of their operations',
+        'title'       => get_string('insurance', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_insurance_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_insurance_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_insurance_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_insurance_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/insurance.php'),
-        'link_text'   => 'Open Insurance Register',
+        'link_text'   => get_string('hsupm_insurance_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Insurance Register from the Compliance Standards sidebar group',
-            'Click "Add Policy" to record a new insurance policy',
-            'Enter the insurer, policy type, policy number, coverage amount, and expiry date',
-            'The dashboard flags any policies within 60 days of expiry',
-            'Upload certificate of currency documents for your audit evidence file',
+            get_string('hsupm_insurance_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_insurance_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_insurance_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_insurance_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_insurance_howto_5', 'local_rtocompliance'),
         ],
     ],
 
@@ -939,102 +790,92 @@ $supportmodules = [
         'anchor'      => 'practiceguides',
         'icon'        => 'scale',
         'color'       => 'sky',
-        'title'       => 'ASQA Practice Guides',
-        'subtitle'    => 'Self-assurance against all 14 guides',
-        'description' => "Interactive self-assurance checklists aligned to all 14 ASQA Practice Guides. Work through each guide to assess your RTO's current compliance position, record evidence, and generate a self-assurance report for your next ASQA audit.",
-        'clause_ref'  => 'Standards QA1–QA4',
-        'clause_text' => 'RTOs are expected to use ASQA\'s Practice Guides as part of their self-assurance activities to continuously improve their compliance with the Standards',
+        'title'       => get_string('hsupm_practiceguides_title', 'local_rtocompliance'),
+        'subtitle'    => get_string('hsupm_practiceguides_subtitle', 'local_rtocompliance'),
+        'description' => get_string('hsupm_practiceguides_description', 'local_rtocompliance'),
+        'clause_ref'  => get_string('hsupm_practiceguides_clauseref', 'local_rtocompliance'),
+        'clause_text' => get_string('hsupm_practiceguides_clausetext', 'local_rtocompliance'),
         'url'         => new moodle_url('/local/rtocompliance/practice_guides.php'),
-        'link_text'   => 'Open Practice Guides',
+        'link_text'   => get_string('hsupm_practiceguides_linktext', 'local_rtocompliance'),
         'how_to'      => [
-            'Open Practice Guides from the Settings & Support sidebar group',
-            'Select a Practice Guide to begin a self-assurance review',
-            'Work through each checklist item — mark Compliant, Partially Compliant, or Not Yet Compliant',
-            'Record evidence references for each item',
-            'Items marked non-compliant can be linked to improvement actions in the Complaints & Improvement register',
-            'Print or export your completed self-assurance report as ASQA audit evidence',
+            get_string('hsupm_practiceguides_howto_1', 'local_rtocompliance'),
+            get_string('hsupm_practiceguides_howto_2', 'local_rtocompliance'),
+            get_string('hsupm_practiceguides_howto_3', 'local_rtocompliance'),
+            get_string('hsupm_practiceguides_howto_4', 'local_rtocompliance'),
+            get_string('hsupm_practiceguides_howto_5', 'local_rtocompliance'),
+            get_string('hsupm_practiceguides_howto_6', 'local_rtocompliance'),
         ],
     ],
 ];
 
-echo html_writer::tag('h2', 'Compliance Modules', ['class' => 'section-title']);
-echo html_writer::start_div('support-grid');
-
-foreach ($supportmodules as $module) {
-    $cardattrs = !empty($module['anchor']) ? ['id' => $module['anchor']] : [];
-    echo html_writer::start_div('support-card support-card-' . $module['color'], $cardattrs);
-
-    echo html_writer::start_div('support-card-header');
-    echo html_writer::start_div('support-card-icon icon-' . $module['color']);
-    echo local_rtocompliance_support_icon($module['icon']);
-    echo html_writer::end_div();
-    echo html_writer::start_div('support-card-titles');
-    echo html_writer::tag('h3', $module['title'], ['class' => 'support-card-title']);
-    echo html_writer::tag('p', $module['subtitle'], ['class' => 'support-card-subtitle']);
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-
-    echo html_writer::tag('p', $module['description'], ['class' => 'support-card-desc']);
-
-    echo html_writer::start_div('support-clause-box clause-box-' . $module['color']);
-    echo html_writer::tag('span', 'ASQA Standard Reference', ['class' => 'clause-label']);
-    echo html_writer::tag('p', '<strong>' . $module['clause_ref'] . ':</strong> ' . $module['clause_text'], ['class' => 'clause-text']);
-    echo html_writer::end_div();
-
-    if (!empty($module['how_to'])) {
-        echo html_writer::start_div('support-how-to');
-        echo html_writer::tag('h4', local_rtocompliance_support_icon('lightbulb') . ' How to Use', ['class' => 'how-to-title']);
-        echo html_writer::start_tag('ol', ['class' => 'how-to-list']);
-        foreach ($module['how_to'] as $step) {
-            echo html_writer::tag('li', $step);
-        }
-        echo html_writer::end_tag('ol');
-        echo html_writer::end_div();
-    }
-
-    echo html_writer::tag(
-        'a',
-        $module['link_text'] . ' ' . local_rtocompliance_support_icon('arrow-right'),
-        [
-            'href' => $module['url'],
-            'class' => 'support-card-link link-' . $module['color'],
-        ]
-    );
-
-    echo html_writer::end_div();
+// Build the template context. Text fields come from the language pack and may hold simple HTML.
+$arrow = local_rtocompliance_support_icon('arrow-right');
+$steps = [];
+foreach ($getstartedsteps as $step) {
+    $steps[] = [
+        'number' => $step['number'],
+        'color' => $step['color'],
+        'icon' => local_rtocompliance_support_icon($step['icon']),
+        'title' => $step['title'],
+        'description' => $step['description'],
+        'url' => (new moodle_url($step['link']))->out(false),
+        'linktext' => $step['link_text'],
+    ];
 }
-
-echo html_writer::end_div();
+$modules = [];
+foreach ($supportmodules as $module) {
+    $modules[] = [
+        'anchor' => $module['anchor'] ?? '',
+        'color' => $module['color'],
+        'icon' => local_rtocompliance_support_icon($module['icon']),
+        'title' => $module['title'],
+        'subtitle' => $module['subtitle'],
+        'description' => $module['description'],
+        'clause' => get_string(
+            'hsup_clauseformat',
+            'local_rtocompliance',
+            (object) ['ref' => $module['clause_ref'], 'text' => $module['clause_text']]
+        ),
+        'hashowto' => !empty($module['how_to']),
+        'howto' => $module['how_to'] ?? [],
+        'url' => (new moodle_url($module['url']))->out(false),
+        'linktext' => $module['link_text'],
+    ];
+}
 
 require_once(__DIR__ . '/support_content.php');
-$faqcategories = local_rtocompliance_support_faq_data();
-
-echo html_writer::tag('h2', 'Frequently Asked Questions', ['class' => 'section-title faq-title']);
-
+$faqcategories = [];
 $faqindex = 0;
-foreach ($faqcategories as $cat) {
-    echo html_writer::start_div('faq-category');
-    echo html_writer::start_div('faq-category-heading');
-    echo local_rtocompliance_support_icon($cat['icon'], 'faq-cat-icon');
-    echo html_writer::tag('h3', $cat['category'], ['class' => 'faq-cat-title']);
-    echo html_writer::end_div();
-    echo html_writer::start_div('faq-section');
+foreach (local_rtocompliance_support_faq_data() as $cat) {
+    $faqs = [];
     foreach ($cat['faqs'] as $faq) {
-        echo html_writer::start_div('faq-item', ['data-faq' => $faqindex]);
-        echo html_writer::start_div('faq-question');
-        echo html_writer::tag('span', $faq['question'], ['class' => 'faq-q-text']);
-        echo local_rtocompliance_support_icon('chevron-down', 'faq-chevron');
-        echo html_writer::end_div();
-        echo html_writer::tag('div', $faq['answer'], ['class' => 'faq-answer']);
-        echo html_writer::end_div();
-        $faqindex++;
+        $faqs[] = ['index' => $faqindex++, 'question' => $faq['question'], 'answer' => $faq['answer']];
     }
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+    $faqcategories[] = [
+        'icon' => local_rtocompliance_support_icon($cat['icon'], 'faq-cat-icon'),
+        'title' => $cat['category'],
+        'faqs' => $faqs,
+    ];
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('support_internal', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/help_support', [
+    'faqurl' => $faqurl,
+    'headericon' => local_rtocompliance_support_icon('book-open', 'header-icon'),
+    'subtitle' => get_string('hsup_subtitle', 'local_rtocompliance', s($rtoname)),
+    'rocketicon' => local_rtocompliance_support_icon('rocket', 'get-started-icon'),
+    'steps' => $steps,
+    'tipicon' => local_rtocompliance_support_icon('lightbulb', 'tip-icon'),
+    'tip' => get_string('hsup_tip', 'local_rtocompliance', (new moodle_url('/local/rtocompliance/how_it_works.php'))->out()),
+    'staricon' => local_rtocompliance_support_icon('star', 'whats-new-icon'),
+    'whatsnew' => $whatsnew,
+    'modules' => $modules,
+    'lightbulb' => local_rtocompliance_support_icon('lightbulb'),
+    'arrow' => $arrow,
+    'chevron' => local_rtocompliance_support_icon('chevron-down', 'faq-chevron'),
+    'faqcategories' => $faqcategories,
+]);
 
 $PAGE->requires->js_call_amd('local_rtocompliance/widgets', 'faq', ['.faq-question', '.faq-item']);
 

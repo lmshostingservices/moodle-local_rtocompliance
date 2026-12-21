@@ -42,21 +42,23 @@ $PAGE->set_heading(get_string('governance', 'local_rtocompliance'));
 
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('governance', 'local_rtocompliance'), null, null, 'governance');
 
-echo html_writer::start_div('compliance-container');
+$str = function (string $key, $a = null): string {
+    return get_string($key, 'local_rtocompliance', $a);
+};
+// Column header helper: label key + tooltip key (suffix _t).
+$th = function (string $key) use ($str): array {
+    return ['label' => $str($key), 'title' => $str($key . '_t')];
+};
+$editlink = function (moodle_url $url, string $label, string $title): array {
+    return ['links' => [[
+        'url' => $url->out(false),
+        'label' => $label,
+        'class' => 'btn btn-sm btn-secondary',
+        'linktitle' => $title,
+    ]]];
+};
 
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Leadership & Accountability — Governance Register');
-
-$addbtnlabels = [
-    'persons'  => 'Add Governing Person',
-    'changes'  => 'Record Material Change',
-    'adc'      => 'Start ADC Submission',
-    'roles'    => 'Add Role',
-    'minutes'  => 'Add Meeting Minutes',
-];
 $addbtnurls = [
     'persons'  => new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'persons']),
     'changes'  => new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'changes']),
@@ -64,58 +66,37 @@ $addbtnurls = [
     'roles'    => new moodle_url('/local/rtocompliance/governance_roles_edit.php'),
     'minutes'  => new moodle_url('/local/rtocompliance/governance_minutes_edit.php'),
 ];
-$addbtntitles = [
-    'persons'  => 'Add a new governing person to the register',
-    'changes'  => 'Record a material change to notify ASQA',
-    'adc'      => 'Start a new Annual Declaration of Compliance submission',
-    'roles'    => 'Add a new role to the register',
-    'minutes'  => 'Add minutes for a governance meeting',
+$knowntab = isset($addbtnurls[$tab]);
+$templatedata = [
+    'heading' => $str('gov_heading'),
+    'addbutton' => [
+        'url' => ($addbtnurls[$tab] ?? $addbtnurls['persons'])->out(false),
+        'label' => $str($knowntab ? 'gov_add_' . $tab : 'gov_add_record'),
+        'tooltip' => $str($knowntab ? 'gov_addt_' . $tab : 'gov_addt_record'),
+    ],
+    'tabs' => [],
+    'notices' => [],
+    'table' => null,
+    'empty' => null,
 ];
-echo html_writer::link(
-    $addbtnurls[$tab] ?? $addbtnurls['persons'],
-    $addbtnlabels[$tab] ?? 'Add Record',
-    ['class' => 'btn btn-primary', 'title' => $addbtntitles[$tab] ?? 'Add a new record to the register']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'ASQA Leadership & Accountability Requirements (Standards 4.1 and 4.2)');
-echo html_writer::tag(
-    'p',
-    '<strong>Standard 4.1:</strong> Governing persons must be fit and proper, exercise appropriate oversight, make informed decisions, and promote a culture of integrity and transparency. ' .
-        'Evidence includes: fit and proper declarations, suitability assessments, and meeting minutes showing active governance.<br>' .
-        '<strong>Standard 4.2:</strong> Staff must understand their regulatory obligations, be kept informed of regulatory changes, and have documented roles and responsibilities. ' .
-        'Evidence includes: job descriptions, delegation registers, and records of regulatory updates communicated to staff.'
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('tab-nav');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'persons']),
-    'Governing Persons',
-    ['class' => $tab == 'persons' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']),
-    'Roles & Responsibilities',
-    ['class' => $tab == 'roles' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']),
-    'Meeting Minutes',
-    ['class' => $tab == 'minutes' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'changes']),
-    'Material Changes',
-    ['class' => $tab == 'changes' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'adc']),
-    'Annual Declaration',
-    ['class' => $tab == 'adc' ? 'active' : '']
-);
-echo html_writer::end_div();
+foreach (['persons', 'roles', 'minutes', 'changes', 'adc'] as $tabkey) {
+    $templatedata['tabs'][] = [
+        'url' => (new moodle_url('/local/rtocompliance/governance.php', ['tab' => $tabkey]))->out(false),
+        'label' => $str('gov_tab_' . $tabkey),
+        'active' => $tab == $tabkey,
+    ];
+}
+// Empty-state block helper.
+$emptystate = function (string $icon, string $key, moodle_url $url, string $btnkey, string $tipkey) use ($str, $OUTPUT): array {
+    return [
+        'iconhtml' => $OUTPUT->pix_icon($icon, '', 'moodle', ['class' => 'empty-state-icon']),
+        'heading' => $str('gov_empty_' . $key),
+        'text' => $str('gov_empty_' . $key . '_text'),
+        'url' => $url->out(false),
+        'label' => $str($btnkey),
+        'tooltip' => $str($tipkey),
+    ];
+};
 
 if ($tab == 'persons') {
     $persons = [];
@@ -124,53 +105,47 @@ if ($tab == 'persons') {
     }
 
     if ($persons) {
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Name', ['title' => 'Full name of the governing person']);
-        echo html_writer::tag('th', 'Position', ['title' => 'Role or position held by this person']);
-        echo html_writer::tag('th', 'Fit & Proper', ['title' => 'Whether a fit and proper person declaration has been completed']);
-        echo html_writer::tag('th', 'Suitability Assessment', ['title' => 'Whether a suitability assessment has been completed']);
-        echo html_writer::tag('th', 'Appointment Date', ['title' => 'Date this person was appointed']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $rows = [];
         foreach ($persons as $person) {
-            $fitproperclass = $person->fitproperdeclared ? 'badge-success' : 'badge-danger';
-            $suitabilityclass = $person->suitabilityassessed ? 'badge-success' : 'badge-warning';
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('strong', format_string($person->fullname)));
-            echo html_writer::tag('td', format_string($person->position ?: ucfirst(str_replace('_', ' ', $person->positiontype))));
-            echo html_writer::tag('td', html_writer::tag('span', $person->fitproperdeclared ? 'Completed' : 'Required', ['class' => 'badge ' . $fitproperclass, 'title' => $person->fitproperdeclared ? 'The fit and proper person declaration has been completed. This confirms the person is suitable to help run the RTO.' : 'A fit and proper person declaration still needs to be completed for this person.']));
-            echo html_writer::tag('td', html_writer::tag('span', $person->suitabilityassessed ? 'Completed' : 'Pending', ['class' => 'badge ' . $suitabilityclass, 'title' => $person->suitabilityassessed ? 'A check of this person&rsquo;s background and suitability for the role has been completed.' : 'The suitability check for this person has not been done yet.']));
-            echo html_writer::tag('td', userdate($person->appointmentdate, '%d %b %Y'));
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
+            $rows[] = ['cells' => [
+                ['strong' => true, 'html' => format_string($person->fullname)],
+                ['html' => format_string($person->position ?: ucfirst(str_replace('_', ' ', $person->positiontype)))],
+                [
+                    'badge' => true,
+                    'badgeclass' => $person->fitproperdeclared ? 'badge-success' : 'badge-danger',
+                    'badgetitle' => $str($person->fitproperdeclared ? 'gov_fp_done_t' : 'gov_fp_todo_t'),
+                    'text' => $str($person->fitproperdeclared ? 'gov_completed' : 'gov_required'),
+                ],
+                [
+                    'badge' => true,
+                    'badgeclass' => $person->suitabilityassessed ? 'badge-success' : 'badge-warning',
+                    'badgetitle' => $str($person->suitabilityassessed ? 'gov_suit_done_t' : 'gov_suit_todo_t'),
+                    'text' => $str($person->suitabilityassessed ? 'gov_completed' : 'gov_pending'),
+                ],
+                ['text' => userdate($person->appointmentdate, '%d %b %Y')],
+                $editlink(
                     new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $person->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this governing person']
-                )
-            );
-            echo html_writer::end_tag('tr');
+                    get_string('edit'),
+                    $str('gov_edit_person_t')
+                ),
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
+        $templatedata['table'] = [
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gov_th_name'), $th('gov_th_position'), $th('gov_th_fitproper'),
+                $th('gov_th_suitability'), $th('gov_th_appointment'), $th('gov_th_actions'),
+            ],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/user', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Governing Persons Recorded');
-        echo html_writer::tag('p', 'Add directors, CEOs, and other high managerial agents with their fit and proper person declarations.');
-        echo html_writer::link(
+        $templatedata['empty'] = $emptystate(
+            'i/user',
+            'persons',
             new moodle_url('/local/rtocompliance/governance_edit.php'),
-            'Add Governing Person',
-            ['class' => 'btn btn-primary', 'title' => 'Add a new governing person to the register']
+            'gov_add_persons',
+            'gov_addt_persons'
         );
-        echo html_writer::end_div();
     }
 } else if ($tab == 'changes') {
     $changes = [];
@@ -178,78 +153,47 @@ if ($tab == 'persons') {
         $changes = $DB->get_records('local_rtocompliance_materialchanges', null, 'effectivedate DESC', '*', 0, 50);
     }
 
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', '10 Business Day Requirement');
-    echo html_writer::tag('p', 'Material changes must be notified to ASQA within 10 business days. Track change identification, notification submission, and ASQA acknowledgement.');
-    echo html_writer::end_div();
+    $templatedata['notices'][] = ['heading' => $str('gov_10day_title'), 'text' => $str('gov_10day_text')];
 
     if ($changes) {
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Change Type', ['title' => 'Nature of the material change']);
-        echo html_writer::tag('th', 'Effective Date', ['title' => 'Date the change takes effect']);
-        echo html_writer::tag('th', 'Notification Deadline', ['title' => 'Date by which ASQA must be notified (10 business days)']);
-        echo html_writer::tag('th', 'Notified', ['title' => 'Date ASQA was notified of the change']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Current notification status for this change']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $statusclasses = ['completed' => 'badge-success', 'overdue' => 'badge-danger', 'pending' => 'badge-warning'];
+        $rows = [];
         foreach ($changes as $change) {
-            $statusclass = 'badge-info';
-            if ($change->status == 'completed') {
-                $statusclass = 'badge-success';
-            }
-            if ($change->status == 'overdue') {
-                $statusclass = 'badge-danger';
-            }
-            if ($change->status == 'pending') {
-                $statusclass = 'badge-warning';
-            }
-
-            $statustitle = 'Current stage of telling the national training regulator (ASQA) about this change.';
-            if ($change->status == 'completed') {
-                $statustitle = 'Completed: the regulator (ASQA) has been notified within the deadline.';
-            }
-            if ($change->status == 'overdue') {
-                $statustitle = 'Overdue: the deadline to notify the regulator (ASQA) has passed.';
-            }
-            if ($change->status == 'pending') {
-                $statustitle = 'Pending: the regulator (ASQA) still needs to be notified about this change.';
-            }
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', format_string($change->changetype));
-            echo html_writer::tag('td', userdate($change->effectivedate, '%d %b %Y'));
-            echo html_writer::tag('td', userdate($change->notificationdeadline, '%d %b %Y'));
-            echo html_writer::tag('td', $change->asqanotificationdate ? userdate($change->asqanotificationdate, '%d %b %Y') : '-');
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($change->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
+            $known = isset($statusclasses[$change->status]);
+            $rows[] = ['cells' => [
+                ['html' => format_string($change->changetype)],
+                ['text' => userdate($change->effectivedate, '%d %b %Y')],
+                ['text' => userdate($change->notificationdeadline, '%d %b %Y')],
+                ['text' => $change->asqanotificationdate ? userdate($change->asqanotificationdate, '%d %b %Y') : '-'],
+                [
+                    'badge' => true,
+                    'badgeclass' => $statusclasses[$change->status] ?? 'badge-info',
+                    'badgetitle' => $str($known ? 'gov_chg_' . $change->status . '_t' : 'gov_chg_status_t'),
+                    'text' => ucfirst($change->status),
+                ],
+                $editlink(
                     new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $change->id, 'type' => 'changes']),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this material change']
-                )
-            );
-            echo html_writer::end_tag('tr');
+                    get_string('edit'),
+                    $str('gov_edit_change_t')
+                ),
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
+        $templatedata['table'] = [
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gov_th_changetype'), $th('gov_th_effective'), $th('gov_th_deadline'),
+                $th('gov_th_notified'), $th('gov_th_status'), $th('gov_th_actions'),
+            ],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/switchrole', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Material Changes');
-        echo html_writer::tag('p', 'Changes to ownership, location, scope, or key personnel will be tracked here.');
-        echo html_writer::link(
+        $templatedata['empty'] = $emptystate(
+            'i/switchrole',
+            'changes',
             new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'changes']),
-            'Record Material Change',
-            ['class' => 'btn btn-primary', 'title' => 'Record a material change to notify ASQA']
+            'gov_add_changes',
+            'gov_addt_changes'
         );
-        echo html_writer::end_div();
     }
 } else if ($tab == 'roles') {
     $roles = [];
@@ -257,64 +201,53 @@ if ($tab == 'persons') {
         $roles = $DB->get_records('local_rtocompliance_roles', null, 'rolename ASC');
     }
 
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', 'Standard 4.2 — Roles & Responsibilities Register');
-    echo html_writer::tag('p', 'Document all key roles and how each role holder is kept informed of regulatory obligations and changes. This is core ASQA evidence for Standard 4.2 audits.');
-    echo html_writer::end_div();
+    $templatedata['notices'][] = ['heading' => $str('gov_roles_title'), 'text' => $str('gov_roles_text')];
 
     if ($roles) {
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Role', ['title' => 'Name of the role']);
-        echo html_writer::tag('th', 'Current Holder', ['title' => 'Person currently holding this role']);
-        echo html_writer::tag('th', 'Department', ['title' => 'Department this role sits within']);
-        echo html_writer::tag('th', 'Reports To', ['title' => 'Role or person this role reports to']);
-        echo html_writer::tag('th', 'Review Date', ['title' => 'Date this role description is next due for review']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $rows = [];
         foreach ($roles as $role) {
             $overdue = $role->reviewdate && $role->reviewdate < time();
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('strong', format_string($role->rolename)));
-            echo html_writer::tag('td', $role->roleowner ? format_string($role->roleowner) : html_writer::tag('span', 'Vacant', ['class' => 'text-muted']));
-            echo html_writer::tag('td', $role->department ? format_string($role->department) : '-');
-            echo html_writer::tag('td', $role->reportsto ? format_string($role->reportsto) : '-');
-            echo html_writer::tag(
-                'td',
-                $role->reviewdate
-                        ? ($overdue
-                            ? html_writer::tag('span', userdate($role->reviewdate, '%d %b %Y') . ' OVERDUE', ['class' => 'badge badge-danger', 'title' => 'Overdue: this role description was due for review before today and should be updated.'])
-                            : userdate($role->reviewdate, '%d %b %Y'))
-                        : '-'
-            );
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
+            if (!$role->reviewdate) {
+                $reviewcell = ['text' => '-'];
+            } else if ($overdue) {
+                $reviewcell = [
+                    'badge' => true,
+                    'badgeclass' => 'badge-danger',
+                    'badgetitle' => $str('gov_review_overdue_t'),
+                    'text' => $str('gov_review_overdue', userdate($role->reviewdate, '%d %b %Y')),
+                ];
+            } else {
+                $reviewcell = ['text' => userdate($role->reviewdate, '%d %b %Y')];
+            }
+            $rows[] = ['cells' => [
+                ['strong' => true, 'html' => format_string($role->rolename)],
+                $role->roleowner ? ['html' => format_string($role->roleowner)] : ['muted' => true, 'text' => $str('gov_vacant')],
+                ['html' => $role->department ? format_string($role->department) : '-'],
+                ['html' => $role->reportsto ? format_string($role->reportsto) : '-'],
+                $reviewcell,
+                $editlink(
                     new moodle_url('/local/rtocompliance/governance_roles_edit.php', ['id' => $role->id]),
-                    'Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this role']
-                )
-            );
-            echo html_writer::end_tag('tr');
+                    get_string('edit'),
+                    $str('gov_edit_role_t')
+                ),
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
+        $templatedata['table'] = [
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gov_th_role'), $th('gov_th_holder'), $th('gov_th_department'),
+                $th('gov_th_reportsto'), $th('gov_th_review'), $th('gov_th_actions'),
+            ],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/user', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Roles Recorded');
-        echo html_writer::tag('p', 'Document all key roles including: RTO Manager, CEO, Training Manager, Assessors, Administrative staff, and any third-party arrangement contacts. For each role show how the holder is kept informed of their regulatory obligations and changes to ASQA standards.');
-        echo html_writer::link(
+        $templatedata['empty'] = $emptystate(
+            'i/user',
+            'roles',
             new moodle_url('/local/rtocompliance/governance_roles_edit.php'),
-            'Add First Role',
-            ['class' => 'btn btn-primary', 'title' => 'Add the first role to the register']
+            'gov_add_first_role',
+            'gov_add_first_role_t'
         );
-        echo html_writer::end_div();
     }
 } else if ($tab == 'minutes') {
     $minutes = [];
@@ -322,69 +255,57 @@ if ($tab == 'persons') {
         $minutes = $DB->get_records('local_rtocompliance_minutes', null, 'meetingdate DESC', '*', 0, 50);
     }
 
-    echo html_writer::start_div('info-card warning');
-    echo html_writer::tag('h4', 'Standards 4.1 & 4.2 — Meeting Minutes as Evidence');
-    echo html_writer::tag('p', 'Meeting minutes are primary ASQA evidence that governing persons are exercising active oversight and making informed decisions. Minutes must show: compliance items discussed, financial oversight, risk review, and regulatory updates communicated to staff.');
-    echo html_writer::end_div();
+    $templatedata['notices'][] = ['heading' => $str('gov_minutes_title'), 'text' => $str('gov_minutes_text')];
 
     if ($minutes) {
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Meeting', ['title' => 'Title of the meeting']);
-        echo html_writer::tag('th', 'Type', ['title' => 'Type of meeting (board, management, quality or staff)']);
-        echo html_writer::tag('th', 'Date', ['title' => 'Date the meeting was held']);
-        echo html_writer::tag('th', 'Location', ['title' => 'Where the meeting was held']);
-        echo html_writer::tag('th', 'Attendees', ['title' => 'People who attended the meeting']);
-        echo html_writer::tag('th', 'Compliance Items', ['title' => 'Whether compliance matters were recorded in the minutes']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
-        $typelabels = ['board' => 'Board', 'management' => 'Management', 'quality' => 'Quality', 'staff' => 'Staff', 'other' => 'Other'];
-        $typecolors = ['board' => 'badge-purple', 'management' => 'badge-blue', 'quality' => 'badge-green', 'staff' => 'badge-info', 'other' => 'badge-secondary'];
-
+        $typecolors = [
+            'board' => 'badge-purple',
+            'management' => 'badge-blue',
+            'quality' => 'badge-green',
+            'staff' => 'badge-info',
+            'other' => 'badge-secondary',
+        ];
+        $rows = [];
         foreach ($minutes as $min) {
-            $typelabel = $typelabels[$min->meetingtype] ?? ucfirst($min->meetingtype);
-            $typecolor = $typecolors[$min->meetingtype] ?? 'badge-secondary';
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('strong', format_string($min->meetingtitle)));
-            echo html_writer::tag('td', html_writer::tag('span', $typelabel, ['class' => 'badge ' . $typecolor]));
-            echo html_writer::tag('td', userdate($min->meetingdate, '%d %b %Y'));
-            echo html_writer::tag('td', $min->location ? format_string($min->location) : '-');
-            echo html_writer::tag('td', $min->attendees ? html_writer::tag('small', format_string(substr($min->attendees, 0, 60))) : '-');
-            echo html_writer::tag(
-                'td',
+            $knowntype = isset($typecolors[$min->meetingtype]);
+            $rows[] = ['cells' => [
+                ['strong' => true, 'html' => format_string($min->meetingtitle)],
+                [
+                    'badge' => true,
+                    'badgeclass' => $typecolors[$min->meetingtype] ?? 'badge-secondary',
+                    'text' => $knowntype ? $str('gov_mt_' . $min->meetingtype) : ucfirst($min->meetingtype),
+                ],
+                ['text' => userdate($min->meetingdate, '%d %b %Y')],
+                ['html' => $min->location ? format_string($min->location) : '-'],
+                $min->attendees
+                    ? ['small' => true, 'html' => format_string(substr($min->attendees, 0, 60))]
+                    : ['text' => '-'],
                 $min->complianceitems
-                    ? html_writer::tag('span', 'Yes', ['class' => 'badge badge-success', 'title' => 'Yes: compliance matters were discussed and written into these minutes &ndash; strong evidence of active oversight.'])
-                : html_writer::tag('span', 'Not recorded', ['class' => 'badge badge-warning', 'title' => 'No compliance matters were recorded in these minutes.'])
-            );
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
+                    ? ['badge' => true, 'badgeclass' => 'badge-success', 'badgetitle' => $str('gov_ci_yes_t'), 'text' => $str('gov_ci_yes')]
+                    : ['badge' => true, 'badgeclass' => 'badge-warning', 'badgetitle' => $str('gov_ci_no_t'), 'text' => $str('gov_ci_no')],
+                $editlink(
                     new moodle_url('/local/rtocompliance/governance_minutes_edit.php', ['id' => $min->id]),
-                    'View / Edit',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View or edit these meeting minutes']
-                )
-            );
-            echo html_writer::end_tag('tr');
+                    $str('gov_viewedit'),
+                    $str('gov_viewedit_t')
+                ),
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
+        $templatedata['table'] = [
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gov_th_meeting'), $th('gov_th_type'), $th('gov_th_date'), $th('gov_th_location'),
+                $th('gov_th_attendees'), $th('gov_th_compliance'), $th('gov_th_actions'),
+            ],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/docs', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Meeting Minutes Recorded');
-        echo html_writer::tag('p', 'Record minutes for board, management, and quality meetings. ASQA expects to see evidence of active governance including: financial review, risk review, regulatory updates, and decisions made. Minutes with compliance agenda items are the strongest possible evidence for Standards 4.1 and 4.2.');
-        echo html_writer::link(
+        $templatedata['empty'] = $emptystate(
+            'i/docs',
+            'minutes',
             new moodle_url('/local/rtocompliance/governance_minutes_edit.php'),
-            'Add First Meeting Minutes',
-            ['class' => 'btn btn-primary', 'title' => 'Add the first meeting minutes to the register']
+            'gov_add_first_minutes',
+            'gov_add_first_minutes_t'
         );
-        echo html_writer::end_div();
     }
 } else {
     $declarations = [];
@@ -393,62 +314,50 @@ if ($tab == 'persons') {
     }
 
     if ($declarations) {
-        echo html_writer::start_tag('table', ['class' => 'data-table']);
-        echo html_writer::start_tag('thead');
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('th', 'Year', ['title' => 'Year the declaration relates to']);
-        echo html_writer::tag('th', 'Submitted By', ['title' => 'Person who submitted the declaration']);
-        echo html_writer::tag('th', 'Date Submitted', ['title' => 'Date the declaration was submitted']);
-        echo html_writer::tag('th', 'Evidence Attached', ['title' => 'Number of supporting evidence documents attached']);
-        echo html_writer::tag('th', 'Status', ['title' => 'Current status of the declaration']);
-        echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this record']);
-        echo html_writer::end_tag('tr');
-        echo html_writer::end_tag('thead');
-        echo html_writer::start_tag('tbody');
-
+        $rows = [];
         foreach ($declarations as $decl) {
-            $statusclass = 'badge-success';
-            if ($decl->status == 'draft') {
-                $statusclass = 'badge-warning';
-            }
-
-            $statustitle = $decl->status == 'draft'
-                ? 'Draft: this declaration has been started but not yet submitted.'
-                : 'Submitted: this declaration has been completed and submitted.';
-
-            echo html_writer::start_tag('tr');
-            echo html_writer::tag('td', html_writer::tag('strong', $decl->year));
-            echo html_writer::tag('td', format_string($decl->submittedby));
-            echo html_writer::tag('td', $decl->submissiondate ? userdate($decl->submissiondate, '%d %b %Y') : '-'); // Version 5.9.368: column is submissiondate, not datesubmitted
-            echo html_writer::tag('td', $decl->evidencecount . ' documents');
-            echo html_writer::tag('td', html_writer::tag('span', ucfirst($decl->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-            echo html_writer::tag(
-                'td',
-                html_writer::link(
+            $isdraft = $decl->status == 'draft';
+            $rows[] = ['cells' => [
+                ['strong' => true, 'text' => $decl->year],
+                ['html' => format_string($decl->submittedby)],
+                // Version 5.9.368: column is submissiondate, not datesubmitted.
+                ['text' => $decl->submissiondate ? userdate($decl->submissiondate, '%d %b %Y') : '-'],
+                ['text' => $str('gov_documents', $decl->evidencecount)],
+                [
+                    'badge' => true,
+                    'badgeclass' => $isdraft ? 'badge-warning' : 'badge-success',
+                    'badgetitle' => $str($isdraft ? 'gov_decl_draft_t' : 'gov_decl_submitted_t'),
+                    'text' => ucfirst($decl->status),
+                ],
+                $editlink(
                     new moodle_url('/local/rtocompliance/governance_edit.php', ['id' => $decl->id, 'type' => 'adc']),
-                    'View',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'View this declaration']
-                )
-            );
-            echo html_writer::end_tag('tr');
+                    $str('gov_view'),
+                    $str('gov_view_t')
+                ),
+            ]];
         }
-
-        echo html_writer::end_tag('tbody');
-        echo html_writer::end_tag('table');
+        $declstatus = $th('gov_th_status');
+        $declstatus['title'] = $str('gov_th_declstatus_t');
+        $templatedata['table'] = [
+            'tableclass' => 'data-table',
+            'headers' => [
+                $th('gov_th_year'), $th('gov_th_submittedby'), $th('gov_th_datesubmitted'),
+                $th('gov_th_evidence'), $declstatus, $th('gov_th_actions'),
+            ],
+            'rows' => $rows,
+        ];
     } else {
-        echo html_writer::start_div('empty-state');
-        echo $OUTPUT->pix_icon('i/completion-auto-pass', '', 'moodle', ['class' => 'empty-state-icon']);
-        echo html_writer::tag('h3', 'No Declarations Recorded');
-        echo html_writer::tag('p', 'Track your Annual Declaration of Compliance submissions with supporting evidence.');
-        echo html_writer::link(
+        $templatedata['empty'] = $emptystate(
+            'i/completion-auto-pass',
+            'adc',
             new moodle_url('/local/rtocompliance/governance_edit.php', ['type' => 'adc']),
-            'Start ADC Submission',
-            ['class' => 'btn btn-primary', 'title' => 'Start a new Annual Declaration of Compliance submission']
+            'gov_add_adc',
+            'gov_addt_adc'
         );
-        echo html_writer::end_div();
     }
 }
 
-echo html_writer::end_div();
-
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('governance', 'local_rtocompliance'), null, null, 'governance');
+echo $OUTPUT->render_from_template('local_rtocompliance/governance', $templatedata);
 echo $OUTPUT->footer();

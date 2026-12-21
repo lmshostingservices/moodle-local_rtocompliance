@@ -52,149 +52,71 @@ $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('tas', 'local_rtocompliance'), null, null, 'tas');
 
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'Training & Assessment Strategy Generator');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/tas_edit.php'),
-    'Create New TAS',
-    ['class' => 'btn btn-primary', 'title' => 'Start a new Training and Assessment Strategy document']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'ASQA 2025 Compliant TAS Documents');
-echo html_writer::tag('p', 'Generate comprehensive Training and Assessment Strategy documents with all 9 ASQA mandated sections. Includes auto-calculated volume of learning, trainer credential verification, assessment methods checklist, industry consultation evidence, and version control.');
-echo html_writer::end_div();
-
-echo html_writer::tag('h3', '9 Required TAS Sections', ['class' => 'section-title']);
-
-$sections = [
-    ['num' => 1, 'title' => 'RTO & Training Product Details', 'desc' => 'RTO information, qualification details, scope'],
-    ['num' => 2, 'title' => 'Target Learner Cohort & Entry Requirements', 'desc' => 'Student demographics, LLN requirements, prerequisites'],
-    ['num' => 3, 'title' => 'Industry Consultation', 'desc' => 'Industry engagement evidence, job role alignment'],
-    ['num' => 4, 'title' => 'Delivery Structure & Volume of Learning', 'desc' => 'Nominal hours, delivery modes, scheduling'],
-    ['num' => 5, 'title' => 'Assessment Plan', 'desc' => 'Assessment methods and mapping'],
-    ['num' => 6, 'title' => 'Trainer & Assessor Requirements', 'desc' => 'Credential policy compliance, supervision arrangements'],
-    ['num' => 7, 'title' => 'Learning Resources & Equipment', 'desc' => 'Materials, facilities, technology requirements'],
-    ['num' => 8, 'title' => 'Work Placement Requirements', 'desc' => 'Practical placement hours, supervision'],
-    ['num' => 9, 'title' => 'TAS Approval & Review', 'desc' => 'Version history, approval signatures'],
-];
-
+$tasediturl = new moodle_url('/local/rtocompliance/tas_edit.php');
 $modulecolours = ['teal', 'blue', 'amber', 'green', 'rose', 'purple'];
-echo html_writer::start_div('modules-grid', ['style' => 'margin-bottom: 2rem;']);
-foreach ($sections as $i => $section) {
-    $colour = $modulecolours[$i % count($modulecolours)];
-    $anchorattrs = [
-        'href' => (new moodle_url('/local/rtocompliance/tas_edit.php'))->out(false) . '#tas-section-' . $section['num'],
-        'class' => 'module-card module-' . $colour,
+$sections = [];
+for ($num = 1; $num <= 9; $num++) {
+    $sections[] = [
+        'num' => $num,
+        'colour' => $modulecolours[($num - 1) % count($modulecolours)],
+        'url' => $tasediturl->out(false) . '#tas-section-' . $num,
+        'anchorid' => $num === 7 ? 'tas-section-7' : '',
+        'sectiontitle' => get_string('tasl_sec' . $num . '_title', 'local_rtocompliance'),
+        'sectiondesc' => get_string('tasl_sec' . $num . '_desc', 'local_rtocompliance'),
     ];
-    if ($section['num'] === 7) {
-        $anchorattrs['id'] = 'tas-section-7';
-    }
-    echo html_writer::start_tag('a', $anchorattrs);
-    echo html_writer::start_div('');
-    echo html_writer::tag('div', 'Section ' . $section['num'], ['class' => 'tas-section-badge']);
-    echo html_writer::tag('div', $section['title'], ['class' => 'module-title']);
-    echo html_writer::tag('div', $section['desc'], ['class' => 'module-desc']);
-    echo html_writer::end_div();
-    echo html_writer::end_tag('a');
 }
-echo html_writer::end_div();
-
-echo html_writer::tag('h3', 'Existing TAS Documents', ['class' => 'section-title']);
 
 $documents = [];
 if ($DB->get_manager()->table_exists('local_rtocompliance_tas')) {
     $documents = $DB->get_records('local_rtocompliance_tas', null, 'timemodified DESC', '*', 0, 20);
 }
 
-if ($documents) {
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Qualification', ['title' => 'Qualification code and title this TAS document covers']);
-    echo html_writer::tag('th', 'Version', ['title' => 'Version number of this TAS document']);
-    echo html_writer::tag('th', 'Completeness', ['title' => 'Percentage of the 9 required TAS sections that have been completed']);
-    echo html_writer::tag('th', 'Last Modified', ['title' => 'Date this TAS document was last edited']);
-    echo html_writer::tag('th', 'Status', ['title' => 'Workflow status of this TAS: draft, review or approved']);
-    echo html_writer::tag('th', 'Actions', ['title' => 'Actions available for this TAS document']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
-    foreach ($documents as $doc) {
-        $statusclass = 'badge-success';
-        if ($doc->status == 'draft') {
-            $statusclass = 'badge-warning';
-        }
-        if ($doc->status == 'review') {
-            $statusclass = 'badge-info';
-        }
-
-        $statustitle = 'Approved: this TAS (training and assessment strategy) has been checked and signed off for use.';
-        if ($doc->status == 'draft') {
-            $statustitle = 'Draft: this TAS (training and assessment strategy) is still being written and is not final.';
-        }
-        if ($doc->status == 'review') {
-            $statustitle = 'Review: this TAS (training and assessment strategy) is written and is being checked before sign-off.';
-        }
-
-        $completeness = $doc->completeness ?? 0;
-        $completenessclass = 'badge-danger';
-        if ($completeness >= 80) {
-            $completenessclass = 'badge-success';
-        } else if ($completeness >= 50) {
-            $completenessclass = 'badge-warning';
-        }
-
-        $completenesstitle = 'How much of the TAS (training and assessment strategy) is filled in &ndash; the share of the 9 required sections completed. Green is nearly done, amber is part way, red means only a little is done.';
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag(
-            'td',
-            html_writer::tag('code', $doc->qualificationcode) . '<br>' .
-                html_writer::tag('small', format_string($doc->qualificationname))
-        );
-        echo html_writer::tag('td', 'v' . $doc->version);
-        echo html_writer::tag('td', html_writer::tag('span', $completeness . '%', ['class' => 'badge ' . $completenessclass, 'title' => $completenesstitle]));
-        echo html_writer::tag('td', userdate($doc->timemodified, '%d %b %Y'));
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($doc->status), ['class' => 'badge ' . $statusclass, 'title' => $statustitle]));
-        $candelete = has_capability('moodle/site:config', context_system::instance());
-        $deleteurl = new moodle_url('/local/rtocompliance/tas.php', ['delete' => $doc->id, 'sesskey' => sesskey()]);
-        echo html_writer::tag(
-            'td',
-            html_writer::link(new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $doc->id]), 'Edit', ['class' => 'btn btn-sm btn-secondary', 'title' => 'Open this TAS to edit its sections']) . ' ' .
-                html_writer::link(new moodle_url('/local/rtocompliance/tas_export.php', ['id' => $doc->id]), 'Export', ['class' => 'btn btn-sm btn-outline-primary', 'title' => 'Export this TAS document to a file']) .
-                ($candelete ? ' ' . html_writer::link(
-                    $deleteurl,
-                    'Delete',
-                    [
-                        'class'   => 'btn btn-sm btn-danger',
-                        'title'   => 'Permanently delete this TAS document',
-                        'data-rtoc-confirm' => 'Delete this TAS document? This cannot be undone.',
-                    ]
-                ) : '')
-        );
-        echo html_writer::end_tag('tr');
+$candelete = has_capability('moodle/site:config', context_system::instance());
+$docrows = [];
+foreach ($documents as $doc) {
+    $statusclass = 'badge-success';
+    $statuskey = 'tasl_status_approved_t';
+    if ($doc->status == 'draft') {
+        $statusclass = 'badge-warning';
+        $statuskey = 'tasl_status_draft_t';
+    }
+    if ($doc->status == 'review') {
+        $statusclass = 'badge-info';
+        $statuskey = 'tasl_status_review_t';
     }
 
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-} else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/manual_item', '', 'moodle', ['class' => 'empty-state-icon']);
-    echo html_writer::tag('h3', 'No TAS Documents');
-    echo html_writer::tag('p', 'Create your first Training and Assessment Strategy document with all 9 ASQA mandated sections.');
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/tas_edit.php'),
-        'Create First TAS',
-        ['class' => 'btn btn-primary', 'title' => 'Start a new Training and Assessment Strategy document']
-    );
-    echo html_writer::end_div();
+    $completeness = $doc->completeness ?? 0;
+    $completenessclass = 'badge-danger';
+    if ($completeness >= 80) {
+        $completenessclass = 'badge-success';
+    } else if ($completeness >= 50) {
+        $completenessclass = 'badge-warning';
+    }
+
+    $docrows[] = [
+        'qualcode' => $doc->qualificationcode,
+        'qualname' => format_string($doc->qualificationname),
+        'versionlabel' => get_string('tasl_version', 'local_rtocompliance', $doc->version),
+        'completelabel' => get_string('tasl_percent', 'local_rtocompliance', $completeness),
+        'completeclass' => $completenessclass,
+        'modified' => userdate($doc->timemodified, '%d %b %Y'),
+        'statuslabel' => ucfirst($doc->status),
+        'statusclass' => $statusclass,
+        'statustitle' => get_string($statuskey, 'local_rtocompliance'),
+        'editurl' => (new moodle_url('/local/rtocompliance/tas_edit.php', ['id' => $doc->id]))->out(false),
+        'exporturl' => (new moodle_url('/local/rtocompliance/tas_export.php', ['id' => $doc->id]))->out(false),
+        'deleteurl' => $candelete
+            ? (new moodle_url('/local/rtocompliance/tas.php', ['delete' => $doc->id, 'sesskey' => sesskey()]))->out(false)
+            : '',
+    ];
 }
 
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/tas', [
+    'createurl' => $tasediturl->out(false),
+    'sections' => $sections,
+    'hasdocuments' => !empty($docrows),
+    'documents' => $docrows,
+    'emptyicon' => $OUTPUT->pix_icon('i/manual_item', '', 'moodle', ['class' => 'empty-state-icon']),
+]);
 
 echo $OUTPUT->footer();

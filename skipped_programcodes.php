@@ -106,14 +106,14 @@ if ($action === 'link_to_qb' && $courseid > 0 && confirm_sesskey()) {
         );
         redirect(
             new moodle_url('/local/rtocompliance/skipped_programcodes.php'),
-            "Qualification code '{$qualcode}' linked to all enrolments in this course.",
+            get_string('dsp_linked', 'local_rtocompliance', $qualcode),
             null,
             \core\output\notification::NOTIFY_SUCCESS
         );
     } else {
         redirect(
             new moodle_url('/local/rtocompliance/skipped_programcodes.php'),
-            'No matching Qual Builder record found for this course. Please add it to Qual Builder first, then retry.',
+            get_string('dsp_noqbmatch', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_WARNING
         );
@@ -136,7 +136,7 @@ if ($action === 'exclude_course' && $courseid > 0 && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/skipped_programcodes.php'),
-        'Enrolments for this course have been marked as non-VET and will be excluded from AVETMISS reporting.',
+        get_string('dsp_excluded_done', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -157,7 +157,7 @@ if ($action === 'undo_exclude' && $courseid > 0 && confirm_sesskey()) {
     );
     redirect(
         new moodle_url('/local/rtocompliance/skipped_programcodes.php', ['showexcluded' => 1]),
-        'Non-VET exclusion has been undone. These enrolments will now appear in the main skipped-codes list.',
+        get_string('dsp_undo_done', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -165,8 +165,8 @@ if ($action === 'undo_exclude' && $courseid > 0 && confirm_sesskey()) {
 
 // ── PAGE SETUP ────────────────────────────────────────────────────────────────
 $PAGE->set_url(new moodle_url('/local/rtocompliance/skipped_programcodes.php'));
-$PAGE->set_title('Skipped Qualification Codes');
-$PAGE->set_heading('Enrolments with No Qualification Code');
+$PAGE->set_title(get_string('dsp_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('dsp_heading', 'local_rtocompliance'));
 $PAGE->add_body_class('path-local-rtocompliance');
 
 // ── LOAD DATA ─────────────────────────────────────────────────────────────────
@@ -242,7 +242,7 @@ foreach ($excludedrows as $er) {
     $cid2 = (int)$er->courseid;
     $c2   = $DB->get_record('course', ['id' => $cid2], 'id, fullname', IGNORE_MISSING);
     $excludedinfo[$cid2] = [
-        'name'       => $c2 ? $c2->fullname : "(Moodle course ID $cid2 — no longer exists)",
+        'name'       => $c2 ? $c2->fullname : get_string('dsp_coursegone', 'local_rtocompliance', $cid2),
         'enrolcount' => (int)$er->enrolcount,
     ];
 }
@@ -251,7 +251,7 @@ foreach ($excludedrows as $er) {
 $courseinfo = [];
 foreach (array_keys($groups) as $cid) {
     $c = $DB->get_record('course', ['id' => $cid], 'id, fullname, shortname', IGNORE_MISSING);
-    $coursename = $c ? $c->fullname : "(Moodle course ID $cid — no longer exists)";
+    $coursename = $c ? $c->fullname : get_string('dsp_coursegone', 'local_rtocompliance', $cid);
     $catpath    = $getcatpath($cid);
 
     // Look for a QB unit with this courseid.
@@ -317,7 +317,7 @@ foreach (array_keys($groups) as $cid) {
 
 // ── HTML OUTPUT ───────────────────────────────────────────────────────────────
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Skipped Program Codes'); // Version 5.9.404: add sidebar.
+echo local_rtocompliance_render_nav_header(get_string('dsp_navtitle', 'local_rtocompliance')); // Version 5.9.404: add sidebar.
 
 // REGISTER-ONLY BLANK PROGRAMCODE (v6.3.30): this page groups by Moodle course, so every query
 // on it filters courseid > 0 — which silently excluded RPL and credit-transfer results, written
@@ -334,45 +334,20 @@ $rocount = (int) $DB->count_records_select(
 );
 if ($rocount > 0) {
     echo $OUTPUT->notification(
-        $rocount . ' RPL / credit transfer result' . ($rocount === 1 ? '' : 's')
-        . ' also ' . ($rocount === 1 ? 'has' : 'have') . ' no qualification code. Those are not '
-        . 'listed below and cannot be repaired here, because they have no Moodle course to resolve '
-        . 'a code from. Fix them in RPL &amp; Credit Transfer: open the decision, set the '
-        . 'Qualification Code and Name, and save — that rewrites the result. Until then the unit '
-        . 'is left out of qualification completion and exports a blank program identifier to '
-        . 'NAT00120.',
+        get_string($rocount === 1 ? 'dsp_rpl_noqual_one' : 'dsp_rpl_noqual', 'local_rtocompliance', $rocount),
         \core\output\notification::NOTIFY_WARNING
     );
 }
 
-echo '<div style="max-width:1200px;margin:0 auto 2rem auto;">';
-
-// Back link + summary header.
-$backurl = htmlspecialchars(
-    (new moodle_url('/local/rtocompliance/students.php'))->out(false),
-    ENT_QUOTES
-);
-echo '<div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;">'
-    . '<a href="' . $backurl . '" class="btn btn-sm btn-outline-secondary">'
-    . '<svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-    . '<path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-    . '</svg>Back to Students</a>'
-    . '<h1 style="font-size:1.4rem;font-weight:700;margin:0;">Enrolments with No Qualification Code</h1>'
-    . '</div>';
-
-if (empty($groups)) {
-    // Show "All clear" banner but do NOT exit — the excluded-courses section below
-    // must still render so admins can undo a non-VET exclusion even when the main
-    // skipped list is empty (e.g. after all courses were marked non-VET).
-    echo '<div class="alert alert-success">'
-        . '<svg style="width:16px;height:16px;vertical-align:middle;margin-right:6px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-        . '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-        . '<polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-        . '</svg>'
-        . '<strong>All clear!</strong> Every enrolment record now has a qualification code.'
-        . '</div>';
-    // Fall through to render the excluded-courses section if any exist.
-}
+$tpl = [
+    'backurl'     => (new moodle_url('/local/rtocompliance/students.php'))->out(false),
+    'allclear'    => empty($groups),
+    'hasgroups'   => !empty($groups),
+    'updatedmsg'  => '',
+    'summary'     => '',
+    'courses'     => [],
+    'hasexcluded' => false,
+];
 
 if (!empty($groups)) {
     $totalskipped = count($rows);
@@ -381,214 +356,108 @@ if (!empty($groups)) {
 
     // Show updated count if we just came from a sync.
     if ($updated > 0) {
-        echo '<div class="alert alert-success" style="margin-bottom:1rem;">'
-            . '<strong>' . $updated . ' enrolment record(s) were updated</strong> by the sync. '
-            . 'The ' . $totalskipped . ' record(s) below could not be resolved automatically.'
-            . '</div>';
+        $tpl['updatedmsg'] = get_string('dsp_updated', 'local_rtocompliance', (object) [
+            'updated' => $updated,
+            'remaining' => $totalskipped,
+        ]);
     }
-
-    echo '<div class="rtoc-dob-sync-bar" style="border-left-color:#f59e0b;margin-bottom:1.5rem;">'
-        . '<span class="rtoc-dob-sync-msg">'
-        . '<svg style="width:15px;height:15px;vertical-align:middle;margin-right:5px;color:#f59e0b" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-        . '<strong>' . $totalskipped . ' enrolment record(s)</strong> across '
-        . '<strong>' . $coursecount . ' course(s)</strong> still have no qualification code. '
-        . ($qbmatchcount > 0
-            ? '<strong>' . $qbmatchcount . ' course(s)</strong> have a matching Qual Builder record — use <em>Link to QB</em> to resolve them instantly. '
-            : '')
-        . 'Courses with no QB match are likely non-AVETMISS activities (e.g. orientation, LLN, professional development) — use <em>Mark as non-VET</em> to exclude them.'
-        . '</span>'
-        . '</div>';
+    $a = (object) ['records' => $totalskipped, 'courses' => $coursecount, 'qbmatches' => $qbmatchcount];
+    $tpl['summary'] = get_string($qbmatchcount > 0 ? 'dsp_summary_qb' : 'dsp_summary', 'local_rtocompliance', $a);
 }
 
 // Per-course groups.
 foreach ($groups as $cid => $enrolments) {
-    $info      = $courseinfo[$cid];
-    $hasqb     = $info['qbmatch'] !== null;
-    $qb        = $info['qbmatch'];
-    $bordercol = $hasqb ? '#22c55e' : '#6b7280';
+    $info  = $courseinfo[$cid];
+    $hasqb = $info['qbmatch'] !== null;
+    $qb    = $info['qbmatch'];
+    $n     = count($enrolments);
 
-    $linkqburl = (new moodle_url(
-        '/local/rtocompliance/skipped_programcodes.php',
-        [
-            'action'   => 'link_to_qb',
-            'courseid' => $cid,
-            'sesskey'  => sesskey(),
-        ]
-    ))->out(false);
-    $excludeurl = (new moodle_url(
-        '/local/rtocompliance/skipped_programcodes.php',
-        [
-            'action'   => 'exclude_course',
-            'courseid' => $cid,
-            'sesskey'  => sesskey(),
-        ]
-    ))->out(false);
-    $moodlecourseurl = (new moodle_url('/course/view.php', ['id' => $cid]))->out(false);
-
-    echo '<div style="border:1px solid #e5e7eb;border-left:4px solid ' . $bordercol . ';border-radius:6px;margin-bottom:1.5rem;overflow:hidden;">';
-
-    // Course header.
-    echo '<div style="background:#f9fafb;padding:.85rem 1.1rem;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">';
-    echo '<div>';
-    echo '<div style="font-weight:700;font-size:1rem;">'
-        . '<a href="' . htmlspecialchars($moodlecourseurl, ENT_QUOTES) . '" target="_blank" style="color:inherit;text-decoration:none;">'
-        . htmlspecialchars($info['name'], ENT_QUOTES)
-        . ' <svg style="width:12px;height:12px;vertical-align:middle;opacity:.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        . '</a>'
-        . '</div>';
-
-    // Category path breadcrumb.
-    echo '<div style="font-size:.82rem;color:#6b7280;margin-top:.25rem;">'
-        . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:3px;opacity:.6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-        . '<em>Category path:</em> '
-        . htmlspecialchars($info['catpath'], ENT_QUOTES)
-        . '</div>';
-
-    // QB match indicator or suggestion.
+    $card = [
+        'name'           => $info['name'],
+        'url'            => (new moodle_url('/course/view.php', ['id' => $cid]))->out(false),
+        'catpath'        => $info['catpath'],
+        'hasqb'          => $hasqb,
+        'qbtext'         => $hasqb ? $qb->qualificationcode . ' ' . $qb->qualificationname : '',
+        'nomatch'        => $hasqb ? '' : get_string(
+            'dsp_nomatch',
+            'local_rtocompliance',
+            s($info['topcat'] ?: get_string('dsp_thiscategory', 'local_rtocompliance'))
+        ),
+        'excludeurl'     => (new moodle_url(
+            '/local/rtocompliance/skipped_programcodes.php',
+            [
+                'action'   => 'exclude_course',
+                'courseid' => $cid,
+                'sesskey'  => sesskey(),
+            ]
+        ))->out(false),
+        'excludeconfirm' => get_string('dsp_exclude_confirm', 'local_rtocompliance', $n),
+        'rows'           => [],
+    ];
     if ($hasqb) {
-        echo '<div style="margin-top:.35rem;font-size:.82rem;color:#16a34a;">'
-            . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-            . '<strong>QB match found:</strong> '
-            . htmlspecialchars($qb->qualificationcode . ' ' . $qb->qualificationname, ENT_QUOTES)
-            . '</div>';
-    } else {
-        $topcatname = htmlspecialchars($info['topcat'] ?: 'this category', ENT_QUOTES);
-        echo '<div style="margin-top:.35rem;font-size:.82rem;color:#6b7280;">'
-            . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="12" y1="16" x2="12.01" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-            . 'No QB match. This course sits under <strong>' . $topcatname . '</strong>.'
-            . ' If it\'s part of a nationally accredited qualification, move it under the correct qualification category (e.g. <em>ABC12345 — a Diploma qualification</em>) and re-run Sync.'
-            . ' If it is not AVETMISS-reportable (orientation, LLN, professional development), click <em>Mark as non-VET</em>.'
-            . '</div>';
+        $card['linkurl'] = (new moodle_url(
+            '/local/rtocompliance/skipped_programcodes.php',
+            [
+                'action'   => 'link_to_qb',
+                'courseid' => $cid,
+                'sesskey'  => sesskey(),
+            ]
+        ))->out(false);
+        $card['linktitle']   = get_string('dsp_link_title', 'local_rtocompliance', $qb->qualificationcode);
+        $card['linkconfirm'] = get_string('dsp_link_confirm', 'local_rtocompliance', (object) [
+            'count' => $n,
+            'code' => $qb->qualificationcode,
+        ]);
+        $card['linklabel']   = get_string('dsp_link', 'local_rtocompliance', $qb->qualificationcode);
     }
-    echo '</div>'; // End left col
-
-    // Action buttons.
-    echo '<div style="display:flex;gap:.5rem;align-items:flex-start;flex-shrink:0;">';
-    if ($hasqb) {
-        echo '<a href="' . htmlspecialchars($linkqburl, ENT_QUOTES) . '"'
-            . ' class="btn btn-sm"'
-            . ' style="background:#22c55e;color:#fff;border:none;white-space:nowrap;"'
-            . ' title="Set programcode = ' . htmlspecialchars($qb->qualificationcode, ENT_QUOTES) . ' on all blank enrolments for this course"'
-            . ' data-rtoc-confirm="' . s('Link all ' . count($enrolments) . ' enrolment(s) to ' . $qb->qualificationcode . '?') . '">'
-            . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-            . 'Link to QB (' . htmlspecialchars($qb->qualificationcode, ENT_QUOTES) . ')'
-            . '</a>';
-    }
-    echo '<a href="' . htmlspecialchars($excludeurl, ENT_QUOTES) . '"'
-        . ' class="btn btn-sm btn-outline-secondary"'
-        . ' style="white-space:nowrap;"'
-        . ' title="Mark these enrolments as non-VET (vetflag=N) — they will be excluded from AVETMISS reporting and will no longer trigger the blank-programcode warning"'
-        . ' data-rtoc-confirm="' . s('Mark ' . count($enrolments) . ' enrolment(s) as non-VET (excluded from AVETMISS)?') . '">'
-        . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
-        . 'Mark as non-VET'
-        . '</a>';
-    echo '</div>'; // End buttons
-    echo '</div>'; // End header
-
-    // Enrolment rows table.
-    echo '<div style="overflow-x:auto;">';
-    echo '<table class="generaltable" style="margin:0;width:100%;font-size:.88rem;">';
-    echo '<thead><tr>'
-        . '<th style="padding:.5rem .75rem;background:#f3f4f6;font-weight:600;">Student</th>'
-        . '<th style="padding:.5rem .75rem;background:#f3f4f6;font-weight:600;">Unit Code</th>'
-        . '<th style="padding:.5rem .75rem;background:#f3f4f6;font-weight:600;">Status</th>'
-        . '</tr></thead>';
-    echo '<tbody>';
     foreach ($enrolments as $enrol) {
         $studentname = trim($enrol->firstname . ' ' . $enrol->lastname);
         if ($studentname === '') {
-            $studentname = '(unknown)';
+            $studentname = get_string('dsp_unknown', 'local_rtocompliance');
         }
-        $unitcode = $enrol->unitcode ? htmlspecialchars($enrol->unitcode, ENT_QUOTES) : '<em style="color:#9ca3af">no unit code</em>';
-        echo '<tr>'
-            . '<td style="padding:.45rem .75rem;">' . htmlspecialchars($studentname, ENT_QUOTES) . '</td>'
-            . '<td style="padding:.45rem .75rem;font-family:monospace;">' . $unitcode . '</td>'
-            . '<td style="padding:.45rem .75rem;"><span style="background:#fef3c7;color:#92400e;padding:.1rem .45rem;border-radius:4px;font-size:.78rem;font-weight:600;">No qual code</span></td>'
-            . '</tr>';
+        $card['rows'][] = [
+            'student'  => $studentname,
+            'unitcode' => (string) $enrol->unitcode,
+            'hasunit'  => !empty($enrol->unitcode),
+        ];
     }
-    echo '</tbody></table>';
-    echo '</div>'; // overflow-x
-    echo '</div>'; // Card
+    $tpl['courses'][] = $card;
 }
 
 // ── EXCLUDED COURSES SECTION ─────────────────────────────────────────────────
 $excludedcount = count($excludedinfo);
 if ($excludedcount > 0) {
-    $togglelabel  = $showexcluded ? 'Hide excluded courses' : 'Show excluded courses (' . $excludedcount . ')';
-    $toggletarget = $showexcluded ? 0 : 1;
-    $toggleurl    = (new moodle_url(
+    $tpl['hasexcluded']  = true;
+    $tpl['showexcluded'] = (bool) $showexcluded;
+    $tpl['togglelabel']  = $showexcluded
+        ? get_string('dsp_hide_excluded', 'local_rtocompliance')
+        : get_string('dsp_show_excluded', 'local_rtocompliance', $excludedcount);
+    $tpl['toggleurl']    = (new moodle_url(
         '/local/rtocompliance/skipped_programcodes.php',
         [
-            'showexcluded' => $toggletarget,
+            'showexcluded' => $showexcluded ? 0 : 1,
         ]
     ))->out(false);
-
-    echo '<div style="margin-top:2rem;border-top:1px solid #e5e7eb;padding-top:1.25rem;">';
-    echo '<div style="display:flex;align-items:center;gap:1rem;margin-bottom:' . ($showexcluded ? '1rem' : '0') . ';">';
-    echo '<a href="' . htmlspecialchars($toggleurl, ENT_QUOTES) . '" class="btn btn-sm btn-outline-secondary" style="white-space:nowrap;">'
-        . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-        . ($showexcluded
-            ? '<polyline points="18 15 12 9 6 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-            : '<polyline points="6 9 12 15 18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
-        . '</svg>'
-        . htmlspecialchars($togglelabel, ENT_QUOTES)
-        . '</a>';
-    if ($showexcluded) {
-        echo '<span style="font-size:.85rem;color:#6b7280;">'
-            . 'These courses were marked as non-VET and are excluded from AVETMISS reporting. '
-            . 'Click <em>Undo exclusion</em> to move a course back into the main list.'
-            . '</span>';
-    }
-    echo '</div>';
-
+    $tpl['excluded'] = [];
     if ($showexcluded) {
         foreach ($excludedinfo as $cid2 => $exinfo) {
-            $moodlecourseurl2 = (new moodle_url('/course/view.php', ['id' => $cid2]))->out(false);
-            $undourl = (new moodle_url(
-                '/local/rtocompliance/skipped_programcodes.php',
-                [
-                    'action'       => 'undo_exclude',
-                    'courseid'     => $cid2,
-                    'sesskey'      => sesskey(),
-                ]
-            ))->out(false);
-
-            echo '<div style="border:1px solid #e5e7eb;border-left:4px solid #9ca3af;border-radius:6px;margin-bottom:.75rem;overflow:hidden;">';
-            echo '<div style="background:#f9fafb;padding:.75rem 1.1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">';
-
-            // Course name + enrolment count.
-            echo '<div>';
-            echo '<div style="font-weight:600;font-size:.95rem;">'
-                . '<a href="' . htmlspecialchars($moodlecourseurl2, ENT_QUOTES) . '" target="_blank" style="color:inherit;text-decoration:none;">'
-                . htmlspecialchars($exinfo['name'], ENT_QUOTES)
-                . ' <svg style="width:11px;height:11px;vertical-align:middle;opacity:.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-                . '</a>'
-                . '</div>';
-            echo '<div style="font-size:.81rem;color:#6b7280;margin-top:.2rem;">'
-                . '<span style="background:#f3f4f6;color:#374151;padding:.1rem .4rem;border-radius:4px;font-size:.78rem;font-weight:600;margin-right:.4rem;">non-VET</span>'
-                . $exinfo['enrolcount'] . ' enrolment(s) excluded from AVETMISS reporting'
-                . '</div>';
-            echo '</div>';
-
-            // Undo button.
-            echo '<a href="' . htmlspecialchars($undourl, ENT_QUOTES) . '"'
-                . ' class="btn btn-sm btn-outline-secondary"'
-                . ' style="white-space:nowrap;color:#dc2626;border-color:#dc2626;"'
-                . ' title="Reset vetflag to Y and clear programcode so these enrolments reappear in the main list"'
-                . ' data-rtoc-confirm="' . s('Undo the non-VET exclusion for this course? The ' . $exinfo['enrolcount'] . ' enrolment(s) will return to the main skipped-codes list.') . '">'
-                . '<svg style="width:12px;height:12px;vertical-align:middle;margin-right:4px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
-                . '<polyline points="1 4 1 10 7 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-                . '<path d="M3.51 15a9 9 0 1 0 .49-3.47" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-                . '</svg>'
-                . 'Undo exclusion'
-                . '</a>';
-
-            echo '</div>'; // Header row
-            echo '</div>'; // Card
+            $tpl['excluded'][] = [
+                'name'        => $exinfo['name'],
+                'url'         => (new moodle_url('/course/view.php', ['id' => $cid2]))->out(false),
+                'countlabel'  => get_string('dsp_excluded_count', 'local_rtocompliance', $exinfo['enrolcount']),
+                'undourl'     => (new moodle_url(
+                    '/local/rtocompliance/skipped_programcodes.php',
+                    [
+                        'action'       => 'undo_exclude',
+                        'courseid'     => $cid2,
+                        'sesskey'      => sesskey(),
+                    ]
+                ))->out(false),
+                'undoconfirm' => get_string('dsp_undo_confirm', 'local_rtocompliance', $exinfo['enrolcount']),
+            ];
         }
     }
-    echo '</div>'; // Section wrapper
 }
 
-echo '</div>'; // max-width container
+echo $OUTPUT->render_from_template('local_rtocompliance/skipped_programcodes_page', $tpl);
 echo $OUTPUT->footer();

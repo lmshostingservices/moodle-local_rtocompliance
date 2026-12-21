@@ -1,0 +1,198 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_dashboard
+
+    Compliance dashboard (index.php): setup progress, overview tiles, action items, products and deadlines.
+
+    Context variables required for this template:
+    * missingrtonotice - Notification HTML when RTO details are missing (may be empty).
+    * usiuploadurl - USI status page URL; the USI call-to-action shows when set.
+    * rtoline - RTO name and code line.
+    * setupdone - Whether every setup step is complete.
+    * setupicon, arrowicon - Icon HTML.
+    * setupprogress - "x of y setup steps complete" text.
+    * setuppct - Setup completion percentage.
+    * setupitems - Setup steps: done, label, hint, url.
+    * statcards - Overview stat cards HTML.
+    * hasalerts - Whether there are action items.
+    * alertcount - Action item count text.
+    * groups - Action groups: heading, headingclass, items (url, severity, icon, value, label).
+    * hasproducts - Whether any active training products exist.
+    * products - Products: url, icon, code, name, count.
+    * viewallurl - Qualification Builder URL when more products exist (may be empty).
+    * viewalllabel - "View all" button label.
+    * emptytext - Empty-state text (HTML with a link).
+    * hasdeadlines - Whether there are upcoming deadlines.
+    * deadlines - Deadlines: urgency, day, month, title, remaining.
+    * deadlinesurl - Deadlines page URL.
+
+    Example context (json):
+    {
+        "missingrtonotice": "", "usiuploadurl": "https://example.com/local/rtocompliance/usi_settings.php",
+        "rtoline": "Example RTO (RTO 12345)", "setupdone": false, "setupicon": "", "arrowicon": "",
+        "setupprogress": "1 of 7 setup steps complete", "setuppct": 14,
+        "setupitems": [{"done": false, "label": "Add students", "hint": "Create student records.", "url": "https://example.com"}],
+        "statcards": "", "hasalerts": true, "alertcount": "1 item",
+        "groups": [{"heading": "QA3 – Workforce", "headingclass": "action-group-qa", "items": [{"url": "https://example.com",
+            "severity": "warning", "icon": "", "value": 2, "label": "TAE Credentials Expired"}]}],
+        "hasproducts": true, "products": [{"url": "https://example.com", "icon": "", "code": "BSB30120", "name": "Certificate III", "count": 4}],
+        "viewallurl": "", "viewalllabel": "View All 7 Products", "emptytext": "No products.",
+        "hasdeadlines": true, "deadlines": [{"urgency": "soon", "day": "05", "month": "Jan", "title": "ADC", "remaining": "15 days remaining"}],
+        "deadlinesurl": "https://example.com/local/rtocompliance/deadlines.php"
+    }
+}}
+{{{missingrtonotice}}}
+{{#usiuploadurl}}
+<div class="rtoc-hidx-usicta">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rtoc-hidx-usicta-icon"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+    <div class="rtoc-hidx-usicta-body">
+        <div class="rtoc-hidx-usicta-title">{{#str}} hidx_usi_title, local_rtocompliance {{/str}}</div>
+        <div class="rtoc-hidx-usicta-text">{{#str}} hidx_usi_text, local_rtocompliance {{/str}}</div>
+        <a href="{{usiuploadurl}}" class="btn btn-primary btn-sm rtoc-hidx-usicta-btn">{{#str}} hidx_usi_button, local_rtocompliance {{/str}} →</a>
+    </div>
+</div>
+{{/usiuploadurl}}
+<div class="rtocompliance-dashboard">
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h2>{{#str}} welcome_dashboard, local_rtocompliance {{/str}}</h2>
+            {{#rtoline}}<p class="rto-name">{{rtoline}}</p>{{/rtoline}}
+            <p class="dashboard-subtitle">{{#str}} hidx_subtitle, local_rtocompliance {{/str}}</p>
+        </div>
+    </div>
+    <div class="dashboard-main">
+        <div class="setup-progress-card{{#setupdone}} setup-done{{/setupdone}}">
+            <div class="setup-progress-header">
+                <div class="setup-progress-title-row">
+                    {{{setupicon}}}
+                    <div class="setup-progress-title-wrap">
+                        {{#setupdone}}
+                        <h3 class="setup-progress-title">{{#str}} hidx_setupdone_title, local_rtocompliance {{/str}}</h3>
+                        <p class="setup-progress-subtitle">{{#str}} hidx_setupdone_text, local_rtocompliance {{/str}}</p>
+                        {{/setupdone}}
+                        {{^setupdone}}
+                        <h3 class="setup-progress-title">{{#str}} hidx_setup_title, local_rtocompliance {{/str}}</h3>
+                        <p class="setup-progress-subtitle">{{setupprogress}}</p>
+                        {{/setupdone}}
+                    </div>
+                    <span class="setup-pct-badge{{#setupdone}} pct-done{{/setupdone}}">{{setuppct}}%</span>
+                </div>
+                <div class="setup-progress-bar-wrap">
+                    <div class="setup-progress-bar">
+                        <div class="setup-progress-fill{{#setupdone}} fill-done{{/setupdone}}" style="width:{{setuppct}}%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="setup-checklist">
+                {{#setupitems}}
+                <div class="setup-check-item{{#done}} check-done{{/done}}{{^done}} check-pending{{/done}}">
+                    <div class="check-status-icon">
+                        {{#done}}<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>{{/done}}
+                        {{^done}}<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>{{/done}}
+                    </div>
+                    <div class="check-content">
+                        <span class="check-label">{{label}}</span>
+                        {{^done}}<span class="check-hint">{{hint}}</span>{{/done}}
+                    </div>
+                    {{^done}}<a href="{{url}}" class="check-action-btn">{{#str}} hidx_go, local_rtocompliance {{/str}}</a>{{/done}}
+                </div>
+                {{/setupitems}}
+            </div>
+        </div>
+        <div class="stats-section">
+            <h3 class="section-heading">{{#str}} hidx_overview, local_rtocompliance {{/str}}</h3>
+            {{{statcards}}}
+        </div>
+        {{#hasalerts}}
+        <div class="alerts-section">
+            <div class="alerts-section-header">
+                <h3 class="section-heading alerts-heading">{{#str}} hidx_actionrequired, local_rtocompliance {{/str}}</h3>
+                <span class="alerts-total-badge">{{alertcount}}</span>
+            </div>
+            {{#groups}}
+            <div class="action-group">
+                <div class="action-group-label {{headingclass}}">{{heading}}</div>
+                <div class="alert-cards">
+                    {{#items}}
+                    <a href="{{url}}" class="alert-card alert-{{severity}}">
+                        <div class="alert-icon-wrap">{{{icon}}}</div>
+                        <div class="alert-content">
+                            <span class="alert-number">{{value}}</span>
+                            <span class="alert-label">{{label}}</span>
+                        </div>
+                        <span class="alert-arrow">{{{arrowicon}}}</span>
+                    </a>
+                    {{/items}}
+                </div>
+            </div>
+            {{/groups}}
+        </div>
+        {{/hasalerts}}
+        <h3 class="section-heading mt-4">{{#str}} student_results, local_rtocompliance {{/str}}</h3>
+        <p class="section-subtitle text-muted mb-3">{{#str}} student_results_desc, local_rtocompliance {{/str}}</p>
+        {{#hasproducts}}
+        <div class="rtoc-products-grid">
+            {{#products}}
+            <a href="{{url}}" class="rtoc-product-card">
+                <div class="product-icon">{{{icon}}}</div>
+                <div class="product-info">
+                    <div class="product-code">{{code}}</div>
+                    <div class="product-name">{{name}}</div>
+                </div>
+                <div class="product-count">
+                    <div class="count-number">{{count}}</div>
+                    <div class="count-label">{{#str}} hidx_students, local_rtocompliance {{/str}}</div>
+                </div>
+            </a>
+            {{/products}}
+        </div>
+        {{#viewallurl}}
+        <div class="text-center mt-3">
+            <a href="{{viewallurl}}" class="btn btn-outline-primary btn-sm">{{viewalllabel}}</a>
+        </div>
+        {{/viewallurl}}
+        {{/hasproducts}}
+        {{^hasproducts}}
+        <div class="empty-state">
+            <p>{{{emptytext}}}</p>
+        </div>
+        {{/hasproducts}}
+        {{#hasdeadlines}}
+        <div class="deadlines-section">
+            <div class="deadlines-header">
+                <h3 class="section-heading">{{#str}} upcoming_deadlines, local_rtocompliance {{/str}}</h3>
+                <a href="{{deadlinesurl}}" class="view-all-link">{{#str}} hidx_viewall, local_rtocompliance {{/str}}</a>
+            </div>
+            <div class="deadline-cards">
+                {{#deadlines}}
+                <div class="deadline-card deadline-{{urgency}}">
+                    <div class="deadline-date">
+                        <span class="deadline-day">{{day}}</span>
+                        <span class="deadline-month">{{month}}</span>
+                    </div>
+                    <div class="deadline-info">
+                        <span class="deadline-title">{{{title}}}</span>
+                        <span class="deadline-remaining">{{remaining}}</span>
+                    </div>
+                </div>
+                {{/deadlines}}
+            </div>
+        </div>
+        {{/hasdeadlines}}
+    </div>
+</div>

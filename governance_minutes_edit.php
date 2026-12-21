@@ -35,8 +35,8 @@ admin_externalpage_setup('local_rtocompliance_governancepage');
 require_capability('local/rtocompliance:manage', context_system::instance());
 require_login();
 $PAGE->set_url('/local/rtocompliance/governance_minutes_edit.php', ['id' => $id]);
-$PAGE->set_title($id ? 'Edit Meeting Minutes' : 'Add Meeting Minutes');
-$PAGE->set_heading($id ? 'Edit Meeting Minutes' : 'Add Meeting Minutes');
+$PAGE->set_title(get_string($id ? 'govm_edit' : 'govm_add', 'local_rtocompliance'));
+$PAGE->set_heading(get_string($id ? 'govm_edit' : 'govm_add', 'local_rtocompliance'));
 
 $dbman = $DB->get_manager();
 
@@ -46,7 +46,7 @@ if ($id && $dbman->table_exists('local_rtocompliance_minutes')) {
     if (!$record) {
         redirect(
             new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']),
-            'Record not found.',
+            get_string('govm_notfound', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -82,7 +82,7 @@ if ($action === 'save' && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']),
-        'Meeting minutes saved.',
+        get_string('govm_saved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -94,120 +94,98 @@ if ($action === 'delete' && $id && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']),
-        'Record deleted.',
+        get_string('govm_deleted', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('governance', 'local_rtocompliance'), null, null, 'governance');
-
-echo html_writer::start_div('compliance-container');
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', $id ? 'Edit Meeting Minutes' : 'Add Meeting Minutes');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']),
-    'Back',
-    ['class' => 'btn btn-secondary']
-);
-echo html_writer::end_div();
 
 $f = $record ?: new stdClass();
+$backurl = new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']);
 
-echo html_writer::start_tag(
-    'form',
+$typeoptions = [];
+foreach (['board', 'management', 'quality', 'staff', 'other'] as $type) {
+    $typeoptions[] = [
+        'value' => $type,
+        'label' => get_string('govm_type_' . $type, 'local_rtocompliance'),
+        'selected' => ($f->meetingtype ?? 'board') === $type,
+    ];
+}
+
+$fields = [
     [
-        'method' => 'post',
-        'action' => $PAGE->url->out_omit_querystring(),
-        'style'  => 'max-width: 780px;',
-    ]
-);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
-
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Meeting Title *', ['for' => 'meetingtitle', 'class' => 'form-label']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'text', 'name' => 'meetingtitle', 'id' => 'meetingtitle',
-        'value' => s($f->meetingtitle ?? ''),
-        'class' => 'form-control', 'required' => 'required',
-        'placeholder' => 'e.g. Board Meeting March 2026 / Quality Management Meeting Q1 2026',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('', ['style' => 'display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 12px;']);
-
-$typeoptions = ['board' => 'Board Meeting', 'management' => 'Management Meeting', 'quality' => 'Quality Meeting', 'staff' => 'Staff Meeting', 'other' => 'Other'];
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Meeting Type *', ['for' => 'meetingtype', 'class' => 'form-label']);
-echo html_writer::select($typeoptions, 'meetingtype', $f->meetingtype ?? 'board', null, ['id' => 'meetingtype', 'class' => 'form-control', 'required' => 'required']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Date *', ['for' => 'meetingdate', 'class' => 'form-label']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'date', 'name' => 'meetingdate', 'id' => 'meetingdate',
-        'value' => !empty($f->meetingdate) ? date('Y-m-d', $f->meetingdate) : '',
-        'class' => 'form-control', 'required' => 'required',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('form-group');
-echo html_writer::tag('label', 'Location', ['for' => 'location', 'class' => 'form-label']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'text', 'name' => 'location', 'id' => 'location',
-        'value' => s($f->location ?? ''),
-        'class' => 'form-control', 'placeholder' => 'e.g. Head Office / Video call',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::end_div();
-
-foreach (
-    [
-    ['attendees', 'Attendees', 'List names and roles of all attendees', 3],
-    ['agendaitems', 'Agenda Items', 'List agenda items discussed at the meeting', 4],
-    ['decisions', 'Decisions Made', 'Record all formal decisions made at the meeting', 4],
-    ['actionitems', 'Action Items', 'Action items with responsible party and due date. E.g. "John Smith to update risk register by 15 April"', 4],
-    ['complianceitems', 'Compliance / Regulatory Items (Standard 4.1 & 4.2 Evidence)', 'Record compliance topics discussed: risk review, financial monitoring, regulatory updates communicated to staff, ASQA standards updates, quality outcomes review, audit preparation. This section is key ASQA audit evidence.', 5],
-    ] as [$name, $label, $placeholder, $rows]
-) {
-    echo html_writer::start_div('form-group', ['style' => 'margin-top: 14px;']);
-    echo html_writer::tag('label', $label, ['for' => $name, 'class' => 'form-label']);
-    echo html_writer::tag(
-        'textarea',
-        s($f->$name ?? ''),
+        'groupclass' => 'form-group',
+        'label' => get_string('govm_meetingtitle', 'local_rtocompliance'),
+        'fieldname' => 'meetingtitle', 'fieldid' => 'meetingtitle',
+        'istext' => true, 'inputtype' => 'text',
+        'value' => (string)($f->meetingtitle ?? ''),
+        'placeholder' => get_string('govm_meetingtitle_ph', 'local_rtocompliance'),
+        'required' => true,
+    ],
+    ['isgrid' => true, 'gridclass' => 'govm-grid3', 'gridfields' => [
         [
-            'name' => $name, 'id' => $name, 'class' => 'form-control',
-            'rows' => $rows, 'placeholder' => $placeholder,
-        ]
-    );
-    echo html_writer::end_div();
+            'groupclass' => 'form-group',
+            'label' => get_string('govm_meetingtype', 'local_rtocompliance'),
+            'fieldname' => 'meetingtype', 'fieldid' => 'meetingtype',
+            'isselect' => true, 'options' => $typeoptions, 'required' => true,
+        ],
+        [
+            'groupclass' => 'form-group',
+            'label' => get_string('govm_meetingdate', 'local_rtocompliance'),
+            'fieldname' => 'meetingdate', 'fieldid' => 'meetingdate',
+            'istext' => true, 'inputtype' => 'date',
+            'value' => !empty($f->meetingdate) ? date('Y-m-d', $f->meetingdate) : '',
+            'placeholder' => '',
+            'required' => true,
+        ],
+        [
+            'groupclass' => 'form-group',
+            'label' => get_string('govm_location', 'local_rtocompliance'),
+            'fieldname' => 'location', 'fieldid' => 'location',
+            'istext' => true, 'inputtype' => 'text',
+            'value' => (string)($f->location ?? ''),
+            'placeholder' => get_string('govm_location_ph', 'local_rtocompliance'),
+            'required' => false,
+        ],
+    ]],
+];
+foreach (['attendees' => 3, 'agendaitems' => 4, 'decisions' => 4, 'actionitems' => 4, 'complianceitems' => 5] as $name => $rows) {
+    $fields[] = [
+        'groupclass' => 'form-group govm-group',
+        'label' => get_string('govm_' . $name, 'local_rtocompliance'),
+        'fieldname' => $name, 'fieldid' => $name,
+        'isarea' => true, 'rows' => $rows,
+        'value' => (string)($f->$name ?? ''),
+        'placeholder' => get_string('govm_' . $name . '_ph', 'local_rtocompliance'),
+        'required' => false,
+    ];
 }
 
-echo html_writer::start_div('', ['style' => 'display: flex; gap: 12px; margin-top: 20px;']);
-echo html_writer::tag('button', $id ? 'Update' : 'Save', ['type' => 'submit', 'class' => 'btn btn-primary']);
-echo html_writer::link(new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'minutes']), 'Cancel', ['class' => 'btn btn-secondary']);
-if ($id) {
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/governance_minutes_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
-        'Delete',
-        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete these minutes?']
-    );
-}
-echo html_writer::end_div();
-echo html_writer::end_tag('form');
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('governance', 'local_rtocompliance'), null, null, 'governance');
+echo $OUTPUT->render_from_template('local_rtocompliance/trainers_simple_form', [
+    'wrapcontainer' => true,
+    'headerheading' => get_string($id ? 'govm_edit' : 'govm_add', 'local_rtocompliance'),
+    'backbutton' => ['url' => $backurl->out(false), 'label' => get_string('govr_back', 'local_rtocompliance')],
+    'formaction' => $PAGE->url->out_omit_querystring(),
+    'formclass' => 'govm-form',
+    'hiddens' => [
+        ['name' => 'sesskey', 'value' => sesskey()],
+        ['name' => 'action', 'value' => 'save'],
+        ['name' => 'id', 'value' => $id],
+    ],
+    'fields' => $fields,
+    'actionsclass' => 'govr-actions',
+    'submitlabel' => get_string($id ? 'gove_update' : 'gove_save', 'local_rtocompliance'),
+    'cancelurl' => $backurl->out(false),
+    'cancellabel' => get_string('cancel'),
+    'deleteurl' => $id ? (new moodle_url(
+        '/local/rtocompliance/governance_minutes_edit.php',
+        ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]
+    ))->out(false) : '',
+    'deletelabel' => get_string('delete'),
+    'deleteconfirm' => get_string('govm_delete_confirm', 'local_rtocompliance'),
+]);
 echo $OUTPUT->footer();

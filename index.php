@@ -86,21 +86,16 @@ function local_rtocompliance_icon($name, $class = '') {
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-// Open the flex layout wrapper + sidebar for the dashboard.
-// render_nav_header() detects the dashboard URL and returns the layout-wrap + sidebar
-// + rtoc-main-content opening tags without any breadcrumb header.
-echo local_rtocompliance_render_nav_header('');
-
 $rtoname = get_config('local_rtocompliance', 'rtoname');
 $rtocode = get_config('local_rtocompliance', 'rtocode');
 
+$missingrtonotice = '';
 if (empty($rtoname) || empty($rtocode)) {
-    echo $OUTPUT->notification(
+    $missingrtonotice = $OUTPUT->notification(
         get_string('error_missing_rto', 'local_rtocompliance') . ' ' .
         html_writer::link(
             new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']),
-            'Configure now',
+            get_string('hidx_configurenow', 'local_rtocompliance'),
             ['class' => 'btn btn-primary btn-sm ml-2']
         ),
         'warning'
@@ -115,36 +110,21 @@ if (empty($rtoname) || empty($rtocode)) {
 // keys (usi_certificate_path AND usi_organization_id), so a per-tenant SaaS RTO —
 // whose credential lives on the platform, not in those legacy configs — was wrongly
 // told "USI is not set up" on the dashboard even when the setup page said "ready".
+$usiuploadurl = '';
 if (is_siteadmin()) {
     if (!local_rtocompliance_usi_is_configured()) {
-        $usiuploadurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out();
-        echo '<div style="background:#eff6ff;border:1px solid #3b82f6;border-radius:8px;padding:18px 22px;margin-bottom:20px;display:flex;gap:14px;align-items:flex-start;">' .
-            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>' .
-            '<div style="flex:1;">' .
-            '<div style="font-weight:600;color:#1e3a8a;font-size:15px;margin-bottom:4px;">USI verification is not yet set up for your RTO</div>' .
-            '<div style="color:#1e40af;font-size:13px;line-height:1.5;margin-bottom:10px;">' .
-            'Your myGovID Machine Credential and TOID are managed in the <strong>lms-labs.com admin panel</strong> — add them there and student USI lookups will verify against your own RTO automatically. Without this, the Verify USI button on the Students page will fail.' .
-            '</div>' .
-            '<a href="' . $usiuploadurl . '" class="btn btn-primary btn-sm" style="background:#1d4ed8;color:#fff;text-decoration:none;padding:8px 16px;border-radius:6px;font-weight:600;display:inline-block;">View USI status →</a>' .
-            '</div></div>';
+        $usiuploadurl = (new moodle_url('/local/rtocompliance/usi_settings.php'))->out(false);
     }
 }
 
-echo html_writer::start_div('rtocompliance-dashboard');
-
-echo html_writer::start_div('dashboard-header');
-echo html_writer::start_div('header-content');
-echo html_writer::tag('h2', get_string('welcome_dashboard', 'local_rtocompliance'));
+$rtoline = '';
 if ($rtoname) {
-    echo html_writer::tag('p', $rtoname . ($rtocode ? ' (RTO ' . $rtocode . ')' : ''), ['class' => 'rto-name']);
+    $rtoline = $rtocode
+        ? get_string('hidx_rtonamecode', 'local_rtocompliance', (object) ['name' => $rtoname, 'code' => $rtocode])
+        : $rtoname;
 }
-echo html_writer::tag('p', 'Standards for RTOs 2025 Compliant Student Management System', ['class' => 'dashboard-subtitle']);
-echo html_writer::end_div();
-echo html_writer::end_div();
 
 $metrics = \local_rtocompliance\cache_helper::get_dashboard_metrics();
-
-echo html_writer::start_div('dashboard-main');
 
 // DECLUTTER (v5.9.417): removed the static "Get Started Guide" 7-card row — it
 // mirrored the live Setup Progress tracker below exactly (same 7 steps, order and
@@ -192,50 +172,50 @@ $setupcert      = $dbman->table_exists('local_rtocompliance_certs')
 $setupchecks = [
     [
         'done'  => $setuprtoname && $setuprtocode,
-        'label' => 'Configure RTO details',
-        'hint'  => 'Enter your RTO name, code and contact details — they appear on every certificate.',
+        'label' => get_string('hidx_configure_rto_details', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_enter_your_rto_name_code_and', 'local_rtocompliance'),
         'url'   => new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']),
         'icon'  => 'settings',
     ],
     [
         'done'  => $setupquals,
-        'label' => 'Build a qualification',
-        'hint'  => 'Add a qualification or skill set and its units in the Qualification Builder.',
+        'label' => get_string('hidx_build_a_qualification', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_add_a_qualification_or_skill', 'local_rtocompliance'),
         'url'   => new moodle_url('/local/rtocompliance/qualbuilder.php'),
         'icon'  => 'book-open',
     ],
     [
         'done'  => $setupmapping,
-        'label' => 'Link units to Moodle courses',
-        'hint'  => 'Connect each unit to the Moodle course that delivers it, so completions flow into results.',
+        'label' => get_string('hidx_link_units_to_moodle_courses', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_connect_each_unit_to_the', 'local_rtocompliance'),
         'url'   => new moodle_url('/local/rtocompliance/course_map.php'),
         'icon'  => 'network',
     ],
     [
         'done'  => $setuptrainers,
-        'label' => 'Register a trainer',
-        'hint'  => 'Add trainer credentials and industry currency evidence.',
+        'label' => get_string('hidx_register_a_trainer', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_add_trainer_credentials_and', 'local_rtocompliance'),
         'url'   => new moodle_url('/local/rtocompliance/trainers.php'),
         'icon'  => 'user-check',
     ],
     [
         'done'  => $setupstudents,
-        'label' => 'Add students',
-        'hint'  => 'Create student records with USI and AVETMISS data (or import them).',
+        'label' => get_string('hidx_add_students', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_create_student_records_with', 'local_rtocompliance'),
         'url'   => new moodle_url('/local/rtocompliance/students.php'),
         'icon'  => 'user-plus',
     ],
     [
         'done'  => $setupresults,
-        'label' => 'Record unit results',
-        'hint'  => 'Sync Moodle completions or import NAT files so unit outcomes appear in Student Results.',
+        'label' => get_string('hidx_record_unit_results', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_sync_moodle_completions_or', 'local_rtocompliance'),
         'url'   => new moodle_url('/local/rtocompliance/qualbuilder_results.php'),
         'icon'  => 'bar-chart-2',
     ],
     [
         'done'  => $setupcert,
-        'label' => 'Issue a certificate',
-        'hint'  => 'Issue a Testamur or Statement of Attainment to a student who has completed their units.',
+        'label' => get_string('hidx_issue_a_certificate', 'local_rtocompliance'),
+        'hint'  => get_string('hidx_issue_a_testamur_or_statement', 'local_rtocompliance'),
         'url'   => new moodle_url('/local/rtocompliance/qual_cert_hub.php'),
         'icon'  => 'award',
     ],
@@ -248,81 +228,16 @@ $setupalldone = $setupcomplete === $setuptotal;
 
 // Only render the card when at least one step is still incomplete, OR always
 // show it so new clients see their progress. Hide via JS once fully done.
-echo html_writer::start_div('setup-progress-card' . ($setupalldone ? ' setup-done' : ''));
-echo html_writer::start_div('setup-progress-header');
-echo html_writer::start_div('setup-progress-title-row');
-echo local_rtocompliance_icon($setupalldone ? 'check-circle' : 'rocket', 'setup-progress-icon');
-echo html_writer::start_div('setup-progress-title-wrap');
-echo html_writer::tag('h3', $setupalldone ? 'Setup Complete — You\'re Ready!' : 'Setup Progress', ['class' => 'setup-progress-title']);
-echo html_writer::tag(
-    'p',
-    $setupalldone
-            ? 'All core setup steps are complete. Your compliance system is operational.'
-            : $setupcomplete . ' of ' . $setuptotal . ' setup steps complete',
-    ['class' => 'setup-progress-subtitle']
-);
-echo html_writer::end_div();
-echo html_writer::tag('span', $setuppct . '%', ['class' => 'setup-pct-badge' . ($setupalldone ? ' pct-done' : '')]);
-echo html_writer::end_div();
-
-// Progress bar
-echo html_writer::start_div('setup-progress-bar-wrap');
-echo html_writer::start_div('setup-progress-bar');
-echo html_writer::tag(
-    'div',
-    '',
-    [
-        'class' => 'setup-progress-fill' . ($setupalldone ? ' fill-done' : ''),
-        'style' => 'width:' . $setuppct . '%',
-    ]
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-echo html_writer::end_div(); // setup-progress-header
-
-// Checklist items
-echo html_writer::start_div('setup-checklist');
+$setupitems = [];
 foreach ($setupchecks as $check) {
-    $itemclass = 'setup-check-item' . ($check['done'] ? ' check-done' : ' check-pending');
-    echo html_writer::start_div($itemclass);
-
-    // Status icon
-    echo html_writer::start_div('check-status-icon');
-    if ($check['done']) {
-        echo '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
-    } else {
-        echo '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/></svg>';
-    }
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('check-content');
-    echo html_writer::tag('span', $check['label'], ['class' => 'check-label']);
-    if (!$check['done']) {
-        echo html_writer::tag('span', $check['hint'], ['class' => 'check-hint']);
-    }
-    echo html_writer::end_div();
-
-    if (!$check['done']) {
-        echo html_writer::tag(
-            'a',
-            'Go',
-            [
-                'href'  => $check['url'],
-                'class' => 'check-action-btn',
-            ]
-        );
-    }
-
-    echo html_writer::end_div(); // setup-check-item
+    $setupitems[] = [
+        'done' => $check['done'],
+        'label' => $check['label'],
+        'hint' => $check['hint'],
+        'url' => (new moodle_url($check['url']))->out(false),
+    ];
 }
-echo html_writer::end_div(); // setup-checklist
 
-echo html_writer::end_div(); // setup-progress-card
-// ─────────────────────────────────────────────────────────────────────────────
-
-echo html_writer::start_div('stats-section');
-echo html_writer::tag('h3', 'Overview', ['class' => 'section-heading']);
 $statitems = [
     ['icon' => 'users', 'value' => $metrics['total_students'], 'label' => get_string('total_students', 'local_rtocompliance'), 'color' => 'blue'],
     ['icon' => 'graduation-cap', 'value' => $metrics['completed_enrolments'], 'label' => get_string('total_completions', 'local_rtocompliance'), 'color' => 'green'],
@@ -333,8 +248,7 @@ $statitems = [
 foreach ($statitems as $i => $stat) {
     $statitems[$i]['icon'] = local_rtocompliance_icon($stat['icon']);
 }
-echo local_rtocompliance_render_stat_cards($statitems);
-echo html_writer::end_div();
+$statcardshtml = local_rtocompliance_render_stat_cards($statitems);
 
 $compliancesummary = \local_rtocompliance\cache_helper::get_compliance_summary();
 
@@ -504,154 +418,290 @@ $actiongroups = [];
 // Critical — requires immediate attention
 $criticalitems = [];
 if ($opencomplaints > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $opencomplaints, 'label' => 'Open Complaints', 'icon' => 'message-circle', 'url' => '/local/rtocompliance/complaints.php'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $opencomplaints,
+        'label' => get_string('complaints_card2', 'local_rtocompliance'),
+        'icon' => 'message-circle',
+        'url' => '/local/rtocompliance/complaints.php',
+    ];
 }
 if ($pendingappeals > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $pendingappeals, 'label' => 'Pending Appeals', 'icon' => 'flag', 'url' => '/local/rtocompliance/complaints.php?tab=appeals'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $pendingappeals,
+        'label' => get_string('hidx_pending_appeals', 'local_rtocompliance'),
+        'icon' => 'flag',
+        'url' => '/local/rtocompliance/complaints.php?tab=appeals',
+    ];
 }
 if ($expiredinsurance > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $expiredinsurance, 'label' => 'Insurance Expired', 'icon' => 'shield-off', 'url' => '/local/rtocompliance/insurance.php'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $expiredinsurance,
+        'label' => get_string('hidx_insurance_expired', 'local_rtocompliance'),
+        'icon' => 'shield-off',
+        'url' => '/local/rtocompliance/insurance.php',
+    ];
 }
 if ($expiredtrainers > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $expiredtrainers, 'label' => 'Trainer Credentials Expired', 'icon' => 'user-x', 'url' => '/local/rtocompliance/trainers.php'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $expiredtrainers,
+        'label' => get_string('hidx_trainer_credentials_expired', 'local_rtocompliance'),
+        'icon' => 'user-x',
+        'url' => '/local/rtocompliance/trainers.php',
+    ];
 }
 if ($overduematerialchanges > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $overduematerialchanges, 'label' => 'Overdue ASQA Notifications', 'icon' => 'alert-triangle', 'url' => '/local/rtocompliance/governance.php'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $overduematerialchanges,
+        'label' => get_string('hidx_overdue_asqa_notifications', 'local_rtocompliance'),
+        'icon' => 'alert-triangle',
+        'url' => '/local/rtocompliance/governance.php',
+    ];
 }
 if ($activeaialerts > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $activeaialerts, 'label' => 'High-Priority AI Alerts', 'icon' => 'zap', 'url' => '/local/rtocompliance/alerts.php'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $activeaialerts,
+        'label' => get_string('hidx_high_priority_ai_alerts', 'local_rtocompliance'),
+        'icon' => 'zap',
+        'url' => '/local/rtocompliance/alerts.php',
+    ];
 }
 if ($overduecricosevents > 0) {
-    $criticalitems[] = ['severity' => 'critical', 'value' => $overduecricosevents, 'label' => 'PRISMS Events Pending', 'icon' => 'globe', 'url' => '/local/rtocompliance/governance.php'];
+    $criticalitems[] = [
+        'severity' => 'critical',
+        'value' => $overduecricosevents,
+        'label' => get_string('hidx_prisms_events_pending', 'local_rtocompliance'),
+        'icon' => 'globe',
+        'url' => '/local/rtocompliance/governance.php',
+    ];
 }
 if (!empty($criticalitems)) {
-    $actiongroups[] = ['heading' => 'Critical — Immediate Action Required', 'headingClass' => 'action-group-critical', 'items' => $criticalitems];
+    $actiongroups[] = ['heading' => get_string('hidx_critical_immediate_action', 'local_rtocompliance'), 'headingClass' => 'action-group-critical', 'items' => $criticalitems];
 }
 
 // QA1 Training & Assessment
 $qa1items = [];
 if ($overduevalidations > 0) {
-    $qa1items[] = ['severity' => 'warning', 'value' => $overduevalidations, 'label' => 'Overdue Validations', 'icon' => 'clipboard-check', 'url' => '/local/rtocompliance/validation.php'];
+    $qa1items[] = [
+        'severity' => 'warning',
+        'value' => $overduevalidations,
+        'label' => get_string('hidx_overdue_validations', 'local_rtocompliance'),
+        'icon' => 'clipboard-check',
+        'url' => '/local/rtocompliance/validation.php',
+    ];
 }
 if ($overduetas > 0) {
-    $qa1items[] = ['severity' => 'warning', 'value' => $overduetas, 'label' => 'TAS Reviews Overdue', 'icon' => 'file-text', 'url' => '/local/rtocompliance/tas.php'];
+    $qa1items[] = [
+        'severity' => 'warning',
+        'value' => $overduetas,
+        'label' => get_string('hidx_tas_reviews_overdue', 'local_rtocompliance'),
+        'icon' => 'file-text',
+        'url' => '/local/rtocompliance/tas.php',
+    ];
 }
 if ($pendingtransitions > 0) {
-    $qa1items[] = ['severity' => 'warning', 'value' => $pendingtransitions, 'label' => 'Training Product Transitions', 'icon' => 'refresh-cw', 'url' => '/local/rtocompliance/transitions.php'];
+    $qa1items[] = [
+        'severity' => 'warning',
+        'value' => $pendingtransitions,
+        'label' => get_string('transitions', 'local_rtocompliance'),
+        'icon' => 'refresh-cw',
+        'url' => '/local/rtocompliance/transitions.php',
+    ];
 }
 if ($overdueimprovements > 0) {
-    $qa1items[] = ['severity' => 'warning', 'value' => $overdueimprovements, 'label' => 'Overdue Improvement Actions', 'icon' => 'trending-up', 'url' => '/local/rtocompliance/complaints.php?tab=improvement'];
+    $qa1items[] = [
+        'severity' => 'warning',
+        'value' => $overdueimprovements,
+        'label' => get_string('hidx_overdue_improvement_actions', 'local_rtocompliance'),
+        'icon' => 'trending-up',
+        'url' => '/local/rtocompliance/complaints.php?tab=improvement',
+    ];
 }
 if (!empty($qa1items)) {
-    $actiongroups[] = ['heading' => 'QA1 – Training & Assessment', 'headingClass' => 'action-group-qa', 'items' => $qa1items];
+    $actiongroups[] = ['heading' => get_string('hsupf_qa1trainingasses_category', 'local_rtocompliance'), 'headingClass' => 'action-group-qa', 'items' => $qa1items];
 }
 
 // QA2 Learner Support
 $qa2items = [];
 if ($missingusi > 0) {
-    $qa2items[] = ['severity' => 'warning', 'value' => $missingusi, 'label' => get_string('missing_usi_title', 'local_rtocompliance'), 'icon' => 'user', 'url' => '/local/rtocompliance/students.php'];
+    $qa2items[] = [
+        'severity' => 'warning',
+        'value' => $missingusi,
+        'label' => get_string('missing_usi_title', 'local_rtocompliance'),
+        'icon' => 'user',
+        'url' => '/local/rtocompliance/students.php',
+    ];
 }
 if ($failedusi > 0) {
-    $qa2items[] = ['severity' => 'warning', 'value' => $failedusi, 'label' => 'USI Verification Failed', 'icon' => 'user-x', 'url' => '/local/rtocompliance/students.php'];
+    $qa2items[] = [
+        'severity' => 'warning',
+        'value' => $failedusi,
+        'label' => get_string('usi_verification_failed', 'local_rtocompliance'),
+        'icon' => 'user-x',
+        'url' => '/local/rtocompliance/students.php',
+    ];
 }
 if ($manualreviewusi > 0) {
-    $qa2items[] = ['severity' => 'info', 'value' => $manualreviewusi, 'label' => 'USI Manual Review Needed', 'icon' => 'user-check', 'url' => '/local/rtocompliance/students.php'];
+    $qa2items[] = [
+        'severity' => 'info',
+        'value' => $manualreviewusi,
+        'label' => get_string('hidx_usi_manual_review_needed', 'local_rtocompliance'),
+        'icon' => 'user-check',
+        'url' => '/local/rtocompliance/students.php',
+    ];
 }
 if ($pendingcerts > 0) {
-    $qa2items[] = ['severity' => 'info', 'value' => $pendingcerts, 'label' => get_string('pending_certificates', 'local_rtocompliance'), 'icon' => 'award', 'url' => '/local/rtocompliance/certificates.php'];
+    $qa2items[] = [
+        'severity' => 'info',
+        'value' => $pendingcerts,
+        'label' => get_string('pending_certificates', 'local_rtocompliance'),
+        'icon' => 'award',
+        'url' => '/local/rtocompliance/certificates.php',
+    ];
 }
 if (!empty($qa2items)) {
-    $actiongroups[] = ['heading' => 'QA2 – Learner Support', 'headingClass' => 'action-group-qa', 'items' => $qa2items];
+    $actiongroups[] = ['heading' => get_string('hidx_qa2_learner_support', 'local_rtocompliance'), 'headingClass' => 'action-group-qa', 'items' => $qa2items];
 }
 
 // QA3 Workforce
 $qa3items = [];
 if ($expiringtrainers > 0) {
-    $qa3items[] = ['severity' => 'warning', 'value' => $expiringtrainers, 'label' => get_string('expiring_trainers', 'local_rtocompliance'), 'icon' => 'user-check', 'url' => '/local/rtocompliance/trainers.php'];
+    $qa3items[] = [
+        'severity' => 'warning',
+        'value' => $expiringtrainers,
+        'label' => get_string('expiring_trainers', 'local_rtocompliance'),
+        'icon' => 'user-check',
+        'url' => '/local/rtocompliance/trainers.php',
+    ];
 }
 if ($expiredtae > 0) {
-    $qa3items[] = ['severity' => 'warning', 'value' => $expiredtae, 'label' => 'TAE Credentials Expired', 'icon' => 'graduation-cap', 'url' => '/local/rtocompliance/trainers.php'];
+    $qa3items[] = [
+        'severity' => 'warning',
+        'value' => $expiredtae,
+        'label' => get_string('hidx_tae_credentials_expired', 'local_rtocompliance'),
+        'icon' => 'graduation-cap',
+        'url' => '/local/rtocompliance/trainers.php',
+    ];
 }
 if ($expiredwwcc > 0) {
-    $qa3items[] = ['severity' => 'warning', 'value' => $expiredwwcc, 'label' => 'WWCC / Blue Card Expired', 'icon' => 'shield', 'url' => '/local/rtocompliance/trainers.php'];
+    $qa3items[] = [
+        'severity' => 'warning',
+        'value' => $expiredwwcc,
+        'label' => get_string('hidx_wwcc_blue_card_expired', 'local_rtocompliance'),
+        'icon' => 'shield',
+        'url' => '/local/rtocompliance/trainers.php',
+    ];
 }
 if ($pendingsupervision > 0) {
-    $qa3items[] = ['severity' => 'info', 'value' => $pendingsupervision, 'label' => 'Supervision Actions Overdue', 'icon' => 'eye', 'url' => '/local/rtocompliance/supervision.php'];
+    $qa3items[] = [
+        'severity' => 'info',
+        'value' => $pendingsupervision,
+        'label' => get_string('hidx_supervision_actions_overdue', 'local_rtocompliance'),
+        'icon' => 'eye',
+        'url' => '/local/rtocompliance/supervision.php',
+    ];
 }
 if (!empty($qa3items)) {
-    $actiongroups[] = ['heading' => 'QA3 – Workforce', 'headingClass' => 'action-group-qa', 'items' => $qa3items];
+    $actiongroups[] = ['heading' => get_string('hidx_qa3_workforce', 'local_rtocompliance'), 'headingClass' => 'action-group-qa', 'items' => $qa3items];
 }
 
 // QA4 Governance & Compliance
 $qa4items = [];
 if ($adcdue > 0) {
-    $qa4items[] = ['severity' => 'warning', 'value' => $adcdue, 'label' => 'Annual Declaration Due', 'icon' => 'file-check', 'url' => '/local/rtocompliance/governance.php'];
+    $qa4items[] = [
+        'severity' => 'warning',
+        'value' => $adcdue,
+        'label' => get_string('hidx_annual_declaration_due', 'local_rtocompliance'),
+        'icon' => 'file-check',
+        'url' => '/local/rtocompliance/governance.php',
+    ];
 }
 if ($overduedeadlines > 0) {
-    $qa4items[] = ['severity' => 'warning', 'value' => $overduedeadlines, 'label' => 'Overdue Compliance Deadlines', 'icon' => 'clock', 'url' => '/local/rtocompliance/deadlines.php'];
+    $qa4items[] = [
+        'severity' => 'warning',
+        'value' => $overduedeadlines,
+        'label' => get_string('hidx_overdue_compliance_deadlines', 'local_rtocompliance'),
+        'icon' => 'clock',
+        'url' => '/local/rtocompliance/deadlines.php',
+    ];
 }
 if ($highrisks > 0) {
-    $qa4items[] = ['severity' => 'warning', 'value' => $highrisks, 'label' => 'High-Risk Items Open', 'icon' => 'alert-octagon', 'url' => '/local/rtocompliance/risk.php'];
+    $qa4items[] = [
+        'severity' => 'warning',
+        'value' => $highrisks,
+        'label' => get_string('hidx_high_risk_items_open', 'local_rtocompliance'),
+        'icon' => 'alert-octagon',
+        'url' => '/local/rtocompliance/risk.php',
+    ];
 }
 if ($expiringinsurance > 0) {
-    $qa4items[] = ['severity' => 'warning', 'value' => $expiringinsurance, 'label' => 'Insurance Expiring (60 days)', 'icon' => 'shield', 'url' => '/local/rtocompliance/insurance.php'];
+    $qa4items[] = [
+        'severity' => 'warning',
+        'value' => $expiringinsurance,
+        'label' => get_string('hidx_insurance_expiring_60_days', 'local_rtocompliance'),
+        'icon' => 'shield',
+        'url' => '/local/rtocompliance/insurance.php',
+    ];
 }
 if ($expiringthirdparty > 0) {
-    $qa4items[] = ['severity' => 'warning', 'value' => $expiringthirdparty, 'label' => 'Third-Party Agreements Expiring', 'icon' => 'link', 'url' => '/local/rtocompliance/thirdparty.php'];
+    $qa4items[] = [
+        'severity' => 'warning',
+        'value' => $expiringthirdparty,
+        'label' => get_string('hidx_third_party_agreements', 'local_rtocompliance'),
+        'icon' => 'link',
+        'url' => '/local/rtocompliance/thirdparty.php',
+    ];
 }
 if ($expiredgovpersons > 0) {
-    $qa4items[] = ['severity' => 'warning', 'value' => $expiredgovpersons, 'label' => 'Police Check Expired', 'icon' => 'badge-alert', 'url' => '/local/rtocompliance/governance.php'];
+    $qa4items[] = [
+        'severity' => 'warning',
+        'value' => $expiredgovpersons,
+        'label' => get_string('hidx_police_check_expired', 'local_rtocompliance'),
+        'icon' => 'badge-alert',
+        'url' => '/local/rtocompliance/governance.php',
+    ];
 }
 if ($pendingmaterialchanges > 0) {
-    $qa4items[] = ['severity' => 'info', 'value' => $pendingmaterialchanges, 'label' => 'Material Changes Pending', 'icon' => 'bell', 'url' => '/local/rtocompliance/governance.php'];
+    $qa4items[] = [
+        'severity' => 'info',
+        'value' => $pendingmaterialchanges,
+        'label' => get_string('hidx_material_changes_pending', 'local_rtocompliance'),
+        'icon' => 'bell',
+        'url' => '/local/rtocompliance/governance.php',
+    ];
 }
 if (!empty($qa4items)) {
-    $actiongroups[] = ['heading' => 'QA4 – Governance & Compliance', 'headingClass' => 'action-group-qa', 'items' => $qa4items];
+    $actiongroups[] = ['heading' => get_string('hidx_qa4_governance_compliance', 'local_rtocompliance'), 'headingClass' => 'action-group-qa', 'items' => $qa4items];
 }
 
 $hasalerts = !empty($actiongroups);
 
-if ($hasalerts) {
-    $totalactioncount = array_sum(array_map(fn($g) => count($g['items']), $actiongroups));
-    echo html_writer::start_div('alerts-section');
-    echo '<div class="alerts-section-header">';
-    echo html_writer::tag('h3', 'Action Required', ['class' => 'section-heading alerts-heading']);
-    echo '<span class="alerts-total-badge">' . $totalactioncount . ' item' . ($totalactioncount !== 1 ? 's' : '') . '</span>';
-    echo '</div>';
-
-    foreach ($actiongroups as $group) {
-        echo '<div class="action-group">';
-        echo '<div class="action-group-label ' . $group['headingClass'] . '">' . $group['heading'] . '</div>';
-        echo '<div class="alert-cards">';
-        foreach ($group['items'] as $alert) {
-            echo html_writer::start_tag('a', ['href' => new moodle_url($alert['url']), 'class' => 'alert-card alert-' . $alert['severity']]);
-            echo html_writer::start_div('alert-icon-wrap');
-            echo local_rtocompliance_icon($alert['icon']);
-            echo html_writer::end_div();
-            echo html_writer::start_div('alert-content');
-            echo html_writer::tag('span', $alert['value'], ['class' => 'alert-number']);
-            echo html_writer::tag('span', $alert['label'], ['class' => 'alert-label']);
-            echo html_writer::end_div();
-            echo html_writer::tag('span', local_rtocompliance_icon('arrow-right'), ['class' => 'alert-arrow']);
-            echo html_writer::end_tag('a');
-        }
-        echo '</div>';
-        echo '</div>';
+$totalactioncount = array_sum(array_map(fn($g) => count($g['items']), $actiongroups));
+$groups = [];
+foreach ($actiongroups as $group) {
+    $items = [];
+    foreach ($group['items'] as $alert) {
+        $items[] = [
+            'url' => (new moodle_url($alert['url']))->out(false),
+            'severity' => $alert['severity'],
+            'icon' => local_rtocompliance_icon($alert['icon']),
+            'value' => $alert['value'],
+            'label' => $alert['label'],
+        ];
     }
-
-    echo html_writer::end_div();
+    $groups[] = ['heading' => $group['heading'], 'headingclass' => $group['headingClass'], 'items' => $items];
 }
-
-echo html_writer::start_div('modules-section');
 
 // DECLUTTER (v5.9.417): removed the "Quick Access" cards — the three destinations
 // (Qualification Builder, Student Records, Certificates) are all in the left sidebar,
 // and their stat lines just repeated the Overview tiles above (students, certs
 // issued). The live Student-Results product grid below is the useful, non-duplicated
 // content and is kept.
-
-echo html_writer::tag('h3', get_string('student_results', 'local_rtocompliance'), ['class' => 'section-heading mt-4']);
-echo html_writer::tag('p', get_string('student_results_desc', 'local_rtocompliance'), ['class' => 'section-subtitle text-muted mb-3']);
 
 $qualproducts = $DB->get_records_sql(
     "SELECT qb.id, qb.qualificationcode, qb.qualificationname, qb.producttype,
@@ -666,36 +716,18 @@ $qualproducts = $DB->get_records_sql(
     6
 );
 
-if (!empty($qualproducts)) {
-    echo '<div class="rtoc-products-grid">';
-    foreach ($qualproducts as $qp) {
-        $typeicons = ['qualification' => 'graduation-cap', 'skillset' => 'briefcase', 'singleunit' => 'book-open'];
-        $icon = $typeicons[$qp->producttype] ?? 'briefcase';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qp->id]))->out() . '" class="rtoc-product-card">
-            <div class="product-icon">' . local_rtocompliance_icon($icon) . '</div>
-            <div class="product-info">
-                <div class="product-code">' . s($qp->qualificationcode) . '</div>
-                <div class="product-name">' . s($qp->qualificationname) . '</div>
-            </div>
-            <div class="product-count">
-                <div class="count-number">' . $qp->studentcount . '</div>
-                <div class="count-label">students</div>
-            </div>
-        </a>';
-    }
-    echo '</div>';
-
-    $totalproducts = $DB->count_records('local_rtocompliance_qualbuilder', ['status' => 'active']);
-    if ($totalproducts > 6) {
-        echo '<div class="text-center mt-3">';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out() . '" class="btn btn-outline-primary btn-sm">View All ' . $totalproducts . ' Products</a>';
-        echo '</div>';
-    }
-} else {
-    echo '<div class="empty-state">';
-    echo '<p>No active training products yet. <a href="' . (new moodle_url('/local/rtocompliance/qualbuilder_edit.php'))->out() . '">Add your first qualification</a> to see student results here.</p>';
-    echo '</div>';
+$products = [];
+$typeicons = ['qualification' => 'graduation-cap', 'skillset' => 'briefcase', 'singleunit' => 'book-open'];
+foreach ($qualproducts as $qp) {
+    $products[] = [
+        'url' => (new moodle_url('/local/rtocompliance/qualbuilder_results.php', ['id' => $qp->id]))->out(false),
+        'icon' => local_rtocompliance_icon($typeicons[$qp->producttype] ?? 'briefcase'),
+        'code' => $qp->qualificationcode,
+        'name' => $qp->qualificationname,
+        'count' => $qp->studentcount,
+    ];
 }
+$totalproducts = $products ? $DB->count_records('local_rtocompliance_qualbuilder', ['status' => 'active']) : 0;
 
 // DECLUTTER (v5.9.417): removed the two full-width cross-link banners (ASQA Practice
 // Guides and Compliance Map) from the dashboard — both destinations are already in
@@ -714,34 +746,54 @@ if ($dbman->table_exists('local_rtocompliance_deadlines')) {
     $deadlines = [];
 }
 
-if ($deadlines) {
-    echo html_writer::start_div('deadlines-section');
-    echo html_writer::start_div('deadlines-header');
-    echo html_writer::tag('h3', 'Upcoming Deadlines', ['class' => 'section-heading']);
-    echo html_writer::link(new moodle_url('/local/rtocompliance/deadlines.php'), 'View all', ['class' => 'view-all-link']);
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('deadline-cards');
-    foreach ($deadlines as $deadline) {
-        $daysuntil = ceil(($deadline->duedate - time()) / 86400);
-        $urgency = $daysuntil <= 7 ? 'urgent' : ($daysuntil <= 30 ? 'soon' : 'normal');
-
-        echo html_writer::start_div('deadline-card deadline-' . $urgency);
-        echo html_writer::start_div('deadline-date');
-        echo html_writer::tag('span', date('d', $deadline->duedate), ['class' => 'deadline-day']);
-        echo html_writer::tag('span', date('M', $deadline->duedate), ['class' => 'deadline-month']);
-        echo html_writer::end_div();
-        echo html_writer::start_div('deadline-info');
-        echo html_writer::tag('span', format_string($deadline->title), ['class' => 'deadline-title']);
-        echo html_writer::tag('span', $daysuntil . ' days remaining', ['class' => 'deadline-remaining']);
-        echo html_writer::end_div();
-        echo html_writer::end_div();
-    }
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+$deadlineitems = [];
+foreach ($deadlines as $deadline) {
+    $daysuntil = ceil(($deadline->duedate - time()) / 86400);
+    $deadlineitems[] = [
+        'urgency' => $daysuntil <= 7 ? 'urgent' : ($daysuntil <= 30 ? 'soon' : 'normal'),
+        'day' => userdate($deadline->duedate, '%d', 99, false),
+        'month' => userdate($deadline->duedate, '%b'),
+        'title' => format_string($deadline->title),
+        'remaining' => get_string('hidx_daysremaining', 'local_rtocompliance', $daysuntil),
+    ];
 }
 
-echo html_writer::end_div();
-echo html_writer::end_div();
+echo $OUTPUT->header();
+// Open the flex layout wrapper + sidebar for the dashboard.
+// render_nav_header() detects the dashboard URL and returns the layout-wrap + sidebar
+// + rtoc-main-content opening tags without any breadcrumb header.
+echo local_rtocompliance_render_nav_header('');
+echo $OUTPUT->render_from_template('local_rtocompliance/help_dashboard', [
+    'missingrtonotice' => $missingrtonotice,
+    'usiuploadurl' => $usiuploadurl,
+    'rtoline' => $rtoline,
+    'setupdone' => $setupalldone,
+    'setupicon' => local_rtocompliance_icon($setupalldone ? 'check-circle' : 'rocket', 'setup-progress-icon'),
+    'setupprogress' => get_string(
+        'hidx_setupcount',
+        'local_rtocompliance',
+        (object) ['done' => $setupcomplete, 'total' => $setuptotal]
+    ),
+    'setuppct' => $setuppct,
+    'setupitems' => $setupitems,
+    'statcards' => $statcardshtml,
+    'hasalerts' => $hasalerts,
+    'alertcount' => $totalactioncount == 1 ? get_string('hidx_itemcount_one', 'local_rtocompliance', $totalactioncount)
+        : get_string('hidx_itemcount', 'local_rtocompliance', $totalactioncount),
+    'groups' => $groups,
+    'arrowicon' => local_rtocompliance_icon('arrow-right'),
+    'hasproducts' => !empty($products),
+    'products' => $products,
+    'viewallurl' => $totalproducts > 6 ? (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false) : '',
+    'viewalllabel' => get_string('hidx_viewallproducts', 'local_rtocompliance', $totalproducts),
+    'emptytext' => get_string(
+        'hidx_noproducts',
+        'local_rtocompliance',
+        (new moodle_url('/local/rtocompliance/qualbuilder_edit.php'))->out()
+    ),
+    'hasdeadlines' => !empty($deadlineitems),
+    'deadlines' => $deadlineitems,
+    'deadlinesurl' => (new moodle_url('/local/rtocompliance/deadlines.php'))->out(false),
+]);
 
 echo $OUTPUT->footer();

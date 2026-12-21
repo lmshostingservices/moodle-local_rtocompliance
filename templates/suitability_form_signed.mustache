@@ -1,0 +1,34 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/suitability_form_signed
+
+    Signed-declaration confirmation shown to the student after submitting the eligibility check.
+
+    Context variables required for this template:
+    * signedby - "Signed by" line HTML (built in PHP with the name escaped).
+
+    Example context (json):
+    {
+        "signedby": "Signed by: <strong>Sam Lee</strong> on 1 Dec 2026, 9:00am"
+    }
+}}
+<div class="rtoc-suit-signed kst-signed">
+    <strong>{{#str}} kst_signed_title, local_rtocompliance {{/str}}</strong><br>
+    {{{signedby}}}
+    <div class="kst-signed-note">{{#str}} kst_signed_note, local_rtocompliance {{/str}}</div>
+</div>

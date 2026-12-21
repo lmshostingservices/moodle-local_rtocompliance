@@ -1,0 +1,320 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/certificates
+
+    Certificate register (certificates.php).
+
+    Context variables required for this template:
+    * issueurl - Issue certificate URL.
+    * soaurl - Statement of Attainment issue URL.
+    * courses - Course options: id, label.
+    * coursegotourl - Generate-by-course URL prefix.
+    * quals - Qualification options: id, label (HTML).
+    * noquals - Whether no active qualifications exist.
+    * qualgotourl - Generate-by-qualification URL prefix.
+    * statcards - Stat cards HTML.
+    * usimissing - Whether the USI alert is shown.
+    * usialert - USI alert text.
+    * studentsurl - Students register URL.
+    * formurl - Filter form URL.
+    * search, datefrom, dateto, view, sort, dir - Current filter values.
+    * certtypes, qualcodes, years, usioptions, emailoptions - Filter options: value, label, selected.
+    * showing - Result counter text.
+    * tableurl, cardsurl, tableactive, cardsactive - View toggle.
+    * hascerts - Whether any certificates match.
+    * istable - Whether the table view is shown.
+    * studentstableexists - Whether USI data is available.
+    * heads - Table headers: label, title, sortable, url, arrow.
+    * rows - Certificates: id, certnumber, faded, cardclass, replacedby, replaces, fullname, username, email, typelabel,
+      qualtxt, qualcode, qualname, issued, showusi, usina, usiverified, usiexempt, usinotverified, usiverifieddate, emailsent,
+      actions (see local_rtocompliance/certificates_actions).
+    * pagingbar - Paging bar HTML.
+    * bulkselected - Bulk bar counter (HTML).
+    * transitionsurl, tgatransitionsurl, asqafactsheet - Footer card links.
+
+    Example context (json):
+    {
+        "issueurl": "#", "soaurl": "#", "courses": [{"id": 2, "label": "Implement WHS (BSBWHS411)"}], "coursegotourl": "#",
+        "quals": [], "noquals": true, "qualgotourl": "#", "statcards": "", "usimissing": false, "usialert": "",
+        "studentsurl": "#", "formurl": "#", "search": "", "datefrom": "", "dateto": "", "view": "table", "sort": "issuedate",
+        "dir": "DESC", "certtypes": [{"value": "statement", "label": "Statement of Attainment", "selected": false}],
+        "qualcodes": [], "years": [], "usioptions": [], "emailoptions": [], "showing": "Showing 1 to 1 of 1",
+        "tableurl": "#", "cardsurl": "#", "tableactive": true, "cardsactive": false, "hascerts": true, "istable": true,
+        "studentstableexists": true,
+        "heads": [{"label": "Cert #", "title": "Certificate number", "sortable": true, "url": "#", "arrow": ""}],
+        "rows": [{"id": 1, "certnumber": "CERT-0001", "faded": false, "cardclass": "certificate-card", "replacedby": "",
+            "replaces": "", "fullname": "Sam Student", "username": "sam", "email": "sam@example.com",
+            "typelabel": "Statement of Attainment", "qualtxt": "BSB40120", "qualcode": "BSB40120", "qualname": "",
+            "issued": "19 Dec 2026", "showusi": true, "usina": false, "usiverified": true, "usiexempt": false,
+            "usinotverified": false, "usiverifieddate": "", "emailsent": false,
+            "actions": {"id": 1, "certnumber": "CERT-0001", "fullname": "Sam Student", "sesskey": "abc", "replaced": false,
+            "usimissing": false, "usiwarn": "", "downloadurl": "#", "verifyurl": "#", "emailsent": false, "sentdate": "",
+            "showpack": false, "packurl": "#"} }],
+        "pagingbar": "", "bulkselected": "<strong id=\"rtoc-bulk-count\">0</strong> selected", "transitionsurl": "#", "tgatransitionsurl": "#", "asqafactsheet": "#"
+    }
+}}
+<div class="certificates-container">
+    <div class="certificates-header">
+        <h2>{{#str}} certificates, local_rtocompliance {{/str}}</h2>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{issueurl}}" class="btn btn-secondary" title="{{#cleanstr}} ccrt_reg_t_issue, local_rtocompliance {{/cleanstr}}">{{#str}} issue_certificate, local_rtocompliance {{/str}}</a>
+            <a href="{{soaurl}}" class="btn btn-primary" title="{{#cleanstr}} ccrt_reg_t_soa, local_rtocompliance {{/cleanstr}}">{{#str}} soa_issue, local_rtocompliance {{/str}}</a>
+            <button type="button" class="btn btn-success" data-toggle="modal" data-target="#generateCourseModal" data-bs-toggle="modal" data-bs-target="#generateCourseModal" title="{{#cleanstr}} ccrt_reg_t_gencourse, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_gencourse, local_rtocompliance {{/str}}</button>
+            <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#generateQualModal" data-bs-toggle="modal" data-bs-target="#generateQualModal" title="{{#cleanstr}} ccrt_reg_t_genqual, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_genqual, local_rtocompliance {{/str}}</button>
+        </div>
+    </div>
+
+    <div class="modal fade" id="generateCourseModal" tabindex="-1" role="dialog" aria-labelledby="generateCourseModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="generateCourseModalLabel">{{#str}} ccrt_reg_gencourse_title, local_rtocompliance {{/str}}</h5>
+                    <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="{{#cleanstr}} closebuttontitle, core {{/cleanstr}}"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted">{{#str}} ccrt_reg_gencourse_desc, local_rtocompliance {{/str}}</p>
+                    <div class="form-group">
+                        <label for="generateCourseSelect"><strong>{{#str}} ccrt_reg_course, local_rtocompliance {{/str}}</strong></label>
+                        <select id="generateCourseSelect" class="form-control">
+                            <option value="">{{#str}} ccrt_reg_selectcourse, local_rtocompliance {{/str}}</option>
+                            {{#courses}}<option value="{{id}}">{{label}}</option>{{/courses}}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">{{#str}} cancel, core {{/str}}</button>
+                    <button type="button" class="btn btn-success" data-rtoc-select="generateCourseSelect" data-rtoc-goto="{{coursegotourl}}" data-rtoc-none="{{#cleanstr}} ccrt_reg_pleasecourse, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_gotocourse, local_rtocompliance {{/str}}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="generateQualModal" tabindex="-1" role="dialog" aria-labelledby="generateQualModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="generateQualModalLabel">{{#str}} ccrt_reg_genqual_title, local_rtocompliance {{/str}}</h5>
+                    <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="{{#cleanstr}} closebuttontitle, core {{/cleanstr}}"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted">{{#str}} ccrt_reg_genqual_desc, local_rtocompliance {{/str}}</p>
+                    <div class="form-group">
+                        <label for="generateQualSelect"><strong>{{#str}} ccrt_reg_qualification, local_rtocompliance {{/str}}</strong></label>
+                        <select id="generateQualSelect" class="form-control">
+                            <option value="">{{#str}} ccrt_reg_selectqual, local_rtocompliance {{/str}}</option>
+                            {{#quals}}<option value="{{id}}">{{{label}}}</option>{{/quals}}
+                        </select>
+                    </div>
+                    {{#noquals}}<p class="text-warning mt-2">{{#str}} ccrt_reg_noquals, local_rtocompliance {{/str}}</p>{{/noquals}}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">{{#str}} cancel, core {{/str}}</button>
+                    <button type="button" class="btn btn-primary" data-rtoc-select="generateQualSelect" data-rtoc-goto="{{qualgotourl}}" data-rtoc-none="{{#cleanstr}} ccrt_reg_pleasequal, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_gotoqual, local_rtocompliance {{/str}}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{{statcards}}}
+
+    {{#usimissing}}
+    <div class="info-card warning">
+        <h4>{{#str}} ccrt_reg_usialert_title, local_rtocompliance {{/str}}</h4>
+        <p>{{usialert}}</p>
+        <a href="{{studentsurl}}" class="btn btn-warning btn-sm" title="{{#cleanstr}} ccrt_reg_t_reviewusi, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_reviewusi, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/usimissing}}
+
+    <form method="get" action="{{formurl}}" class="rtoc-filter-bar ccrt-reg-filters" id="rtoc-cert-filters">
+        <div>
+            <label for="ccrt-f-search" class="ccrt-reg-flabel">{{#str}} certificates_filter_search, local_rtocompliance {{/str}}</label>
+            <input type="text" id="ccrt-f-search" name="search" value="{{search}}" class="form-control form-control-sm w-100" placeholder="{{#cleanstr}} ccrt_reg_search_ph, local_rtocompliance {{/cleanstr}}">
+        </div>
+        <div>
+            <label for="ccrt-f-certtype" class="ccrt-reg-flabel">{{#str}} certificates_filter_certtype, local_rtocompliance {{/str}}</label>
+            <select id="ccrt-f-certtype" name="certtype" class="form-control form-control-sm w-100">
+                <option value="">{{#str}} ccrt_reg_alltypes, local_rtocompliance {{/str}}</option>
+                {{#certtypes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/certtypes}}
+            </select>
+        </div>
+        <div>
+            <label for="ccrt-f-qualcode" class="ccrt-reg-flabel">{{#str}} certificates_filter_qualification, local_rtocompliance {{/str}}</label>
+            <select id="ccrt-f-qualcode" name="qualcode" class="form-control form-control-sm w-100">
+                <option value="">{{#str}} ccrt_reg_allquals, local_rtocompliance {{/str}}</option>
+                {{#qualcodes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/qualcodes}}
+            </select>
+        </div>
+        <div>
+            <label for="ccrt-f-year" class="ccrt-reg-flabel">{{#str}} certificates_filter_year, local_rtocompliance {{/str}}</label>
+            <select id="ccrt-f-year" name="year" class="form-control form-control-sm w-100">
+                <option value="0">{{#str}} ccrt_reg_allyears, local_rtocompliance {{/str}}</option>
+                {{#years}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/years}}
+            </select>
+        </div>
+        <div>
+            <label for="ccrt-f-datefrom" class="ccrt-reg-flabel">{{#str}} certificates_filter_datefrom, local_rtocompliance {{/str}}</label>
+            <input type="date" id="ccrt-f-datefrom" name="datefrom" value="{{datefrom}}" class="form-control form-control-sm w-100">
+        </div>
+        <div>
+            <label for="ccrt-f-dateto" class="ccrt-reg-flabel">{{#str}} certificates_filter_dateto, local_rtocompliance {{/str}}</label>
+            <input type="date" id="ccrt-f-dateto" name="dateto" value="{{dateto}}" class="form-control form-control-sm w-100">
+        </div>
+        <div>
+            <label for="ccrt-f-usistatus" class="ccrt-reg-flabel">{{#str}} certificates_filter_usi, local_rtocompliance {{/str}}</label>
+            <select id="ccrt-f-usistatus" name="usistatus" class="form-control form-control-sm w-100">
+                <option value="">{{#str}} all, core {{/str}}</option>
+                {{#usioptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/usioptions}}
+            </select>
+        </div>
+        <div>
+            <label for="ccrt-f-emailstatus" class="ccrt-reg-flabel">{{#str}} certificates_filter_email, local_rtocompliance {{/str}}</label>
+            <select id="ccrt-f-emailstatus" name="emailstatus" class="form-control form-control-sm w-100">
+                <option value="">{{#str}} all, core {{/str}}</option>
+                {{#emailoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/emailoptions}}
+            </select>
+        </div>
+        <input type="hidden" name="view" value="{{view}}">
+        <input type="hidden" name="sort" value="{{sort}}">
+        <input type="hidden" name="dir" value="{{dir}}">
+        <div class="ccrt-reg-fbuttons">
+            <button type="submit" class="btn btn-primary btn-sm">{{#str}} certificates_filter_apply, local_rtocompliance {{/str}}</button>
+            <a href="{{formurl}}" class="btn btn-secondary btn-sm">{{#str}} certificates_filter_clear, local_rtocompliance {{/str}}</a>
+        </div>
+    </form>
+
+    <div class="ccrt-reg-legend">
+        <div class="ccrt-reg-legend-title">{{#str}} ccrt_reg_legend_title, local_rtocompliance {{/str}}</div>
+        <div class="ccrt-reg-legend-grid">
+            <div>{{#str}} ccrt_reg_legend_certno, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_student, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_type, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_qual, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_issued, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_usi, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_email, local_rtocompliance {{/str}}</div>
+            <div>{{#str}} ccrt_reg_legend_actions, local_rtocompliance {{/str}}</div>
+        </div>
+    </div>
+
+    <div class="ccrt-reg-toolbar">
+        <div class="text-muted ccrt-reg-showing">{{showing}}</div>
+        <div class="ccrt-reg-viewtoggle">
+            <a href="{{tableurl}}" class="btn btn-sm {{#tableactive}}btn-primary{{/tableactive}}{{^tableactive}}btn-secondary{{/tableactive}}" title="{{#cleanstr}} ccrt_reg_t_viewtable, local_rtocompliance {{/cleanstr}}">{{#str}} certificates_view_table, local_rtocompliance {{/str}}</a>
+            <a href="{{cardsurl}}" class="btn btn-sm {{#cardsactive}}btn-primary{{/cardsactive}}{{^cardsactive}}btn-secondary{{/cardsactive}}" title="{{#cleanstr}} ccrt_reg_t_viewcards, local_rtocompliance {{/cleanstr}}">{{#str}} certificates_view_cards, local_rtocompliance {{/str}}</a>
+        </div>
+    </div>
+
+    {{^hascerts}}
+    <div class="no-deadlines"><p>{{#str}} certificates_no_results, local_rtocompliance {{/str}}</p></div>
+    {{/hascerts}}
+    {{#hascerts}}
+    {{#istable}}
+    <div class="rtoc-table-wrapper ccrt-reg-tablewrap">
+        <table class="generaltable w-100" data-testid="table-certificates">
+            <thead>
+                <tr>
+                    <th class="ccrt-reg-selectcol" title="{{#cleanstr}} ccrt_reg_t_selectcol, local_rtocompliance {{/cleanstr}}"><input type="checkbox" id="rtoc-select-all" data-testid="checkbox-select-all" title="{{#cleanstr}} ccrt_reg_t_selectall, local_rtocompliance {{/cleanstr}}" aria-label="{{#cleanstr}} ccrt_reg_t_selectall, local_rtocompliance {{/cleanstr}}"></th>
+                    {{#heads}}
+                    <th title="{{title}}">{{#sortable}}<a href="{{url}}" class="ccrt-reg-sortlink">{{label}}{{#arrow}} {{arrow}}{{/arrow}}</a>{{/sortable}}{{^sortable}}{{label}}{{/sortable}}</th>
+                    {{/heads}}
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr{{#faded}} class="ccrt-reg-faded"{{/faded}} data-testid="row-cert-{{id}}">
+                    <td><input type="checkbox" class="rtoc-cert-checkbox" value="{{id}}" data-testid="checkbox-cert-{{id}}" aria-label="{{certnumber}}"></td>
+                    <td>
+                        <span class="certificate-number" data-testid="text-certnumber-{{id}}">{{certnumber}}</span>
+                        {{#replacedby}}<br><span class="badge badge-secondary ccrt-reg-smallbadge" title="{{#cleanstr}} ccrt_reg_t_replacedby, local_rtocompliance {{/cleanstr}}" data-testid="badge-replaced-{{id}}">{{replacedby}}</span>{{/replacedby}}
+                        {{#replaces}}<br><span class="badge badge-info ccrt-reg-smallbadge" title="{{#cleanstr}} ccrt_reg_t_replaces, local_rtocompliance {{/cleanstr}}" data-testid="badge-replaces-{{id}}">{{replaces}}</span>{{/replaces}}
+                    </td>
+                    <td>
+                        {{fullname}}
+                        {{#username}}<br><span class="text-muted ccrt-reg-small">{{#str}} ccrt_reg_username, local_rtocompliance, {{username}} {{/str}}</span>{{/username}}
+                        <br><span class="text-muted ccrt-reg-small">{{email}}</span>
+                    </td>
+                    <td>{{typelabel}}</td>
+                    <td>{{qualtxt}}</td>
+                    <td>{{issued}}</td>
+                    {{#studentstableexists}}
+                    <td>
+                        {{#usina}}<span class="text-muted">{{#str}} ccrt_reg_na, local_rtocompliance {{/str}}</span>{{/usina}}
+                        {{^usina}}
+                        {{#usiverified}}<span class="badge badge-success" data-testid="badge-usi-{{id}}">{{#str}} ccrt_reg_verified, local_rtocompliance {{/str}}</span>{{/usiverified}}
+                        {{#usiexempt}}<span class="badge badge-info" title="{{#cleanstr}} ccrt_reg_t_exempt_short, local_rtocompliance {{/cleanstr}}" data-testid="badge-usi-{{id}}">{{#str}} ccrt_reg_exempt, local_rtocompliance {{/str}}</span>{{/usiexempt}}
+                        {{#usinotverified}}<span class="badge badge-danger" data-testid="badge-usi-{{id}}">{{#str}} ccrt_reg_notverified, local_rtocompliance {{/str}}</span>{{/usinotverified}}
+                        {{/usina}}
+                    </td>
+                    {{/studentstableexists}}
+                    <td>
+                        {{#emailsent}}<span class="badge badge-success" data-testid="badge-email-{{id}}">{{#str}} ccrt_reg_sent, local_rtocompliance {{/str}}</span>{{/emailsent}}
+                        {{^emailsent}}<span class="badge badge-secondary" data-testid="badge-email-{{id}}">{{#str}} ccrt_reg_notsent, local_rtocompliance {{/str}}</span>{{/emailsent}}
+                    </td>
+                    <td class="text-nowrap">{{#actions}}{{> local_rtocompliance/certificates_actions }}{{/actions}}</td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{/istable}}
+    {{^istable}}
+    <div class="certificates-grid">
+        {{#rows}}
+        <div class="{{cardclass}}{{#faded}} ccrt-reg-faded{{/faded}}">
+            <h4>{{fullname}}</h4>
+            {{#username}}<p class="text-muted">{{#str}} ccrt_reg_usernamecolon, local_rtocompliance, {{username}} {{/str}}</p>{{/username}}
+            <p>{{typelabel}}</p>
+            <p><span class="certificate-number">{{certnumber}}</span></p>
+            {{#replacedby}}<p><span class="badge badge-secondary" title="{{#cleanstr}} ccrt_reg_t_replacedby, local_rtocompliance {{/cleanstr}}">{{replacedby}}</span></p>{{/replacedby}}
+            {{#replaces}}<p><span class="badge badge-info" title="{{#cleanstr}} ccrt_reg_t_replaces, local_rtocompliance {{/cleanstr}}">{{replaces}}</span></p>{{/replaces}}
+            <p>{{#str}} ccrt_reg_issuedcolon, local_rtocompliance, {{issued}} {{/str}}</p>
+            {{#qualname}}<p class="text-muted">{{qualcode}} {{qualname}}</p>{{/qualname}}
+            {{#showusi}}
+            {{#usiverified}}<p><span class="badge badge-success" title="{{#cleanstr}} ccrt_reg_t_usiverified, local_rtocompliance {{/cleanstr}}">{{#usiverifieddate}}{{#str}} ccrt_reg_usiverifiedon, local_rtocompliance, {{usiverifieddate}} {{/str}}{{/usiverifieddate}}{{^usiverifieddate}}{{#str}} ccrt_reg_usiverified, local_rtocompliance {{/str}}{{/usiverifieddate}}</span></p>{{/usiverified}}
+            {{#usiexempt}}<p><span class="badge badge-info" title="{{#cleanstr}} ccrt_reg_t_usiexempt, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_usiexempt, local_rtocompliance {{/str}}</span></p>{{/usiexempt}}
+            {{#usinotverified}}<p><span class="badge badge-danger" title="{{#cleanstr}} ccrt_reg_t_usinotverified, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_usinotverified, local_rtocompliance {{/str}}</span></p>{{/usinotverified}}
+            {{/showusi}}
+            <div class="certificate-actions ccrt-reg-cardactions">
+                {{#actions}}{{> local_rtocompliance/certificates_actions }}{{/actions}}
+            </div>
+        </div>
+        {{/rows}}
+    </div>
+    {{/istable}}
+    {{/hascerts}}
+
+    {{{pagingbar}}}
+
+    <div class="info-card info-accent-blue">
+        <h4>{{#str}} ccrt_reg_trans_title, local_rtocompliance {{/str}}</h4>
+        <p>{{#str}} ccrt_reg_trans_desc, local_rtocompliance {{/str}}</p>
+        <a href="{{transitionsurl}}" class="btn btn-secondary btn-sm" title="{{#cleanstr}} ccrt_reg_t_trans, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_trans_view, local_rtocompliance {{/str}}</a>
+        <a href="{{tgatransitionsurl}}" class="btn btn-outline-secondary btn-sm" target="_blank" title="{{#cleanstr}} ccrt_reg_t_tga, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_tga, local_rtocompliance {{/str}}</a>
+        <a href="{{asqafactsheet}}" class="btn btn-outline-secondary btn-sm" target="_blank" title="{{#cleanstr}} ccrt_reg_t_asqa, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_asqa, local_rtocompliance {{/str}}</a>
+    </div>
+</div>
+
+{{#istable}}
+<div id="rtoc-bulk-bar" class="ccrt-reg-bulkbar" style="visibility:hidden;" data-testid="bar-bulk-actions">
+    <span data-testid="text-bulk-count" class="ccrt-reg-bulkcount">{{{bulkselected}}}</span>
+    <button type="button" class="btn btn-sm btn-light ccrt-reg-bulkbtn ccrt-reg-bulkbtn-80" id="rtoc-bulk-email" data-testid="button-bulk-email" title="{{#cleanstr}} ccrt_reg_t_bulkemail, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_bulkemail, local_rtocompliance {{/str}}</button>
+    <button type="button" class="btn btn-sm btn-light ccrt-reg-bulkbtn ccrt-reg-bulkbtn-120" id="rtoc-bulk-zip" data-testid="button-bulk-zip" title="{{#cleanstr}} ccrt_reg_t_bulkzip, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_reg_bulkzip, local_rtocompliance {{/str}}</button>
+    <button type="button" class="btn btn-sm btn-light ccrt-reg-bulkbtn ccrt-reg-bulkbtn-100" id="rtoc-bulk-csv" data-testid="button-bulk-csv">{{#str}} ccrt_reg_bulkcsv, local_rtocompliance {{/str}}</button>
+    <button type="button" class="btn btn-sm btn-light ccrt-reg-bulkbtn ccrt-reg-bulkbtn-60 ccrt-reg-bulkclear" id="rtoc-bulk-clear" data-testid="button-bulk-clear">{{#str}} ccrt_reg_bulkclear, local_rtocompliance {{/str}}</button>
+</div>
+{{/istable}}

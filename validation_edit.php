@@ -44,13 +44,13 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/validation_edit.php', ['id' 
 $validation = null;
 if ($id) {
     $validation = $DB->get_record('local_rtocompliance_validations', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Validation Event');
+    $PAGE->set_title(get_string('gvle_edit_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('validation', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/validation.php'));
-    $PAGE->navbar->add('Edit Validation');
+    $PAGE->navbar->add(get_string('gvle_edit', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('New Validation Event');
+    $PAGE->set_title(get_string('gvle_new_title', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('validation', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/validation.php'));
-    $PAGE->navbar->add('New Validation');
+    $PAGE->navbar->add(get_string('gvle_new', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
@@ -291,9 +291,9 @@ $rtocapibase = rtrim(get_config('local_rtocompliance', 'apiurl') ?: 'https://lms
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($id ? 'Edit Validation' : 'New Validation', get_string('validation', 'local_rtocompliance'), '/local/rtocompliance/validation.php', 'validation');
-echo local_rtocompliance_page_banner($id ? 'Edit Validation' : 'New Validation');
-echo $OUTPUT->heading($id ? 'Edit Validation Event' : 'New Validation Event');
+echo local_rtocompliance_render_nav_header(get_string($id ? 'gvle_edit' : 'gvle_new', 'local_rtocompliance'), get_string('validation', 'local_rtocompliance'), '/local/rtocompliance/validation.php', 'validation');
+echo local_rtocompliance_page_banner(get_string($id ? 'gvle_edit' : 'gvle_new', 'local_rtocompliance'));
+echo $OUTPUT->heading(get_string($id ? 'gvle_edit_title' : 'gvle_new_title', 'local_rtocompliance'));
 
 // Advisory (audit P2): TAE Training Package products require independent validation
 // of assessment before the first assessment cohort, and the validator must be
@@ -302,29 +302,14 @@ echo $OUTPUT->heading($id ? 'Edit Validation Event' : 'New Validation Event');
 // (no schema change, no hard block) — rendered server-side for existing TAE
 // records and toggled client-side as the product code is typed for new records.
 $rtocistae = $validation && strpos(strtoupper((string) ($validation->productcode ?? '')), 'TAE') === 0;
-echo html_writer::tag(
-    'div',
-    html_writer::tag('strong', 'TAE independent validation reminder: ') .
-        'Assessments for TAE Training Package products must undergo independent validation of '
-        . 'assessment <strong>before the first assessment cohort</strong> (and thereafter on the '
-        . 'usual validation cycle). The validator must be <strong>independent</strong> — not the '
-        . 'person who designed or delivered the assessment being validated (Standard 1.5). '
-        . 'Record the independence declaration in the Independence section below.',
-    [
-            'id' => 'rtoc-tae-validation-advisory',
-            'class' => 'alert alert-info',
-            'style' => 'margin-bottom:12px;' . ($rtocistae ? '' : 'display:none;'),
-        ]
-);
-
-$form->display();
-
 // Toggle the TAE advisory as the user types/edits the product code (advisory only), and add the AI Suggest button.
 $PAGE->requires->js_call_amd('local_rtocompliance/validation_edit', 'init');
 
-// AI Suggest button — injected after the form renders so DOM is ready.
-echo '<div id="rtoc-val-ai-config"'
-    . ' data-api-base="' . s($rtocapibase) . '"'
-    . \local_rtocompliance\byok::page_attributes_html()
-    . ' style="display:none;"></div>';
+// The AI Suggest config div is rendered after the form so the DOM is ready.
+echo $OUTPUT->render_from_template('local_rtocompliance/validation_edit', [
+    'showadvisory' => $rtocistae,
+    'formhtml' => $form->render(),
+    'apibase' => $rtocapibase,
+    'byokattributes' => \local_rtocompliance\byok::page_attributes_html(),
+]);
 echo $OUTPUT->footer();

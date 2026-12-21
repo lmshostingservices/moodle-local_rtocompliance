@@ -42,10 +42,21 @@ defined('MOODLE_INTERNAL') || die();
 // guarded definition ABOVE the POST handler ensures the function is
 // in scope by the time the form is submitted.  Body is unchanged.
 if (!function_exists('local_rtocompliance_notify_admin_failure')) {
+    /**
+     * Email the site admin about a legacy checklist that needs review.
+     *
+     * @param object $student Student user.
+     * @param object $tas TAS record.
+     * @param object $suit Suitability record.
+     * @param array $answers Answer rows.
+     * @param array $answervals Answer values by answer id.
+     * @param array $evidencevals Evidence text by answer id.
+     * @param int $disabilityidx Index of the disability question.
+     */
     function local_rtocompliance_notify_admin_failure(object $student, object $tas, object $suit, $answers, array $answervals, array $evidencevals = [], int $disabilityidx = -1): void {
         global $CFG;
         $admin    = get_admin();
-        $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: 'Your RTO';
+        $rtoname  = get_config('local_rtocompliance', 'rtoname') ?: get_string('suitview_yourrto', 'local_rtocompliance');
         $viewurl  = $CFG->wwwroot . '/local/rtocompliance/suitability_view.php?id=' . $suit->id;
         $noreply  = core_user::get_noreply_user();
 
@@ -54,29 +65,36 @@ if (!function_exists('local_rtocompliance_notify_admin_failure')) {
             $v = $answervals[$a->id] ?? null;
             if ($idx === $disabilityidx) {
                 if ($v === 1) {
-                    $rows[] = ['DISABILITY DISCLOSED', $a->question, $evidencevals[$a->id] ?? ''];
+                    $rows[] = [get_string('kst_lg_flag_disability', 'local_rtocompliance'), $a->question, $evidencevals[$a->id] ?? ''];
                 }
             } else if ($v === 0 || $v === 2) {
-                $label = ($v === 2) ? 'UNSURE' : 'NO';
+                $label = get_string(($v === 2) ? 'kst_lg_flag_unsure' : 'kst_lg_flag_no', 'local_rtocompliance');
                 $rows[] = [$label, $a->question, $evidencevals[$a->id] ?? ''];
             }
         }
 
-        $subject = 'SUITABILITY (legacy): ' . fullname($student) . ' – ' . $tas->qualificationcode;
-        $body  = "A legacy suitability checklist has been submitted.\n\n";
-        $body .= "Student: " . fullname($student) . " <" . $student->email . ">\n";
-        $body .= "Qualification: " . $tas->qualificationcode . " " . $tas->qualificationname . "\n";
-        $body .= "Date: " . userdate(time()) . "\n\n";
+        $mail = (object)[
+            'student' => fullname($student),
+            'email' => $student->email,
+            'code' => $tas->qualificationcode,
+            'qualification' => $tas->qualificationcode . ' ' . $tas->qualificationname,
+        ];
+        // Plain-text email: one language string per line, laid out as before.
+        $subject = get_string('kst_lg_mail_subject', 'local_rtocompliance', $mail);
+        $body  = get_string('kst_lg_mail_intro', 'local_rtocompliance') . "\n\n";
+        $body .= get_string('kst_task_student', 'local_rtocompliance', $mail) . "\n";
+        $body .= get_string('kst_task_qualification', 'local_rtocompliance', $mail) . "\n";
+        $body .= get_string('kst_lg_mail_date', 'local_rtocompliance', userdate(time())) . "\n\n";
         if (!empty($rows)) {
-            $body .= "ITEMS REQUIRING REVIEW:\n";
+            $body .= get_string('kst_lg_mail_items', 'local_rtocompliance') . "\n";
             foreach ($rows as $r) {
                 $body .= "  [" . $r[0] . "] " . $r[1] . "\n";
                 if ($r[2] !== '') {
-                    $body .= "    Student explanation: " . $r[2] . "\n";
+                    $body .= "    " . get_string('kst_lg_mail_explanation', 'local_rtocompliance', $r[2]) . "\n";
                 }
             }
         }
-        $body .= "\nReview here: " . $viewurl . "\n\n" . $rtoname;
+        $body .= "\n" . get_string('kst_lg_mail_review', 'local_rtocompliance', $viewurl) . "\n\n" . $rtoname;
         email_to_user($admin, $noreply, $subject, $body);
     }
 }
@@ -92,14 +110,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $val = optional_param('q_' . $a->id, '', PARAM_ALPHANUM);
         $ev  = trim(optional_param('e_' . $a->id, '', PARAM_TEXT));
         if ($val !== '0' && $val !== '1' && $val !== '2') {
-            $errors[] = 'Please answer all questions.';
+            $errors[] = get_string('kst_lg_err_answerall', 'local_rtocompliance');
             break;
         }
         $answervals[$a->id]   = (int)$val;
         $evidencevals[$a->id] = substr($ev, 0, 2000);
     }
     if (!optional_param('declaration', '', PARAM_RAW)) {  // pipeline-ignore: PARAM_RAW — presence-only check; the value itself is never stored or printed
-        $errors[] = 'You must tick the declaration before submitting.';
+        $errors[] = get_string('kst_lg_err_tick', 'local_rtocompliance');
     }
     if (empty($errors)) {
         $answerslist    = array_values($answers);
@@ -128,83 +146,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             local_rtocompliance_notify_admin_failure($student, $tas, $suit, $answerslist, $answervals, $evidencevals, $disabilityidx);
         }
 
-        $msg = $allcriticalyes
-            ? 'Thank you, ' . s($student->firstname) . '. You have confirmed that you meet all entry requirements for ' . s($tas->qualificationcode . ' ' . $tas->qualificationname) . '. Your training provider will be in touch to finalise your enrolment.'
-            : 'Thank you, ' . s($student->firstname) . '. Your checklist has been received. You indicated that you may not meet one or more entry requirements. Your training provider has been notified and will contact you to discuss your options.';
-        $cls = $allcriticalyes ? 'rtoc-suit-success' : 'rtoc-suit-review';
-        $iconcls = $allcriticalyes ? 'Y' : '!';
-        $title = $allcriticalyes ? 'You are Suitable for Enrolment' : 'Checklist Requires Review';
-        echo html_writer::start_div('rtoc-suit-container rtoc-suit-legacy');
-        echo html_writer::start_div('rtoc-suit-card ' . $cls);
-        echo html_writer::tag('div', $iconcls, ['class' => 'rtoc-suit-icon rtoc-suit-icon-' . ($allcriticalyes ? 'success' : 'review')]);
-        echo html_writer::tag('h2', $title, ['class' => 'rtoc-suit-title']);
-        echo html_writer::tag('p', $msg, ['class' => 'rtoc-suit-desc']);
-        echo html_writer::end_div();
-        echo html_writer::end_div();
+        $msgdata = (object)[
+            'name' => s($student->firstname),
+            'qualification' => s($tas->qualificationcode . ' ' . $tas->qualificationname),
+        ];
+        echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form_legacy', [
+            'done' => [
+                'cls' => $allcriticalyes ? 'rtoc-suit-success' : 'rtoc-suit-review',
+                'iconcls' => $allcriticalyes ? 'success' : 'review',
+                'icon' => $allcriticalyes ? 'Y' : '!',
+                'title' => get_string($allcriticalyes ? 'kst_lg_title_suitable' : 'kst_lg_title_review', 'local_rtocompliance'),
+                'message' => get_string($allcriticalyes ? 'kst_lg_msg_suitable' : 'kst_lg_msg_review', 'local_rtocompliance', $msgdata),
+            ],
+        ]);
         return;
     }
 }
 
-
-echo html_writer::start_div('rtoc-suit-container rtoc-suit-legacy');
-echo html_writer::start_div('rtoc-suit-card');
-echo html_writer::start_div('rtoc-suit-header');
-echo html_writer::tag('h1', 'Pre-Enrolment Suitability Checklist (legacy)');
-echo html_writer::tag('p', 'Student: <strong>' . s(fullname($student)) . '</strong>');
-echo html_writer::tag('p', 'Qualification: ' . s($tas->qualificationcode . ' ' . $tas->qualificationname));
-echo html_writer::end_div();
-
-echo html_writer::start_div('rtoc-suit-intro');
-echo '<p>This checklist was sent before the new evidence-based review was rolled out.  Please complete it as you would have, and your training provider will follow up.</p>';
-echo html_writer::end_div();
-
-if (!empty($errors)) {
-    echo html_writer::tag('div', end($errors), ['class' => 'rtoc-suit-error-msg']);
-}
-
-echo html_writer::start_tag('form', ['method' => 'post', 'action' => '', 'novalidate' => 'novalidate']);
-
+$questions = [];
 $total = count($answers);
 $i = 1;
 foreach ($answers as $a) {
     $prevval     = isset($answervals[$a->id]) ? $answervals[$a->id] : ($a->answer ?? null);
-    $prevevidence = $evidencevals[$a->id] ?? ($a->evidence ?? '');
-    $showev = ($prevval === 1) ? '1' : '0';
-
-    echo html_writer::start_div('rtoc-suit-question', ['data-show-evidence' => $showev]);
-    echo html_writer::tag('div', 'Requirement ' . $i . ' of ' . $total, ['class' => 'rtoc-suit-question-num']);
-    echo html_writer::tag('div', s($a->question), ['class' => 'rtoc-suit-question-text']);
-
-    echo html_writer::start_div('rtoc-suit-radio-group');
-    $yc = ($prevval === 1) ? ' checked' : '';
-    $uc = ($prevval === 2) ? ' checked' : '';
-    $nc = ($prevval === 0) ? ' checked' : '';
-    echo '<label class="rtoc-suit-radio-label"><input type="radio" name="q_' . $a->id . '" value="1"' . $yc . ' required> Yes</label>';
-    echo '<label class="rtoc-suit-radio-label"><input type="radio" name="q_' . $a->id . '" value="2"' . $uc . '> Unsure</label>';
-    echo '<label class="rtoc-suit-radio-label"><input type="radio" name="q_' . $a->id . '" value="0"' . $nc . '> No</label>';
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('rtoc-suit-evidence');
-    echo '<label for="e_' . $a->id . '">If you selected Yes, please list any evidence (optional):</label>';
-    echo '<textarea id="e_' . $a->id . '" name="e_' . $a->id . '" rows="2" maxlength="2000">' . s($prevevidence) . '</textarea>';
-    echo html_writer::end_div();
-
-    echo html_writer::end_div();
+    $questions[] = [
+        'id' => $a->id,
+        'showev' => ($prevval === 1) ? '1' : '0',
+        'number' => get_string('kst_lg_reqnum', 'local_rtocompliance', (object)['num' => $i, 'total' => $total]),
+        'question' => $a->question,
+        'yes' => $prevval === 1,
+        'unsure' => $prevval === 2,
+        'no' => $prevval === 0,
+        'evidence' => $evidencevals[$a->id] ?? ($a->evidence ?? ''),
+    ];
     $i++;
 }
 
-echo html_writer::start_div('rtoc-suit-confirm');
-echo '<label><input type="checkbox" name="declaration" value="1" required> I confirm that my responses above are true and accurate to the best of my knowledge.</label>';
-echo html_writer::end_div();
-
-echo html_writer::start_div('rtoc-suit-submit');
-echo '<button type="submit">Submit Checklist</button>';
-echo html_writer::end_div();
-
-echo html_writer::end_tag('form');
-echo html_writer::end_div();
-echo html_writer::tag('p', s($rtoname), ['style' => 'text-align:center;color:#888;font-size:0.82rem;margin-top:18px']);
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/suitability_form_legacy', [
+    'form' => [
+        'studentline' => get_string('kst_hdr_student', 'local_rtocompliance', s(fullname($student))),
+        'qualline' => get_string('kst_hdr_qualification', 'local_rtocompliance', s($tas->qualificationcode . ' ' . $tas->qualificationname)),
+        'error' => !empty($errors) ? end($errors) : '',
+        'questions' => $questions,
+        'rtoname' => $rtoname,
+    ],
+]);
 
 $PAGE->requires->js_call_amd('local_rtocompliance/pages', 'legacyEvidence');
 

@@ -92,7 +92,7 @@ class trainer_edit_form extends moodleform {
             500
         );
 
-        $useroptions = ['' => 'Select a user...'];
+        $useroptions = ['' => get_string('tre_selectuser', 'local_rtocompliance')];
         foreach ($users as $user) {
             $useroptions[$user->id] = fullname($user) . ' (' . $user->email . ')';
         }
@@ -116,18 +116,18 @@ class trainer_edit_form extends moodleform {
         $mform->addHelpButton('credentials', 'trainers', 'local_rtocompliance');
 
         $taeoptions = [
-            '' => 'Select TAE Credential...',
-            'TAE40110' => 'TAE40110 - Certificate IV in Training and Assessment (accepted, no additional units required)',
-            'TAE40116' => 'TAE40116 - Certificate IV in Training and Assessment',
-            'TAE40122' => 'TAE40122 - Certificate IV in Training and Assessment (current)',
-            'TAE50116' => 'TAE50116 - Diploma of Vocational Education and Training',
-            'TAE50122' => 'TAE50122 - Diploma of Vocational Education and Training (current)',
-            'TAE50216' => 'TAE50216 - Diploma of Training Design and Development',
-            'TAESS00011' => 'TAESS00011 - Assessor Skill Set (assessment under direction only)',
-            'TAESS00024' => 'TAESS00024 - Assessor Skill Set (updated version of TAESS00011; assessment under direction only)',
-            'TAESS00019' => 'TAESS00019 - Enterprise Trainer Skill Set (training under direction only)',
-            'Working Towards' => 'Working Towards TAE (requires supervision)',
-            'Other' => 'Other TAE qualification',
+            '' => get_string('tre_selecttaecredenti', 'local_rtocompliance'),
+            'TAE40110' => get_string('tre_tae40110certificivtraini', 'local_rtocompliance'),
+            'TAE40116' => get_string('tre_tae40116certificivtraini', 'local_rtocompliance'),
+            'TAE40122' => get_string('tre_tae40122certificivtraini', 'local_rtocompliance'),
+            'TAE50116' => get_string('tre_tae50116diplomavocatione', 'local_rtocompliance'),
+            'TAE50122' => get_string('tre_tae50122diplomavocatione', 'local_rtocompliance'),
+            'TAE50216' => get_string('tre_tae50216diplomatrainingd', 'local_rtocompliance'),
+            'TAESS00011' => get_string('tre_taess000assessorskillset2', 'local_rtocompliance'),
+            'TAESS00024' => get_string('tre_taess000assessorskillset', 'local_rtocompliance'),
+            'TAESS00019' => get_string('tre_taess000enterpritrainers', 'local_rtocompliance'),
+            'Working Towards' => get_string('tre_tae_wt', 'local_rtocompliance'),
+            'Other' => get_string('tre_tae_other', 'local_rtocompliance'),
         ];
         $mform->addElement('select', 'taecredential', get_string('trainer_taecredential', 'local_rtocompliance'), $taeoptions);
         $mform->addHelpButton('taecredential', 'taecredential_help_long', 'local_rtocompliance');
@@ -137,14 +137,14 @@ class trainer_edit_form extends moodleform {
         $mform->addElement(
             'date_selector',
             'wtstartdate',
-            'Working Towards commencement date (starts the 2-year deadline)',
+            get_string('tre_workingtowardscommenceda', 'local_rtocompliance'),
             ['optional' => true]
         );
         $mform->addElement(
             'static',
             'wtstartdatehelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Only used when the TAE Credential above is set to <strong>Working Towards</strong>. The trainer must complete their full TAE within <strong>2 years</strong> of this date. This field is cleared automatically if the credential is not "Working Towards".</div>'
+            \html_writer::div(get_string('tre_alert1', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
         if ($trainer && ($trainer->taecredential ?? '') === 'Working Towards' && !empty($trainer->wtdeadline)) {
             $deadlineclass = ($trainer->wtdeadline < time()) ? 'alert-danger' : 'alert-warning';
@@ -152,39 +152,39 @@ class trainer_edit_form extends moodleform {
                 'static',
                 'wtdeadlinedisplay',
                 '',
-                '<div class="alert ' . $deadlineclass . '" style="margin-bottom: 12px;"><strong>2-year TAE completion deadline:</strong> '
-                    . userdate($trainer->wtdeadline, '%d %b %Y')
-                . (($trainer->wtdeadline < time()) ? ' <strong>(OVERDUE)</strong>' : '') . '</div>'
+                html_writer::div(
+                    get_string(
+                        ($trainer->wtdeadline < time()) ? 'tre_wtdeadline_overdue' : 'tre_wtdeadline',
+                        'local_rtocompliance',
+                        userdate($trainer->wtdeadline, '%d %b %Y')
+                    ),
+                    'alert ' . $deadlineclass . ' tre-alert'
+                )
             );
         }
 
-        $mform->addElement('date_selector', 'taedateachieved', 'Date Achieved', ['optional' => true]);
+        $mform->addElement('date_selector', 'taedateachieved', get_string('tre_dateachieved', 'local_rtocompliance'), ['optional' => true]);
         $mform->addHelpButton('taedateachieved', 'taedateachieved', 'local_rtocompliance');
 
-        $mform->addElement('date_selector', 'taeexpirydate', 'TAE Expiry Date (leave blank if no expiry)', ['optional' => true]);
+        $mform->addElement('date_selector', 'taeexpirydate', get_string('tre_taeexpirydateleave', 'local_rtocompliance'), ['optional' => true]);
         $mform->addElement(
             'static',
             'taeexpiryhelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;"><strong>Important:</strong> TAE qualifications typically do NOT expire. Leave this field blank for "Current forever" status. Only set an expiry date if there is a specific expiry requirement.<br><br>
-            <strong>Status Calculation:</strong><br>
-            - No expiry date = <span style="color: green;">Current</span> (indefinitely)<br>
-            - Expiry date in future = <span style="color: green;">Current</span><br>
-            - Expiry within 30 days = <span style="color: orange;">Expiring</span><br>
-            - Expiry in past = <span style="color: red;">Expired</span></div>'
+            \html_writer::div(get_string('tre_alert2', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
 
         $credentialroles = [
-            '1A' => '1A - Full TAE, vocational qualification, current industry (independent trainer/assessor)',
-            '1B' => '1B - Full TAE, industry expert partnership (trainer only)',
-            '1C' => '1C - Working towards TAE, vocational qualification (supervised)',
-            '1D' => '1D - Working towards TAE, industry expert partnership (supervised)',
-            '1E' => '1E - Secondary teaching qualification holder',
-            '2A' => '2A - Industry expert, no TAE, paired with TAE holder for training',
-            '2B' => '2B - Industry expert assisting assessment under direction',
-            '2C' => '2C - Industry expert, assessment judgement only',
-            '3A' => '3A - Validator with TAE qualification',
-            '3B' => '3B - Industry expert validator',
+            '1A' => get_string('tre_1afulltaevocation', 'local_rtocompliance'),
+            '1B' => get_string('tre_1bfulltaeindustry', 'local_rtocompliance'),
+            '1C' => get_string('tre_1cworkingtowardstae', 'local_rtocompliance'),
+            '1D' => get_string('tre_1dworkingtowardstae', 'local_rtocompliance'),
+            '1E' => get_string('tre_1esecondarteachingqualif', 'local_rtocompliance'),
+            '2A' => get_string('tre_2aindustryexpertno', 'local_rtocompliance'),
+            '2B' => get_string('tre_2bindustryexpertassistin', 'local_rtocompliance'),
+            '2C' => get_string('tre_2cindustryexpertassessme', 'local_rtocompliance'),
+            '3A' => get_string('tre_3avalidatotaequalific', 'local_rtocompliance'),
+            '3B' => get_string('tre_3bindustryexpertvalidato', 'local_rtocompliance'),
         ];
         // FIX-RTO-TESTER-FEEDBACK-MAY1 #2/3/4: replaced the addGroup('<br>'...)
         // checkbox stack (which produced a boxed list with uneven spacing because
@@ -218,38 +218,38 @@ class trainer_edit_form extends moodleform {
             'static',
             'roleshelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">You can select multiple roles if the trainer operates in different capacities. Most trainers are 1A (fully credentialed). Roles 1C, 1D, 2A, 2B require documented supervision.</div>'
+            \html_writer::div(get_string('tre_alert3', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
 
         $mform->addElement(
             'static',
             'asqalink',
             '',
-            '<a href="https://www.asqa.gov.au/how-we-regulate/revised-standards-rtos/practice-guides/practice-guide-credential-policy" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">View ASQA Credential Policy Guide</a>'
+            html_writer::link(
+                'https://www.asqa.gov.au/how-we-regulate/revised-standards-rtos/practice-guides/practice-guide-credential-policy',
+                get_string('tre_asqaguide', 'local_rtocompliance'),
+                ['target' => '_blank', 'rel' => 'noopener noreferrer', 'class' => 'btn btn-sm btn-outline-secondary']
+            )
         );
 
-        $mform->addElement('header', 'vocational', 'Vocational Qualifications');
+        $mform->addElement('header', 'vocational', get_string('tre_vocationqualific', 'local_rtocompliance'));
 
         $mform->addElement(
             'static',
             'vocqualhelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;"><strong>Important:</strong> This section is for vocational qualifications (e.g., Certificate III, IV, Diploma in the industry area) - NOT teaching qualifications like a Bachelor of Education. These demonstrate industry expertise.<br><br>
-            <strong>Examples of vocational qualifications:</strong><br>
-            - Certificate III in Individual Support (CHC33021)<br>
-            - Certificate IV in Fitness (SIS40221)<br>
-            - Diploma of Business (BSB50120)<br>
-            - Diploma of Work Health and Safety (BSB51319)<br><br>
-            You can search for qualifications at <a href="https://training.gov.au" target="_blank">training.gov.au</a></div>'
+            \html_writer::div(get_string('tre_alert4', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
 
         $mform->addElement(
             'textarea',
             'vocationalqualifications',
-            'Vocational Qualifications (from TGA)',
-            ['rows' => 4, 'cols' => 60, 'placeholder' => 'BSB50420 - Diploma of Leadership and Management (2022)
-CHC50121 - Diploma of Early Childhood Education and Care (2021)
-SIS40221 - Certificate IV in Fitness (2023)']
+            get_string('tre_vocationqualifictga', 'local_rtocompliance'),
+            ['rows' => 4, 'cols' => 60, 'placeholder' => implode("\n", [
+                get_string('tre_vocqual_ph1', 'local_rtocompliance'),
+                get_string('tre_vocqual_ph2', 'local_rtocompliance'),
+                get_string('tre_vocqual_ph3', 'local_rtocompliance'),
+            ])]
         );
         $mform->setType('vocationalqualifications', PARAM_TEXT);
         $mform->addHelpButton('vocationalqualifications', 'vocationalqualifications_help_long', 'local_rtocompliance');
@@ -258,25 +258,24 @@ SIS40221 - Certificate IV in Fitness (2023)']
             'static',
             'voccomphelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;"><strong>Evidence of Vocational Competency and Currency</strong><br>
-            Select all evidence types that demonstrate this trainer\'s vocational competency relevant to the qualification being delivered and assessed. This aligns with Standard 3.3(2) of the Standards for RTOs 2025.</div>'
+            \html_writer::div(get_string('tre_alert5', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
 
         $vocationalevidencetypes = [
-            'qual_level' => 'Relevant vocational qualification(s) at least to the level being delivered and assessed',
-            'industry_employment' => 'Current industry employment or recent work experience in the relevant field',
-            'resume_cv' => 'Detailed resume/CV outlining industry roles and responsibilities',
-            'position_descriptions' => 'Position descriptions aligned to industry job roles',
-            'employer_references' => 'Employer references or statements of service confirming industry experience',
-            'industry_licences' => 'Industry licences, registrations, or tickets (where required)',
-            'professional_membership' => 'Membership of relevant industry associations or professional bodies',
-            'industry_pd' => 'Participation in industry-based professional development (workshops, seminars, technical training)',
-            'workplace_projects' => 'Engagement in workplace projects or consulting activities relevant to the qualification',
-            'industry_consultation' => 'Industry consultation records (meetings, site visits, advisory input)',
-            'currency_updates' => 'Evidence of maintaining currency (procedure updates, equipment changes, standards revisions)',
-            'vocational_hours' => 'Log of vocational practice hours (where applicable)',
-            'cpd_vocational' => 'CPD records related to vocational skills',
-            'current_practices' => 'Evidence of applying current industry practices in training and assessment materials',
+            'qual_level' => get_string('tre_relevantvocationqualific', 'local_rtocompliance'),
+            'industry_employment' => get_string('tre_currentindustryemploymer', 'local_rtocompliance'),
+            'resume_cv' => get_string('tre_detailedresumecvoutlinin', 'local_rtocompliance'),
+            'position_descriptions' => get_string('tre_positiondescriptalignedi', 'local_rtocompliance'),
+            'employer_references' => get_string('tre_employerreferencstatemen', 'local_rtocompliance'),
+            'industry_licences' => get_string('tre_industrylicencesregistra', 'local_rtocompliance'),
+            'professional_membership' => get_string('tre_membershrelevantindustry', 'local_rtocompliance'),
+            'industry_pd' => get_string('tre_participindustrybasedpro', 'local_rtocompliance'),
+            'workplace_projects' => get_string('tre_engagemeworkplacprojects', 'local_rtocompliance'),
+            'industry_consultation' => get_string('tre_industryconsultarecordsm', 'local_rtocompliance'),
+            'currency_updates' => get_string('tre_evidencemaintaincurrency', 'local_rtocompliance'),
+            'vocational_hours' => get_string('tre_logvocationpracticehours', 'local_rtocompliance'),
+            'cpd_vocational' => get_string('tre_cpdrecordsrelatedvocatio', 'local_rtocompliance'),
+            'current_practices' => get_string('tre_evidenceapplyingcurrenti', 'local_rtocompliance'),
         ];
 
         // FIX-RTO-TESTER-FEEDBACK-MAY1 #2/3/4: see credentialrolesgroup above.
@@ -288,7 +287,7 @@ SIS40221 - Certificate IV in Fitness (2023)']
         $mform->addGroup(
             $evidencegroup,
             'vocationalcompetencygroup',
-            'Vocational Competency Evidence (select all that apply)',
+            get_string('tre_vocationcompetenevidence', 'local_rtocompliance'),
             '<br>',
             false
         );
@@ -297,20 +296,27 @@ SIS40221 - Certificate IV in Fitness (2023)']
         $mform->addElement(
             'textarea',
             'vocationalcompetencynotes',
-            'Additional Vocational Competency Notes',
-            ['rows' => 2, 'cols' => 60, 'placeholder' => 'Any additional notes about vocational competency...']
+            get_string('tre_additionvocationcompeten', 'local_rtocompliance'),
+            ['rows' => 2, 'cols' => 60, 'placeholder' => get_string('tre_additionnotesaboutvocati', 'local_rtocompliance')]
         );
         $mform->setType('vocationalcompetencynotes', PARAM_TEXT);
 
-        $mform->addElement('date_selector', 'vocationalcompetencydate', 'Competency Verified Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'vocationalcompetencydate', get_string('tre_competenverifieddate', 'local_rtocompliance'), ['optional' => true]);
 
         $mform->addElement(
             'static',
             'voccompactivities',
-            'Vocational Competency Activities',
-            '<div id="voccomp-activities-summary"></div>' .
-                '<a href="#" id="manage-voccomp-btn" class="btn btn-primary" style="margin-top: 10px;">Manage Vocational Competency Activities</a>' .
-            '<p class="text-muted" style="margin-top: 8px;"><small>Save this trainer first, then click the button to record multiple vocational competency activities with evidence uploads.</small></p>'
+            get_string('tre_vocationcompetenactiviti', 'local_rtocompliance'),
+            html_writer::div('', '', ['id' => 'voccomp-activities-summary']) .
+                html_writer::link('#', get_string('tre_managevoccomp', 'local_rtocompliance'), [
+                    'id' => 'manage-voccomp-btn',
+                    'class' => 'btn btn-primary tre-mt10',
+                ]) .
+                html_writer::tag(
+                    'p',
+                    html_writer::tag('small', get_string('tre_managevoccomp_help', 'local_rtocompliance')),
+                    ['class' => 'text-muted tre-mt8']
+                )
         );
 
         $mform->addElement('header', 'industry', get_string('trainer_industrycurrency', 'local_rtocompliance'));
@@ -318,8 +324,8 @@ SIS40221 - Certificate IV in Fitness (2023)']
         $mform->addElement(
             'text',
             'industryexperienceyears',
-            'Industry Experience (Years)',
-            ['size' => 5, 'placeholder' => 'e.g. 8']
+            get_string('tre_industryexperienyears', 'local_rtocompliance'),
+            ['size' => 5, 'placeholder' => get_string('tre_industryexp_ph', 'local_rtocompliance')]
         );
         $mform->setType('industryexperienceyears', PARAM_INT);
         $mform->addHelpButton('industryexperienceyears', 'industryexperienceyears', 'local_rtocompliance');
@@ -327,66 +333,70 @@ SIS40221 - Certificate IV in Fitness (2023)']
             'static',
             'industryexphelp',
             '',
-            '<small class="text-muted">Enter the number of years of industry experience <strong>directly relevant to the qualifications being delivered and assessed</strong>. This must be supported by resume/CV evidence.</small>'
+            html_writer::tag('small', get_string('tre_industryexp_help', 'local_rtocompliance'), ['class' => 'text-muted'])
         );
 
         $mform->addElement(
             'static',
             'currencyexplain',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;"><strong>Industry Currency Activities</strong><br>
-            ASQA Standards 2025 require trainers to demonstrate current industry skills through multiple activities. Use the Industry Currency Activities page to record employment, consulting, professional memberships, conferences, and other ongoing industry connections.<br><br>
-            <strong>Record multiple activities</strong> to provide comprehensive evidence of your industry currency.<br><br>
-            <a href="https://www.asqa.gov.au/how-we-regulate/revised-standards-rtos/practice-guides/practice-guide-credential-policy" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">View ASQA Trainer Credential Policy</a></div>'
+            \html_writer::div(get_string('tre_alert6', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
 
         $mform->addElement(
             'static',
             'currencyactivities',
-            'Currency Activities',
-            '<div id="currency-activities-summary"></div>' .
-                '<a href="#" id="manage-currency-btn" class="btn btn-primary" style="margin-top: 10px;">Manage Industry Currency Activities</a>' .
-            '<p class="text-muted" style="margin-top: 8px;"><small>Save this trainer first, then click the button to manage multiple currency activities.</small></p>'
+            get_string('tre_currencyactiviti', 'local_rtocompliance'),
+            html_writer::div('', '', ['id' => 'currency-activities-summary']) .
+                html_writer::link('#', get_string('tre_managecurrency', 'local_rtocompliance'), [
+                    'id' => 'manage-currency-btn',
+                    'class' => 'btn btn-primary tre-mt10',
+                ]) .
+                html_writer::tag(
+                    'p',
+                    html_writer::tag('small', get_string('tre_managecurrency_help', 'local_rtocompliance')),
+                    ['class' => 'text-muted tre-mt8']
+                )
         );
 
-        $mform->addElement('header', 'llnvet', 'LLN Capability &amp; VET Currency');
+        $mform->addElement('header', 'llnvet', get_string('tre_llncapabiliampvet', 'local_rtocompliance'));
 
         $mform->addElement(
             'select',
             'llncapability',
-            'LLN Capability',
+            get_string('tre_llncapabili', 'local_rtocompliance'),
             [
-                ''          => 'Not recorded',
-                'ACSF 1-2'  => 'ACSF Level 1–2 (can support entry-level learners)',
-                'ACSF 3'    => 'ACSF Level 3 (can support most VET learners)',
-                'ACSF 4-5'  => 'ACSF Level 4–5 (can support diploma/advanced diploma learners)',
-                'qualified' => 'Formally qualified LLN practitioner',
-                'trained'   => 'LLN awareness training completed',
-                'na'        => 'Not applicable to this trainer\'s scope',
+                ''          => get_string('tre_notrecorded', 'local_rtocompliance'),
+                'ACSF 1-2'  => get_string('tre_acsflevel12', 'local_rtocompliance'),
+                'ACSF 3'    => get_string('tre_acsflevel3can', 'local_rtocompliance'),
+                'ACSF 4-5'  => get_string('tre_acsflevel45', 'local_rtocompliance'),
+                'qualified' => get_string('tre_formallyqualifiellnpract', 'local_rtocompliance'),
+                'trained'   => get_string('tre_llnawarenestrainingcompl', 'local_rtocompliance'),
+                'na'        => get_string('tre_notapplicabtrainers', 'local_rtocompliance'),
             ]
         );
         $mform->setType('llncapability', PARAM_TEXT);
         $mform->addHelpButton('llncapability', 'llncapability', 'local_rtocompliance');
 
-        $mform->addElement('date_selector', 'vetcurrencydate', 'VET Currency Date (Date trainer last taught/assessed in VET)', ['optional' => true]);
+        $mform->addElement('date_selector', 'vetcurrencydate', get_string('tre_vetcurrencydatedate', 'local_rtocompliance'), ['optional' => true]);
         $mform->addHelpButton('vetcurrencydate', 'vetcurrencydate', 'local_rtocompliance');
 
-        $mform->addElement('date_selector', 'industrycurrencydate', 'Industry Currency Date (Date trainer last worked in their industry)', ['optional' => true]);
+        $mform->addElement('date_selector', 'industrycurrencydate', get_string('tre_industrycurrencydatedate', 'local_rtocompliance'), ['optional' => true]);
         $mform->addHelpButton('industrycurrencydate', 'industrycurrencydate', 'local_rtocompliance');
 
-        $mform->addElement('header', 'resume', 'Resume/CV Upload');
+        $mform->addElement('header', 'resume', get_string('tre_resumecvupload', 'local_rtocompliance'));
 
         $mform->addElement(
             'static',
             'resumehelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom: 12px;">Upload your resume/CV that documents your <strong>industry experience</strong> (not just teaching/training experience). This should show your vocational work history in the areas you train and assess.</div>'
+            \html_writer::div(get_string('tre_alert7', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
 
         $mform->addElement(
             'filepicker',
             'resumefile',
-            'Resume/CV Document',
+            get_string('tre_resumecvdocument', 'local_rtocompliance'),
             null,
             [
                 'maxbytes' => 10485760,
@@ -410,95 +420,95 @@ SIS40221 - Certificate IV in Fitness (2023)']
             'static',
             'signoffhelp',
             '',
-            '<div class="alert alert-warning" style="margin-bottom: 12px;">RTO Manager verification that this trainer\'s credentials have been verified against original documents and they are approved to deliver/assess mapped training products.</div>'
+            \html_writer::div(get_string('tre_alert8', 'local_rtocompliance'), 'alert alert-warning tre-alert')
         );
 
         $mform->addElement(
             'advcheckbox',
             'managersignoff',
             get_string('manager_signoff', 'local_rtocompliance'),
-            'I confirm credentials have been verified and this trainer is approved'
+            get_string('tre_iconfirmcredentihave', 'local_rtocompliance')
         );
         $mform->addHelpButton('managersignoff', 'manager_signoff', 'local_rtocompliance');
 
-        $mform->addElement('header', 'wwcc', 'Working With Children Check (WWCC / Blue Card)');
+        $mform->addElement('header', 'wwcc', get_string('tre_workingchildrencheckwwcc', 'local_rtocompliance'));
         $mform->addElement(
             'static',
             'wwcchelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom:12px;">Record your trainer\'s current WWCC, Blue Card, Working with Vulnerable People card, or state equivalent. Mark N/A if the trainer does not work with people under 18.</div>'
+            \html_writer::div(get_string('tre_alert9', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
         $mform->addElement(
             'select',
             'wwccstatus',
-            'WWCC Status',
+            get_string('tre_wwccstatus', 'local_rtocompliance'),
             [
-                '' => 'Not recorded',
-                'current'  => 'Current',
-                'pending'  => 'Pending / Applied',
-                'expired'  => 'Expired',
-                'na'       => 'Not Applicable (N/A)',
+                '' => get_string('tre_notrecorded', 'local_rtocompliance'),
+                'current'  => get_string('tre_current', 'local_rtocompliance'),
+                'pending'  => get_string('tre_pendingapplied', 'local_rtocompliance'),
+                'expired'  => get_string('tre_expired', 'local_rtocompliance'),
+                'na'       => get_string('tre_notapplicabn', 'local_rtocompliance'),
             ]
         );
         $mform->setType('wwccstatus', PARAM_ALPHA);
-        $mform->addElement('text', 'wwccnumber', 'WWCC / Card Number', ['size' => 30, 'maxlength' => 30]);
+        $mform->addElement('text', 'wwccnumber', get_string('tre_wwcccardnumber', 'local_rtocompliance'), ['size' => 30, 'maxlength' => 30]);
         $mform->setType('wwccnumber', PARAM_TEXT);
         $mform->addElement(
             'select',
             'wwccstate',
-            'Issuing State',
+            get_string('tre_issuingstate', 'local_rtocompliance'),
             [
-                '' => 'Select state',
+                '' => get_string('tre_selectstate', 'local_rtocompliance'),
                 '01' => 'NSW', '02' => 'VIC', '03' => 'QLD',
                 '04' => 'SA', '05' => 'WA', '06' => 'TAS',
                 '07' => 'NT', '08' => 'ACT',
             ]
         );
         $mform->setType('wwccstate', PARAM_ALPHANUMEXT);
-        $mform->addElement('date_selector', 'wwccexpiry', 'WWCC Expiry Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'wwccexpiry', get_string('tre_wwccexpirydate', 'local_rtocompliance'), ['optional' => true]);
 
-        $mform->addElement('header', 'policecheck', 'National Police Certificate');
+        $mform->addElement('header', 'policecheck', get_string('tre_nationalpolicecertific', 'local_rtocompliance'));
         $mform->addElement(
             'static',
             'pchelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom:12px;">A current National Police Certificate is required for trainers who work with vulnerable people or in certain industry settings. Certificates typically expire after 3 years.</div>'
+            \html_writer::div(get_string('tre_alert10', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
         $mform->addElement(
             'select',
             'policecheckstatus',
-            'Police Check Status',
+            get_string('tre_policecheckstatus', 'local_rtocompliance'),
             [
-                '' => 'Not recorded',
-                'current'  => 'Current',
-                'pending'  => 'Pending',
-                'expired'  => 'Expired',
-                'na'       => 'Not Applicable (N/A)',
+                '' => get_string('tre_notrecorded', 'local_rtocompliance'),
+                'current'  => get_string('tre_current', 'local_rtocompliance'),
+                'pending'  => get_string('tre_pending', 'local_rtocompliance'),
+                'expired'  => get_string('tre_expired', 'local_rtocompliance'),
+                'na'       => get_string('tre_notapplicabn', 'local_rtocompliance'),
             ]
         );
         $mform->setType('policecheckstatus', PARAM_ALPHA);
-        $mform->addElement('text', 'policechecknumber', 'Police Check Reference Number', ['size' => 50, 'maxlength' => 50]);
+        $mform->addElement('text', 'policechecknumber', get_string('tre_policecheckreferencnumbe', 'local_rtocompliance'), ['size' => 50, 'maxlength' => 50]);
         $mform->setType('policechecknumber', PARAM_TEXT);
-        $mform->addElement('date_selector', 'policecheckdate', 'Date of Police Check', ['optional' => true]);
-        $mform->addElement('date_selector', 'policecheckexpiry', 'Police Check Expiry Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'policecheckdate', get_string('tre_datepolicecheck', 'local_rtocompliance'), ['optional' => true]);
+        $mform->addElement('date_selector', 'policecheckexpiry', get_string('tre_policecheckexpirydate', 'local_rtocompliance'), ['optional' => true]);
 
-        $mform->addElement('header', 'deliveryscope', 'Delivery Scope');
+        $mform->addElement('header', 'deliveryscope', get_string('tre_deliveryscope', 'local_rtocompliance'));
         $mform->addElement(
             'static',
             'scopehelp',
             '',
-            '<div class="alert alert-info" style="margin-bottom:12px;">Document the specific qualifications, skill sets, and units this trainer is approved to deliver and/or assess. This forms part of your ASQA T&amp;A Register evidence.</div>'
+            \html_writer::div(get_string('tre_alert11', 'local_rtocompliance'), 'alert alert-info tre-alert')
         );
         $mform->addElement(
             'textarea',
             'scopenotes',
-            'Approved Delivery Scope',
+            get_string('tre_approveddeliveryscope', 'local_rtocompliance'),
             ['rows' => 4, 'cols' => 60,
-            'placeholder' => 'e.g. BSB50420 Diploma of Leadership and Management — all units; TAE40122 Certificate IV in Training and Assessment — units TAEDES401, TAEDES402, TAEASS401']
+            'placeholder' => get_string('tre_egbsb50420diploma', 'local_rtocompliance')]
         );
         $mform->setType('scopenotes', PARAM_TEXT);
 
-        $mform->addElement('textarea', 'notes', 'Notes', ['rows' => 3, 'cols' => 60]);
+        $mform->addElement('textarea', 'notes', get_string('tre_notes', 'local_rtocompliance'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
         $this->add_action_buttons(true, $trainer ? get_string('savechanges') : get_string('add'));
@@ -509,13 +519,13 @@ SIS40221 - Certificate IV in Fitness (2023)']
         $errors = parent::validation($data, $files);
 
         if (empty($data['id']) && empty($data['userid'])) {
-            $errors['userid'] = 'Please select a user';
+            $errors['userid'] = get_string('tre_pleaseselectuser', 'local_rtocompliance');
         }
 
         if (empty($data['id']) && !empty($data['userid'])) {
             $existing = $DB->get_record('local_rtocompliance_trainers', ['userid' => $data['userid']]);
             if ($existing) {
-                $errors['userid'] = 'This user is already a registered trainer';
+                $errors['userid'] = get_string('tre_useralreadyregistertrain', 'local_rtocompliance');
             }
         }
 
@@ -663,13 +673,13 @@ if ($form->is_cancelled()) {
     if (!empty($data->managersignoff)) {
         if (empty($record->taecredential)) {
             $signoffblocked = true;
-            $signoffblockmsg = 'Manager sign-off was NOT recorded: this trainer has no TAE credential set. A trainer cannot be approved without a credential.';
+            $signoffblockmsg = get_string('tre_managersignoffwas2', 'local_rtocompliance');
         } else if (
             $record->taecredential === 'Working Towards'
                 && !empty($record->wtdeadline) && $record->wtdeadline < time()
         ) {
             $signoffblocked = true;
-            $signoffblockmsg = 'Manager sign-off was NOT recorded: this Working Towards trainer has passed their 2-year TAE completion deadline. Sign-off is blocked until the full TAE is achieved.';
+            $signoffblockmsg = get_string('tre_managersignoffwas', 'local_rtocompliance');
         }
     }
 
@@ -762,77 +772,72 @@ echo html_writer::tag(
 echo local_rtocompliance_render_nav_header($id ? get_string('edit_trainer', 'local_rtocompliance') : get_string('add_trainer', 'local_rtocompliance'), get_string('trainers', 'local_rtocompliance'), '/local/rtocompliance/trainers.php', 'trainers');
 echo local_rtocompliance_page_banner($id ? get_string('edit_trainer', 'local_rtocompliance') : get_string('add_trainer', 'local_rtocompliance'));
 
-echo html_writer::start_div('', ['style' => 'max-width: 800px; margin: 0 auto; padding: 20px;']);
+echo html_writer::start_div('tre-wrap');
 
 if ($trainer) {
-    echo html_writer::start_div('', ['style' => 'margin-bottom: 20px;']);
+    echo html_writer::start_div('tre-mb20');
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $id, 'delete' => 1, 'sesskey' => sesskey()]),
-        'Delete Trainer',
-        ['class' => 'btn btn-sm btn-outline-danger', 'data-rtoc-confirm' => 'Are you sure you want to delete this trainer record?']
+        get_string('tre_delete', 'local_rtocompliance'),
+        [
+            'class' => 'btn btn-sm btn-outline-danger',
+            'data-rtoc-confirm' => get_string('tre_delete_confirm', 'local_rtocompliance'),
+        ]
     );
     echo html_writer::end_div();
 
     $currencyactivities = $DB->get_records('local_rtocompliance_trainer_currency', ['trainerid' => $trainer->id], 'ongoing DESC, startdate DESC');
     $ongoingcount = 0;
-    $totalcount = count($currencyactivities);
+    $items = [];
     foreach ($currencyactivities as $act) {
         if ($act->ongoing) {
             $ongoingcount++;
         }
+        $items[] = [
+            'ongoing' => !empty($act->ongoing),
+            'itemtitle' => $act->title,
+            'suffixhtml' => $act->organisation
+                ? ' ' . get_string('tre_at', 'local_rtocompliance', s($act->organisation))
+                : '',
+        ];
     }
-
-    $currencysummaryhtml = '';
-    if ($totalcount > 0) {
-        $currencysummaryhtml = '<div class="alert alert-success" style="margin-bottom: 10px;">';
-        $currencysummaryhtml .= '<strong>' . $totalcount . ' currency activities</strong> recorded';
-        if ($ongoingcount > 0) {
-            $currencysummaryhtml .= ' (' . $ongoingcount . ' ongoing)';
-        }
-        $currencysummaryhtml .= '</div>';
-        foreach ($currencyactivities as $act) {
-            $badge = $act->ongoing ? '<span class="badge badge-success" style="background:#28a745;color:#fff;">Ongoing</span>' : '';
-            $currencysummaryhtml .= '<div style="padding:4px 0;border-bottom:1px solid #eee;">' . $badge . ' <strong>' . s($act->title) . '</strong>';
-            if ($act->organisation) {
-                $currencysummaryhtml .= ' at ' . s($act->organisation);
-            }
-            $currencysummaryhtml .= '</div>';
-        }
-    } else {
-        $currencysummaryhtml = '<div class="alert alert-warning">No industry currency activities recorded yet. Click below to add activities.</div>';
-    }
+    $currencysummaryhtml = $OUTPUT->render_from_template('local_rtocompliance/trainer_edit_summary', [
+        'hasitems' => !empty($items),
+        'headline' => get_string(
+            $ongoingcount > 0 ? 'tre_currency_summary_ongoing' : 'tre_currency_summary',
+            'local_rtocompliance',
+            (object) ['count' => count($items), 'ongoing' => $ongoingcount]
+        ),
+        'items' => $items,
+        'emptytext' => get_string('tre_currency_none', 'local_rtocompliance'),
+    ]);
 
     $voccompactivities = [];
     if ($DB->get_manager()->table_exists('local_rtocompliance_trainer_voccomp')) {
         $voccompactivities = $DB->get_records('local_rtocompliance_trainer_voccomp', ['trainerid' => $trainer->id], 'ongoing DESC, startdate DESC');
     }
     $voccompongoing = 0;
-    $voccomptotal = count($voccompactivities);
+    $items = [];
     foreach ($voccompactivities as $act) {
         if ($act->ongoing) {
             $voccompongoing++;
         }
+        $items[] = [
+            'ongoing' => !empty($act->ongoing),
+            'itemtitle' => $act->title,
+            'code' => $act->qualification,
+        ];
     }
-
-    $voccompsummaryhtml = '';
-    if ($voccomptotal > 0) {
-        $voccompsummaryhtml = '<div class="alert alert-success" style="margin-bottom: 10px;">';
-        $voccompsummaryhtml .= '<strong>' . $voccomptotal . ' vocational competency activities</strong> recorded';
-        if ($voccompongoing > 0) {
-            $voccompsummaryhtml .= ' (' . $voccompongoing . ' ongoing)';
-        }
-        $voccompsummaryhtml .= '</div>';
-        foreach ($voccompactivities as $act) {
-            $badge = $act->ongoing ? '<span class="badge badge-success" style="background:#28a745;color:#fff;">Ongoing</span>' : '';
-            $voccompsummaryhtml .= '<div style="padding:4px 0;border-bottom:1px solid #eee;">' . $badge . ' <strong>' . s($act->title) . '</strong>';
-            if ($act->qualification) {
-                $voccompsummaryhtml .= ' <code style="font-size:0.85em;">' . s($act->qualification) . '</code>';
-            }
-            $voccompsummaryhtml .= '</div>';
-        }
-    } else {
-        $voccompsummaryhtml = '<div class="alert alert-warning">No vocational competency activities recorded yet. Click below to add activities with evidence.</div>';
-    }
+    $voccompsummaryhtml = $OUTPUT->render_from_template('local_rtocompliance/trainer_edit_summary', [
+        'hasitems' => !empty($items),
+        'headline' => get_string(
+            $voccompongoing > 0 ? 'tre_voccomp_summary_ongoing' : 'tre_voccomp_summary',
+            'local_rtocompliance',
+            (object) ['count' => count($items), 'ongoing' => $voccompongoing]
+        ),
+        'items' => $items,
+        'emptytext' => get_string('tre_voccomp_none', 'local_rtocompliance'),
+    ]);
 }
 
 $form->display();

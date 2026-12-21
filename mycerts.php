@@ -98,229 +98,105 @@ if ($filteryear > 0) {
     $certs = $allcerts;
 }
 
-echo html_writer::start_div('certificates-container');
+$data = [
+    'viewingother' => ($userid != $USER->id),
+    'viewing' => get_string('ccrt_my_viewing', 'local_rtocompliance', fullname($user)),
+    'hascerts' => !empty($certs),
+];
 
-// ── Page header ────────────────────────────────────────────────────────────
-echo html_writer::start_div('certificates-header');
-echo html_writer::start_div('d-flex align-items-center justify-content-between flex-wrap gap-2');
-echo html_writer::tag('h2', get_string('mycertificates', 'local_rtocompliance'));
-if ($userid != $USER->id) {
-    // Admin viewing another user
-    echo html_writer::tag(
-        'span',
-        'Viewing: ' . fullname($user),
-        ['class' => 'badge badge-info']
-    );
-}
-echo html_writer::end_div();
-echo html_writer::end_div();
+if (!empty($certs)) {
+    // ── Stat cards ─────────────────────────────────────────────────────────
+    $typecounts = [];
+    foreach ($certs as $cert) {
+        $typecounts[$cert->certtype] = ($typecounts[$cert->certtype] ?? 0) + 1;
+    }
+    $tiles = [['value' => count($certs), 'label' => get_string('mycerts_total', 'local_rtocompliance')]];
+    foreach ($typecounts as $type => $count) {
+        $tiles[] = ['value' => $count, 'label' => $certtypes[$type] ?? $type];
+    }
+    $data['tiles'] = local_rtocompliance_render_summary_tiles($tiles);
 
-if (empty($certs)) {
-    // ── Empty state ────────────────────────────────────────────────────────
-    echo html_writer::start_div('no-deadlines text-center py-5');
-    echo html_writer::tag(
-        'div',
-        '<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="opacity:0.3">' .
-            '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
-        ['class' => 'mb-3 text-muted']
-    );
-    echo html_writer::tag('h4', 'No certificates yet', ['class' => 'text-muted']);
-    echo html_writer::tag(
-        'p',
-        'Your certificates will appear here once your trainer or assessor issues them after completing a course or qualification.',
-        ['class' => 'text-muted']
-    );
-    echo html_writer::end_div();
-    echo html_writer::end_div();
-    echo $OUTPUT->footer();
-    exit;
-}
-
-// ── Stat cards ─────────────────────────────────────────────────────────────
-$typecounts = [];
-foreach ($certs as $cert) {
-    $typecounts[$cert->certtype] = ($typecounts[$cert->certtype] ?? 0) + 1;
-}
-
-$tiles = [['value' => count($certs), 'label' => get_string('mycerts_total', 'local_rtocompliance')]];
-foreach ($typecounts as $type => $count) {
-    $tiles[] = ['value' => $count, 'label' => $certtypes[$type] ?? $type];
-}
-echo local_rtocompliance_render_summary_tiles($tiles);
-
-// ── Explainer card ──────────────────────────────────────────────────────────
-echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Your Certificates</div><div style="font-size:14.5px;color:#334155;line-height:1.55;">These are the certificates issued to you, grouped by type. For each one you can <strong>Download PDF</strong> to save an official copy, or <strong>Verify</strong> to open the public page that confirms it is genuine. Use the year tabs to narrow the list by when a certificate was issued.</div></div>';
-
-// ── Year filter tabs ───────────────────────────────────────────────────────
-if (count($allyears) > 1) {
-    echo html_writer::start_tag('ul', ['class' => 'nav nav-tabs mb-4']);
-    $activeclass = $filteryear === 0 ? 'nav-link active' : 'nav-link';
-    echo html_writer::tag(
-        'li',
-        html_writer::link(
-            new moodle_url('/local/rtocompliance/mycerts.php', ['userid' => $userid]),
-            'All Years',
-            ['class' => $activeclass]
-        ),
-        ['class' => 'nav-item']
-    );
+    // ── Year filter tabs ───────────────────────────────────────────────────
+    $data['hasyears'] = count($allyears) > 1;
+    $data['allyearsurl'] = (new moodle_url('/local/rtocompliance/mycerts.php', ['userid' => $userid]))->out(false);
+    $data['allyearsactive'] = ($filteryear === 0);
+    $data['years'] = [];
     foreach ($allyears as $yr) {
-        $activeclass = $filteryear === (int)$yr ? 'nav-link active' : 'nav-link';
-        echo html_writer::tag(
-            'li',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/mycerts.php', ['userid' => $userid, 'year' => $yr]),
-                (string) $yr,
-                ['class' => $activeclass]
-            ),
-            ['class' => 'nav-item']
-        );
+        $data['years'][] = [
+            'year' => (string)$yr,
+            'url' => (new moodle_url('/local/rtocompliance/mycerts.php', ['userid' => $userid, 'year' => $yr]))->out(false),
+            'active' => ($filteryear === (int)$yr),
+        ];
     }
-    echo html_writer::end_tag('ul');
-}
 
-// ── Group by cert type ─────────────────────────────────────────────────────
-$typeorder = ['testamur', 'record', 'statement', 'completion'];
-$grouped   = [];
-foreach ($certs as $cert) {
-    $grouped[$cert->certtype][] = $cert;
-}
-
-// Sort by typeorder
-$orderedgroups = [];
-foreach ($typeorder as $t) {
-    if (!empty($grouped[$t])) {
-        $orderedgroups[$t] = $grouped[$t];
+    // ── Group by cert type ─────────────────────────────────────────────────
+    $typeorder = ['testamur', 'record', 'statement', 'completion'];
+    $grouped   = [];
+    foreach ($certs as $cert) {
+        $grouped[$cert->certtype][] = $cert;
     }
-}
-// Append any unexpected types
-foreach ($grouped as $t => $items) {
-    if (!isset($orderedgroups[$t])) {
-        $orderedgroups[$t] = $items;
+    $orderedgroups = [];
+    foreach ($typeorder as $t) {
+        if (!empty($grouped[$t])) {
+            $orderedgroups[$t] = $grouped[$t];
+        }
     }
-}
-
-foreach ($orderedgroups as $grouptype => $groupcerts) {
-    $grouplabel = $certtypes[$grouptype] ?? $grouptype;
-
-    // Section heading
-    echo html_writer::start_div('mb-4');
-    echo html_writer::tag('h4', $grouplabel, ['class' => 'mb-3 border-bottom pb-2']);
-
-    echo html_writer::start_div('certificates-grid');
-
-    foreach ($groupcerts as $cert) {
-        // Parse units for SoA
-        $unitsdata = [];
-        if ($cert->certtype === 'statement' && !empty($cert->units)) {
-            $decoded = json_decode($cert->units, true);
-            if (is_array($decoded)) {
-                $unitsdata = $decoded;
-            }
+    // Append any unexpected types.
+    foreach ($grouped as $t => $items) {
+        if (!isset($orderedgroups[$t])) {
+            $orderedgroups[$t] = $items;
         }
+    }
 
-        $cardid = 'cert-card-' . $cert->id;
-
-        echo html_writer::start_div('certificate-card');
-
-        // Type badge
-        $typebadge = [
-            'testamur'   => 'badge-primary',
-            'record'     => 'badge-info',
-            'statement'  => 'badge-success',
-            'completion' => 'badge-secondary',
-        ][$cert->certtype] ?? 'badge-secondary';
-        echo html_writer::tag('span', $grouplabel, ['class' => 'badge ' . $typebadge . ' mb-2']);
-
-        // Qualification
-        if ($cert->qualificationcode || $cert->qualificationname) {
-            echo html_writer::tag(
-                'h5',
-                ($cert->qualificationcode ? $cert->qualificationcode . ' ' : '') . $cert->qualificationname,
-                ['class' => 'mb-1']
-            );
-        } else {
-            echo html_writer::tag('h5', $grouplabel, ['class' => 'mb-1']);
-        }
-
-        // Cert number
-        echo html_writer::tag(
-            'p',
-            html_writer::tag('strong', 'Certificate No: ') .
-                html_writer::tag('span', $cert->certnumber, ['class' => 'certificate-number']),
-            ['class' => 'mb-1']
-        );
-
-        // Issue date
-        echo html_writer::tag(
-            'p',
-            html_writer::tag('strong', 'Issued: ') .
-                userdate($cert->issuedate, '%d %B %Y'),
-            ['class' => 'mb-1 text-muted']
-        );
-
-        // Expiry date
-        if (!empty($cert->expirydate)) {
-            echo html_writer::tag(
-                'p',
-                html_writer::tag('strong', 'Expires: ') .
-                    userdate($cert->expirydate, '%d %B %Y'),
-                ['class' => 'mb-1 text-muted']
-            );
-        }
-
-        // Units for SoA (collapsible)
-        if ($cert->certtype === 'statement' && !empty($unitsdata)) {
-            $unitsid = 'units-' . $cert->id;
-            echo html_writer::tag(
-                'p',
-                html_writer::link(
-                    '#' . $unitsid,
-                    count($unitsdata) . ' unit' . (count($unitsdata) > 1 ? 's' : '') . ' of competency',
-                    [
-                                'class'          => 'small text-info',
-                                'data-toggle'    => 'collapse',
-                                'aria-expanded'  => 'false',
-                                'aria-controls'  => $unitsid,
-                            ]
-                ),
-                ['class' => 'mb-1']
-            );
-            echo html_writer::start_div('collapse', ['id' => $unitsid]);
-            echo html_writer::start_tag('ul', ['class' => 'small text-muted pl-3 mt-1']);
-            foreach ($unitsdata as $unit) {
-                $unittext = '';
-                if (!empty($unit['code'])) {
-                    $unittext .= $unit['code'] . ' — ';
+    $badges = [
+        'testamur'   => 'badge-primary',
+        'record'     => 'badge-info',
+        'statement'  => 'badge-success',
+        'completion' => 'badge-secondary',
+    ];
+    $data['groups'] = [];
+    foreach ($orderedgroups as $grouptype => $groupcerts) {
+        $grouplabel = $certtypes[$grouptype] ?? $grouptype;
+        $cards = [];
+        foreach ($groupcerts as $cert) {
+            // Parse units for SoA.
+            $units = [];
+            if ($cert->certtype === 'statement' && !empty($cert->units)) {
+                $decoded = json_decode($cert->units, true);
+                if (is_array($decoded)) {
+                    foreach ($decoded as $unit) {
+                        $units[] = [
+                            'code' => (string)($unit['code'] ?? ''),
+                            'name' => (string)($unit['name'] ?? ''),
+                        ];
+                    }
                 }
-                $unittext .= $unit['name'] ?? '';
-                echo html_writer::tag('li', htmlspecialchars($unittext));
             }
-            echo html_writer::end_tag('ul');
-            echo html_writer::end_div();
+            $title = ($cert->qualificationcode || $cert->qualificationname)
+                ? trim(($cert->qualificationcode ? $cert->qualificationcode . ' ' : '') . $cert->qualificationname)
+                : $grouplabel;
+            $cards[] = [
+                'id' => (int)$cert->id,
+                'badge' => $badges[$cert->certtype] ?? 'badge-secondary',
+                'typelabel' => $grouplabel,
+                'title' => $title,
+                'certnumber' => $cert->certnumber,
+                'issued' => userdate($cert->issuedate, '%d %B %Y'),
+                'expires' => !empty($cert->expirydate) ? userdate($cert->expirydate, '%d %B %Y') : '',
+                'hasunits' => !empty($units),
+                'units' => $units,
+                'unitcount' => get_string(
+                    count($units) > 1 ? 'ccrt_my_unitsofcomp_n' : 'ccrt_my_unitsofcomp_1',
+                    'local_rtocompliance',
+                    count($units)
+                ),
+                'downloadurl' => (new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]))->out(false),
+                'verifyurl' => (new moodle_url('/local/rtocompliance/verify.php', ['token' => $cert->verifytoken]))->out(false),
+            ];
         }
-
-        // Actions
-        echo html_writer::start_div('certificate-actions mt-3');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/download_cert.php', ['id' => $cert->id]),
-            html_writer::tag('span', '') . ' Download PDF',
-            ['class' => 'btn btn-sm btn-primary', 'title' => 'Download your certificate as a PDF']
-        );
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/verify.php', ['token' => $cert->verifytoken]),
-            'Verify',
-            ['class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank', 'title' => 'Open the public verification page for this certificate']
-        );
-        echo html_writer::end_div();
-
-        echo html_writer::end_div(); // .certificate-card
+        $data['groups'][] = ['label' => $grouplabel, 'cards' => $cards];
     }
-
-    echo html_writer::end_div(); // .certificates-grid
-    echo html_writer::end_div(); // mb-4 group
 }
 
-echo html_writer::end_div(); // .certificates-container
-
+echo $OUTPUT->render_from_template('local_rtocompliance/mycerts', $data);
 echo $OUTPUT->footer();

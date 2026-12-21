@@ -1,0 +1,44 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainer_edit_summary
+
+    Activity summary (industry currency or vocational competency) shown on the trainer edit form.
+
+    Context variables required for this template:
+    * hasitems - bool
+    * headline - summary headline HTML
+    * items - array of {ongoing, itemtitle, suffixhtml, code}
+    * emptytext - text shown when there are no activities
+
+    Example context (json):
+    {
+        "hasitems": true,
+        "headline": "<strong>1 currency activities</strong> recorded",
+        "items": [{"ongoing": true, "itemtitle": "Consulting", "suffixhtml": " at Acme", "code": ""}],
+        "emptytext": "No activities recorded yet."
+    }
+}}
+{{#hasitems}}
+<div class="alert alert-success tre-mb10">{{{headline}}}</div>
+{{#items}}
+<div class="tre-summary-item">{{#ongoing}}<span class="badge badge-success tre-badge-ongoing">{{#str}}tre_ongoing, local_rtocompliance{{/str}}</span>{{/ongoing}} <strong>{{itemtitle}}</strong>{{{suffixhtml}}}{{#code}} <code class="tre-code">{{code}}</code>{{/code}}</div>
+{{/items}}
+{{/hasitems}}
+{{^hasitems}}
+<div class="alert alert-warning">{{emptytext}}</div>
+{{/hasitems}}

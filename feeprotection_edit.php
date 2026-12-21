@@ -45,20 +45,20 @@ $PAGE->set_url(new moodle_url('/local/rtocompliance/feeprotection_edit.php', ['i
 $fee = null;
 if ($id) {
     $fee = $DB->get_record('local_rtocompliance_fees', ['id' => $id], '*', MUST_EXIST);
-    $PAGE->set_title('Edit Fee Record');
+    $PAGE->set_title(get_string('gfpe_edit', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('feeprotection', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/feeprotection.php'));
-    $PAGE->navbar->add('Edit Fee Record');
+    $PAGE->navbar->add(get_string('gfpe_edit', 'local_rtocompliance'));
 } else {
-    $PAGE->set_title('Add Fee Record');
+    $PAGE->set_title(get_string('gfpe_add', 'local_rtocompliance'));
     $PAGE->navbar->add(get_string('feeprotection', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/feeprotection.php'));
-    $PAGE->navbar->add('Add Fee Record');
+    $PAGE->navbar->add(get_string('gfpe_add', 'local_rtocompliance'));
 }
 
 if ($delete && $id && confirm_sesskey()) {
     $DB->delete_records('local_rtocompliance_fees', ['id' => $id]);
     redirect(
         new moodle_url('/local/rtocompliance/feeprotection.php'),
-        'Fee record deleted',
+        get_string('gfpe_feerecorddeleted', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -74,13 +74,13 @@ $allusers = $DB->get_records_sql(
     0,
     500
 );
-$useroptions = ['' => 'Select a student...'];
+$useroptions = ['' => get_string('gfpe_selectstudent', 'local_rtocompliance')];
 foreach ($allusers as $u) {
     $useroptions[$u->id] = fullname($u) . ' (' . $u->email . ')';
 }
 
 $courses = $DB->get_records('course', ['visible' => 1], 'fullname', 'id, fullname, shortname');
-$courseoptions = ['' => 'Select a course...'];
+$courseoptions = ['' => get_string('gfpe_selectcourse', 'local_rtocompliance')];
 foreach ($courses as $c) {
     if ($c->id != SITEID) {
         $courseoptions[$c->id] = $c->shortname . ': ' . $c->fullname;
@@ -96,84 +96,77 @@ class feeprotection_form extends moodleform {
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
 
-        $mform->addElement('header', 'studentheader', 'Student & Course');
+        $mform->addElement('header', 'studentheader', get_string('gfpe_studentcourse', 'local_rtocompliance'));
 
-        $mform->addElement('select', 'userid', 'Student', $useroptions);
+        $mform->addElement('select', 'userid', get_string('gfpe_student', 'local_rtocompliance'), $useroptions);
         $mform->addRule('userid', null, 'required', null, 'client');
 
-        $mform->addElement('select', 'courseid', 'Course/Qualification', $courseoptions);
+        $mform->addElement('select', 'courseid', get_string('gfpe_coursequalific', 'local_rtocompliance'), $courseoptions);
         $mform->addRule('courseid', null, 'required', null, 'client');
 
-        $mform->addElement('header', 'feeheader', 'Fee Details');
+        $mform->addElement('header', 'feeheader', get_string('gfpe_feedetails', 'local_rtocompliance'));
 
-        $mform->addElement('text', 'amount', 'Fee Amount ($)', ['size' => 15]);
+        $mform->addElement('text', 'amount', get_string('gfpe_feeamount', 'local_rtocompliance'), ['size' => 15]);
         $mform->setType('amount', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addRule('amount', null, 'required', null, 'client');
-        $mform->addRule('amount', 'Please enter a valid amount', 'numeric', null, 'client');
+        $mform->addRule('amount', get_string('gfpe_validamount', 'local_rtocompliance'), 'numeric', null, 'client');
 
-        $mform->addElement('textarea', 'description', 'Description', ['rows' => 2, 'cols' => 60]);
+        $mform->addElement('textarea', 'description', get_string('gfpe_descript', 'local_rtocompliance'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('description', PARAM_TEXT);
 
         $feetypes = [
-            'tuition' => 'Tuition Fee',
-            'materials' => 'Materials Fee',
-            'admin' => 'Administration Fee',
-            'deposit' => 'Deposit',
-            'other' => 'Other Fee',
+            'tuition' => get_string('gfpe_tuitionfee', 'local_rtocompliance'),
+            'materials' => get_string('gfpe_materialfee', 'local_rtocompliance'),
+            'admin' => get_string('gfpe_administfee', 'local_rtocompliance'),
+            'deposit' => get_string('gfpe_deposit', 'local_rtocompliance'),
+            'other' => get_string('gfpe_otherfee', 'local_rtocompliance'),
         ];
-        $mform->addElement('select', 'feetype', 'Fee Type', $feetypes);
+        $mform->addElement('select', 'feetype', get_string('gfpe_feetype', 'local_rtocompliance'), $feetypes);
 
-        $mform->addElement('date_selector', 'paymentdate', 'Payment Date');
+        $mform->addElement('date_selector', 'paymentdate', get_string('gfpe_paymentdate', 'local_rtocompliance'));
 
         $paymentmethods = [
-            'card' => 'Credit/Debit Card',
-            'bank' => 'Bank Transfer',
-            'cash' => 'Cash',
+            'card' => get_string('gfpe_creditdebitcard', 'local_rtocompliance'),
+            'bank' => get_string('gfpe_banktransfer', 'local_rtocompliance'),
+            'cash' => get_string('gfpe_cash', 'local_rtocompliance'),
             'eftpos' => 'EFTPOS',
         ];
-        $mform->addElement('select', 'paymentmethod', 'Payment Method', $paymentmethods);
+        $mform->addElement('select', 'paymentmethod', get_string('gfpe_paymentmethod', 'local_rtocompliance'), $paymentmethods);
 
-        $mform->addElement('text', 'receiptref', 'Receipt Reference', ['size' => 30]);
+        $mform->addElement('text', 'receiptref', get_string('gfpe_receiptreferenc', 'local_rtocompliance'), ['size' => 30]);
         $mform->setType('receiptref', PARAM_TEXT);
 
-        $mform->addElement('header', 'protectionheader', 'Fee Protection ($1,500 Threshold)');
+        $mform->addElement('header', 'protectionheader', get_string('gfpe_feeprotecti1500', 'local_rtocompliance'));
 
         $mform->addElement(
             'static',
             'thresholdwarning',
             '',
-            '<div class="alert alert-warning" style="margin-bottom: 16px;">
-            <strong>ASQA Requirement:</strong> RTOs cannot accept more than $1,500 from a student before training commences unless fee protection arrangements are in place.<br><br>
-            <strong>Fee Protection Options:</strong>
-            <ul style="margin-bottom: 0;">
-                <li><strong>Protected Account:</strong> Fees held in a dedicated account until training delivered</li>
-                <li><strong>Bank Guarantee:</strong> Refund secured by a bank guarantee</li>
-                <li><strong>Tuition Assurance Scheme (TAS):</strong> Industry fund protects student fees</li>
-            </ul></div>'
+            html_writer::div(get_string('gfpe_threshold_html', 'local_rtocompliance'), 'alert alert-warning gfpe-alert')
         );
 
-        $mform->addElement('advcheckbox', 'isprotected', 'Fee Protected', 'This payment is protected under fee protection arrangements');
+        $mform->addElement('advcheckbox', 'isprotected', get_string('gfpe_feeprotecte', 'local_rtocompliance'), get_string('gfpe_paymentprotecteunderfee', 'local_rtocompliance'));
 
         $protectionmethods = [
-            '' => 'Not applicable',
-            'protected_account' => 'Protected Account (RTO holds fees in dedicated account)',
-            'bank_guarantee' => 'Bank Guarantee (refund secured by bank guarantee)',
-            'tuition_assurance' => 'Tuition Assurance Scheme (TAS membership)',
-            'staged_payments' => 'Staged Payments (fees collected after training delivered)',
-            'government_funded' => 'Government Funded (fee subsidy applies)',
-            'employer_funded' => 'Employer Funded (employer pays on behalf of student)',
+            '' => get_string('gfpe_notapplicab', 'local_rtocompliance'),
+            'protected_account' => get_string('gfpe_protecteaccountrtoholds', 'local_rtocompliance'),
+            'bank_guarantee' => get_string('gfpe_bankguaranterefundsecure', 'local_rtocompliance'),
+            'tuition_assurance' => get_string('gfpe_tuitionassurancschemetas', 'local_rtocompliance'),
+            'staged_payments' => get_string('gfpe_stagedpaymentsfeescollec', 'local_rtocompliance'),
+            'government_funded' => get_string('gfpe_governmefundedfeesubsidy', 'local_rtocompliance'),
+            'employer_funded' => get_string('gfpe_employerfundedemployerpa', 'local_rtocompliance'),
         ];
-        $mform->addElement('select', 'protectionmethod', 'Protection Method', $protectionmethods);
+        $mform->addElement('select', 'protectionmethod', get_string('gfpe_protectimethod', 'local_rtocompliance'), $protectionmethods);
         $mform->disabledIf('protectionmethod', 'isprotected', 'notchecked');
 
-        $mform->addElement('text', 'protectionreference', 'Protection Reference/Policy Number', ['size' => 40, 'maxlength' => 100, 'placeholder' => 'e.g., TAS-2024-12345 or Account #12345678']);
+        $mform->addElement('text', 'protectionreference', get_string('gfpe_protectireferencpolicynu', 'local_rtocompliance'), ['size' => 40, 'maxlength' => 100, 'placeholder' => get_string('gfpe_egtas2024', 'local_rtocompliance')]);
         $mform->setType('protectionreference', PARAM_TEXT);
         $mform->disabledIf('protectionreference', 'isprotected', 'notchecked');
 
-        $mform->addElement('textarea', 'notes', 'Notes', ['rows' => 3, 'cols' => 60]);
+        $mform->addElement('textarea', 'notes', get_string('gfpe_notes', 'local_rtocompliance'), ['rows' => 3, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
-        $this->add_action_buttons(true, 'Save Fee Record');
+        $this->add_action_buttons(true, get_string('gfpe_savefeerecord', 'local_rtocompliance'));
     }
 }
 
@@ -242,7 +235,7 @@ if ($form->is_cancelled()) {
     // Protection reference stored in notes if no dedicated column
     $protectionnote = '';
     if (!empty($data->isprotected) && !empty($data->protectionreference)) {
-        $protectionnote = 'Protection Ref: ' . $data->protectionreference;
+        $protectionnote = get_string('gfpe_protref', 'local_rtocompliance', $data->protectionreference);
     }
     if (!empty($protectionnote)) {
         $record->notes = $protectionnote . (!empty($data->notes) ? "\n" . $data->notes : '');
@@ -254,12 +247,12 @@ if ($form->is_cancelled()) {
     if (!empty($data->id)) {
         $record->id = $data->id;
         $DB->update_record('local_rtocompliance_fees', $record);
-        $message = 'Fee record updated';
+        $message = get_string('gfpe_feerecordupdated', 'local_rtocompliance');
     } else {
         $record->timecreated = $now;
         $record->createdby = $USER->id;
         $DB->insert_record('local_rtocompliance_fees', $record);
-        $message = 'Fee record created';
+        $message = get_string('gfpe_feerecordcreated', 'local_rtocompliance');
     }
 
     redirect(
@@ -271,17 +264,14 @@ if ($form->is_cancelled()) {
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($id ? 'Edit Fee Record' : 'Add Fee Record', get_string('feeprotection', 'local_rtocompliance'), '/local/rtocompliance/feeprotection.php', 'feeprotection');
-echo local_rtocompliance_page_banner($id ? 'Edit Fee Record' : 'Add Fee Record');
-echo html_writer::start_div('compliance-container');
 
-if (!$id) {
-    echo html_writer::start_div('info-card warning', ['style' => 'margin-bottom: 24px;']);
-    echo html_writer::tag('h4', '$1,500 Fee Protection Threshold');
-    echo html_writer::tag('p', 'Payments exceeding $1,500 before training commences require fee protection measures. Fees will be automatically flagged if they exceed this threshold without protection selected.', ['style' => 'margin: 0;']);
-    echo html_writer::end_div();
-} else if ($fee && $fee->userid) {
+$templatedata = [
+    'isnew' => !$id,
+    'summary' => '',
+    'overthreshold' => false,
+    'formhtml' => $form->render(),
+];
+if ($id && $fee && $fee->userid) {
     $existingfees = $DB->get_records_sql(
         "SELECT SUM(amount) as total FROM {local_rtocompliance_fees} WHERE userid = ? AND id != ?",
         [$fee->userid, $fee->id]
@@ -289,26 +279,21 @@ if (!$id) {
     $totalexisting = $existingfees ? reset($existingfees)->total : 0;
 
     if ($totalexisting > 0) {
-        echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 24px;']);
-        echo html_writer::tag('h4', 'Student Fee Summary');
-        echo html_writer::tag(
-            'p',
-            'This student has $' . number_format($totalexisting, 2) . ' in other recorded fees. ' .
-                'Total fees including this record: $' . number_format($totalexisting + $fee->amount, 2) . '.',
-            ['style' => 'margin: 0;']
-        );
-        if ($totalexisting + $fee->amount > 1500 && !$fee->isprotected) {
-            echo html_writer::tag(
-                'p',
-                '<strong style="color: #dc2626;">Warning:</strong> Total exceeds $1,500 threshold - fee protection required.',
-                ['style' => 'margin-top: 8px; margin-bottom: 0;']
-            );
-        }
-        echo html_writer::end_div();
+        $templatedata['summary'] = get_string('gfpe_summary_text', 'local_rtocompliance', (object)[
+            'existing' => number_format($totalexisting, 2),
+            'total' => number_format($totalexisting + $fee->amount, 2),
+        ]);
+        $templatedata['overthreshold'] = ($totalexisting + $fee->amount > 1500 && !$fee->isprotected);
     }
 }
 
-$form->display();
-
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(
+    get_string($id ? 'gfpe_edit' : 'gfpe_add', 'local_rtocompliance'),
+    get_string('feeprotection', 'local_rtocompliance'),
+    '/local/rtocompliance/feeprotection.php',
+    'feeprotection'
+);
+echo local_rtocompliance_page_banner(get_string($id ? 'gfpe_edit' : 'gfpe_add', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/feeprotection_edit', $templatedata);
 echo $OUTPUT->footer();

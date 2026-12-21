@@ -100,10 +100,10 @@ class student_scope {
      */
     public static function classification_labels(): array {
         return [
-            self::CLASS_ALL => 'All courses (including unconfigured)',
-            self::CLASS_RECOGNISED => 'Nationally recognised / accredited',
-            self::CLASS_NONRECOGNISED => 'Non-accredited / CPD',
-            self::CLASS_UNCLASSIFIED => 'Unclassified (no recognition data)',
+            self::CLASS_ALL => get_string('usi_s_class_all', 'local_rtocompliance'),
+            self::CLASS_RECOGNISED => get_string('usi_s_class_recognised', 'local_rtocompliance'),
+            self::CLASS_NONRECOGNISED => get_string('usi_s_class_nonrecognised', 'local_rtocompliance'),
+            self::CLASS_UNCLASSIFIED => get_string('usi_s_class_unclassified', 'local_rtocompliance'),
         ];
     }
 

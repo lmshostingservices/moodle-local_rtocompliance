@@ -1,0 +1,152 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/help_support
+
+    Support Centre page (support.php): FAQ link, get-started steps, what's new, compliance modules and Q&A.
+    Text fields marked HTML come from the language pack; icons are SVG built in PHP.
+
+    Context variables required for this template:
+    * faqurl - URL of the FAQ page.
+    * headericon, rocketicon, tipicon, staricon, lightbulb, arrow, chevron - Icon HTML.
+    * subtitle - Header subtitle.
+    * tip - Pro tip paragraph (HTML).
+    * steps - Get-started steps: number, color, icon, title, description, url, linktext.
+    * whatsnew - What's new list items (HTML).
+    * modules - Module cards: anchor, color, icon, title, subtitle, description, clause, hashowto, howto, url, linktext.
+    * faqcategories - Q&A groups: icon, title, faqs (index, question, answer).
+
+    Example context (json):
+    {
+        "faqurl": "https://example.com/local/rtocompliance/faq.php",
+        "headericon": "", "rocketicon": "", "tipicon": "", "staricon": "", "lightbulb": "", "arrow": "", "chevron": "",
+        "subtitle": "Help and compliance guides for Example RTO",
+        "tip": "<strong>Pro Tip:</strong> Start with steps 1-3.",
+        "steps": [{"number": "1", "color": "sky", "icon": "", "title": "Configure", "description": "Enter details.",
+            "url": "https://example.com/admin/settings.php", "linktext": "Open Settings"}],
+        "whatsnew": ["<strong>New</strong> — something"],
+        "modules": [{"anchor": "dashboard", "color": "sky", "icon": "", "title": "Dashboard", "subtitle": "Command centre",
+            "description": "Overview.", "clause": "<strong>QA4.2:</strong> Text", "hashowto": true, "howto": ["Open it"],
+            "url": "https://example.com/local/rtocompliance/index.php", "linktext": "Open Dashboard"}],
+        "faqcategories": [{"icon": "", "title": "Getting Started", "faqs": [{"index": 0, "question": "Q?", "answer": "A."}]}]
+    }
+}}
+<a href="{{faqurl}}" class="rtoc-hsup-faqlink">
+    <span class="rtoc-hsup-faqlink-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h8M8 14h5"/><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+    <span class="rtoc-hsup-faqlink-text"><span class="rtoc-hsup-faqlink-title">{{#str}} hsup_faqlink_title, local_rtocompliance {{/str}}</span><span class="rtoc-hsup-faqlink-sub">{{#str}} hsup_faqlink_sub, local_rtocompliance {{/str}}</span></span>
+    <span class="rtoc-hsup-faqlink-open">{{#str}} hsup_faqlink_open, local_rtocompliance {{/str}} &rarr;</span>
+</a>
+<div class="support-container">
+    <div class="support-header">
+        <h1 class="support-title">{{{headericon}}} {{#str}} support_docs, local_rtocompliance {{/str}}</h1>
+        <p class="support-subtitle">{{{subtitle}}}</p>
+    </div>
+    <div class="support-intro">
+        <p class="intro-text">{{#str}} hsup_intro, local_rtocompliance {{/str}}</p>
+        <div class="intro-badges">
+            <span class="intro-badge badge-rose">{{#str}} hsup_badge_asqa, local_rtocompliance {{/str}}</span>
+            <span class="intro-badge badge-sky">{{#str}} hsup_badge_beginner, local_rtocompliance {{/str}}</span>
+            <span class="intro-badge badge-green">{{#str}} hsup_badge_steps, local_rtocompliance {{/str}}</span>
+        </div>
+    </div>
+    <div class="get-started-section">
+        <div class="get-started-header">
+            <div class="get-started-icon-wrap">{{{rocketicon}}}</div>
+            <div class="get-started-title-wrap">
+                <h2 class="get-started-title">{{#str}} hsup_gs_title, local_rtocompliance {{/str}}</h2>
+                <p class="get-started-subtitle">{{#str}} hsup_gs_sub, local_rtocompliance {{/str}}</p>
+            </div>
+        </div>
+        <div class="get-started-steps">
+            {{#steps}}
+            <div class="get-started-step step-{{color}}">
+                <div class="step-number-wrap number-{{color}}"><span class="step-number">{{number}}</span></div>
+                <div class="step-content">
+                    <div class="step-header">
+                        <div class="step-icon-small icon-{{color}}">{{{icon}}}</div>
+                        <h3 class="step-title">{{{title}}}</h3>
+                    </div>
+                    <p class="step-description">{{{description}}}</p>
+                    <a href="{{url}}" class="step-link link-{{color}}">{{{linktext}}} {{{arrow}}}</a>
+                </div>
+            </div>
+            {{/steps}}
+        </div>
+        <div class="get-started-tip">
+            {{{tipicon}}}
+            <p class="tip-text">{{{tip}}}</p>
+        </div>
+    </div>
+    <div class="whats-new-panel">
+        <div class="whats-new-header">
+            {{{staricon}}}
+            <h2 class="whats-new-title">{{#str}} hsup_wn_title, local_rtocompliance {{/str}}</h2>
+        </div>
+        <p class="whats-new-intro">{{#str}} hsup_wn_intro, local_rtocompliance {{/str}}</p>
+        <ul class="whats-new-list">
+            {{#whatsnew}}<li>{{{.}}}</li>{{/whatsnew}}
+        </ul>
+    </div>
+    <h2 class="section-title">{{#str}} lib_hc_compliance_map_title, local_rtocompliance {{/str}}</h2>
+    <div class="support-grid">
+        {{#modules}}
+        <div class="support-card support-card-{{color}}"{{#anchor}} id="{{anchor}}"{{/anchor}}>
+            <div class="support-card-header">
+                <div class="support-card-icon icon-{{color}}">{{{icon}}}</div>
+                <div class="support-card-titles">
+                    <h3 class="support-card-title">{{{title}}}</h3>
+                    <p class="support-card-subtitle">{{{subtitle}}}</p>
+                </div>
+            </div>
+            <p class="support-card-desc">{{{description}}}</p>
+            <div class="support-clause-box clause-box-{{color}}">
+                <span class="clause-label">{{#str}} hsup_clauselabel, local_rtocompliance {{/str}}</span>
+                <p class="clause-text">{{{clause}}}</p>
+            </div>
+            {{#hashowto}}
+            <div class="support-how-to">
+                <h4 class="how-to-title">{{{lightbulb}}} {{#str}} hsup_howto, local_rtocompliance {{/str}}</h4>
+                <ol class="how-to-list">
+                    {{#howto}}<li>{{{.}}}</li>{{/howto}}
+                </ol>
+            </div>
+            {{/hashowto}}
+            <a href="{{url}}" class="support-card-link link-{{color}}">{{{linktext}}} {{{arrow}}}</a>
+        </div>
+        {{/modules}}
+    </div>
+    <h2 class="section-title faq-title">{{#str}} hfaq_banner_title, local_rtocompliance {{/str}}</h2>
+    {{#faqcategories}}
+    <div class="faq-category">
+        <div class="faq-category-heading">
+            {{{icon}}}
+            <h3 class="faq-cat-title">{{{title}}}</h3>
+        </div>
+        <div class="faq-section">
+            {{#faqs}}
+            <div class="faq-item" data-faq="{{index}}">
+                <div class="faq-question">
+                    <span class="faq-q-text">{{{question}}}</span>
+                    {{{chevron}}}
+                </div>
+                <div class="faq-answer">{{{answer}}}</div>
+            </div>
+            {{/faqs}}
+        </div>
+    </div>
+    {{/faqcategories}}
+</div>

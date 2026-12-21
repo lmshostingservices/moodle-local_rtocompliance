@@ -78,12 +78,12 @@ if ($action === 'complete' && $id && confirm_sesskey()) {
     }
 
     $DB->update_record('local_rtocompliance_deadlines', $deadline);
-    redirect($PAGE->url, 'Deadline marked as completed', null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect($PAGE->url, get_string('tdl_completed', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 if ($action === 'delete' && $id && confirm_sesskey()) {
     $DB->delete_records('local_rtocompliance_deadlines', ['id' => $id]);
-    redirect($PAGE->url, 'Deadline deleted', null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect($PAGE->url, get_string('tdl_deleted', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 class deadline_form extends moodleform {
@@ -93,40 +93,45 @@ class deadline_form extends moodleform {
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
 
-        $mform->addElement('text', 'title', 'Title', ['size' => 60]);
+        $mform->addElement('text', 'title', get_string('tdl_title', 'local_rtocompliance'), ['size' => 60]);
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', null, 'required', null, 'client');
 
-        $mform->addElement('textarea', 'description', 'Description', ['rows' => 2, 'cols' => 60]);
+        $mform->addElement('textarea', 'description', get_string('tdl_description', 'local_rtocompliance'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('description', PARAM_TEXT);
 
         $types = [
-            'tva' => 'TVA Submission',
-            'qi' => 'Quality Indicator Data',
-            'declaration' => 'Annual Declaration',
-            'audit' => 'Audit',
-            'other' => 'Other',
+            'tva' => get_string('tdl_type_tva', 'local_rtocompliance'),
+            'qi' => get_string('tdl_type_qi', 'local_rtocompliance'),
+            'declaration' => get_string('tdl_type_declaration', 'local_rtocompliance'),
+            'audit' => get_string('tdl_type_audit', 'local_rtocompliance'),
+            'other' => get_string('tdl_type_other', 'local_rtocompliance'),
         ];
-        $mform->addElement('select', 'deadlinetype', 'Type', $types);
+        $mform->addElement('select', 'deadlinetype', get_string('tdl_type', 'local_rtocompliance'), $types);
 
-        $mform->addElement('date_selector', 'duedate', 'Due Date');
+        $mform->addElement('date_selector', 'duedate', get_string('tdl_duedate', 'local_rtocompliance'));
         $mform->addRule('duedate', null, 'required', null, 'client');
 
-        $mform->addElement('text', 'reminderdays', 'Reminder Days Before', ['size' => 5]);
+        $mform->addElement('text', 'reminderdays', get_string('tdl_reminderdays', 'local_rtocompliance'), ['size' => 5]);
         $mform->setType('reminderdays', PARAM_INT);
         $mform->setDefault('reminderdays', 30);
 
-        $mform->addElement('advcheckbox', 'recurring', 'Recurring', 'This deadline repeats');
+        $mform->addElement(
+            'advcheckbox',
+            'recurring',
+            get_string('tdl_recurring', 'local_rtocompliance'),
+            get_string('tdl_recurring_desc', 'local_rtocompliance')
+        );
 
         $periods = [
-            'yearly' => 'Yearly',
-            'quarterly' => 'Quarterly',
-            'monthly' => 'Monthly',
+            'yearly' => get_string('tdl_period_yearly', 'local_rtocompliance'),
+            'quarterly' => get_string('tdl_period_quarterly', 'local_rtocompliance'),
+            'monthly' => get_string('tdl_period_monthly', 'local_rtocompliance'),
         ];
-        $mform->addElement('select', 'recurringperiod', 'Repeat Period', $periods);
+        $mform->addElement('select', 'recurringperiod', get_string('tdl_repeatperiod', 'local_rtocompliance'), $periods);
         $mform->disabledIf('recurringperiod', 'recurring', 'notchecked');
 
-        $this->add_action_buttons(true, 'Save Deadline');
+        $this->add_action_buttons(true, get_string('tdl_savedeadline', 'local_rtocompliance'));
     }
 }
 
@@ -139,7 +144,12 @@ if ($form->is_cancelled()) {
     redirect($PAGE->url);
 } else if ($data = $form->get_data()) {
     if (!$tableexists) {
-        redirect($PAGE->url, 'Deadline table not yet created. Please upgrade the plugin or run Moodle upgrade.', null, \core\output\notification::NOTIFY_ERROR);
+        redirect(
+            $PAGE->url,
+            get_string('tdl_notable', 'local_rtocompliance'),
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
     }
     $record = new stdClass();
     $record->deadlinetype = $data->deadlinetype;
@@ -160,74 +170,47 @@ if ($form->is_cancelled()) {
         $DB->insert_record('local_rtocompliance_deadlines', $record);
     }
 
-    redirect($PAGE->url, 'Deadline saved', null, \core\output\notification::NOTIFY_SUCCESS);
+    redirect($PAGE->url, get_string('tdl_saved', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
 echo local_rtocompliance_render_nav_header(get_string('upcoming_deadlines', 'local_rtocompliance'));
 
-echo html_writer::start_div('deadlines-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('upcoming_deadlines', 'local_rtocompliance'));
-echo html_writer::end_div();
-
 $deadlines = [];
 if ($tableexists) {
     $deadlines = $DB->get_records('local_rtocompliance_deadlines', ['status' => 'pending'], 'duedate ASC');
 }
 
-if ($deadlines) {
-    echo '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:16px;"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px;font-size:15px;">Upcoming Compliance Deadlines</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14.5px;color:#334155;line-height:1.5;"><div><strong>Deadline</strong> &mdash; the compliance task and any supporting notes</div><div><strong>Type</strong> &mdash; category such as TVA submission, quality indicator data, or annual declaration</div><div><strong>Due Date</strong> &mdash; date the obligation must be met by</div><div><strong>Days Left</strong> &mdash; time remaining, shown as Overdue once the due date has passed</div></div></div>';
-    echo html_writer::start_tag('table', ['class' => 'table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Deadline', ['title' => 'The compliance task and its description']);
-    echo html_writer::tag('th', 'Type', ['title' => 'Category of the compliance deadline']);
-    echo html_writer::tag('th', 'Due Date', ['title' => 'Date the obligation must be met by']);
-    echo html_writer::tag('th', 'Days Left', ['title' => 'Time remaining until the due date']);
-    echo html_writer::tag('th', '');
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
-    foreach ($deadlines as $deadline) {
-        $daysuntil = ceil(($deadline->duedate - time()) / 86400);
-        $statusclass = $daysuntil <= 0 ? 'status-urgent' : ($daysuntil <= 7 ? 'status-urgent' : ($daysuntil <= 30 ? 'status-warning' : 'status-ok'));
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag(
-            'td',
-            html_writer::tag('strong', format_string($deadline->title)) .
-                ($deadline->description ? html_writer::empty_tag('br') . html_writer::tag('small', $deadline->description, ['class' => 'text-muted']) : '')
-        );
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($deadline->deadlinetype), ['class' => 'status-badge status-ok', 'title' => 'The kind of compliance obligation, for example TVA (Total VET Activity data) or QI (Quality Indicator data). VET means vocational education.']));
-        echo html_writer::tag('td', userdate($deadline->duedate, '%d %b %Y'));
-        echo html_writer::tag('td', html_writer::tag('span', ($daysuntil <= 0 ? 'Overdue' : $daysuntil . ' days'), ['class' => 'status-badge ' . $statusclass, 'title' => 'How long until this is due. Amber means due within 30 days; red means due within a week or already overdue.']));
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/deadlines.php', ['action' => 'complete', 'id' => $deadline->id, 'sesskey' => sesskey()]),
-                'Complete',
-                ['class' => 'btn btn-sm btn-primary', 'title' => 'Mark this deadline as completed']
-            ) . ' ' .
-                html_writer::link(
-                    new moodle_url('/local/rtocompliance/deadlines.php', ['action' => 'delete', 'id' => $deadline->id, 'sesskey' => sesskey()]),
-                    'Delete',
-                    ['class' => 'btn btn-sm btn-secondary', 'title' => 'Delete this deadline', 'data-rtoc-confirm' => 'Delete this deadline?']
-                )
-        );
-        echo html_writer::end_tag('tr');
-    }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+$rows = [];
+foreach ($deadlines as $deadline) {
+    $daysuntil = ceil(($deadline->duedate - time()) / 86400);
+    $statusclass = $daysuntil <= 0 ? 'status-urgent' : ($daysuntil <= 7 ? 'status-urgent' : ($daysuntil <= 30 ? 'status-warning' : 'status-ok'));
+    $rows[] = [
+        'title' => format_string($deadline->title),
+        'description' => $deadline->description,
+        'type' => ucfirst($deadline->deadlinetype),
+        'duedate' => userdate($deadline->duedate, '%d %b %Y'),
+        'daysleft' => $daysuntil <= 0
+            ? get_string('tdl_overdue', 'local_rtocompliance')
+            : get_string('tdl_days', 'local_rtocompliance', $daysuntil),
+        'statusclass' => $statusclass,
+        'completeurl' => (new moodle_url(
+            '/local/rtocompliance/deadlines.php',
+            ['action' => 'complete', 'id' => $deadline->id, 'sesskey' => sesskey()]
+        ))->out(false),
+        'deleteurl' => (new moodle_url(
+            '/local/rtocompliance/deadlines.php',
+            ['action' => 'delete', 'id' => $deadline->id, 'sesskey' => sesskey()]
+        ))->out(false),
+    ];
 }
 
-echo html_writer::tag('h3', 'Add New Deadline', ['class' => 'section-title']);
-$form->display();
-
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/deadlines', [
+    'heading' => get_string('upcoming_deadlines', 'local_rtocompliance'),
+    'hasdeadlines' => !empty($rows),
+    'deadlines' => $rows,
+    'formhtml' => $form->render(),
+]);
 
 echo $OUTPUT->footer();

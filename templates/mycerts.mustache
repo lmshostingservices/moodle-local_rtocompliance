@@ -1,0 +1,107 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/mycerts
+
+    Student certificate portfolio (mycerts.php).
+
+    Context variables required for this template:
+    * viewingother - Whether an admin is viewing another user.
+    * viewing - "Viewing: name" badge text.
+    * hascerts - Whether any certificates exist.
+    * tiles - Summary tiles HTML.
+    * hasyears - Whether the year tabs are shown.
+    * allyearsurl - URL for all years.
+    * allyearsactive - Whether "All Years" is active.
+    * years - Year tabs: year, url, active.
+    * groups - Groups: label, cards (id, badge, typelabel, title, certnumber, issued, expires, hasunits, units (code, name),
+      unitcount, downloadurl, verifyurl).
+
+    Example context (json):
+    {
+        "viewingother": false,
+        "viewing": "",
+        "hascerts": true,
+        "tiles": "",
+        "hasyears": false,
+        "allyearsurl": "#",
+        "allyearsactive": true,
+        "years": [],
+        "groups": [{"label": "Statement of Attainment", "cards": [{"id": 1, "badge": "badge-success", "typelabel": "Statement of Attainment",
+            "title": "BSB40120 Certificate IV in Business", "certnumber": "CERT-0001", "issued": "19 December 2026", "expires": "",
+            "hasunits": true, "units": [{"code": "BSBWHS411", "name": "Implement WHS"}], "unitcount": "1 unit of competency",
+            "downloadurl": "#", "verifyurl": "#"}]}]
+    }
+}}
+<div class="certificates-container">
+    <div class="certificates-header">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <h2>{{#str}} mycertificates, local_rtocompliance {{/str}}</h2>
+            {{#viewingother}}<span class="badge badge-info">{{viewing}}</span>{{/viewingother}}
+        </div>
+    </div>
+    {{^hascerts}}
+    <div class="no-deadlines text-center py-5">
+        <div class="mb-3 text-muted"><svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" class="ccrt-emptyicon" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+        <h4 class="text-muted">{{#str}} ccrt_my_none, local_rtocompliance {{/str}}</h4>
+        <p class="text-muted">{{#str}} ccrt_my_none_help, local_rtocompliance {{/str}}</p>
+    </div>
+    {{/hascerts}}
+    {{#hascerts}}
+    {{{tiles}}}
+    <div class="cqr-explainer">
+        <div class="cqr-explainer-title">{{#str}} ccrt_my_explainer_title, local_rtocompliance {{/str}}</div>
+        <div class="cqr-explainer-body">{{#str}} ccrt_my_explainer_body, local_rtocompliance {{/str}}</div>
+    </div>
+    {{#hasyears}}
+    <ul class="nav nav-tabs mb-4">
+        <li class="nav-item"><a href="{{allyearsurl}}" class="nav-link{{#allyearsactive}} active{{/allyearsactive}}">{{#str}} ccrt_my_allyears, local_rtocompliance {{/str}}</a></li>
+        {{#years}}
+        <li class="nav-item"><a href="{{url}}" class="nav-link{{#active}} active{{/active}}">{{year}}</a></li>
+        {{/years}}
+    </ul>
+    {{/hasyears}}
+    {{#groups}}
+    <div class="mb-4">
+        <h4 class="mb-3 border-bottom pb-2">{{label}}</h4>
+        <div class="certificates-grid">
+            {{#cards}}
+            <div class="certificate-card">
+                <span class="badge {{badge}} mb-2">{{typelabel}}</span>
+                <h5 class="mb-1">{{title}}</h5>
+                <p class="mb-1"><strong>{{#str}} ccrt_my_certno, local_rtocompliance {{/str}}</strong> <span class="certificate-number">{{certnumber}}</span></p>
+                <p class="mb-1 text-muted"><strong>{{#str}} ccrt_my_issued, local_rtocompliance {{/str}}</strong> {{issued}}</p>
+                {{#expires}}<p class="mb-1 text-muted"><strong>{{#str}} ccrt_my_expires, local_rtocompliance {{/str}}</strong> {{expires}}</p>{{/expires}}
+                {{#hasunits}}
+                <p class="mb-1"><a href="#units-{{id}}" class="small text-info" data-toggle="collapse" data-bs-toggle="collapse" aria-expanded="false" aria-controls="units-{{id}}">{{unitcount}}</a></p>
+                <div class="collapse" id="units-{{id}}">
+                    <ul class="small text-muted pl-3 mt-1">
+                        {{#units}}<li>{{#code}}{{code}} — {{/code}}{{name}}</li>{{/units}}
+                    </ul>
+                </div>
+                {{/hasunits}}
+                <div class="certificate-actions mt-3">
+                    <a href="{{downloadurl}}" class="btn btn-sm btn-primary" title="{{#cleanstr}} ccrt_my_download_tip, local_rtocompliance {{/cleanstr}}">{{#str}} cval_v_downloadpdf, local_rtocompliance {{/str}}</a>
+                    <a href="{{verifyurl}}" class="btn btn-sm btn-outline-secondary" target="_blank" title="{{#cleanstr}} ccrt_my_verify_tip, local_rtocompliance {{/cleanstr}}">{{#str}} ccrt_my_verify, local_rtocompliance {{/str}}</a>
+                </div>
+            </div>
+            {{/cards}}
+        </div>
+    </div>
+    {{/groups}}
+    {{/hascerts}}
+</div>

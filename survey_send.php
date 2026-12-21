@@ -39,11 +39,21 @@ if (!in_array($type, ['learner', 'employer'])) {
 }
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/survey_send.php', ['type' => $type]));
-$PAGE->set_title('Send ' . ucfirst($type) . ' Survey');
+$PAGE->set_title(get_string('qss_title_' . $type, 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('surveys', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/surveys.php'));
-$PAGE->navbar->add('Send ' . ucfirst($type) . ' Survey');
+$PAGE->navbar->add(get_string('qss_title_' . $type, 'local_rtocompliance'));
 
+/**
+ * Recipient and message form for sending a Quality Indicator survey.
+ *
+ * @package    local_rtocompliance
+ * @copyright  2025 LMS Labs
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class survey_send_form extends moodleform {
+    /**
+     * Form definition.
+     */
     protected function definition() {
         $mform = $this->_form;
         $type = $this->_customdata['type'];
@@ -51,22 +61,18 @@ class survey_send_form extends moodleform {
         $mform->addElement('hidden', 'type', $type);
         $mform->setType('type', PARAM_ALPHA);
 
-        $mform->addElement('header', 'recipientheader', 'Survey Recipients');
+        $mform->addElement('header', 'recipientheader', get_string('qss_recipients', 'local_rtocompliance'));
 
         if ($type === 'learner') {
-            $sendoptions = [
-                'all_active' => 'All active students',
-                'completed_current_year' => 'Students who completed training this year',
-                'specific_course' => 'Students in a specific course',
-                'manual' => 'Enter email addresses manually',
-            ];
+            $sendkeys = ['all_active', 'completed_current_year', 'specific_course', 'manual'];
         } else {
-            $sendoptions = [
-                'employer_contacts' => 'Registered employer contacts',
-                'manual' => 'Enter email addresses manually',
-            ];
+            $sendkeys = ['employer_contacts', 'manual'];
         }
-        $mform->addElement('select', 'sendto', 'Send To', $sendoptions);
+        $sendoptions = [];
+        foreach ($sendkeys as $sendkey) {
+            $sendoptions[$sendkey] = get_string('qss_opt_' . $sendkey, 'local_rtocompliance');
+        }
+        $mform->addElement('select', 'sendto', get_string('qss_sendto', 'local_rtocompliance'), $sendoptions);
 
         if ($type === 'learner') {
             global $DB;
@@ -79,49 +85,36 @@ class survey_send_form extends moodleform {
                 0,
                 500
             );
-            $courseoptions = ['' => '-- Select a course --'];
+            $courseoptions = ['' => get_string('qss_selectcourse_none', 'local_rtocompliance')];
             foreach ($courses as $course) {
                 $courseoptions[$course->id] = $course->shortname . ': ' . $course->fullname;
             }
-            $mform->addElement('select', 'courseid', 'Select Course', $courseoptions);
+            $mform->addElement('select', 'courseid', get_string('qss_selectcourse', 'local_rtocompliance'), $courseoptions);
             $mform->hideIf('courseid', 'sendto', 'neq', 'specific_course');
         }
 
-        $mform->addElement('textarea', 'manualemails', 'Email Addresses (one per line)', ['rows' => 5, 'cols' => 60]);
+        $mform->addElement('textarea', 'manualemails', get_string('qss_manualemails', 'local_rtocompliance'), ['rows' => 5, 'cols' => 60]);
         $mform->setType('manualemails', PARAM_TEXT);
         $mform->disabledIf('manualemails', 'sendto', 'neq', 'manual');
 
-        $mform->addElement('header', 'messageheader', 'Email Message');
+        $mform->addElement('header', 'messageheader', get_string('qss_message', 'local_rtocompliance'));
 
-        $mform->addElement('text', 'subject', 'Email Subject', ['size' => 80]);
+        $mform->addElement('text', 'subject', get_string('qss_subject', 'local_rtocompliance'), ['size' => 80]);
         $mform->setType('subject', PARAM_TEXT);
-        if ($type === 'learner') {
-            $mform->setDefault('subject', 'Quality Indicator Survey - Your Feedback Matters');
-        } else {
-            $mform->setDefault('subject', 'Employer Satisfaction Survey - Your Feedback Matters');
-        }
+        $mform->setDefault('subject', get_string('qss_subject_' . $type, 'local_rtocompliance'));
 
-        $mform->addElement('editor', 'message', 'Email Message', ['rows' => 10]);
+        $mform->addElement('editor', 'message', get_string('qss_message', 'local_rtocompliance'), ['rows' => 10]);
         $mform->setType('message', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
 
-        $defaultmessage = '<p>Dear {FIRSTNAME},</p>';
-        if ($type === 'learner') {
-            $defaultmessage .= '<p>We value your feedback on your training experience. Please take a few minutes to complete our Quality Indicator survey.</p>';
-            $defaultmessage .= '<p>Your responses help us improve our training and assessment services.</p>';
-        } else {
-            $defaultmessage .= '<p>We value your feedback on the quality of training provided to your employees. Please take a few minutes to complete our Employer Satisfaction survey.</p>';
-            $defaultmessage .= '<p>Your responses help us ensure our training meets industry needs.</p>';
-        }
-        $defaultmessage .= '<p><a href="{SURVEY_LINK}">Click here to complete the survey</a></p>';
-        $defaultmessage .= '<p>This survey is confidential and takes approximately 5 minutes to complete.</p>';
-        $defaultmessage .= '<p>Thank you for your time.</p>';
+        // The {FIRSTNAME} and {SURVEY_LINK} placeholders are replaced per recipient when sending.
+        $defaultmessage = get_string('qss_defaultmsg_' . $type, 'local_rtocompliance');
 
         $mform->setDefault('message', ['text' => $defaultmessage, 'format' => FORMAT_HTML]);
 
         // Version 5.9.381: removed the "Send Reminder" and "Survey Expires On" options —
         // they were never implemented (no reminder was ever sent and the link
         // never expired), so they promised behaviour the code did not deliver.
-        $this->add_action_buttons(true, 'Send Surveys');
+        $this->add_action_buttons(true, get_string('qss_sendbtn', 'local_rtocompliance'));
     }
 }
 
@@ -216,7 +209,7 @@ if ($form->is_cancelled()) {
         if (empty($recipients)) {
             redirect(
                 new moodle_url('/local/rtocompliance/surveys.php'),
-                'No active employer contacts with email addresses found. Add contacts in the Third-Party Arrangements register first.',
+                get_string('qss_noemployers', 'local_rtocompliance'),
                 null,
                 \core\output\notification::NOTIFY_WARNING
             );
@@ -245,7 +238,7 @@ if ($form->is_cancelled()) {
         $surveylink = new moodle_url('/local/rtocompliance/survey_respond.php', ['token' => $accesstoken]);
 
         $messagetext = $data->message['text'];
-        $messagetext = str_replace('{FIRSTNAME}', $recipient['firstname'] ?: 'Participant', $messagetext);
+        $messagetext = str_replace('{FIRSTNAME}', $recipient['firstname'] ?: get_string('qss_participant', 'local_rtocompliance'), $messagetext);
         $messagetext = str_replace('{SURVEY_LINK}', $surveylink->out(false), $messagetext);
 
         $eventdata = new \core\message\message();
@@ -261,7 +254,7 @@ if ($form->is_cancelled()) {
         if (!empty($recipient['userid'])) {
             $userto = \core_user::get_user($recipient['userid']);
             if (!$userto || !empty($userto->deleted)) {
-                $errors[] = $recipient['email'] . ': User not found or deleted';
+                $errors[] = get_string('qss_err_nouser', 'local_rtocompliance', $recipient['email']);
                 continue;
             }
             $eventdata->userto = $userto;
@@ -269,7 +262,11 @@ if ($form->is_cancelled()) {
                 message_send($eventdata);
                 $sentcount++;
             } catch (Exception $e) {
-                $errors[] = $recipient['email'] . ': ' . $e->getMessage();
+                $errors[] = get_string(
+                    'qss_err_send',
+                    'local_rtocompliance',
+                    (object)['email' => $recipient['email'], 'error' => $e->getMessage()]
+                );
             }
         } else {
             // External recipient (no Moodle account) — use email_to_user() to avoid
@@ -277,7 +274,7 @@ if ($form->is_cancelled()) {
             $tempuser                    = new stdClass();
             $tempuser->id                = -99;
             $tempuser->email             = $recipient['email'];
-            $tempuser->firstname         = $recipient['firstname'] ?: 'Participant';
+            $tempuser->firstname         = $recipient['firstname'] ?: get_string('qss_participant', 'local_rtocompliance');
             $tempuser->lastname          = $recipient['lastname'] ?: '';
             $tempuser->firstnamephonetic = '';
             $tempuser->lastnamephonetic  = '';
@@ -304,16 +301,15 @@ if ($form->is_cancelled()) {
             if ($result) {
                 $sentcount++;
             } else {
-                $errors[] = $recipient['email'] . ': Email delivery failed';
+                $errors[] = get_string('qss_err_delivery', 'local_rtocompliance', $recipient['email']);
             }
         }
     }
 
     if ($sentcount > 0) {
-        $message = "Survey invitations sent to $sentcount recipients.";
-        if (!empty($errors)) {
-            $message .= ' ' . count($errors) . ' failed.';
-        }
+        $message = empty($errors)
+            ? get_string('qss_sent', 'local_rtocompliance', $sentcount)
+            : get_string('qss_sent_failed', 'local_rtocompliance', (object)['sent' => $sentcount, 'failed' => count($errors)]);
         redirect(
             new moodle_url('/local/rtocompliance/surveys.php'),
             $message,
@@ -323,7 +319,7 @@ if ($form->is_cancelled()) {
     } else {
         redirect(
             new moodle_url('/local/rtocompliance/surveys.php'),
-            'No survey invitations were sent. Please check recipient selection.',
+            get_string('qss_nonesent', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -331,21 +327,13 @@ if ($form->is_cancelled()) {
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
+$pagetitle = get_string('qss_title_' . $type, 'local_rtocompliance');
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Send ' . ucfirst($type) . ' Survey', get_string('surveys', 'local_rtocompliance'), '/local/rtocompliance/surveys.php', 'surveys');
-echo local_rtocompliance_page_banner('Send ' . ucfirst($type) . ' Survey');
-echo html_writer::start_div('compliance-container');
-echo $OUTPUT->heading('Send ' . ucfirst($type) . ' Quality Indicator Survey');
-
-echo html_writer::start_div('info-card', ['style' => 'margin-bottom: 24px;']);
-if ($type === 'learner') {
-    echo html_writer::tag('p', 'Recipients receive the standard AQTF Learner Questionnaire (LQ). Its items feed the Learner Engagement and Competency Development quality indicators, each answered on the 4-point agreement scale (Strongly Disagree to Strongly Agree).', ['style' => 'margin: 0;']);
-} else {
-    echo html_writer::tag('p', 'Recipients receive the standard AQTF Employer Questionnaire (EQ). Its items feed the Employer Satisfaction quality indicator, each answered on the 4-point agreement scale (Strongly Disagree to Strongly Agree).', ['style' => 'margin: 0;']);
-}
-echo html_writer::end_div();
-
-$form->display();
-
-echo html_writer::end_div();
+echo local_rtocompliance_render_nav_header($pagetitle, get_string('surveys', 'local_rtocompliance'), '/local/rtocompliance/surveys.php', 'surveys');
+echo local_rtocompliance_page_banner($pagetitle);
+echo $OUTPUT->render_from_template('local_rtocompliance/survey_send', [
+    'heading' => $OUTPUT->heading(get_string('qss_heading_' . $type, 'local_rtocompliance')),
+    'info' => get_string('qss_info_' . $type, 'local_rtocompliance'),
+    'form' => $form->render(),
+]);
 echo $OUTPUT->footer();

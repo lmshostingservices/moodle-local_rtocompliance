@@ -78,11 +78,11 @@ if (data_submitted() && confirm_sesskey()) {
         // copy is unchanged. The editor now guards against posting an empty designjson,
         // so reaching here should be rare.
         $reason = (trim((string)$designjson) === '')
-            ? 'the layout data did not reach the server'
-            : 'the layout data was not valid (' . json_last_error_msg() . ')';
+            ? get_string('cte_save_noreach', 'local_rtocompliance')
+            : get_string('cte_save_invalid', 'local_rtocompliance', json_last_error_msg());
         redirect(
             $PAGE->url,
-            'Could not save the template — ' . $reason . '. Your previously saved version is unchanged.',
+            get_string('cte_save_failed', 'local_rtocompliance', $reason),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -235,7 +235,7 @@ if (data_submitted() && confirm_sesskey()) {
 
     $msg = get_string('cert_template_action_ok_saved', 'local_rtocompliance');
     if (!empty($validation['errors'])) {
-        $msg .= ' (' . count($validation['errors']) . ' ASQA error(s) — see panel)';
+        $msg .= ' ' . get_string('cte_save_asqaerrors', 'local_rtocompliance', count($validation['errors']));
     }
     // Version 6.2.78 SAVE & APPROVE (one click): after saving the draft, hand off to the submit-for-
     // approval action, which validates and either submits it or reports the ASQA errors.
@@ -344,10 +344,10 @@ $rtocmissingitems = [];
 if (!$brandingstatus['logo']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-        html_writer::tag('strong', 'RTO logo') . ' — ' .
+        html_writer::tag('strong', get_string('cte_list_brand_logo', 'local_rtocompliance')) . ' — ' .
             html_writer::link(
                 $rtocsettingsbase . '#adminsetting-local_rtocompliance_logo',
-                'Upload in RTO Settings →',
+                get_string('cte_ed_uploadinsettings', 'local_rtocompliance'),
                 ['class' => 'alert-link']
             )
     );
@@ -355,10 +355,10 @@ if (!$brandingstatus['logo']) {
 if (!$brandingstatus['signature']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-        html_writer::tag('strong', 'CEO / authorised signatory signature') . ' — ' .
+        html_writer::tag('strong', get_string('cte_ed_brand_signature', 'local_rtocompliance')) . ' — ' .
             html_writer::link(
                 $rtocsettingsbase . '#adminsetting-local_rtocompliance_ceo_signature_file',
-                'Upload in RTO Settings →',
+                get_string('cte_ed_uploadinsettings', 'local_rtocompliance'),
                 ['class' => 'alert-link']
             )
     );
@@ -366,10 +366,10 @@ if (!$brandingstatus['signature']) {
 if ($isaqftype && !$brandingstatus['nrt_override']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-        html_writer::tag('strong', 'NRT logo (required for AQF certificates)') . ' — ' .
+        html_writer::tag('strong', get_string('cte_ed_brand_nrt', 'local_rtocompliance')) . ' — ' .
             html_writer::link(
                 $rtocsettingsbase . '#adminsetting-local_rtocompliance_nrt_logo_file',
-                'Upload in RTO Settings →',
+                get_string('cte_ed_uploadinsettings', 'local_rtocompliance'),
                 ['class' => 'alert-link']
             )
     );
@@ -377,20 +377,20 @@ if ($isaqftype && !$brandingstatus['nrt_override']) {
 if ($isaqftype && !$brandingstatus['seal']) {
     $rtocmissingitems[] = html_writer::tag(
         'li',
-        html_writer::tag('strong', 'Organisation seal') . ' — ' .
+        html_writer::tag('strong', get_string('cte_list_brand_seal', 'local_rtocompliance')) . ' — ' .
             html_writer::link(
                 $rtocsettingsbase . '#adminsetting-local_rtocompliance_organisation_seal_file',
-                'Upload in RTO Settings →',
+                get_string('cte_ed_uploadinsettings', 'local_rtocompliance'),
                 ['class' => 'alert-link']
             )
     );
 }
 if (!empty($rtocmissingitems)) {
     echo html_writer::start_div('alert alert-warning rtoc-branding-gap-notice mb-3 py-2 px-3');
-    echo html_writer::tag('strong', '⚠ Missing branding assets for this certificate type');
+    echo html_writer::tag('strong', get_string('cte_ed_brand_missing', 'local_rtocompliance'));
     echo html_writer::tag(
         'p',
-        'The canvas preview will show blank boxes until these assets are uploaded.',
+        get_string('cte_ed_brand_missing_desc', 'local_rtocompliance'),
         ['class' => 'mb-1 mt-1 small']
     );
     echo html_writer::tag('ul', implode('', $rtocmissingitems), ['class' => 'mb-0 pl-4 small']);
@@ -450,10 +450,10 @@ echo html_writer::tag(
 if ($template->status === 'draft') {
     echo html_writer::tag(
         'button',
-        'Save &amp; Approve',
+        get_string('cte_ed_saveapprove', 'local_rtocompliance'),
         ['type' => 'submit', 'name' => 'saveandapprove', 'value' => '1',
              'class' => 'btn btn-success btn-sm', 'id' => 'rtoc-tmpl-saveapprove-top',
-        'title' => 'Save the draft and submit it for approval in one click']
+        'title' => get_string('cte_ed_t_saveapprove', 'local_rtocompliance')]
     );
 }
 echo html_writer::link(
@@ -473,7 +473,12 @@ echo html_writer::start_div('rtoc-tmpl-left');
 
 // ── SECTION 1: FIELDS ─────────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-fields']);
-echo html_writer::tag('div', 'Fields <span class="rtoc-panel-heading-hint">click or drag to add</span>', ['class' => 'rtoc-panel-heading']);
+echo html_writer::tag(
+    'div',
+    get_string('cte_ed_fields', 'local_rtocompliance') . ' '
+        . html_writer::tag('span', get_string('cte_ed_fields_hint', 'local_rtocompliance'), ['class' => 'rtoc-panel-heading-hint']),
+    ['class' => 'rtoc-panel-heading']
+);
 echo html_writer::start_div('rtoc-panel-body rtoc-panel-body--palette');
 
 // Search box.
@@ -487,7 +492,7 @@ echo '<div class="rtoc-palette-search-wrap">'
            'type'         => 'text',
            'id'           => 'rtoc-palette-search',
            'class'        => 'rtoc-palette-search',
-           'placeholder'  => 'Search fields…',
+           'placeholder'  => get_string('cte_ed_searchfields', 'local_rtocompliance'),
            'autocomplete' => 'off',
        ]
    )
@@ -495,38 +500,38 @@ echo '<div class="rtoc-palette-search-wrap">'
 
 // Group meta — color for each group.
 $groupmeta = [
-    'Student'              => ['color' => '#3b82f6'],
-    'Qualification'        => ['color' => '#8b5cf6'],
-    'Certificate'          => ['color' => '#f59e0b'],
-    'RTO'                  => ['color' => '#0d9488'],
-    'Signatory'            => ['color' => '#f43f5e'],
-    'Mandatory phrases'    => ['color' => '#64748b'],
-    'Compliance'           => ['color' => '#22c55e'],
-    'Optional descriptors' => ['color' => '#f97316'],
-    'Verification'         => ['color' => '#6366f1'],
+    'student'       => ['color' => '#3b82f6'],
+    'qualification' => ['color' => '#8b5cf6'],
+    'certificate'   => ['color' => '#f59e0b'],
+    'rto'           => ['color' => '#0d9488'],
+    'signatory'     => ['color' => '#f43f5e'],
+    'phrases'       => ['color' => '#64748b'],
+    'compliance'    => ['color' => '#22c55e'],
+    'descriptors'   => ['color' => '#f97316'],
+    'verification'  => ['color' => '#6366f1'],
 ];
 
 // SVG icons for each group — meaningful, form-builder style.
 $svgattr = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"';
 $groupicons = [
     // Person silhouette — represents a student.
-    'Student'              => '<svg ' . $svgattr . '><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.87 3.58-7 8-7s8 3.13 8 7"/></svg>',
+    'student'       => '<svg ' . $svgattr . '><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.87 3.58-7 8-7s8 3.13 8 7"/></svg>',
     // Graduation cap — represents a qualification/course.
-    'Qualification'        => '<svg ' . $svgattr . '><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5v4.5c3 2 9 2 12 0v-4.5"/><line x1="22" y1="10" x2="22" y2="15"/></svg>',
+    'qualification' => '<svg ' . $svgattr . '><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5v4.5c3 2 9 2 12 0v-4.5"/><line x1="22" y1="10" x2="22" y2="15"/></svg>',
     // Award ribbon — represents an issued certificate.
-    'Certificate'          => '<svg ' . $svgattr . '><circle cx="12" cy="8" r="5"/><path d="M8.56 13.89L7 23l5-3 5 3-1.56-9.11"/></svg>',
+    'certificate'   => '<svg ' . $svgattr . '><circle cx="12" cy="8" r="5"/><path d="M8.56 13.89L7 23l5-3 5 3-1.56-9.11"/></svg>',
     // Office building — represents the RTO organisation.
-    'RTO'                  => '<svg ' . $svgattr . '><path d="M3 21h18M3 7l9-4 9 4v14M9 21v-8h6v8"/></svg>',
+    'rto'           => '<svg ' . $svgattr . '><path d="M3 21h18M3 7l9-4 9 4v14M9 21v-8h6v8"/></svg>',
     // Pen/edit — represents signing/authorised signatory.
-    'Signatory'            => '<svg ' . $svgattr . '><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 13.5-13.5z"/></svg>',
+    'signatory'     => '<svg ' . $svgattr . '><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 13.5-13.5z"/></svg>',
     // Align-left text lines — represents mandatory text phrases.
-    'Mandatory phrases'    => '<svg ' . $svgattr . '><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>',
+    'phrases'       => '<svg ' . $svgattr . '><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>',
     // Shield with checkmark — represents compliance/regulatory fields.
-    'Compliance'           => '<svg ' . $svgattr . '><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
+    'compliance'    => '<svg ' . $svgattr . '><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>',
     // Tag/label — represents optional descriptor fields.
-    'Optional descriptors' => '<svg ' . $svgattr . '><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+    'descriptors'   => '<svg ' . $svgattr . '><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
     // Magnifying glass — represents verification/lookup.
-    'Verification'         => '<svg ' . $svgattr . '><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    'verification'  => '<svg ' . $svgattr . '><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
 ];
 // Custom-element icons.
 $customicons = [
@@ -546,12 +551,13 @@ echo html_writer::start_div('rtoc-field-list', ['id' => 'rtoc-field-list']);
 
 foreach ($grouped as $group => $items) {
     $gm = $groupmeta[$group] ?? ['color' => '#9ca3af', 'mono' => strtoupper(substr($group, 0, 2))];
+    $grouplabel = (string)(reset($items)['grouplabel'] ?? $group);
 
     // Section header.
     echo html_writer::tag(
         'div',
         html_writer::tag('span', '', ['class' => 'rtoc-fgh-dot', 'style' => 'background:' . $gm['color']]) .
-            html_writer::tag('span', s($group), ['class' => 'rtoc-fgh-text']),
+            html_writer::tag('span', s($grouplabel), ['class' => 'rtoc-fgh-text']),
         ['class' => 'rtoc-field-group-header', 'data-group' => s($group)]
     );
 
@@ -578,10 +584,10 @@ foreach ($grouped as $group => $items) {
         if ($required) {
             $indicators .= html_writer::tag(
                 'span',
-                'Required',
+                get_string('cte_ed_required', 'local_rtocompliance'),
                 [
                     'class' => 'rtoc-chip-req',
-                    'title' => 'This field is required for this certificate type (it is not an error).',
+                    'title' => get_string('cte_ed_t_required', 'local_rtocompliance'),
                 ]
             );
         }
@@ -591,7 +597,7 @@ foreach ($grouped as $group => $items) {
                 '✕',
                 [
                     'class' => 'rtoc-field-forbidden-badge',
-                    'title' => 'Not allowed on this certificate type',
+                    'title' => get_string('cte_ed_t_forbidden', 'local_rtocompliance'),
                 ]
             );
         }
@@ -613,11 +619,12 @@ foreach ($grouped as $group => $items) {
                     'data-add'        => 'dynamic',
                     'data-dynamickey' => $key,
                     'data-label'      => $meta['label'],
-                    'data-searchtext' => strtolower($meta['label'] . ' ' . $key . ' ' . $group),
-                    'title'           => s($meta['label']) . ' (' . s($key) . ')'
-                        . ($required ? ' — required for this cert type' : '')
-                        . ($forbidden ? ' — NOT ALLOWED on this cert type' : '')
-                        . ' — drag onto canvas or click to add',
+                    'data-searchtext' => strtolower($meta['label'] . ' ' . $key . ' ' . $grouplabel),
+                    'title'           => get_string(
+                        $required ? 'cte_ed_fieldtitle_req' : ($forbidden ? 'cte_ed_fieldtitle_forbidden' : 'cte_ed_fieldtitle'),
+                        'local_rtocompliance',
+                        (object) ['label' => $meta['label'], 'key' => $key]
+                    ),
                 ]
         );
     }
@@ -656,7 +663,7 @@ foreach ($custommeta as $kind => $cm) {
                 'data-add'       => $kind,
                 'data-label'     => $clabel,
                 'data-searchtext' => strtolower($clabel . ' custom ' . $kind),
-                'title'          => $clabel . ' — drag onto canvas or click to add',
+                'title'          => get_string('cte_ed_customtitle', 'local_rtocompliance', $clabel),
             ]
     );
 }
@@ -679,7 +686,7 @@ echo html_writer::tag(
         html_writer::tag(
             'span',
             html_writer::tag('span', get_string('cert_template_palette_rortable', 'local_rtocompliance'), ['class' => 'rtoc-field-label']) .
-                html_writer::tag('span', 'Record of Results table', ['class' => 'rtoc-field-key']),
+                html_writer::tag('span', get_string('cte_ed_rortable_key', 'local_rtocompliance'), ['class' => 'rtoc-field-key']),
             ['class' => 'rtoc-field-body']
         ),
     [
@@ -689,7 +696,11 @@ echo html_writer::tag(
             'data-add'        => 'ror_table',
             'data-label'      => get_string('cert_template_palette_rortable', 'local_rtocompliance'),
             'data-searchtext' => 'record of results units table ror semester result',
-            'title'           => get_string('cert_template_palette_rortable', 'local_rtocompliance') . ' — drag onto canvas or click to add',
+            'title'           => get_string(
+                'cte_ed_customtitle',
+                'local_rtocompliance',
+                get_string('cert_template_palette_rortable', 'local_rtocompliance')
+            ),
         ]
 );
 
@@ -699,7 +710,7 @@ echo html_writer::end_div(); // panel-section fields
 
 // ── SECTION 2: PAGE DESIGN ────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-page']);
-echo html_writer::tag('div', 'Page Design', ['class' => 'rtoc-panel-heading']);
+echo html_writer::tag('div', get_string('cte_ed_pagedesign', 'local_rtocompliance'), ['class' => 'rtoc-panel-heading']);
 echo html_writer::start_div('rtoc-panel-body');
 
 echo html_writer::start_div('form-group mb-2');
@@ -782,7 +793,7 @@ echo html_writer::end_div(); // panel-section page
 $missingbranding = !$brandingstatus['logo'] || !$brandingstatus['signature'];
 
 echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-branding']);
-echo html_writer::tag('div', 'Branding', ['class' => 'rtoc-panel-heading']);
+echo html_writer::tag('div', get_string('cte_ed_branding', 'local_rtocompliance'), ['class' => 'rtoc-panel-heading']);
 echo html_writer::start_div('rtoc-panel-body');
 echo html_writer::tag(
     'p',
@@ -800,7 +811,7 @@ foreach (
         'clearname' => 'brandinglogoclear',
         'clearid'   => 'rtoc-tmpl-brandinglogoclear',
         'label'     => get_string('cert_template_branding_logo', 'local_rtocompliance'),
-        'alt'       => 'RTO logo',
+        'alt'       => get_string('cte_list_brand_logo', 'local_rtocompliance'),
     ],
     [
         'url'       => $brandingsigurl,
@@ -809,7 +820,7 @@ foreach (
         'clearname' => 'brandingsigclear',
         'clearid'   => 'rtoc-tmpl-brandingsigclear',
         'label'     => get_string('cert_template_branding_signature', 'local_rtocompliance'),
-        'alt'       => 'CEO signature',
+        'alt'       => get_string('cte_ed_alt_signature', 'local_rtocompliance'),
     ],
     [
         'url'       => $brandingstaurl,
@@ -818,7 +829,7 @@ foreach (
         'clearname' => 'brandingstaclear',
         'clearid'   => 'rtoc-tmpl-brandingstaclear',
         'label'     => get_string('cert_template_branding_sta_logo', 'local_rtocompliance'),
-        'alt'       => 'STA logo',
+        'alt'       => get_string('cte_ed_alt_sta', 'local_rtocompliance'),
     ],
     [
         'url'       => $brandingsealsaveurl,
@@ -826,8 +837,8 @@ foreach (
         'id'        => 'rtoc-tmpl-brandingsealsave',
         'clearname' => 'brandingsealclear',
         'clearid'   => 'rtoc-tmpl-brandingsealclear',
-        'label'     => 'Organisation Seal',
-        'alt'       => 'Organisation seal',
+        'label'     => get_string('cte_ed_orgseal', 'local_rtocompliance'),
+        'alt'       => get_string('cte_list_brand_seal', 'local_rtocompliance'),
     ],
     ] as $brow
 ) {
@@ -843,7 +854,7 @@ foreach (
             ]
         );
     } else {
-        echo html_writer::tag('div', 'None', ['class' => 'rtoc-brand-none']);
+        echo html_writer::tag('div', get_string('cte_ed_none', 'local_rtocompliance'), ['class' => 'rtoc-brand-none']);
     }
     echo html_writer::end_div();
     // Controls column.
@@ -897,7 +908,7 @@ echo html_writer::end_div(); // panel-section branding
 
 // ── SECTION 4: TEMPLATE INFO ──────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-info']);
-echo html_writer::tag('div', 'Template Info', ['class' => 'rtoc-panel-heading']);
+echo html_writer::tag('div', get_string('cte_ed_templateinfo', 'local_rtocompliance'), ['class' => 'rtoc-panel-heading']);
 echo html_writer::start_div('rtoc-panel-body');
 
 echo html_writer::start_div('form-group mb-2');
@@ -974,7 +985,7 @@ echo html_writer::end_div(); // panel-section info
 
 // ── SECTION 5: QUICK GUIDE ────────────────────────────────────────────────────
 echo html_writer::start_div('rtoc-panel-section', ['id' => 'rtoc-acc-guide']);
-echo html_writer::tag('div', 'Quick Guide', ['class' => 'rtoc-panel-heading']);
+echo html_writer::tag('div', get_string('cte_ed_quickguide', 'local_rtocompliance'), ['class' => 'rtoc-panel-heading']);
 echo html_writer::start_div('rtoc-panel-body small');
 echo html_writer::tag(
     'p',
@@ -1067,7 +1078,7 @@ echo html_writer::tag(
     'button',
     '&#8596; Wide canvas',
     ['type' => 'button', 'id' => 'rtoc-tmpl-wide', 'class' => 'btn btn-sm btn-outline-secondary ml-2',
-    'title' => 'Hide the properties panel to widen the design canvas']
+    'title' => get_string('cte_ed_t_wide', 'local_rtocompliance')]
 );
 // Version 6.2.88: the "Float properties" button now lives on the properties BAR itself (the full-width
 // horizontal bar above the two pages), not in the canvas toolbar — see .rtoc-props-bar below.
@@ -1091,8 +1102,10 @@ echo html_writer::div(
 );
 echo html_writer::tag(
     'div',
-    'A4 ' . (($design['page']['orientation'] ?? 'L') === 'L' ? '297 × 210 mm landscape' : '210 × 297 mm portrait')
-        . ' — drag fields to reposition; click to select; corner handle to resize',
+    get_string(
+        (($design['page']['orientation'] ?? 'L') === 'L') ? 'cte_ed_caption_l' : 'cte_ed_caption_p',
+        'local_rtocompliance'
+    ),
     ['class' => 'rtoc-tmpl-canvas-caption text-muted small mt-2', 'id' => 'rtoc-tmpl-canvas-caption']
 );
 echo html_writer::end_div(); // canvas-wrap
@@ -1129,7 +1142,7 @@ echo html_writer::start_div('rtoc-tmpl-props', ['id' => 'rtoc-tmpl-props', 'styl
 
 // ── Sub-group: Position & Size ────────────────────────────────────────────────
 echo html_writer::start_tag('details', ['class' => 'rtoc-props-group', 'open' => 'open']);
-echo html_writer::tag('summary', 'Position &amp; Size', ['class' => 'rtoc-props-group-summary']);
+echo html_writer::tag('summary', get_string('cte_ed_possize', 'local_rtocompliance'), ['class' => 'rtoc-props-group-summary']);
 echo html_writer::start_div('rtoc-props-group-body');
 foreach (
     [
@@ -1159,12 +1172,16 @@ foreach (
 // ALIGN-ON-PAGE (v6.2.58): one-click alignment of the selected field to the page — the fastest
 // way to get "equal distance from the edges" (centre) and clean edges without dragging.
 echo html_writer::start_div('rtoc-align-toolbar', ['style' => 'margin-top:8px;']);
-echo html_writer::tag('div', 'Align on page', ['style' => 'font-size:0.75rem;color:#6b7280;font-weight:600;margin-bottom:4px;']);
+echo html_writer::tag('div', get_string('cte_ed_alignonpage', 'local_rtocompliance'), ['class' => 'cte-ed-alignlabel']);
 echo html_writer::start_div('', ['style' => 'display:flex;gap:4px;']);
 foreach (
     [
-    ['left', 'Align to left margin', '⇤'], ['centerh', 'Centre horizontally (equal side margins)', '↔'], ['right', 'Align to right margin', '⇥'],
-    ['top', 'Align to top margin', '⤒'], ['centerv', 'Centre vertically (equal top/bottom)', '↕'], ['bottom', 'Align to bottom margin', '⤓'],
+    ['left', get_string('cte_ed_al_left', 'local_rtocompliance'), '⇤'],
+    ['centerh', get_string('cte_ed_al_centerh', 'local_rtocompliance'), '↔'],
+    ['right', get_string('cte_ed_al_right', 'local_rtocompliance'), '⇥'],
+    ['top', get_string('cte_ed_al_top', 'local_rtocompliance'), '⤒'],
+    ['centerv', get_string('cte_ed_al_centerv', 'local_rtocompliance'), '↕'],
+    ['bottom', get_string('cte_ed_al_bottom', 'local_rtocompliance'), '⤓'],
     ] as [$a, $title, $icon]
 ) {
     echo html_writer::tag(
@@ -1189,7 +1206,7 @@ echo html_writer::div('', 'rtoc-ror-capacity-hint', ['id' => 'p-ror-capacity-hin
 
 // ── Sub-group: Typography ─────────────────────────────────────────────────────
 echo html_writer::start_tag('details', ['class' => 'rtoc-props-group', 'open' => 'open', 'id' => 'p-typo-wrap']);
-echo html_writer::tag('summary', 'Typography', ['class' => 'rtoc-props-group-summary']);
+echo html_writer::tag('summary', get_string('cte_ed_typography', 'local_rtocompliance'), ['class' => 'rtoc-props-group-summary']);
 echo html_writer::start_div('rtoc-props-group-body');
 
 // Text content (text/dynamic kinds).
@@ -1231,12 +1248,12 @@ echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-font', 'class' => 'form-control form-control-sm']);
 // FONTS (v6.2.63): built-in families + a curated Google Fonts list. The canvas previews the real
 // Google font (webfont); the PDF uses the real font when embedded, else the closest built-in.
-echo html_writer::start_tag('optgroup', ['label' => 'Standard (always exact on PDF)']);
+echo html_writer::start_tag('optgroup', ['label' => get_string('cte_ed_fonts_standard', 'local_rtocompliance')]);
 foreach (['helvetica' => 'Helvetica', 'times' => 'Times', 'courier' => 'Courier'] as $v => $l) {
     echo html_writer::tag('option', $l, ['value' => $v]);
 }
 echo html_writer::end_tag('optgroup');
-echo html_writer::start_tag('optgroup', ['label' => 'Google Fonts']);
+echo html_writer::start_tag('optgroup', ['label' => get_string('cte_ed_fonts_google', 'local_rtocompliance')]);
 foreach (\local_rtocompliance\cert_template::font_catalogue() as $fkey => $fmeta) {
     echo html_writer::tag('option', $fmeta['label'], ['value' => $fkey]);
 }
@@ -1274,7 +1291,14 @@ echo html_writer::tag(
 );
 echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-fontstyle', 'class' => 'form-control form-control-sm']);
-foreach (['' => 'Regular', 'B' => 'Bold', 'I' => 'Italic', 'BI' => 'Bold italic'] as $v => $l) {
+foreach (
+    [
+        '' => get_string('cte_ed_fs_regular', 'local_rtocompliance'),
+        'B' => get_string('cte_ed_fs_bold', 'local_rtocompliance'),
+        'I' => get_string('cte_ed_fs_italic', 'local_rtocompliance'),
+        'BI' => get_string('cte_ed_fs_bolditalic', 'local_rtocompliance'),
+    ] as $v => $l
+) {
     echo html_writer::tag('option', $l, ['value' => $v]);
 }
 echo html_writer::end_tag('select');
@@ -1308,7 +1332,13 @@ echo html_writer::tag(
 );
 echo html_writer::start_div('col-7');
 echo html_writer::start_tag('select', ['id' => 'p-align', 'class' => 'form-control form-control-sm']);
-foreach (['L' => 'Left', 'C' => 'Centre', 'R' => 'Right'] as $v => $l) {
+foreach (
+    [
+        'L' => get_string('cte_ed_ta_left', 'local_rtocompliance'),
+        'C' => get_string('cte_ed_ta_centre', 'local_rtocompliance'),
+        'R' => get_string('cte_ed_ta_right', 'local_rtocompliance'),
+    ] as $v => $l
+) {
     echo html_writer::tag('option', $l, ['value' => $v]);
 }
 echo html_writer::end_tag('select');
@@ -1320,21 +1350,21 @@ echo html_writer::end_div();
 echo html_writer::start_div('form-group form-row mb-1');
 echo html_writer::tag(
     'label',
-    'Centre on page',
+    get_string('cte_ed_centreonpage', 'local_rtocompliance'),
     ['class' => 'col-5 col-form-label col-form-label-sm']
 );
 echo html_writer::start_div('col-7 d-flex', ['style' => 'gap:6px;']);
 echo html_writer::tag(
     'button',
-    'Centre across',
+    get_string('cte_ed_centreacross', 'local_rtocompliance'),
     ['type' => 'button', 'id' => 'p-centre-h', 'class' => 'btn btn-sm btn-outline-primary py-0 px-2',
-    'title' => 'Centre this element horizontally on the page']
+    'title' => get_string('cte_ed_t_centreacross', 'local_rtocompliance')]
 );
 echo html_writer::tag(
     'button',
-    'Centre down',
+    get_string('cte_ed_centredown', 'local_rtocompliance'),
     ['type' => 'button', 'id' => 'p-centre-v', 'class' => 'btn btn-sm btn-outline-primary py-0 px-2',
-    'title' => 'Centre this element vertically on the page']
+    'title' => get_string('cte_ed_t_centredown', 'local_rtocompliance')]
 );
 echo html_writer::end_div();
 echo html_writer::end_div();
@@ -1344,7 +1374,7 @@ echo html_writer::end_tag('details'); // Typo group
 
 // ── Sub-group: Appearance ─────────────────────────────────────────────────────
 echo html_writer::start_tag('details', ['class' => 'rtoc-props-group', 'open' => 'open']);
-echo html_writer::tag('summary', 'Appearance', ['class' => 'rtoc-props-group-summary']);
+echo html_writer::tag('summary', get_string('cte_ed_appearance', 'local_rtocompliance'), ['class' => 'rtoc-props-group-summary']);
 echo html_writer::start_div('rtoc-props-group-body');
 
 // Image upload (image kind).
@@ -1361,7 +1391,7 @@ echo html_writer::empty_tag(
         'accept' => 'image/png,image/jpeg,image/webp',
     ]
 );
-echo html_writer::tag('small', 'Uploaded when you save.', ['class' => 'form-text text-muted']);
+echo html_writer::tag('small', get_string('cte_ed_uploadedonsave', 'local_rtocompliance'), ['class' => 'form-text text-muted']);
 echo html_writer::end_div();
 
 // Line width (line/box kinds).
@@ -1585,97 +1615,12 @@ echo html_writer::end_tag('form');
 
 // Version 6.2.85 STAGE 3 (beta, opt-in): "Floating properties" toggle. Lifts the field-properties
 // panel into a draggable, TinyMCE-style docked toolbar so the canvas + live preview take the
-// full width. Pure additive inline JS + a CSS class — it does NOT touch any property control's
+// full width. Pure additive JS (amd/src/cert_float_props.js) + a CSS class — it does NOT touch any property control's
 // id, so the editor AMD module is unaffected; turning it off restores the docked column exactly.
 // While floating, we set data-manual-wide=1 on the grid so the existing auto slide-over stops
 // collapsing the right column (the live preview must stay visible). State + last drag position
 // are remembered per browser so the author's choice sticks between visits.
-echo html_writer::tag(
-    'script',
-    <<<'FLOATPROPS'
-(function () {
-  var grid = document.querySelector('.rtoc-tmpl-grid');
-  var bar  = document.getElementById('rtoc-props-bar');
-  var btn  = document.getElementById('rtoc-tmpl-floatprops');
-  var props = document.querySelector('.rtoc-props-section');
-  if (!bar || !btn || !props) { return; }
-  // Properties now dock in a bar ABOVE the two pages, so pin the old right-column slide-over open
-  // — it must never collapse the preview column (which would hide the second page).
-  if (grid) { grid.setAttribute('data-manual-wide', '1'); grid.classList.remove('rtoc-inspector-collapsed'); }
-  var KEY = 'rtoc_floatprops';
-  var POSKEY = 'rtoc_floatprops_pos';
-  function store(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
-  function load(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
-
-  function applyPos() {
-    var raw = load(POSKEY);
-    if (!raw) { return; }
-    try {
-      var p = JSON.parse(raw);
-      if (p && typeof p.left === 'number' && typeof p.top === 'number') {
-        // Clamp into the viewport so a saved position can never strand the panel off-screen.
-        var maxL = Math.max(0, window.innerWidth - 80);
-        var maxT = Math.max(0, window.innerHeight - 60);
-        props.style.left = Math.min(Math.max(0, p.left), maxL) + 'px';
-        props.style.top = Math.min(Math.max(0, p.top), maxT) + 'px';
-        props.style.right = 'auto';
-        props.style.bottom = 'auto';
-      }
-    } catch (e) {}
-  }
-
-  function setFloating(on) {
-    bar.classList.toggle('rtoc-props-floating', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.classList.toggle('btn-primary', on);
-    btn.classList.toggle('btn-outline-secondary', !on);
-    if (on) {
-      applyPos();
-    } else {
-      // Dock back into the bar (clear any dragged coordinates).
-      props.style.left = props.style.top = props.style.right = props.style.bottom = '';
-    }
-    store(KEY, on ? '1' : '0');
-  }
-
-  btn.addEventListener('click', function () {
-    setFloating(!bar.classList.contains('rtoc-props-floating'));
-  });
-
-  // Lightweight drag by the "Field properties" header while floating (TinyMCE-style).
-  var header = props.querySelector('.rtoc-section-h');
-  if (header) {
-    header.addEventListener('mousedown', function (e) {
-      if (!bar.classList.contains('rtoc-props-floating')) { return; }
-      e.preventDefault();
-      var rect = props.getBoundingClientRect();
-      var offX = e.clientX - rect.left, offY = e.clientY - rect.top;
-      function move(ev) {
-        var left = ev.clientX - offX, top = ev.clientY - offY;
-        left = Math.min(Math.max(0, left), window.innerWidth - 80);
-        top = Math.min(Math.max(0, top), window.innerHeight - 60);
-        props.style.left = left + 'px';
-        props.style.top = top + 'px';
-        props.style.right = 'auto';
-        props.style.bottom = 'auto';
-      }
-      function up() {
-        document.removeEventListener('mousemove', move);
-        document.removeEventListener('mouseup', up);
-        store(POSKEY, JSON.stringify({ left: parseFloat(props.style.left) || 0, top: parseFloat(props.style.top) || 0 }));
-      }
-      document.addEventListener('mousemove', move);
-      document.addEventListener('mouseup', up);
-    });
-  }
-
-  // v6.2.88: the properties are a DOCKED column by DEFAULT that the author can pop out into a
-  // floating draggable panel with the "Float properties" button (and dock it back). Only a stored
-  // '1' (the author chose to float) starts floated; default and stored '0' stay docked.
-  if (load(KEY) === '1') { setFloating(true); }
-})();
-FLOATPROPS
-);
+$PAGE->requires->js_call_amd('local_rtocompliance/cert_float_props', 'init');
 
 // Version 6.2.90 SINGLE PAGE: the hidden live-preview form was removed along with the inline preview
 // iframe — the editing canvas is the single WYSIWYG page now. The live-preview JS guards on this

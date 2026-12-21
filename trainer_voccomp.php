@@ -43,35 +43,35 @@ $trainer = $DB->get_record('local_rtocompliance_trainers', ['id' => $trainerid],
 $traineruser = $DB->get_record('user', ['id' => $trainer->userid], 'id,firstname,lastname,firstnamephonetic,lastnamephonetic,middlename,alternatename');
 
 $PAGE->set_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $id]);
-$PAGE->set_title('Vocational Competency Register - ' . fullname($traineruser));
-$PAGE->set_heading('Vocational Competency Register');
+$PAGE->set_title(get_string('tvc_pagetitle', 'local_rtocompliance', fullname($traineruser)));
+$PAGE->set_heading(get_string('tvc_register', 'local_rtocompliance'));
 
 $activitytypes = [
-    '' => 'Select activity type...',
-    'vocational_qualification' => 'Relevant vocational qualification held',
-    'industry_employment' => 'Current or recent industry employment',
-    'workplace_projects' => 'Workplace projects or consulting',
-    'vocational_cpd' => 'Vocational CPD related to skills',
-    'industry_licences' => 'Industry licenses / tickets',
-    'professional_logbook' => 'Professional practice logbook',
-    'training_delivery' => 'Application of skills in training delivery',
-    'supervisor_work' => 'Supervision / mentoring in industry',
-    'other' => 'Other vocational evidence',
+    '' => get_string('tvc_selectactivitytype', 'local_rtocompliance'),
+    'vocational_qualification' => get_string('tvc_relevantvocationqualific', 'local_rtocompliance'),
+    'industry_employment' => get_string('tvc_currentrecentindustryemp', 'local_rtocompliance'),
+    'workplace_projects' => get_string('tvc_workplacprojectsconsulti', 'local_rtocompliance'),
+    'vocational_cpd' => get_string('tvc_vocationcpdrelatedskills', 'local_rtocompliance'),
+    'industry_licences' => get_string('tvc_industrylicensestickets', 'local_rtocompliance'),
+    'professional_logbook' => get_string('tvc_professipracticelogbook', 'local_rtocompliance'),
+    'training_delivery' => get_string('tvc_applicatskillstrainingde', 'local_rtocompliance'),
+    'supervisor_work' => get_string('tvc_supervismentorinindustry', 'local_rtocompliance'),
+    'other' => get_string('tvc_othervocationevidence', 'local_rtocompliance'),
 ];
 
 $evidencetypes = [
-    '' => 'Select evidence type...',
-    'resume_cv' => 'Resume / CV',
-    'statement_service' => 'Statement of service / employer letter',
-    'logbook' => 'Logbook / activity log',
-    'licence_card' => 'Licence / registration card',
-    'cpd_record' => 'CPD record / certificate',
-    'qualification_cert' => 'Qualification certificate / transcript',
-    'position_description' => 'Position description / job spec',
-    'industry_reference' => 'Industry reference / testimonial',
-    'project_portfolio' => 'Project portfolio / samples',
-    'payslips' => 'Payslips / invoices',
-    'other' => 'Other documentation',
+    '' => get_string('tvc_selectevidencetype', 'local_rtocompliance'),
+    'resume_cv' => get_string('tvc_resumecv', 'local_rtocompliance'),
+    'statement_service' => get_string('tvc_statemenserviceemployerl', 'local_rtocompliance'),
+    'logbook' => get_string('tvc_logbookactivitylog', 'local_rtocompliance'),
+    'licence_card' => get_string('tvc_licenceregistracard', 'local_rtocompliance'),
+    'cpd_record' => get_string('tvc_ev_cpd', 'local_rtocompliance'),
+    'qualification_cert' => get_string('tvc_qualificcertifictranscri', 'local_rtocompliance'),
+    'position_description' => get_string('tvc_positiondescriptjobspec', 'local_rtocompliance'),
+    'industry_reference' => get_string('tvc_industryreferenctestimon', 'local_rtocompliance'),
+    'project_portfolio' => get_string('tvc_projectportfolisamples', 'local_rtocompliance'),
+    'payslips' => get_string('tvc_payslipsinvoices', 'local_rtocompliance'),
+    'other' => get_string('tvc_otherdocument', 'local_rtocompliance'),
 ];
 
 $tablename = 'local_rtocompliance_trainer_voccomp';
@@ -80,20 +80,20 @@ $tableexists = $DB->get_manager()->table_exists($tablename);
 if (!$tableexists) {
     $PAGE->add_body_class("path-local-rtocompliance");
     echo $OUTPUT->header();
-    echo local_rtocompliance_render_nav_header('Vocational Competency Register', 'Edit Trainer', '/local/rtocompliance/trainer_edit.php?id=' . $trainerid, 'trainers');
+    echo local_rtocompliance_render_nav_header(
+        get_string('tvc_register', 'local_rtocompliance'),
+        get_string('tvc_edittrainer', 'local_rtocompliance'),
+        '/local/rtocompliance/trainer_edit.php?id=' . $trainerid,
+        'trainers'
+    );
     echo html_writer::div(
-        '<strong>Database Upgrade Required</strong><br>The vocational competency register table has not been created yet. ' .
-        'Please upgrade the plugin to the latest version (v3.7.41+) to enable this feature.<br><br>' .
-        '<strong>Upgrade Instructions:</strong><br>' .
-        '1. Download and install the latest RTO Compliance plugin<br>' .
-        '2. Go to Site Administration → Notifications to run the database upgrade<br>' .
-        '3. Return to this page after the upgrade completes',
+        get_string('tvc_upgrade_required', 'local_rtocompliance'),
         'alert alert-warning'
     );
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]),
-        'Back to Trainer Details',
-        ['class' => 'btn btn-secondary', 'style' => 'margin-top: 15px;']
+        get_string('tvc_backtotrainer', 'local_rtocompliance'),
+        ['class' => 'btn btn-secondary tvc-mt15']
     );
     echo $OUTPUT->footer();
     return;
@@ -143,35 +143,35 @@ class trainer_voccomp_form extends moodleform {
         $mform->addElement('hidden', 'trainerid', $trainerid);
         $mform->setType('trainerid', PARAM_INT);
 
-        $mform->addElement('header', 'activityheader', 'Vocational Competency Activity');
+        $mform->addElement('header', 'activityheader', get_string('tvc_vocationcompetenactivity', 'local_rtocompliance'));
 
-        $mform->addElement('select', 'activitytype', 'Activity Type', $activitytypes);
-        $mform->addRule('activitytype', 'Required', 'required', null, 'client');
+        $mform->addElement('select', 'activitytype', get_string('tvc_activitytype', 'local_rtocompliance'), $activitytypes);
+        $mform->addRule('activitytype', get_string('required'), 'required', null, 'client');
 
-        $mform->addElement('text', 'title', 'Activity Title / Context', ['size' => 50, 'placeholder' => 'e.g. Owner/operator - small business consultancy']);
+        $mform->addElement('text', 'title', get_string('tvc_activitytitlecontext', 'local_rtocompliance'), ['size' => 50, 'placeholder' => get_string('tvc_egowneroperator', 'local_rtocompliance')]);
         $mform->setType('title', PARAM_TEXT);
-        $mform->addRule('title', 'Required', 'required', null, 'client');
+        $mform->addRule('title', get_string('required'), 'required', null, 'client');
 
-        $mform->addElement('text', 'qualification', 'Related Qualification(s)', ['size' => 50, 'placeholder' => 'e.g. BSB40120, BSB50120']);
+        $mform->addElement('text', 'qualification', get_string('tvc_relatedqualifics', 'local_rtocompliance'), ['size' => 50, 'placeholder' => get_string('tvc_qual_ph', 'local_rtocompliance')]);
         $mform->setType('qualification', PARAM_TEXT);
         $mform->addHelpButton('qualification', 'voccomp_qualification', 'local_rtocompliance');
 
-        $mform->addElement('text', 'organisation', 'Organisation/Employer', ['size' => 50]);
+        $mform->addElement('text', 'organisation', get_string('tvc_organisaemployer', 'local_rtocompliance'), ['size' => 50]);
         $mform->setType('organisation', PARAM_TEXT);
 
-        $mform->addElement('header', 'datesheader', 'Activity Dates');
+        $mform->addElement('header', 'datesheader', get_string('tvc_activitydates', 'local_rtocompliance'));
 
-        $mform->addElement('date_selector', 'startdate', 'Start Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'startdate', get_string('tvc_startdate', 'local_rtocompliance'), ['optional' => true]);
 
-        $mform->addElement('advcheckbox', 'ongoing', 'Still Ongoing?', 'This activity is currently ongoing');
+        $mform->addElement('advcheckbox', 'ongoing', get_string('tvc_stillongoing', 'local_rtocompliance'), get_string('tvc_activitycurrentlongoing', 'local_rtocompliance'));
 
-        $mform->addElement('date_selector', 'enddate', 'End Date', ['optional' => true]);
+        $mform->addElement('date_selector', 'enddate', get_string('tvc_enddate', 'local_rtocompliance'), ['optional' => true]);
         $mform->hideIf('enddate', 'ongoing', 'checked');
 
-        $mform->addElement('text', 'totalhours', 'Total Hours (if applicable)', ['size' => 5]);
+        $mform->addElement('text', 'totalhours', get_string('tvc_totalhoursifapplicab', 'local_rtocompliance'), ['size' => 5]);
         $mform->setType('totalhours', PARAM_INT);
 
-        $mform->addElement('header', 'detailsheader', 'Activity Details');
+        $mform->addElement('header', 'detailsheader', get_string('tvc_activitydetails', 'local_rtocompliance'));
 
         // FIX-RTO-TESTER-FEEDBACK-MAY1 #5: add an "AI Generate" button next to
         // the Description of Vocational Practice textarea.  The button calls
@@ -181,11 +181,11 @@ class trainer_voccomp_form extends moodleform {
         $mform->addElement(
             'textarea',
             'description',
-            'Description of Vocational Practice',
+            get_string('tvc_descriptvocationpractice', 'local_rtocompliance'),
             [
                 'rows'        => 5,
                 'cols'        => 60,
-                'placeholder' => 'Describe what vocational skills were applied or maintained through this activity and how they relate to the qualification being delivered...',
+                'placeholder' => get_string('tvc_describewhatvocationskil', 'local_rtocompliance'),
             ]
         );
         $mform->setType('description', PARAM_TEXT);
@@ -193,27 +193,35 @@ class trainer_voccomp_form extends moodleform {
             'static',
             'voccompaihelp',
             '',
-            '<div class="rtoc-ai-box">' .
-                // FIX-MAY4-AI-BUTTON-STYLE (v4.4.44): btn-outline-primary rendered as a
-                // hollow/ghost button that appeared visually broken inside the rtoc-ai-box
-                // div when the form was loaded in edit mode.  Changed to btn-primary to
-                // match the solid AI buttons used throughout the rest of the plugin.
-                '<button type="button" id="rtoc-ai-voccomp-desc" class="btn btn-sm btn-primary" title="Draft the description with AI from the activity title, qualification, organisation and dates above">' .
-                '<i class="fa fa-magic" aria-hidden="true"></i> AI Generate Description' .
-                '</button>' .
-                '<span id="rtoc-ai-voccomp-desc-status" class="rtoc-ai-status"></span>' .
-                '<small class="rtoc-ai-hint d-block mt-1 text-muted">Drafts a description from the activity title, qualification, organisation and dates above.  You can edit the result before saving.</small>' .
-            '</div>'
+            // FIX-MAY4-AI-BUTTON-STYLE (v4.4.44): btn-outline-primary rendered as a
+            // hollow/ghost button that appeared visually broken inside the rtoc-ai-box
+            // div when the form was loaded in edit mode.  Changed to btn-primary to
+            // match the solid AI buttons used throughout the rest of the plugin.
+            html_writer::div(
+                html_writer::tag(
+                    'button',
+                    '<i class="fa fa-magic" aria-hidden="true"></i> ' . get_string('tvc_ai_generate', 'local_rtocompliance'),
+                    [
+                        'type' => 'button',
+                        'id' => 'rtoc-ai-voccomp-desc',
+                        'class' => 'btn btn-sm btn-primary',
+                        'title' => get_string('tvc_ai_generate_t', 'local_rtocompliance'),
+                    ]
+                ) .
+                html_writer::span('', 'rtoc-ai-status', ['id' => 'rtoc-ai-voccomp-desc-status']) .
+                html_writer::tag('small', get_string('tvc_ai_hint', 'local_rtocompliance'), ['class' => 'rtoc-ai-hint d-block mt-1 text-muted']),
+                'rtoc-ai-box'
+            )
         );
 
-        $mform->addElement('header', 'evidenceheader', 'Evidence');
+        $mform->addElement('header', 'evidenceheader', get_string('tvc_evidence', 'local_rtocompliance'));
 
-        $mform->addElement('select', 'evidencetype', 'Evidence Type', $evidencetypes);
+        $mform->addElement('select', 'evidencetype', get_string('tvc_evidencetype', 'local_rtocompliance'), $evidencetypes);
 
         $mform->addElement(
             'filepicker',
             'evidencefile',
-            'Upload Evidence',
+            get_string('tvc_uploadevidence', 'local_rtocompliance'),
             null,
             [
                 'maxbytes' => 10485760,
@@ -223,27 +231,30 @@ class trainer_voccomp_form extends moodleform {
         // FIX-MAY4-FILETYPE-HINT (v4.4.44): same as tas_consultation.php fix —
         // addElement('static') wrapped the text in fitem/felement divs that render
         // as a bordered box.  addElement('html') injects the text directly.
-        $mform->addElement('html', '<p class="text-muted" style="margin:2px 0 8px;font-size:0.82rem">Accepted file types: PDF, Word (.doc, .docx), images (.jpg, .png) and Excel (.xls, .xlsx) — max 10 MB</p>');
+        $mform->addElement(
+            'html',
+            html_writer::tag('p', get_string('tasc_filetypes', 'local_rtocompliance'), ['class' => 'text-muted tvc-filetypes'])
+        );
 
-        $mform->addElement('textarea', 'notes', 'Additional Notes', ['rows' => 2, 'cols' => 60]);
+        $mform->addElement('textarea', 'notes', get_string('tvc_additionnotes', 'local_rtocompliance'), ['rows' => 2, 'cols' => 60]);
         $mform->setType('notes', PARAM_TEXT);
 
-        $this->add_action_buttons(true, $activity ? 'Update Activity' : 'Add Activity');
+        $this->add_action_buttons(true, $activity ? get_string('tvc_updateactivity', 'local_rtocompliance') : get_string('tvc_addactivity', 'local_rtocompliance'));
     }
 
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
 
         if (empty($data['activitytype'])) {
-            $errors['activitytype'] = 'Please select an activity type';
+            $errors['activitytype'] = get_string('tvc_pleaseselectactivitytype', 'local_rtocompliance');
         }
 
         if (empty($data['title'])) {
-            $errors['title'] = 'Please enter an activity title';
+            $errors['title'] = get_string('tvc_pleaseenteractivitytitle', 'local_rtocompliance');
         }
 
         if (!empty($data['startdate']) && !empty($data['enddate']) && $data['enddate'] < $data['startdate']) {
-            $errors['enddate'] = 'End date cannot be before start date';
+            $errors['enddate'] = get_string('tvc_enddatecannotbefore', 'local_rtocompliance');
         }
 
         return $errors;
@@ -373,141 +384,93 @@ if ($form->is_cancelled()) {
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Vocational Competency Register', 'Edit Trainer', '/local/rtocompliance/trainer_edit.php?id=' . $trainerid, 'trainers');
-echo local_rtocompliance_page_banner('Vocational Competency Register');
+echo local_rtocompliance_render_nav_header(
+    get_string('tvc_register', 'local_rtocompliance'),
+    get_string('tvc_edittrainer', 'local_rtocompliance'),
+    '/local/rtocompliance/trainer_edit.php?id=' . $trainerid,
+    'trainers'
+);
+echo local_rtocompliance_page_banner(get_string('tvc_register', 'local_rtocompliance'));
 
-echo html_writer::start_div('', ['style' => 'max-width: 1000px; margin: 0 auto; padding: 20px;']);
-
-echo html_writer::tag('p', 'Trainer: ' . html_writer::tag('strong', fullname($traineruser)));
-
+$notices = '';
 if ($saved) {
-    echo $OUTPUT->notification('Vocational competency activity saved.', 'success');
+    $notices .= $OUTPUT->notification(get_string('tvc_saved', 'local_rtocompliance'), 'success');
 }
 if ($deleted) {
-    echo $OUTPUT->notification('Vocational competency activity deleted.', 'success');
+    $notices .= $OUTPUT->notification(get_string('tvc_deleted', 'local_rtocompliance'), 'success');
 }
 
-if ($action === 'add' || $id) {
-    echo html_writer::tag('h3', $id ? 'Edit Vocational Competency Activity' : 'Add Vocational Competency Activity');
+$ctx = [
+    'trainername' => fullname($traineruser),
+    'notices' => $notices,
+    'showform' => ($action === 'add' || $id),
+    'backurl' => (new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]))->out(false),
+];
 
-    echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
-    echo '<strong>ASQA Standards 2025 - Vocational Competency (Standard 3.2)</strong><br>';
-    echo 'Trainers must demonstrate vocational competency in the training product being delivered. Record all activities that demonstrate your current skills and knowledge in the vocational area, including employment, qualifications, projects, logbooks, and CPD activities.';
-    echo html_writer::end_div();
-
-    $form->display();
+if ($ctx['showform']) {
+    $ctx['formheading'] = get_string($id ? 'tvc_form_edit' : 'tvc_form_add', 'local_rtocompliance');
+    $ctx['formhtml'] = $form->render();
 } else {
-    echo html_writer::start_div('', ['style' => 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;']);
-    echo html_writer::tag('h3', 'Vocational Competency Activities', ['style' => 'margin: 0;']);
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'action' => 'add']),
-        'Add Vocational Competency Activity',
-        ['class' => 'btn btn-primary', 'title' => 'Record a new vocational competency activity for this trainer']
-    );
-    echo html_writer::end_div();
-
-    echo html_writer::start_div('alert alert-info', ['style' => 'margin-bottom: 20px;']);
-    echo '<strong>Why record multiple activities?</strong><br>';
-    echo 'ASQA Standards 2025 require trainers to demonstrate vocational competency through documented evidence. Recording multiple activities with evidence provides stronger audit trails showing ongoing competency in the qualification being delivered. Include qualifications, employment, consulting, logbooks, and CPD that demonstrate your vocational skills.';
-    echo html_writer::end_div();
+    $ctx['addurl'] = (new moodle_url(
+        '/local/rtocompliance/trainer_voccomp.php',
+        ['trainerid' => $trainerid, 'action' => 'add']
+    ))->out(false);
 
     $activities = $DB->get_records($tablename, ['trainerid' => $trainerid], 'ongoing DESC, startdate DESC');
-
-    if ($activities) {
-        // BUG-MAY1-AUDIT #4 (v4.2.44): tester asked for the trainer voc-comp
-        // activities to be shown as a "simple list without boxes" to save
-        // vertical space.  Replaced the heavy <table class="generaltable">
-        // with a flat stacked <ul.rtoc-vc-list> driven by CSS in styles.css.
-        // Each row shows the title prominently, type / qualification / period /
-        // status / evidence as a small meta line, and edit/delete on the right.
-        echo '<ul class="rtoc-vc-list">';
-
-        foreach ($activities as $act) {
-            $typelabel = $activitytypes[$act->activitytype] ?? $act->activitytype;
-
-            $period = '';
-            if ($act->startdate) {
-                $period = userdate($act->startdate, '%b %Y');
-            }
-            if ($act->ongoing) {
-                $period .= ' - Ongoing';
-            } else if ($act->enddate) {
-                $period .= ' - ' . userdate($act->enddate, '%b %Y');
-            }
-
-            $statustext = $act->ongoing ? 'Ongoing' : 'Completed';
-            $statuscolor = $act->ongoing ? '#15803d' : '#475569';
-            $evidencetext = !empty($act->evidencefilename) ? 'Evidence on file' : 'No evidence attached';
-            $evidencecolor = !empty($act->evidencefilename) ? '#0e7490' : '#9ca3af';
-
-            $editlink = html_writer::link(
-                new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $act->id]),
-                'Edit',
-                ['class' => 'btn btn-sm btn-outline-secondary', 'title' => 'Edit this vocational competency activity']
-            );
-            $deletelink = html_writer::link(
-                new moodle_url('/local/rtocompliance/trainer_voccomp.php', ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]),
-                'Delete',
-                ['class' => 'btn btn-sm btn-outline-danger', 'title' => 'Delete this vocational competency activity', 'data-rtoc-confirm' => 'Delete this vocational competency activity?']
-            );
-
-            echo '<li class="rtoc-vc-list-item">';
-            echo '<div class="rtoc-vc-title">' . s($act->title) . '</div>';
-            echo '<div class="rtoc-vc-actions">' . $editlink . ' ' . $deletelink . '</div>';
-            echo '<div class="rtoc-vc-meta">';
-            echo '<span>' . s($typelabel) . '</span>';
-            if ($act->qualification) {
-                echo '<code>' . s($act->qualification) . '</code>';
-            }
-            if ($period) {
-                echo '<span>' . s($period) . '</span>';
-            }
-            echo '<span style="color:' . $statuscolor . ';font-weight:600;">' . s($statustext) . '</span>';
-            echo '<span style="color:' . $evidencecolor . ';">' . s($evidencetext) . '</span>';
-            echo '</div>';
-            echo '</li>';
+    $items = [];
+    $ongoingcount = 0;
+    $evidencecount = 0;
+    foreach ($activities as $act) {
+        $period = '';
+        if ($act->startdate) {
+            $period = userdate($act->startdate, '%b %Y');
         }
-
-        echo '</ul>';
-
-        $ongoingcount = 0;
-        $evidencecount = 0;
-        foreach ($activities as $act) {
-            if ($act->ongoing) {
-                $ongoingcount++;
-            }
-            if (!empty($act->evidencefilename)) {
-                $evidencecount++;
-            }
+        if ($act->ongoing) {
+            $period = get_string('tvc_period_ongoing', 'local_rtocompliance', $period);
+        } else if ($act->enddate) {
+            $period = get_string('tvc_period_range', 'local_rtocompliance', (object) [
+                'start' => $period,
+                'end' => userdate($act->enddate, '%b %Y'),
+            ]);
         }
-
-        echo html_writer::start_div('alert alert-' . ($ongoingcount > 0 ? 'success' : 'warning'), ['style' => 'margin-top: 20px;']);
-        echo '<strong>Vocational Competency Summary:</strong> ';
-        echo count($activities) . ' activities recorded, ';
-        echo $ongoingcount . ' ongoing, ';
-        echo $evidencecount . ' with evidence uploaded.';
-        if ($evidencecount < count($activities)) {
-            echo '<br><em>Consider uploading evidence for all activities to strengthen your audit documentation.</em>';
+        if ($act->ongoing) {
+            $ongoingcount++;
         }
-        echo html_writer::end_div();
-    } else {
-        echo html_writer::div(
-            html_writer::tag('p', 'No vocational competency activities have been recorded for this trainer.') .
-            html_writer::tag('p', 'Click "Add Vocational Competency Activity" to start recording how this trainer demonstrates vocational competency in the qualifications they deliver.'),
-            'alert alert-warning'
-        );
+        $hasevidence = !empty($act->evidencefilename);
+        if ($hasevidence) {
+            $evidencecount++;
+        }
+        $items[] = [
+            'activitytitle' => $act->title,
+            'typelabel' => $activitytypes[$act->activitytype] ?? $act->activitytype,
+            'qualification' => $act->qualification,
+            'period' => $period,
+            'ongoing' => !empty($act->ongoing),
+            'hasevidence' => $hasevidence,
+            'editurl' => (new moodle_url(
+                '/local/rtocompliance/trainer_voccomp.php',
+                ['trainerid' => $trainerid, 'id' => $act->id]
+            ))->out(false),
+            'deleteurl' => (new moodle_url(
+                '/local/rtocompliance/trainer_voccomp.php',
+                ['trainerid' => $trainerid, 'id' => $act->id, 'delete' => 1, 'sesskey' => sesskey()]
+            ))->out(false),
+        ];
     }
-
-    echo html_writer::start_div('', ['style' => 'margin-top: 20px;']);
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/trainer_edit.php', ['id' => $trainerid]),
-        'Back to Trainer Details',
-        ['class' => 'btn btn-secondary']
-    );
-    echo html_writer::end_div();
+    $ctx['hasactivities'] = !empty($items);
+    $ctx['activities'] = $items;
+    if ($items) {
+        $ctx['summaryclass'] = $ongoingcount > 0 ? 'success' : 'warning';
+        $ctx['summary'] = get_string('tvc_summary', 'local_rtocompliance', (object) [
+            'total' => count($items),
+            'ongoing' => $ongoingcount,
+            'evidence' => $evidencecount,
+        ]);
+        $ctx['missingevidence'] = $evidencecount < count($items);
+    }
 }
 
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/trainer_voccomp', $ctx);
 
 // FIX-RTO-TESTER-FEEDBACK-MAY1 #5 (v4.2.42): wire the "AI Generate Description"
 // button.  Posts seed fields to ajax.php?action=ai_draft_text and writes the

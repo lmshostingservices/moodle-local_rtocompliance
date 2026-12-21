@@ -43,9 +43,9 @@ if (!in_array($type, ['learner', 'employer'])) {
 }
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/ai_analysis.php', ['type' => $type, 'year' => $year]));
-$PAGE->set_title('AI Survey Analysis');
+$PAGE->set_title(get_string('qai_title', 'local_rtocompliance'));
 $PAGE->navbar->add(get_string('surveys', 'local_rtocompliance'), new moodle_url('/local/rtocompliance/surveys.php'));
-$PAGE->navbar->add('AI Analysis');
+$PAGE->navbar->add(get_string('qai_nav', 'local_rtocompliance'));
 
 $analyzer = new survey_analyzer();
 
@@ -96,7 +96,7 @@ if ($action === 'analyze') {
     if (!$analyzer->is_configured()) {
         redirect(
             $PAGE->url,
-            'AI analysis is not configured. Please add your platform API key in plugin settings.',
+            get_string('qai_notconfigured', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -127,7 +127,7 @@ if ($action === 'analyze') {
             'fullanalysis'      => $analysisdata['full_report'] ?? '',
         ];
         if (empty($result['analysis_id'])) {
-            $inlinenotice = 'AI analysis completed (results shown below). The analysis history could not be persisted on this installation — please ask an administrator to run the database upgrade so future analyses are saved to the Previous Analyses table.';
+            $inlinenotice = get_string('qai_notpersisted', 'local_rtocompliance');
         }
     } else {
         // BUG-SURVEY-AI-MSG: show the underlying error message verbatim — the plugin's
@@ -137,7 +137,7 @@ if ($action === 'analyze') {
         // string.  This is the same pattern as the v4.2.18 USI verification fix.
         $errmsg = trim((string) ($result['error'] ?? ''));
         if ($errmsg === '') {
-            $errmsg = 'Analysis failed — no error message returned.';
+            $errmsg = get_string('qai_noerror', 'local_rtocompliance');
         }
         redirect(
             $PAGE->url,
@@ -147,33 +147,6 @@ if ($action === 'analyze') {
         );
     }
 }
-
-$PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('AI Survey Analysis', get_string('surveys', 'local_rtocompliance'), '/local/rtocompliance/surveys.php', 'surveys');
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'AI Survey Analysis');
-
-// FIX-SURVEY-DROPDOWN: Use explicit 'selected' => 'selected' (or omit) instead of boolean true/false.
-// Moodle's html_writer::attributes() converts PHP boolean false to the attribute name string
-// ("selected") in some versions, causing ALL options to render as selected="selected".
-// Using the ternary null pattern ensures only the matching option is marked selected.
-$typeselect = html_writer::start_tag('select', ['data-rtoc-goto' => '?year=' . rawurlencode($year) . '&type=', 'class' => 'form-control rtoc-select-inline']);
-$typeselect .= html_writer::tag('option', 'Learner Survey', ['value' => 'learner', 'selected' => ($type === 'learner') ? 'selected' : null]);
-$typeselect .= html_writer::tag('option', 'Employer Survey', ['value' => 'employer', 'selected' => ($type === 'employer') ? 'selected' : null]);
-$typeselect .= html_writer::end_tag('select');
-echo $typeselect;
-
-$years = range(date('Y'), date('Y') - 5);
-$yearselect = html_writer::start_tag('select', ['data-rtoc-goto' => '?type=' . rawurlencode($type) . '&year=', 'class' => 'form-control rtoc-select-inline']);
-foreach ($years as $y) {
-    $yearselect .= html_writer::tag('option', (string)$y, ['value' => $y, 'selected' => ($y == $year) ? 'selected' : null]);
-}
-$yearselect .= html_writer::end_tag('select');
-echo $yearselect;
-echo html_writer::end_div();
 
 // BUG-SURVEY-AI FIX: Wrap count_records in try/catch — if the surveys table or year column
 // is missing on an older installation the page would crash before showing any content.
@@ -195,10 +168,11 @@ try {
 // without having to scroll down past the form. No auto-scroll JS needed —
 // the results appear at the top of the page content area.
 $analysistorender = null;
+$notice = '';
 if ($inlineanalysis !== null) {
     $analysistorender = $inlineanalysis;
     if ($inlinenotice !== null) {
-        echo $OUTPUT->notification($inlinenotice, \core\output\notification::NOTIFY_WARNING);
+        $notice = $OUTPUT->notification($inlinenotice, \core\output\notification::NOTIFY_WARNING);
     }
 } else if ($id > 0) {
     $maybe = $analyzer->get_analysis($id);
@@ -207,30 +181,9 @@ if ($inlineanalysis !== null) {
     }
 }
 
+$results = false;
 if ($analysistorender !== null) {
     $analysis = $analysistorender;
-
-    echo html_writer::tag(
-        'div',
-        '<strong style="display:block;font-size:18px;margin-bottom:4px;">'
-            . 'AI analysis completed successfully'
-            . '</strong>'
-            . 'Your results are shown below — '
-            . (int) $analysis->responsecount . ' '
-            . s($type) . ' survey response'
-            . ((int) $analysis->responsecount === 1 ? '' : 's')
-            . ' analysed for '
-            . (int) $year . '.',
-        [
-                'class' => 'alert alert-success',
-                'style' => 'margin:16px 0;border-left:4px solid #22c55e;'
-                         . 'background:#f0fdf4;color:#14532d;padding:16px 20px;'
-                         . 'border-radius:6px;font-size:15px;',
-            ]
-    );
-
-    echo html_writer::tag('h3', 'Analysis Results', ['class' => 'section-title']);
-    echo html_writer::start_div('form-card');
     $sentimentcardcolor = 'blue';
     if ($analysis->overallsentiment === 'positive') {
         $sentimentcardcolor = 'green';
@@ -240,263 +193,116 @@ if ($analysistorender !== null) {
 
     $sentimentkey = in_array($analysis->overallsentiment, ['positive', 'negative', 'neutral', 'mixed'], true)
         ? 'aianalysis_sentiment_' . $analysis->overallsentiment : '';
-    echo local_rtocompliance_render_stat_cards([
-        ['label' => get_string('aianalysis_card_sentiment', 'local_rtocompliance'),
-            'value' => $sentimentkey ? get_string($sentimentkey, 'local_rtocompliance')
-                : ($analysis->overallsentiment ? ucfirst($analysis->overallsentiment)
-                    : get_string('notapplicable', 'local_rtocompliance')),
-            'color' => $sentimentcardcolor, 'icon' => 'activity'],
-        ['label' => get_string('aianalysis_card_satisfaction', 'local_rtocompliance'),
-            'value' => round($analysis->satisfactionindex ?? 0) . '%', 'color' => 'amber', 'icon' => 'star'],
-        ['label' => get_string('aianalysis_card_responses', 'local_rtocompliance'),
-            'value' => $analysis->responsecount ?: $responsecount, 'color' => 'blue', 'icon' => 'bar'],
-        ['label' => get_string('aianalysis_card_date', 'local_rtocompliance'),
-            'value' => userdate($analysis->timecompleted, get_string('strftimedate', 'langconfig')), 'color' => 'purple',
-            'icon' => 'calendar'],
-    ], 'stats-cards mb-3');
-
-    if (!empty($analysis->trendsummary)) {
-        echo html_writer::tag('h4', 'Trend Summary', ['class' => 'rtoc-section-heading']);
-        echo html_writer::tag('p', format_text($analysis->trendsummary, FORMAT_PLAIN));
+    $donecount = (int) $analysis->responsecount;
+    $results = [
+        'donetext' => get_string(
+            'qai_done_' . $type . '_' . ($donecount === 1 ? 'one' : 'many'),
+            'local_rtocompliance',
+            (object)['count' => $donecount, 'year' => (int) $year]
+        ),
+        'statcards' => local_rtocompliance_render_stat_cards([
+            ['label' => get_string('aianalysis_card_sentiment', 'local_rtocompliance'),
+                'value' => $sentimentkey ? get_string($sentimentkey, 'local_rtocompliance')
+                    : ($analysis->overallsentiment ? ucfirst($analysis->overallsentiment)
+                        : get_string('notapplicable', 'local_rtocompliance')),
+                'color' => $sentimentcardcolor, 'icon' => 'activity'],
+            ['label' => get_string('aianalysis_card_satisfaction', 'local_rtocompliance'),
+                'value' => round($analysis->satisfactionindex ?? 0) . '%', 'color' => 'amber', 'icon' => 'star'],
+            ['label' => get_string('aianalysis_card_responses', 'local_rtocompliance'),
+                'value' => $analysis->responsecount ?: $responsecount, 'color' => 'blue', 'icon' => 'bar'],
+            ['label' => get_string('aianalysis_card_date', 'local_rtocompliance'),
+                'value' => userdate($analysis->timecompleted, get_string('strftimedate', 'langconfig')), 'color' => 'purple',
+                'icon' => 'calendar'],
+        ], 'stats-cards mb-3'),
+        'trendsummary' => !empty($analysis->trendsummary) ? format_text($analysis->trendsummary, FORMAT_PLAIN) : '',
+        'fullanalysis' => !empty($analysis->fullanalysis) ? format_text($analysis->fullanalysis, FORMAT_MARKDOWN) : '',
+    ];
+    $listfields = ['strengths' => 'strengths', 'improvements' => 'improvements', 'recommendations' => 'recommendations',
+        'keythemes' => 'themes'];
+    foreach ($listfields as $field => $key) {
+        $list = json_decode($analysis->$field, true) ?: [];
+        $results[$key] = array_map('format_string', array_values($list));
+        $results['has' . $key] = !empty($list);
     }
-
-    $strengths = json_decode($analysis->strengths, true) ?: [];
-    if (!empty($strengths)) {
-        echo html_writer::tag('h4', 'Strengths Identified', ['class' => 'rtoc-strength-heading']);
-        echo html_writer::start_tag('ul');
-        foreach ($strengths as $s) {
-            echo html_writer::tag('li', format_string($s));
-        }
-        echo html_writer::end_tag('ul');
-    }
-
-    $improvements = json_decode($analysis->improvements, true) ?: [];
-    if (!empty($improvements)) {
-        echo html_writer::tag('h4', 'Areas for Improvement', ['class' => 'rtoc-improvement-heading']);
-        echo html_writer::start_tag('ul');
-        foreach ($improvements as $imp) {
-            echo html_writer::tag('li', format_string($imp));
-        }
-        echo html_writer::end_tag('ul');
-    }
-
-    $recommendations = json_decode($analysis->recommendations, true) ?: [];
-    if (!empty($recommendations)) {
-        echo html_writer::tag('h4', 'AI Recommendations', ['class' => 'rtoc-section-heading']);
-        echo html_writer::start_tag('ol');
-        foreach ($recommendations as $rec) {
-            echo html_writer::tag('li', format_string($rec));
-        }
-        echo html_writer::end_tag('ol');
-    }
-
-    $themes = json_decode($analysis->keythemes, true) ?: [];
-    if (!empty($themes)) {
-        echo html_writer::tag('h4', 'Key Themes', ['class' => 'rtoc-section-heading']);
-        echo html_writer::start_div('rtoc-flex-row');
-        foreach ($themes as $theme) {
-            echo html_writer::tag('span', format_string($theme), ['class' => 'rtoc-theme-badge']);
-        }
-        echo html_writer::end_div();
-    }
-
-    if (!empty($analysis->fullanalysis)) {
-        echo html_writer::tag('h4', 'Full Analysis Report', ['class' => 'rtoc-section-heading']);
-        echo html_writer::tag('div', format_text($analysis->fullanalysis, FORMAT_MARKDOWN), ['class' => 'rtoc-analysis-report']);
-    }
-
-    echo html_writer::end_div(); // End form-card results
-}
-
-if (!$analyzer->is_configured()) {
-    echo html_writer::start_div('alert-card warning');
-    echo html_writer::tag('h4', 'AI Analysis Not Configured');
-    echo html_writer::tag('p', 'To use AI-powered survey analysis, please add your platform API key in the plugin settings. Each analysis costs ' . survey_analyzer::CREDIT_COST . ' platform credits.');
-    echo html_writer::link(
-        new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']),
-        'Configure Settings',
-        ['class' => 'btn btn-primary']
-    );
-    echo html_writer::end_div();
 }
 
 $ownai = \local_rtocompliance\byok::uses();
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', $ownai ? 'AI-Powered Survey Insights' : 'AI-Powered Survey Insights — 5 Credits');
-echo html_writer::tag(
-    'p',
-    'Analyse your Quality Indicator survey responses using AI to generate actionable insights, identify themes, and track sentiment trends for continuous improvement. ' .
-        ($ownai ? s(get_string('byok_survey', 'local_rtocompliance')) :
-        'Each analysis uses <strong>' . survey_analyzer::CREDIT_COST . ' platform credits</strong> and is deducted automatically when you run the analysis.')
-);
-echo html_writer::end_div();
-
 $creditcost = $analyzer->get_credit_cost();
+$configured = $analyzer->is_configured();
 
-echo html_writer::start_div('form-card');
-echo html_writer::start_div('rtoc-form-card-header');
-
-echo html_writer::start_div('');
-echo html_writer::tag('h4', ucfirst($type) . ' Survey - ' . $year);
-echo html_writer::tag('p', $responsecount . ' completed responses available for analysis', ['class' => 'text-muted']);
-echo html_writer::end_div();
-
-echo html_writer::start_div('rtoc-form-card-actions');
-
-// Credit cost badge — always visible so users know the cost before clicking.
-echo html_writer::tag(
-    'span',
-    html_writer::tag(
-        'svg',
-        '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>',
-        ['xmlns' => 'http://www.w3.org/2000/svg', 'viewBox' => '0 0 24 24', 'width' => '14', 'height' => '14',
-             'fill' => 'currentColor', 'style' => 'flex-shrink:0;']
-    ) . ' ' . ($ownai ? s(get_string('byok_ownai', 'local_rtocompliance')) : $creditcost . ' credits per analysis'),
-    ['class' => 'rtoc-credit-badge']
-);
-
-if ($analyzer->is_configured() && $responsecount > 0) {
-    // BUG-SURVEY-AI-NOOP-2 (v4.2.25): the v4.2.24 fix used single_button() with
-    // ->add_confirm_action(), which renders a Moodle AMD-based confirm modal
-    // (core/notification:confirm).  On some Moodle 4.5+ installations that AMD
-    // module fails to load silently (mismatched JS bundle, theme override, or
-    // browser-blocked AMD chunk), so clicking the button produced NO modal AND
-    // no form submission — the same "click does nothing" symptom the v4.2.24
-    // fix was meant to eliminate.  Additionally, single_button($url,$lbl,'post',true)
-    // emits a Moodle 4.5 debug warning ("$primary deprecated, use $type")
-    // visible at the top of the page when debugging is on.
-    //
-    // This v4.2.25 rewrite renders a plain <form method="post"> with a hidden
-    // sesskey input and a native <button type="submit"> styled as btn-primary.
-    // No JavaScript dependency, no AMD module, no deprecated constructor —
-    // works on Moodle 4.0 through 5.x identically.  The credit cost is already
-    // shown in the badge above AND in the button label "— X Credits" so the
-    // confirmation modal was redundant UX noise anyway.
-    $formurl = new moodle_url('/local/rtocompliance/ai_analysis.php');
-    echo html_writer::start_tag(
-        'form',
-        [
-            'method' => 'post',
-            'action' => $formurl->out(false),
-            'style'  => 'display:inline;margin:0;',
-        ]
-    );
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'analyze']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'type', 'value' => $type]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'year', 'value' => (string)$year]);
-    // BUG-SURVEY-AI-NORESP-2 (v4.2.33): a customer's 1 May 2026 screenshot shows the
-    // "Run AI Analysis — 5 Credits" button rendered correctly with 1 completed
-    // employer survey response available — clicking did not produce any visual
-    // feedback for the 15-60 second OpenAI round-trip (the platform endpoint
-    // /api/rto/ai-survey-analyze hits OpenAI's gpt-4o-mini synchronously), so
-    // to the user the button appeared dead.  Compounding this: a frustrated
-    // double-click would fire a second POST while the first was still in
-    // flight, which Moodle's session lock will queue (the second request waits
-    // for the first to complete before its own session unlocks), making the
-    // second redirect arrive even later than the first — feeling like nothing
-    // happens for an even longer time.  Fix: native onclick handler that
-    // disables the button immediately, swaps the label to a "please wait"
-    // message, and submits the form via .form.submit() so the disabled button
-    // is still "in" the form payload.  No AMD/JS module dependency to keep
-    // this 100% Moodle-version-agnostic (same rationale as v4.2.25).
-    echo html_writer::tag(
-        'button',
-        'Run AI Analysis — ' . $creditcost . ' Credits',
-        [
-                'type'    => 'submit',
-                'class'   => 'btn btn-primary',
-                'data-rtoc-spin' => 'Analysing responses (please wait 30-60 seconds)...',
-            ]
-    );
-    // Inject keyframes for the inline spinner once per page render.
-    echo html_writer::end_tag('form');
-} else {
-    // BUG-SURVEY-AI-NORESP (v4.2.32): the previous disabled <span> rendered as a
-    // small grey button next to the credit-cost badge — easy to miss, and the
-    // exact UX symptom reported as "Run AI Analysis does nothing".  Promote
-    // the empty-state to a full-width yellow alert so the reason is unmistakable.
-    if (!$analyzer->is_configured()) {
-        echo html_writer::tag(
-            'div',
-            '<strong>AI analysis disabled —</strong> the platform API key is not configured. Ask your site administrator to add it under Site Administration → Plugins → Local plugins → RTO Compliance.',
-            ['class' => 'alert alert-warning', 'style' => 'margin:0;width:100%;']
-        );
-    } else {
-        $sendurl = (new moodle_url('/local/rtocompliance/survey_send.php', ['type' => $type]))->out(false);
-        echo html_writer::tag(
-            'div',
-            '<strong>No completed ' . s($type) . ' surveys yet for ' . (int)$year . '.</strong> '
-                . 'AI analysis needs at least one completed survey response to work — '
-                . 'send a survey first, wait for respondents to complete it, then return here. '
-                . '<a href="' . $sendurl . '" class="btn btn-primary btn-sm" style="margin-left:12px;">Send ' . s($type) . ' survey →</a>',
-            ['class' => 'alert alert-warning', 'style' => 'margin:0;width:100%;']
-        );
+// BUG-SURVEY-AI-NOOP-2 (v4.2.25): a plain <form method="post"> with a hidden sesskey and a
+// native submit button, no confirm modal: the credit cost is shown in the badge and the label.
+// BUG-SURVEY-AI-NORESP-2 (v4.2.33): data-rtoc-spin disables the button and shows a
+// "please wait" label for the 15-60 second round trip, so a double click cannot resubmit.
+// BUG-SURVEY-AI-NORESP (v4.2.32): with no responses (or no API key) a full-width warning says why.
+$recentrows = [];
+foreach ($analyzer->get_recent_analyses($type, 5) as $a) {
+    $sentimentbadge = 'badge-secondary';
+    if ($a->overallsentiment === 'positive') {
+        $sentimentbadge = 'badge-success';
+    } else if ($a->overallsentiment === 'negative') {
+        $sentimentbadge = 'badge-danger';
     }
+    $skey = 'aianalysis_sentiment_' . (string) $a->overallsentiment;
+    $recentrows[] = [
+        'date' => userdate($a->timecreated, '%d %b %Y'),
+        'period' => date('Y', $a->periodstart),
+        'responses' => $a->responsecount,
+        'sentiment' => $a->overallsentiment
+            ? (get_string_manager()->string_exists($skey, 'local_rtocompliance')
+                ? get_string($skey, 'local_rtocompliance') : ucfirst($a->overallsentiment))
+            : get_string('notapplicable', 'local_rtocompliance'),
+        'badge' => $sentimentbadge,
+        'satisfaction' => round($a->satisfactionindex ?? 0) . '%',
+        'viewurl' => (new moodle_url(
+            '/local/rtocompliance/ai_analysis.php',
+            ['type' => $type, 'year' => date('Y', $a->periodstart), 'id' => $a->id]
+        ))->out(false),
+    ];
 }
 
-echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::end_div();
-
-// RESULTS-FIRST (v4.4.6): $analysistorender determined and rendered above, before
-// the info/form cards, so no duplicate block is needed here.
-// AI-ANALYSIS-PARSE-FIX (v5.9.301): orphaned echo html_writer::tag('div', with no
-// arguments caused a PHP parse error, crashing the entire page on line 434.
-$recentanalyses = $analyzer->get_recent_analyses($type, 5);
-
-if ($recentanalyses) {
-    echo html_writer::tag('h3', 'Previous Analyses', ['class' => 'section-title']);
-
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Date');
-    echo html_writer::tag('th', 'Period');
-    echo html_writer::tag('th', 'Responses');
-    echo html_writer::tag('th', 'Sentiment');
-    echo html_writer::tag('th', 'Satisfaction');
-    echo html_writer::tag('th', '');
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
-
-    foreach ($recentanalyses as $a) {
-        $sentimentbadge = 'badge-secondary';
-        if ($a->overallsentiment === 'positive') {
-            $sentimentbadge = 'badge-success';
-        } else if ($a->overallsentiment === 'negative') {
-            $sentimentbadge = 'badge-danger';
-        }
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', userdate($a->timecreated, '%d %b %Y'));
-        echo html_writer::tag('td', date('Y', $a->periodstart));
-        echo html_writer::tag('td', $a->responsecount);
-        echo html_writer::tag('td', html_writer::tag('span', ucfirst($a->overallsentiment ?: 'N/A'), ['class' => 'badge ' . $sentimentbadge]));
-        echo html_writer::tag('td', round($a->satisfactionindex ?? 0) . '%');
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/ai_analysis.php', ['type' => $type, 'year' => date('Y', $a->periodstart), 'id' => $a->id]),
-                'View',
-                ['class' => 'btn btn-sm btn-secondary']
-            )
-        );
-        echo html_writer::end_tag('tr');
-    }
-
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+$yearoptions = [];
+foreach (range(date('Y'), date('Y') - 5) as $y) {
+    $yearoptions[] = ['value' => $y, 'selected' => ($y == $year)];
 }
 
-echo html_writer::start_div('rtoc-action-row');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/surveys.php'),
-    'Back to Surveys',
-    ['class' => 'btn btn-secondary']
+$PAGE->add_body_class("path-local-rtocompliance");
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(
+    get_string('qai_title', 'local_rtocompliance'),
+    get_string('surveys', 'local_rtocompliance'),
+    '/local/rtocompliance/surveys.php',
+    'surveys'
 );
-echo html_writer::end_div();
-
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/ai_analysis', [
+    'typegoto' => '?year=' . rawurlencode($year) . '&type=',
+    'yeargoto' => '?type=' . rawurlencode($type) . '&year=',
+    'learnerselected' => $type === 'learner',
+    'employerselected' => $type === 'employer',
+    'years' => $yearoptions,
+    'notice' => $notice,
+    'results' => $results,
+    'notconfigured' => !$configured,
+    'notconfiguredtext' => get_string('qai_notconfigured_text', 'local_rtocompliance', survey_analyzer::CREDIT_COST),
+    'settingsurl' => (new moodle_url('/admin/settings.php', ['section' => 'local_rtocompliance_settings']))->out(false),
+    'insightstitle' => $ownai ? get_string('qai_insights', 'local_rtocompliance')
+        : get_string('qai_insights_credits', 'local_rtocompliance', survey_analyzer::CREDIT_COST),
+    'insightstext' => $ownai ? get_string('qai_insights_byok', 'local_rtocompliance', s(get_string('byok_survey', 'local_rtocompliance')))
+        : get_string('qai_insights_cost', 'local_rtocompliance', survey_analyzer::CREDIT_COST),
+    'formtitle' => get_string('qai_formtitle_' . $type, 'local_rtocompliance', $year),
+    'available' => get_string('qai_available', 'local_rtocompliance', $responsecount),
+    'costbadge' => $ownai ? get_string('byok_ownai', 'local_rtocompliance') : get_string('qai_percost', 'local_rtocompliance', $creditcost),
+    'canrun' => $configured && $responsecount > 0,
+    'formaction' => (new moodle_url('/local/rtocompliance/ai_analysis.php'))->out(false),
+    'sesskey' => sesskey(),
+    'type' => $type,
+    'year' => (string)$year,
+    'runlabel' => get_string('qai_run', 'local_rtocompliance', $creditcost),
+    'noresptext' => get_string('qai_noresp_' . $type, 'local_rtocompliance', (int)$year),
+    'sendurl' => (new moodle_url('/local/rtocompliance/survey_send.php', ['type' => $type]))->out(false),
+    'sendlabel' => get_string('qai_send_' . $type, 'local_rtocompliance'),
+    'hasrecent' => !empty($recentrows),
+    'recent' => $recentrows,
+    'surveysurl' => (new moodle_url('/local/rtocompliance/surveys.php'))->out(false),
+]);
 echo $OUTPUT->footer();

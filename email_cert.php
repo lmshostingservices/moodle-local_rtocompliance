@@ -82,15 +82,19 @@ $PAGE->set_heading(get_string('email_certificate', 'local_rtocompliance'));
 if ($confirm && confirm_sesskey()) {
     $result = local_rtocompliance_send_certificate_email($cert, $user);
     if (!$result['ok']) {
-        redirect($returnurl, 'Email failed: ' . $result['error'], null, \core\output\notification::NOTIFY_ERROR);
+        redirect($returnurl, get_string('ccrt_emailfailed', 'local_rtocompliance', $result['error']), null, \core\output\notification::NOTIFY_ERROR);
     }
     redirect($returnurl, get_string('certificate_emailed', 'local_rtocompliance'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Email Certificate', 'Certificates', new moodle_url('/local/rtocompliance/certificates.php'));
-echo local_rtocompliance_page_banner('Email Certificate');
+echo local_rtocompliance_render_nav_header(
+    get_string('email_certificate', 'local_rtocompliance'),
+    get_string('certificates', 'local_rtocompliance'),
+    new moodle_url('/local/rtocompliance/certificates.php')
+);
+echo local_rtocompliance_page_banner(get_string('email_certificate', 'local_rtocompliance'));
 
 $certtypes = local_rtocompliance_get_certificate_types();
 

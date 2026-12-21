@@ -35,8 +35,8 @@ admin_externalpage_setup('local_rtocompliance_governancepage');
 require_capability('local/rtocompliance:manage', context_system::instance());
 require_login();
 $PAGE->set_url('/local/rtocompliance/governance_roles_edit.php', ['id' => $id]);
-$PAGE->set_title($id ? 'Edit Role' : 'Add Role');
-$PAGE->set_heading($id ? 'Edit Role' : 'Add Role');
+$PAGE->set_title(get_string($id ? 'govr_edit_title' : 'gov_add_roles', 'local_rtocompliance'));
+$PAGE->set_heading(get_string($id ? 'govr_edit_title' : 'gov_add_roles', 'local_rtocompliance'));
 
 $dbman = $DB->get_manager();
 
@@ -46,7 +46,7 @@ if ($id && $dbman->table_exists('local_rtocompliance_roles')) {
     if (!$record) {
         redirect(
             new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']),
-            'Role not found.',
+            get_string('govr_notfound', 'local_rtocompliance'),
             null,
             \core\output\notification::NOTIFY_ERROR
         );
@@ -81,7 +81,7 @@ if ($action === 'save' && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']),
-        'Role saved.',
+        get_string('govr_saved', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -93,101 +93,79 @@ if ($action === 'delete' && $id && confirm_sesskey()) {
     }
     redirect(
         new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']),
-        'Role deleted.',
+        get_string('govr_deleted', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
 }
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header(get_string('governance', 'local_rtocompliance'), null, null, 'governance');
-
-echo html_writer::start_div('compliance-container');
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', $id ? 'Edit Role & Responsibilities' : 'Add Role & Responsibilities');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']),
-    'Back',
-    ['class' => 'btn btn-secondary']
-);
-echo html_writer::end_div();
 
 $f = $record ?: new stdClass();
+$backurl = new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']);
 
-echo html_writer::start_tag(
-    'form',
-    [
-        'method' => 'post',
-        'action' => $PAGE->url->out_omit_querystring(),
-        'style'  => 'max-width: 720px;',
-    ]
-);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
-
-$fields = [
-    ['rolename', 'text', 'Role Title *', 'e.g. RTO Manager / CEO / Training Manager', true],
-    ['roleowner', 'text', 'Current Role Holder', 'Name of person currently in this role', false],
-    ['department', 'text', 'Department / Team', 'e.g. Operations, Training, Administration', false],
-    ['reportsto', 'text', 'Reports To', 'e.g. CEO / Board of Directors', false],
+$fields = [];
+foreach (['rolename' => true, 'roleowner' => false, 'department' => false, 'reportsto' => false] as $name => $req) {
+    $fields[] = [
+        'groupclass' => 'form-group govr-group',
+        'label' => get_string('govr_' . $name, 'local_rtocompliance'),
+        'fieldname' => $name,
+        'fieldid' => $name,
+        'istext' => true,
+        'inputtype' => 'text',
+        'value' => (string)($f->$name ?? ''),
+        'placeholder' => get_string('govr_' . $name . '_ph', 'local_rtocompliance'),
+        'required' => $req,
+    ];
+}
+foreach (['responsibilities' => 5, 'regulatoryobligations' => 4, 'notes' => 3] as $name => $rows) {
+    $fields[] = [
+        'groupclass' => 'form-group govr-group',
+        'label' => get_string('govr_' . $name, 'local_rtocompliance'),
+        'fieldname' => $name,
+        'fieldid' => $name,
+        'isarea' => true,
+        'rows' => $rows,
+        'value' => (string)($f->$name ?? ''),
+        'placeholder' => get_string('govr_' . $name . '_ph', 'local_rtocompliance'),
+        'required' => false,
+    ];
+}
+$fields[] = [
+    'groupclass' => 'form-group govr-group',
+    'label' => get_string('govr_reviewdate', 'local_rtocompliance'),
+    'fieldname' => 'reviewdate',
+    'fieldid' => 'reviewdate',
+    'istext' => true,
+    'inputtype' => 'date',
+    'value' => !empty($f->reviewdate) ? date('Y-m-d', $f->reviewdate) : '',
+    'placeholder' => '',
+    'required' => false,
 ];
 
-foreach ($fields as [$name, $type, $label, $placeholder, $req]) {
-    echo html_writer::start_div('form-group', ['style' => 'margin-bottom: 14px;']);
-    echo html_writer::tag('label', $label, ['for' => $name, 'class' => 'form-label']);
-    $attrs = ['type' => $type, 'name' => $name, 'id' => $name, 'class' => 'form-control', 'placeholder' => $placeholder, 'value' => s($f->$name ?? '')];
-    if ($req) {
-        $attrs['required'] = 'required';
-    }
-    echo html_writer::empty_tag('input', $attrs);
-    echo html_writer::end_div();
-}
-
-foreach (
-    [
-    ['responsibilities', 'Key Responsibilities', 'List the key responsibilities and regulatory obligations of this role. Include how they contribute to ASQA compliance.', 5],
-    ['regulatoryobligations', 'How Holder is Kept Informed of Regulatory Changes (Standard 4.2 evidence)', 'Describe the process: e.g. ASQA newsletter subscriptions, internal briefings, QMS update reviews, training.gov.au alerts, staff meetings.', 4],
-    ['notes', 'Additional Notes', 'Any other relevant information', 3],
-    ] as [$name, $label, $placeholder, $rows]
-) {
-    echo html_writer::start_div('form-group', ['style' => 'margin-bottom: 14px;']);
-    echo html_writer::tag('label', $label, ['for' => $name, 'class' => 'form-label']);
-    echo html_writer::tag(
-        'textarea',
-        s($f->$name ?? ''),
-        [
-            'name' => $name, 'id' => $name, 'class' => 'form-control',
-            'rows' => $rows, 'placeholder' => $placeholder,
-        ]
-    );
-    echo html_writer::end_div();
-}
-
-echo html_writer::start_div('form-group', ['style' => 'margin-bottom: 14px;']);
-echo html_writer::tag('label', 'Review Date', ['for' => 'reviewdate', 'class' => 'form-label']);
-echo html_writer::empty_tag(
-    'input',
-    [
-        'type' => 'date', 'name' => 'reviewdate', 'id' => 'reviewdate',
-        'value' => !empty($f->reviewdate) ? date('Y-m-d', $f->reviewdate) : '',
-        'class' => 'form-control',
-    ]
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('', ['style' => 'display: flex; gap: 12px; margin-top: 20px;']);
-echo html_writer::tag('button', $id ? 'Update' : 'Save', ['type' => 'submit', 'class' => 'btn btn-primary']);
-echo html_writer::link(new moodle_url('/local/rtocompliance/governance.php', ['tab' => 'roles']), 'Cancel', ['class' => 'btn btn-secondary']);
-if ($id) {
-    echo html_writer::link(
-        new moodle_url('/local/rtocompliance/governance_roles_edit.php', ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]),
-        'Delete',
-        ['class' => 'btn btn-danger', 'data-rtoc-confirm' => 'Delete this role?']
-    );
-}
-echo html_writer::end_div();
-echo html_writer::end_tag('form');
-echo html_writer::end_div();
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('governance', 'local_rtocompliance'), null, null, 'governance');
+echo $OUTPUT->render_from_template('local_rtocompliance/trainers_simple_form', [
+    'wrapcontainer' => true,
+    'headerheading' => get_string($id ? 'govr_edit' : 'govr_add', 'local_rtocompliance'),
+    'backbutton' => ['url' => $backurl->out(false), 'label' => get_string('govr_back', 'local_rtocompliance')],
+    'formaction' => $PAGE->url->out_omit_querystring(),
+    'formclass' => 'govr-form',
+    'hiddens' => [
+        ['name' => 'sesskey', 'value' => sesskey()],
+        ['name' => 'action', 'value' => 'save'],
+        ['name' => 'id', 'value' => $id],
+    ],
+    'fields' => $fields,
+    'actionsclass' => 'govr-actions',
+    'submitlabel' => get_string($id ? 'gove_update' : 'gove_save', 'local_rtocompliance'),
+    'cancelurl' => $backurl->out(false),
+    'cancellabel' => get_string('cancel'),
+    'deleteurl' => $id ? (new moodle_url(
+        '/local/rtocompliance/governance_roles_edit.php',
+        ['id' => $id, 'action' => 'delete', 'sesskey' => sesskey()]
+    ))->out(false) : '',
+    'deletelabel' => get_string('delete'),
+    'deleteconfirm' => get_string('govr_delete_confirm', 'local_rtocompliance'),
+]);
 echo $OUTPUT->footer();

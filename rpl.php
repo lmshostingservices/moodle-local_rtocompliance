@@ -35,38 +35,12 @@ admin_externalpage_setup('local_rtocompliance_rpl');
 require_capability('local/rtocompliance:manage', context_system::instance());
 require_login();
 $PAGE->set_url('/local/rtocompliance/rpl.php', ['tab' => $tab]);
-$PAGE->set_title('RPL & Credit Transfer Register');
-$PAGE->set_heading('RPL & Credit Transfer Register');
+$PAGE->set_title(get_string('rpl_e_title', 'local_rtocompliance'));
+$PAGE->set_heading(get_string('rpl_e_title', 'local_rtocompliance'));
 
 $dbman = $DB->get_manager();
 
 $PAGE->add_body_class("path-local-rtocompliance");
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('RPL & Credit Transfer');
-
-echo html_writer::start_div('compliance-container');
-
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', 'RPL & Credit Transfer Register');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/rpl_edit.php', ['tab' => $tab]),
-    $tab === 'credit' ? 'Add Credit Transfer' : 'Add RPL Application',
-    ['class' => 'btn btn-primary', 'title' => 'Record a new RPL application or credit transfer']
-);
-echo html_writer::end_div();
-
-echo html_writer::start_div('info-card');
-echo html_writer::tag('h4', 'Standards 1.6 and 1.7 — Recognition of Prior Learning & Credit Transfer');
-echo html_writer::tag(
-    'p',
-    '
-    <strong>Standard 1.6 (RPL):</strong> The RTO must have fair, flexible, and consistent processes for recognising the current skills and knowledge of applicants.
-    Evidence must be assessed against unit requirements. Decisions must be documented.<br>
-    <strong>Standard 1.7 (Credit Transfer):</strong> The RTO must provide credit for AQF qualifications, statements of attainment, and other evidence from NRT providers.
-    USI transcript verification is required before credit can be granted.
-'
-);
-echo html_writer::end_div();
 
 $totalrpl = 0;
 $totalct = 0;
@@ -147,25 +121,7 @@ $summarystats = [
         'tip' => get_string('stat_tipapplicationssubmittedsince1january', 'local_rtocompliance'),
     ],
 ];
-echo local_rtocompliance_render_stat_cards($summarystats);
-
-echo html_writer::start_div('tab-nav');
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/rpl.php', ['tab' => 'rpl']),
-    'RPL Applications (Standard 1.6)',
-    ['class' => $tab === 'rpl' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/rpl.php', ['tab' => 'credit']),
-    'Credit Transfers (Standard 1.7)',
-    ['class' => $tab === 'credit' ? 'active' : '']
-);
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/rpl.php', ['tab' => 'all']),
-    'All Records',
-    ['class' => $tab === 'all' ? 'active' : '']
-);
-echo html_writer::end_div();
+$statcards = local_rtocompliance_render_stat_cards($summarystats);
 
 $records = [];
 if ($dbman->table_exists('local_rtocompliance_rpl')) {
@@ -247,199 +203,126 @@ if ($records && $dbman->table_exists('local_rtocompliance_enrolments')) {
     }
 }
 
-if ($records) {
-    echo html_writer::start_tag('table', ['class' => 'data-table']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::start_tag('tr');
-    echo html_writer::tag('th', 'Student', ['title' => 'Student the application relates to']);
-    echo html_writer::tag('th', 'Unit / Qualification', ['title' => 'Unit or qualification being recognised or credited']);
-    echo html_writer::tag('th', 'Type', ['title' => 'RPL application or credit transfer']);
-    echo html_writer::tag('th', 'Assessor', ['title' => 'Assessor who made the decision']);
-    echo html_writer::tag('th', 'Evidence', ['title' => 'Summary of the evidence submitted and assessed']);
-    echo html_writer::tag('th', 'Decision', ['title' => 'Outcome of the assessment']);
-    echo html_writer::tag('th', 'Decision Date', ['title' => 'Date the decision was made']);
-    echo html_writer::tag(
-        'th',
-        'In Results',
-        ['title' => 'Whether the credit this decision granted has actually reached the student\'s '
-                  . 'results register. Only a unit that is in the register can appear on a '
-        . 'Statement of Attainment or in the AVETMISS NAT export.']
-    );
-    echo html_writer::tag('th', 'Student Notified', ['title' => 'Whether the outcome has been communicated to the student']);
-    if ($tab === 'credit' || $tab === 'all') {
-        echo html_writer::tag('th', 'USI Verified', ['title' => 'Whether the USI transcript has been verified']);
-    }
-    echo html_writer::tag('th', 'Actions', ['title' => 'Edit this record']);
-    echo html_writer::end_tag('tr');
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+$str = function (string $key, $a = null): string {
+    return get_string('rpl_e_' . $key, 'local_rtocompliance', $a);
+};
+$showusi = ($tab === 'credit' || $tab === 'all');
+$decisionclasses = [
+    'approved' => 'badge-success',
+    'partially_approved' => 'badge-warning',
+    'not_approved' => 'badge-danger',
+    'pending' => 'badge-secondary',
+];
 
-    foreach ($records as $rec) {
-        $decisionclass = 'badge-info';
-        if ($rec->decision === 'approved') {
-            $decisionclass = 'badge-success';
-        }
-        if ($rec->decision === 'partially_approved') {
-            $decisionclass = 'badge-warning';
-        }
-        if ($rec->decision === 'not_approved') {
-            $decisionclass = 'badge-danger';
-        }
-        if ($rec->decision === 'pending') {
-            $decisionclass = 'badge-secondary';
-        }
+$rows = [];
+foreach ($records as $rec) {
+    $known = isset($decisionclasses[$rec->decision]);
+    $decisionclass = $known ? $decisionclasses[$rec->decision] : 'badge-info';
+    $decisionlabel = $known ? $str('dec_' . $rec->decision) : ucwords(str_replace('_', ' ', $rec->decision));
+    $decisiontitle = $known ? $str('dt_' . $rec->decision) : $str('dt_default');
 
-        $decisionlabel = ucwords(str_replace('_', ' ', $rec->decision));
+    $isrpl = $rec->rpltype === 'rpl';
 
-        $decisiontitle = 'The outcome of this application.';
-        if ($rec->decision === 'approved') {
-            $decisiontitle = 'Approved: the credit was granted in full.';
-        }
-        if ($rec->decision === 'partially_approved') {
-            $decisiontitle = 'Partially approved: some units were credited, others were not.';
-        }
-        if ($rec->decision === 'not_approved') {
-            $decisiontitle = 'Not approved: no credit was granted.';
-        }
-        if ($rec->decision === 'pending') {
-            $decisiontitle = 'Pending: a decision has not been made yet.';
-        }
+    $unitdisplay = $rec->unitcode
+        ? s($rec->unitcode) . ($rec->unitname ? ' ' . s(substr($rec->unitname, 0, 50)) : '')
+        : ($rec->qualcode ? s($rec->qualcode) . ($rec->qualname ? ' - ' . s(substr($rec->qualname, 0, 40)) : '') : '-');
 
-        $typelabel = $rec->rpltype === 'rpl' ? 'RPL' : 'Credit Transfer';
-        $typeclass = $rec->rpltype === 'rpl' ? 'badge-blue' : 'badge-purple';
-        $typetitle = $rec->rpltype === 'rpl'
-            ? 'RPL (recognition of prior learning): credit for skills and knowledge the student already has.'
-            : 'Credit transfer: credit for units the student already completed and was certified for somewhere else.';
+    $assessordisplay = $rec->assessorname
+        ? s($rec->assessorname)
+        : ($rec->firstname ? s($rec->firstname . ' ' . $rec->lastname) : '-');
 
-        $unitdisplay = $rec->unitcode
-            ? s($rec->unitcode) . ($rec->unitname ? ' ' . s(substr($rec->unitname, 0, 50)) : '')
-            : ($rec->qualcode ? s($rec->qualcode) . ($rec->qualname ? ' - ' . s(substr($rec->qualname, 0, 40)) : '') : '-');
-
-        $assessordisplay = $rec->assessorname
-            ? s($rec->assessorname)
-            : ($rec->firstname ? s($rec->firstname . ' ' . $rec->lastname) : '-');
-
-        $evidencesummary = $rec->evidencedescription
-            ? html_writer::tag('small', s(substr($rec->evidencedescription, 0, 60)) . (strlen($rec->evidencedescription) > 60 ? '...' : ''))
-            : html_writer::tag('span', 'Not recorded', ['class' => 'text-muted']);
-
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', html_writer::tag('strong', s($rec->studentname ?: 'Unknown')));
-        echo html_writer::tag('td', $unitdisplay);
-        echo html_writer::tag('td', html_writer::tag('span', $typelabel, ['class' => 'badge ' . $typeclass, 'title' => $typetitle]));
-        echo html_writer::tag('td', $assessordisplay);
-        echo html_writer::tag('td', $evidencesummary);
-        echo html_writer::tag('td', html_writer::tag('span', $decisionlabel, ['class' => 'badge ' . $decisionclass, 'title' => $decisiontitle]));
-        echo html_writer::tag('td', $rec->decisiondate ? userdate($rec->decisiondate, '%d %b %Y') : html_writer::tag('span', 'Pending', ['class' => 'text-muted']));
-        // POSTED-TO-REGISTER (v6.3.30) — see the note above the table.
-        if (!in_array($rec->decision, ['approved', 'partially_approved'], true)) {
-            $postedcell = html_writer::tag('span', '—', ['class' => 'text-muted',
-                'title' => 'No credit is granted by this decision, so nothing is expected in the results register.']);
-        } else if (empty($rec->studentid) || trim((string)$rec->unitcode) === '') {
-            $postedcell = html_writer::tag(
-                'span',
-                'Cannot post',
-                ['class' => 'badge badge-danger',
-                'title' => 'This decision is approved but has no ' . (empty($rec->studentid) ? 'linked student' : 'unit code')
-                . ', so no outcome can be written to the results register. Edit the record to add it.']
-            );
-        } else if (!empty($postedmap[(int)$rec->id])) {
-            $pout = (string)$postedmap[(int)$rec->id];
-            $postedcell = html_writer::tag(
-                'span',
-                'Recorded (' . $pout . ')',
-                ['class' => 'badge badge-success',
-                'title' => 'Outcome ' . $pout . ' is in the results register for '
-                         . strtoupper(trim((string)$rec->unitcode)) . '. The unit is available on '
-                . 'Student Results, the Statement of Attainment wizard and the NAT export.']
-            );
-        } else {
-            $postedcell = html_writer::tag(
-                'span',
-                'Not recorded',
-                ['class' => 'badge badge-danger',
-                'title' => 'This decision is approved but the credit is NOT in the results register, so the unit '
-                         . 'cannot be put on a Statement of Attainment. For a credit transfer this is usually the '
-                         . 'Standard 1.7 source gate: attach the issuing RTO\'s certificate or tick "USI transcript '
-                . 'verified", enter the source qualification code, and save the record again.']
-            );
-        }
-        echo html_writer::tag('td', $postedcell);
-        // RPL-P2 (v5.9.421): procedural-fairness signal — has the student been told the
-        // outcome? Only meaningful once a decision is finalised (not while pending).
-        if ($rec->decision === 'pending') {
-            $notifiedcell = html_writer::tag('span', '—', ['class' => 'text-muted']);
-        } else if (!empty($rec->outcomecommunicated)) {
-            $nlabel = 'Notified';
-            if (!empty($rec->outcomecommunicateddate)) {
-                $nlabel .= ' ' . userdate($rec->outcomecommunicateddate, '%d %b %Y');
-            }
-            $notifiedcell = html_writer::tag('span', $nlabel, ['class' => 'badge badge-success', 'title' => 'The student has been told the outcome in writing.']);
-        } else {
-            $notifiedcell = html_writer::tag('span', 'Not notified', ['class' => 'badge badge-warning', 'title' => 'The student has not yet been told the outcome in writing.']);
-        }
-        echo html_writer::tag('td', $notifiedcell);
-        if ($tab === 'credit' || $tab === 'all') {
-            $usiclass = $rec->usitranscriptverified ? 'badge-success' : 'badge-warning';
-            $usilabel = $rec->usitranscriptverified ? 'Verified' : 'Not Verified';
-            $usititle = $rec->usitranscriptverified
-                ? 'The student USI (unique student identifier) transcript has been checked to confirm the earlier study is genuine.'
-                : 'The student USI (unique student identifier) transcript has not been checked yet.';
-            echo html_writer::tag('td', html_writer::tag('span', $usilabel, ['class' => 'badge ' . $usiclass, 'title' => $usititle]));
-        }
-        echo html_writer::tag(
-            'td',
-            html_writer::link(
-                new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $rec->id]),
-                'Edit',
-                ['class' => 'btn btn-sm btn-secondary', 'title' => 'Edit this RPL or credit transfer record']
-            )
-        );
-        echo html_writer::end_tag('tr');
+    $evidence = '';
+    if ($rec->evidencedescription) {
+        $evidence = s(substr($rec->evidencedescription, 0, 60)) . (strlen($rec->evidencedescription) > 60 ? '...' : '');
     }
 
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
-} else {
-    echo html_writer::start_div('empty-state');
-    echo $OUTPUT->pix_icon('i/checkedcircle', '', 'moodle', ['class' => 'empty-state-icon']);
-    if ($tab === 'rpl') {
-        echo html_writer::tag('h3', 'No RPL Applications Recorded');
-        echo html_writer::tag('p', 'Record RPL applications here to demonstrate ASQA Standard 1.6 compliance. Each record must show: the student, units being recognised, evidence assessed, and the assessor\'s documented decision.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/rpl_edit.php', ['tab' => 'rpl']),
-            'Record First RPL Application',
-            ['class' => 'btn btn-primary', 'title' => 'Record the first RPL application']
-        );
-    } else if ($tab === 'credit') {
-        echo html_writer::tag('h3', 'No Credit Transfers Recorded');
-        echo html_writer::tag('p', 'Record credit transfers here to demonstrate ASQA Standard 1.7 compliance. Each record must show: the student, units being credited, the AQF qualification or authenticated transcript used as evidence, USI transcript verification status, and the decision.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/rpl_edit.php', ['tab' => 'credit']),
-            'Record First Credit Transfer',
-            ['class' => 'btn btn-primary', 'title' => 'Record the first credit transfer']
-        );
+    // POSTED-TO-REGISTER (v6.3.30) — see the note above the table.
+    $posted = ['muted' => false, 'label' => '', 'cls' => '', 'tip' => ''];
+    if (!in_array($rec->decision, ['approved', 'partially_approved'], true)) {
+        $posted = ['muted' => true, 'label' => '—', 'cls' => '', 'tip' => $str('post_none_tip')];
+    } else if (empty($rec->studentid) || trim((string)$rec->unitcode) === '') {
+        $posted['label'] = $str('cannotpost');
+        $posted['cls'] = 'badge-danger';
+        $posted['tip'] = empty($rec->studentid) ? $str('cannotpost_student_tip') : $str('cannotpost_unit_tip');
+    } else if (!empty($postedmap[(int)$rec->id])) {
+        $pout = (string)$postedmap[(int)$rec->id];
+        $posted['label'] = $str('recorded', $pout);
+        $posted['cls'] = 'badge-success';
+        $posted['tip'] = $str('recorded_tip', (object)[
+            'outcome' => $pout,
+            'unit' => strtoupper(trim((string)$rec->unitcode)),
+        ]);
     } else {
-        echo html_writer::tag('h3', 'No RPL or Credit Transfer Records');
-        echo html_writer::tag('p', 'All RPL applications and credit transfer decisions will appear here.');
-        echo html_writer::link(
-            new moodle_url('/local/rtocompliance/rpl_edit.php'),
-            'Add First Record',
-            ['class' => 'btn btn-primary', 'title' => 'Add the first RPL or credit transfer record']
-        );
+        $posted['label'] = $str('notrecorded');
+        $posted['cls'] = 'badge-danger';
+        $posted['tip'] = $str('notrecorded_tip');
     }
-    echo html_writer::end_div();
+
+    // RPL-P2 (v5.9.421): procedural-fairness signal — has the student been told the
+    // outcome? Only meaningful once a decision is finalised (not while pending).
+    $notified = ['muted' => false, 'label' => '', 'cls' => '', 'tip' => ''];
+    if ($rec->decision === 'pending') {
+        $notified['muted'] = true;
+        $notified['label'] = '—';
+    } else if (!empty($rec->outcomecommunicated)) {
+        $notified['label'] = !empty($rec->outcomecommunicateddate)
+            ? $str('notified_on', userdate($rec->outcomecommunicateddate, '%d %b %Y'))
+            : $str('notified');
+        $notified['cls'] = 'badge-success';
+        $notified['tip'] = $str('notified_tip');
+    } else {
+        $notified['label'] = $str('notnotified');
+        $notified['cls'] = 'badge-warning';
+        $notified['tip'] = $str('notnotified_tip');
+    }
+
+    $rows[] = [
+        'student' => $rec->studentname ?: $str('unknown'),
+        'unit' => $unitdisplay,
+        'typelabel' => $isrpl ? $str('type_rpl') : $str('type_ct'),
+        'typeclass' => $isrpl ? 'badge-blue' : 'badge-purple',
+        'typetitle' => $isrpl ? $str('type_rpl_tip') : $str('type_ct_tip'),
+        'assessor' => $assessordisplay,
+        'evidence' => $evidence,
+        'decisionlabel' => $decisionlabel,
+        'decisionclass' => $decisionclass,
+        'decisiontitle' => $decisiontitle,
+        'decisiondate' => $rec->decisiondate ? userdate($rec->decisiondate, '%d %b %Y') : '',
+        'posted' => $posted,
+        'notified' => $notified,
+        'usiverified' => !empty($rec->usitranscriptverified),
+        'editurl' => (new moodle_url('/local/rtocompliance/rpl_edit.php', ['id' => $rec->id]))->out(false),
+    ];
 }
 
-echo html_writer::start_div('info-card info-accent-blue');
-echo html_writer::tag('h4', 'ASQA Audit Evidence Requirements');
-echo html_writer::start_tag('ul');
-echo html_writer::tag('li', '<strong>Standard 1.6 — RPL:</strong> Evidence must show fair, flexible assessment against the current unit requirements. Document: evidence submitted, assessment methodology, assessor credentials, and written decision rationale.');
-echo html_writer::tag('li', '<strong>Standard 1.7 — Credit Transfer:</strong> Grant credit for equivalent AQF qualifications or statements of attainment issued by any NRT provider. Verify authenticity via USI transcript or sighted original documents. Document source qualification, issuing RTO, and equivalence mapping.');
-echo html_writer::tag('li', '<strong>Both:</strong> Decisions must be communicated to the student in writing. Records must be retained as part of the student\'s training record.');
-echo html_writer::end_tag('ul');
-echo html_writer::end_div();
+$emptykey = $tab === 'rpl' ? 'rpl' : ($tab === 'credit' ? 'ct' : 'all');
+$emptyparams = $tab === 'rpl' || $tab === 'credit' ? ['tab' => $tab] : [];
 
-echo html_writer::end_div();
+$tabs = [];
+foreach (['rpl', 'credit', 'all'] as $t) {
+    $tabs[] = [
+        'url' => (new moodle_url('/local/rtocompliance/rpl.php', ['tab' => $t]))->out(false),
+        'label' => $str('tab_' . $t),
+        'active' => $tab === $t,
+    ];
+}
+
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header(get_string('rpl_credit', 'local_rtocompliance'));
+echo $OUTPUT->render_from_template('local_rtocompliance/rpl', [
+    'addurl' => (new moodle_url('/local/rtocompliance/rpl_edit.php', ['tab' => $tab]))->out(false),
+    'addlabel' => $tab === 'credit' ? $str('addct') : $str('addrpl'),
+    'statcards' => $statcards,
+    'tabs' => $tabs,
+    'hasrows' => !empty($rows),
+    'rows' => $rows,
+    'showusi' => $showusi,
+    'emptyicon' => $OUTPUT->pix_icon('i/checkedcircle', '', 'moodle', ['class' => 'empty-state-icon']),
+    'emptyheading' => $str('empty_' . $emptykey . '_h'),
+    'emptytext' => $str('empty_' . $emptykey . '_p'),
+    'emptyurl' => (new moodle_url('/local/rtocompliance/rpl_edit.php', $emptyparams))->out(false),
+    'emptybtn' => $str('empty_' . $emptykey . '_btn'),
+    'emptytip' => $str('empty_' . $emptykey . '_tip'),
+]);
 
 echo $OUTPUT->footer();

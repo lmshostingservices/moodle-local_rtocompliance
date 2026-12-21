@@ -1,0 +1,159 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers
+
+    Trainer and assessor register.
+
+    Context variables required for this template:
+    * addurl - URL to add a trainer
+    * hasunregistered - bool, Moodle teachers without a trainer profile exist
+    * unregisteredheading - heading of the unregistered teachers notice
+    * unregistered - array of {label}
+    * importurl - URL that imports the unregistered teachers
+    * importlabel - import button text
+    * statcards - stat cards HTML
+    * statusoptions - array of {optvalue, optlabel, selected}
+    * hasdiagnostics - bool, admin diagnostics exist
+    * diagnostics - array of {message}
+    * repairurl - schema repair URL
+    * hastrainers - bool
+    * namesorturl - URL for the sortable name header
+    * sortasc, sortdesc - bool sort direction flags
+    * rows - array of trainer rows (see trainers.php); a row with "failed" shows "failtext" only
+    * deleteaction - URL the hidden delete forms post to
+    * sesskey - session key
+    * pagingbar - paging bar HTML
+
+    Example context (json):
+    {
+        "addurl": "#",
+        "hasunregistered": false,
+        "statcards": "",
+        "statusoptions": [{"optvalue": "", "optlabel": "All", "selected": true}],
+        "hasdiagnostics": false,
+        "hastrainers": true,
+        "namesorturl": "#",
+        "sortasc": true,
+        "sortdesc": false,
+        "rows": [{"name": "Sam Lee", "email": "sam@example.com", "hasroles": true, "roles": [{"code": "1A", "tip": "1A"}],
+            "tae": {"short": "TAE40122", "full": "TAE40122"}, "taeachieved": "1 Jan 2024", "statusclass": "trainer-status current",
+            "statuslabel": "Current", "debugtip": "Debug", "signoffapproved": true, "lln": "ACSF 3", "vetcurrency": "1 Jan 2026",
+            "currency": {"label": "1 Jan 2026", "badgeclass": "badge trs-bg-green", "tip": "Tip"}, "cpd": "10 pts",
+            "nextreview": "-", "editurl": "#", "delformid": "rtoc-del-t-1", "trainerid": 1}],
+        "deleteaction": "#",
+        "sesskey": "abc",
+        "pagingbar": ""
+    }
+}}
+<div class="trainers-container">
+    {{#hasunregistered}}
+    <div class="alert alert-info">
+        <strong>{{unregisteredheading}}</strong>
+        <p>{{#str}}trs_unreg_text, local_rtocompliance{{/str}}</p>
+        <ul>
+            {{#unregistered}}
+            <li>{{label}}</li>
+            {{/unregistered}}
+        </ul>
+        <a href="{{importurl}}" class="btn btn-info" title="{{#cleanstr}}trs_import_t, local_rtocompliance{{/cleanstr}}">{{importlabel}}</a>
+    </div>
+    {{/hasunregistered}}
+    <div class="trainers-header">
+        <h2>{{#str}}trainers, local_rtocompliance{{/str}}</h2>
+        <a href="{{addurl}}" class="btn btn-primary" title="{{#cleanstr}}trs_add_t, local_rtocompliance{{/cleanstr}}">{{#str}}add_trainer, local_rtocompliance{{/str}}</a>
+    </div>
+    {{{statcards}}}
+    <form method="get" class="mb-3">
+        <div class="form-inline">
+            <label class="mr-2" for="trs-status-filter">{{#str}}filterbystatus, local_rtocompliance{{/str}}</label>
+            <select name="status" id="trs-status-filter" class="form-control mr-2" data-rtoc-autosubmit="1">
+                {{#statusoptions}}
+                <option value="{{optvalue}}"{{#selected}} selected="selected"{{/selected}}>{{optlabel}}</option>
+                {{/statusoptions}}
+            </select>
+        </div>
+    </form>
+    {{#hasdiagnostics}}
+    <div class="alert alert-danger trs-mb12">
+        <strong>{{#str}}trs_diag_title, local_rtocompliance{{/str}}</strong>
+        <ul class="trs-diag-list">
+            {{#diagnostics}}
+            <li>{{message}}</li>
+            {{/diagnostics}}
+        </ul>
+        <p>{{#str}}trs_diag_repair_before, local_rtocompliance{{/str}} <a href="{{repairurl}}" class="btn btn-sm btn-warning" title="{{#cleanstr}}trs_repair_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_repair, local_rtocompliance{{/str}}</a> {{#str}}trs_diag_repair_after, local_rtocompliance{{/str}}</p>
+    </div>
+    {{/hasdiagnostics}}
+    {{#hastrainers}}
+    <div class="alert alert-info trs-mb12">{{#str}}trs_note, local_rtocompliance{{/str}}</div>
+    <div class="rtoc-table-wrapper trs-scroll">
+        <table class="trainers-table">
+            <thead>
+                <tr>
+                    <th class="rtoc-col-trainer-name" title="{{#cleanstr}}trs_th_name_t, local_rtocompliance{{/cleanstr}}"><a href="{{namesorturl}}" class="trs-sortlink">{{#str}}trainer_name, local_rtocompliance{{/str}}{{#sortasc}} <svg class="trs-sortarrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2L9 8H1z" fill="currentColor"/></svg>{{/sortasc}}{{#sortdesc}} <svg class="trs-sortarrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 8L1 2h8z" fill="currentColor"/></svg>{{/sortdesc}}</a></th>
+                    <th title="{{#cleanstr}}trs_th_role_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_role, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_tae_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_tae, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_taeachieved_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_taeachieved, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_tga_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_tga, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_policy_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_policy, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_voc_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_voc, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_units_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_units, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_lln_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_lln, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_vet_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_vet, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_industry_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_industry, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_cpd_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_cpd, local_rtocompliance{{/str}}</th>
+                    <th title="{{#cleanstr}}trs_th_review_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_th_review, local_rtocompliance{{/str}}</th>
+                    <th class="rtoc-sticky-right rtoc-col-actions-hdr" title="{{#cleanstr}}trs_action_t, local_rtocompliance{{/cleanstr}}"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                {{#failed}}
+                <tr><td colspan="14" class="trs-rowfailed">{{failtext}}</td></tr>
+                {{/failed}}
+                {{^failed}}
+                <tr class="rtoc-trainer-primary-row">
+                    <td><strong>{{name}}</strong><br><small class="text-muted">{{email}}</small></td>
+                    <td>{{#hasroles}}{{#roles}}<span class="badge rtoc-role-badge trs-role" data-rtoc-tip="{{tip}}" tabindex="0" aria-label="{{tip}}">{{code}}</span> {{/roles}}{{/hasroles}}{{^hasroles}}-{{/hasroles}}</td>
+                    <td>{{#tae}}<span title="{{full}}" class="trs-help">{{short}}</span>{{/tae}}{{^tae}}-{{/tae}}</td>
+                    <td>{{taeachieved}}</td>
+                    <td><span class="{{statusclass}} trs-help" title="{{debugtip}}">{{statuslabel}}</span><span class="status-debug-icon trs-debugicon" title="{{debugtip}}"> ⓘ</span></td>
+                    <td>{{#signoffapproved}}<span class="badge badge-success" title="{{#cleanstr}}trs_signoff_approved_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_signoff_approved, local_rtocompliance{{/str}}</span>{{#signoffdate}}<br><small class="text-muted">{{signoffdate}}</small>{{/signoffdate}}{{/signoffapproved}}{{^signoffapproved}}<span class="badge badge-secondary" title="{{#cleanstr}}trs_signoff_pending_t, local_rtocompliance{{/cleanstr}}">{{#str}}trs_signoff_pending, local_rtocompliance{{/str}}</span>{{/signoffapproved}}</td>
+                    <td>{{#vocerror}}<span class="rtoc-vocqual-missing trs-vocmissing" title="{{#cleanstr}}trs_voc_error_t, local_rtocompliance{{/cleanstr}}"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="trs-warnicon" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>{{#str}}trs_voc_error, local_rtocompliance{{/str}}</span>{{/vocerror}}{{^vocerror}}{{#voc}}<span title="{{full}}" class="trs-help trs-small">{{short}}</span>{{/voc}}{{^voc}}-{{/voc}}{{/vocerror}}</td>
+                    <td>{{#scope}}<span title="{{full}}" class="trs-help trs-small">{{short}}</span>{{/scope}}{{^scope}}-{{/scope}}</td>
+                    <td>{{#lln}}<span class="badge trs-bg-purple" title="{{#cleanstr}}trs_lln_t, local_rtocompliance{{/cleanstr}}">{{lln}}</span>{{/lln}}{{^lln}}{{#llnna}}<span class="text-muted">{{#str}}trs_na, local_rtocompliance{{/str}}</span>{{/llnna}}{{^llnna}}-{{/llnna}}{{/lln}}</td>
+                    <td>{{#vetcurrency}}<span class="badge trs-bg-teal" title="{{#cleanstr}}trs_vet_t, local_rtocompliance{{/cleanstr}}">{{vetcurrency}}</span>{{/vetcurrency}}{{^vetcurrency}}-{{/vetcurrency}}</td>
+                    <td>{{#currency}}<span class="{{badgeclass}}" title="{{tip}}">{{label}}</span>{{/currency}}</td>
+                    <td>{{cpd}}</td>
+                    <td>{{nextreview}}</td>
+                    <td class="rtoc-sticky-right rtoc-actions-cell"><div class="rtoc-trainer-actions"><form id="{{delformid}}" method="post" action="{{deleteaction}}" hidden><input type="hidden" name="id" value="{{trainerid}}"><input type="hidden" name="delete" value="1"><input type="hidden" name="sesskey" value="{{sesskey}}"></form><button class="btn btn-sm btn-primary rtoc-action-btn" type="button" title="{{#cleanstr}}trs_action_t, local_rtocompliance{{/cleanstr}}" data-edit-url="{{editurl}}" data-del-form="{{delformid}}">{{#str}}trs_editmenu, local_rtocompliance{{/str}}</button></div></td>
+                </tr>
+                {{/failed}}
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    {{{pagingbar}}}
+    {{/hastrainers}}
+    {{^hastrainers}}
+    <div class="no-deadlines">
+        <p>{{#str}}trs_empty1, local_rtocompliance{{/str}}</p>
+        <p>{{#str}}trs_empty2, local_rtocompliance{{/str}}</p>
+    </div>
+    {{/hastrainers}}
+</div>

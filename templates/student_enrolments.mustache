@@ -1,0 +1,117 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/student_enrolments
+
+    Enrolments list for one learner: action buttons, explainer, Moodle import panel and the
+    enrolments table.
+
+    Context variables required for this template:
+    * addurl - Add enrolment URL.
+    * profileurl - Edit profile URL.
+    * import - false, or courses (fullname, shortname, enrolled), importurl, userid, sesskey,
+      hasslots, slotlabel, slots (value, label), buttonlabel.
+    * notice - Notification HTML shown when there are no enrolments.
+    * hasenrolments - Whether the table is shown.
+    * hasstatefunded - Whether the Contract column is shown.
+    * rows - unitcode, unitname, startdate, outcome, status (false or cls, label),
+      contract (value, isdefault, isdash), editurl, deleteurl, completeurl, cancomplete.
+
+    Example context (json):
+    {
+        "addurl": "#", "profileurl": "#", "import": false, "notice": "",
+        "hasenrolments": true, "hasstatefunded": false,
+        "rows": [{"unitcode": "BSBWHS411", "unitname": "Implement WHS", "startdate": "1 July 2026",
+            "outcome": "Competent", "status": {"cls": "primary", "label": "Active"},
+            "contract": {"value": "", "isdefault": false, "isdash": false},
+            "editurl": "#", "deleteurl": "#", "completeurl": "#", "cancomplete": true}]
+    }
+}}
+<a href="{{addurl}}" class="btn btn-primary mb-3" title="{{#cleanstr}}sen_add_tip, local_rtocompliance{{/cleanstr}}">{{#str}}add_enrolment, local_rtocompliance{{/str}}</a><a href="{{profileurl}}" class="btn btn-outline-secondary mb-3 ml-2" title="{{#cleanstr}}sen_profile_tip, local_rtocompliance{{/cleanstr}}">{{#str}}editprofile, local_rtocompliance{{/str}}</a>
+
+<div class="sen-about">
+    <div class="sen-about-title">{{#str}}sen_about_title, local_rtocompliance{{/str}}</div>
+    <div class="sen-about-intro">{{#str}}sen_about_intro, local_rtocompliance{{/str}}</div>
+    <div class="sen-about-grid">
+        <div>{{#str}}sen_about_unit, local_rtocompliance{{/str}}</div>
+        <div>{{#str}}sen_about_start, local_rtocompliance{{/str}}</div>
+        <div>{{#str}}sen_about_outcome, local_rtocompliance{{/str}}</div>
+        <div>{{#str}}sen_about_status, local_rtocompliance{{/str}}</div>
+        <div>{{#str}}sen_about_contract, local_rtocompliance{{/str}}</div>
+        <div>{{#str}}sen_about_actions, local_rtocompliance{{/str}}</div>
+    </div>
+</div>
+
+{{#import}}
+<div class="alert alert-info rto-import-panel">
+    <strong>{{#str}}moodle_enrolments_found, local_rtocompliance{{/str}}</strong>
+    <p>{{#str}}moodle_enrolments_found_desc, local_rtocompliance{{/str}}</p>
+    <ul class="rto-import-course-list">
+        {{#courses}}
+        <li>{{fullname}}{{#shortname}} <small class="text-muted">({{shortname}})</small>{{/shortname}}{{#enrolled}}{{#str}}sen_enrolled_on, local_rtocompliance, {{enrolled}}{{/str}}{{/enrolled}}</li>
+        {{/courses}}
+    </ul>
+    <form method="post" action="{{importurl}}">
+        <input type="hidden" name="action" value="import">
+        <input type="hidden" name="userid" value="{{userid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        {{#hasslots}}
+        <div class="form-group d-flex align-items-center mb-2 sen-slot-row">
+            <label for="import_contract_slot" class="mb-0 font-weight-bold sen-nowrap">{{slotlabel}}</label>
+            <select name="purchasingcontract_slot" id="import_contract_slot" class="custom-select custom-select-sm sen-slot-select">
+                {{#slots}}<option value="{{value}}">{{label}}</option>{{/slots}}
+            </select>
+        </div>
+        {{/hasslots}}
+        <button type="submit" class="btn btn-primary" title="{{#cleanstr}}sen_import_tip, local_rtocompliance{{/cleanstr}}">{{buttonlabel}}</button>
+    </form>
+    <p class="mt-2 mb-0 text-muted small">{{#str}}import_moodle_enrolments_hint, local_rtocompliance{{/str}}</p>
+</div>
+{{/import}}
+
+{{{notice}}}
+
+{{#hasenrolments}}
+<table class="generaltable">
+    <thead>
+        <tr>
+            <th class="header" scope="col"><span title="{{#cleanstr}}sen_col_unit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}unit, local_rtocompliance{{/str}}</span></th>
+            <th class="header" scope="col"><span title="{{#cleanstr}}sen_col_start_tip, local_rtocompliance{{/cleanstr}}">{{#str}}activitystartdate, local_rtocompliance{{/str}}</span></th>
+            <th class="header" scope="col"><span title="{{#cleanstr}}sen_col_outcome_tip, local_rtocompliance{{/cleanstr}}">{{#str}}outcome, local_rtocompliance{{/str}}</span></th>
+            <th class="header" scope="col"><span title="{{#cleanstr}}sen_col_status_tip, local_rtocompliance{{/cleanstr}}">{{#str}}enrolmentstatus, local_rtocompliance{{/str}}</span></th>
+            {{#hasstatefunded}}<th class="header" scope="col"><span title="{{#cleanstr}}sen_col_contract_tip, local_rtocompliance{{/cleanstr}}">{{#str}}col_contract, local_rtocompliance{{/str}}</span></th>{{/hasstatefunded}}
+            <th class="header" scope="col"><span title="{{#cleanstr}}sen_col_actions_tip, local_rtocompliance{{/cleanstr}}">{{#str}}actions{{/str}}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#rows}}
+        <tr>
+            <td class="cell">{{unitcode}}{{#unitname}}<br><small class="text-muted">{{unitname}}</small>{{/unitname}}</td>
+            <td class="cell">{{startdate}}</td>
+            <td class="cell">{{outcome}}</td>
+            <td class="cell">{{#status}}<span class="badge badge-{{cls}}">{{label}}</span>{{/status}}</td>
+            {{#hasstatefunded}}
+            <td class="cell">{{#contract}}{{#isdefault}}<span class="text-muted" title="{{#cleanstr}}col_contract_default_tip, local_rtocompliance{{/cleanstr}}">{{value}}</span>{{/isdefault}}{{^isdefault}}{{value}}{{/isdefault}}{{#isdash}}<span class="text-muted">—</span>{{/isdash}}{{/contract}}</td>
+            {{/hasstatefunded}}
+            <td class="cell">
+                <a href="{{editurl}}" class="btn btn-sm btn-outline-primary mr-1" title="{{#cleanstr}}sen_edit_tip, local_rtocompliance{{/cleanstr}}">{{#str}}edit{{/str}}</a>{{#cancomplete}}<a href="{{completeurl}}" class="btn btn-sm btn-outline-success mr-1" title="{{#cleanstr}}sen_complete_tip, local_rtocompliance{{/cleanstr}}">{{#str}}sen_complete, local_rtocompliance{{/str}}</a>{{/cancomplete}}<a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger" title="{{#cleanstr}}sen_delete_tip, local_rtocompliance{{/cleanstr}}">{{#str}}delete{{/str}}</a>
+            </td>
+        </tr>
+        {{/rows}}
+    </tbody>
+</table>
+{{/hasenrolments}}

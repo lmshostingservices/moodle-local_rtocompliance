@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/trainers_register_page
+
+    Shared register page layout for the trainers/governance group of pages (validation, risk,
+    supervision, transitions, insurance, third party, alerts...): header with add button, intro card,
+    tabs and one or more sections. All visible text arrives already translated from PHP.
+
+    Context variables required for this template:
+    * containerclass - Wrapper class (default compliance-container).
+    * pageheading - Page heading.
+    * addbutton - Optional add button: url, label, tooltip.
+    * headerlinks - Optional extra header buttons: url, label, tooltip, class.
+    * intro - Optional intro card: introtitle, introtext.
+    * tabs - Optional tabs: url, label, active.
+    * sections - Sections, see local_rtocompliance/trainers_register_section.
+
+    Example context (json):
+    {
+        "containerclass": "compliance-container",
+        "pageheading": "Validation Schedule & Events",
+        "addbutton": {"url": "https://example.com/add", "label": "Schedule Validation", "tooltip": "Schedule"},
+        "intro": {"introtitle": "Risk-Based Prioritisation", "introtext": "Schedule validation events."},
+        "tabs": [{"url": "https://example.com/t", "label": "Validation Schedule", "active": true}],
+        "sections": [
+            {"subheading": "", "notices": [], "table": null,
+             "empty": {"iconhtml": "", "emptytitle": "No Scheduled Validations", "emptytext": "Schedule events.",
+                       "emptybutton": {"url": "https://example.com/add", "label": "Schedule First Validation", "tooltip": "Schedule"} } }
+        ]
+    }
+}}
+<div class="{{#containerclass}}{{containerclass}}{{/containerclass}}{{^containerclass}}compliance-container{{/containerclass}}">
+    <div class="compliance-header">
+        <h2>{{pageheading}}</h2>
+        {{#headerlinks}}<a href="{{url}}" class="{{class}}"{{#tooltip}} title="{{tooltip}}"{{/tooltip}}>{{label}}</a> {{/headerlinks}}
+        {{#addbutton}}<a href="{{url}}" class="btn btn-primary"{{#tooltip}} title="{{tooltip}}"{{/tooltip}}>{{label}}</a>{{/addbutton}}
+    </div>
+    {{#intro}}
+    <div class="info-card">
+        <h4>{{introtitle}}</h4>
+        <p>{{introtext}}</p>
+    </div>
+    {{/intro}}
+    {{#hastabs}}
+    <div class="tab-nav">
+        {{#tabs}}<a href="{{url}}" class="{{#active}}active{{/active}}">{{label}}</a>{{/tabs}}
+    </div>
+    {{/hastabs}}
+    {{#sections}}{{> local_rtocompliance/trainers_register_section }}{{/sections}}
+</div>

@@ -42,11 +42,7 @@ admin_externalpage_setup('local_rtocompliance_compliancehealth');
 require_login();
 require_capability('local/rtocompliance:manage', context_system::instance());
 
-// Resolve the page title with a graceful fallback if the lang string is not yet registered.
-$healthtitle = 'Compliance Health';
-if (get_string_manager()->string_exists('compliancehealth', 'local_rtocompliance')) {
-    $healthtitle = get_string('compliancehealth', 'local_rtocompliance');
-}
+$healthtitle = get_string('compliancehealth', 'local_rtocompliance');
 
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url(new moodle_url('/local/rtocompliance/compliance_health.php'));
@@ -284,39 +280,42 @@ $preenrolgap = $chccount(
 // ---------------------------------------------------------------------------
 
 $url = function ($file) {
-    return (new moodle_url('/local/rtocompliance/' . $file))->out();
+    return (new moodle_url('/local/rtocompliance/' . $file))->out(false);
 };
 
 $areas = [];
+$str = function (string $key, $a = null): string {
+    return get_string('hchc_' . $key, 'local_rtocompliance', $a);
+};
 
 // QA1
 $areas[] = [
-    'title' => 'Quality Area 1 — Training & Assessment',
-    'ref' => 'Std 1.1–1.5',
+    'title' => $str('qa1_title'),
+    'ref' => $str('qa1_ref'),
     'color' => 'blue',
     'rows' => [
         [
-            'label' => 'Validations overdue',
+            'label' => $str('valoverdue_label'),
             'value' => $valoverdue,
             'status' => $valoverdue > 0 ? 'alert' : ($valduesoon > 0 ? 'warn' : 'good'),
             'meaning' => $valoverdue > 0
-                ? 'Assessment validation is past its scheduled due date — a direct Std 1.5 finding.'
+                ? $str('valoverdue_alert')
                 : ($valduesoon > 0
-                    ? $valduesoon . ' validation(s) fall due within the next 90 days — schedule them now.'
-                    : 'Every training product is inside its validation cycle.'),
+                    ? $str('valoverdue_warn', $valduesoon)
+                    : $str('valoverdue_good')),
             'fix' => $url('validation.php'),
-            'fixlabel' => 'Open validation schedule',
+            'fixlabel' => $str('valoverdue_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Products never validated',
+            'label' => $str('novalidation_label'),
             'value' => $qualsnovalidation,
             'status' => $qualsnovalidation > 0 ? 'warn' : 'good',
             'meaning' => $qualsnovalidation > 0
-                ? $qualsnovalidation . ' active product(s) on scope have no completed validation on record (advisory).'
-                : 'Every active product on scope has at least one completed validation.',
+                ? $str('novalidation_warn', $qualsnovalidation)
+                : $str('novalidation_good'),
             'fix' => $url('validation.php'),
-            'fixlabel' => 'Plan a validation',
+            'fixlabel' => $str('novalidation_fix'),
             'key' => false,
         ],
     ],
@@ -324,54 +323,54 @@ $areas[] = [
 
 // QA2
 $areas[] = [
-    'title' => 'Quality Area 2 — Student Support',
-    'ref' => 'Std 2.1–2.8',
+    'title' => $str('qa2_title'),
+    'ref' => $str('qa2_ref'),
     'color' => 'teal',
     'rows' => [
         [
-            'label' => 'Incomplete AVETMISS profiles',
+            'label' => $str('incomplete_label'),
             'value' => $studentsincomplete,
             'status' => $studentsincomplete > 0 ? 'warn' : 'good',
             'meaning' => $studentsincomplete > 0
-                ? $studentsincomplete . ' student profile(s) are missing mandatory AVETMISS fields — they will fail NAT submission.'
-                : 'All student profiles have their mandatory AVETMISS fields completed.',
+                ? $str('incomplete_warn', $studentsincomplete)
+                : $str('incomplete_good'),
             'fix' => $url('students.php'),
-            'fixlabel' => 'Complete student profiles',
+            'fixlabel' => $str('incomplete_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Pre-enrolment suitability not evidenced',
+            'label' => $str('preenrol_label'),
             'value' => $preenrolgap,
             'status' => $preenrolgap > 0 ? 'warn' : 'good',
             'meaning' => $preenrolgap > 0
-                ? $preenrolgap . ' student(s) with recorded results have no completed suitability review — the Standard 2 pre-enrolment assessment was not evidenced before training. Each student profile shows a pre-enrolment readiness panel.'
-                : 'Every student with results has a completed pre-enrolment suitability review on file.',
+                ? $str('preenrol_warn', $preenrolgap)
+                : $str('preenrol_good'),
             'fix' => $url('suitability_bulk.php'),
-            'fixlabel' => 'Send suitability reviews',
+            'fixlabel' => $str('preenrol_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Open complaints',
+            'label' => $str('complaints_label'),
             'value' => $complaintsopen,
             'status' => $complaintsoverdue > 0 ? 'alert' : ($complaintsopen > 0 ? 'warn' : 'good'),
             'meaning' => $complaintsoverdue > 0
-                ? $complaintsoverdue . ' open complaint(s) are past their target resolution date — a Std 2.7 breach.'
+                ? $str('complaints_alert', $complaintsoverdue)
                 : ($complaintsopen > 0
-                    ? $complaintsopen . ' complaint(s) are still open and within timeframe — keep them moving.'
-                    : 'No open complaints on the register.'),
+                    ? $str('complaints_warn', $complaintsopen)
+                    : $str('complaints_good')),
             'fix' => $url('complaints.php'),
-            'fixlabel' => 'Open complaints register',
+            'fixlabel' => $str('complaints_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Open appeals',
+            'label' => $str('appeals_label'),
             'value' => $appealsopen,
             'status' => $appealsopen > 0 ? 'warn' : 'good',
             'meaning' => $appealsopen > 0
-                ? $appealsopen . ' appeal(s) are lodged and not yet decided or closed.'
-                : 'No appeals are currently awaiting a decision.',
+                ? $str('appeals_warn', $appealsopen)
+                : $str('appeals_good'),
             'fix' => $url('complaints.php'),
-            'fixlabel' => 'Open appeals register',
+            'fixlabel' => $str('appeals_fix'),
             'key' => true,
         ],
     ],
@@ -379,64 +378,64 @@ $areas[] = [
 
 // QA3
 $areas[] = [
-    'title' => 'Quality Area 3 — VET Workforce',
-    'ref' => 'Std 3.1–3.3',
+    'title' => $str('qa3_title'),
+    'ref' => $str('qa3_ref'),
     'color' => 'purple',
     'rows' => [
         [
-            'label' => 'Working-towards past TAE deadline',
+            'label' => $str('wtoverdue_label'),
             'value' => $trainerswtoverdue,
             'status' => $trainerswtoverdue > 0 ? 'alert' : 'good',
             'meaning' => $trainerswtoverdue > 0
-                ? $trainerswtoverdue . ' trainer(s) working towards their TAE have passed the 2-year deadline (Std 3.2).'
-                : 'No working-towards trainer has exceeded the 2-year TAE deadline.',
+                ? $str('wtoverdue_alert', $trainerswtoverdue)
+                : $str('wtoverdue_good'),
             'fix' => $url('supervision.php'),
-            'fixlabel' => 'Review supervision & TAE',
+            'fixlabel' => $str('wtoverdue_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Stale industry currency',
+            'label' => $str('currency_label'),
             'value' => $trainersstalecurrency,
             'status' => $trainersstalecurrency > 0 ? 'warn' : 'good',
             'meaning' => $trainersstalecurrency > 0
-                ? $trainersstalecurrency . ' active trainer(s) have industry currency older than 12 months or none recorded.'
-                : 'All active trainers have industry currency evidence within the last 12 months.',
+                ? $str('currency_warn', $trainersstalecurrency)
+                : $str('currency_good'),
             'fix' => $url('trainers.php'),
-            'fixlabel' => 'Update trainer currency',
+            'fixlabel' => $str('currency_fix'),
             'key' => true,
         ],
     ],
 ];
 
 // QA4
+$surveycounts = (object) ['completed' => $surveycompleted, 'total' => $surveytotal];
 $areas[] = [
-    'title' => 'Quality Area 4 — Governance & Quality',
-    'ref' => 'Std 4.1–4.3',
+    'title' => $str('qa4_title'),
+    'ref' => $str('qa4_ref'),
     'color' => 'amber',
     'rows' => [
         [
-            'label' => 'QI survey response rate (' . $currentyear . ')',
-            'value' => $surveyrate . '%',
+            'label' => $str('survey_label', $currentyear),
+            'value' => $str('percent', $surveyrate),
             'status' => $surveytotal > 0 ? ($surveyrate >= 30 ? 'good' : 'warn') : 'warn',
             'meaning' => $surveytotal > 0
-                ? $surveycompleted . ' of ' . $surveytotal . ' invited responses completed this year' .
-                    ($surveyrate < 30 ? ' — below the 30% guide.' : ' — healthy engagement.')
-                : 'No Quality Indicator surveys recorded for this year yet.',
+                ? ($surveyrate < 30 ? $str('survey_low', $surveycounts) : $str('survey_good', $surveycounts))
+                : $str('survey_none'),
             'fix' => $url('qi_report.php'),
-            'fixlabel' => 'Open QI report',
+            'fixlabel' => $str('survey_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Open risks',
+            'label' => $str('risks_label'),
             'value' => $risksopen,
             'status' => $riskshigh > 0 ? 'alert' : ($risksopen > 0 ? 'warn' : 'good'),
             'meaning' => $riskshigh > 0
-                ? $riskshigh . ' of ' . $risksopen . ' open risk(s) are high-severity (likelihood x impact >= 15).'
+                ? $str('risks_alert', (object) ['high' => $riskshigh, 'open' => $risksopen])
                 : ($risksopen > 0
-                    ? $risksopen . ' risk(s) are open on the register and being managed.'
-                    : 'No open risks on the register.'),
+                    ? $str('risks_warn', $risksopen)
+                    : $str('risks_good')),
             'fix' => $url('risk.php'),
-            'fixlabel' => 'Open risk register',
+            'fixlabel' => $str('risks_fix'),
             'key' => true,
         ],
     ],
@@ -444,39 +443,39 @@ $areas[] = [
 
 // Certification & Data
 $areas[] = [
-    'title' => 'Certification & Data Integrity',
-    'ref' => 'AVETMISS · USI · Testamurs',
+    'title' => $str('cert_title'),
+    'ref' => $str('cert_ref'),
     'color' => 'rose',
     'rows' => [
         [
-            'label' => 'Certs blocked by unverified USI',
+            'label' => $str('usiblocked_label'),
             'value' => $usiblocked,
             'status' => $usiblocked > 0 ? 'alert' : 'good',
             'meaning' => $usiblocked > 0
-                ? $usiblocked . ' student(s) with results have a USI that is not yet verified — you cannot issue their certificate.'
-                : 'No student with results is blocked by an unverified USI.',
+                ? $str('usiblocked_alert', $usiblocked)
+                : $str('usiblocked_good'),
             'fix' => $url('students.php'),
-            'fixlabel' => 'Verify student USIs',
+            'fixlabel' => $str('usiblocked_fix'),
             'key' => true,
         ],
         [
-            'label' => 'Awaiting certificate',
+            'label' => $str('nocert_label'),
             'value' => $studentsnocert,
             'status' => 'info',
             'meaning' => $studentsnocert > 0
-                ? $studentsnocert . ' student(s) with recorded results do not yet have an issued certificate (informational).'
-                : 'Every student with results has an issued certificate.',
+                ? $str('nocert_info', $studentsnocert)
+                : $str('nocert_good'),
             'fix' => $url('certificates.php'),
-            'fixlabel' => 'Open certificates',
+            'fixlabel' => $str('opencerts'),
             'key' => false,
         ],
         [
-            'label' => 'Certificates issued',
+            'label' => $str('issued_label'),
             'value' => $certsissued,
             'status' => 'info',
-            'meaning' => 'Total testamurs, statements and records currently issued and active.',
+            'meaning' => $str('issued_info'),
             'fix' => $url('certificates.php'),
-            'fixlabel' => 'Open certificates',
+            'fixlabel' => $str('opencerts'),
             'key' => false,
         ],
     ],
@@ -501,17 +500,11 @@ foreach ($areas as $area) {
 $score = $keytotal > 0 ? (int) round($keyclear / $keytotal * 100) : 100;
 
 if ($score >= 90) {
-    $verdict = 'On track';
     $verdictclass = 'good';
-    $verdictblurb = 'You are audit-ready. Keep the cadence going.';
 } else if ($score >= 60) {
-    $verdict = 'Needs attention';
     $verdictclass = 'warn';
-    $verdictblurb = 'Mostly in shape — clear the flagged items before your next audit window.';
 } else {
-    $verdict = 'Action required';
     $verdictclass = 'alert';
-    $verdictblurb = 'Several audit-critical checks are open. Prioritise the red items below.';
 }
 
 // Ring geometry.
@@ -519,44 +512,6 @@ $ringradius = 84;
 $ringcirc = 2 * M_PI * $ringradius;
 $ringoffset = $ringcirc * (1 - ($score / 100));
 
-// Status pill labels.
-$pilllabels = ['good' => 'Clear', 'warn' => 'Watch', 'alert' => 'Action', 'info' => 'Info'];
-// Plain-English tooltip for each status pill — teaches a first-time user what the colour means.
-$pilltips = [
-    'good' => 'Clear: this check passes right now, nothing to do.',
-    'warn' => 'Watch: not urgent, but review this soon before it becomes a problem.',
-    'alert' => 'Action: an auditor could raise this today. Fix it as a priority.',
-    'info' => 'Info: a background figure for context, no action needed.',
-];
-
-echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header($healthtitle);
-echo local_rtocompliance_page_banner($healthtitle);
-?>
-<div class="chc-wrap">
-  <p class="chc-lead">A live, read-only snapshot of your audit readiness across the Standards for RTOs 2025 Quality Areas. Every red item is something an auditor could raise today &mdash; click any fix link to resolve it.</p>
-
-  <div class="chc-hero">
-    <div class="chc-ring">
-      <svg width="200" height="200" viewBox="0 0 200 200">
-        <circle cx="100" cy="100" r="<?php echo $ringradius; ?>" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="16"/>
-        <circle cx="100" cy="100" r="<?php echo $ringradius; ?>" fill="none"
-                stroke="<?php echo $verdictclass === 'good' ? '#34d399' : ($verdictclass === 'warn' ? '#fbbf24' : '#fb7185'); ?>"
-                stroke-width="16" stroke-linecap="round"
-                stroke-dasharray="<?php echo round($ringcirc, 1); ?>"
-                stroke-dashoffset="<?php echo round($ringoffset, 1); ?>"/>
-      </svg>
-      <div class="chc-ring-num" title="Share of your audit-critical checks that are currently passing. Higher is better; aim for 90 percent or more."><b><?php echo $score; ?>%</b><span>Audit ready</span></div>
-    </div>
-    <div class="chc-hero-body">
-      <h2>Audit readiness</h2>
-      <div class="chc-verdict <?php echo $verdictclass;
-      ?>" title="Overall read on how audit-ready you are right now, based on the passing checks below. Green means on track, amber needs attention, red means act now."><span class="chc-dot"></span><?php echo s($verdict); ?></div>
-      <p class="chc-blurb"><?php echo s($verdictblurb);
-      ?> <strong><?php echo $keyclear;
-      ?> of <?php echo $keytotal; ?></strong> audit-critical checks are currently clear.</p>
-      <div class="chc-chips">
-<?php
 // Roll-up chips across all key checks.
 $sumgood = 0;
 $sumwarn = 0;
@@ -575,42 +530,44 @@ foreach ($areas as $area) {
         }
     }
 }
-?>
-        <span class="chc-chip" title="Number of audit-critical checks that currently pass. Nothing to do on these."><span class="cdot good"></span><b><?php echo $sumgood; ?></b> clear</span>
-        <span class="chc-chip" title="Checks that need reviewing soon but are not yet urgent."><span class="cdot warn"></span><b><?php echo $sumwarn; ?></b> to watch</span>
-        <span class="chc-chip" title="Checks an auditor could raise today. Fix these first."><span class="cdot alert"></span><b><?php echo $sumalert; ?></b> need action</span>
-      </div>
-    </div>
-  </div>
 
-  <div class="chc-grid">
-<?php
+// Cards: status pill label and plain-English tooltip for each row.
+$cards = [];
 foreach ($areas as $area) {
-    echo '<div class="chc-card chc-' . s($area['color']) . '">';
-    echo '  <div class="chc-card-head"><span class="ct">' . s($area['title']) . '</span><span class="cr">' . s($area['ref']) . '</span></div>';
-    echo '  <div class="chc-rows">';
+    $rows = [];
     foreach ($area['rows'] as $row) {
-        $st = $row['status'];
-        $pill = $pilllabels[$st] ?? 'Info';
-        echo '<div class="chc-row">';
-        echo '  <div class="chc-num ' . $st . '"><b>' . s((string) $row['value']) . '</b></div>';
-        echo '  <div class="chc-body">';
-        echo '    <div class="chc-rowtop"><span class="chc-label">' . s($row['label']) . '</span>'
-            . '<span class="chc-pill ' . $st . '" title="' . s($pilltips[$st] ?? '') . '">' . s($pill) . '</span></div>';
-        echo '    <p class="chc-mean">' . s($row['meaning']) . '</p>';
-        echo '    <a class="chc-fix" href="' . $row['fix'] . '">'
-            . '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>'
-            . s($row['fixlabel']) . '</a>';
-        echo '  </div>';
-        echo '</div>';
+        $st = in_array($row['status'], ['good', 'warn', 'alert', 'info']) ? $row['status'] : 'info';
+        $rows[] = [
+            'status' => $row['status'],
+            'value' => (string) $row['value'],
+            'label' => $row['label'],
+            'pill' => $str('pill_' . $st),
+            'pilltip' => $str('tip_' . $st),
+            'meaning' => $row['meaning'],
+            'fix' => $row['fix'],
+            'fixlabel' => $row['fixlabel'],
+        ];
     }
-    echo '  </div>';
-    echo '</div>';
+    $cards[] = ['color' => $area['color'], 'title' => $area['title'], 'ref' => $area['ref'], 'rows' => $rows];
 }
-?>
-  </div>
 
-  <p class="chc-foot">Read-only overview generated <?php echo userdate($now, get_string('strftimedatetime', 'langconfig')); ?>. Figures refresh each time you load this page.</p>
-</div>
-<?php
+echo $OUTPUT->header();
+echo local_rtocompliance_render_nav_header($healthtitle);
+echo local_rtocompliance_page_banner($healthtitle);
+echo $OUTPUT->render_from_template('local_rtocompliance/help_compliancehealth', [
+    'ringradius' => $ringradius,
+    'ringcolor' => $verdictclass === 'good' ? '#34d399' : ($verdictclass === 'warn' ? '#fbbf24' : '#fb7185'),
+    'ringcirc' => round($ringcirc, 1),
+    'ringoffset' => round($ringoffset, 1),
+    'score' => $score,
+    'verdictclass' => $verdictclass,
+    'verdict' => $str('verdict_' . $verdictclass),
+    'verdictblurb' => $str('verdict_' . $verdictclass . '_blurb'),
+    'clearcount' => $str('clearcount', (object) ['clear' => $keyclear, 'total' => $keytotal]),
+    'chipgood' => $str('chip_good', $sumgood),
+    'chipwarn' => $str('chip_warn', $sumwarn),
+    'chipalert' => $str('chip_alert', $sumalert),
+    'cards' => $cards,
+    'foot' => $str('foot', userdate($now, get_string('strftimedatetime', 'langconfig'))),
+]);
 echo $OUTPUT->footer();

@@ -30,7 +30,7 @@ require_once($CFG->libdir . '/formslib.php');
 
 class appeal_form extends \moodleform {
     protected function definition() {
-        global $CFG, $DB, $PAGE;
+        global $CFG, $DB, $PAGE, $OUTPUT;
         $PAGE->requires->js_call_amd('local_rtocompliance/ai_resolution', 'init', [[
             'button' => 'rtoc-grounds-ai-btn',
             'status' => 'rtoc-grounds-ai-status',
@@ -105,30 +105,17 @@ class appeal_form extends \moodleform {
         $mform->addRule('groundsforappeal', get_string('required'), 'required', null, 'client');
         $mform->addHelpButton('groundsforappeal', 'grounds_for_appeal', 'local_rtocompliance');
 
-        $mform->addElement(
-            'html',
-            '
-<div class="rtoc-ai-assist-bar" style="margin:-0.25rem 0 0.75rem 0;">
-    <button type="button" id="rtoc-grounds-ai-btn" class="btn btn-sm btn-outline-secondary"
-            style="display:inline-flex;align-items:center;gap:5px;font-size:0.82em;">
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-            <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
-        </svg>
-        Generate with AI
-    </button>
-    <span id="rtoc-grounds-ai-status" style="margin-left:8px;font-size:0.82em;color:#666;display:none;">Generating...</span>
-</div>
-'
-        );
+        $mform->addElement('html', $OUTPUT->render_from_template('local_rtocompliance/complaint_form_ai', [
+            'buttonid' => 'rtoc-grounds-ai-btn',
+            'statusid' => 'rtoc-grounds-ai-status',
+        ]));
 
         $mform->addElement('textarea', 'originaldecision', get_string('original_decision', 'local_rtocompliance'), ['rows' => 4, 'cols' => 80]);
         $mform->setType('originaldecision', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('originaldecision', 'original_decision', 'local_rtocompliance');
 
         // Standard 2.8 independence: identify the original decision-maker.
-        $mform->addElement('text', 'originaldecisionmaker', 'Original decision-maker (who made the decision being appealed)', ['size' => 50, 'maxlength' => 255]);
+        $mform->addElement('text', 'originaldecisionmaker', get_string('kcmp_f_originaldecisionmaker', 'local_rtocompliance'), ['size' => 50, 'maxlength' => 255]);
         $mform->setType('originaldecisionmaker', PARAM_TEXT);
 
         $mform->addElement('date_selector', 'originaldecisiondate', get_string('original_decision_date', 'local_rtocompliance'), ['optional' => true]);
@@ -162,7 +149,7 @@ class appeal_form extends \moodleform {
         $mform->addHelpButton('panelmembers', 'panel_members', 'local_rtocompliance');
 
         // Standard 2.8 independence confirmation.
-        $mform->addElement('advcheckbox', 'independenceconfirmed', 'I confirm the reviewer/panel is independent of the original decision-maker');
+        $mform->addElement('advcheckbox', 'independenceconfirmed', get_string('kcmp_f_independenceconfirmed', 'local_rtocompliance'));
         $mform->setDefault('independenceconfirmed', 0);
 
         $mform->addElement('header', 'appealoutcome', get_string('appeal_outcome', 'local_rtocompliance'));
@@ -181,29 +168,16 @@ class appeal_form extends \moodleform {
         $mform->setType('outcomereason', PARAM_RAW);  // pipeline-ignore: PARAM_RAW — Moodle editor/textarea field; PARAM_RAW is the correct type for rich-text content, which is escaped on output by format_text()
         $mform->addHelpButton('outcomereason', 'outcome_reason', 'local_rtocompliance');
 
-        $mform->addElement(
-            'html',
-            '
-<div class="rtoc-ai-assist-bar" style="margin:-0.25rem 0 0.75rem 0;">
-    <button type="button" id="rtoc-outcomereason-ai-btn" class="btn btn-sm btn-outline-secondary"
-            style="display:inline-flex;align-items:center;gap:5px;font-size:0.82em;">
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-            <path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>
-        </svg>
-        Generate with AI
-    </button>
-    <span id="rtoc-outcomereason-ai-status" style="margin-left:8px;font-size:0.82em;color:#666;display:none;">Generating...</span>
-</div>
-'
-        );
+        $mform->addElement('html', $OUTPUT->render_from_template('local_rtocompliance/complaint_form_ai', [
+            'buttonid' => 'rtoc-outcomereason-ai-btn',
+            'statusid' => 'rtoc-outcomereason-ai-status',
+        ]));
 
         $mform->addElement('date_selector', 'decisiondate', get_string('decision_date', 'local_rtocompliance'), ['optional' => true]);
         $mform->addHelpButton('decisiondate', 'decision_date', 'local_rtocompliance');
 
         // Standard 2.8 record correction (assessment-decision appeals only).
-        $mform->addElement('advcheckbox', 'resultcorrected', 'Underlying record corrected');
+        $mform->addElement('advcheckbox', 'resultcorrected', get_string('kcmp_f_resultcorrected', 'local_rtocompliance'));
         $mform->setDefault('resultcorrected', 0);
         $mform->hideIf('resultcorrected', 'appealtype', 'neq', 'assessment_decision');
 

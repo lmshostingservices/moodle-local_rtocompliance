@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/lib_avetmiss_prompt
+
+    Site-wide modal asking a student to complete their missing AVETMISS details.
+    Revealed and dismissed by the local_rtocompliance/avetmiss_prompt module.
+
+    Context variables required for this template:
+    * count - Number of missing fields.
+    * items - Up to eight missing field labels.
+    * hasmore - Whether more fields are missing than listed.
+    * more - Number of further missing fields.
+    * profileurl - My profile page URL.
+
+    Example context (json):
+    {
+        "count": 9,
+        "items": ["Date of birth", "Postcode"],
+        "hasmore": true,
+        "more": 1,
+        "profileurl": "https://example.com/local/rtocompliance/my_profile.php"
+    }
+}}
+<div id="rtoc-avetmiss-modal" class="rtoc-avm-backdrop" role="dialog" aria-modal="true" aria-labelledby="rtoc-avm-title">
+  <div class="rtoc-avm-card">
+    <div class="rtoc-avm-head"><div class="rtoc-avm-icon">!</div><h2 id="rtoc-avm-title">{{#str}}lib_fh_avm_title, local_rtocompliance{{/str}}</h2></div>
+    <p class="rtoc-avm-lead">{{#str}}lib_fh_avm_lead, local_rtocompliance{{/str}}</p>
+    <p class="rtoc-avm-sub">{{#str}}lib_fh_avm_stillneeded, local_rtocompliance, {{count}}{{/str}}</p>
+    <ul class="rtoc-avm-list">
+        {{#items}}<li>{{.}}</li>{{/items}}
+        {{#hasmore}}<li>{{#str}}lib_fh_avm_more, local_rtocompliance, {{more}}{{/str}}</li>{{/hasmore}}
+    </ul>
+    <div class="rtoc-avm-tip">&#128196; <strong>{{#str}}lib_fh_avm_tip_label, local_rtocompliance{{/str}}</strong> {{#str}}lib_fh_avm_tip, local_rtocompliance{{/str}}</div>
+    <div class="rtoc-avm-actions">
+      <a class="rtoc-avm-btn-primary" href="{{profileurl}}">{{#str}}lib_fh_avm_complete, local_rtocompliance{{/str}}</a>
+      <button type="button" class="rtoc-avm-btn-secondary" id="rtoc-avm-later">{{#str}}lib_fh_avm_later, local_rtocompliance{{/str}}</button>
+    </div>
+  </div>
+</div>

@@ -23,6 +23,7 @@
 
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
+import {getString} from 'core/str';
 import {ready, tell} from 'local_rtocompliance/actions';
 
 /**
@@ -79,10 +80,10 @@ export const init = (cfg) => {
                         target.value = stripMarkdown(data.text);
                     }
                 } else {
-                    message = data.error || 'AI generation failed. Check AI configuration.';
+                    message = data.error || (await getString('js_ai_resolution_failed', 'local_rtocompliance'));
                 }
             } catch (e) {
-                message = 'AI request failed. Please try again.';
+                message = await getString('js_ai_resolution_requestfailed', 'local_rtocompliance');
             }
             button.disabled = false;
             if (status) {

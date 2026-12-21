@@ -45,8 +45,6 @@ $action         = optional_param('action', '', PARAM_ALPHANUMEXT);
 $importid       = optional_param('importid', 0, PARAM_INT);
 $tab            = optional_param('tab', 'students', PARAM_ALPHA);
 $search         = optional_param('search', '', PARAM_TEXT);
-$autoenroldone = optional_param('autoenrol_done', 0, PARAM_INT);
-$enrolledcount = optional_param('enrolled', 0, PARAM_INT);
 $histpage       = max(0, optional_param('histpage', 0, PARAM_INT));
 
 $PAGE->set_url(new moodle_url('/local/rtocompliance/data_import.php'));
@@ -83,20 +81,19 @@ $rtocretiredenrolactions = [
     'doenrol', 'autoenrol', 'foe_apply_chunk', 'rollback',
     'fix_overenrolments', 'fix_overenrolments_apply',
     'repairnames', 'backfill_records', 'hide_archive_cats',
+    // v6.9.0: the Fix Over-Enrolments trace and progress pages only served the retired
+    // fix_overenrolments / foe_apply_chunk actions above, so they are retired with them.
+    'foe_trace', 'foe_progress',
 ];
 if (in_array($action, $rtocretiredenrolactions, true)) {
     echo $OUTPUT->header();
     echo $OUTPUT->notification(
-        'This function has been retired. To protect the integrity of your Moodle '
-        . 'data, RTO Compliance no longer creates, removes or modifies Moodle '
-        . 'enrolments, course completions, user accounts or categories — it only '
-        . 'reads them. Import your NAT files as data (they flow into Student Results '
-        . 'and the register without touching Moodle core).',
+        get_string('di_retired_notice', 'local_rtocompliance'),
         \core\output\notification::NOTIFY_INFO
     );
     echo html_writer::link(
         new moodle_url('/local/rtocompliance/data_import.php'),
-        '← Back to Data Import',
+        get_string('di_back_to_dataimport', 'local_rtocompliance'),
         ['class' => 'btn btn-secondary']
     );
     echo $OUTPUT->footer();
@@ -1977,21 +1974,21 @@ function local_rtocompliance_group_by_timestamp(array $files): array {
  */
 function local_rtocompliance_nat_format_label(int $usipos): string {
     if ($usipos === -2) {
-        return 'Tab-delimited SMS export (quoted name field, USI in 3rd column)';
+        return get_string('di_natfmt_tab', 'local_rtocompliance');
     }
     if ($usipos === 149) {
-        return 'Wisenet Extended (60-char name, 50-char suburb before USI)';
+        return get_string('di_natfmt_wisenet', 'local_rtocompliance');
     }
     if ($usipos === 90) {
-        return 'Standard AVETMISS 8 (no suburb block)';
+        return get_string('di_natfmt_std', 'local_rtocompliance');
     }
     if ($usipos === 140) {
-        return 'Standard AVETMISS 8 + suburb block before USI';
+        return get_string('di_natfmt_std_suburb', 'local_rtocompliance');
     }
     if ($usipos < 0) {
-        return 'Unknown — fallback detection active';
+        return get_string('di_natfmt_unknown', 'local_rtocompliance');
     }
-    return 'Custom / other SMS vendor (column ' . $usipos . ')';
+    return get_string('di_natfmt_custom', 'local_rtocompliance', $usipos);
 }
 
 /**
@@ -2460,235 +2457,6 @@ function local_rtocompliance_format_ddmmyyyy(?string $raw): string {
     return substr($raw, 0, 2) . '/' . substr($raw, 2, 2) . '/' . substr($raw, 4, 4);
 }
 
-// ─── FOE-BATCH: AJAX chunk processor (v5.9.94) ───────────────────────────────
-// Called repeatedly by the JS progress bar on the foe_progress page.
-// Processes up to 200 pending rows from local_rtocompliance_foe_pending per
-// request and returns JSON so the caller can update the progress bar.
-// Each request completes in ~1-2s regardless of total batch size.
-if ($action === 'foe_apply_chunk' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    // READ-ONLY MODE: enrolment write operations have been disabled.
-    // All enrolment changes must be handled directly at the database level by the developer.
-    header('Content-Type: application/json');
-    echo json_encode(
-        [
-            'error'       => 'read_only_mode',
-            'message'     => 'Enrolment write operations are disabled. Please contact your developer to apply changes directly.',
-            'processed'   => 0,
-            'remaining'   => 0,
-            'total'       => 0,
-            'errors'      => 0,
-            'completions' => 0,
-            'finished'    => true,
-        ]
-    );
-    exit;
-
-    $batchid = required_param('batchid', PARAM_ALPHANUMEXT);
-
-    // How many rows are left to process?
-    $remaining = (int)$DB->count_records(
-        'local_rtocompliance_foe_pending',
-        ['batchid' => $batchid, 'status' => 'pending']
-    );
-    $total = (int)$DB->count_records(
-        'local_rtocompliance_foe_pending',
-        ['batchid' => $batchid]
-    );
-
-    if ($total === 0) {
-        // Batch not found or already fully processed.
-        // batch_empty=true lets the JS distinguish "nothing to do" (already done)
-        // from a real count, so the progress bar doesn't silently report "N removed"
-        // when the pending rows were never inserted.
-        header('Content-Type: application/json');
-        echo json_encode(
-            ['processed' => 0, 'remaining' => 0, 'total' => 0,
-            'errors' => 0,
-            'completions' => 0,
-            'finished' => true,
-            'batch_empty' => true]
-        );
-        exit;
-    }
-
-    // Grab next chunk of up to 200 pending rows.
-    $rows = $DB->get_records_sql(
-        "SELECT * FROM {local_rtocompliance_foe_pending}
-          WHERE batchid = :batchid AND status = 'pending'
-          ORDER BY id ASC",
-        ['batchid' => $batchid],
-        0,
-        200
-    );
-
-    $tmpenrolplugin = enrol_get_plugin('manual');
-    $processed   = 0;
-    $tmperrors      = 0;
-    $tmpcompletions = 0;
-
-    foreach ($rows as $row) {
-        $rowuid  = (int)$row->userid;
-        $rowcid  = (int)$row->courseid;
-        $roweid  = (int)$row->enrolid;
-
-        $inst = $DB->get_record('enrol', ['id' => $roweid], '*', IGNORE_MISSING);
-        if (!$inst || !$tmpenrolplugin) {
-            $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
-            $tmperrors++;
-            continue;
-        }
-
-        // CRITICAL: Verify the user_enrolments record exists BEFORE calling unenrol_user().
-        // unenrol_user() returns void with no exception when the record is missing — so
-        // $processed++ would fire even if nothing was removed, giving a false "Done! N removed".
-        // Root cause scenario: if the enrol instance was recreated between the detection query
-        // and this apply step, foe_pending.enrolid holds the OLD instance id but
-        // user_enrolments.enrolid now points to the NEW instance — unenrol_user() silently
-        // finds no row and returns. The sweep below catches this, but we must count correctly.
-        $uebeforerow = $DB->get_record(
-            'user_enrolments',
-            ['enrolid' => $roweid, 'userid' => $rowuid],
-            'id',
-            IGNORE_MISSING
-        );
-        // Also count ALL active enrolments for this user+course (any plugin) so we
-        // can verify the student is actually unenrolled after the full sweep.
-        $ueallbefore = (int)$DB->count_records_sql(
-            "SELECT COUNT(*) FROM {user_enrolments} ue
-               JOIN {enrol} e ON e.id = ue.enrolid
-              WHERE e.courseid = :cid AND ue.userid = :uid AND ue.status = 0",
-            ['cid' => $rowcid, 'uid' => $rowuid]
-        );
-
-        try {
-            // Primary unenrolment via the manual enrol plugin instance stored in foe_pending.
-            if ($uebeforerow) {
-                if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
-                    $tmpenrolplugin->unenrol_user($inst, $rowuid);
-                }
-            }
-
-            // SWEEP: Remove ANY remaining active enrolments for this user+course via
-            // any enrolment method. Covers the case where:
-            // (a) the manual enrol instance was recreated (foe_pending.enrolid is stale)
-            // (b) the student also has a cohort/self/meta enrolment keeping them visible
-            // We exclude the already-processed instance only if it was found above.
-            $skipid = $uebeforerow ? $roweid : -1;
-            $otherinsts = $DB->get_records_sql(
-                "SELECT e.id, e.enrol FROM {enrol} e
-                  JOIN {user_enrolments} ue ON ue.enrolid = e.id
-                 WHERE e.courseid = :cid AND ue.userid = :uid
-                   AND e.id <> :skipid AND ue.status = 0",
-                ['cid' => $rowcid, 'uid' => $rowuid, 'skipid' => $skipid]
-            );
-            foreach ($otherinsts as $oi) {
-                $oplugin = enrol_get_plugin($oi->enrol);
-                $oinst   = $DB->get_record('enrol', ['id' => (int)$oi->id], '*', IGNORE_MISSING);
-                if ($oplugin && $oinst) {
-                    try {
-                        if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
-                            $oplugin->unenrol_user($oinst, $rowuid);
-                        }
-                    } catch (\Exception $oe) {
-                    }
-                }
-            }
-
-            // VERIFY: confirm the student is actually removed from the course.
-            // If any active user_enrolments records remain, count this as an error
-            // with a diagnostic message in the pending table so it is visible on retry.
-            $ueallafter = (int)$DB->count_records_sql(
-                "SELECT COUNT(*) FROM {user_enrolments} ue
-                   JOIN {enrol} e ON e.id = ue.enrolid
-                  WHERE e.courseid = :cid AND ue.userid = :uid AND ue.status = 0",
-                ['cid' => $rowcid, 'uid' => $rowuid]
-            );
-
-            if ($ueallafter > 0 && $ueallbefore > 0) {
-                // The unenrol_user() call did not remove the student. This indicates either:
-                // - The enrol instance was recreated (foe_pending.enrolid is stale) AND
-                // the sweep also failed to catch it (shouldn't happen but guard anyway)
-                // - A Moodle-level permission or configuration blocked the deletion
-                // Mark as error so the admin can see it in the "N error(s)" count.
-                $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
-                $tmperrors++;
-                // Log full context to PHP error log for server-side diagnosis.
-                debugging(
-                    '[FOE] unenrol_user() SILENT FAIL: userid=' . $rowuid
-                        . ' courseid=' . $rowcid . ' enrolid=' . $roweid
-                        . ' ue_before=' . $ueallbefore . ' ue_after=' . $ueallafter
-                        . ' inst_enrol=' . ($inst->enrol ?? '?')
-                    . ' inst_status=' . ($inst->status ?? '?'),
-                    DEBUG_DEVELOPER
-                );
-                continue;
-            }
-
-            $processed++;
-
-            // Delete phantom course_completions rows.
-            try {
-                $ccrows = $DB->get_records(
-                    'course_completions',
-                    [
-                        'userid' => $rowuid,
-                        'course' => $rowcid,
-                    ]
-                );
-                foreach ($ccrows as $ccrec) {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
-                        $DB->delete_records('course_completions', ['id' => (int)$ccrec->id]);
-                    }
-                    $tmpcompletions++;
-                }
-            } catch (\Exception $cce) {
-                /* ignore */
-            }
-
-            $DB->set_field('local_rtocompliance_foe_pending', 'status', 'done', ['id' => (int)$row->id]);
-        } catch (\Exception $fe) {
-            $DB->set_field('local_rtocompliance_foe_pending', 'status', 'error', ['id' => (int)$row->id]);
-            $tmperrors++;
-            debugging(
-                '[FOE] unenrol_user() EXCEPTION: userid=' . $rowuid
-                    . ' courseid=' . $rowcid . ' enrolid=' . $roweid
-                . ' msg=' . $fe->getMessage(),
-                DEBUG_DEVELOPER
-            );
-        }
-    }
-
-    // Release session lock AFTER the unenrol loop.
-    // unenrol_user() triggers events that update $USER->enrolments (a session write).
-    // Closing the session before those writes causes them to fail silently, leaving
-    // the student still enrolled with no exception thrown.
-    \core\session\manager::write_close();
-
-    $remaining = (int)$DB->count_records(
-        'local_rtocompliance_foe_pending',
-        ['batchid' => $batchid, 'status' => 'pending']
-    );
-    $finished  = ($remaining === 0);
-
-    // Clean up the batch table when all rows are processed.
-    if ($finished) {
-        $DB->delete_records('local_rtocompliance_foe_pending', ['batchid' => $batchid]);
-    }
-
-    header('Content-Type: application/json');
-    echo json_encode(
-        [
-            'processed'   => $processed,
-            'remaining'   => $remaining,
-            'total'       => $total,
-            'errors'      => $tmperrors,
-            'completions' => $tmpcompletions,
-            'finished'    => $finished,
-        ]
-    );
-    exit;
-}
-
 // ─── Handle delete ────────────────────────────────────────────────────────────
 
 if ($action === 'delete' && $importid && confirm_sesskey()) {
@@ -2705,95 +2473,6 @@ if ($action === 'delete' && $importid && confirm_sesskey()) {
     redirect(
         new moodle_url('/local/rtocompliance/data_import.php'),
         get_string('dataimport_deleted', 'local_rtocompliance'),
-        null,
-        \core\output\notification::NOTIFY_SUCCESS
-    );
-}
-
-// ─── Handle rollback enrolments ───────────────────────────────────────────────
-
-if ($action === 'rollback' && $importid && confirm_sesskey()) {
-    // READ-ONLY MODE: enrolment write operations have been disabled.
-    // All enrolment changes must be handled directly at the database level by the developer.
-    redirect(
-        new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
-        'Enrolment write operations are disabled. Please contact your developer to apply changes directly.',
-        null,
-        \core\output\notification::NOTIFY_WARNING
-    );
-
-    $rbrecords = $DB->get_records('local_rtocompliance_enrol_rollback', ['importid' => $importid]);
-
-    $unenroled           = 0;
-    $completionsremoved  = 0;
-    $userssuspended      = 0;
-    $suspendeduserids    = [];
-
-    foreach ($rbrecords as $rb) {
-        // Unenrol from course.
-        if ($enrolplugin) {
-            $inst = $DB->get_record('enrol', ['id' => (int)$rb->enrolid]);
-            if ($inst) {
-                try {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
-                        $enrolplugin->unenrol_user($inst, (int)$rb->userid);
-                    }
-                    $unenroled++;
-                } catch (\Exception $e) {
-                    debugging(
-                        'rtocompliance rollback: unenrol_user failed for userid='
-                            . $rb->userid . ' courseid=' . $rb->courseid . ': ' . $e->getMessage(),
-                        DEBUG_DEVELOPER
-                    );
-                }
-            }
-        }
-
-        // Remove or reset course completion.
-        if ((int)$rb->cc_id > 0) {
-            try {
-                if ((int)$rb->cc_inserted === 1) {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
-                        $DB->delete_records('course_completions', ['id' => (int)$rb->cc_id]);
-                    }
-                } else {
-                    $DB->set_field('course_completions', 'timecompleted', null, ['id' => (int)$rb->cc_id]);
-                }
-                $completionsremoved++;
-            } catch (\Exception $e) {
-                debugging(
-                    'rtocompliance rollback: completion removal failed for cc_id='
-                    . $rb->cc_id . ': ' . $e->getMessage(),
-                    DEBUG_DEVELOPER
-                );
-            }
-        }
-
-        // Suspend auto-created accounts (safer than deleting; deduplicated across courses).
-        if ((int)$rb->user_created === 1 && !in_array((int)$rb->userid, $suspendeduserids, true)) {
-            try {
-                $DB->set_field('user', 'suspended', 1, ['id' => (int)$rb->userid]);
-                $suspendeduserids[] = (int)$rb->userid;
-                $userssuspended++;
-            } catch (\Exception $e) {
-                debugging(
-                    'rtocompliance rollback: user suspend failed for userid='
-                    . $rb->userid . ': ' . $e->getMessage(),
-                    DEBUG_DEVELOPER
-                );
-            }
-        }
-    }
-
-    $DB->delete_records('local_rtocompliance_enrol_rollback', ['importid' => $importid]);
-
-    $msg = 'Rollback complete: ' . $unenroled . ' enrolment(s) removed'
-        . ($completionsremoved ? ', ' . $completionsremoved . ' completion record(s) cleared' : '')
-        . ($userssuspended ? ', ' . $userssuspended . ' auto-created account(s) suspended' : '') . '.';
-
-    redirect(
-        new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
-        $msg,
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -2855,1620 +2534,6 @@ if (!function_exists('local_rtocompliance_foe_extract_unitcode')) {
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FOE-TRACE: Step-by-step diagnostic for a single student (v5.9.91)
-// Usage: data_import.php?action=foe_trace&importid=X&tracecid=8215
-// Proves every step of the Fix Over-Enrolments pipeline with real DB data.
-// Each step is independently queried so results cannot be confused with the
-// main FOE code path. Designed to be run BEFORE applying FOE so data is live.
-// ─────────────────────────────────────────────────────────────────────────────
-if ($action === 'foe_trace' && $importid) {
-    require_capability('local/rtocompliance:manage', $context);
-    \core\session\manager::write_close();
-
-    $tracecid   = strtolower(trim(optional_param('tracecid', '', PARAM_ALPHANUMEXT)));
-    $tracelccid = $tracecid; // Already lowercased
-
-    echo $OUTPUT->header();
-    echo '<nav aria-label="breadcrumb"><ol class="breadcrumb">'
-       . '<li class="breadcrumb-item"><a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '">Import Detail</a></li>'
-       . '<li class="breadcrumb-item"><a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'fix_overenrolments', 'importid' => $importid]))->out() . '">Fix Over-Enrolments</a></li>'
-       . '<li class="breadcrumb-item active">Student Diagnostic Trace</li></ol></nav>';
-    echo '<h3>&#128270; FOE Student Diagnostic Trace</h3>';
-
-    // Input form
-    echo '<form method="get" action="" style="margin-bottom:1.5rem;background:#f8f9fa;padding:1rem;border-radius:6px;border:1px solid #dee2e6;">';
-    echo '<input type="hidden" name="action"   value="foe_trace">';
-    echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-    echo '<label style="font-weight:600;">NAT Client ID to trace: </label> ';
-    echo '<input type="text" name="tracecid" value="' . htmlspecialchars($tracecid) . '" placeholder="e.g. 8215" style="width:160px;padding:4px 8px;border:1px solid #ced4da;border-radius:4px;"> ';
-    echo '<button type="submit" class="btn btn-primary btn-sm" title="Trace this client ID through the import to see why enrolment did or did not happen">Run Trace</button>';
-    echo '</form>';
-
-    if ($tracelccid === '') {
-        echo '<div class="alert alert-info">Enter a NAT Client ID above and click Run Trace.</div>';
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    // Helper: green tick / red cross badge
-    $tracepass = function (string $msg) {
-        return '<span style="color:#155724;background:#d4edda;padding:2px 8px;border-radius:4px;font-weight:600;">&#10003; PASS</span> ' . $msg;
-    };
-    $tracefail = function (string $msg) {
-        return '<span style="color:#721c24;background:#f8d7da;padding:2px 8px;border-radius:4px;font-weight:600;">&#10007; FAIL</span> ' . $msg;
-    };
-    $tracewarn = function (string $msg) {
-        return '<span style="color:#856404;background:#fff3cd;padding:2px 8px;border-radius:4px;font-weight:600;">&#9888; WARN</span> ' . $msg;
-    };
-
-    echo '<p style="font-size:0.93em;color:#6c757d;">Tracing Client ID <strong>' . htmlspecialchars($tracecid) . '</strong> against import <strong>#' . (int)$importid . '</strong>. Each step is an independent DB query.</p>';
-
-    $tracesteps = [];
-
-    // ── STEP 1: Is this clientid in the NAT00120 staging table for THIS import? ─
-    $step1rows = $DB->get_records_sql(
-        "SELECT clientid, unitcode, outcome
-           FROM {local_rtocompliance_avetmiss_enrolment}
-          WHERE importid = :iid AND LOWER(clientid) = :cid
-          ORDER BY unitcode ASC",
-        ['iid' => $importid, 'cid' => $tracelccid]
-    );
-    echo '<h5 style="margin-top:1.5rem;">Step 1 — NAT00120 staging data for this import</h5>';
-    if (empty($step1rows)) {
-        echo '<p>' . $tracefail(
-            'Client ID <code>' . htmlspecialchars($tracecid) . '</code> has <strong>ZERO rows</strong> in <code>local_rtocompliance_avetmiss_enrolment</code> for importid=' . (int)$importid . '.<br>'
-               . 'This is fatal — the student is completely invisible to Fix Over-Enrolments for this import.<br>'
-            . '<strong>Check:</strong> (a) is this the correct import? (b) was the correct NAT00120 file uploaded? (c) is the Client ID correct?</p>'
-        ) . '</p>';
-    } else {
-        echo '<p>' . $tracepass(count($step1rows) . ' unit(s) found in staging for this import. <strong>Step 1 OK — student IS in the NAT data.</strong>') . '</p>';
-        echo '<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size:0.86em;max-width:600px;">';
-        echo '<thead class="thead-light"><tr><th title="Unit of competency code from the NAT file">Unit Code</th><th title="AVETMISS outcome code recorded for the unit">Outcome Code</th></tr></thead><tbody>';
-        foreach ($step1rows as $s1) {
-            echo '<tr><td><code>' . htmlspecialchars($s1->unitcode) . '</code></td><td>'
-               . (trim((string)($s1->outcome ?? '')) === '' ? '<em style="color:#6c757d;">(empty)</em>' : '<code>' . htmlspecialchars((string)$s1->outcome) . '</code>')
-               . '</td></tr>';
-        }
-        echo '</tbody></table></div>';
-        $step1units = [];
-        foreach ($step1rows as $s1r) {
-            $step1units[strtoupper(trim((string)$s1r->unitcode))] = trim((string)($s1r->outcome ?? ''));
-        }
-    }
-    if (empty($step1rows)) {
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    // ── STEP 2: Can the clientid be matched to a Moodle user? (all 5 paths) ────
-    echo '<h5 style="margin-top:1.5rem;">Step 2 — Moodle account matching (5 paths)</h5>';
-    $tracematcheduid  = null;
-    $tracematchedname = '';
-    $tracematchedvia  = '';
-
-    // Path A: idnumber
-    $pamu = $DB->get_record_sql(
-        "SELECT id, firstname, lastname FROM {user} WHERE LOWER(idnumber) = :cid AND deleted = 0 LIMIT 1",
-        ['cid' => $tracelccid]
-    );
-    if ($pamu) {
-        $tracematcheduid  = (int)$pamu->id;
-        $tracematchedname = trim($pamu->firstname . ' ' . $pamu->lastname);
-        $tracematchedvia  = 'Path A (mdl_user.idnumber)';
-        echo '<p>' . $tracepass('Path A matched — <code>mdl_user.idnumber = ' . htmlspecialchars($tracecid) . '</code> → userid <strong>' . $tracematcheduid . '</strong> (<em>' . htmlspecialchars($tracematchedname) . '</em>)') . '</p>';
-    } else {
-        echo '<p>' . $tracewarn('Path A miss — no row in <code>mdl_user</code> where <code>LOWER(idnumber) = \'' . htmlspecialchars($tracelccid) . '\'</code>. Trying Path B…') . '</p>';
-    }
-
-    // Path B: student profile table
-    if ($tracematcheduid === null) {
-        $pbstu = $DB->get_record_sql(
-            "SELECT s.userid, u.firstname, u.lastname
-               FROM {local_rtocompliance_students} s
-               JOIN {user} u ON u.id = s.userid AND u.deleted = 0
-              WHERE LOWER(s.clientid) = :cid AND s.clientid IS NOT NULL AND s.clientid <> ''
-              LIMIT 1",
-            ['cid' => $tracelccid]
-        );
-        if ($pbstu) {
-            $tracematcheduid  = (int)$pbstu->userid;
-            $tracematchedname = trim($pbstu->firstname . ' ' . $pbstu->lastname);
-            $tracematchedvia  = 'Path B (student profile table)';
-            echo '<p>' . $tracepass('Path B matched — <code>local_rtocompliance_students.clientid = ' . htmlspecialchars($tracecid) . '</code> → userid <strong>' . $tracematcheduid . '</strong> (<em>' . htmlspecialchars($tracematchedname) . '</em>)') . '</p>';
-        } else {
-            echo '<p>' . $tracewarn('Path B miss — no row in <code>local_rtocompliance_students</code> with <code>LOWER(clientid) = \'' . htmlspecialchars($tracelccid) . '\'</code>. Trying Path C…') . '</p>';
-        }
-    }
-
-    // Path C: username
-    if ($tracematcheduid === null) {
-        $pcmu = $DB->get_record_sql(
-            "SELECT id, firstname, lastname FROM {user} WHERE LOWER(username) = :cid AND deleted = 0 LIMIT 1",
-            ['cid' => $tracelccid]
-        );
-        if ($pcmu) {
-            $tracematcheduid  = (int)$pcmu->id;
-            $tracematchedname = trim($pcmu->firstname . ' ' . $pcmu->lastname);
-            $tracematchedvia  = 'Path C (mdl_user.username)';
-            echo '<p>' . $tracepass('Path C matched — <code>mdl_user.username = ' . htmlspecialchars($tracecid) . '</code> → userid <strong>' . $tracematcheduid . '</strong> (<em>' . htmlspecialchars($tracematchedname) . '</em>)') . '</p>';
-        } else {
-            echo '<p>' . $tracewarn('Path C miss — no row in <code>mdl_user</code> where <code>LOWER(username) = \'' . htmlspecialchars($tracelccid) . '\'</code>. Trying Paths D/E…') . '</p>';
-        }
-    }
-
-    // Paths D & E: NAT00085 staging (email + USI) — across all imports, most recent first
-    if ($tracematcheduid === null) {
-        $stagrows = $DB->get_records_sql(
-            "SELECT clientid, email, usi, importid
-               FROM {local_rtocompliance_avetmiss_student}
-              WHERE LOWER(clientid) = :cid
-              ORDER BY importid DESC",
-            ['cid' => $tracelccid]
-        );
-        $traceemail = '';
-        $traceusi = '';
-        foreach ($stagrows as $sg) {
-            $tmpem = strtolower(trim((string)($sg->email ?? '')));
-            if ($traceemail === '' && $tmpem !== '' && str_contains($tmpem, '@') && !str_ends_with($tmpem, '.invalid')) {
-                $traceemail = $tmpem;
-            }
-            $us = strtoupper(trim((string)($sg->usi ?? '')));
-            if ($traceusi === '' && $us !== '' && strlen($us) >= 10) {
-                $traceusi = $us;
-            }
-        }
-        if ($traceemail === '' && $traceusi === '') {
-            echo '<p>' . $tracefail('Paths D/E miss — no rows in <code>local_rtocompliance_avetmiss_student</code> for this Client ID across any import (no email, no USI to try).') . '</p>';
-        } else {
-            // Path D: email
-            if ($traceemail !== '') {
-                $pdmu = $DB->get_record_sql(
-                    "SELECT id, firstname, lastname FROM {user} WHERE LOWER(email) = :em AND deleted = 0 LIMIT 1",
-                    ['em' => $traceemail]
-                );
-                if ($pdmu) {
-                    $tracematcheduid  = (int)$pdmu->id;
-                    $tracematchedname = trim($pdmu->firstname . ' ' . $pdmu->lastname);
-                    $tracematchedvia  = 'Path D (email match)';
-                    echo '<p>' . $tracepass('Path D matched — email <code>' . htmlspecialchars($traceemail) . '</code> → userid <strong>' . $tracematcheduid . '</strong> (<em>' . htmlspecialchars($tracematchedname) . '</em>)') . '</p>';
-                } else {
-                    echo '<p>' . $tracewarn('Path D miss — NAT00085 has email <code>' . htmlspecialchars($traceemail) . '</code> but no <code>mdl_user</code> row matches it.') . '</p>';
-                }
-            }
-            // Path E: USI
-            if ($tracematcheduid === null && $traceusi !== '') {
-                $pestu = $DB->get_record_sql(
-                    "SELECT s.userid, u.firstname, u.lastname
-                       FROM {local_rtocompliance_students} s
-                       JOIN {user} u ON u.id = s.userid AND u.deleted = 0
-                      WHERE UPPER(s.usi) = :usi AND s.usi IS NOT NULL AND s.usi <> ''
-                      LIMIT 1",
-                    ['usi' => $traceusi]
-                );
-                if ($pestu) {
-                    $tracematcheduid  = (int)$pestu->userid;
-                    $tracematchedname = trim($pestu->firstname . ' ' . $pestu->lastname);
-                    $tracematchedvia  = 'Path E (USI match)';
-                    echo '<p>' . $tracepass('Path E matched — USI <code>' . htmlspecialchars($traceusi) . '</code> → userid <strong>' . $tracematcheduid . '</strong> (<em>' . htmlspecialchars($tracematchedname) . '</em>)') . '</p>';
-                } else {
-                    echo '<p>' . $tracewarn('Path E miss — NAT00085 has USI <code>' . htmlspecialchars($traceusi) . '</code> but no <code>local_rtocompliance_students</code> row matches it.') . '</p>';
-                }
-            }
-        }
-    }
-
-    if ($tracematcheduid === null) {
-        echo '<p style="color:#721c24;font-weight:600;background:#f8d7da;padding:0.6rem;border-radius:4px;">'
-           . '&#10007; FATAL — All 5 matching paths failed. This student is completely invisible to Fix Over-Enrolments. '
-           . 'Fix: open their Moodle profile → Other fields → set <strong>ID number</strong> to <code>' . htmlspecialchars($tracecid) . '</code>.</p>';
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    // ── STEP 3: What are ALL the matched user's current enrolments? ─────────────
-    echo '<h5 style="margin-top:1.5rem;">Step 3 — All enrolments for userid ' . $tracematcheduid . ' (<em>' . htmlspecialchars($tracematchedname) . '</em>, matched via ' . htmlspecialchars($tracematchedvia) . ')</h5>';
-    $allenrolrs = $DB->get_recordset_sql(
-        "SELECT e.enrol, e.courseid, c.fullname, c.shortname, c.idnumber, c.category, c.visible,
-                ue.status, ue.timecreated
-           FROM {user_enrolments} ue
-           JOIN {enrol} e ON e.id = ue.enrolid
-           JOIN {course} c ON c.id = e.courseid AND c.id <> 1
-          WHERE ue.userid = :uid
-          ORDER BY e.enrol ASC, c.fullname ASC",
-        ['uid' => $tracematcheduid]
-    );
-    $allenrolrows = [];
-    foreach ($allenrolrs as $ae) {
-        $allenrolrows[] = $ae;
-    }
-    $allenrolrs->close();
-
-    if (empty($allenrolrows)) {
-        echo '<p>' . $tracefail('Zero enrolments found for this userid in any course. The student has NO Moodle course enrolments at all.') . '</p>';
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    echo '<p>' . $tracepass(count($allenrolrows) . ' total enrolment row(s) found across all courses.') . '</p>';
-    echo '<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size:0.84em;">';
-    echo '<thead class="thead-light"><tr><th title="Moodle enrolment method for this enrolment">Enrol Method</th><th title="Enrolment status (active or suspended)">Status</th><th title="Moodle course the student is enrolled in">Course</th><th title="Unit of competency code">Unit Code</th><th title="Moodle course category ID">Cat ID</th><th title="Whether this unit appears in the uploaded NAT data">In NAT data?</th><th title="Result of the over-enrolment check for this row">FOE result</th></tr></thead><tbody>';
-
-    $step3manualwithcode  = 0;
-    $step3manualnocode    = 0;
-    $step3nonmanual       = 0;
-    $step3flagged         = 0;
-
-    foreach ($allenrolrows as $ae) {
-        // FOE-NAME-EXTRACT (v5.9.93): try idnumber, then shortname, then fullname
-        $aeuc       = local_rtocompliance_foe_extract_unitcode(
-            (string)($ae->idnumber ?? ''),
-            (string)($ae->shortname ?? ''),
-            (string)($ae->fullname ?? '')
-        );
-        $aeucraw    = strtoupper(trim((string)($ae->idnumber ?? '')));
-        $aeucsource = ($aeuc !== '' && $aeucraw !== $aeuc) ? 'name' : 'idnumber';
-        $aemanual = ($ae->enrol === 'manual');
-        $aeactive = ((int)$ae->status === 0);
-        $aenatout = isset($step1units[$aeuc]) ? $step1units[$aeuc] : null;
-        $aeinnat  = ($step1units !== null) && ($aeuc !== '') && isset($step1units[$aeuc]);
-
-        if (!$aemanual) {
-            $step3nonmanual++;
-        } else if ($aeuc === '') {
-            $step3manualnocode++;
-        } else {
-            $step3manualwithcode++;
-        }
-
-        // Determine what FOE would do
-        $foetxt = '—';
-        if (!$aeactive) {
-            $foetxt = '<span style="color:#6c757d;">Inactive enrolment — skipped</span>';
-        } else if (!$aemanual) {
-            $foetxt = '<span style="color:#856404;">Non-manual — invisible to FOE main table</span>';
-            if ($aeuc === '') {
-                $foetxt .= ' + no unit code';
-            }
-        } else if ($aeuc === '') {
-            $foetxt = '<span style="color:#856404;">No unit code — invisible to FOE main table. May appear in Section C.</span>';
-        } else if (!$aeinnat) {
-            $foetxt = '<span style="color:#155724;font-weight:600;">&#10003; FLAGGED — Criterion 1: Over-enrolment (unit not in NAT data)</span>';
-            $step3flagged++;
-        } else {
-            $aeoc = $aenatout ?? '';
-            static $nccodes = ['10', '20', '30', '40', '41', '51', '52', '53', '54', '60', '61', '81', '82', '85', '90'];
-            if (in_array($aeoc, $nccodes, true)) {
-                $foetxt = '<span style="color:#155724;font-weight:600;">&#10003; FLAGGED — Criterion 2: Non-continuing outcome (' . htmlspecialchars($aeoc) . ')</span>';
-                $step3flagged++;
-            } else {
-                $aeocdesc = ($aeoc === '70') ? 'continuing (safe)' : (($aeoc === '') ? 'empty/unknown (safe — not flagged without explicit code)' : 'code ' . $aeoc . ' (see NON_CONTINUING list — may be flagged)');
-                $foetxt = '<span style="color:#6c757d;">Not flagged — unit IS in NAT data, outcome: ' . htmlspecialchars($aeocdesc) . '</span>';
-            }
-        }
-
-        echo '<tr' . (!$aeactive ? ' style="opacity:0.5;"' : '') . '>';
-        echo '<td><code>' . htmlspecialchars($ae->enrol) . '</code></td>';
-        echo '<td>' . ($aeactive ? 'Active' : '<em>Inactive</em>') . '</td>';
-        echo '<td>' . htmlspecialchars($ae->fullname) . ' <small style="color:#6c757d;">(cat=' . (int)$ae->category . ')</small></td>';
-        if ($aeuc === '') {
-            $aeuccell = '<em style="color:#dc3545;">NOT SET</em>';
-        } else if ($aeucsource === 'name') {
-            $aeuccell = '<code>' . htmlspecialchars($aeuc) . '</code>'
-                . ' <span title="Extracted from course name (idnumber not set)" style="color:#856404;font-size:0.8em;">&#128221; name</span>';
-        } else {
-            $aeuccell = '<code>' . htmlspecialchars($aeuc) . '</code>';
-        }
-        echo '<td>' . $aeuccell . '</td>';
-        echo '<td>' . (int)$ae->category . '</td>';
-        echo '<td>' . ($aeuc === '' ? '—' : ($aeinnat
-            ? '<span style="color:#155724;">Yes (outcome: <code>' . htmlspecialchars($step1units[$aeuc] ?: 'empty') . '</code>)</span>'
-            : '<span style="color:#721c24;font-weight:600;">NO</span>')) . '</td>';
-        echo '<td style="font-size:0.9em;">' . $foetxt . '</td>';
-        echo '</tr>';
-    }
-    echo '</tbody></table></div>';
-
-    echo '<div style="background:#f8f9fa;padding:0.8rem;border-radius:4px;margin-bottom:1rem;font-size:0.92em;">';
-    echo '<strong>Summary:</strong> '
-       . '<span style="' . ($step3flagged > 0 ? 'color:#155724;font-weight:600;' : 'color:#dc3545;font-weight:600;') . '">'
-       . $step3flagged . ' enrolment(s) would be flagged by FOE</span> &nbsp;|&nbsp; '
-       . $step3manualwithcode . ' manual+unit-code (scanned by main table) &nbsp;|&nbsp; '
-       . $step3manualnocode . ' manual+NO unit code (invisible to main table, may appear in Section C) &nbsp;|&nbsp; '
-       . $step3nonmanual . ' non-manual (cohort/self/meta — invisible to FOE)';
-    echo '</div>';
-
-    if ($step3flagged === 0) {
-        echo '<div class="alert alert-warning" style="border-radius:6px;">';
-        echo '<strong>&#9888; Smoking gun identified:</strong> Zero enrolments were flagged. ';
-        if ($step3manualnocode > 0 && $step3manualwithcode === 0) {
-            echo 'The student is manually enrolled in <strong>' . $step3manualnocode . ' course(s)</strong> but none of those courses have an AVETMISS unit code that can be identified. '
-               . 'FOE tried (1) the Course ID number field, (2) the start of the course shortname, and (3) the start of the course fullname — none matched the pattern <code>[LETTERS][DIGITS]</code> (e.g. ABC12345, BSBOPS505). '
-               . '<br><strong>Fix options:</strong> (a) Set the Course ID number field to the unit code (e.g. ABC12345) in each course\'s settings, OR '
-               . '(b) Rename the course so its fullname or shortname starts with the unit code (e.g. "ABC12345 Comply with..."), then re-run Fix Over-Enrolments.';
-        } else if ($step3nonmanual > 0 && $step3manualwithcode === 0) {
-            echo 'The student\'s ' . $step3nonmanual . ' enrolment(s) in courses with unit codes are ALL <strong>non-manual</strong> (cohort/self/meta). '
-               . 'FOE only processes manual enrolments. <br><strong>Fix:</strong> Remove the student from the cohort, or unenrol them manually from each course.';
-        } else if ($step3manualwithcode > 0) {
-            echo 'The student HAS manual enrolments in courses with unit codes, but every one of those unit codes IS in their NAT data. '
-               . 'Either: (a) they are genuinely enrolled correctly in Moodle matching exactly their NAT units, or '
-               . '(b) there are additional Moodle courses (the over-enrolments) that have <strong>no unit code set</strong> — check the table rows marked "NOT SET" above.';
-        }
-        echo '</div>';
-    } else {
-        echo '<div class="alert alert-success" style="border-radius:6px;">'
-           . '<strong>&#10003; ' . $step3flagged . ' flagged row(s) found.</strong> '
-           . 'This student SHOULD appear in the Fix Over-Enrolments main table. '
-           . 'If they do not appear there, re-run this trace using the same importid — the FOE page may have been run against a different import. '
-           . 'Also check: is the page showing a stale cached version? Confirm by looking at the "Students matched" count on the FOE page.</div>';
-    }
-
-    echo '<p style="margin-top:1rem;"><a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'fix_overenrolments', 'importid' => $importid]))->out() . '" class="btn btn-secondary btn-sm">Back to Fix Over-Enrolments</a></p>';
-    echo $OUTPUT->footer();
-    exit;
-}
-
-// ─── FOE-BATCH: Progress page (v5.9.94) ──────────────────────────────────────
-// Shown after fix_overenrolments_apply queues the batch. A JS polling loop
-// calls foe_apply_chunk repeatedly and updates the progress bar in real time.
-if ($action === 'foe_progress' && $importid) {
-    require_capability('local/rtocompliance:manage', $context);
-    $tmpbatchid = required_param('batchid', PARAM_ALPHANUMEXT);
-    $tmptotal   = optional_param('total', 0, PARAM_INT);
-    $sesskey = sesskey();
-    $ajaxurl = (new moodle_url('/local/rtocompliance/data_import.php'))->out(false);
-    $backurl = (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out();
-
-    echo $OUTPUT->header();
-    echo '<h3 class="mb-3">Fix Over-Enrolments &mdash; Applying Changes</h3>';
-    echo '<div class="card mb-4" style="max-width:640px;border:1px solid #dee2e6;">';
-    echo '<div class="card-body">';
-    echo '<p class="mb-2"><strong>Removing <span id="foe-count">' . (int)$tmptotal . '</span> over-enrolment(s)…</strong></p>';
-    echo '<div class="progress mb-3" style="height:28px;border-radius:4px;">';
-    echo '<div id="foe-bar" class="progress-bar bg-danger progress-bar-striped progress-bar-animated" '
-       . 'role="progressbar" style="width:1%;min-width:3rem;" aria-valuenow="1" aria-valuemin="0" aria-valuemax="100">0%</div>';
-    echo '</div>';
-    echo '<p id="foe-status" class="text-muted mb-0" style="font-size:0.93em;">Starting&hellip;</p>';
-    echo '</div></div>';
-    echo '<p class="text-muted" style="font-size:0.88em;">Do not close this tab. The page will redirect automatically when finished.</p>';
-
-    // Drives the chunk polling loop (amd/src/data_import.js).
-    $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'foeProgress', [[
-        'batchid' => $tmpbatchid,
-        'total' => (int) $tmptotal,
-        'ajaxurl' => $ajaxurl,
-        'backurl' => $backurl,
-    ]]);
-    echo $OUTPUT->footer();
-    exit;
-}
-
-if (($action === 'fix_overenrolments' || $action === 'fix_overenrolments_apply') && $importid) {
-    require_capability('local/rtocompliance:manage', $context);
-    require_once($CFG->libdir . '/enrollib.php');
-    \core\session\manager::write_close();
-
-    // ── Import timestamp — for display only (shown in UI breadcrumb/intro) ──
-    $foeimportrec = $DB->get_record('local_rtocompliance_avetmiss', ['id' => $importid], 'timecreated', IGNORE_MISSING);
-    $foeimportts  = (int)($foeimportrec->timecreated ?? 0);
-
-    // ── Step 1: Load all NAT unit codes + outcome codes per student ──────────
-    // outcomeidentifier '70' = Continuing enrolment (still active).
-    // Any other code (20=Competent, 30=Not achieved, 40=Withdrawn, 51/52=RPL,
-    // 53/54=RCC, 60=Credit transfer, 81/82=Non-assessed) means the student is
-    // a historical record only — they should NOT remain enrolled in Moodle.
-    // $allstudentunits: clientid (lc) → [UNITCODE => outcome_code_string|'']
-    // outcome is the raw 2-char AVETMISS code from the staging table ('70'=Continuing,
-    // '20'=Competent, '40'=Withdrawn, etc.). Many export formats omit it → stored as NULL.
-    // Safety rule: only flag as non-continuing when outcome is an EXPLICIT known code other
-    // than '70'. NULL/empty/'00' = unknown → do NOT unenrol based on outcome alone.
-    $allstudentunits = [];
-    $allunitsrs = $DB->get_recordset_select(
-        'local_rtocompliance_avetmiss_enrolment',
-        'importid = :iid',
-        ['iid' => $importid],
-        '',
-        'clientid, unitcode, outcome'
-    );
-    foreach ($allunitsrs as $tmpaur) {
-        $tmpuc  = strtoupper(trim((string)$tmpaur->unitcode));
-        $tmpcid = strtolower(trim((string)$tmpaur->clientid));
-        if ($tmpuc === '' || $tmpcid === '') {
-            continue;
-        }
-        $allstudentunits[$tmpcid][$tmpuc] = trim((string)($tmpaur->outcome ?? ''));
-    }
-    $allunitsrs->close();
-
-    // FOE-AVETMISS-SCOPE (v5.9.150): Build the set of unit codes that actually appear
-    // in this import's NAT staging data. A Moodle course is only "in scope" for FOE
-    // if its extracted unit code is in this set — i.e. the unit code is a real AVETMISS
-    // unit being delivered in this training period. Courses whose extracted unit code does
-    // NOT appear in NAT (CPD, orientation, admin-access, resource courses whose name
-    // happens to match the AVETMISS pattern) are excluded from the comparison entirely.
-    // Derived from $allstudentunits with no extra DB query — O(n) pass.
-    $natunitcodeset = [];
-    foreach ($allstudentunits as $natlc => $natunits) {
-        foreach ($natunits as $natuckey => $natoc) {
-            $natunitcodeset[$natuckey] = true;
-        }
-    }
-
-    if (empty($allstudentunits)) {
-        redirect(
-            new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
-            'No enrolment records found in this import staging data — cannot analyse over-enrolments.',
-            null,
-            \core\output\notification::NOTIFY_WARNING
-        );
-    }
-
-    // ── Step 2: Match clientids → Moodle userids (two-path) ──────────────────
-    // Path A: mdl_user.idnumber = clientid.
-    // Works for accounts created by the auto-enrol wizard (wizard always sets idnumber).
-    // Path B (fallback): local_rtocompliance_students.clientid → userid.
-    // Covers students whose Moodle account was created manually — the idnumber field is
-    // typically blank on manual accounts. The RTO Compliance plugin stores the clientid in
-    // its own students table when the student profile is imported from NAT data.
-    // FOE-TWO-PATH-MATCH (v5.9.73): Previously only Path A was used, so manually-created
-    // student accounts were completely invisible to Fix Over-Enrolments even when their
-    // NAT clientid existed in local_rtocompliance_students. Now both paths are checked.
-    $tmpclientids = array_keys($allstudentunits);
-    [$tmpinsql, $tmpinparams] = $DB->get_in_or_equal($tmpclientids, SQL_PARAMS_NAMED, 'foe');
-    $murs = $DB->get_recordset_sql(
-        "SELECT id, LOWER(idnumber) AS lc_idnumber, firstname, lastname
-           FROM {user}
-          WHERE LOWER(idnumber) $tmpinsql AND deleted = 0",
-        $tmpinparams
-    );
-    $foeclienttouserid = []; // Lc clientid → userid
-    $foeclienttoname   = []; // Lc clientid → display name
-    $foematchedvia     = []; // Lc clientid → 'idnumber' | 'profile'
-    foreach ($murs as $tmpmu) {
-        $tmplcid = trim((string)$tmpmu->lc_idnumber);
-        if ($tmplcid !== '' && isset($allstudentunits[$tmplcid])) {
-            $foeclienttouserid[$tmplcid] = (int)$tmpmu->id;
-            $foeclienttoname[$tmplcid]   = trim($tmpmu->firstname . ' ' . $tmpmu->lastname);
-            $foematchedvia[$tmplcid]     = 'idnumber';
-        }
-    }
-    $murs->close();
-
-    // Path B: local_rtocompliance_students.clientid → userid.
-    // Catches students whose profile was imported from NAT data but idnumber was never set.
-    $unmatchedcids = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
-    if (!empty($unmatchedcids)) {
-        [$insql2, $inparams2] = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foeb');
-        $sturs = $DB->get_recordset_sql(
-            "SELECT s.clientid, s.userid, u.firstname, u.lastname
-               FROM {local_rtocompliance_students} s
-               JOIN {user} u ON u.id = s.userid AND u.deleted = 0
-              WHERE LOWER(s.clientid) $insql2
-                AND s.clientid IS NOT NULL AND s.clientid <> ''",
-            $inparams2
-        );
-        foreach ($sturs as $tmpsr) {
-            $tmplcid = strtolower(trim((string)$tmpsr->clientid));
-            if ($tmplcid === '' || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
-                continue;
-            }
-            $foeclienttouserid[$tmplcid] = (int)$tmpsr->userid;
-            $foeclienttoname[$tmplcid]   = trim($tmpsr->firstname . ' ' . $tmpsr->lastname);
-            $foematchedvia[$tmplcid]     = 'profile';
-        }
-        $sturs->close();
-    }
-
-    // Path C: mdl_user.username = clientid.
-    // The auto-enrol wizard sets username = clientid when it creates accounts.
-    // Many RTOs also create manual accounts where the username is the student/client ID.
-    $unmatchedcids = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
-    if (!empty($unmatchedcids)) {
-        [$insql3, $inparams3] = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foec');
-        $urs = $DB->get_recordset_sql(
-            "SELECT id, LOWER(username) AS lc_username, firstname, lastname
-               FROM {user}
-              WHERE LOWER(username) $insql3 AND deleted = 0",
-            $inparams3
-        );
-        foreach ($urs as $ur) {
-            $tmplcid = trim((string)$ur->lc_username);
-            if ($tmplcid === '' || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
-                continue;
-            }
-            $foeclienttouserid[$tmplcid] = (int)$ur->id;
-            $foeclienttoname[$tmplcid]   = trim($ur->firstname . ' ' . $ur->lastname);
-            $foematchedvia[$tmplcid]     = 'username';
-        }
-        $urs->close();
-    }
-
-    // Paths D & E: use NAT00080/85 staging data for still-unmatched students.
-    // Load email + USI from the avetmiss_student staging table for this import.
-    // Path D: match by email (NAT00085) → mdl_user.email.
-    // Path E: match by USI  (NAT00080) → local_rtocompliance_students.usi.
-    // Both paths only fire when the relevant data exists in the staging table AND
-    // the student still has no Moodle account found by Paths A-C.
-    $unmatchedcids = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
-    if (!empty($unmatchedcids)) {
-        [$insql4, $inparams4] = $DB->get_in_or_equal($unmatchedcids, SQL_PARAMS_NAMED, 'foed');
-        // BUG-FIX-ALL-IMPORTS (v5.9.76): previously scoped to importid = :iid only.
-        // If NAT00085 was NOT uploaded with the current import (a common scenario where
-        // RTOs only upload NAT00120 enrolment files), email and USI were invisible even
-        // though they existed in an earlier import. Fix: select the most-recent staging
-        // row per clientid across ALL historical imports so email/USI matching works
-        // regardless of which import NAT00085 was included in.
-        // FOE-SUBQUERY-COMPAT (v5.9.78): replaced INNER JOIN + MAX(importid) subquery with
-        // a plain ORDER BY importid DESC query — MySQL ONLY_FULL_GROUP_BY mode can reject
-        // the correlated subquery pattern, causing "Error reading from database". The most-
-        // recent row per clientid is now selected in PHP by skipping already-seen clientids.
-        $stagrs = $DB->get_recordset_sql(
-            "SELECT clientid, email, usi, importid
-               FROM {local_rtocompliance_avetmiss_student}
-              WHERE LOWER(clientid) $insql4
-              ORDER BY importid DESC",
-            $inparams4
-        );
-        $stagemail   = []; // Lc email → lc clientid
-        $stagusi     = []; // UC USI  → lc clientid
-        $stagseencid = []; // Lc clientid → true (dedup: keep first = highest importid)
-        foreach ($stagrs as $sg) {
-            $tmplcid = strtolower(trim((string)$sg->clientid));
-            if ($tmplcid === '' || isset($foeclienttouserid[$tmplcid])) {
-                continue;
-            }
-            if (isset($stagseencid[$tmplcid])) {
-                continue; // Already captured most-recent row
-            }
-            $stagseencid[$tmplcid] = true;
-            $tmpem = strtolower(trim((string)($sg->email ?? '')));
-            if ($tmpem !== '' && str_contains($tmpem, '@') && !str_ends_with($tmpem, '.invalid')) {
-                $stagemail[$tmpem] = $tmplcid;
-            }
-            $us = strtoupper(trim((string)($sg->usi ?? '')));
-            if ($us !== '' && strlen($us) >= 10) {
-                $stagusi[$us] = $tmplcid;
-            }
-        }
-        $stagrs->close();
-
-        // Path D: email match → mdl_user.email.
-        if (!empty($stagemail)) {
-            [$tmpesql, $tmpeparams] = $DB->get_in_or_equal(array_keys($stagemail), SQL_PARAMS_NAMED, 'foee');
-            $emrs = $DB->get_recordset_sql(
-                "SELECT id, LOWER(email) AS lc_email, firstname, lastname
-                   FROM {user}
-                  WHERE LOWER(email) $tmpesql AND deleted = 0",
-                $tmpeparams
-            );
-            foreach ($emrs as $tmper) {
-                $tmpem   = trim((string)$tmper->lc_email);
-                $tmplcid = $stagemail[$tmpem] ?? null;
-                if ($tmplcid === null || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
-                    continue;
-                }
-                $foeclienttouserid[$tmplcid] = (int)$tmper->id;
-                $foeclienttoname[$tmplcid]   = trim($tmper->firstname . ' ' . $tmper->lastname);
-                $foematchedvia[$tmplcid]     = 'email';
-            }
-            $emrs->close();
-        }
-
-        // Path E: USI match → local_rtocompliance_students.usi.
-        if (!empty($stagusi)) {
-            [$usisql, $usiparams] = $DB->get_in_or_equal(array_keys($stagusi), SQL_PARAMS_NAMED, 'foef');
-            $tmpusirs = $DB->get_recordset_sql(
-                "SELECT s.userid, UPPER(s.usi) AS uc_usi, u.firstname, u.lastname
-                   FROM {local_rtocompliance_students} s
-                   JOIN {user} u ON u.id = s.userid AND u.deleted = 0
-                  WHERE UPPER(s.usi) $usisql
-                    AND s.usi IS NOT NULL AND s.usi <> ''",
-                $usiparams
-            );
-            foreach ($tmpusirs as $ur) {
-                $us   = trim((string)$ur->uc_usi);
-                $tmplcid = $stagusi[$us] ?? null;
-                if ($tmplcid === null || !isset($allstudentunits[$tmplcid]) || isset($foeclienttouserid[$tmplcid])) {
-                    continue;
-                }
-                $foeclienttouserid[$tmplcid] = (int)$ur->userid;
-                $foeclienttoname[$tmplcid]   = trim($ur->firstname . ' ' . $ur->lastname);
-                $foematchedvia[$tmplcid]     = 'usi';
-            }
-            $tmpusirs->close();
-        }
-    }
-
-    // Keep the live Moodle username alongside the client-ID match. The
-    // over-enrolment review table is searchable by this identifier as well as
-    // the imported name/client ID, which makes ambiguous matches auditable.
-    $foeuseridtousername = [];
-    if (!empty($foeclienttouserid)) {
-        [$usersql, $userparams] = $DB->get_in_or_equal(
-            array_unique(array_values($foeclienttouserid)),
-            SQL_PARAMS_NAMED,
-            'foeuser'
-        );
-        $tmpuserrs = $DB->get_recordset_sql(
-            "SELECT id, username FROM {user} WHERE id $usersql AND deleted = 0",
-            $userparams
-        );
-        foreach ($tmpuserrs as $foeuser) {
-            $foeuseridtousername[(int)$foeuser->id] = (string)$foeuser->username;
-        }
-        $tmpuserrs->close();
-    }
-
-    $foematcheduserids  = array_unique(array_values($foeclienttouserid));
-    $foeviaidnumber    = count(array_filter($foematchedvia, fn($v) => $v === 'idnumber'));
-    $foeviaprofile     = count(array_filter($foematchedvia, fn($v) => $v === 'profile'));
-    $foeviausername    = count(array_filter($foematchedvia, fn($v) => $v === 'username'));
-    $foeviaemail       = count(array_filter($foematchedvia, fn($v) => $v === 'email'));
-    $foeviausi         = count(array_filter($foematchedvia, fn($v) => $v === 'usi'));
-    $foeunmatched      = count(array_diff($tmpclientids, array_keys($foeclienttouserid)));
-
-    // ── Diagnostic: names of unmatched students from NAT00080 staging ─────────
-    // FOE-UNMATCHED-NAMES (v5.9.74): previously only a count was shown — admins
-    // had no way to identify WHICH students were invisible. Now we pull
-    // firstname/lastname/email from the avetmiss_student staging table so the
-    // diagnostic panel can name them and tell the admin exactly what to fix
-    // (set ID number, or check enrolment type).
-    $foeunmatcheddetails = []; // Lc clientid → [clientid, name, email]
-    $foeunmatchedcids   = array_values(array_diff($tmpclientids, array_keys($foeclienttouserid)));
-    if (!empty($foeunmatchedcids)) {
-        [$umsql, $umparams] = $DB->get_in_or_equal($foeunmatchedcids, SQL_PARAMS_NAMED, 'foeum');
-        $umrs = $DB->get_recordset_sql(
-            "SELECT LOWER(clientid) AS lc_cid, firstname, familyname, name AS fullname, email
-               FROM {local_rtocompliance_avetmiss_student}
-              WHERE importid = :iid AND LOWER(clientid) $umsql",
-            array_merge(['iid' => $importid], $umparams)
-        );
-        foreach ($umrs as $umr) {
-            $tmplcid = trim((string)$umr->lc_cid);
-            if ($tmplcid === '' || isset($foeunmatcheddetails[$tmplcid])) {
-                continue;
-            }
-            // Build name: prefer firstname+familyname (NAT00085), fall back to fullname (NAT00080).
-            $umfirstname = trim((string)($umr->firstname ?? ''));
-            $umfamily    = trim((string)($umr->familyname ?? ''));
-            $umname      = ($umfirstname !== '' || $umfamily !== '')
-                ? trim($umfirstname . ' ' . $umfamily)
-                : trim((string)($umr->fullname ?? ''));
-            $foeunmatcheddetails[$tmplcid] = [
-                'clientid' => $tmplcid,
-                'name'     => $umname,
-                'email'    => trim((string)($umr->email ?? '')),
-            ];
-        }
-        $umrs->close();
-        foreach ($foeunmatchedcids as $ucid) {
-            if (!isset($foeunmatcheddetails[$ucid])) {
-                $foeunmatcheddetails[$ucid] = ['clientid' => $ucid, 'name' => '', 'email' => ''];
-            }
-        }
-        ksort($foeunmatcheddetails);
-    }
-
-    // ── Step 3: Load ALL courses — all categories, hidden or visible ──────────
-    // FIX-OVER-ENROLMENTS-ALL-CATS (v5.9.61): scan every category at once.
-    // FOE-NAME-EXTRACT (v5.9.93): No longer filters by idnumber. Courses with a
-    // blank/non-AVETMISS idnumber are included — _foe_extract_unitcode() tries
-    // to pull the unit code from the course shortname or fullname instead
-    // (e.g. "ABC12345 Comply with…" → "ABC12345"). This covers the very common
-    // Moodle pattern where admins embed unit codes in course names but never
-    // set the Course ID number field.
-    $tmpallcourses = $DB->get_records_sql(
-        "SELECT id, fullname, shortname, idnumber, category, visible
-           FROM {course}
-          WHERE id <> 1
-          ORDER BY fullname ASC"
-    );
-    $tmpcourseidnumber    = []; // Courseid → UNITCODE
-    $coursenames       = []; // Courseid → fullname
-    $coursecatid       = []; // Courseid → categoryid
-    $coursevisible     = []; // Courseid → 1|0
-    $courseucfromname  = []; // Courseid → true when unit code was extracted from name (not idnumber)
-    // FOE-AVETMISS-SCOPE (v5.9.150): Courses excluded because their extracted unit code
-    // does not appear in any student's NAT records for this import.
-    // Key = courseid, value = ['unitcode' => ..., 'fullname' => ..., 'reason' => ...]
-    $courseexcludednotinnat = [];
-    foreach ($tmpallcourses as $cc) {
-        $tmpuc = local_rtocompliance_foe_extract_unitcode(
-            (string)$cc->idnumber,
-            (string)$cc->shortname,
-            (string)$cc->fullname
-        );
-        if ($tmpuc === '') {
-            continue; // No unit code pattern at all — already outside FOE scope.
-        }
-
-        // Safety gate: only include this course if the extracted unit code appears in at
-        // least one student's NAT records for this import. If no student has a NAT record
-        // for this unit code, the course is treated as non-AVETMISS (CPD, orientation,
-        // admin-access, legacy resource course, etc.) and must not be touched by FOE.
-        if (!isset($natunitcodeset[$tmpuc])) {
-            $courseexcludednotinnat[(int)$cc->id] = [
-                'unitcode' => $tmpuc,
-                'fullname' => (string)$cc->fullname,
-                'shortname' => (string)$cc->shortname,
-                'reason'   => 'Unit code "' . $tmpuc . '" not found in any student\'s NAT records — treated as non-AVETMISS course (CPD, orientation, resource, etc.)',
-            ];
-            continue;
-        }
-
-        $tmpcourseidnumber[(int)$cc->id]   = $tmpuc;
-        $coursenames[(int)$cc->id]      = (string)$cc->fullname;
-        $coursecatid[(int)$cc->id]      = (int)$cc->category;
-        $coursevisible[(int)$cc->id]    = (int)$cc->visible;
-        // Track whether the unit code came from the name (not the idnumber field)
-        $idnclean = strtoupper(trim((string)$cc->idnumber));
-        if ($idnclean !== $tmpuc) {
-            $courseucfromname[(int)$cc->id] = true;
-        }
-    }
-    $nameextractcount = count($courseucfromname);
-
-    if (empty($foematcheduserids)) {
-        echo $OUTPUT->header();
-        echo '<ul class="nav nav-tabs mb-4">'
-           . '<li class="nav-item"><a class="nav-link" href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '">&larr; Import Detail</a></li>'
-           . '<li class="nav-item"><a class="nav-link active" style="font-weight:600;" href="#">Fix Over-Enrolments</a></li>'
-           . '</ul>';
-        echo '<div class="alert alert-warning"><strong>No matched Moodle accounts found.</strong> '
-           . count($allstudentunits) . ' student(s) are in the NAT staging data, but none could be matched to a Moodle account.<br>'
-           . '<strong>Five matching methods were tried (in order):</strong>'
-           . '<ol style="margin:0.4rem 0 0.2rem 1.2rem;">'
-           . '<li><strong>ID number field</strong> — <code>mdl_user.idnumber = clientid</code>. Set automatically by the auto-enrol wizard.</li>'
-           . '<li><strong>Student profile table</strong> — <code>local_rtocompliance_students.clientid → userid</code>. Set when a student\'s AVETMISS profile is imported.</li>'
-           . '<li><strong>Moodle username</strong> — <code>mdl_user.username = clientid</code>. The auto-enrol wizard sets username = client ID; many RTOs do the same for manual accounts.</li>'
-           . '<li><strong>Email address</strong> — email from the NAT00085 staging data matched against <code>mdl_user.email</code>. Only fires if NAT00085 was uploaded with this import.</li>'
-           . '<li><strong>USI</strong> — USI from the NAT00080 staging data matched against the RTO Compliance student profile USI field. Only fires if both NAT00080 was uploaded and student profiles have the USI stored.</li>'
-           . '</ol>'
-           . '<strong>To fix a missing student manually:</strong> edit their Moodle profile (<em>Administration &rarr; Users &rarr; Browse list of users &rarr; Edit</em>), '
-           . 'scroll to <em>Other fields</em> and set the <strong>ID number</strong> to their NAT Client ID (e.g. <code>8215</code>), then re-run Fix Over-Enrolments.'
-           . '</div>';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary">Back to Import</a>';
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    if (empty($tmpcourseidnumber)) {
-        echo $OUTPUT->header();
-        echo '<div class="alert alert-warning"><strong>No courses with an identifiable unit code found across any category.</strong> '
-           . 'FOE looks for unit codes in three places per course: (1) the <strong>Course ID number</strong> field, '
-           . '(2) the start of the <strong>short name</strong>, and (3) the start of the <strong>full name</strong>. '
-           . 'None of the courses in your Moodle site have a name or ID number that starts with an AVETMISS unit code pattern (e.g. <code>ABC12345</code>, <code>BSBOPS505</code>). '
-           . 'Fix: either set the Course ID number field to the unit code in each course\'s settings, or ensure the course name begins with the unit code.</div>';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary">Back to Import</a>';
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    // ── Bulk query: one SQL call finds all over-enrolments across all courses ─
-    $courseids = array_keys($tmpcourseidnumber);
-    [$csql, $tmpcparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'fcc');
-    [$uidsql, $uidparams] = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'fuid');
-    $bulkparams = array_merge($tmpcparams, $uidparams);
-    $tmpenrolrs = $DB->get_recordset_sql(
-        "SELECT ue.userid, e.courseid, e.id AS enrolid
-           FROM {user_enrolments} ue
-           JOIN {enrol} e ON e.id = ue.enrolid
-          WHERE e.enrol = 'manual'
-            AND e.courseid $csql
-            AND ue.userid $uidsql
-            AND ue.status = 0",
-        $bulkparams
-    );
-    // Non-continuing outcome codes — any EXPLICIT code other than '70' (continuing).
-    // NULL / '' / '00' = outcome not recorded in this export → treat as unknown, never flag.
-    // FOE-OUTCOME-30-RESTORED (v5.9.100): Outcome 30 (Competency Not Yet Achieved) re-added.
-    // v5.9.84 removed it assuming some RTOs use 30 as an in-progress placeholder, but AVETMISS 8
-    // defines 30 as a final terminal outcome — in-progress students should carry outcome 70 (Continuing).
-    // Root cause confirmed via FOE debug panel: students with ALL units at outcome 30 were passing both
-    // criteria and receiving 0 flagged rows despite being genuinely over-enrolled.
-    static $noncontinuing = ['10', '20', '30', '40', '41', '51', '52', '53', '54', '60', '61', '81', '82', '85', '90'];
-
-    $foetounenrol = [];
-    // FOE-REVERSE-MAP (v5.9.79): replaced O(n) array_search with O(1) reverse-map lookup.
-    // array_search scanned the full $foeclienttouserid array (up to thousands of entries)
-    // for EVERY row returned by the bulk enrolment query — with 6,000+ matched students this
-    // produces hundreds of millions of comparisons and causes a PHP execution timeout.
-    // Fix: build the reverse map (userid → lc_clientid) in a single O(n) pass before the loop.
-    $uidtolccid = [];
-    foreach ($foeclienttouserid as $maplc => $mapuid) {
-        if (!isset($uidtolccid[$mapuid])) {
-            $uidtolccid[$mapuid] = $maplc;
-        }
-    }
-    foreach ($tmpenrolrs as $tmper) {
-        $tmpuid   = (int)$tmper->userid;
-        $tmpcid   = (int)$tmper->courseid;
-        $tmplccid = $uidtolccid[$tmpuid] ?? false;
-        if ($tmplccid === false) {
-            continue;
-        }
-        $tmpunitcode = $tmpcourseidnumber[$tmpcid] ?? '';
-        if ($tmpunitcode === '') {
-            continue;
-        }
-
-        $tmpoutcome      = $allstudentunits[$tmplccid][$tmpunitcode] ?? null; // null = no NAT record
-        $coursehidden = (($coursevisible[$tmpcid] ?? 1) === 0);
-
-        $reasons = [];
-
-        // Criterion 1: over-enrolment — student has NO NAT record for this unit.
-        // Every student reaching this point was matched FROM the NAT file (their Moodle
-        // idnumber == a clientid in $allstudentunits). So $tmpoutcome === null means the
-        // student IS in our NAT data but has NO record for this specific unit — a classic
-        // over-enrolment (e.g. enrolled in whole qualification when only 5 of 14 units
-        // appear in the NAT file).
-        // FIX-FOE-REASON-HIDDEN (v5.9.71): Previously the !$coursehidden guard suppressed
-        // this reason for hidden courses — admins only saw "Course is hidden" and had no
-        // way to tell that the real root cause was category-wide over-enrolment from the
-        // auto-enrol wizard. Now fires for ALL courses (visible and hidden). When a course
-        // is both hidden AND over-enrolled, both reasons are shown so the pattern is clear.
-        if ($tmpoutcome === null) {
-            $reasons[] = 'Over-enrolment: unit not in NAT data';
-        }
-
-        // Criterion 2: explicit non-continuing outcome code on record.
-        // Safety guard: only flag when outcome is a known non-continuing code.
-        // NULL/empty/'00'/'70' = outcome unknown or continuing → skip outcome check.
-        if ($tmpoutcome !== null && in_array($tmpoutcome, $noncontinuing, true)) {
-            static $outcomelabels = [
-                '10' => 'Not yet started', '20' => 'Achieved', '30' => 'Not achieved',
-                '40' => 'Withdrawn', '41' => 'Withdrawn (incomplete)',
-                '51' => 'RPL granted', '52' => 'RPL not granted',
-                '53' => 'RCC granted', '54' => 'RCC not granted',
-                '60' => 'Credit transfer', '61' => 'Credit transfer',
-                '81' => 'Non-assessed (satisfactory)', '82' => 'Non-assessed (unsatisfactory)',
-                '85' => 'Further enrolment required', '90' => 'Result not available',
-            ];
-            $tmplabel = $outcomelabels[$tmpoutcome] ?? 'Code ' . $tmpoutcome;
-            $reasons[] = 'Outcome: ' . $tmplabel . ' (' . $tmpoutcome . ')';
-        }
-
-        // Criterion 3 (REMOVED v5.9.72): "Course is hidden" was removed as a standalone
-        // criterion. Students can be enrolled in hidden courses legitimately (the course
-        // was visible when they enrolled and was hidden later). The only flag that matters
-        // is whether the student has a NAT record for the unit (Criterion 1 above), which
-        // already fires for hidden courses since v5.9.71. $coursehidden kept for reference.
-
-        if (!empty($reasons)) {
-            $foetounenrol[] = [
-                'userid'     => $tmpuid,
-                'clientid'   => $tmplccid,
-                'username'   => $foeuseridtousername[$tmpuid] ?? '',
-                'name'       => $foeclienttoname[$tmplccid] ?? ('User ' . $tmpuid),
-                'courseid'   => $tmpcid,
-                'coursename' => $coursenames[$tmpcid] ?? ('Course ' . $tmpcid),
-                'unitcode'   => $tmpunitcode,
-                'enrolid'    => (int)$tmper->enrolid,
-                'catid'      => $coursecatid[$tmpcid] ?? 0,
-                'reason'     => implode('; ', $reasons),
-            ];
-        }
-    }
-    $tmpenrolrs->close();
-
-    // ── APPLY (POST) ─────────────────────────────────────────────────────────
-    if ($action === 'fix_overenrolments_apply') {
-        // FOE-BATCH-CHUNKED (v5.9.94): replaced the old synchronous all-at-once loop
-        // with a chunked AJAX approach so large batches (e.g. 16,000 rows) don't hit
-        // the PHP web-request timeout. We bulk-insert all pending rows into
-        // local_rtocompliance_foe_pending, then redirect to a progress page. JS on that
-        // page calls foe_apply_chunk (200 rows/request) until done.
-        require_sesskey();
-        // Generate a unique batch identifier.
-        $tmpbatchid = bin2hex(random_bytes(16));
-        // Bulk-insert all pending unenrolment rows — fast single-row inserts in a loop
-        // are fine here because the bottleneck was the unenrol_user() calls, not the inserts.
-        foreach ($foetounenrol as $tmprow) {
-            $DB->insert_record(
-                'local_rtocompliance_foe_pending',
-                (object)[
-                    'batchid'  => $tmpbatchid,
-                    'importid' => (int)$importid,
-                    'userid'   => (int)$tmprow['userid'],
-                    'enrolid'  => (int)$tmprow['enrolid'],
-                    'courseid' => (int)$tmprow['courseid'],
-                    'status'   => 'pending',
-                ],
-                false
-            );
-        }
-        // Redirect to the progress page — JS will drive the rest.
-        redirect(
-            new moodle_url(
-                '/local/rtocompliance/data_import.php',
-                [
-                    'action'   => 'foe_progress',
-                    'batchid'  => $tmpbatchid,
-                    'importid' => (int)$importid,
-                    'total'    => count($foetounenrol),
-                ]
-            )
-        );
-    }
-
-    // ── PREVIEW ───────────────────────────────────────────────────────────────
-    echo $OUTPUT->header();
-
-    // ── FOE DEBUG PANEL (v5.9.99): activated by &debugcid=XXXX in URL ────────
-    // Shows exactly what the detection computed for a specific client ID so you
-    // can pinpoint where the flag fails to fire without reading server logs.
-    $debugcid = strtolower(trim(optional_param('debugcid', '', PARAM_ALPHANUMEXT)));
-    if ($debugcid !== '') {
-        $debugout  = '<div style="background:#fff8e1;border:2px solid #e65100;border-radius:6px;'
-                   . 'padding:1rem 1.2rem;margin-bottom:1.5rem;font-size:0.87em;">';
-        $debugout .= '<strong style="color:#bf360c;font-size:1.1em;">&#128270; FOE Debug — Client ID: '
-                   . htmlspecialchars($debugcid) . '</strong>';
-
-        // ── Block 1: NAT data for this client ─────────────────────────────
-        $debugout .= '<p style="margin:0.7rem 0 0.2rem;"><strong>1. NAT staging data ($allStudentUnits):</strong> ';
-        if (isset($allstudentunits[$debugcid])) {
-            $debugout .= count($allstudentunits[$debugcid]) . ' unit(s) &rarr; ';
-            foreach ($allstudentunits[$debugcid] as $dbnatuc => $dbnatoc) {
-                $debugout .= '<code>' . htmlspecialchars($dbnatuc) . '</code>'
-                           . ' (outcome: <code>' . htmlspecialchars($dbnatoc !== '' ? $dbnatoc : 'null/empty') . '</code>) ';
-            }
-        } else {
-            $debugout .= '<span style="color:#c62828;font-weight:600;">NOT FOUND — client ID not in staging table for this import.</span>';
-        }
-        $debugout .= '</p>';
-
-        // ── Block 2: Matched userid ────────────────────────────────────────
-        $dbmatcheduid = $foeclienttouserid[$debugcid] ?? 0;
-        $debugout .= '<p style="margin:0.3rem 0;"><strong>2. Matched Moodle userid ($foeClientToUserid):</strong> ';
-        if ($dbmatcheduid > 0) {
-            $debugout .= '<code>' . $dbmatcheduid . '</code> via <em>'
-                       . htmlspecialchars($foematchedvia[$debugcid] ?? '?') . '</em>';
-        } else {
-            $debugout .= '<span style="color:#c62828;font-weight:600;">NOT MATCHED — student is completely invisible to the bulk query.</span>';
-        }
-        $debugout .= '</p>';
-
-        // ── Block 3: Is userid in $foematcheduserids array? ───────────────
-        $debugout .= '<p style="margin:0.3rem 0;"><strong>3. Userid in $foeMatchedUserids:</strong> ';
-        if ($dbmatcheduid > 0 && in_array($dbmatcheduid, $foematcheduserids, true)) {
-            $debugout .= '<span style="color:#2e7d32;font-weight:600;">YES — included in bulk SQL IN clause.</span>';
-        } else if ($dbmatcheduid > 0) {
-            $debugout .= '<span style="color:#c62828;font-weight:600;">NO — userid ' . $dbmatcheduid
-                       . ' is missing from $foeMatchedUserids! This is why the bulk query skips this student.</span>';
-        } else {
-            $debugout .= '<em>n/a (no matched userid)</em>';
-        }
-        $debugout .= '</p>';
-
-        // ── Block 4: Per-course detection table ───────────────────────────
-        if ($dbmatcheduid > 0) {
-            $dbenrols = $DB->get_records_sql(
-                "SELECT e.courseid, c.fullname, c.shortname, c.idnumber, c.category, c.visible
-                   FROM {user_enrolments} ue
-                   JOIN {enrol} e ON e.id = ue.enrolid AND e.enrol = 'manual'
-                   JOIN {course} c ON c.id = e.courseid AND c.id <> 1
-                  WHERE ue.userid = :uid AND ue.status = 0
-                  ORDER BY c.fullname ASC",
-                ['uid' => $dbmatcheduid]
-            );
-            $debugout .= '<p style="margin:0.5rem 0 0.2rem;"><strong>4. Active manual enrolments ('
-                       . count($dbenrols) . ' total) — per-course detection walk-through:</strong></p>';
-            $debugout .= '<div style="overflow-x:auto;">'
-                       . '<table style="width:100%;border-collapse:collapse;font-size:0.88em;">'
-                       . '<thead><tr style="background:#f5f5f5;">'
-                       . '<th style="border:1px solid #bbb;padding:3px 7px;" title="Moodle course and its category">Course (cat)</th>'
-                       . '<th style="border:1px solid #bbb;padding:3px 7px;" title="Whether the course ID number was detected">In $_courseIdnumber?</th>'
-                       . '<th style="border:1px solid #bbb;padding:3px 7px;" title="Unit of competency code">Unit code</th>'
-                       . '<th style="border:1px solid #bbb;padding:3px 7px;" title="AVETMISS outcome recorded in the NAT file">NAT outcome</th>'
-                       . '<th style="border:1px solid #bbb;padding:3px 7px;" title="Whether this row was flagged by the detection walk-through">Flag?</th>'
-                       . '</tr></thead><tbody>';
-            foreach ($dbenrols as $dbe) {
-                $dbcrsid  = (int)$dbe->courseid;
-                $dbinmap  = isset($tmpcourseidnumber[$dbcrsid]);
-                $dbucmapped = $tmpcourseidnumber[$dbcrsid] ?? '';
-                // What unit code would _foe_extract_unitcode return for this course right now?
-                $dbuclive = local_rtocompliance_foe_extract_unitcode(
-                    (string)($dbe->idnumber ?? ''),
-                    (string)($dbe->shortname ?? ''),
-                    (string)($dbe->fullname ?? '')
-                );
-                $dboutcome = null;
-                if ($dbinmap && $dbucmapped !== '') {
-                    $dboutcome = $allstudentunits[$debugcid][$dbucmapped] ?? null;
-                }
-                $dbnccodes = ['10', '20', '40', '41', '51', '52', '53', '54', '60', '61', '81', '82', '85', '90'];
-                $dbwouldflag = $dbinmap && ($dboutcome === null || in_array($dboutcome, $dbnccodes, true));
-                $debugout .= '<tr style="' . ($dbwouldflag ? 'background:#e8f5e9;' : '') . '">'
-                           . '<td style="border:1px solid #bbb;padding:3px 7px;">'
-                           . htmlspecialchars($dbe->fullname)
-                           . ' <small style="color:#888;">(cat=' . (int)$dbe->category . ', '
-                           . ((int)$dbe->visible === 0 ? 'hidden' : 'visible') . ')</small></td>'
-                           . '<td style="border:1px solid #bbb;padding:3px 7px;">'
-                           . ($dbinmap
-                               ? '<span style="color:#2e7d32;">YES</span>'
-                               : '<span style="color:#c62828;">NO</span>'
-                             . ' (live extract: <code>' . htmlspecialchars($dbuclive !== '' ? $dbuclive : 'empty') . '</code>)')
-                           . '</td>'
-                           . '<td style="border:1px solid #bbb;padding:3px 7px;">'
-                           . ($dbinmap
-                               ? '<code>' . htmlspecialchars($dbucmapped) . '</code>'
-                               . ($dbuclive !== $dbucmapped ? ' <small style="color:#e65100;">(live differs: <code>' . htmlspecialchars($dbuclive) . '</code>)</small>' : '')
-                               : '<em style="color:#888;">—</em>')
-                           . '</td>'
-                           . '<td style="border:1px solid #bbb;padding:3px 7px;">'
-                           . ($dbinmap
-                               ? ($dboutcome === null
-                                   ? '<em style="color:#c62828;">null — no NAT record &rarr; Criterion 1</em>'
-                                   : '<code>' . htmlspecialchars($dboutcome) . '</code>')
-                               : '<em style="color:#888;">—</em>')
-                           . '</td>'
-                           . '<td style="border:1px solid #bbb;padding:3px 7px;">'
-                           . ($dbwouldflag
-                               ? '<span style="color:#2e7d32;font-weight:700;">&#10003; YES</span>'
-                               : '<span style="color:#888;">No</span>')
-                           . '</td>'
-                           . '</tr>';
-            }
-            $debugout .= '</tbody></table></div>';
-        }
-
-        // ── Block 5: Actual $foetounenrol rows for this client ─────────────
-        $dbfoerows = array_filter(
-            $foetounenrol,
-            function ($fr) use ($debugcid) {
-                return $fr['clientid'] === $debugcid;
-            }
-        );
-        $debugout .= '<p style="margin:0.6rem 0 0.2rem;"><strong>5. Rows in $foeToUnenrol for this client:</strong> ';
-        if (empty($dbfoerows)) {
-            $debugout .= '<span style="color:#c62828;font-weight:700;">0 rows.</span> '
-                       . 'If the table above shows green (flaggable) rows, there is a detection bug.';
-        } else {
-            $debugout .= '<span style="color:#2e7d32;font-weight:700;">' . count($dbfoerows) . ' row(s)</span> — detection fired correctly.';
-            foreach ($dbfoerows as $fr) {
-                $debugout .= '<br>&nbsp;&nbsp;&rarr; <code>' . htmlspecialchars($fr['unitcode']) . '</code> '
-                           . htmlspecialchars($fr['coursename']) . ' — ' . htmlspecialchars($fr['reason']);
-            }
-        }
-        $debugout .= '</p>';
-
-        $debugout .= '</div>';
-        echo $debugout;
-    }
-    // ── END DEBUG PANEL ───────────────────────────────────────────────────────
-
-    echo '<ul class="nav nav-tabs mb-4">'
-       . '<li class="nav-item"><a class="nav-link" href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '">&larr; Import Detail</a></li>'
-       . '<li class="nav-item"><a class="nav-link active" style="font-weight:600;" href="#">Fix Over-Enrolments</a></li>'
-       . '</ul>';
-    echo '<h3 class="mb-3">Fix Over-Enrolments &mdash; All Categories</h3>';
-    // ── How it works ─────────────────────────────────────────────────────────
-    echo '<div class="card mb-4" style="border:1px solid #dee2e6;">';
-    echo '<div class="card-header d-flex align-items-center" style="cursor:pointer;background:#f8f9fa;" '
-       . 'data-rtoc-toggle-next="1">'
-       . '<strong>&#9432; How does Fix Over-Enrolments work?</strong>'
-       . '<small class="ml-auto text-muted" style="font-size:0.85em;">(click to expand)</small></div>';
-    echo '<div class="card-body" style="display:none;padding:1.25rem;">';
-    // Plain-English summary
-    echo '<p class="text-muted mb-3" style="font-size:0.93em;">'
-       . 'The auto-enrol wizard enrols students into <strong>every course in a Moodle category</strong> when importing a NAT file. '
-       . 'Students often end up in courses they have no NAT record for. This tool finds and removes those extra enrolments.'
-       . '</p>';
-    // Criterion cards
-    echo '<div class="row mb-3">';
-    echo '<div class="col-md-6 mb-3">';
-    echo '<div class="card h-100" style="border-left:4px solid #fd7e14;background:#fffbf5;">';
-    echo '<div class="card-body" style="padding:0.9rem;font-size:0.9em;">';
-    echo '<p style="font-weight:700;margin-bottom:0.35rem;">Criterion 1 — Over-enrolment</p>';
-    echo '<p class="mb-0 text-muted">Student is enrolled in a course whose unit code does not appear anywhere in their NAT data — the wizard added it automatically and they have no training record for it.</p>';
-    echo '</div></div></div>';
-    echo '<div class="col-md-6 mb-3">';
-    echo '<div class="card h-100" style="border-left:4px solid #fd7e14;background:#fffbf5;">';
-    echo '<div class="card-body" style="padding:0.9rem;font-size:0.9em;">';
-    echo '<p style="font-weight:700;margin-bottom:0.35rem;">Criterion 2 — Finished / withdrawn outcome</p>';
-    echo '<p class="mb-0 text-muted">The NAT file has a record for the unit, but the outcome code shows the student has a non-continuing result. Non-continuing codes: 10, 20, 30, 40, 41, 51&ndash;54, 60, 61, 81, 82, 85, 90. Code 30 (Competency Not Yet Achieved) is included — AVETMISS 8 defines it as a terminal outcome; in-progress students should carry code 70 (Continuing).</p>';
-    echo '</div></div></div>';
-    echo '</div>'; // End row
-    // Section labels
-    echo '<p style="font-weight:700;font-size:0.9em;margin-bottom:0.5rem;">What the sections on this page mean:</p>';
-    echo '<div class="row" style="font-size:0.88em;">';
-    echo '<div class="col-md-6 mb-2"><div style="padding:0.55rem 0.8rem;border-radius:4px;border-left:4px solid #ffc107;background:#fff9ed;">'
-       . '<strong>Main table</strong> <span class="text-muted">(orange)</span> — courses that triggered Criterion 1 or 2. The &ldquo;Remove All&rdquo; button removes these.'
-       . '</div></div>';
-    echo '<div class="col-md-6 mb-2"><div style="padding:0.55rem 0.8rem;border-radius:4px;border-left:4px solid #dc3545;background:#fff5f5;">'
-       . '<strong>Section A</strong> <span class="text-muted">(red)</span> — students in the NAT file with no matching Moodle account. Invisible to this tool — see the &ldquo;How to fix&rdquo; column.'
-       . '</div></div>';
-    echo '<div class="col-md-6 mb-2"><div style="padding:0.55rem 0.8rem;border-radius:4px;border-left:4px solid #ffc107;background:#fff9ed;">'
-       . '<strong>Section B</strong> <span class="text-muted">(yellow)</span> — cohort sync, self-enrolment, or meta-course enrolments. This tool only removes <em>manual</em> enrolments; handle these separately.'
-       . '</div></div>';
-    echo '<div class="col-md-6 mb-2"><div style="padding:0.55rem 0.8rem;border-radius:4px;border-left:4px solid #dc3545;background:#fff5f5;">'
-       . '<strong>Section C</strong> <span class="text-muted">(red)</span> — courses with no unit code set (e.g. Orientation, LLN, SA Trade). Cannot be auto-removed — add a unit code or unenrol students manually.'
-       . '</div></div>';
-    echo '<div class="col-md-6 mb-2"><div style="padding:0.55rem 0.8rem;border-radius:4px;border-left:4px solid #198754;background:#f0fff4;">'
-       . '<strong>Section D</strong> <span class="text-muted">(green)</span> — courses with an AVETMISS-pattern unit code in their name/ID, but that unit code does not appear in any student\'s NAT data for this import. '
-       . 'These are CPD, orientation, admin, or other non-accredited courses. <strong>Enrolments in these courses are never touched.</strong>'
-       . '</div></div>';
-    echo '</div>'; // End row
-    echo '<div class="alert alert-warning mb-0 mt-2" style="padding:0.5rem 0.9rem;font-size:0.88em;">'
-       . '<strong>&#9888; Review the list before applying.</strong> '
-       . 'The Remove button removes all flagged enrolments at once. To keep a specific enrolment, re-enrol that student manually after applying.'
-       . '</div>';
-    echo '</div></div>'; // End card-body / card
-    // ── Brief intro ──────────────────────────────────────────────────────────
-    echo '<p class="text-muted" style="font-size:0.93em;">Compares each student\'s NAT00120 unit codes against their current Moodle enrolments across <strong>all categories</strong>. '
-       . 'Courses are identified by unit code via (1) the Course ID number field, (2) the start of the course shortname, or (3) the start of the course fullname — whichever matches first. '
-       . '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'foe_trace', 'importid' => $importid]))->out() . '" '
-       . 'style="font-weight:600;">&#128270; Trace a specific student</a> — step-by-step proof of why a student does or doesn\'t appear here.</p>';
-    $matchdetail = [];
-    if ($foeviaidnumber > 0) {
-        $matchdetail[] = $foeviaidnumber . ' via ID number';
-    }
-    if ($foeviaprofile > 0) {
-        $matchdetail[] = $foeviaprofile  . ' via student profile';
-    }
-    if ($foeviausername > 0) {
-        $matchdetail[] = $foeviausername . ' via username';
-    }
-    if ($foeviaemail > 0) {
-        $matchdetail[] = $foeviaemail    . ' via email';
-    }
-    if ($foeviausi > 0) {
-        $matchdetail[] = $foeviausi      . ' via USI';
-    }
-    $unmatchednote = ($foeunmatched > 0)
-        ? ' <span style="color:#856404;font-size:0.88em;">(' . $foeunmatched . ' student(s) in NAT data could not be matched to any Moodle account — set their ID number field to fix)</span>'
-        : '';
-    echo '<p class="text-muted">Students matched: <strong>' . count($foematcheduserids) . '</strong>'
-       . ($matchdetail ? ' <span style="font-size:0.88em;color:#6c757d;">(' . implode(', ', $matchdetail) . ')</span>' : '')
-       . $unmatchednote
-       . ' &nbsp;&middot;&nbsp; AVETMISS courses in scope: <strong>' . count($tmpcourseidnumber) . '</strong>'
-       . ($nameextractcount > 0 ? ' <span style="color:#856404;font-size:0.85em;">(' . $nameextractcount . ' extracted from course name)</span>' : '')
-       . (!empty($courseexcludednotinnat) ? ' &nbsp;&middot;&nbsp; <span style="color:#198754;font-weight:600;">Non-AVETMISS excluded: ' . count($courseexcludednotinnat) . '</span> <span style="font-size:0.82em;color:#6c757d;">(unit code pattern found but not in NAT — enrolments safe)</span>' : '')
-       . '</p>';
-
-
-    if (empty($foetounenrol)) {
-        echo '<div class="alert alert-success" style="border-radius:6px;">'
-           . '<strong style="font-size:1.05em;">&#10003; No over-enrolments found in the main table.</strong><br>'
-           . 'All ' . count($foematcheduserids) . ' matched student(s) pass both outcome checks across all categories. '
-           . 'Check the diagnostic sections below — if a student is still missing from the report, they will appear '
-           . 'in <strong>Section A</strong> (Moodle account not matched to NAT data) '
-           . 'or <strong>Section C</strong> (enrolled in a course with no unit code set in Moodle).</div>';
-    }
-
-    if (!empty($foetounenrol)) {
-        // ── Build category breadcrumb labels for grouping display ─────────────────
-        $usedcatids = array_unique(array_column($foetounenrol, 'catid'));
-        $catnames   = [];
-        foreach ($usedcatids as $caid) {
-            $crumbs = [];
-            $par = (int)$caid;
-            $depth = 0;
-            while ($par > 0 && $depth < 6) {
-                $crec = $DB->get_record('course_categories', ['id' => $par], 'id,name,parent', IGNORE_MISSING);
-                if (!$crec) {
-                    break;
-                }
-                array_unshift($crumbs, $crec->name);
-                $par = (int)$crec->parent;
-                $depth++;
-            }
-            $catnames[$caid] = implode(' › ', $crumbs) ?: 'Category ' . $caid;
-        }
-
-        // Group: catid → stuKey → rows
-        $bycat     = [];
-        $tmptotalrows = count($foetounenrol);
-        $totalstus = count(array_unique(array_column($foetounenrol, 'clientid')));
-        foreach ($foetounenrol as $tmprow) {
-            $stukey = $tmprow['name'] . '||' . $tmprow['clientid'];
-            $bycat[$tmprow['catid']][$stukey][] = $tmprow;
-        }
-        ksort($bycat);
-
-        echo '<div class="alert alert-warning" style="border-radius:6px;">'
-        . '<strong>' . $tmptotalrows . ' over-enrolment(s)</strong> found across '
-        . '<strong>' . count($bycat) . '</strong> category/categories and '
-        . '<strong>' . $totalstus . '</strong> student(s). '
-        . 'Each row shows <em>why</em> the enrolment was flagged. Review before applying.<br>'
-        . '<small class="d-block mt-1"><strong>Note:</strong> Applying will also delete any <strong>phantom 100% completion records</strong> '
-        . 'that the NAT importer wrote for these courses. These appear as "100% &mdash; Last: Not yet accessed" '
-        . 'because the importer writes <code>course_completions</code> rows when a NAT outcome is Competent/RPL/Credit Transfer. '
-        . 'These phantom records are removed together with the enrolment.</small>'
-        . '</div>';
-
-        // Apply form — placed ABOVE the category tables so the button is reachable
-        // without scrolling through potentially thousands of preview rows.
-        echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-bottom:1.5rem;">';
-        echo '<input type="hidden" name="action"   value="fix_overenrolments_apply">';
-        echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-        echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-        echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
-        . 'data-rtoc-confirm="' . s('Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?') . '">'
-        . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
-        echo '</form>';
-
-        // Category tables — ALL rows rendered so the search box covers the full list.
-        // Rows are flat (no rowspan) so JS show/hide works on every <tr> independently.
-
-        // ── Search box ────────────────────────────────────────────────────────────
-        echo '<div class="d-flex align-items-center mb-3 mt-2" style="gap:0.5rem;">';
-        echo '<div class="input-group" style="max-width:420px;">';
-        echo '<div class="input-group-prepend"><span class="input-group-text" style="background:#fff;">&#128270;</span></div>';
-        echo '<input type="text" id="foe-search" class="form-control" '
-        . 'placeholder="Search by name, username, client ID, course or unit code…" '
-        . 'autocomplete="off" '
-        . 'style="border-left:0;">';
-        echo '<div class="input-group-append">'
-        . '<button class="btn btn-outline-secondary" type="button" id="foe-search-clear" title="Clear">&#10005;</button>'
-        . '</div>';
-        echo '</div>';
-        echo '<span id="foe-match-count" class="text-muted" style="font-size:0.87em;white-space:nowrap;"></span>';
-        echo '</div>';
-
-        // ── Category tables (all rows, flat — no rowspan) ─────────────────────────
-        foreach ($bycat as $tmpcatid => $studata) {
-            ksort($studata);
-            $catcount = array_sum(array_map('count', $studata));
-            echo '<h5 class="foe-cat-heading" style="margin-top:1.2rem;margin-bottom:0.4rem;font-weight:600;">'
-               . htmlspecialchars($catnames[$tmpcatid] ?? 'Category ' . $tmpcatid)
-               . ' <span class="badge badge-secondary foe-cat-badge" style="font-size:0.75em;" title="Number of records in this category.">' . $catcount . '</span></h5>';
-            echo '<div class="table-responsive mb-3">';
-            echo '<table class="table table-sm table-bordered generaltable foe-cat-table" style="font-size:0.88em;">';
-            echo '<thead class="thead-light"><tr>'
-               . '<th title="Student name">Student</th><th title="AVETMISS client identifier">Client ID</th><th title="Moodle course">Course</th><th title="Unit of competency code">Unit Code</th><th title="Why this enrolment was flagged">Reason</th></tr></thead><tbody>';
-            foreach ($studata as $stukey => $tmprows) {
-                foreach ($tmprows as $tmprow) {
-                    $searchval = strtolower(
-                        ($tmprow['name'] ?? '') . ' ' .
-                        ($tmprow['username'] ?? '') . ' ' .
-                        ($tmprow['clientid'] ?? '') . ' ' .
-                        ($tmprow['coursename'] ?? '') . ' ' .
-                        ($tmprow['unitcode'] ?? '') . ' ' .
-                        ($tmprow['reason'] ?? '')
-                    );
-                    echo '<tr data-foe-search="' . s($searchval) . '">';
-                    echo '<td style="font-weight:600;">'    . htmlspecialchars($tmprow['name'])
-                        . (!empty($tmprow['username'])
-                        ? '<small class="d-block text-muted">' . s($tmprow['username']) . '</small>' : '')
-                        . '</td>';
-                    echo '<td style="color:#6c757d;">'      . htmlspecialchars($tmprow['clientid'])   . '</td>';
-                    echo '<td>'                             . htmlspecialchars($tmprow['coursename'])  . '</td>';
-                    echo '<td><code>'                       . htmlspecialchars($tmprow['unitcode'])    . '</code></td>';
-                    echo '<td style="color:#856404;">'      . htmlspecialchars($tmprow['reason'] ?? '') . '</td>';
-                    echo '</tr>';
-                }
-            }
-            echo '</tbody></table>';
-            echo '</div>';
-        }
-
-        // Search box for the flagged rows.
-        $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'foeFilter');
-
-        // Repeat button at bottom for convenience after scrolling.
-        echo '<form method="post" action="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" style="margin-top:1rem;">';
-        echo '<input type="hidden" name="action"   value="fix_overenrolments_apply">';
-        echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-        echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-        echo '<button type="submit" class="btn btn-danger" title="Remove all detected over-enrolments for this import (cannot be undone)" '
-        . 'data-rtoc-confirm="' . s('Remove ' . $tmptotalrows . ' over-enrolment(s) from ' . $totalstus . ' student(s) across all categories? This cannot be undone. Proceed?') . '">'
-        . 'Remove All ' . $tmptotalrows . ' Over-Enrolments</button> ';
-        echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary ml-2">Back to Import</a>';
-        echo '</form>';
-    } // End if (!empty($foetounenrol))
-
-    // ── Diagnostic panel ─────────────────────────────────────────────────────
-    // Three sections explain WHY a student may not appear in the main table:
-    // (A) Unmatched students — in NAT data but no Moodle account was found.
-    // (B) Non-manual enrolments — enrolled via cohort/self/meta, not manual.
-    // (C) Courses with no unit code in the student's qualification category.
-    echo '<hr style="margin-top:2rem;">';
-    echo '<h5 style="margin-top:1.5rem;">&#128270; Why might a student not appear in the main table above?</h5>';
-    echo '<p class="text-muted" style="font-size:0.91em;margin-bottom:0.5rem;">'
-       . 'There are three common reasons. Each is explained in its own section below.</p>';
-    echo '<ul class="text-muted" style="font-size:0.91em;margin-bottom:1rem;">';
-    echo '<li><strong>Section A</strong> — student is in the NAT file but we couldn\'t find their Moodle account (no ID number match, no email match, no USI match). They are invisible to the whole tool.</li>';
-    echo '<li><strong>Section B</strong> — student is enrolled via cohort sync or self-enrolment, not a manual enrolment. This tool only removes manual enrolments.</li>';
-    echo '<li><strong>Section C</strong> — student is in courses in their qualification category that have no unit code set, so the main check can\'t compare them against the NAT file.</li>';
-    echo '</ul>';
-
-    // ── Section A: Unmatched students ────────────────────────────────────────
-    if (!empty($foeunmatcheddetails)) {
-        echo '<div class="alert" style="border:1px solid #f5c6cb;background:#fff5f5;border-radius:6px;margin-top:1rem;">';
-        echo '<strong style="color:#721c24;">&#10007; ' . count($foeunmatcheddetails)
-           . ' student(s) in this NAT file could not be matched to any Moodle account</strong><br>'
-           . '<small style="color:#856404;">These students are <strong>completely invisible</strong> to Fix Over-Enrolments — '
-           . 'even if they are genuinely over-enrolled. Five matching methods were tried: '
-           . 'ID number field, student profile table, username, email (NAT00085), and USI (NAT00080).</small>';
-        echo '<div class="table-responsive" style="margin-top:0.8rem;">';
-        echo '<table class="table table-sm table-bordered generaltable" style="font-size:0.86em;margin-bottom:0;">';
-        echo '<thead class="thead-light"><tr>'
-           . '<th title="Student name as recorded in the NAT file">Name in NAT file</th>'
-           . '<th title="AVETMISS client identifier">Client ID</th>'
-           . '<th title="Email address as recorded in the NAT file">Email in NAT file</th>'
-           . '<th title="Suggested steps to resolve this record">How to fix</th></tr></thead><tbody>';
-        foreach ($foeunmatcheddetails as $ud) {
-            $tmpdisplayname = htmlspecialchars(trim($ud['name']) ?: '(name not in NAT00080)');
-            $displaycid  = htmlspecialchars($ud['clientid']);
-            $displayem   = htmlspecialchars(trim($ud['email']) ?: '—');
-            echo '<tr>'
-               . '<td style="font-weight:600;">' . $tmpdisplayname . '</td>'
-               . '<td><code>' . $displaycid . '</code></td>'
-               . '<td>' . $displayem . '</td>'
-               . '<td style="color:#495057;">Set this student\'s Moodle <strong>ID number</strong> to <code>' . $displaycid . '</code>'
-               . ' (<em>Site Admin &rarr; Users &rarr; Browse list of users &rarr; Edit &rarr; Other fields &rarr; ID number</em>), '
-               . 'then re-run Fix Over-Enrolments.</td>'
-               . '</tr>';
-        }
-        echo '</tbody></table></div>';
-        echo '</div>';
-    } else {
-        echo '<div class="alert alert-success" style="border-radius:6px;margin-top:1rem;">'
-           . '&#10003; All students in this NAT file were matched to a Moodle account. '
-           . 'If a student is still missing from the list above, they are enrolled only via a non-manual method '
-           . '(cohort sync, self-enrolment, meta-course) — see below.</div>';
-    }
-
-    // ── Section B: Non-manual enrolment warning ───────────────────────────────
-    // Query: for the matched users, how many active non-manual enrolments exist
-    // in courses that have a unit code? These are the "invisible enrolments".
-    $nonmanualcount = 0;
-    $nonmanualplugins = [];
-    if (!empty($foematcheduserids) && !empty($courseids ?? array_keys($tmpcourseidnumber))) {
-        $nmcourseids = array_keys($tmpcourseidnumber);
-        if (!empty($nmcourseids)) {
-            [$nmcsql, $nmcparams] = $DB->get_in_or_equal($nmcourseids, SQL_PARAMS_NAMED, 'foenmc');
-            [$nmusql, $nmuparams] = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'foenmuid');
-            $nmrs = $DB->get_recordset_sql(
-                "SELECT e.enrol, COUNT(*) AS cnt
-                   FROM {user_enrolments} ue
-                   JOIN {enrol} e ON e.id = ue.enrolid
-                  WHERE e.enrol <> 'manual'
-                    AND e.courseid $nmcsql
-                    AND ue.userid $nmusql
-                    AND ue.status = 0
-                  GROUP BY e.enrol",
-                array_merge($nmcparams, $nmuparams)
-            );
-            foreach ($nmrs as $tmpnr) {
-                $nonmanualcount += (int)$tmpnr->cnt;
-                $nonmanualplugins[] = htmlspecialchars($tmpnr->enrol) . ' (' . (int)$tmpnr->cnt . ')';
-            }
-            $nmrs->close();
-        }
-    }
-    if ($nonmanualcount > 0) {
-        echo '<div class="alert" style="border:1px solid #ffc107;background:#fffbf0;border-radius:6px;margin-top:1rem;">';
-        echo '<strong style="color:#856404;">&#9888; ' . $nonmanualcount
-           . ' active non-manual enrolment(s) found in courses with unit codes — these are NOT shown above</strong><br>'
-           . '<small>Fix Over-Enrolments only analyses <code>enrol = \'manual\'</code> enrolments. '
-           . 'The following enrolment methods were found and are <strong>ignored</strong>: '
-           . implode(', ', $nonmanualplugins) . '.<br>'
-           . 'If a student is enrolled via cohort sync or self-enrolment in a unit-code course, '
-           . 'you must unenrol them manually from the course, or remove them from the cohort.</small>';
-        echo '</div>';
-    } else {
-        echo '<div class="alert alert-info" style="border-radius:6px;margin-top:1rem;">'
-           . '&#10003; No non-manual enrolments (cohort/self/meta) found in unit-code courses for matched students.</div>';
-    }
-
-    // ── Section C: Category-scoped enrolments in courses WITHOUT a unit code ────
-    // FOE-CATEGORY-SCOPE (v5.9.86): The correct approach is:
-    // 1. Use the student's NAT unit codes to find which Moodle CATEGORY holds
-    // those unit courses (e.g. "ABC12345 / 2025 S1").
-    // 2. Look at ALL courses in that category where the student is enrolled.
-    // 3. Any course in that category with NO unit code set is flagged — because
-    // the auto-enrol wizard enrolled the student into every course in the
-    // category (including Orientation, LLN, SA Trade, etc.) not just their
-    // specific units.
-    // This is targeted, not sitewide: a no-unit-code course in a completely
-    // different category is NOT flagged. Enrolment date is shown so admins can
-    // distinguish recent legitimate new enrolments from stale auto-wizard ones.
-    //
-    // Build: unitcode (UC) → catid using the already-loaded $tmpcourseidnumber map.
-    $unittocatid = []; // UC unitcode → catid
-    foreach ($tmpcourseidnumber as $uccid => $uccode) {
-        if (!isset($unittocatid[$uccode]) && isset($coursecatid[$uccid])) {
-            $unittocatid[$uccode] = $coursecatid[$uccid];
-        }
-    }
-
-    // For each matched student, determine their "home" category IDs by mapping
-    // their NAT unit codes → Moodle courses → category.
-    $studenthomecats = []; // LcCid → [catid => true]
-    foreach ($allstudentunits as $shlccid => $shnatunits) {
-        if (!isset($foeclienttouserid[$shlccid])) {
-            continue;
-        }
-        foreach (array_keys($shnatunits) as $shuc) {
-            $shcatid = $unittocatid[$shuc] ?? 0;
-            if ($shcatid > 0) {
-                $studenthomecats[$shlccid][$shcatid] = true;
-            }
-        }
-    }
-
-    // Collect all unique home catids across all students for the SQL IN clause.
-    $allhomecatids = [];
-    foreach ($studenthomecats as $hcarr) {
-        foreach (array_keys($hcarr) as $hcid) {
-            $allhomecatids[$hcid] = true;
-        }
-    }
-    $allhomecatids = array_keys($allhomecatids);
-
-    // Query: manual enrolments for matched students in home-category courses
-    // that have NO unit code set. Include enrolment timestamp so admin can
-    // judge whether it predates or postdates the NAT file (recent = may be
-    // a new legitimate enrolment; old = likely auto-wizard over-enrolment).
-    $nocoderows = [];
-    if (!empty($allhomecatids) && !empty($foematcheduserids)) {
-        [$nccatsql, $nccatparams] = $DB->get_in_or_equal($allhomecatids, SQL_PARAMS_NAMED, 'foenccat');
-        [$ncusql, $ncuparams]     = $DB->get_in_or_equal($foematcheduserids, SQL_PARAMS_NAMED, 'foenc');
-        $ncrs = $DB->get_recordset_sql(
-            "SELECT ue.userid, ue.timecreated AS enroldate, e.courseid,
-                    c.fullname, c.category, c.visible
-               FROM {user_enrolments} ue
-               JOIN {enrol} e ON e.id = ue.enrolid AND e.enrol = 'manual'
-               JOIN {course} c ON c.id = e.courseid AND c.id <> 1
-              WHERE c.category $nccatsql
-                AND ue.userid $ncusql
-                AND ue.status = 0
-                AND (c.idnumber IS NULL OR TRIM(c.idnumber) = '')
-              ORDER BY c.fullname ASC",
-            array_merge($nccatparams, $ncuparams)
-        );
-        foreach ($ncrs as $tmpnr) {
-            $nruid   = (int)$tmpnr->userid;
-            $nrlccid = $uidtolccid[$nruid] ?? null;
-            if ($nrlccid === null) {
-                continue;
-            }
-            $nrcatid = (int)$tmpnr->category;
-            // Only flag if this category is actually a home category for THIS student.
-            if (!isset($studenthomecats[$nrlccid][$nrcatid])) {
-                continue;
-            }
-            $nocoderows[] = [
-                'userid'     => $nruid,
-                'courseid'   => (int)$tmpnr->courseid,
-                'coursename' => (string)$tmpnr->fullname,
-                'catid'      => $nrcatid,
-                'visible'    => (int)$tmpnr->visible,
-                'enroldate'  => (int)($tmpnr->enroldate ?? 0),
-                'name'       => $foeclienttoname[$nrlccid] ?? ('User ' . $nruid),
-                'clientid'   => $nrlccid,
-            ];
-        }
-        $ncrs->close();
-    }
-
-    if (!empty($nocoderows)) {
-        $nocodebystu = [];
-        foreach ($nocoderows as $ncr) {
-            $ncstukey = $ncr['name'] . '||' . $ncr['clientid'];
-            $nocodebystu[$ncstukey][] = $ncr;
-        }
-        ksort($nocodebystu);
-
-        echo '<div class="alert" style="border:1px solid #dc3545;background:#fff5f5;border-radius:6px;margin-top:1rem;">';
-        echo '<strong style="color:#721c24;">&#9888; Section C — ' . count($nocoderows)
-           . ' enrolment(s) in courses with no unit code, within the student\'s qualification category ('
-           . count($nocodebystu) . ' student(s))</strong><br>';
-        echo '<small style="color:#495057;">'
-           . 'These courses sit in the <strong>same Moodle category</strong> as the student\'s actual unit courses '
-           . '(e.g. the same ABC12345 / 2025 S1 category), but they have <strong>no Course ID number</strong> set. '
-           . 'Because there is no unit code, the main FOE check has nothing to compare against the NAT file — '
-           . 'so they are listed here separately for you to review manually.<br><br>'
-           . '<strong>Why are they here?</strong> The auto-enrol wizard adds students into <em>every</em> course in the selected Moodle category when it imports a NAT file — '
-           . 'including Orientation, LLN, SA Trade, and any other support or admin courses that happen to sit in that category alongside the real units.<br><br>'
-           . '<strong>What should you do?</strong>'
-           . '<ul style="margin:0.3rem 0 0 1.2rem;">'
-           . '<li>If the student genuinely should <strong>not</strong> be in the course (e.g. Orientation is auto-added but they never do it) — <strong>manually unenrol</strong> them from the course (Course &rarr; Participants &rarr; Unenrol).</li>'
-           . '<li>If the course is actually a real training unit — <strong>add the unit code</strong> to the Course ID number field (Course Settings &rarr; Course ID number), then re-run Fix Over-Enrolments so it will be checked automatically next time.</li>'
-           . '</ul>'
-           . '</small>';
-        echo '<div class="table-responsive" style="margin-top:0.8rem;">';
-        echo '<table class="table table-sm table-bordered generaltable" style="font-size:0.86em;margin-bottom:0;">';
-        echo '<thead class="thead-light"><tr>'
-           . '<th title="Student name">Student</th><th title="AVETMISS client identifier">Client ID</th><th title="Moodle course that has no unit code set">Course (no unit code set)</th>'
-           . '<th title="Whether the student is enrolled in the course">Enrolled</th><th title="Whether the course is visible">Visible</th></tr></thead><tbody>';
-        $ncshown = 0;
-        foreach ($nocodebystu as $ncstukey => $ncsturows) {
-            if ($ncshown >= 100) {
-                break;
-            }
-            $ncfirst = true;
-            $nccnt   = min(count($ncsturows), 100 - $ncshown);
-            $ncri    = 0;
-            foreach ($ncsturows as $ncrow) {
-                if ($ncshown >= 100 || $ncri >= $nccnt) {
-                    break;
-                }
-                echo '<tr>';
-                if ($ncfirst) {
-                    echo '<td rowspan="' . $nccnt . '" style="vertical-align:middle;font-weight:600;">'
-                       . htmlspecialchars($ncrow['name']) . '</td>';
-                    echo '<td rowspan="' . $nccnt . '" style="vertical-align:middle;color:#6c757d;">'
-                       . htmlspecialchars($ncrow['clientid']) . '</td>';
-                    $ncfirst = false;
-                }
-                $ncdatestr = $ncrow['enroldate'] > 0
-                    ? date('d M Y', $ncrow['enroldate'])
-                    : '—';
-                $ncvis = ($ncrow['visible'] ? 'Visible' : '<span style="color:#6c757d;">Hidden</span>');
-                echo '<td>' . htmlspecialchars($ncrow['coursename']) . '</td>';
-                echo '<td style="white-space:nowrap;">' . $ncdatestr . '</td>';
-                echo '<td>' . $ncvis . '</td>';
-                echo '</tr>';
-                $ncshown++;
-                $ncri++;
-            }
-        }
-        if ($ncshown >= 100 && count($nocoderows) > 100) {
-            echo '<tr><td colspan="5" style="color:#6c757d;font-style:italic;">'
-               . '&#8230; and ' . (count($nocoderows) - 100) . ' more row(s) not shown.</td></tr>';
-        }
-        echo '</tbody></table></div>';
-        echo '</div>';
-    } else {
-        echo '<div class="alert alert-success" style="border-radius:6px;margin-top:1rem;">'
-           . '&#10003; No category-scoped enrolments found in non-unit-code courses for matched students.</div>';
-    }
-
-    // ── Section D: Non-AVETMISS courses excluded from FOE scope ─────────────
-    // FOE-AVETMISS-SCOPE (v5.9.150): Courses whose extracted unit code pattern does
-    // NOT appear in any student's NAT records — excluded from FOE entirely.
-    echo '<h4 style="margin-top:2rem;">&#128994; Section D — Non-AVETMISS Courses (excluded from FOE scope)</h4>';
-    if (!empty($courseexcludednotinnat)) {
-        echo '<div class="alert alert-success" style="border-left:4px solid #198754;border-radius:4px;font-size:0.9em;">'
-           . '&#9989; <strong>' . count($courseexcludednotinnat) . ' course(s) excluded.</strong> '
-           . 'These courses have an AVETMISS-pattern unit code in their name or ID number, but that unit code does not appear in any student\'s NAT records for this import. '
-           . 'They are treated as non-AVETMISS courses (CPD, orientation, admin access, resource courses, etc.). '
-           . '<strong>No enrolments in these courses were analysed or flagged.</strong>'
-           . '</div>';
-        echo '<div style="overflow-x:auto;">';
-        echo '<table class="table table-sm table-bordered" style="font-size:0.86em;">'
-           . '<thead style="background:#f8f9fa;">'
-           . '<tr>'
-           . '<th title="Moodle course full name">Course</th>'
-           . '<th title="Moodle course short name">Shortname</th>'
-           . '<th style="width:130px;" title="Unit code extracted from the course">Extracted Unit Code</th>'
-           . '<th title="Why this course was excluded">Reason excluded</th>'
-           . '</tr></thead><tbody>';
-        $dshown = 0;
-        foreach ($courseexcludednotinnat as $dcid => $drow) {
-            if ($dshown >= 200) {
-                break;
-            }
-            echo '<tr>'
-               . '<td>' . htmlspecialchars($drow['fullname']) . '</td>'
-               . '<td><code style="font-size:0.88em;">' . htmlspecialchars($drow['shortname']) . '</code></td>'
-               . '<td><code>' . htmlspecialchars($drow['unitcode']) . '</code></td>'
-               . '<td style="color:#6c757d;">' . htmlspecialchars($drow['reason']) . '</td>'
-               . '</tr>';
-            $dshown++;
-        }
-        if (count($courseexcludednotinnat) > 200) {
-            echo '<tr><td colspan="4" style="color:#6c757d;font-style:italic;">'
-               . '&#8230; and ' . (count($courseexcludednotinnat) - 200) . ' more course(s) not shown.</td></tr>';
-        }
-        echo '</tbody></table></div>';
-    } else {
-        echo '<div class="alert alert-success" style="border-radius:6px;margin-top:0.5rem;">'
-           . '&#10003; No non-AVETMISS courses detected. Every course with an AVETMISS-pattern unit code also appears in this import\'s NAT staging data.</div>';
-    }
-
-    echo '<p style="margin-top:1.5rem;">'
-       . '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]))->out() . '" class="btn btn-secondary">Back to Import</a>'
-       . '</p>';
-    echo $OUTPUT->footer();
-    exit;
-}
-
 // ─── Archive Index: action handlers ─────────────────────────────────────────
 // action=rebuild_archive_index  — POST — triggers a full rebuild + redirects
 // action=assign_archive_family  — POST — admin assigns family to a NULL row
@@ -4479,9 +2544,11 @@ if ($action === 'rebuild_archive_index' && $_SERVER['REQUEST_METHOD'] === 'POST'
     $result = local_rtocompliance_rebuild_archive_index();
     redirect(
         new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_index']),
-        'Archive index rebuilt: ' . $result['inserted'] . ' categories indexed, '
-            . $result['null_family'] . ' need family assignment, '
-            . $result['duplicates'] . ' duplicate period(s).',
+        get_string('di_ai_rebuilt', 'local_rtocompliance', (object)[
+            'inserted' => $result['inserted'],
+            'nullfamily' => $result['null_family'],
+            'duplicates' => $result['duplicates'],
+        ]),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -4507,7 +2574,7 @@ if ($action === 'assign_archive_family' && $_SERVER['REQUEST_METHOD'] === 'POST'
     }
     redirect(
         new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_index']),
-        'Family assigned.',
+        get_string('di_ai_family_assigned', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
@@ -4543,24 +2610,34 @@ if ($action === 'set_active_archive' && $_SERVER['REQUEST_METHOD'] === 'POST' &&
     );
     redirect(
         new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_index']),
-        'Active archive set.',
+        get_string('di_ai_active_set', 'local_rtocompliance'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
 }
 
+/**
+ * Returns the qualification codes from $qualcodes that appear in an archive index row's path or name.
+ *
+ * @param stdClass $row Archive index row (fullpath, categoryname).
+ * @param array $qualcodes Known qualification codes.
+ * @return array Codes found, in $qualcodes order.
+ */
+function local_rtocompliance_di_archive_row_qualcodes(stdClass $row, array $qualcodes): array {
+    $haystack = strtoupper(($row->fullpath ?? '') . ' ' . ($row->categoryname ?? ''));
+    $found = [];
+    foreach ($qualcodes as $kqc) {
+        if (strpos($haystack, strtoupper($kqc)) !== false) {
+            $found[] = $kqc;
+        }
+    }
+    return $found;
+}
+
 if ($action === 'archive_index') {
-    echo $OUTPUT->header();
-
-    // ── Page header ──────────────────────────────────────────────────────────
-    echo '<h2>Archive Index</h2>';
-    echo '<p class="text-muted">This page scans your Moodle course categories and builds a lookup table so the NAT import knows exactly which '
-       . 'Moodle category to put each group of students into. <strong>Rebuild any time you add, rename, or reorganise your archive categories.</strong></p>';
-
-    // ── Stats bar ────────────────────────────────────────────────────────────
+    // ── Stats ────────────────────────────────────────────────────────────────
     $totalrows    = $DB->count_records('local_rtocompliance_archive_index');
     $nullrows     = $DB->count_records_select('local_rtocompliance_archive_index', 'family IS NULL');
-    $inactiverows = $DB->count_records('local_rtocompliance_archive_index', ['is_active' => 0]);
     $lastrebuilt  = local_rtocompliance_archive_get_meta('last_rebuilt');
     $lasthash     = local_rtocompliance_archive_get_meta('last_hash');
     $currenthash  = local_rtocompliance_archive_category_hash();
@@ -4570,149 +2647,6 @@ if ($action === 'archive_index') {
     // "Truly unresolved" excludes conflicts where every candidate has a distinct qual code in its
     // path — the NAT import auto-routes those groups without admin intervention.
     $allfamilyqckeys = array_keys(local_rtocompliance_qual_to_family());
-    try {
-        $precheckgroups = $DB->get_records_sql(
-            'SELECT ' . $DB->sql_concat('family', "'-'", 'year', "'-'", 'sem') . ' AS rowkey,
-                    family, year, sem
-               FROM {local_rtocompliance_archive_index}
-              WHERE family IS NOT NULL
-              GROUP BY family, year, sem
-             HAVING COUNT(*) > 1'
-        );
-    } catch (Exception $e) {
-        $precheckgroups = [];
-    }
-    $conflictgroups   = count($precheckgroups);
-    $unresolvedgroups = 0;
-    foreach ($precheckgroups as $pcg) {
-        try {
-            $pccands = $DB->get_records(
-                'local_rtocompliance_archive_index',
-                ['family' => $pcg->family, 'year' => $pcg->year, 'sem' => $pcg->sem]
-            );
-        } catch (Exception $e) {
-            $pccands = [];
-        }
-        $pchasactive = false;
-        foreach ($pccands as $pcc) {
-            if ($pcc->is_active) {
-                $pchasactive = true;
-                break;
-            }
-        }
-        if ($pchasactive) {
-            continue; // Already resolved
-        }
-        // Auto-routeable if: at least one candidate has a qual code in its path AND no two
-        // candidates share the same qual code (so the import can pick exactly one per qual).
-        // Candidates WITHOUT qual codes are dead/legacy categories — the import bypasses them.
-        $pcseenqcs = [];
-        $pcalldistinct = true;
-        foreach ($pccands as $pcc) {
-            $pchay = strtoupper(($pcc->fullpath ?? '') . ' ' . ($pcc->categoryname ?? ''));
-            foreach ($allfamilyqckeys as $kqc) {
-                if (strpos($pchay, strtoupper($kqc)) !== false) {
-                    if (isset($pcseenqcs[$kqc])) {
-                        $pcalldistinct = false;
-                        break 2;
-                    }
-                    $pcseenqcs[$kqc] = true;
-                }
-            }
-        }
-        if ($pcalldistinct && !empty($pcseenqcs)) {
-            continue; // auto-routeable — not a blocker
-        }
-        $unresolvedgroups++;
-    }
-
-    echo '<div class="row mb-3">';
-    echo '<div class="col-auto"><div class="card text-center px-3 py-2"><div class="card-body p-0">'
-       . '<small class="text-muted d-block">Archive periods indexed</small><strong>' . $totalrows . '</strong></div></div></div>';
-    if ($unresolvedgroups > 0) {
-        echo '<div class="col-auto"><div class="card border-danger text-center px-3 py-2"><div class="card-body p-0">'
-           . '<small class="text-muted d-block">Conflicts to resolve</small><strong class="text-danger">' . $unresolvedgroups . '</strong></div></div></div>';
-    } else if ($conflictgroups > 0) {
-        echo '<div class="col-auto"><div class="card border-success text-center px-3 py-2"><div class="card-body p-0">'
-           . '<small class="text-muted d-block">Conflicts</small><strong class="text-success">All resolved ✓</strong></div></div></div>';
-    }
-    if ($nullrows > 0) {
-        echo '<div class="col-auto"><div class="card border-warning text-center px-3 py-2"><div class="card-body p-0">'
-           . '<small class="text-muted d-block">Unknown category type</small><strong class="text-warning">' . $nullrows . '</strong></div></div></div>';
-    }
-    $rebuildlabel = $lastrebuilt
-        ? 'Last rebuilt ' . userdate((int)$lastrebuilt, '%d %b %Y %H:%M') . ' · hash ' . substr($lasthash, 0, 8)
-        : 'Not yet built';
-    echo '<div class="col-auto d-flex align-items-center"><small class="text-muted">' . htmlspecialchars($rebuildlabel) . '</small></div>';
-    echo '</div>';
-
-    if ($needsrebuild) {
-        echo '<div class="alert alert-warning"><strong>Your Moodle category structure has changed since the last rebuild.</strong> '
-           . 'Please click "Rebuild Index" below before running a NAT import to make sure the lookup table is up to date.</div>';
-    }
-
-    // ── Rebuild button ───────────────────────────────────────────────────────
-    $rebuildurl = new moodle_url(
-        '/local/rtocompliance/data_import.php',
-        ['action' => 'rebuild_archive_index', 'sesskey' => sesskey()]
-    );
-    echo '<form method="post" action="' . $rebuildurl->out(false) . '" class="mb-4">';
-    echo '<button type="submit" class="btn btn-primary" title="Scan the Moodle category tree and rebuild the archive index">Rebuild Archive Index</button>';
-    echo ' <a href="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out(false) . '" class="btn btn-secondary ml-2">Back to Import</a>';
-    echo '</form>';
-
-    if ($totalrows === 0) {
-        echo '<p class="text-muted"><em>No index rows yet. Click "Rebuild Archive Index" to scan your Moodle category tree.</em></p>';
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    // ── Null-family rows — admin must assign before imports can proceed ───────
-    if ($nullrows > 0) {
-        echo '<h4 class="mt-4">Unassigned Categories <span class="badge badge-warning" title="Number of course categories that still need a qualification family assigned before imports can use them.">' . $nullrows . '</span></h4>';
-        echo '<p class="text-muted mb-3">These categories have a year in their name but no qualification family could be detected from their ancestors. '
-           . 'Assign a family to each so imports can use them.</p>';
-        echo '<table class="table table-sm table-bordered mb-4">';
-        echo '<thead class="thead-light"><tr>'
-           . '<th title="Moodle course category name">Category</th><th title="Full category path in the hierarchy">Full Path</th><th title="Collection year">Year</th><th title="Semester">Sem</th><th title="Assign a qualification family to this category">Assign Family</th></tr></thead><tbody>';
-        $nullrecords = $DB->get_records_select(
-            'local_rtocompliance_archive_index',
-            'family IS NULL',
-            [],
-            'year DESC, sem DESC',
-            'id,categoryid,categoryname,fullpath,year,sem'
-        );
-        $assignurl = new moodle_url(
-            '/local/rtocompliance/data_import.php',
-            ['action' => 'assign_archive_family', 'sesskey' => sesskey()]
-        );
-        $familyoptions = array_keys(local_rtocompliance_archive_family_keywords());
-        foreach ($nullrecords as $r) {
-            echo '<tr>';
-            echo '<td>' . htmlspecialchars($r->categoryname, ENT_QUOTES) . '</td>';
-            echo '<td><small class="text-muted">' . htmlspecialchars($r->fullpath, ENT_QUOTES) . '</small></td>';
-            echo '<td>' . $r->year . '</td><td>' . htmlspecialchars($r->sem, ENT_QUOTES) . '</td>';
-            echo '<td>';
-            echo '<form method="post" action="' . $assignurl->out(false) . '" class="d-flex" style="gap:6px;">';
-            echo '<input type="hidden" name="categoryid" value="' . $r->categoryid . '">';
-            echo '<select name="family" class="form-control form-control-sm" style="min-width:180px;">';
-            foreach ($familyoptions as $f) {
-                echo '<option value="' . htmlspecialchars($f, ENT_QUOTES) . '">'
-                   . htmlspecialchars(ucwords(str_replace('_', ' ', $f)), ENT_QUOTES) . '</option>';
-            }
-            echo '</select>';
-            echo '<button type="submit" class="btn btn-sm btn-warning" title="Assign the selected qualification family to this category">Assign</button>';
-            echo '</form>';
-            echo '</td></tr>';
-        }
-        echo '</tbody></table>';
-    }
-
-    // ── Duplicate/conflict rows — admin must pick one ────────────────────────
-    // Show ALL groups that have more than one candidate (resolved and unresolved)
-    // IMPORTANT: get_records_sql() keys rows by the FIRST column.
-    // All conflict groups share the same family (e.g. 'customs_broking'), so we must
-    // use a unique composite key as the first column to avoid rows overwriting each other.
     $dupesql = 'SELECT ' . $DB->sql_concat('family', "'-'", 'year', "'-'", 'sem') . ' AS rowkey,
                        family, year, sem
                   FROM {local_rtocompliance_archive_index}
@@ -4720,255 +2654,174 @@ if ($action === 'archive_index') {
                  GROUP BY family, year, sem
                 HAVING COUNT(*) > 1
                  ORDER BY family, year DESC, sem DESC';
-    $dupegroups = $DB->get_records_sql($dupesql);
+    try {
+        // IMPORTANT: get_records_sql() keys rows by the FIRST column, so a unique composite key is used.
+        $dupegroups = $DB->get_records_sql($dupesql);
+    } catch (Exception $e) {
+        $dupegroups = [];
+    }
 
-    if (!empty($dupegroups)) {
-        // Count truly-unresolved conflicts (excludes auto-routeable ones).
-        $unresolvedcount = 0;
-        foreach ($dupegroups as $g) {
-            $hasactive = $DB->count_records_select(
-                'local_rtocompliance_archive_index',
-                'family = ? AND year = ? AND sem = ? AND is_active = 1',
-                [$g->family, $g->year, $g->sem]
-            );
-            if ($hasactive) {
-                continue;
-            }
-            // Auto-routeable if at least one candidate has a distinct qual code in its path.
-            try {
-                $ugcands = $DB->get_records(
-                    'local_rtocompliance_archive_index',
-                    ['family' => $g->family, 'year' => $g->year, 'sem' => $g->sem]
-                );
-            } catch (Exception $e) {
-                $ugcands = [];
-            }
-            $ugseenqcs = [];
-            $ugalldistinct = true;
-            foreach ($ugcands as $ugc) {
-                $ughay = strtoupper(($ugc->fullpath ?? '') . ' ' . ($ugc->categoryname ?? ''));
-                foreach ($allfamilyqckeys as $kqc) {
-                    if (strpos($ughay, strtoupper($kqc)) !== false) {
-                        if (isset($ugseenqcs[$kqc])) {
-                            $ugalldistinct = false;
-                            break 2;
-                        }
-                        $ugseenqcs[$kqc] = true;
-                    }
-                }
-            }
-            if ($ugalldistinct && !empty($ugseenqcs)) {
-                continue; // auto-routeable
-            }
-            $unresolvedcount++;
-        }
-
-        echo '<div class="alert ' . ($unresolvedcount > 0 ? 'alert-danger' : 'alert-success') . ' mt-3">';
-        if ($unresolvedcount > 0) {
-            echo '<strong>' . $unresolvedcount . ' period' . ($unresolvedcount > 1 ? 's need' : ' needs') . ' your decision.</strong> ';
-            echo 'Your Moodle archive folder has two (or more) categories for the same time period. '
-               . 'The system doesn\'t know which one to use, so it\'s waiting for you to pick. '
-               . 'Scroll down and click <strong>Set Active</strong> on the correct one for each group.';
-        } else {
-            echo '<strong>All conflicts resolved.</strong> Every period has one active category selected.';
-        }
-        echo '</div>';
-
-        echo '<h4 class="mt-3">Conflicts <span class="badge ' . ($unresolvedcount > 0 ? 'badge-danger' : 'badge-success') . '" title="How many periods have more than one matching category, and how many of those still need one chosen.">'
-           . count($dupegroups) . ' total, ' . $unresolvedcount . ' unresolved</span></h4>';
-
-        $setactiveurl = new moodle_url(
-            '/local/rtocompliance/data_import.php',
-            ['action' => 'set_active_archive', 'sesskey' => sesskey()]
-        );
-
-        foreach ($dupegroups as $g) {
+    // Per group: candidates, whether one is active and whether the import can auto-route it.
+    // Auto-routeable = at least one candidate has a qual code in its path AND no two candidates
+    // share the same qual code. Candidates WITHOUT qual codes are dead/legacy categories.
+    $groupinfo = [];
+    $unresolvedgroups = 0;
+    foreach ($dupegroups as $gkey => $g) {
+        try {
             $candidates = $DB->get_records(
                 'local_rtocompliance_archive_index',
                 ['family' => $g->family, 'year' => $g->year, 'sem' => $g->sem],
                 'categoryid ASC'
             );
-            $hasactive = false;
-            foreach ($candidates as $c) {
-                if ($c->is_active) {
-                    $hasactive = true;
-                    break;
-                }
+        } catch (Exception $e) {
+            $candidates = [];
+        }
+        $hasactive = false;
+        $qcmap = [];
+        $seenqcs = [];
+        $alldistinct = true;
+        foreach ($candidates as $c) {
+            if ($c->is_active) {
+                $hasactive = true;
             }
+            $qcmap[$c->categoryid] = local_rtocompliance_di_archive_row_qualcodes($c, $allfamilyqckeys);
+            foreach ($qcmap[$c->categoryid] as $qc) {
+                if (isset($seenqcs[$qc])) {
+                    $alldistinct = false;
+                }
+                $seenqcs[$qc] = true;
+            }
+        }
+        $isauto = !$hasactive && $alldistinct && !empty($seenqcs);
+        if (!$hasactive && !$isauto) {
+            $unresolvedgroups++;
+        }
+        $groupinfo[$gkey] = ['group' => $g, 'candidates' => $candidates, 'hasactive' => $hasactive,
+            'qcmap' => $qcmap, 'isauto' => $isauto];
+    }
+    $conflictgroups = count($dupegroups);
+
+    $ctx = [
+        'totalrows' => $totalrows,
+        'unresolved' => $unresolvedgroups,
+        'hasunresolved' => $unresolvedgroups > 0,
+        'allresolved' => $unresolvedgroups === 0 && $conflictgroups > 0,
+        'nullrows' => $nullrows,
+        'hasnullrows' => $nullrows > 0,
+        'rebuildlabel' => $lastrebuilt
+            ? get_string('di_ai_last_rebuilt', 'local_rtocompliance', (object)[
+                'date' => userdate((int)$lastrebuilt, '%d %b %Y %H:%M'),
+                'hash' => substr((string)$lasthash, 0, 8),
+            ])
+            : get_string('di_ai_not_built', 'local_rtocompliance'),
+        'needsrebuild' => $needsrebuild,
+        'rebuildurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'rebuild_archive_index', 'sesskey' => sesskey()]))->out(false),
+        'backurl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+        'empty' => $totalrows === 0,
+        'nullrecords' => [],
+        'conflicts' => [],
+        'hasconflicts' => !empty($dupegroups),
+        'conflicttotal' => $conflictgroups,
+        'families' => [],
+        'hasfamilies' => false,
+    ];
+
+    if ($totalrows > 0 && $nullrows > 0) {
+        $familyoptions = [];
+        foreach (array_keys(local_rtocompliance_archive_family_keywords()) as $f) {
+            $familyoptions[] = ['value' => $f, 'label' => ucwords(str_replace('_', ' ', $f))];
+        }
+        $ctx['assignurl'] = (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'assign_archive_family', 'sesskey' => sesskey()]))->out(false);
+        $nullrecords = $DB->get_records_select(
+            'local_rtocompliance_archive_index',
+            'family IS NULL',
+            [],
+            'year DESC, sem DESC',
+            'id,categoryid,categoryname,fullpath,year,sem'
+        );
+        foreach ($nullrecords as $r) {
+            $ctx['nullrecords'][] = [
+                'categoryid' => (int)$r->categoryid,
+                'categoryname' => $r->categoryname,
+                'fullpath' => $r->fullpath,
+                'year' => $r->year,
+                'sem' => $r->sem,
+                'options' => $familyoptions,
+            ];
+        }
+    }
+
+    if ($totalrows > 0) {
+        $ctx['setactiveurl'] = (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'set_active_archive', 'sesskey' => sesskey()]))->out(false);
+        $ctx['conflictbadge'] = get_string('di_ai_conflicts_badge', 'local_rtocompliance', (object)['total' => $conflictgroups, 'unresolved' => $unresolvedgroups]);
+        $ctx['unresolvedmsg'] = get_string($unresolvedgroups === 1 ? 'di_ai_needs_decision_one' : 'di_ai_needs_decision', 'local_rtocompliance', $unresolvedgroups);
+        foreach ($groupinfo as $gi) {
+            $g = $gi['group'];
             $familylabel = ucwords(str_replace('_', ' ', $g->family));
-
-            // Determine auto-routeability early so the card header can use the right colour.
-            // (The detailed $fullyAuto/$partiallyAuto calculation below reuses $candidateqcmap.)
-            $archqcpreview = [];
-            foreach ($candidates as $c) {
-                $phay = strtoupper(($c->fullpath ?? '') . ' ' . ($c->categoryname ?? ''));
-                $pf   = [];
-                foreach ($allfamilyqckeys as $kqc) {
-                    if (strpos($phay, strtoupper($kqc)) !== false) {
-                        $pf[] = $kqc;
-                    }
-                }
-                $archqcpreview[$c->categoryid] = $pf;
+            $cands = [];
+            foreach ($gi['candidates'] as $c) {
+                $cqcs = $gi['qcmap'][$c->categoryid] ?? [];
+                $issuggested = $gi['isauto'] && !empty($cqcs);
+                $cands[] = [
+                    'categoryid' => (int)$c->categoryid,
+                    'categoryname' => $c->categoryname,
+                    'fullpath' => $c->fullpath,
+                    'qualcodes' => $cqcs,
+                    'suggested' => $issuggested,
+                    'isactive' => (bool)$c->is_active,
+                    'checked' => $c->is_active || $issuggested,
+                ];
             }
-            // Auto-routeable = at least one candidate has a distinct qual code in its path.
-            // Candidates without qual codes are dead/legacy folders — the import bypasses them.
-            $hdrseenqcs = [];
-            $hdralldistinct = true;
-            foreach ($archqcpreview as $pqcs) {
-                foreach ($pqcs as $pqc) {
-                    if (isset($hdrseenqcs[$pqc])) {
-                        $hdralldistinct = false;
-                        break 2;
-                    }
-                    $hdrseenqcs[$pqc] = true;
-                }
-            }
-            $isfullyauto = !$hasactive && $hdralldistinct && !empty($hdrseenqcs);
-
-            if ($hasactive) {
-                $cardclass   = 'border-success';
+            if ($gi['hasactive']) {
+                $cardclass = 'border-success';
                 $headerclass = 'bg-light';
-            } else if ($isfullyauto) {
-                $cardclass   = 'border-info';
+            } else if ($gi['isauto']) {
+                $cardclass = 'border-info';
                 $headerclass = 'bg-info text-white';
             } else {
-                $cardclass   = 'border-danger';
+                $cardclass = 'border-danger';
                 $headerclass = 'bg-danger text-white';
             }
-
-            echo '<div class="card mb-3 ' . $cardclass . '">';
-            echo '<div class="card-header ' . $headerclass . '">';
-            echo '<strong>' . htmlspecialchars($familylabel, ENT_QUOTES)
-               . ' — ' . $g->year . ($g->sem ? ' ' . $g->sem : '') . '</strong>';
-            if ($hasactive) {
-                echo ' <span class="badge badge-success ml-2" title="One active category has been chosen for this period. Nothing more to do here.">Resolved</span>';
-            } else if ($isfullyauto) {
-                echo ' <span class="badge badge-light ml-2" title="The import picks the correct category on its own, so no action is needed.">Auto-routed by import</span>';
-            } else {
-                echo ' <span class="badge badge-light ml-2" title="Two or more categories match this period. Choose the correct one below.">Pick one below</span>';
-            }
-            echo '</div>';
-            echo '<div class="card-body py-2">';
-
-            // Extract qual codes from each candidate's fullpath (e.g. ABC12345, ABC12345)
-            // A qual code looks like TLI##### or SC### etc — pull all uppercase letter+digit tokens
-            // that appear in the family's qual_to_family map.
-            $allfamilyqualcodes = array_keys(local_rtocompliance_qual_to_family());
-            $candidateqcmap = []; // Categoryid → [qualcodes found in fullpath]
-            foreach ($candidates as $c) {
-                $haystack = strtoupper($c->fullpath . ' ' . $c->categoryname);
-                $found = [];
-                foreach ($allfamilyqualcodes as $kqc) {
-                    if (strpos($haystack, strtoupper($kqc)) !== false) {
-                        $found[] = $kqc;
-                    }
-                }
-                $candidateqcmap[$c->categoryid] = $found;
-            }
-            // Auto-routeable = at least one candidate has a distinct qual code in its path.
-            // Candidates without qual codes are dead/legacy folders bypassed by the import.
-            // Genuinely ambiguous = no candidate has a qual code, OR two candidates share the same one.
-            $alldistinct  = true;
-            $seenqcs      = [];
-            $qccandidates = []; // Categoryid → first qual code found (for suggested-pick highlight)
-            foreach ($candidateqcmap as $cid => $qcs) {
-                if (!empty($qcs)) {
-                    $qccandidates[$cid] = $qcs[0];
-                    foreach ($qcs as $qc) {
-                        if (isset($seenqcs[$qc])) {
-                            $alldistinct = false;
-                        }
-                        $seenqcs[$qc] = $cid;
-                    }
-                }
-            }
-            $isautorouteable = !$hasactive && $alldistinct && !empty($qccandidates);
-
-            if ($hasactive) {
-                // Already resolved — no banner needed, card header shows "Resolved"
-            } else if ($isautorouteable) {
-                $qclist = implode(', ', array_unique(array_values($qccandidates)));
-                echo '<div class="alert alert-info py-2 small mb-2">';
-                echo '<strong>No action needed for imports.</strong> ';
-                echo 'The NAT import reads each student\'s qualification code from the breadcrumb and routes them to the correct category automatically. ';
-                echo 'The other option(s) have no qualification code in their path (usually old "Closed short courses" folders) and are bypassed. ';
-                echo 'You only need to click Set Active if you want to make the selection explicit.';
-                echo '</div>';
-            } else {
-                echo '<p class="text-danger small mb-2"><strong>Action needed:</strong> Two or more Moodle categories both match '
-                   . htmlspecialchars($familylabel, ENT_QUOTES) . ' ' . $g->year . ' ' . $g->sem
-                   . '. Select the one that has the actual student courses in it, then click Set Active.</p>';
-            }
-
-            echo '<form method="post" action="' . $setactiveurl->out(false) . '">';
-            echo '<input type="hidden" name="family" value="' . htmlspecialchars($g->family, ENT_QUOTES) . '">';
-            echo '<input type="hidden" name="year"   value="' . $g->year . '">';
-            echo '<input type="hidden" name="sem"    value="' . htmlspecialchars($g->sem, ENT_QUOTES) . '">';
-            foreach ($candidates as $c) {
-                $isactive   = (int)$c->is_active;
-                $cqcs       = $candidateqcmap[$c->categoryid] ?? [];
-                $issuggested = $isautorouteable && !empty($cqcs);
-                echo '<div class="form-check mb-1">';
-                echo '<input class="form-check-input" type="radio" name="categoryid" value="' . $c->categoryid . '"'
-                   . ($isactive || $issuggested ? ' checked' : '') . ' id="pick_' . $c->categoryid . '">';
-                echo '<label class="form-check-label" for="pick_' . $c->categoryid . '">';
-                echo '<strong>' . htmlspecialchars($c->categoryname, ENT_QUOTES) . '</strong>';
-                // Show qual code badge(s) extracted from the full path
-                foreach ($cqcs as $cqc) {
-                    echo ' <span class="badge badge-info" title="Qual code found in category path">' . htmlspecialchars($cqc, ENT_QUOTES) . '</span>';
-                }
-                if ($issuggested) {
-                    echo ' <span class="badge badge-warning" title="Recommended: set this as active">Suggested</span>';
-                }
-                echo ' <span class="text-muted small">(' . htmlspecialchars($c->fullpath, ENT_QUOTES) . ')</span>';
-                if ($isactive) {
-                    echo ' <span class="badge badge-success" title="This is the category currently in use for this period.">currently active</span>';
-                }
-                echo '</label></div>';
-            }
-            echo '<button type="submit" class="btn btn-sm btn-warning mt-2" title="Set the selected category as the active one for this family">Set Active</button>';
-            echo '</form></div></div>';
+            $ctx['conflicts'][] = [
+                'title' => $familylabel . ' — ' . $g->year . ($g->sem ? ' ' . $g->sem : ''),
+                'cardclass' => $cardclass,
+                'headerclass' => $headerclass,
+                'resolved' => $gi['hasactive'],
+                'auto' => !$gi['hasactive'] && $gi['isauto'],
+                'needsaction' => !$gi['hasactive'] && !$gi['isauto'],
+                'actionmsg' => get_string('di_ai_action_needed', 'local_rtocompliance', s(trim($familylabel . ' ' . $g->year . ' ' . $g->sem))),
+                'family' => $g->family,
+                'year' => $g->year,
+                'sem' => $g->sem,
+                'candidates' => $cands,
+            ];
         }
-    }
 
-    // ── Full index table ──────────────────────────────────────────────────────
-    echo '<h4 class="mt-4">Full Index</h4>';
-
-    // Group by family for readability
-    $allrows = $DB->get_records_select(
-        'local_rtocompliance_archive_index',
-        'family IS NOT NULL',
-        [],
-        'family ASC, year DESC, sem DESC'
-    );
-    if (empty($allrows)) {
-        echo '<p class="text-muted"><em>No indexed rows with assigned families yet.</em></p>';
-    } else {
+        // ── Full index table, grouped by family for readability ──────────────
+        $allrows = $DB->get_records_select(
+            'local_rtocompliance_archive_index',
+            'family IS NOT NULL',
+            [],
+            'family ASC, year DESC, sem DESC'
+        );
         $byfamily = [];
         foreach ($allrows as $r) {
-            $byfamily[$r->family][] = $r;
+            $byfamily[$r->family][] = [
+                'categoryname' => $r->categoryname,
+                'fullpath' => $r->fullpath,
+                'year' => $r->year,
+                'sem' => $r->sem,
+                'isactive' => (bool)$r->is_active,
+            ];
         }
         foreach ($byfamily as $fam => $rows) {
-            $famlabel = ucwords(str_replace('_', ' ', $fam));
-            echo '<h6 class="mt-3 text-secondary">' . htmlspecialchars($famlabel, ENT_QUOTES) . '</h6>';
-            echo '<table class="table table-sm table-bordered mb-3">';
-            echo '<thead class="thead-light"><tr><th title="Moodle course category name">Category</th><th title="Full category path in the hierarchy">Full Path</th><th title="Collection year">Year</th><th title="Semester">Sem</th><th title="Current status of this category">Status</th></tr></thead><tbody>';
-            foreach ($rows as $r) {
-                $statusbadge = $r->is_active
-                    ? '<span class="badge badge-success">active</span>'
-                    : '<span class="badge badge-secondary">inactive</span>';
-                echo '<tr' . ($r->is_active ? '' : ' class="table-warning"') . '>';
-                echo '<td>' . htmlspecialchars($r->categoryname, ENT_QUOTES) . '</td>';
-                echo '<td><small class="text-muted">' . htmlspecialchars($r->fullpath, ENT_QUOTES) . '</small></td>';
-                echo '<td>' . $r->year . '</td>';
-                echo '<td>' . htmlspecialchars($r->sem, ENT_QUOTES) . '</td>';
-                echo '<td>' . $statusbadge . '</td>';
-                echo '</tr>';
-            }
-            echo '</tbody></table>';
+            $ctx['families'][] = ['label' => ucwords(str_replace('_', ' ', $fam)), 'rows' => $rows];
         }
+        $ctx['hasfamilies'] = !empty($ctx['families']);
     }
 
+    echo $OUTPUT->header();
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_archive_index', $ctx);
     echo $OUTPUT->footer();
     exit;
 }
@@ -4979,44 +2832,18 @@ if ($action === 'archive_index') {
 
 if ($action === 'archive_wizard' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     echo $OUTPUT->header();
-    echo local_rtocompliance_render_nav_header('Archive Linking Wizard', 'Data Import', '/local/rtocompliance/data_import.php', 'dataimport');
-
-    // Step bar
-    echo '<div class="rtoc-step-bar mb-4">';
-    echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Upload NAT Files</span></div>';
-    echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-    echo '<div class="rtoc-step rtoc-step-active"><span class="rtoc-step-num">&#8734;</span><span class="rtoc-step-lbl">Link Archive Courses</span></div>';
-    echo '</div>';
-
-    echo '<div class="card rtoc-explainer-card mb-4"><div class="card-body">';
-    echo '<h5 class="card-title mb-2">Archive Linking Wizard</h5>';
-    echo '<p class="mb-1">This wizard reads the <code>intake_groups.json</code> file from a Wisenet NAT export ';
-    echo '(generated by the <strong>AI Grader Wisenet Converter</strong>) and automatically links each ';
-    echo 'semester intake group to the matching Moodle archive course for every Qual Builder unit.</p>';
-    echo '<p class="mb-1">For each intake group the wizard will:</p>';
-    echo '<ul class="mb-2">';
-    echo '<li>Score candidate Moodle courses based on year and semester matching</li>';
-    echo '<li>Show you the best match — you <strong>approve or skip</strong> each one</li>';
-    echo '<li>On approval, links the course via the Archive Courses junction table, so future enrolments trigger AVETMISS records</li>';
-    echo '</ul>';
-    echo '</div></div>';
-
-    $formurl = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'do_archive_link']);
-    echo '<div class="card mb-4"><div class="card-body">';
-    echo '<h6 class="card-title">Upload intake_groups.json</h6>';
-    echo '<p class="text-muted mb-3">Extract <code>intake_groups.json</code> from your Wisenet NAT ZIP and upload it here. ';
-    echo 'The file is included automatically when you use the Wisenet CSV to AVETMISS Converter in the AI Grader portal.</p>';
-    echo '<form method="post" action="' . $formurl->out(false) . '" enctype="multipart/form-data">';
-    echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
-    echo '<div class="form-group mb-3">';
-    echo '<label for="intake_json_file" class="form-label"><strong>intake_groups.json</strong></label>';
-    echo '<input type="file" class="form-control-file" id="intake_json_file" name="intake_json_file" accept=".json,application/json" required>';
-    echo '</div>';
-    echo '<button type="submit" class="btn btn-primary" title="Parse the uploaded file and review the proposed intake matches">Parse &amp; Review Matches &rarr;</button> ';
-    echo html_writer::link(new moodle_url('/local/rtocompliance/data_import.php'), 'Cancel', ['class' => 'btn btn-secondary']);
-    echo '</form>';
-    echo '</div></div>';
-
+    echo local_rtocompliance_render_nav_header(
+        get_string('di_aw_title', 'local_rtocompliance'),
+        get_string('di_nav_dataimport', 'local_rtocompliance'),
+        '/local/rtocompliance/data_import.php',
+        'dataimport'
+    );
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_archive_wizard', [
+        'upload' => true,
+        'formurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'do_archive_link']))->out(false),
+        'sesskey' => sesskey(),
+        'cancelurl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+    ]);
     echo $OUTPUT->footer();
     exit;
 }
@@ -5067,22 +2894,24 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
                         );
                         $linked++;
                     } catch (\Throwable $e) {
-                        $errors[] = "Unit {$qualunitid} → course {$courseid}: " . $e->getMessage();
+                        $errors[] = get_string('di_aw_link_error', 'local_rtocompliance', (object)[
+                            'unit' => $qualunitid, 'course' => $courseid, 'error' => $e->getMessage(),
+                        ]);
                     }
                 } else {
                     $skipped++; // Already linked
                 }
             }
         } else {
-            $errors[] = 'Archive courses table does not exist. Please upgrade the plugin first (v5.2.37+).';
+            $errors[] = get_string('di_aw_no_table', 'local_rtocompliance');
         }
 
-        $msg = "Archive Linking Wizard complete: {$linked} course link(s) created.";
+        $msg = get_string('di_aw_complete', 'local_rtocompliance', $linked);
         if ($skipped) {
-            $msg .= " {$skipped} skipped (already linked or no match).";
+            $msg .= ' ' . get_string('di_aw_complete_skipped', 'local_rtocompliance', $skipped);
         }
         if (!empty($errors)) {
-            $msg .= ' Errors: ' . implode('; ', array_slice($errors, 0, 3));
+            $msg .= ' ' . get_string('di_aw_complete_errors', 'local_rtocompliance', implode('; ', array_slice($errors, 0, 3)));
         }
         redirect(
             new moodle_url('/local/rtocompliance/data_import.php'),
@@ -5100,220 +2929,185 @@ if ($action === 'do_archive_link' && $_SERVER['REQUEST_METHOD'] === 'POST' && co
         if (is_array($decoded)) {
             $intakegroups = $decoded;
         } else {
-            $parseerror = 'Could not parse intake_groups.json — invalid JSON. Please re-export from the Wisenet Converter.';
+            $parseerror = get_string('di_aw_invalid_json', 'local_rtocompliance');
         }
     } else {
-        $parseerror = 'No file uploaded or file could not be read.';
+        $parseerror = get_string('di_aw_no_file', 'local_rtocompliance');
+    }
+
+    $wizardurl = (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_wizard']))->out(false);
+    $ctx = [
+        'review' => true,
+        'backurl' => $wizardurl,
+        'cancelurl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+        'formurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'do_archive_link']))->out(false),
+        'sesskey' => sesskey(),
+        'groupsjson' => $jsoncontent,
+        'groups' => [],
+    ];
+
+    if ($parseerror) {
+        $ctx['review'] = false;
+        $ctx['error'] = $parseerror;
+    } else if (empty($intakegroups)) {
+        $ctx['review'] = false;
+        $ctx['warning'] = get_string('di_aw_empty_json', 'local_rtocompliance');
+    }
+
+    if ($ctx['review']) {
+        // Fetch all Qual Builder units for scoring
+        $allqualunits = $DB->get_records_sql(
+            "SELECT qu.id, qu.unitcode, qu.unitname, qu.qualbuilderid, qu.courseid,
+                    qb.qualificationcode, qb.qualificationname, qb.categoryid
+               FROM {local_rtocompliance_qualunits} qu
+               JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
+              ORDER BY qb.qualificationcode, qu.unitcode"
+        );
+
+        // Fetch all Moodle courses with their category names for smart scoring
+        $allcourses = $DB->get_records_sql(
+            "SELECT c.id, c.shortname, c.fullname, c.category,
+                    cat.name AS catname, cat.parent AS catparent,
+                    pcat.name AS parentcatname
+               FROM {course} c
+               JOIN {course_categories} cat   ON cat.id   = c.category
+          LEFT JOIN {course_categories} pcat  ON pcat.id  = cat.parent
+              WHERE c.id > 1
+              ORDER BY c.fullname ASC"
+        );
+
+        // Check which unit→course links already exist (to show "already linked" on cards)
+        $existinglinks = [];
+        if ($DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses')) {
+            $existingrows = $DB->get_records('local_rtocompliance_qualunit_courses', null, '', 'qualunitid, courseid');
+            foreach ($existingrows as $row) {
+                $existinglinks[$row->qualunitid . '_' . $row->courseid] = true;
+            }
+        }
+
+        // Score a Moodle course against an intake group. Returns 0-100; higher = better match.
+        $scorematch = function (object $course, array $group): int {
+            $score = 0;
+            $label  = strtoupper($course->catname . ' ' . $course->parentcatname . ' ' . $course->fullname . ' ' . $course->shortname);
+            $year   = (int)($group['year'] ?? 0);
+            $sem    = (int)($group['semester'] ?? 0);
+            $qtr    = (int)($group['quarter'] ?? 0);
+            $coursecode = strtoupper($group['courseCode'] ?? '');
+
+            // Qual code match — high weight
+            if ($coursecode && (strpos($label, $coursecode) !== false)) {
+                $score += 30;
+            }
+            // Year match
+            if ($year && strpos($label, (string)$year) !== false) {
+                $score += 25;
+            }
+            // Semester match
+            if ($sem === 1 && (preg_match('/SEMESTER\s*1|SEM\s*1|\bS1\b/', $label))) {
+                $score += 20;
+            }
+            if ($sem === 2 && (preg_match('/SEMESTER\s*2|SEM\s*2|\bS2\b/', $label))) {
+                $score += 20;
+            }
+            if ($qtr && preg_match('/TERM\s*' . $qtr . '|\bT' . $qtr . '\b/', $label)) {
+                $score += 20;
+            }
+            // "Archive" keyword in category name
+            if (strpos($label, 'ARCHIVE') !== false) {
+                $score += 10;
+            }
+            if (strpos($label, 'HIST') !== false || strpos($label, 'LEGACY') !== false) {
+                $score += 5;
+            }
+            return min(100, $score);
+        };
+
+        // For each intake group, find best course match per unique unit code
+        $rowidx = 0;
+        $hasanymatch = false;
+        foreach ($intakegroups as $group) {
+            $offercode   = $group['offerCode'] ?? '';
+            $periodlabel = $group['periodLabel'] ?? ($offercode ?: get_string('di_aw_unknown_period', 'local_rtocompliance'));
+            $coursecode  = $group['courseCode'] ?? '';
+            $unitcodes   = $group['unitCodes'] ?? [];
+            $studentcount = (int)($group['studentCount'] ?? 0);
+
+            if (empty($unitcodes)) {
+                continue;
+            }
+
+            $gctx = [
+                'periodlabel' => $periodlabel,
+                'offercode' => $offercode,
+                'coursecode' => $coursecode,
+                'counts' => get_string('di_aw_group_counts', 'local_rtocompliance', (object)['students' => $studentcount, 'units' => count($unitcodes)]),
+                'units' => [],
+            ];
+
+            // Find units in Qual Builder matching this group's unit codes
+            $matchedunits = [];
+            foreach ($allqualunits as $qu) {
+                if (in_array($qu->unitcode, $unitcodes)) {
+                    $matchedunits[] = $qu;
+                }
+            }
+
+            if (empty($matchedunits)) {
+                $gctx['nomatch'] = get_string('di_aw_group_nomatch', 'local_rtocompliance', implode(', ', array_slice($unitcodes, 0, 5)) . (count($unitcodes) > 5 ? '...' : ''));
+                $ctx['groups'][] = $gctx;
+                continue;
+            }
+
+            // Score all courses against this group and pick the top candidates
+            $scored = [];
+            foreach ($allcourses as $course) {
+                $sc = $scorematch($course, $group);
+                if ($sc > 0) {
+                    $scored[$course->id] = $sc;
+                }
+            }
+            arsort($scored);
+            $topcourseids = array_slice(array_keys($scored), 0, 1); // Top 1 best match
+
+            foreach ($matchedunits as $qu) {
+                $alreadylinkedtotop = !empty($topcourseids) && isset($existinglinks[$qu->id . '_' . $topcourseids[0]]);
+                $options = [];
+                foreach ($allcourses as $course) {
+                    $sc = $scored[$course->id] ?? 0;
+                    if ($sc < 5 && count($allcourses) > 20) {
+                        continue; // Hide low-score noise when many courses
+                    }
+                    $options[] = [
+                        'value' => (int)$course->id,
+                        'label' => $course->shortname . ' — ' . substr($course->fullname, 0, 60) . ($sc >= 40 ? ' [' . $sc . '%]' : ''),
+                        'selected' => !empty($topcourseids) && $course->id == $topcourseids[0] && !$alreadylinkedtotop,
+                    ];
+                }
+                $gctx['units'][] = [
+                    'rowidx' => $rowidx,
+                    'unitcode' => $qu->unitcode,
+                    'unitname' => substr($qu->unitname, 0, 50),
+                    'options' => $options,
+                    'alreadylinked' => $alreadylinkedtotop,
+                    'qualunitid' => (int)$qu->id,
+                    'periodlabel' => $periodlabel,
+                ];
+                $rowidx++;
+                $hasanymatch = true;
+            }
+            $ctx['groups'][] = $gctx;
+        }
+        $ctx['hasanymatch'] = $hasanymatch;
     }
 
     echo $OUTPUT->header();
-    echo local_rtocompliance_render_nav_header('Archive Linking Wizard', 'Data Import', '/local/rtocompliance/data_import.php', 'dataimport');
-
-    echo '<div class="rtoc-step-bar mb-4">';
-    echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Upload NAT Files</span></div>';
-    echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-    echo '<div class="rtoc-step rtoc-step-active"><span class="rtoc-step-num">&#8734;</span><span class="rtoc-step-lbl">Link Archive Courses</span></div>';
-    echo '</div>';
-
-    if ($parseerror) {
-        echo $OUTPUT->notification($parseerror, 'error');
-        echo html_writer::link(new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_wizard']), '&larr; Back', ['class' => 'btn btn-secondary']);
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    if (empty($intakegroups)) {
-        echo $OUTPUT->notification('intake_groups.json is empty — nothing to link.', 'warning');
-        echo html_writer::link(new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_wizard']), '&larr; Back', ['class' => 'btn btn-secondary']);
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    // Fetch all Qual Builder units for scoring
-    $allqualunits = $DB->get_records_sql(
-        "SELECT qu.id, qu.unitcode, qu.unitname, qu.qualbuilderid, qu.courseid,
-                qb.qualificationcode, qb.qualificationname, qb.categoryid
-           FROM {local_rtocompliance_qualunits} qu
-           JOIN {local_rtocompliance_qualbuilder} qb ON qb.id = qu.qualbuilderid
-          ORDER BY qb.qualificationcode, qu.unitcode"
+    echo local_rtocompliance_render_nav_header(
+        get_string('di_aw_title', 'local_rtocompliance'),
+        get_string('di_nav_dataimport', 'local_rtocompliance'),
+        '/local/rtocompliance/data_import.php',
+        'dataimport'
     );
-
-    // Fetch all Moodle courses with their category names for smart scoring
-    $allcourses = $DB->get_records_sql(
-        "SELECT c.id, c.shortname, c.fullname, c.category,
-                cat.name AS catname, cat.parent AS catparent,
-                pcat.name AS parentcatname
-           FROM {course} c
-           JOIN {course_categories} cat   ON cat.id   = c.category
-      LEFT JOIN {course_categories} pcat  ON pcat.id  = cat.parent
-          WHERE c.id > 1
-          ORDER BY c.fullname ASC"
-    );
-
-    // Check which unit→course links already exist (to show "already linked" on cards)
-    $existinglinks = [];
-    if ($DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses')) {
-        $existingrows = $DB->get_records('local_rtocompliance_qualunit_courses', null, '', 'qualunitid, courseid');
-        foreach ($existingrows as $row) {
-            $existinglinks[$row->qualunitid . '_' . $row->courseid] = true;
-        }
-    }
-
-    /**
-     * Score a Moodle course against an intake group.
-     * Returns 0-100; higher = better match.
-     */
-    $scorematch = function (object $course, array $group) use ($allcourses): int {
-        $score = 0;
-        $label  = strtoupper($course->catname . ' ' . $course->parentcatname . ' ' . $course->fullname . ' ' . $course->shortname);
-        $offerdesc = strtoupper($group['offerDesc'] ?? '');
-        $year   = (int)($group['year'] ?? 0);
-        $sem    = (int)($group['semester'] ?? 0);
-        $qtr    = (int)($group['quarter'] ?? 0);
-        $coursecode = strtoupper($group['courseCode'] ?? '');
-
-        // Qual code match — high weight
-        if ($coursecode && (strpos($label, $coursecode) !== false)) {
-            $score += 30;
-        }
-
-        // Year match
-        if ($year && strpos($label, (string)$year) !== false) {
-            $score += 25;
-        }
-
-        // Semester match
-        if ($sem === 1 && (preg_match('/SEMESTER\s*1|SEM\s*1|\bS1\b/', $label))) {
-            $score += 20;
-        }
-        if ($sem === 2 && (preg_match('/SEMESTER\s*2|SEM\s*2|\bS2\b/', $label))) {
-            $score += 20;
-        }
-        if ($qtr && preg_match('/TERM\s*' . $qtr . '|\bT' . $qtr . '\b/', $label)) {
-            $score += 20;
-        }
-
-        // "Archive" keyword in category name
-        if (strpos($label, 'ARCHIVE') !== false) {
-            $score += 10;
-        }
-        if (strpos($label, 'HIST') !== false || strpos($label, 'LEGACY') !== false) {
-            $score += 5;
-        }
-
-        return min(100, $score);
-    };
-
-    // For each intake group, find best course match per unique unit code
-    echo '<p class="text-muted mb-3">Review the matches below. For each semester intake group and unit, ';
-    echo 'approve or choose a different course. All approved links will be saved at once.</p>';
-
-    $approveformurl = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'do_archive_link']);
-    echo '<form method="post" action="' . $approveformurl->out(false) . '">';
-    echo '<input type="hidden" name="sesskey"    value="' . s(sesskey()) . '">';
-    echo '<input type="hidden" name="groups_json" value="' . s($jsoncontent) . '">';
-
-    $rowidx = 0;
-    $hasanymatch = false;
-
-    foreach ($intakegroups as $gidx => $group) {
-        $offercode   = $group['offerCode'] ?? '';
-        $offerdesc   = $group['offerDesc'] ?? '';
-        $periodlabel = $group['periodLabel'] ?? ($offercode ?: 'Unknown period');
-        $coursecode  = $group['courseCode'] ?? '';
-        $unitcodes   = $group['unitCodes'] ?? [];
-        $studentcount = (int)($group['studentCount'] ?? 0);
-
-        if (empty($unitcodes)) {
-            continue;
-        }
-
-        echo '<div class="card mb-3">';
-        echo '<div class="card-header d-flex align-items-center justify-content-between" style="gap:8px;">';
-        echo '<div><strong>' . htmlspecialchars($periodlabel, ENT_QUOTES) . '</strong>';
-        echo ' &nbsp;<span class="badge badge-secondary" title="The offer or intake code that identifies this group of students.">' . htmlspecialchars($offercode, ENT_QUOTES) . '</span>';
-        if ($coursecode) {
-            echo ' &nbsp;<span class="badge badge-info" title="The course code for this group.">' . htmlspecialchars($coursecode, ENT_QUOTES) . '</span>';
-        }
-        echo ' &nbsp;<small class="text-muted">' . $studentcount . ' student(s), ' . count($unitcodes) . ' unit(s)</small>';
-        echo '</div></div>';
-        echo '<div class="card-body" style="padding:12px 16px;">';
-
-        // Find units in Qual Builder matching this group's unit codes
-        $matchedunits = [];
-        foreach ($allqualunits as $qu) {
-            if (in_array($qu->unitcode, $unitcodes)) {
-                $matchedunits[] = $qu;
-            }
-        }
-
-        if (empty($matchedunits)) {
-            echo '<p class="text-muted mb-0"><em>No matching units found in Qual Builder for this group\'s unit codes (' . implode(', ', array_slice($unitcodes, 0, 5)) . (count($unitcodes) > 5 ? '...' : '') . '). Ensure Qual Builder is set up first.</em></p>';
-            echo '</div></div>';
-            continue;
-        }
-
-        // Score all courses against this group and pick the top candidates
-        $scored = [];
-        foreach ($allcourses as $course) {
-            $s = $scorematch($course, $group);
-            if ($s > 0) {
-                $scored[$course->id] = $s;
-            }
-        }
-        arsort($scored);
-        $topcourseids = array_slice(array_keys($scored), 0, 1); // Top 1 best match
-
-        foreach ($matchedunits as $qu) {
-            $alreadylinkedtotop = !empty($topcourseids) && isset($existinglinks[$qu->id . '_' . $topcourseids[0]]);
-
-            echo '<div class="d-flex align-items-start mb-2 p-2 border rounded" style="gap:12px;background:#f8f9fa;">';
-            // Unit info
-            echo '<div style="min-width:200px;">';
-            echo '<strong class="d-block" style="font-size:0.85em;">' . htmlspecialchars($qu->unitcode, ENT_QUOTES) . '</strong>';
-            echo '<small class="text-muted">' . htmlspecialchars(substr($qu->unitname, 0, 50), ENT_QUOTES) . '</small>';
-            echo '</div>';
-            // Course selector
-            echo '<div style="flex:1;">';
-            echo '<select name="approve_group[' . $rowidx . ']" class="form-control form-control-sm" style="margin-bottom:4px;">';
-            echo '<option value="0">-- Skip this unit --</option>';
-            foreach ($allcourses as $course) {
-                $sc = $scored[$course->id] ?? 0;
-                if ($sc < 5 && count($allcourses) > 20) {
-                    continue; // Hide low-score noise when many courses
-                }
-                $sel = (!empty($topcourseids) && $course->id == $topcourseids[0] && !$alreadylinkedtotop) ? ' selected' : '';
-                $scorebadge = $sc >= 40 ? ' [' . $sc . '%]' : '';
-                echo '<option value="' . $course->id . '"' . $sel . '>' . htmlspecialchars($course->shortname . ' — ' . substr($course->fullname, 0, 60), ENT_QUOTES) . $scorebadge . '</option>';
-            }
-            echo '</select>';
-            if ($alreadylinkedtotop && !empty($topcourseids)) {
-                echo '<small class="text-success">&#10003; Already linked to top match</small>';
-            }
-            echo '</div>';
-            // Hidden fields
-            echo '<input type="hidden" name="qualunitid_' . $rowidx . '"    value="' . (int)$qu->id . '">';
-            echo '<input type="hidden" name="semester_label_' . $rowidx . '" value="' . s($periodlabel) . '">';
-            echo '</div>';
-
-            $rowidx++;
-            $hasanymatch = true;
-        }
-
-        echo '</div></div>';
-    }
-
-    if ($hasanymatch) {
-        echo '<div style="margin-top:20px;">';
-        echo '<button type="submit" class="btn btn-primary btn-lg" title="Save the approved student-to-intake links">Save Approved Links &rarr;</button> ';
-        echo html_writer::link(new moodle_url('/local/rtocompliance/data_import.php'), 'Cancel', ['class' => 'btn btn-secondary']);
-        echo '</div>';
-    } else {
-        echo $OUTPUT->notification('No matching units found in Qual Builder for any intake group. Set up Qual Builder units first.', 'warning');
-        echo html_writer::link(new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_wizard']), '&larr; Back', ['class' => 'btn btn-secondary']);
-    }
-
-    echo '</form>';
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_archive_wizard', $ctx);
     echo $OUTPUT->footer();
     exit;
 }
@@ -5326,25 +3120,13 @@ if ($action === 'verify_nat') {
     require_capability('local/rtocompliance:manage', context_system::instance());
     \core\session\manager::write_close();
 
-    $PAGE->set_title(get_string('pluginname', 'local_rtocompliance') . ' — Verify NAT Data');
+    $PAGE->set_title(get_string('di_vn_pagetitle', 'local_rtocompliance'));
     $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
-    echo $OUTPUT->header();
-    echo local_rtocompliance_render_nav_header(
-        'Verify NAT Data',
-        'Data Import',
-        '/local/rtocompliance/data_import.php',
-        'data_import'
-    );
-    echo html_writer::start_div('compliance-container');
-    echo html_writer::start_div('compliance-header');
-    echo html_writer::tag('h2', 'Verify NAT Data');
-    echo html_writer::tag(
-        'p',
-        'Upload your NAT files to check which students have been successfully imported, '
-            . 'enrolled in Moodle, and linked to RTO Compliance records.',
-        ['style' => 'color:#fff;opacity:0.9;']
-    );
-    echo html_writer::end_div();
+    $vctx = [
+        'notices' => [],
+        'formurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']))->out(false),
+        'sesskey' => sesskey(),
+    ];
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
         raise_memory_limit(MEMORY_HUGE);
@@ -5354,7 +3136,7 @@ if ($action === 'verify_nat') {
         $nat120file = $_FILES['nat00120'] ?? null;
 
         if (!$nat80file || $nat80file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($nat80file['tmp_name'])) {
-            echo $OUTPUT->notification('NAT00080 file is required.', 'error');
+            $vctx['notices'][] = ['message' => get_string('di_vn_nat80_required', 'local_rtocompliance'), 'type' => 'danger'];
         } else {
             // ── 1. Parse NAT00080 ──────────────────────────────────────────────
             $nat80lines = file($nat80file['tmp_name'], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -5432,7 +3214,7 @@ if ($action === 'verify_nat') {
 
             $totalnat = count($natclients);
             if ($totalnat === 0) {
-                echo $OUTPUT->notification('No students found in the NAT00080 file. Please check the file format.', 'warning');
+                $vctx['notices'][] = ['message' => get_string('di_vn_no_students', 'local_rtocompliance'), 'type' => 'warning'];
             } else {
                 $allcids   = array_keys($natclients);
                 $chunksize = 500;
@@ -5456,7 +3238,7 @@ if ($action === 'verify_nat') {
                         }
                     }
                 } catch (Exception $e) {
-                    $dberrors[] = 'RTO Compliance import check: ' . $e->getMessage();
+                    $dberrors[] = get_string('di_vn_dberr_import', 'local_rtocompliance', $e->getMessage());
                 }
 
                 // ── 4. Bulk DB: Moodle accounts (user.idnumber = clientid, or email fallback) ────
@@ -5485,7 +3267,7 @@ if ($action === 'verify_nat') {
                         }
                     }
                 } catch (Exception $e) {
-                    $dberrors[] = 'Moodle account check: ' . $e->getMessage();
+                    $dberrors[] = get_string('di_vn_dberr_account', 'local_rtocompliance', $e->getMessage());
                 }
 
                 // Email fallback — only for students not already matched by idnumber.
@@ -5522,7 +3304,7 @@ if ($action === 'verify_nat') {
                                 }
                             }
                         } catch (Exception $e) {
-                            $dberrors[] = 'Moodle email match: ' . $e->getMessage();
+                            $dberrors[] = get_string('di_vn_dberr_email', 'local_rtocompliance', $e->getMessage());
                         }
                     }
                 }
@@ -5542,7 +3324,7 @@ if ($action === 'verify_nat') {
                         }
                     }
                 } catch (Exception $e) {
-                    $dberrors[] = 'Moodle enrolment check: ' . $e->getMessage();
+                    $dberrors[] = get_string('di_vn_dberr_enrol', 'local_rtocompliance', $e->getMessage());
                 }
 
                 // ── 6. Bulk DB: qual-code check via avetmiss_enrolment ─────────
@@ -5567,12 +3349,12 @@ if ($action === 'verify_nat') {
                         }
                     }
                 } catch (Exception $e) {
-                    $dberrors[] = 'Qualification check: ' . $e->getMessage();
+                    $dberrors[] = get_string('di_vn_dberr_qual', 'local_rtocompliance', $e->getMessage());
                 }
 
                 // Show any DB errors as a warning (partial results may still display)
                 foreach ($dberrors as $dberr) {
-                    echo $OUTPUT->notification('Database error — ' . s($dberr), 'error');
+                    $vctx['notices'][] = ['message' => get_string('di_vn_dberr', 'local_rtocompliance', $dberr), 'type' => 'danger'];
                 }
 
                 // ── 7. Build per-student result rows ──────────────────────────
@@ -5627,634 +3409,74 @@ if ($action === 'verify_nat') {
                 $countnotenrolled = count(array_filter($results, fn($r) => $r['status'] === 'notenrolled'));
                 $countmissing     = count(array_filter($results, fn($r) => $r['status'] === 'missing'));
 
-                echo '<div class="row mb-4" style="gap:0;">';
-                echo '<div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="Students from the national file who are fully set up in Moodle, with both an account and a course enrolment. Nothing to do here."><div class="card-body py-3">';
-                echo '<h2 class="text-success mb-1">' . $countok . '</h2>';
-                echo '<p class="mb-0 small">Fully imported &amp; enrolled</p>';
-                echo '</div></div></div>';
-                echo '<div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="Students who are in the system but not fully set up yet, for example an account exists but a course enrolment is still missing."><div class="card-body py-3">';
-                echo '<h2 class="text-warning mb-1">' . ($countpartial + $countnotenrolled) . '</h2>';
-                echo '<p class="mb-0 small">Partially set up</p>';
-                echo '</div></div></div>';
-                echo '<div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="Students in the national file who have no matching record in Moodle yet."><div class="card-body py-3">';
-                echo '<h2 class="text-danger mb-1">' . $countmissing . '</h2>';
-                echo '<p class="mb-0 small">Not found in system</p>';
-                echo '</div></div></div>';
-                echo '<div class="col-6 col-md-3 mb-3"><div class="card text-center h-100" title="Total number of students in the national report file. NAT files are the national reporting files sent to the government."><div class="card-body py-3">';
-                echo '<h2 class="mb-1">' . $totalnat . '</h2>';
-                echo '<p class="mb-0 small">Total students in NAT file</p>';
-                echo '</div></div></div>';
-                echo '</div>';
-
-                // ── 9. Filter buttons ─────────────────────────────────────────
-                echo '<div class="mb-3 d-flex align-items-center flex-wrap" style="gap:6px;">';
-                echo '<strong class="mr-2">Show:</strong>';
-                echo '<button type="button" class="btn btn-sm btn-primary verify-filter-btn" data-filter="issues" title="Show only students with verification issues">Issues only (' . ($countpartial + $countnotenrolled + $countmissing) . ')</button>';
-                echo '<button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="all" title="Show all students in the file">All students (' . $totalnat . ')</button>';
-                echo '<button type="button" class="btn btn-sm btn-outline-secondary verify-filter-btn" data-filter="ok" title="Show only students that fully passed verification">Complete only (' . $countok . ')</button>';
-                echo '</div>';
-
-                // ── 10. Results table ─────────────────────────────────────────
-                echo '<div class="table-responsive">';
-                echo '<table class="table table-sm table-hover" id="verify-results-table">';
-                echo '<thead class="thead-light"><tr>';
-                echo '<th title="AVETMISS client identifier">Client ID</th><th title="Student name">Name</th><th title="Date of birth from the NAT file">DOB (NAT)</th><th title="Unique Student Identifier from the NAT file">USI (NAT)</th>';
-                echo '<th title="Whether the student exists in RTO Compliance records">In RTO Compliance</th><th title="Whether a matching Moodle account exists">Moodle Account</th><th title="Whether the student is enrolled in Moodle">Moodle Enrolled</th>';
-                if ($hasqualfile) {
-                    echo '<th title="Qualifications recorded for the student">Qualifications</th>';
-                }
-                echo '<th title="Overall verification status for this student">Status</th>';
-                echo '</tr></thead><tbody id="verify-tbody">';
-
+                $vctx['results'] = true;
+                $vctx['countok'] = $countok;
+                $vctx['countpartial'] = $countpartial + $countnotenrolled;
+                $vctx['countmissing'] = $countmissing;
+                $vctx['countissues'] = $countpartial + $countnotenrolled + $countmissing;
+                $vctx['totalnat'] = $totalnat;
+                $vctx['hasqualfile'] = $hasqualfile;
+                $vctx['rerunurl'] = $vctx['formurl'];
+                $vctx['rows'] = [];
                 foreach ($results as $r) {
-                    $rowclassvalue = match ($r['status']) {
-                        'partial', 'notenrolled' => 'table-warning',
-                        'missing'                => 'table-danger',
-                        default                  => '',
-                    };
-                    $statusbadge = match ($r['status']) {
-                        'ok'          => '<span class="badge badge-success" title="Fully set up: imported, has a Moodle account, and is enrolled in a course.">Complete</span>',
-                        'partial'     => '<span class="badge badge-warning" title="Imported, but something is still missing, such as a Moodle account or a course enrolment.">Incomplete</span>',
-                        'notenrolled' => '<span class="badge badge-warning" title="Has a Moodle account but is not enrolled in any course yet.">Not enrolled</span>',
-                        'missing'     => '<span class="badge badge-danger" title="This student from the national file has no matching record in Moodle yet.">Not in system</span>',
-                        default       => '',
-                    };
-
-                    echo '<tr class="verify-row ' . $rowclassvalue . '" data-status="' . s($r['status']) . '">';
-                    echo '<td><code>' . s($r['clientid']) . '</code></td>';
-                    echo '<td>' . s($r['name']) . '</td>';
-
                     // DOB: DDMMYYYY → DD/MM/YYYY
                     $dobraw = $r['dob'];
+                    $dobdisp = '';
                     if (!empty($dobraw) && strlen($dobraw) === 8 && ctype_digit($dobraw)) {
                         $dobdisp = substr($dobraw, 0, 2) . '/' . substr($dobraw, 2, 2) . '/' . substr($dobraw, 4, 4);
-                    } else {
-                        $dobdisp = '';
                     }
-                    echo '<td>' . ($dobdisp !== '' ? $dobdisp : '<span class="text-muted">—</span>') . '</td>';
-
-                    // USI (hide @-masked values)
-                    $usiraw  = $r['usi'];
-                    $usidisp = (!empty($usiraw) && strpos($usiraw, '@') === false) ? s($usiraw) : '<span class="text-muted">—</span>';
-                    echo '<td>' . $usidisp . '</td>';
-
-                    // In RTO Compliance (imported from NAT)
-                    echo '<td class="text-center">' . ($r['isImported']
-                        ? '<span class="text-success" title="Imported">&#10003;</span>'
-                        : '<span class="text-danger" title="Not imported">&#10007;</span>') . '</td>';
-
-                    // Moodle account (idnumber match, or email fallback)
+                    $acctitle = '';
                     if ($r['hasMoodleAcct']) {
-                        if ($r['matchMethod'] === 'email') {
-                            $accttitle = 'Account found (matched by email: ' . s($r['email']) . ')';
-                            echo '<td class="text-center"><span class="text-success" title="' . $accttitle . '" style="cursor:help;">&#10003; <small style="font-size:0.7em;vertical-align:middle;">@</small></span></td>';
-                        } else {
-                            echo '<td class="text-center"><span class="text-success" title="Account found (matched by ID number)">&#10003;</span></td>';
-                        }
+                        $acctitle = $r['matchMethod'] === 'email'
+                            ? get_string('di_vn_acct_email', 'local_rtocompliance', $r['email'])
+                            : get_string('di_vn_acct_idnumber', 'local_rtocompliance');
                     } else {
-                        $noaccttitle = $hascontactfile && !empty($r['email'])
-                            ? 'No account (email ' . s($r['email']) . ' not found in Moodle)'
-                            : 'No account (no idnumber match)';
-                        echo '<td class="text-center"><span class="text-danger" title="' . $noaccttitle . '">&#10007;</span></td>';
+                        $acctitle = $hascontactfile && !empty($r['email'])
+                            ? get_string('di_vn_noacct_email', 'local_rtocompliance', $r['email'])
+                            : get_string('di_vn_noacct', 'local_rtocompliance');
                     }
-
-                    // Moodle enrolment
-                    if (!$r['hasMoodleAcct']) {
-                        echo '<td class="text-center"><span class="text-muted">—</span></td>';
-                    } else if ($r['hasMoodleEnrol']) {
-                        echo '<td class="text-center"><span class="text-success" title="Enrolled">&#10003;</span></td>';
-                    } else {
-                        echo '<td class="text-center"><span class="text-warning" title="Not enrolled in any course">&#8212;</span></td>';
-                    }
-
-                    // Qualifications
-                    if ($hasqualfile) {
-                        if (empty($r['qualStatus'])) {
-                            echo '<td><span class="text-muted">—</span></td>';
-                        } else {
-                            $qparts = [];
-                            foreach ($r['qualStatus'] as $qs) {
-                                $qparts[] = $qs['found']
-                                    ? '<span class="badge badge-success" title="This qualification code was found in Moodle.">' . s($qs['qc']) . '</span>'
-                                    : '<span class="badge badge-danger" title="This qualification code was not found in Moodle.">' . s($qs['qc']) . ' !</span>';
-                            }
-                            echo '<td>' . implode(' ', $qparts) . '</td>';
-                        }
-                    }
-
-                    echo '<td>' . $statusbadge . '</td>';
-                    echo '</tr>';
+                    $vctx['rows'][] = [
+                        'status' => $r['status'],
+                        'rowclass' => match ($r['status']) {
+                            'partial', 'notenrolled' => 'table-warning',
+                            'missing'                => 'table-danger',
+                            default                  => '',
+                        },
+                        'clientid' => $r['clientid'],
+                        'name' => $r['name'],
+                        'dob' => $dobdisp,
+                        'usi' => (!empty($r['usi']) && strpos($r['usi'], '@') === false) ? $r['usi'] : '',
+                        'imported' => $r['isImported'],
+                        'hasacct' => $r['hasMoodleAcct'],
+                        'byemail' => $r['hasMoodleAcct'] && $r['matchMethod'] === 'email',
+                        'accttitle' => $acctitle,
+                        'enrolled' => $r['hasMoodleEnrol'],
+                        'quals' => array_map(fn($qs) => ['code' => $qs['qc'], 'found' => $qs['found']], $r['qualStatus']),
+                        'hasquals' => !empty($r['qualStatus']),
+                        'isok' => $r['status'] === 'ok',
+                        'ispartial' => $r['status'] === 'partial',
+                        'isnotenrolled' => $r['status'] === 'notenrolled',
+                        'ismissing' => $r['status'] === 'missing',
+                    ];
                 }
-
-                echo '</tbody></table></div>';
 
                 // Filter buttons.
                 $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'verifyFilter');
-
-                // Re-run button.
-                echo '<div class="mt-3 d-flex flex-wrap gap-2" style="gap:.5rem">';
-                echo html_writer::link(
-                    new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']),
-                    '&larr; Run another check',
-                    ['class' => 'btn btn-secondary mr-2']
-                );
-                echo '</div>';
             }
         }
     } else {
         // ── Upload form ────────────────────────────────────────────────────────
-        $formurlvalue = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']);
-        echo '<form method="post" action="' . $formurlvalue->out(false) . '" enctype="multipart/form-data">';
-        echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-
-        // What does Verify NAT Data check?
-        echo '<div class="card border-info mb-4" style="background:#f0f8ff;">';
-        echo '<div class="card-body py-3 px-4">';
-        echo '<h6 class="font-weight-bold mb-2" style="color:#0c5460;">&#9432;&nbsp; What does this tool check?</h6>';
-        echo '<p class="small mb-2">Upload your NAT files and this tool checks <strong>every student</strong> against three systems:</p>';
-        echo '<ul class="small mb-2">';
-        echo '<li><strong>AVETMISS Records</strong> — is the student in the RTO Compliance staging database (i.e. have they been imported via NAT import)?</li>';
-        echo '<li><strong>Moodle Account</strong> — does the student have a Moodle login? Matched by client ID or email (if NAT00085 is uploaded).</li>';
-        echo '<li><strong>Student Records</strong> — do they appear in the Students tab? This is what allows certificates to be issued.</li>';
-        echo '</ul>';
-        echo '<div class="alert alert-warning mb-0 py-2 px-3 small">';
-        echo '<strong>If students are missing from Student Records:</strong> re-run the NAT import from the Data Import page — it populates the matching student profiles and writes their unit outcomes to the results register. '
-            . 'Students in the file that can\'t be matched to an existing profile are listed in the downloadable review file. Import never creates Moodle accounts or enrolments.';
-        echo '</div>';
-        echo '</div></div>';
-
-        echo '<div class="card mb-4">';
-        echo '<div class="card-body">';
-        echo html_writer::tag('h5', 'Upload NAT Files', ['class' => 'card-title mb-3']);
-
-        echo '<div class="form-group">';
-        echo '<label for="nat00080"><strong>NAT00080</strong> — Client file <span class="text-danger">*</span></label>';
-        echo '<input type="file" class="form-control-file mt-1" id="nat00080" name="nat00080" accept=".txt,.csv" required>';
-        echo '<small class="form-text text-muted">Student demographics and client identifiers.</small>';
-        echo '</div>';
-
-        echo '<div class="form-group mt-3">';
-        echo '<label for="nat00085"><strong>NAT00085</strong> — Client contact details <span class="text-muted">(optional)</span></label>';
-        echo '<input type="file" class="form-control-file mt-1" id="nat00085" name="nat00085" accept=".txt,.csv">';
-        echo '<small class="form-text text-muted">If uploaded, students are also matched by email address — finds accounts that predate the auto-enrol process.</small>';
-        echo '</div>';
-
-        echo '<div class="form-group mt-3">';
-        echo '<label for="nat00120"><strong>NAT00120</strong> — Program enrolments <span class="text-muted">(optional)</span></label>';
-        echo '<input type="file" class="form-control-file mt-1" id="nat00120" name="nat00120" accept=".txt,.csv">';
-        echo '<small class="form-text text-muted">If uploaded, each student\'s expected qualification codes are also verified.</small>';
-        echo '</div>';
-
-        echo '<div class="mt-4">';
-        echo '<button type="submit" class="btn btn-primary" title="Check the uploaded NAT data against your system records">Run Verification Check</button>';
-        echo '</div>';
-        echo '</div></div>';
-        echo '</form>';
-
-        // What this checks
-        echo '<div class="card">';
-        echo '<div class="card-body">';
-        echo html_writer::tag('h5', 'What this verifies', ['class' => 'card-title']);
-        echo '<table class="table table-sm mb-0">';
-        echo '<tbody>';
-        echo '<tr><td><strong>Moodle Account</strong></td><td>Is the student\'s client ID linked to a Moodle user account?</td></tr>';
-        echo '<tr><td><strong>Moodle Enrolled</strong></td><td>Is the student enrolled in at least one Moodle course?</td></tr>';
-        echo '<tr><td><strong>AVETMISS Records</strong></td><td>Does the student have unit enrolment records in RTO Compliance?</td></tr>';
-        echo '<tr><td><strong>Qualifications</strong></td><td>Are the expected qualification records present? (requires NAT00120)</td></tr>';
-        echo '</tbody></table>';
-        echo '</div></div>';
+        $vctx['upload'] = true;
     }
 
-    echo html_writer::end_div(); // compliance-container
-    echo $OUTPUT->footer();
-    exit;
-}
-
-// ─── Backfill Student Records ─────────────────────────────────────────────────
-// Creates a Moodle account (if missing) and a local_rtocompliance_students row
-// for every student in the avetmiss_student staging table who is not yet in
-// Student Records.  This allows certificates to be issued for students from any
-// year without requiring them to go through the full auto-enrol flow.
-// No course enrolments are created.
-if ($action === 'backfill_records') {
-    \core\session\manager::write_close();
-
-    $confirmed = optional_param('confirmed', 0, PARAM_INT);
-
-    $PAGE->set_title('Backfill Student Records');
-    $PAGE->set_heading(get_string('pluginname', 'local_rtocompliance'));
     echo $OUTPUT->header();
-    echo html_writer::start_div('compliance-container container-fluid py-4');
-
-    $backfillurl = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'backfill_records']);
-    $verifyurl   = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']);
-
-    echo '<h2 class="mb-1">Backfill Student Records</h2>';
-    echo '<p class="text-muted mb-4">Creates a Student Record (and Moodle account if needed) for every student '
-        . 'in the NAT staging database who does not yet appear in Student Records. '
-        . 'This means certificates can be issued for any student from any year. '
-        . 'No course enrolments are changed.</p>';
-
-    // ── Count how many need backfilling ───────────────────────────────────────
-    $allclientids      = [];
-    $existingclientmap = [];
-    $stagingcount      = 0;
-    $alreadycount      = 0;
-    $toprocesscount    = 0;
-    $counterr          = '';
-
-    try {
-        $allclientids = $DB->get_fieldset_sql(
-            "SELECT DISTINCT clientid FROM {local_rtocompliance_avetmiss_student}"
-        );
-        $allclientids = array_values(array_unique(array_map('strtolower', array_map('trim', $allclientids))));
-        $stagingcount = count($allclientids);
-
-        if ($stagingcount > 0) {
-            foreach (array_chunk($allclientids, 500) as $chunk) {
-                [$insql, $inparams] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
-                $rows = $DB->get_fieldset_sql(
-                    "SELECT DISTINCT clientid FROM {local_rtocompliance_students} WHERE clientid $insql",
-                    $inparams
-                );
-                foreach ($rows as $cid) {
-                    $existingclientmap[strtolower(trim((string)$cid))] = true;
-                }
-            }
-        }
-        $alreadycount   = count($existingclientmap);
-        $toprocesscount = max(0, $stagingcount - $alreadycount);
-    } catch (Exception $e) {
-        $counterr = $e->getMessage();
-    }
-
-    if ($counterr !== '') {
-        echo '<div class="alert alert-danger"><strong>Error loading counts:</strong> '
-            . htmlspecialchars($counterr) . '</div>';
-        echo html_writer::link($verifyurl, '&larr; Back', ['class' => 'btn btn-secondary']);
-        echo html_writer::end_div();
-        echo $OUTPUT->footer();
-        exit;
-    }
-
-    if (!$confirmed) {
-        // ── Summary + confirm page ────────────────────────────────────────────
-        echo '<div class="card mb-4" style="max-width:600px"><div class="card-body">';
-        echo '<h5 class="card-title mb-3">What will happen</h5>';
-        echo '<table class="table table-sm mb-3">';
-        echo '<tr><td>Students in NAT staging database</td>'
-            . '<td class="text-right"><strong>' . number_format($stagingcount) . '</strong></td></tr>';
-        echo '<tr class="table-success"><td>Already in Student Records</td>'
-            . '<td class="text-right"><strong>' . number_format($alreadycount) . '</strong></td></tr>';
-        $rowclassvalue = ($toprocesscount > 0) ? 'table-warning' : 'table-success';
-        echo '<tr class="' . $rowclassvalue . '"><td>Will be created</td>'
-            . '<td class="text-right"><strong>' . number_format($toprocesscount) . '</strong></td></tr>';
-        echo '</table>';
-
-        if ($toprocesscount === 0) {
-            echo '<div class="alert alert-success mb-0">All students already have Student Records. Nothing to do.</div>';
-        } else {
-            echo '<div class="alert alert-info mb-3">For each of the <strong>'
-                . number_format($toprocesscount) . '</strong> missing student(s):<ul class="mb-0 mt-2">'
-                . '<li>A Moodle account is created if they do not already have one '
-                . '(username = client ID, email from NAT files or a placeholder).</li>'
-                . '<li>A Student Record is created in RTO Compliance so certificates can be issued.</li>'
-                . '<li>No course enrolments are changed.</li>'
-                . '</ul></div>';
-            echo '<form method="post" action="' . $backfillurl->out(false) . '">';
-            echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-            echo '<input type="hidden" name="confirmed" value="1">';
-            echo '<button type="submit" class="btn btn-warning mr-2" title="Backfill qualification records for the listed students">'
-                . 'Run Backfill (' . number_format($toprocesscount) . ' students)</button>';
-            echo html_writer::link($verifyurl, 'Cancel', ['class' => 'btn btn-secondary']);
-            echo '</form>';
-        }
-        echo '</div></div>';
-    } else {
-        // ── Run the backfill ──────────────────────────────────────────────────
-        require_sesskey();
-        raise_memory_limit(MEMORY_HUGE);
-        @set_time_limit(600);
-
-        $bfcreateduser   = 0; // Retained for compatibility; account creation removed in v5.9.392.
-        $bfnoaccount     = 0;
-        $bfmatcheduser   = 0;
-        $bfcreatedrecord = 0;
-        $bfskipped       = 0;
-        $bffailed        = [];
-
-        try {
-            // 1. Load latest staging data per clientid (most recent importid wins)
-            $latestdata = [];
-            $stagingrs  = $DB->get_recordset_sql(
-                // DEMOG-PROPAGATION-FIX (v5.9.391): the SELECT previously omitted the
-                // eight core AVETMISS demographic columns, so the INSERT below (which
-                // reads them) always fell back to defaults (@ / @@ / 1101 / 1201 / N)
-                // even though the real values were sitting in staging. Select them all
-                // so a NAT import propagates the FULL demographic profile.
-                "SELECT s.clientid, s.name, s.firstname, s.familyname, s.email,
-                        s.dob, s.sex, s.usi, s.suburb, s.state, s.importid,
-                        s.postcode, s.buildingname, s.unitno, s.streetname,
-                        s.indigenousstatus, s.labourforcestatus, s.highestschoollevel,
-                        s.languageathome, s.countryofbirth, s.disabilityflag,
-                        s.prioreducationflag, s.atschoolflag
-                   FROM {local_rtocompliance_avetmiss_student} s
-                  INNER JOIN (
-                        SELECT clientid, MAX(importid) AS maxiid
-                          FROM {local_rtocompliance_avetmiss_student}
-                         GROUP BY clientid
-                  ) mx ON mx.clientid = s.clientid AND mx.maxiid = s.importid"
-            );
-            foreach ($stagingrs as $row) {
-                $lcid = strtolower(trim((string)$row->clientid));
-                $latestdata[$lcid] = $row;
-            }
-            $stagingrs->close();
-
-            // 2. Pre-load existing Moodle users (idnumber / username / email maps)
-            $moodlebyidnumber = [];
-            $moodlebyusername = [];
-            $moodlebyemail    = [];
-            $userrs = $DB->get_recordset_select(
-                'user',
-                'deleted = 0 AND mnethostid = :mnet',
-                ['mnet' => $CFG->mnet_localhost_id],
-                '',
-                'id, username, idnumber, email'
-            );
-            foreach ($userrs as $u) {
-                $lcidnum = strtolower(trim((string)$u->idnumber));
-                $lcuser  = strtolower(trim((string)$u->username));
-                $lcemail = strtolower(trim((string)$u->email));
-                if ($lcidnum !== '') {
-                    $moodlebyidnumber[$lcidnum] = (int)$u->id;
-                }
-                if ($lcuser !== '') {
-                    $moodlebyusername[$lcuser]  = (int)$u->id;
-                }
-                if ($lcemail !== '') {
-                    $moodlebyemail[$lcemail]    = (int)$u->id;
-                }
-            }
-            $userrs->close();
-
-            // 3. Pre-load existing student records (by userid) to skip duplicates
-            $existingbyuserid = [];
-            $srrs = $DB->get_recordset('local_rtocompliance_students', null, '', 'id, userid');
-            foreach ($srrs as $sr) {
-                $existingbyuserid[(int)$sr->userid] = true;
-            }
-            $srrs->close();
-
-            // 4. Process each clientid that is missing from Student Records
-            require_once($CFG->dirroot . '/user/lib.php');
-
-            $toprocess = array_filter(
-                $allclientids,
-                function ($cid) use ($existingclientmap) {
-                    return !isset($existingclientmap[$cid]);
-                }
-            );
-
-            foreach ($toprocess as $lccid) {
-                $staging = $latestdata[$lccid] ?? null;
-                if ($staging === null) {
-                    $bffailed[] = ['clientid' => $lccid, 'name' => '', 'reason' => 'No staging data found'];
-                    continue;
-                }
-
-                // Resolve name parts from NAT00085 first, fall back to NAT00080 full name
-                $fnraw = trim((string)($staging->firstname ?? ''));
-                $lnraw = trim((string)($staging->familyname ?? ''));
-                if ($fnraw === '' && $lnraw === '') {
-                    $fullnamevalue = trim((string)($staging->name ?? $lccid));
-                    $sp = strpos($fullnamevalue, ' ');
-                    if ($sp !== false) {
-                        $fnraw = substr($fullnamevalue, 0, $sp);
-                        $lnraw = substr($fullnamevalue, $sp + 1);
-                    } else {
-                        $fnraw = $fullnamevalue;
-                        $lnraw = '-';
-                    }
-                }
-                $firstname = ($fnraw !== '') ? $fnraw : $lccid;
-                $lastname  = ($lnraw !== '') ? $lnraw : '-';
-
-                // Resolve email
-                $emailraw = strtolower(trim((string)($staging->email ?? '')));
-                $useemail = ($emailraw !== '') ? $emailraw : ($lccid . '@no-email.placeholder');
-
-                // Find existing Moodle user
-                $userid = false;
-                if (isset($moodlebyidnumber[$lccid])) {
-                    $userid = $moodlebyidnumber[$lccid];
-                    $bfmatcheduser++;
-                } else if (isset($moodlebyusername[$lccid])) {
-                    $userid = $moodlebyusername[$lccid];
-                    $bfmatcheduser++;
-                } else if ($emailraw !== '' && isset($moodlebyemail[$emailraw])) {
-                    $userid = $moodlebyemail[$emailraw];
-                    $bfmatcheduser++;
-                    // BUG-FIX-IDNUMBER-UPDATE (v5.9.76): when a pre-existing Moodle account is
-                    // found via email (not idnumber/username) its idnumber field is typically
-                    // blank (self-registered or manually created by admin). Without idnumber,
-                    // Fix Over-Enrolments Path A never fires for this student. Fix: set idnumber
-                    // to the NAT clientid so Path A works immediately after backfill runs.
-                    if (!isset($moodlebyidnumber[$lccid])) {
-                        try {
-                            $DB->set_field('user', 'idnumber', trim((string)$staging->clientid), ['id' => (int)$userid, 'deleted' => 0]);
-                            $moodlebyidnumber[$lccid] = (int)$userid;
-                        } catch (Exception $eidnum) {
-                            // Non-fatal — Path B (clientid in student profile) will still work.
-                            debugging(
-                                'rtocompliance backfill: idnumber update failed for userid='
-                                . $userid . ': ' . $eidnum->getMessage(),
-                                DEBUG_DEVELOPER
-                            );
-                        }
-                    }
-                } else if (isset($moodlebyemail[$useemail])) {
-                    $userid = $moodlebyemail[$useemail];
-                    $bfmatcheduser++;
-                    if (!isset($moodlebyidnumber[$lccid])) {
-                        try {
-                            $DB->set_field('user', 'idnumber', trim((string)$staging->clientid), ['id' => (int)$userid, 'deleted' => 0]);
-                            $moodlebyidnumber[$lccid] = (int)$userid;
-                        } catch (Exception $eidnum2) {
-                            debugging(
-                                'rtocompliance backfill: idnumber update failed (2) for userid='
-                                . $userid . ': ' . $eidnum2->getMessage(),
-                                DEBUG_DEVELOPER
-                            );
-                        }
-                    }
-                }
-
-                // ACCOUNT-CREATION REMOVED (v5.9.392): the plugin no longer creates
-                // Moodle user accounts. If no existing Moodle account matches this
-                // student (by client-id/idnumber, username or email), the student is
-                // SKIPPED and reported — an administrator must create the Moodle user
-                // account first, then re-run Backfill to attach and populate the
-                // student's profile. This keeps the plugin from writing to Moodle's
-                // core {user} table (it only reads it and writes its own tables).
-                if ($userid === false) {
-                    $bfnoaccount++;
-                    $bffailed[] = [
-                        'clientid' => $lccid,
-                        'name'     => $firstname . ' ' . $lastname,
-                        'reason'   => 'No Moodle account for this student — an administrator must create the '
-                            . 'user account first, then re-run Backfill to create their profile.',
-                    ];
-                    continue;
-                }
-
-                // Skip if a Student Record already exists for this userid.
-                // BUG-FIX-CLIENTID-UPDATE (v5.9.76): previously skipped unconditionally when a
-                // student record existed. This meant a student who self-registered and got a
-                // Student Record (with blank clientid) was forever invisible to Fix Over-Enrolments
-                // Path B, because the clientid was never written. Fix: if the existing record has
-                // a blank or different clientid, update it to the NAT clientid before skipping.
-                if (isset($existingbyuserid[(int)$userid])) {
-                    try {
-                        $existsr = $DB->get_record(
-                            'local_rtocompliance_students',
-                            ['userid' => (int)$userid],
-                            'id, clientid',
-                            IGNORE_MISSING
-                        );
-                        if ($existsr) {
-                            $existcid = strtolower(trim((string)($existsr->clientid ?? '')));
-                            if ($existcid === '' || $existcid !== $lccid) {
-                                $DB->set_field(
-                                    'local_rtocompliance_students',
-                                    'clientid',
-                                    trim((string)$staging->clientid),
-                                    ['id' => $existsr->id]
-                                );
-                                $DB->set_field(
-                                    'local_rtocompliance_students',
-                                    'timemodified',
-                                    time(),
-                                    ['id' => $existsr->id]
-                                );
-                            }
-                        }
-                    } catch (Exception $ecid) {
-                        debugging(
-                            'rtocompliance backfill: clientid update failed for userid='
-                            . $userid . ': ' . $ecid->getMessage(),
-                            DEBUG_DEVELOPER
-                        );
-                    }
-                    $bfskipped++;
-                    continue;
-                }
-                $existingbyuserid[(int)$userid] = true;
-
-                // Parse DOB: DDMMYYYY → Unix timestamp
-                $dobts  = null;
-                $dobstr = trim((string)($staging->dob ?? ''));
-                if (strlen($dobstr) === 8 && ctype_digit($dobstr)) {
-                    $dd = (int)substr($dobstr, 0, 2);
-                    $mm = (int)substr($dobstr, 2, 2);
-                    $yy = (int)substr($dobstr, 4, 4);
-                    if ($dd >= 1 && $dd <= 31 && $mm >= 1 && $mm <= 12 && $yy >= 1900) {
-                        $dobts = mktime(0, 0, 0, $mm, $dd, $yy) ?: null;
-                    }
-                }
-
-                $sexval   = strtoupper(trim((string)($staging->sex ?? '')));
-                if (!in_array($sexval, ['M', 'F', 'X', '@'], true)) {
-                    $sexval = '@';
-                }
-                $usival   = strtoupper(trim((string)($staging->usi ?? '')));
-                $stateval = trim((string)($staging->state ?? ''));
-                $indval   = trim((string)($staging->indigenousstatus ?? '@'));
-                $labval   = trim((string)($staging->labourforcestatus ?? '@@'));
-                $schlval  = trim((string)($staging->highestschoollevel ?? '@@'));
-                $suburbval = trim((string)($staging->suburb ?? ''));
-
-                try {
-                    $rec                      = new \stdClass();
-                    $rec->userid              = (int)$userid;
-                    $rec->clientid            = trim((string)$staging->clientid);
-                    $rec->usi                 = $usival;
-                    $rec->usiverified         = 0;
-                    $rec->firstname           = $firstname;
-                    $rec->lastname            = $lastname;
-                    $rec->dateofbirth         = $dobts;
-                    $rec->sex                 = $sexval;
-                    $rec->indigenousstatus    = ($indval !== '') ? $indval : '@';
-                    $rec->countryofbirth      = ($staging && !empty($staging->countryofbirth)     && $staging->countryofbirth !== '@@@@') ? $staging->countryofbirth : '1101';
-                    $rec->languageathome      = ($staging && !empty($staging->languageathome)     && !preg_match('/^[@\s]+$/', (string)$staging->languageathome)) ? $staging->languageathome : '1201';
-                    $rec->englishproficiency  = '@';  // Removed from AVETMISS Release 8; cannot be read from NAT files.
-                    $rec->disabilityflag      = ($staging && !empty($staging->disabilityflag)     && $staging->disabilityflag !== '@') ? $staging->disabilityflag : 'N';
-                    $rec->highestschoollevel  = ($schlval !== '') ? $schlval : '@@';
-                    $rec->labourforcestatus   = ($labval !== '') ? $labval : '@@';
-                    $rec->studyreason         = '@@';
-                    $rec->prioreducationflag  = ($staging && !empty($staging->prioreducationflag) && $staging->prioreducationflag !== '@') ? $staging->prioreducationflag : '@';
-                    $rec->surveycontactstatus = 'N';
-                    $rec->atschoolflag        = ($staging && !empty($staging->atschoolflag)       && in_array($staging->atschoolflag, ['Y', 'N'], true)) ? $staging->atschoolflag : 'N';
-                    $rec->suburb              = ($suburbval !== '') ? $suburbval : null;
-                    $rec->statecode           = ($stateval !== '') ? $stateval : null;
-                    // ADDRESS (v5.9.396): street address from NAT00085 staging.
-                    $rec->postcode            = ($staging && !empty($staging->postcode)) ? trim((string)$staging->postcode) : null;
-                    $rec->buildingname        = ($staging && !empty($staging->buildingname)) ? trim((string)$staging->buildingname) : null;
-                    $rec->unitno              = ($staging && !empty($staging->unitno)) ? trim((string)$staging->unitno) : null;
-                    $rec->streetname          = ($staging && !empty($staging->streetname)) ? trim((string)$staging->streetname) : null;
-                    $rec->profilecomplete     = 0;
-                    $rec->timecreated         = time();
-                    $rec->timemodified        = time();
-                    $DB->insert_record('local_rtocompliance_students', $rec);
-                    $bfcreatedrecord++;
-                } catch (Exception $esr) {
-                    $bffailed[] = ['clientid' => $lccid,
-                        'name'   => $firstname . ' ' . $lastname,
-                        'reason' => 'Cannot create Student Record: ' . $esr->getMessage()];
-                }
-            }
-        } catch (Exception $ebig) {
-            echo '<div class="alert alert-danger"><strong>Backfill error:</strong> '
-                . htmlspecialchars($ebig->getMessage()) . '</div>';
-        }
-
-        // Results summary
-        echo '<div class="card mb-4" style="max-width:700px"><div class="card-body">';
-        echo '<h5 class="card-title mb-3">Backfill Complete</h5>';
-        echo '<table class="table table-sm mb-3">';
-        echo '<tr class="table-success"><td>Student Records created</td>'
-            . '<td class="text-right"><strong>' . number_format($bfcreatedrecord) . '</strong></td></tr>';
-        echo '<tr><td>Moodle accounts matched (existing)</td>'
-            . '<td class="text-right"><strong>' . number_format($bfmatcheduser) . '</strong></td></tr>';
-        echo '<tr class="table-warning"><td>Skipped — no Moodle account (admin must create one first)</td>'
-            . '<td class="text-right"><strong>' . number_format($bfnoaccount) . '</strong></td></tr>';
-        echo '<tr><td>Already had Student Record (skipped)</td>'
-            . '<td class="text-right"><strong>' . number_format($bfskipped) . '</strong></td></tr>';
-        if (count($bffailed) > 0) {
-            echo '<tr class="table-danger"><td>Failed</td>'
-                . '<td class="text-right"><strong>' . number_format(count($bffailed)) . '</strong></td></tr>';
-        }
-        echo '</table>';
-        echo '<div class="alert alert-success mb-3">Done. Run '
-            . '<a href="' . $verifyurl->out(false) . '">Verify NAT Data</a>'
-            . ' again to confirm all students now appear in Student Records.</div>';
-        echo html_writer::link($verifyurl, '&larr; Back to Verify NAT', ['class' => 'btn btn-secondary']);
-
-        if (count($bffailed) > 0) {
-            echo '<h6 class="mt-4">Failed students (' . count($bffailed) . '):</h6>';
-            echo '<div style="max-height:250px;overflow-y:auto"><table class="table table-sm table-bordered">';
-            echo '<thead><tr><th title="AVETMISS client identifier">Client ID</th><th title="Student name">Name</th><th title="Why the backfill failed for this student">Reason</th></tr></thead><tbody>';
-            foreach (array_slice($bffailed, 0, 200) as $fail) {
-                echo '<tr><td>' . htmlspecialchars($fail['clientid'] ?? '') . '</td>';
-                echo '<td>' . htmlspecialchars($fail['name'] ?? '') . '</td>';
-                echo '<td>' . htmlspecialchars($fail['reason']) . '</td></tr>';
-            }
-            echo '</tbody></table></div>';
-        }
-        echo '</div></div>';
-    }
-
-    echo html_writer::end_div();
+    echo local_rtocompliance_render_nav_header(
+        get_string('di_vn_title', 'local_rtocompliance'),
+        get_string('di_nav_dataimport', 'local_rtocompliance'),
+        '/local/rtocompliance/data_import.php',
+        'data_import'
+    );
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_verify', $vctx);
     echo $OUTPUT->footer();
     exit;
 }
@@ -6667,15 +3889,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'finalizenat' && confir
     $regsummary = '';
     try {
         $reg = \local_rtocompliance\results_importer::populate_from_import((int) $result['lastid']);
-        $regsummary = ' Results register: ' . (int) $reg['written'] . ' new, ' . (int) $reg['updated']
-            . ' updated outcome row(s) for ' . (int) $reg['students'] . ' matched student(s).';
+        $regsummary = ' ' . get_string('di_reg_summary', 'local_rtocompliance', (object)[
+            'written' => (int) $reg['written'],
+            'updated' => (int) $reg['updated'],
+            'students' => (int) $reg['students'],
+        ]);
         if (!empty($reg['unmatched'])) {
-            $regsummary .= ' ' . count($reg['unmatched'])
-                . ' student(s) in the file are not in your system yet — use "Download unmatched students" on the import to review them.';
+            $regsummary .= ' ' . get_string('di_reg_unmatched', 'local_rtocompliance', count($reg['unmatched']));
         }
     } catch (\Throwable $e) {
         debugging('NAT results register population failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
-        $regsummary = ' (Note: the results register could not be populated automatically — ' . s($e->getMessage()) . ')';
+        $regsummary = ' ' . get_string('di_reg_failed', 'local_rtocompliance', s($e->getMessage()));
     }
 
     // DEMOG-PROPAGATION (v5.9.391): automatically refresh the AVETMISS demographic
@@ -6687,8 +3911,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'finalizenat' && confir
     try {
         $demogupdated = local_rtocompliance_sync_student_demographics_from_staging();
         if ($demogupdated > 0) {
-            $demogsummary = ' Demographics: refreshed the AVETMISS profile data for '
-                . $demogupdated . ' existing student(s).';
+            $demogsummary = ' ' . get_string('di_demog_summary', 'local_rtocompliance', $demogupdated);
         }
     } catch (\Throwable $e) {
         debugging('NAT demographic propagation failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
@@ -6699,14 +3922,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'finalizenat' && confir
     if (!empty($result['natdetail'])) {
         $nd = $result['natdetail'];
         if ((int) $nd['disability'] > 0 || (int) $nd['priored'] > 0 || (int) $nd['unmatched'] > 0) {
-            $detailsummary = ' Disability / prior-education detail (NAT00090/00100): applied to '
-                . (int) $nd['disability'] . ' disability and ' . (int) $nd['priored']
-                . ' prior-education record(s)'
-                . ((int) $nd['unmatched'] > 0
-                    ? ', ' . (int) $nd['unmatched'] . ' client(s) not yet in the register '
-                        . '(re-import the NAT00090/00100 file once their student records exist)'
-                    : '')
-                . '.';
+            $ndparams = (object)[
+                'disability' => (int) $nd['disability'],
+                'priored' => (int) $nd['priored'],
+                'unmatched' => (int) $nd['unmatched'],
+            ];
+            $detailsummary = ' ' . get_string((int) $nd['unmatched'] > 0 ? 'di_natdetail_summary_unmatched' : 'di_natdetail_summary', 'local_rtocompliance', $ndparams);
         }
     }
 
@@ -6719,1546 +3940,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'finalizenat' && confir
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
-}
-
-// ─── Step 3b: Process auto-enrolments (POST doenrol) ─────────────────────────
-// Called when the wizard form is submitted.  For each qual-code → course-id
-// mapping the admin has chosen, find matching Moodle users (via email from the
-// NAT00085 contact records) and enrol them using the manual enrolment plugin.
-// Students whose client record has no email, or whose email does not match any
-// active Moodle account, are silently skipped and reported in the redirect.
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'doenrol' && $importid && confirm_sesskey()) {
-    // READ-ONLY MODE: enrolment write operations have been disabled.
-    // All enrolment changes must be handled directly at the database level by the developer.
-    redirect(
-        new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
-        'Enrolment write operations are disabled. Please contact your developer to apply changes directly.',
-        null,
-        \core\output\notification::NOTIFY_WARNING
-    );
-    require_once($CFG->libdir . '/enrollib.php');
-
-    // NOTE (v4.9.175): write_close() was previously called here BEFORE the enrolment
-    // loop.  This caused ALL session writes that follow (skip report, diagLog, etc.)
-    // to be silently lost — the session is closed and PHP ignores further writes.
-    // The admin would always see an empty skip report regardless of what happened.
-    // Fix: session stays open throughout the handler so results are persisted.
-    // The session lock is held for a few seconds at most (the loop is O(1) in-memory
-    // lookups thanks to pre-fetch), which is acceptable.
-
-    // The qualcodes[], categories[] and yearsems[] arrays are parallel arrays submitted by the wizard form.
-    // FIX-AUTOENROL-CATEGORIES (v4.9.179): in this RTO's Moodle, each qualification is a
-    // Moodle *category* and each unit of competency is a *course* inside that category.
-    // The wizard now collects a category ID per qual code. During enrolment, every visible
-    // course (unit) inside the selected category is processed — students are enrolled into
-    // all of them at once.
-    // SPLIT-BY-YEAR-SEM (v5.2.63): yearsems[] carries the year/semester for each card (e.g.
-    // "2015 S1"). When present, only students whose NAT00120 startdate falls within that
-    // year/semester are enrolled — allowing ABC12345 2015 S1 and ABC12345 2016 S2 to map to
-    // different Moodle categories independently.
-    $qualcodes   = optional_param_array('qualcodes', [], PARAM_TEXT);
-    $categoryids = optional_param_array('categories', [], PARAM_INT);
-    $yearsems    = optional_param_array('yearsems', [], PARAM_TEXT);
-
-    // ENROL-UNIT-ACCURATE (v5.9.57): when checked, only enrol each student into Moodle
-    // courses whose idnumber matches one of their NAT00120 unit codes.  Courses with no
-    // idnumber configured are enrolled unconditionally (backward-compatible fallback).
-    $targetedenrol = (bool)optional_param('targeted_enrol', 0, PARAM_INT);
-
-    $enrolplugin   = enrol_get_plugin('manual');
-
-    // Resolve the student role ID — try 'student' shortname first, then fall back
-    // to any role with the student archetype in case the site has renamed it.
-    $studentroleid = (int)$DB->get_field('role', 'id', ['shortname' => 'student']);
-    if (!$studentroleid) {
-        $archetypes    = get_archetype_roles('student');
-        $studentroleid = $archetypes ? (int)reset($archetypes)->id : 0;
-    }
-
-    // Guard: if the manual enrolment plugin is unavailable OR no student role
-    // exists on this site, redirect immediately with a clear error message.
-    if (!$enrolplugin || !$studentroleid) {
-        $guardstr = !$enrolplugin
-            ? get_string('autoenrol_fail_noplugin', 'local_rtocompliance')
-            : get_string('autoenrol_fail_norole', 'local_rtocompliance');
-        redirect(
-            new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]),
-            $guardstr,
-            null,
-            \core\output\notification::NOTIFY_ERROR
-        );
-    }
-
-    // FIX-AUTOENROL-NPLUS1 (v4.9.133): The original loop ran one get_record() per student to
-    // fetch their email, one get_records_sql(LOWER(email)=?) per student to look up the Moodle
-    // user, and one is_enrolled() per student (which is itself a JOIN query). For a 3000-student
-    // import with 5 qual codes that is up to 9000 individual DB round-trips — PHP's
-    // max_execution_time (60–300 s on typical Moodle installs) kills the request silently,
-    // leaving the admin staring at a blank page with zero enrolments done.
-    //
-    // Fix: three pre-fetch queries replace all of that:
-    // (a) One query loads every student's email for this import into a clientid→email map.
-    // (b) One query loads every active Moodle user into a lowercase-email→userid map.
-    // (c) One query per qual code loads all currently-enrolled user IDs for the target course.
-    //
-    // All inner-loop lookups are now O(1) in-memory hash lookups with zero DB queries.
-
-    global $SESSION, $CFG;
-
-    // MATCH-METHOD (v4.9.159): Two strategies for linking NAT file students to
-    // Moodle accounts. The choice was made by the admin at upload time and
-    // passed through as a hidden form field.
-    // 'email'     — match by email address (from NAT00085). Requires NAT00085.
-    // 'studentid' — match by Client ID → Moodle username. No NAT00085 needed.
-    $matchmethod = optional_param('match_method', 'email', PARAM_ALPHA);
-    if (!in_array($matchmethod, ['email', 'studentid'], true)) {
-        $matchmethod = 'email';
-    }
-
-    // Pre-load student details — name, email — needed for skip reports and
-    // automatic account creation (v4.9.161: accounts created when no match found).
-    $studentnamemap    = [];
-    $studentdetailsmap = [];   // Clientid → stdClass{firstname, familyname, email}
-    // FIX-DOENROL-DUPKEY-2 (v5.2.8): get_records() uses the first selected column as the
-    // PHP array key — selecting 'clientid, ...' from avetmiss_student (where duplicate
-    // clientid rows can exist from malformed NAT files) triggers the Moodle duplicate-key
-    // debug error.  Switched to get_recordset_select() (no uniqueness requirement).
-    $sdrs = $DB->get_recordset_select(
-        'local_rtocompliance_avetmiss_student',
-        'importid = :importid',
-        ['importid' => $importid],
-        '',
-        'clientid, firstname, familyname, email'
-    );
-    foreach ($sdrs as $sr) {
-        $studentnamemap[$sr->clientid]    = trim(($sr->firstname ?? '') . ' ' . ($sr->familyname ?? ''));
-        $studentdetailsmap[$sr->clientid] = $sr;
-    }
-    $sdrs->close();
-    // FIX-AUTOENROL-CROSSIMPORT-NAMES (v4.9.180): NAT00080 and NAT00120 can land in
-    // different import batches when file timestamps differ (the timestamp-grouping
-    // window does not always cover every SMS vendor's export layout).  In that case
-    // the loop above is empty even though real names exist in the DB under a different
-    // importid.  Fix: do one extra query across ALL imports for any clientid that still
-    // has no proper name — this covers both the "different batch" and "NAT00080 not
-    // included at all in this run but uploaded previously" scenarios.
-    $allenrolclientids = array_unique(
-        $DB->get_fieldset_select(
-            'local_rtocompliance_avetmiss_enrolment',
-            'clientid',
-            'importid = :importid',
-            ['importid' => $importid]
-        )
-    );
-    if (!empty($allenrolclientids)) {
-        $needsname = [];
-        foreach ($allenrolclientids as $tmpcid) {
-            $sd = $studentdetailsmap[$tmpcid] ?? null;
-            if (!$sd || (empty($sd->firstname) && empty($sd->familyname))) {
-                $needsname[] = $tmpcid;
-            }
-        }
-        if (!empty($needsname)) {
-            [$insql, $inparams] = $DB->get_in_or_equal($needsname, SQL_PARAMS_NAMED, 'cn');
-            // FIX-DOENROL-DUPKEY-2 (v5.2.8): switched to get_recordset_sql() — clientid is
-            // not unique across all imports so get_records_sql() would crash on duplicates.
-            // ORDER BY id ASC so the last record for each clientid wins (most recent import).
-            $cnrs = $DB->get_recordset_sql(
-                "SELECT clientid, firstname, familyname, email
-                   FROM {local_rtocompliance_avetmiss_student}
-                  WHERE clientid $insql
-                    AND (firstname IS NOT NULL OR familyname IS NOT NULL)
-                  ORDER BY id ASC",
-                $inparams
-            );
-            foreach ($cnrs as $sr) {
-                $studentdetailsmap[$sr->clientid] = $sr;
-                $studentnamemap[$sr->clientid] = trim(($sr->firstname ?? '') . ' ' . ($sr->familyname ?? ''));
-            }
-            $cnrs->close();
-        }
-    }
-
-    $aeskipped = [];   // per-student skip detail — stored in session for the results page
-    $diaglog   = [];   // DIAG (v4.9.174): per-qual diagnostic counters for results page
-
-    // FIX-AUTOENROL-MATCH-FALLBACK (v4.9.172): Previously each match method only built its
-    // own lookup map and set the other to null.  In email mode $moodleuserbyusername was null,
-    // so when email matching failed (changed email, old NAT data, etc.) the code jumped
-    // straight to user_create_user() with username=clientid.  If that username already existed
-    // (from a previous import or manual account creation) the call threw → caught as
-    // 'createfailed' → 0 enrolments with no useful error shown to the admin.
-    //
-    // Fix: build ALL THREE lookup maps unconditionally.  The inner loop then does a two-step
-    // match: primary (the admin-selected method), then fallback (the other method + idnumber/
-    // username check).  user_create_user() is only attempted when every possible existing-account
-    // path has been exhausted first, so username-conflict createfailed errors disappear entirely
-    // for sites that already have student accounts.
-
-    // Map 1: lowercase idnumber → userid
-    // Map 2: lowercase username → userid
-    $moodleuserbyidnumber = [];
-    $moodleuserbyusername = [];
-    foreach (
-        $DB->get_records_sql(
-            "SELECT id, LOWER(username) AS lc_username, LOWER(idnumber) AS lc_idnumber
-           FROM {user}
-          WHERE deleted = 0 AND suspended = 0"
-        ) as $mu
-    ) {
-        if ($mu->lc_idnumber !== '' && !isset($moodleuserbyidnumber[$mu->lc_idnumber])) {
-            $moodleuserbyidnumber[$mu->lc_idnumber] = (int)$mu->id;
-        }
-        if (!isset($moodleuserbyusername[$mu->lc_username])) {
-            $moodleuserbyusername[$mu->lc_username] = (int)$mu->id;
-        }
-    }
-
-    // Map 3: lowercase email → userid (always built — used for email-mode primary match,
-    // fallback match in studentid mode, and placeholder-email dedup during account creation).
-    $moodleuserbyemail = [];
-    foreach (
-        $DB->get_records_sql(
-            "SELECT id, LOWER(email) AS lc_email
-           FROM {user}
-          WHERE deleted = 0 AND suspended = 0 AND " . $DB->sql_isnotempty('user', 'email', false, false)
-        ) as $mu
-    ) {
-        if (!isset($moodleuserbyemail[$mu->lc_email])) {
-            $moodleuserbyemail[$mu->lc_email] = (int)$mu->id;
-        }
-    }
-
-    // Student email map (clientid → lowercased email from NAT00085).
-    // Always built — needed for account creation regardless of match method.
-    // FIX-DOENROL-DUPKEY-2 (v5.2.8): same get_records() → get_recordset_select() fix.
-    $studentemailmap = [];
-    $sers = $DB->get_recordset_select(
-        'local_rtocompliance_avetmiss_student',
-        'importid = :importid',
-        ['importid' => $importid],
-        '',
-        'clientid, email'
-    );
-    foreach ($sers as $sr) {
-        $studentemailmap[$sr->clientid] = strtolower(trim($sr->email ?? ''));
-    }
-    $sers->close();
-
-    $totalenrolled          = 0;
-    $totalcreated           = 0;   // New Moodle accounts created automatically
-    $totalmatched           = 0;   // Matched by primary method (email or studentid)
-    $totalmatchedfallback  = 0;   // Matched by fallback method (cross-mode lookup)
-    $totalskipnostudent     = 0;   // Kept for compatibility — rarely triggered now
-    $totalskipnoemail       = 0;   // Kept for compatibility — rarely triggered now
-    $totalskipnouser        = 0;   // Account creation failed (username conflict etc.)
-    $totalskipalready       = 0;
-    $totalskipterminal      = 0;   // ENROL-CONTINUING-ONLY (v5.9.52): students with terminal outcomes (no '70' units)
-    $enrolledqualcodes  = [];
-
-    // FIX-USI-FROM-NAT: pre-load USI values from the NAT staging table so they can be
-    // written directly to local_rtocompliance_students during auto-enrol.
-    // Previously, process_enrolment_task created student profiles with usi='' and the
-    // NAT USI data was never transferred, causing ALL students to show "Missing" in
-    // Student Records even after a successful NAT import + auto-enrol run.
-    // FIX-DOENROL-DUPKEY (v5.2.6): get_records_select() keys the result by the first
-    // selected column — using 'clientid' crashes when the same clientid appears more than
-    // once in the staging table (duplicate rows in source NAT file).  Switched to
-    // get_recordset_select() which streams rows without imposing a uniqueness requirement.
-    $clientidtousi = [];
-    $usirs = $DB->get_recordset_select(
-        'local_rtocompliance_avetmiss_student',
-        "importid = :importid AND " . $DB->sql_isnotempty('local_rtocompliance_avetmiss_student', 'usi', false, false),
-        ['importid' => $importid],
-        '',
-        'clientid, usi'
-    );
-    foreach ($usirs as $sr) {
-        // Keep first non-empty USI found for each clientid.
-        if (!isset($clientidtousi[$sr->clientid]) && $sr->usi !== '') {
-            $clientidtousi[$sr->clientid] = $sr->usi;
-        }
-    }
-    $usirs->close();
-
-    // DOB-FROM-NAT: also load DOB values from the same staging table so we can
-    // write them to local_rtocompliance_students.dateofbirth alongside the USI.
-    $clientidtodob = [];
-    $dobrs = $DB->get_recordset_select(
-        'local_rtocompliance_avetmiss_student',
-        "importid = :importid AND " . $DB->sql_isnotempty('local_rtocompliance_avetmiss_student', 'dob', false, false),
-        ['importid' => $importid],
-        '',
-        'clientid, dob'
-    );
-    foreach ($dobrs as $dr) {
-        if (!isset($clientidtodob[$dr->clientid]) && $dr->dob !== '') {
-            $clientidtodob[$dr->clientid] = $dr->dob; // DDMMYYYY string
-        }
-    }
-    $dobrs->close();
-
-    $usitowrite      = [];   // Userid (int) => usi (string) — collected per matched student
-    $dobtowrite      = [];   // Userid (int) => dob string DDMMYYYY — collected per matched student
-    $profilesensured = [];   // Userid (int) => true — profiles created synchronously this run
-
-    // NAT-FIX-5.2.4 (NAT-COMPLETION): Pre-load every NAT enrolment outcome for this
-    // import so that, when a student is enrolled into a Moodle course, we can
-    // immediately mark the course complete if the NAT file shows a competent outcome.
-    // Structure: $natoutcomemap[clientid][UNITCODE] = ['outcome' => '20', 'enddate' => 'DDMMYYYY']
-    // FIX-DOENROL-DUPKEY (v5.2.6): also switched enrolment fetch to get_recordset_select()
-    // because clientid is NOT unique in avetmiss_enrolment (one row per unit per student).
-    $natoutcomemap = [];
-    $natenrolrs = $DB->get_recordset_select(
-        'local_rtocompliance_avetmiss_enrolment',
-        'importid = :iid',
-        ['iid' => $importid],
-        '',
-        'clientid, unitcode, outcome, enddate'
-    );
-    foreach ($natenrolrs as $nr) {
-        $uc = strtoupper(trim((string)$nr->unitcode));
-        if ($uc === '' || $nr->outcome === null || $nr->outcome === '' || $nr->outcome === '00') {
-            continue;
-        }
-        $natoutcomemap[(string)$nr->clientid][$uc] = ['outcome' => $nr->outcome, 'enddate' => (string)($nr->enddate ?? '')];
-    }
-    $natenrolrs->close();
-
-    // ENROL-UNIT-ACCURATE (v5.9.57): Pre-load ALL unit codes per student (regardless of
-    // outcome) so Phase 3 can skip Moodle courses this student has no NAT00120 record for.
-    // Uses a separate query (not $natoutcomemap) because outcome='00'/empty records are
-    // excluded from $natoutcomemap but still represent real enrolments that should receive
-    // Moodle access.  Only built when targeted_enrol is checked to avoid wasted memory on
-    // large imports where the admin wants the old "enrol into everything" behaviour.
-    $allstudentunits = [];  // Clientid → [UNITCODE => true]
-    if ($targetedenrol) {
-        $allunitsrs = $DB->get_recordset_select(
-            'local_rtocompliance_avetmiss_enrolment',
-            'importid = :asuiid',
-            ['asuiid' => $importid],
-            '',
-            'clientid, unitcode'
-        );
-        foreach ($allunitsrs as $aur) {
-            $auc = strtoupper(trim((string)$aur->unitcode));
-            if ($auc === '') {
-                continue;
-            }
-            $allstudentunits[(string)$aur->clientid][$auc] = true;
-        }
-        $allunitsrs->close();
-    }
-
-    // ARCHIVE-COURSE-AUTOENROL (v5.2.39): Pre-fetch all archive course links from the
-    // qualunit_courses junction table, indexed by primary Moodle course ID so that
-    // inside the per-qual-course loop we can expand $instancebycourse/$enrolledbycourse
-    // with archive courses — meaning the per-student enrolment loop picks them up
-    // automatically with zero extra DB queries per student.
-    //
-    // Map structure: $archivelinksbyprimary[primaryCourseid] = [
-    // ['courseid' => N, 'semester_label' => 'S2 2010', 'unitcode' => 'TLJA5061'],
-    // ...
-    // ]
-    //
-    // The unit code is stored so that NAT outcome matching ($courseidnumber) works for
-    // archive courses — a "S2 2010" archive course of TLJA5061 is still the SAME unit,
-    // so a competent NAT outcome for that unit should trigger course_completions.
-    $archivelinksbyprimary = [];   // PrimaryCourseid → list of archive link records
-    $archivecourseidset    = [];   // Flat set: archiveCourseid → true (for stats)
-    $totalarchiveenrolled  = 0;    // Grand total archive-course enrolments this run
-    if ($DB->get_manager()->table_exists('local_rtocompliance_qualunit_courses')) {
-        $arcrs = $DB->get_recordset_sql(
-            "SELECT qu.courseid AS primary_courseid,
-                    quc.courseid AS archive_courseid,
-                    quc.semester_label,
-                    qu.unitcode
-               FROM {local_rtocompliance_qualunit_courses} quc
-               JOIN {local_rtocompliance_qualunits} qu ON qu.id = quc.qualunitid
-              WHERE quc.is_archive = 1
-                AND qu.courseid IS NOT NULL AND qu.courseid > 0"
-        );
-        foreach ($arcrs as $ar) {
-            $archivelinksbyprimary[(int)$ar->primary_courseid][] = [
-                'courseid'       => (int)$ar->archive_courseid,
-                'semester_label' => (string)($ar->semester_label ?? ''),
-                'unitcode'       => strtoupper(trim((string)($ar->unitcode ?? ''))),
-            ];
-            $archivecourseidset[(int)$ar->archive_courseid] = true;
-        }
-        $arcrs->close();
-    }
-
-    $autounhiddencatids = []; // Track categories we temporarily made visible for enrolment
-
-    foreach ($qualcodes as $i => $qualcode) {
-        $qualcode   = trim(clean_param($qualcode, PARAM_TEXT));
-        $categoryid = (int)($categoryids[$i] ?? 0);
-        $yearsem    = trim(clean_param($yearsems[$i] ?? '', PARAM_TEXT)); // E.g. "2015 S1" or ""
-        if ($categoryid <= 0 || $qualcode === '') {
-            continue;
-        }
-
-        // AUTO-UNHIDE: if the archive category is hidden in Moodle, make it visible
-        // now so the course fetch below returns results and enrolment proceeds.
-        // The preview page already flagged this as AUTO with an explanatory note.
-        $catvisiblenow = (int)$DB->get_field('course_categories', 'visible', ['id' => $categoryid]);
-        if ($catvisiblenow === 0) {
-            try {
-                $catobj = core_course_category::get($categoryid, IGNORE_MISSING);
-                if ($catobj) {
-                    $catobj->update(['visible' => 1]);
-                    $autounhiddencatids[] = $categoryid; // Remember for re-hide offer
-                    if (!isset($diaglog[$qualcode])) {
-                        $diaglog[$qualcode] = [];
-                    }
-                    $diaglog[$qualcode]['auto_unhide'] = true;
-                }
-            } catch (Throwable $unhideex) {
-                // If unhide fails, courses won't be found and the qual will be skipped silently.
-                if (!isset($diaglog[$qualcode])) {
-                    $diaglog[$qualcode] = [];
-                }
-                $diaglog[$qualcode]['auto_unhide_error'] = $unhideex->getMessage();
-            }
-        }
-
-        // FIX-AUTOENROL-CATEGORIES (v4.9.179): fetch every visible course (unit of
-        // competency) inside the selected Moodle category (= qualification).
-        $catcourses = $DB->get_records_select(
-            'course',
-            'category = :catid AND visible = 1',
-            ['catid' => $categoryid],
-            'fullname ASC',
-            'id, fullname, shortname, category, idnumber'
-        );
-        if (empty($catcourses)) {
-            continue;
-        }
-
-        // Pre-fetch / create manual enrolment instances for every course in this
-        // category, and pre-load the set of already-enrolled users per course.
-        // This keeps the per-student inner loop free of DB queries.
-        $instancebycourse   = [];   // Courseid → enrol record
-        $enrolledbycourse   = [];   // Courseid → [userid => true]
-        $courseidnumber     = [];   // Courseid → idnumber (unit code) for NAT completion matching
-        // Preload the manual enrolment instances and active enrolments of every course in
-        // the category with two queries, instead of two queries per course.
-        $catcids = array_map(function ($c) {
-            return (int)$c->id;
-        }, array_values($catcourses));
-        $manualbycourse = [];
-        $activebycourse = [];
-        if ($catcids) {
-            [$ccsql, $ccparams] = $DB->get_in_or_equal($catcids, SQL_PARAMS_NAMED, 'pcc');
-            foreach ($DB->get_records_select('enrol', "enrol = 'manual' AND courseid $ccsql", $ccparams, 'id ASC') as $mi) {
-                if (!isset($manualbycourse[(int)$mi->courseid])) {
-                    $manualbycourse[(int)$mi->courseid] = $mi;
-                }
-            }
-            $aers = $DB->get_recordset_sql(
-                "SELECT DISTINCT e.courseid, ue.userid
-                   FROM {user_enrolments} ue
-                   JOIN {enrol} e ON e.id = ue.enrolid
-                  WHERE e.courseid $ccsql AND ue.status = 0",
-                $ccparams
-            );
-            foreach ($aers as $ae) {
-                $activebycourse[(int)$ae->courseid][(int)$ae->userid] = true;
-            }
-            $aers->close();
-        }
-        // Preload the archive courses linked to this category's courses, their manual
-        // enrolment instances and their active enrolments with three queries, instead of
-        // three queries per archive course inside the loop below.
-        $arccids = [];
-        foreach ($catcids as $pcid) {
-            foreach ($archivelinksbyprimary[$pcid] ?? [] as $al) {
-                $arccids[(int)$al['courseid']] = (int)$al['courseid'];
-            }
-        }
-        $arccourses = [];
-        $arcmanual = [];
-        $arcactive = [];
-        if ($arccids) {
-            [$acsql, $acparams] = $DB->get_in_or_equal(array_values($arccids), SQL_PARAMS_NAMED, 'pac');
-            $arccourses = $DB->get_records_select(
-                'course',
-                "id $acsql AND visible = 1",
-                $acparams,
-                '',
-                'id, fullname, shortname, category, idnumber'
-            );
-            foreach ($DB->get_records_select('enrol', "enrol = 'manual' AND courseid $acsql", $acparams, 'id ASC') as $mi) {
-                if (!isset($arcmanual[(int)$mi->courseid])) {
-                    $arcmanual[(int)$mi->courseid] = $mi;
-                }
-            }
-            $aers = $DB->get_recordset_sql(
-                "SELECT DISTINCT e.courseid, ue.userid
-                   FROM {user_enrolments} ue
-                   JOIN {enrol} e ON e.id = ue.enrolid
-                  WHERE e.courseid $acsql AND ue.status = 0",
-                $acparams
-            );
-            foreach ($aers as $ae) {
-                $arcactive[(int)$ae->courseid][(int)$ae->userid] = true;
-            }
-            $aers->close();
-        }
-        foreach ($catcourses as $catcourse) {
-            $cid  = (int)$catcourse->id;
-            $inst = $manualbycourse[$cid] ?? false;
-            if (!$inst) {
-                $instid = $enrolplugin->add_default_instance($catcourse);
-                if (!$instid) {
-                    continue;
-                }
-                $inst = $DB->get_record('enrol', ['id' => $instid]);
-            }
-            if (!$inst) {
-                continue;
-            }
-            // Re-enable a disabled instance so students are not silently suspended.
-            if ((int)$inst->status !== 0) {
-                $DB->set_field('enrol', 'status', 0, ['id' => $inst->id]);
-                $inst->status = 0;
-            }
-            $instancebycourse[$cid] = $inst;
-            if (!empty($catcourse->idnumber)) {
-                $courseidnumber[$cid] = strtoupper(trim((string)$catcourse->idnumber));
-            }
-            $enrolledbycourse[$cid] = $activebycourse[$cid] ?? [];
-
-            // ARCHIVE-COURSE-AUTOENROL (v5.2.39): for each primary course in this
-            // category, also wire up any archive courses linked via qualunit_courses
-            // so the per-student loop enrols them into those courses too.
-            if (!empty($archivelinksbyprimary[$cid])) {
-                foreach ($archivelinksbyprimary[$cid] as $arclink) {
-                    $arccid = $arclink['courseid'];
-                    if (isset($instancebycourse[$arccid])) {
-                        continue;   // Already wired
-                    }
-                    $arccourse = $arccourses[$arccid] ?? null;
-                    if (!$arccourse) {
-                        continue;   // Deleted or hidden — skip silently
-                    }
-                    $arcinst = $arcmanual[$arccid] ?? false;
-                    if (!$arcinst) {
-                        $arcinstid = $enrolplugin->add_default_instance($arccourse);
-                        if (!$arcinstid) {
-                            continue;
-                        }
-                        $arcinst = $DB->get_record('enrol', ['id' => $arcinstid]);
-                    }
-                    if (!$arcinst) {
-                        continue;
-                    }
-                    if ((int)$arcinst->status !== 0) {
-                        $DB->set_field('enrol', 'status', 0, ['id' => $arcinst->id]);
-                        $arcinst->status = 0;
-                    }
-                    $instancebycourse[$arccid] = $arcinst;
-                    // Archive course is the same unit in a different semester.
-                    // Use the stored unit code (from qualunits) for NAT outcome matching.
-                    $arcunitcode = $arclink['unitcode'] !== ''
-                        ? $arclink['unitcode']
-                        : ($courseidnumber[$cid] ?? '');
-                    if ($arcunitcode !== '') {
-                        $courseidnumber[$arccid] = $arcunitcode;
-                    }
-                    $enrolledbycourse[$arccid] = $arcactive[$arccid] ?? [];
-                }
-            }
-        }
-        if (empty($instancebycourse)) {
-            continue;   // No usable enrolment instances
-        }
-
-        $enrolledqualcodes[] = $qualcode;
-
-        // SPLIT-BY-YEAR-SEM (v5.2.63): fetch all (clientid, startdate) for this qualcode,
-        // then filter in PHP to only those whose startdate falls within the selected year/semester.
-        // This ensures "ABC12345 2015 S1" only enrols students from that intake, not 2016 S2 students.
-        //
-        // ENROL-CONTINUING-ONLY (v5.9.52): Count all distinct clients for this qual (all outcomes)
-        // so we can report how many were excluded due to terminal outcomes.
-        $allclientcount = (int)$DB->count_records_sql(
-            "SELECT COUNT(DISTINCT clientid) FROM {local_rtocompliance_avetmiss_enrolment}
-              WHERE importid = :importid AND qualcode = :qualcode",
-            ['importid' => $importid, 'qualcode' => $qualcode]
-        );
-
-        // ENROL-CONTINUING-ONLY (v5.9.52): Only auto-enrol students who have at least one
-        // unit still in progress (outcomeidentifier = '70' = Continuing Enrolment).
-        // Students whose ALL units carry terminal outcomes — 20 Competent, 30 Not Yet Achieved,
-        // 40 Withdrawn, 41 VETiS, 51/52/53 RPL, 60/61 Credit Transfer, 81/82/85/90 — do NOT
-        // need Moodle course access.  They belong in the Backfill Qual Builder for cert re-issue.
-        // A student with MIXED outcomes (some units complete + at least one '70' in-progress)
-        // IS included because they are still actively working towards their certificate.
-        // FIX-FIELD-NAME (v5.9.63): staging table field is 'outcome', not 'outcomeidentifier'.
-        $allclientrows = $DB->get_records_sql(
-            "SELECT DISTINCT clientid, startdate
-               FROM {local_rtocompliance_avetmiss_enrolment}
-              WHERE importid = :importid AND qualcode = :qualcode
-                AND outcome = '70'",
-            ['importid' => $importid, 'qualcode' => $qualcode]
-        );
-        if ($yearsem !== '') {
-            $ysparts    = explode(' ', $yearsem, 2);
-            $ysyear     = $ysparts[0] ?? '';
-            $yssem      = $ysparts[1] ?? '';  // "S1" or "S2"
-            $filteredcids = [];
-            foreach ($allclientrows as $cr) {
-                $sd = trim($cr->startdate ?? '');
-                if (strlen($sd) < 8) {
-                    continue;
-                }
-                $month = (int)substr($sd, 2, 2);
-                $year  = substr($sd, 4, 4);
-                if ($year !== $ysyear) {
-                    continue;
-                }
-                $sem = ($month <= 6) ? 'S1' : 'S2';
-                if ($sem !== $yssem) {
-                    continue;
-                }
-                $filteredcids[] = $cr->clientid;
-            }
-            $clientids = array_unique($filteredcids);
-        } else {
-            $clientids = array_unique(array_column((array)$allclientrows, 'clientid'));
-        }
-
-        // ENROL-CONTINUING-ONLY (v5.9.52): How many students in this qual had ONLY terminal outcomes?
-        $terminalskippedcount = max(0, $allclientcount - count($clientids));
-        $totalskipterminal += $terminalskippedcount;
-
-        // FIX-EMPTY-QUALCODE (v5.2.27): Some SMS vendors export NAT00120 records with a blank
-        // Program Identifier (qualcode). These students appear correctly in the Enrolments tab
-        // (their unitcode is correct) but the query above finds 0 clientids for them because
-        // qualcode = '' or NULL never matches the selected qualcode — they are silently skipped,
-        // never enrolled in Moodle, and never appear in Student Records.
-        //
-        // Fix: after the qualcode query, also fetch students whose qualcode is empty/null but
-        // whose unitcode (uppercased) matches the idnumber of a course in the selected Moodle
-        // category. The admin has already told us which category = qualification to use, so
-        // matching by unit code is the correct fallback for missing program identifiers.
-        $unitcodesincat = array_unique(array_filter(array_values($courseidnumber)));  // non-empty, deduped (primary + archive share unit codes)
-        if (!empty($unitcodesincat)) {
-            [$ucinsql, $ucinparams] = $DB->get_in_or_equal($unitcodesincat, SQL_PARAMS_NAMED, 'ucq');
-            // ENROL-CONTINUING-ONLY (v5.9.52): same filter — only no-qual students still in progress.
-            // FIX-FIELD-NAME (v5.9.63): staging table field is 'outcome', not 'outcomeidentifier'.
-            $noqualclientids = $DB->get_fieldset_sql(
-                "SELECT DISTINCT clientid
-                   FROM {local_rtocompliance_avetmiss_enrolment}
-                  WHERE importid = :nqimportid
-                    AND (qualcode IS NULL OR qualcode = '')
-                    AND UPPER(unitcode) $ucinsql
-                    AND outcome = '70'",
-                array_merge(['nqimportid' => $importid], $ucinparams)
-            );
-            if (!empty($noqualclientids)) {
-                $clientids = array_unique(array_merge($clientids, $noqualclientids));
-            }
-        }
-
-        $diagentry = [
-            'qualcode'            => $qualcode,
-            'categoryid'          => $categoryid,
-            'course_count'        => count($instancebycourse),
-            'archive_course_count' => count(array_intersect_key($instancebycourse, $archivecourseidset)),
-            'clientids_db'        => count($clientids),
-            'terminal_skipped'    => $terminalskippedcount, // ENROL-CONTINUING-ONLY (v5.9.52)
-            'phase1_matched'      => 0,
-            'phase2_fallback'     => 0,
-            'phase2_created'      => 0,
-            'phase2_createfailed' => 0,
-            'phase3_already'      => 0,
-            'phase3_enrolled'     => 0,
-            'phase3_enrolfailed'  => 0,
-            'skipped_nostudent'    => 0,
-            'skipped_noemail'      => 0,
-            'skipped_nouser'       => 0,
-            'phase3_skipped_nonat' => 0, // ENROL-UNIT-ACCURATE (v5.9.57)
-            'actual_qualcodes_in_db' => [],
-        ];
-        if (count($clientids) === 0) {
-            $allqualcodesinimport = $DB->get_fieldset_select(
-                'local_rtocompliance_avetmiss_enrolment',
-                'DISTINCT qualcode',
-                'importid = :importid',
-                ['importid' => $importid]
-            );
-            $diagentry['actual_qualcodes_in_db'] = $allqualcodesinimport;
-            $diagentry['total_rows_in_import'] = $DB->count_records(
-                'local_rtocompliance_avetmiss_enrolment',
-                ['importid' => $importid]
-            );
-        }
-
-        foreach ($clientids as $clientid) {
-            // Phase 1 — find an existing Moodle account.
-            // Strategy: primary match (selected method), then cross-mode fallback,
-            // then account creation. All lookups are O(1) in-memory hash lookups.
-            $userid      = false;
-            $wasmatched  = false;
-            $wascreated  = false;
-            $lcclientid  = strtolower(trim((string)$clientid));
-
-            // ── 1a. Primary match ────────────────────────────────────────────
-            if ($matchmethod === 'studentid') {
-                // Idnumber first (SMS-synced), then username.
-                if (isset($moodleuserbyidnumber[$lcclientid])) {
-                    $userid = $moodleuserbyidnumber[$lcclientid];
-                    $wasmatched = true;
-                } else if (isset($moodleuserbyusername[$lcclientid])) {
-                    $userid = $moodleuserbyusername[$lcclientid];
-                    $wasmatched = true;
-                }
-            } else {
-                // Email mode: look up the student's email, then find Moodle account.
-                $email = $studentemailmap[$clientid] ?? '';
-                if ($email !== '' && isset($moodleuserbyemail[$email])) {
-                    $userid = $moodleuserbyemail[$email];
-                    $wasmatched = true;
-                }
-            }
-
-            // ── 1b. Cross-mode fallback ──────────────────────────────────────
-            // FIX-AUTOENROL-MATCH-FALLBACK (v4.9.172): if primary match failed,
-            // try the other method before attempting account creation.  This prevents
-            // false 'createfailed' when a student's email changed but their Moodle
-            // account still uses the clientid as username/idnumber (extremely common
-            // on sites with previous imports), or vice-versa.
-            $matchedbyfallback = false;
-            if ($userid === false) {
-                if ($matchmethod === 'studentid') {
-                    // Studentid-mode fallback: try email.
-                    $email = $studentemailmap[$clientid] ?? '';
-                    if ($email !== '' && isset($moodleuserbyemail[$email])) {
-                        $userid = $moodleuserbyemail[$email];
-                        $wasmatched = true;
-                        $matchedbyfallback = true;
-                    }
-                } else {
-                    // Email-mode fallback: try idnumber, then username (client ID).
-                    if (isset($moodleuserbyidnumber[$lcclientid])) {
-                        $userid = $moodleuserbyidnumber[$lcclientid];
-                        $wasmatched = true;
-                        $matchedbyfallback = true;
-                    } else if (isset($moodleuserbyusername[$lcclientid])) {
-                        $userid = $moodleuserbyusername[$lcclientid];
-                        $wasmatched = true;
-                        $matchedbyfallback = true;
-                    }
-                }
-            }
-
-            if ($wasmatched) {
-                if ($matchedbyfallback) {
-                    $totalmatchedfallback++;
-                    $diagentry['phase2_fallback']++;
-                } else {
-                    $totalmatched++;
-                    $diagentry['phase1_matched']++;
-                }
-            }
-
-            // Phase 2 — if no existing account found, create one automatically.
-            // (v4.9.161: account creation for all RTOs regardless of whether
-            // students were already in Moodle.)
-            $useemail = '';   // Initialised here so the enrolfailed catch can reference it safely
-            if ($userid === false) {
-                $details  = $studentdetailsmap[$clientid] ?? null;
-
-                // Resolve email: prefer real email from NAT00085, otherwise placeholder.
-                $natemail = '';
-                if (array_key_exists($clientid, $studentemailmap)) {
-                    $natemail = $studentemailmap[$clientid];
-                }
-                if ($natemail === '' && $details) {
-                    $natemail = strtolower(trim($details->email ?? ''));
-                }
-                $useemail = ($natemail !== '')
-                    ? $natemail
-                    : ($lcclientid . '@no-email.placeholder');
-
-                // FIX-AUTOENROL-PLACEHOLDER-COLLISION (v4.9.173): if $useemail (real or
-                // placeholder) already belongs to an active Moodle account, use that account
-                // rather than trying to create a duplicate.  Without this check, a second
-                // import run for the same students would call user_create_user() with an
-                // email that was stored in the first run → duplicate-email exception →
-                // 'createfailed' for every student on the second run.
-                if ($useemail !== '' && isset($moodleuserbyemail[$useemail])) {
-                    $userid    = $moodleuserbyemail[$useemail];
-                    $wasmatched = true;
-                    $matchedbyfallback = true;
-                    $totalmatchedfallback++;
-                    $diagentry['phase2_fallback']++;
-                    // Skip to Phase 3 — no account creation needed.
-                    goto phase3;
-                }
-
-                // FIX-AUTOENROL-USERNAME-COLLISION (v5.2.12): A user whose username
-                // matches this clientid may already exist even when none of the
-                // earlier lookup maps matched them — e.g. the account was created by
-                // a previous import that used a different match method, or an admin
-                // created the account manually.  Without this check,
-                // user_create_user() hits the mdl_user_mneuse_uix unique constraint
-                // (mnethostid + username) and throws a DB duplicate-entry exception,
-                // which the catch block below then counts as 'createfailed' and skips
-                // the student entirely — leaving them un-enrolled.
-                // Fix: do a direct DB lookup by username before attempting creation.
-                // If the account already exists, reuse it and jump straight to Phase 3.
-                $existingbyusername = $DB->get_record(
-                    'user',
-                    ['username' => $lcclientid, 'deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id],
-                    'id',
-                    IGNORE_MISSING
-                );
-                if ($existingbyusername) {
-                    $userid            = (int)$existingbyusername->id;
-                    $wasmatched        = true;
-                    $matchedbyfallback = true;
-                    $totalmatchedfallback++;
-                    $diagentry['phase2_fallback']++;
-                    goto phase3;
-                }
-
-                // NAT files store names in UPPERCASE — convert to Title Case.
-                $firstnamevalue = $details
-                    ? ucwords(mb_strtolower(trim($details->firstname ?? 'Student')))
-                    : 'Student';
-                $lastnamevalue  = $details
-                    ? ucwords(mb_strtolower(trim($details->familyname ?? $lcclientid)))
-                    : $lcclientid;
-
-                $newuser              = new \stdClass();
-                $newuser->auth        = 'manual';
-                $newuser->confirmed   = 1;
-                $newuser->mnethostid  = $CFG->mnet_localhost_id;
-                $newuser->username    = $lcclientid;
-                $newuser->idnumber    = (string)$clientid;
-                $newuser->firstname   = $firstnamevalue;
-                $newuser->lastname    = $lastnamevalue;
-                $newuser->email       = $useemail;
-                $newuser->lang        = $CFG->lang ?? 'en';
-                // FIX-AUTOENROL-PASSWORD-POLICY (v4.9.163): Use policy-compliant password.
-                // random_string() returns only [a-z0-9] and fails Moodle's standard
-                // password policy (requires uppercase + non-alphanumeric chars) — causing
-                // user_create_user() to throw a moodle_exception on every account creation
-                // attempt, silently counting every student as 'createfailed'.
-                $newuser->password    = local_rtocompliance_generate_policy_password();
-
-                // Suppress system emails for placeholder addresses so bounces
-                // don't fill the mail queue.
-                $newuser->emailstop = ($natemail === '') ? 1 : 0;
-
-                try {
-                    $newuser->id = user_create_user($newuser, true, false);
-                    // Force password change on first login — the admin-generated password
-                    // is random and never shown to the student.  This ensures they set their
-                    // own password when they first log in via the Moodle login page.
-                    set_user_preference('auth_forcepasswordchange', 1, $newuser->id);
-                    // Register in lookup maps so subsequent quals find this account.
-                    // Each map may be null if it isn't used by the active match method,
-                    // so guard with is_array() to avoid fatal errors.
-                    if (is_array($moodleuserbyidnumber)) {
-                        $moodleuserbyidnumber[$lcclientid] = (int)$newuser->id;
-                    }
-                    if (is_array($moodleuserbyusername)) {
-                        $moodleuserbyusername[$lcclientid] = (int)$newuser->id;
-                    }
-                    if (is_array($moodleuserbyemail) && $useemail !== '') {
-                        $moodleuserbyemail[$useemail] = (int)$newuser->id;
-                    }
-                    $userid     = (int)$newuser->id;
-                    $wascreated = true;
-                    $totalcreated++;
-                    $diagentry['phase2_created']++;
-                } catch (\Exception $e) {
-                    // FIX-AUTOENROL-USERNAME-COLLISION (v5.2.12): If user_create_user()
-                    // throws a duplicate-key exception for this username (race condition
-                    // or a case the pre-create lookup above missed), try to recover by
-                    // fetching the existing account and continuing to Phase 3 rather than
-                    // silently skipping the student and leaving them un-enrolled.
-                    $isduplicateusername = (stripos($e->getMessage(), 'Duplicate entry') !== false
-                        && stripos($e->getMessage(), 'mneuse_uix') !== false);
-                    if ($isduplicateusername) {
-                        $recovereduser = $DB->get_record(
-                            'user',
-                            ['username' => $lcclientid, 'deleted' => 0, 'mnethostid' => $CFG->mnet_localhost_id],
-                            'id',
-                            IGNORE_MISSING
-                        );
-                        if ($recovereduser) {
-                            debugging(
-                                'local_rtocompliance auto-enrol: user_create_user() duplicate for '
-                                    . 'clientid=' . $clientid . ' — recovered existing userid=' . $recovereduser->id,
-                                DEBUG_DEVELOPER
-                            );
-                            $userid            = (int)$recovereduser->id;
-                            $wasmatched        = true;
-                            $matchedbyfallback = true;
-                            $totalmatchedfallback++;
-                            $diagentry['phase2_fallback']++;
-                            goto phase3;
-                        }
-                    }
-                    // For all other create failures, log and skip as before.
-                    debugging(
-                        'local_rtocompliance auto-enrol: user_create_user() failed for '
-                        . 'clientid=' . $clientid . ': ' . $e->getMessage(),
-                        DEBUG_DEVELOPER
-                    );
-                    $totalskipnouser++;
-                    $diagentry['phase2_createfailed']++;
-                    $aeskipped[] = [
-                        'clientid' => $clientid,
-                        'name'     => $studentnamemap[$clientid] ?? $lcclientid,
-                        'email'    => $useemail,
-                        'reason'   => 'createfailed',
-                        'qual'     => $qualcode,
-                    ];
-                    continue;
-                }
-            }
-
-            // Phase 3 — enrol the resolved user into EVERY unit course in the category.
-            // FIX-AUTOENROL-CATEGORIES (v4.9.179): one student → enrolled into all
-            // unit courses that belong to the selected qualification category.
-            phase3:
-            // FIX-USI-FROM-NAT: record the USI for this matched/created student so
-            // it can be batch-written to local_rtocompliance_students after the loop.
-            if ($userid && !empty($clientidtousi[$clientid])) {
-                $usitowrite[(int)$userid] = $clientidtousi[$clientid];
-            }
-            // DOB-FROM-NAT: similarly record DOB so it is written to dateofbirth.
-            if ($userid && !empty($clientidtodob[$clientid])) {
-                $dobtowrite[(int)$userid] = $clientidtodob[$clientid];
-            }
-
-            // FIX-SYNC-PROFILE (v5.2.27): Create the student profile row in
-            // local_rtocompliance_students SYNCHRONOUSLY so the student appears in
-            // Student Records immediately after doenrol — not after Moodle cron fires.
-            //
-            // Previously, profile creation relied on process_enrolment_task(action='create')
-            // being queued by the enrolment observer and then executed by Moodle cron.
-            // If cron was slow or hadn't run since doenrol, enrolled students were visible
-            // in course participants but completely invisible in Student Records — the admin
-            // would have to wait (or manually trigger cron) to see them.
-            //
-            // This pre-creation is intentionally minimal (AVETMISS defaults only).
-            // process_enrolment_task(action='create') — still queued via the observer —
-            // will later fill in the RTO enrolment records (unit/qual linkage, commencing ID
-            // etc.) and will safely skip the INSERT because the profile already exists.
-            if ($userid && !isset($profilesensured[(int)$userid])) {
-                $profilesensured[(int)$userid] = true;
-                if (!$DB->record_exists('local_rtocompliance_students', ['userid' => (int)$userid])) {
-                    // FIX-NAT00080-AVETMISS-DEMOGRAPHICS (v5.9.316): pull staging demographics.
-                    $stg3 = $DB->get_record_sql(
-                        "SELECT sex, suburb, state, indigenousstatus, labourforcestatus, highestschoollevel, languageathome, countryofbirth, disabilityflag, prioreducationflag, atschoolflag
-                           FROM {local_rtocompliance_avetmiss_student}
-                          WHERE clientid = :cid
-                          ORDER BY importid DESC
-                          LIMIT 1",
-                        ['cid' => (string)$clientid],
-                        IGNORE_MISSING
-                    );
-                    $sex3 = strtoupper(trim((string)($stg3->sex ?? '')));
-                    $syncstud                      = new \stdClass();
-                    $syncstud->userid              = (int)$userid;
-                    $syncstud->clientid            = (string)$clientid;
-                    $syncstud->usi                 = $clientidtousi[$clientid] ?? '';
-                    $syncstud->usiverified         = 0;
-                    $syncstud->indigenousstatus    = ($stg3 && $stg3->indigenousstatus !== null && $stg3->indigenousstatus !== '') ? $stg3->indigenousstatus : '@';
-                    $syncstud->countryofbirth      = ($stg3 && !empty($stg3->countryofbirth)     && $stg3->countryofbirth !== '@@@@') ? $stg3->countryofbirth : '1101';
-                    $syncstud->languageathome      = ($stg3 && !empty($stg3->languageathome)     && !preg_match('/^[@\s]+$/', (string)$stg3->languageathome)) ? $stg3->languageathome : '1201';
-                    $syncstud->englishproficiency  = '@';  // Removed from AVETMISS Release 8.
-                    $syncstud->disabilityflag      = ($stg3 && !empty($stg3->disabilityflag)     && $stg3->disabilityflag !== '@') ? $stg3->disabilityflag : 'N';
-                    $syncstud->highestschoollevel  = ($stg3 && $stg3->highestschoollevel !== null && $stg3->highestschoollevel !== '') ? $stg3->highestschoollevel : '@@';
-                    $syncstud->labourforcestatus   = ($stg3 && $stg3->labourforcestatus !== null && $stg3->labourforcestatus !== '') ? $stg3->labourforcestatus : '@@';
-                    $syncstud->studyreason         = '@@';
-                    $syncstud->prioreducationflag  = ($stg3 && !empty($stg3->prioreducationflag) && $stg3->prioreducationflag !== '@') ? $stg3->prioreducationflag : '@';
-                    $syncstud->sex                 = in_array($sex3, ['M', 'F', 'X'], true) ? $sex3 : '@';
-                    $syncstud->suburb              = ($stg3 && !empty($stg3->suburb)) ? $stg3->suburb : null;
-                    $syncstud->statecode           = ($stg3 && !empty($stg3->state)) ? $stg3->state : null;
-                    $syncstud->atschoolflag        = ($stg3 && !empty($stg3->atschoolflag) && in_array($stg3->atschoolflag, ['Y', 'N'], true)) ? $stg3->atschoolflag : 'N';
-                    $syncstud->surveycontactstatus = 'N';
-                    $syncstud->profilecomplete     = 0;
-                    $syncstud->timecreated         = time();
-                    $syncstud->timemodified        = time();
-                    try {
-                        $DB->insert_record('local_rtocompliance_students', $syncstud);
-                    } catch (\dml_exception $esync) {
-                        // Race: observer task ran concurrently and beat us to the insert. Fine.
-                        debugging(
-                            'rtocompliance doenrol FIX-SYNC-PROFILE: race on userid='
-                            . $userid . ': ' . $esync->getMessage(),
-                            DEBUG_DEVELOPER
-                        );
-                    }
-                }
-            }
-
-            // FIX-AUTOENROL-UPDATE-PLACEHOLDER-NAMES (v4.9.180): If this account was
-            // auto-created in a previous run with a placeholder name ("Student" +
-            // clientid) because NAT00080 was absent, and we now have the real name
-            // from the cross-import lookup above, update the Moodle user profile so
-            // the participant list shows the student's actual name.
-            $details2 = $studentdetailsmap[$clientid] ?? null;
-            if ($details2 && $userid) {
-                $realfirst = ucwords(mb_strtolower(trim($details2->firstname ?? '')));
-                $reallast  = ucwords(mb_strtolower(trim($details2->familyname ?? '')));
-                if ($realfirst !== '' || $reallast !== '') {
-                    $existinguser = $DB->get_record('user', ['id' => $userid], 'id, firstname, lastname');
-                    if (
-                        $existinguser
-                            && (strtolower($existinguser->firstname) === 'student'
-                                || strtolower($existinguser->lastname) === strtolower($lcclientid))
-                    ) {
-                        $upd = new \stdClass();
-                        $upd->id = $userid;
-                        if ($realfirst !== '') {
-                            $upd->firstname = $realfirst;
-                        }
-                        if ($reallast !== '') {
-                            $upd->lastname  = $reallast;
-                        }
-                        $DB->update_record('user', $upd);
-                    }
-                }
-            }
-            $anynewenrolment = false;
-            foreach ($instancebycourse as $cid => $inst) {
-                // ENROL-UNIT-ACCURATE (v5.9.57): when targeted_enrol is checked, only enrol
-                // this student into courses whose idnumber matches one of their NAT unit codes.
-                // Courses with no idnumber are always enrolled (backward-compatible fallback for
-                // unit courses that haven't had their ID number configured yet).
-                if ($targetedenrol) {
-                    $cucode = $courseidnumber[$cid] ?? '';
-                    if ($cucode !== '' && !isset($allstudentunits[(string)$clientid][$cucode])) {
-                        $diagentry['phase3_skipped_nonat']++;
-                        continue;  // Student has no NAT00120 record for this unit — skip
-                    }
-                }
-                if (isset($enrolledbycourse[$cid][$userid])) {
-                    $diagentry['phase3_already']++;
-                    // FIX-COMPLETION-EXISTING (v5.2.29): Student is already enrolled in
-                    // this unit course but may still be missing a course_completions row
-                    // (e.g. they were enrolled before v5.2.27, or doenrol is being re-run
-                    // with the same import to trigger the retroactive profile fix).
-                    // Write the completion record now if the NAT file has a competent
-                    // outcome for this student+unit and no completion exists yet.
-                    $natunitcode = $courseidnumber[$cid] ?? '';
-                    if ($natunitcode !== '' && isset($natoutcomemap[$clientid][$natunitcode])) {
-                        $natdata   = $natoutcomemap[$clientid][$natunitcode];
-                        $competent = ['20', '51', '60', '81']; // A-P1-1 (v5.9.387): canonical competent set (was wrongly incl. 41/53/61/85).
-                        if (in_array(trim((string)($natdata['outcome'] ?? '')), $competent, true)) {
-                            $endts = 0;
-                            $dstr  = (string)($natdata['enddate'] ?? '');
-                            if (strlen($dstr) === 8) {
-                                $ed = (int)substr($dstr, 0, 2);
-                                $em = (int)substr($dstr, 2, 2);
-                                $ey = (int)substr($dstr, 4, 4);
-                                if ($ed > 0 && $em >= 1 && $em <= 12 && $ey >= 2000) {
-                                    $ts = mktime(12, 0, 0, $em, $ed, $ey);
-                                    if ($ts !== false && $ts > 0) {
-                                        $endts = (int)$ts;
-                                    }
-                                }
-                            }
-                            $ctime = $endts > 0 ? $endts : time();
-                            try {
-                                $existcc = $DB->get_record(
-                                    'course_completions',
-                                    ['userid' => $userid, 'course' => $cid],
-                                    'id, timecompleted'
-                                );
-                                if (!$existcc) {
-                                    $DB->insert_record(
-                                        'course_completions',
-                                        (object)[
-                                            'userid'        => $userid,
-                                            'course'        => $cid,
-                                            'timeenrolled'  => time(),
-                                            'timestarted'   => time(),
-                                            'timecompleted' => $ctime,
-                                            'reaggregate'   => 0,
-                                        ]
-                                    );
-                                } else if (empty($existcc->timecompleted)) {
-                                    $DB->set_field(
-                                        'course_completions',
-                                        'timecompleted',
-                                        $ctime,
-                                        ['id' => $existcc->id]
-                                    );
-                                }
-                            } catch (\Exception $ecc) {
-                                debugging(
-                                    'rtocompliance doenrol FIX-COMPLETION-EXISTING: '
-                                        . 'course_completions write failed userid=' . $userid
-                                    . ' course=' . $cid . ': ' . $ecc->getMessage(),
-                                    DEBUG_DEVELOPER
-                                );
-                            }
-                            // Queue the complete task so local_rtocompliance_enrolments.outcomeidentifier
-                            // is updated from '70' (Continuing) to the correct NAT outcome on cron.
-                            if (class_exists('\local_rtocompliance\task\process_enrolment_task')) {
-                                \local_rtocompliance\task\process_enrolment_task::queue_if_not_pending(
-                                    [
-                                        'action'   => 'complete',
-                                        'userid'   => (int)$userid,
-                                        'courseid' => (int)$cid,
-                                    ]
-                                );
-                            }
-                        }
-                    }
-                    continue;   // Already enrolled in this specific unit course
-                }
-                try {
-                    if (!LOCAL_RTOCOMPLIANCE_ENROL_WRITES_DISABLED) {
-                        $enrolplugin->enrol_user($inst, $userid, $studentroleid, time(), 0);
-                    }
-                    $enrolledbycourse[$cid][$userid] = true;
-                    $totalenrolled++;
-                    if (isset($archivecourseidset[$cid])) {
-                        $totalarchiveenrolled++;
-                    }
-                    $diagentry['phase3_enrolled']++;
-                    $anynewenrolment = true;
-
-                    // ROLLBACK-TRACK (v5.2.9): record this enrolment so it can be reversed.
-                    $rbid = 0;
-                    try {
-                        $rbid = (int)$DB->insert_record(
-                            'local_rtocompliance_enrol_rollback',
-                            (object)[
-                                'importid'     => $importid,
-                                'userid'       => (int)$userid,
-                                'courseid'     => (int)$cid,
-                                'enrolid'      => (int)$inst->id,
-                                'user_created' => $wascreated ? 1 : 0,
-                                'cc_id'        => 0,
-                                'cc_inserted'  => 0,
-                                'timecreated'  => time(),
-                            ]
-                        );
-                    } catch (\Exception $erb) {
-                        debugging(
-                            'rtocompliance rollback-track: insert failed userid=' . $userid
-                            . ' courseid=' . $cid . ': ' . $erb->getMessage(),
-                            DEBUG_DEVELOPER
-                        );
-                    }
-
-                    // NAT-FIX-5.2.4 (NAT-COMPLETION): If the NAT file recorded a competent
-                    // outcome for this student+unit, mark the Moodle course as complete now.
-                    // This populates {course_completions} so generate_course_certs.php can
-                    // find students without requiring separate Moodle completion tracking.
-                    $natunitcode = $courseidnumber[$cid] ?? '';
-                    if ($natunitcode !== '' && isset($natoutcomemap[$clientid][$natunitcode])) {
-                        $natdata    = $natoutcomemap[$clientid][$natunitcode];
-                        // FIX-COMPETENT-5.2.13: Added '41' (Satisfactorily Completed – VETiS/school-based)
-                        // and '85' (Non-assessable Satisfactorily Completed) to competent outcomes.
-                        // FIX-COMPETENT-5.2.15: Removed '52' (RPL Not Granted) — a student who was
-                        // DENIED RPL has not demonstrated competency and must not be marked complete.
-                        $competent  = ['20', '51', '60', '81']; // A-P1-1 (v5.9.387): canonical competent set (was wrongly incl. 41/53/61/85).
-                        if (in_array(trim((string)($natdata['outcome'] ?? '')), $competent, true)) {
-                            $endts  = 0;
-                            $dstr   = (string)($natdata['enddate'] ?? '');
-                            if (strlen($dstr) === 8) {
-                                $ed = (int)substr($dstr, 0, 2);
-                                $em = (int)substr($dstr, 2, 2);
-                                $ey = (int)substr($dstr, 4, 4);
-                                if ($ed > 0 && $em >= 1 && $em <= 12 && $ey >= 2000) {
-                                    $ts = mktime(12, 0, 0, $em, $ed, $ey);
-                                    if ($ts !== false && $ts > 0) {
-                                        $endts = (int)$ts;
-                                    }
-                                }
-                            }
-                            $ctime = $endts > 0 ? $endts : time();
-                            try {
-                                $existcc = $DB->get_record(
-                                    'course_completions',
-                                    ['userid' => $userid, 'course' => $cid],
-                                    'id, timecompleted'
-                                );
-                                if (!$existcc) {
-                                    $newccid = (int)$DB->insert_record(
-                                        'course_completions',
-                                        (object)[
-                                            'userid'        => $userid,
-                                            'course'        => $cid,
-                                            'timeenrolled'  => time(),
-                                            'timestarted'   => time(),
-                                            'timecompleted' => $ctime,
-                                            'reaggregate'   => 0,
-                                        ]
-                                    );
-                                    if ($rbid && $newccid) {
-                                        $DB->update_record(
-                                            'local_rtocompliance_enrol_rollback',
-                                            (object)['id' => $rbid, 'cc_id' => $newccid, 'cc_inserted' => 1]
-                                        );
-                                    }
-                                } else if (empty($existcc->timecompleted)) {
-                                    $DB->set_field(
-                                        'course_completions',
-                                        'timecompleted',
-                                        $ctime,
-                                        ['id' => $existcc->id]
-                                    );
-                                    if ($rbid && $existcc->id) {
-                                        $DB->update_record(
-                                            'local_rtocompliance_enrol_rollback',
-                                            (object)['id' => $rbid, 'cc_id' => (int)$existcc->id, 'cc_inserted' => 0]
-                                        );
-                                    }
-                                }
-                            } catch (\Exception $ecc) {
-                                debugging(
-                                    'rtocompliance doenrol NAT-COMPLETION: course_completions '
-                                        . 'write failed userid=' . $userid . ' course=' . $cid
-                                    . ': ' . $ecc->getMessage(),
-                                    DEBUG_DEVELOPER
-                                );
-                            }
-                            // FIX-DOENROL-OUTCOME (v5.2.24): Doenrol inserts into course_completions
-                            // directly — this bypasses the standard Moodle course_completed event so
-                            // the observer never queues a 'complete' task.  Queue it explicitly here
-                            // so that local_rtocompliance_enrolments.outcomeidentifier is updated
-                            // from '70' (Continuing) to the correct NAT outcome on the next cron run.
-                            if (class_exists('\local_rtocompliance\task\process_enrolment_task')) {
-                                \local_rtocompliance\task\process_enrolment_task::queue_if_not_pending(
-                                    [
-                                        'action'   => 'complete',
-                                        'userid'   => (int)$userid,
-                                        'courseid' => (int)$cid,
-                                    ]
-                                );
-                            }
-                        }
-                    }
-                } catch (\Exception $e) {
-                    debugging(
-                        'local_rtocompliance auto-enrol: enrol_user() failed for userid='
-                        . $userid . ' courseid=' . $cid . ': ' . $e->getMessage(),
-                        DEBUG_DEVELOPER
-                    );
-                    $totalskipnouser++;
-                    $diagentry['phase3_enrolfailed']++;
-                    $aeskipped[] = [
-                        'clientid' => $clientid,
-                        'name'     => $studentnamemap[$clientid] ?? $lcclientid,
-                        'email'    => $useemail ?? '',
-                        'reason'   => 'enrolfailed',
-                        'qual'     => $qualcode,
-                        'errmsg'   => $e->getMessage(),
-                    ];
-                }
-            }
-            if (!$anynewenrolment) {
-                $totalskipalready++;   // Student was already in every unit in this category
-            }
-        }
-
-        // DIAG: push this qualification's counters into the log.
-        $diaglog[] = $diagentry;
-    }
-
-    // FIX-USI-FROM-NAT: batch-write USI values from the NAT staging table into
-    // local_rtocompliance_students.  This runs synchronously after all enrolments so
-    // that USIs are visible immediately in Student Records without requiring a separate
-    // data-entry step.
-    //
-    // Rules:
-    // • Existing profile with empty USI  → update USI + timemodified.
-    // • Existing profile with a USI already → skip (don't overwrite verified data).
-    // • No profile yet (task still queued) → pre-create a minimal record so
-    // process_enrolment_task finds it and leaves USI intact.
-    if (!empty($usitowrite)) {
-        foreach ($usitowrite as $uid => $usi) {
-            $existing = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id, usi');
-            if ($existing) {
-                if (empty($existing->usi)) {
-                    $DB->update_record(
-                        'local_rtocompliance_students',
-                        (object)[
-                            'id'           => $existing->id,
-                            'usi'          => $usi,
-                            'timemodified' => time(),
-                        ]
-                    );
-                }
-            } else {
-                // Profile doesn't exist yet — pre-create with USI so the queued task
-                // finds the record and skips re-creating it (preserving the USI).
-                $newstud                      = new \stdClass();
-                $newstud->userid              = $uid;
-                $newstud->clientid            = '';
-                $newstud->usi                 = $usi;
-                $newstud->usiverified         = 0;
-                $newstud->indigenousstatus    = '@';
-                $newstud->countryofbirth      = '1101';
-                $newstud->languageathome      = '1201';
-                $newstud->englishproficiency  = '@';
-                $newstud->disabilityflag      = 'N';
-                $newstud->highestschoollevel  = '@@';
-                $newstud->labourforcestatus   = '@@';
-                $newstud->studyreason         = '@@';
-                $newstud->prioreducationflag  = '@';
-                $newstud->sex                 = '@';
-                $newstud->surveycontactstatus = 'N';
-                $newstud->atschoolflag        = 'N';
-                $newstud->profilecomplete     = 0;
-                $newstud->timecreated         = time();
-                $newstud->timemodified        = time();
-                try {
-                    $DB->insert_record('local_rtocompliance_students', $newstud);
-                } catch (\dml_exception $e) {
-                    // Duplicate key — process_enrolment_task ran concurrently.
-                    // Try to update the now-existing record if USI is still empty.
-                    $existing2 = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id, usi');
-                    if ($existing2 && empty($existing2->usi)) {
-                        $DB->update_record(
-                            'local_rtocompliance_students',
-                            (object)[
-                                'id'           => $existing2->id,
-                                'usi'          => $usi,
-                                'timemodified' => time(),
-                            ]
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    // DOB-FROM-NAT: batch-write DOB values from the NAT staging table into
-    // local_rtocompliance_students.dateofbirth.  Mirrors the USI write-back above.
-    // Rules:
-    // • Only writes if dateofbirth is currently 0 or NULL (never overwrites existing data).
-    // • Converts DDMMYYYY string → Unix timestamp (noon UTC to avoid timezone boundary issues).
-    if (!empty($dobtowrite)) {
-        foreach ($dobtowrite as $uid => $dobstr) {
-            if (strlen($dobstr) !== 8 || !ctype_digit($dobstr)) {
-                continue;
-            }
-            $dd = (int)substr($dobstr, 0, 2);
-            $mm = (int)substr($dobstr, 2, 2);
-            $yy = (int)substr($dobstr, 4, 4);
-            if ($dd < 1 || $dd > 31 || $mm < 1 || $mm > 12 || $yy < 1900 || $yy > 2100) {
-                continue;
-            }
-            $ts = gmmktime(12, 0, 0, $mm, $dd, $yy);
-            if ($ts === false) {
-                continue; // Version 6.3.10: negative (pre-1970) is valid.
-            }
-            $existing = $DB->get_record('local_rtocompliance_students', ['userid' => $uid], 'id, dateofbirth');
-            if ($existing && (empty($existing->dateofbirth) || (int)$existing->dateofbirth === 0)) {
-                $DB->update_record(
-                    'local_rtocompliance_students',
-                    (object)[
-                        'id'           => $existing->id,
-                        'dateofbirth'  => (int)$ts,
-                        'timemodified' => time(),
-                    ]
-                );
-            }
-        }
-    }
-
-    // FIX-RETROACTIVE-PROFILES (v5.2.27): Create Student Records profiles for any
-    // course-enrolled users in the selected qualification categories who still don't
-    // have a local_rtocompliance_students row — regardless of which import run enrolled
-    // them.  This catches students enrolled before v5.2.27 whose profiles were never
-    // created because (a) cron hadn't fired yet at the time, or (b) process_enrolment_task
-    // returned early because the course wasn't in Qual Builder / nationally recognised at
-    // that time.  The repair is intentionally lightweight: AVETMISS defaults only (same as
-    // process_enrolment_created), and clientid is left empty since we can't reliably derive
-    // it from the Moodle user record alone.  process_enrolment_task(action='create') — still
-    // queued per normal observer flow — will later fill in qual/unit linkage and commencing ID.
-    $allcategoryids = array_values(array_unique(array_filter(array_map('intval', $categoryids))));
-    if (!empty($allcategoryids)) {
-        [$catinsql, $catinparams] = $DB->get_in_or_equal($allcategoryids, SQL_PARAMS_NAMED, 'rpcat');
-        $enrolleduserids = $DB->get_fieldset_sql(
-            "SELECT DISTINCT ue.userid
-               FROM {user_enrolments} ue
-               JOIN {enrol} e          ON e.id = ue.enrolid
-               JOIN {course} c         ON c.id = e.courseid
-              WHERE c.category $catinsql
-                AND ue.status = 0
-                AND e.enrol = 'manual'",
-            $catinparams
-        );
-        if (!empty($enrolleduserids)) {
-            foreach ($enrolleduserids as $rpuid) {
-                $rpuid = (int)$rpuid;
-                if ($rpuid <= 0) {
-                    continue;
-                }
-                if ($DB->record_exists('local_rtocompliance_students', ['userid' => $rpuid])) {
-                    continue;
-                }
-                // Retroactive profiles: clientid unknown, use pure AVETMISS defaults.
-                $rpstud                      = new \stdClass();
-                $rpstud->userid              = $rpuid;
-                $rpstud->clientid            = '';
-                $rpstud->usi                 = '';
-                $rpstud->usiverified         = 0;
-                $rpstud->indigenousstatus    = '@';
-                $rpstud->countryofbirth      = '1101';
-                $rpstud->languageathome      = '1201';
-                $rpstud->englishproficiency  = '@';
-                $rpstud->disabilityflag      = 'N';
-                $rpstud->highestschoollevel  = '@@';
-                $rpstud->labourforcestatus   = '@@';
-                $rpstud->studyreason         = '@@';
-                $rpstud->prioreducationflag  = '@';
-                $rpstud->sex                 = '@';
-                $rpstud->surveycontactstatus = 'N';
-                $rpstud->atschoolflag        = 'N';
-                $rpstud->profilecomplete     = 0;
-                $rpstud->timecreated         = time();
-                $rpstud->timemodified        = time();
-                try {
-                    $DB->insert_record('local_rtocompliance_students', $rpstud);
-                } catch (\dml_exception $erp) {
-                    // Duplicate key — process_enrolment_task raced us. Fine.
-                    debugging(
-                        'rtocompliance doenrol FIX-RETROACTIVE-PROFILES: race on userid='
-                        . $rpuid . ': ' . $erp->getMessage(),
-                        DEBUG_DEVELOPER
-                    );
-                }
-            }
-        }
-    }
-
-    // Store the per-student skip report in the session so the results page can render it.
-    // Keyed by importid so it survives page refresh and parallel imports.
-    $SESSION->{'rtoc_ae_report_' . $importid} = json_encode(
-        [
-            'totalenrolled'         => $totalenrolled,
-            'totalarchiveenrolled'  => $totalarchiveenrolled,
-            'totalcreated'          => $totalcreated,
-            'totalmatched'          => $totalmatched,
-            'totalmatched_fallback' => $totalmatchedfallback,
-            'totalskipalready'      => $totalskipalready,
-            'enrolledQualcodes'     => $enrolledqualcodes,
-            'skipped'               => $aeskipped,
-            'matchMethod'           => $matchmethod,
-            'diagLog'               => $diaglog,
-            'diagImportId'          => $importid,
-            'diagMatchMethod'       => $matchmethod,
-        ]
-    );
-
-    $totalskipped    = $totalskipnostudent + $totalskipnoemail + $totalskipnouser;
-    $totalallmatched = $totalmatched + $totalmatchedfallback;
-
-    // Build a human-readable match breakdown for the flash message.
-    $matchparts = [];
-    if ($totalmatched > 0) {
-        $matchparts[] = $totalmatched . ' matched by ' . ($matchmethod === 'studentid' ? 'student ID' : 'email');
-    }
-    if ($totalmatchedfallback > 0) {
-        $matchparts[] = $totalmatchedfallback . ' matched by ' . ($matchmethod === 'studentid' ? 'email (fallback)' : 'student ID (fallback)');
-    }
-    if ($totalcreated > 0) {
-        $matchparts[] = $totalcreated . ' new Moodle account' . ($totalcreated !== 1 ? 's' : '') . ' created';
-    }
-    $createdpart = !empty($matchparts) ? ' (' . implode(', ', $matchparts) . ')' : '';
-
-    $archivepart = ($totalarchiveenrolled > 0)
-        ? ' (incl. ' . $totalarchiveenrolled . ' archive course enrolment' . ($totalarchiveenrolled !== 1 ? 's' : '') . ')'
-        : '';
-    if ($totalenrolled > 0 && $totalskipped === 0) {
-        $msg = $totalenrolled . ' unit enrolment(s) completed across Moodle courses' . $archivepart . '.' . $createdpart;
-    } else if ($totalenrolled > 0) {
-        $msg = $totalenrolled . ' student(s) enrolled' . $archivepart . $createdpart . '. ' . $totalskipped . ' student(s) could not be processed — see the skip report below.';
-    } else {
-        $msg = 'No students were enrolled. ';
-        if ($totalskipalready > 0) {
-            $msg .= $totalskipalready . ' student(s) were already enrolled. ';
-        }
-        $msg .= 'See the skip report below for details.';
-    }
-    if ($totalskipterminal > 0) {
-        $msg .= ' ' . $totalskipterminal . ' student(s) were skipped because all their units have terminal outcomes'
-            . ' (completed, withdrawn, RPL, credit transfer, etc.) — use <strong>Backfill Qual Builder</strong>'
-            . ' to create Student Records for these students without Moodle enrolment.';
-    }
-
-    // Store auto-unhidden category IDs in the session so the results page can offer
-    // to re-hide them (put the archive categories back to hidden from students).
-    global $SESSION;
-    if (!empty($autounhiddencatids)) {
-        $SESSION->rtoc_auto_unhidden_cats = array_unique($autounhiddencatids);
-    }
-
-    // Pre-filter the results page to the first enrolled qual code so the admin
-    // lands directly on those enrolments instead of seeing all 3000+ records.
-    $redirectsearch = !empty($enrolledqualcodes) ? reset($enrolledqualcodes) : '';
-
-    redirect(
-        new moodle_url(
-            '/local/rtocompliance/data_import.php',
-            [
-                'importid'       => $importid,
-                'tab'            => 'enrolments',
-                'autoenrol_done' => 1,
-                'enrolled'       => $totalenrolled,
-                'search'         => $redirectsearch,
-            ]
-        ),
-        $msg,
-        null,
-        \core\output\notification::NOTIFY_SUCCESS
-    );
-}
-
-// ─── CSV download for the per-student skip report ─────────────────────────────
-// GET ?action=ae_skipcsv&importid=N — must be before any output.
-if ($action === 'ae_skipcsv' && $importid) {
-    global $SESSION;
-    $reportkey = 'rtoc_ae_report_' . $importid;
-    $report    = !empty($SESSION->$reportkey) ? json_decode($SESSION->$reportkey, true) : null;
-    if ($report && !empty($report['skipped'])) {
-        $csvmatchmethod  = $report['matchMethod'] ?? 'email';
-        $reasonlabels = [
-            'nostudent'   => 'No student demographics record (NAT00085 not uploaded)',
-            'noemail'     => 'No email address in student record',
-            'nouser'      => ($csvmatchmethod === 'studentid')
-                ? 'No Moodle account found with this student number as username'
-                : 'No matching active Moodle account found (email not found in Moodle)',
-            'createfailed' => 'Could not create Moodle account (username already taken by a different user — check Moodle for a duplicate)',
-        ];
-        $filename = 'skipped_students_import_' . $importid . '.csv';
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Pragma: no-cache');
-        echo "\xEF\xBB\xBF";   // UTF-8 BOM for Excel compatibility
-        echo "Client ID,Student Name,Email Address,Reason Not Enrolled,Qualification Code\n";
-        foreach ($report['skipped'] as $s) {
-            $row = [
-                '"' . str_replace('"', '""', $s['clientid'] ?? '') . '"',
-                '"' . str_replace('"', '""', $s['name'] ?? '') . '"',
-                '"' . str_replace('"', '""', $s['email'] ?? '') . '"',
-                '"' . str_replace('"', '""', $reasonlabels[$s['reason'] ?? ''] ?? ($s['reason'] ?? '')) . '"',
-                '"' . str_replace('"', '""', $s['qual'] ?? '') . '"',
-            ];
-            echo implode(',', $row) . "\n";
-        }
-        exit;
-    }
-    // Report expired or not found — fall through to normal page.
 }
 
 // GET ?action=export_quality_csv&importid=N — export flagged students as CSV. Must be before any output.
@@ -8278,7 +3959,9 @@ if ($action === 'export_quality_csv' && $importid) {
     header('Content-Disposition: attachment; filename="' . $dlfilename . '"');
     header('Pragma: no-cache');
     echo "\xEF\xBB\xBF";
-    echo "Client ID,Name,Email,Missing USI,Missing DOB,Missing Sex\n";
+    echo implode(',', array_map(fn($k) => get_string($k, 'local_rtocompliance'), [
+        'dataimport_clientid', 'dataimport_name', 'dataimport_email', 'di_csv_missing_usi', 'di_csv_missing_dob', 'di_csv_missing_sex',
+    ])) . "\n";
     foreach ($dqexp as $fl) {
         $flissues = json_decode($fl->dataissuefields ?? '[]', true) ?: [];
         $flname = trim(($fl->firstname ?? '') . ' ' . ($fl->familyname ?? '')) ?: $fl->name;
@@ -8307,7 +3990,9 @@ if ($action === 'export_unmatched' && $importid) {
     header('Content-Disposition: attachment; filename="' . $dlfilename . '"');
     header('Pragma: no-cache');
     echo "\xEF\xBB\xBF";
-    echo "Client ID,Name,Email,Qualification Codes in File\n";
+    echo implode(',', array_map(fn($k) => get_string($k, 'local_rtocompliance'), [
+        'dataimport_clientid', 'dataimport_name', 'dataimport_email', 'di_csv_qualcodes',
+    ])) . "\n";
     foreach ($unmatched as $u) {
         $urow = [
             '"' . str_replace('"', '""', $u['clientid'])  . '"',
@@ -8318,200 +4003,6 @@ if ($action === 'export_unmatched' && $importid) {
         echo implode(',', $urow) . "\n";
     }
     exit;
-}
-
-// ─── FIX-REPAIRNAMES (v4.9.183) ──────────────────────────────────────────────
-// POST ?action=repairnames — scan every Moodle account that was auto-created with
-// a placeholder name ("Student" + clientid) and update it with the real name from
-// the avetmiss_student table (any import, not just the current one).  Handles the
-// common case where NAT00080 was in a different import batch than NAT00120, or
-// where the first enrolment run pre-dated the NAT00080 upload.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'repairnames' && confirm_sesskey()) {
-    require_once($CFG->libdir . '/moodlelib.php');
-
-    // FIX-REPAIRNAMES-ROBUST (v4.9.187): Previous version did string-level clientid
-    // matching which silently failed when the NAT00080 and NAT00120 batches used
-    // different leading-zero padding (e.g. '5776' vs '0000005776').  New approach:
-    //
-    // 1. Load ALL avetmiss_student records into PHP memory.
-    // 2. Index each by its NUMERIC clientid (all leading zeros stripped) so
-    // any padding difference is invisible to the lookup.
-    // 3. For records where firstname/familyname are null, fall back to parsing
-    // the always-populated 'name' column (stored as "SURNAME, FIRSTNAME"
-    // or "SURNAME FIRSTNAME" depending on SMS vendor).
-    // 4. Also try matching placeholder accounts by username (= lowercase clientid)
-    // in addition to idnumber, in case idnumber was not set on some accounts.
-
-    // ── Step 1: build name lookup map from ALL avetmiss_student records ────────
-    // FIX-REPAIRNAMES-ORDER (v5.9.79): added ORDER BY importid DESC so that when a clientid
-    // appears in multiple imports, the most-recent import's name wins instead of an arbitrary one.
-    $allstudentrecs = $DB->get_records_sql(
-        "SELECT id, clientid, name, firstname, familyname, email
-           FROM {local_rtocompliance_avetmiss_student}
-          ORDER BY importid DESC"
-    );
-
-    // Key: stripped numeric clientid (no leading zeros).
-    // Value: ['firstname', 'familyname', 'email'].
-    $namemap = [];
-    foreach ($allstudentrecs as $s) {
-        $numid = ltrim((string)$s->clientid, '0') ?: '0';
-        if (isset($namemap[$numid])) {
-            continue;
-        }   // Keep first (= most-recent importid, DESC ordered)
-
-        $first = trim($s->firstname ?? '');
-        $last  = trim($s->familyname ?? '');
-
-        // Fallback: parse the combined 'name' field when individual fields are absent.
-        // Formats seen in the wild: "SURNAME, FIRSTNAME" or "SURNAME FIRSTNAME".
-        if ($first === '' && $last === '' && !empty(trim($s->name ?? ''))) {
-            $combined = trim($s->name);
-            if (strpos($combined, ',') !== false) {
-                [$last, $first] = array_map('trim', explode(',', $combined, 2));
-            } else if (strpos($combined, ' ') !== false) {
-                $parts = explode(' ', $combined, 2);
-                $last  = trim($parts[0]);
-                $first = trim($parts[1]);
-            } else {
-                $last = $combined;
-            }
-        }
-
-        if ($first === '' && $last === '') {
-            continue;
-        }
-
-        $namemap[$numid] = [
-            'firstname'  => $first,
-            'familyname' => $last,
-            'email'      => $s->email ?? null,
-        ];
-    }
-
-    // ── Step 2: find placeholder Moodle accounts ───────────────────────────────
-    // Match by firstname='Student'.  Also accept accounts where lastname looks
-    // like a raw clientid (all-digit, length 4-12) in case idnumber was cleared.
-    $placeholders = $DB->get_records_select(
-        'user',
-        "firstname = 'Student'",
-        [],
-        '',
-        'id, username, idnumber, firstname, lastname, email'
-    );
-
-    $fixed   = 0;
-    $scanned = count($placeholders);
-
-    foreach ($placeholders as $u) {
-        // Determine the numeric clientid to look up.
-        // Prefer idnumber; fall back to username (auto-enrol sets both to clientid).
-        $rawid = (string)($u->idnumber !== '' ? $u->idnumber : $u->username);
-        $numid = ltrim($rawid, '0') ?: '0';
-
-        $entry = $namemap[$numid] ?? null;
-        if (!$entry) {
-            continue;
-        }
-
-        $realfirst = ucwords(mb_strtolower(trim($entry['firstname'])));
-        $reallast  = ucwords(mb_strtolower(trim($entry['familyname'])));
-        if ($realfirst === '' && $reallast === '') {
-            continue;
-        }
-
-        $upd = new \stdClass();
-        $upd->id = $u->id;
-        if ($realfirst !== '') {
-            $upd->firstname = $realfirst;
-        }
-        if ($reallast !== '') {
-            $upd->lastname  = $reallast;
-        }
-        // Repair placeholder email if a real address is available.
-        if (!empty($entry['email']) && strpos($u->email ?? '', '@no-email.placeholder') !== false) {
-            $upd->email = $entry['email'];
-        }
-        $DB->update_record('user', $upd);
-        $fixed++;
-    }
-
-    // ── Step 3: redirect with a clear result message ───────────────────────────
-    $redirecturl = new moodle_url(
-        '/local/rtocompliance/data_import.php',
-        $importid ? ['importid' => $importid] : []
-    );
-    $natcount = count($namemap);
-    if ($fixed > 0) {
-        $msg = $fixed . ' student account' . ($fixed !== 1 ? 's' : '') . ' updated with real names.';
-        $msgtype = \core\output\notification::NOTIFY_SUCCESS;
-    } else if ($scanned > 0 && $natcount > 0) {
-        $msg = 'Found ' . $natcount . ' student name record(s) in NAT00080 data, but none matched the '
-             . $scanned . ' placeholder account(s). '
-             . 'This can happen if the student IDs in NAT00080 differ from those used when accounts were created. '
-             . 'Please contact support with this information.';
-        $msgtype = \core\output\notification::NOTIFY_WARNING;
-    } else if ($scanned > 0) {
-        $msg = 'No NAT00080 name data found in the database for the ' . $scanned . ' placeholder account(s). '
-             . 'Upload an import that includes the NAT00080 file, then click Fix Student Names again.';
-        $msgtype = \core\output\notification::NOTIFY_WARNING;
-    } else {
-        $msg = 'No placeholder accounts found — all student names are already set correctly.';
-        $msgtype = \core\output\notification::NOTIFY_SUCCESS;
-    }
-    redirect($redirecturl, $msg, 8, $msgtype);
-}
-
-// ─── Hide archive categories (POST action=hide_archive_cats) ──────────────────
-// Re-hides Moodle course categories that were auto-unhidden during a NAT import
-// enrolment run.  The IDs are read from $SESSION->rtoc_auto_unhidden_cats which
-// is populated by the doenrol handler.  This is safe to call any number of times.
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'hide_archive_cats' && confirm_sesskey()) {
-    global $SESSION;
-    $catidsraw = $SESSION->rtoc_auto_unhidden_cats ?? [];
-    unset($SESSION->rtoc_auto_unhidden_cats); // Consume immediately so the card disappears
-
-    $hidden  = 0;
-    $failed  = 0;
-    $errors  = [];
-    foreach ($catidsraw as $catidvalue) {
-        $catidvalue = (int)$catidvalue;
-        if ($catidvalue <= 0) {
-            continue;
-        }
-        try {
-            $catobj = core_course_category::get($catidvalue, IGNORE_MISSING);
-            if ($catobj) {
-                $catobj->update(['visible' => 0]);
-                $hidden++;
-            }
-        } catch (Throwable $hideex) {
-            $failed++;
-            $errors[] = 'Category ' . $catidvalue . ': ' . $hideex->getMessage();
-        }
-    }
-
-    $importid   = optional_param('importid', 0, PARAM_INT);
-    $redirectto = new moodle_url(
-        '/local/rtocompliance/data_import.php',
-        [
-            'importid'       => $importid,
-            'tab'            => 'enrolments',
-            'autoenrol_done' => 1,
-        ]
-    );
-
-    if ($failed === 0 && $hidden > 0) {
-        $msg     = $hidden . ' archive categor' . ($hidden === 1 ? 'y' : 'ies') . ' hidden from students successfully.';
-        $msgtype = \core\output\notification::NOTIFY_SUCCESS;
-    } else if ($hidden === 0 && $failed === 0) {
-        $msg     = 'No archive categories to re-hide (may have already been hidden or the session expired).';
-        $msgtype = \core\output\notification::NOTIFY_WARNING;
-    } else {
-        $msg     = $hidden . ' hidden, ' . $failed . ' failed: ' . implode('; ', $errors);
-        $msgtype = \core\output\notification::NOTIFY_ERROR;
-    }
-    redirect($redirectto, $msg, 6, $msgtype);
 }
 
 // ── QUAL-CATEGORY MAP: live search AJAX (v5.4.0) ─────────────────────────────
@@ -8666,797 +4157,30 @@ if ($action === 'qcm_children') {
 // ─── Output ───────────────────────────────────────────────────────────────────
 
 echo $OUTPUT->header();
-echo local_rtocompliance_render_nav_header('Data Import', null, null, 'data_import');
+echo local_rtocompliance_render_nav_header(get_string('di_nav_dataimport', 'local_rtocompliance'), null, null, 'data_import');
 
+// The page shell (heading + shortcuts row). v5.9.372 DATA-IMPORT-DECLUTTER: only
+// "Verify NAT Data" remains in the shortcuts row.
 echo html_writer::start_div('compliance-container');
-echo html_writer::start_div('compliance-header');
-echo html_writer::tag('h2', get_string('dataimport_title', 'local_rtocompliance'));
-echo html_writer::end_div();
+echo $OUTPUT->render_from_template('local_rtocompliance/data_import_shell', [
+    'verifyurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']))->out(false),
+]);
 
-// ── Shortcuts row ─────────────────────────────────────────────────────────────
-// v5.9.372 DATA-IMPORT-DECLUTTER: only "Verify NAT Data" remains. "Backfill Student
-// Records" created Moodle accounts — removed now the import is data-only.
-echo '<div class="mb-3 d-flex flex-wrap" style="gap:.5rem;">';
-echo html_writer::link(
-    new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']),
-    '&#10003; Verify NAT Data',
-    ['class' => 'btn btn-outline-secondary btn-sm', 'title' => 'Read-only check: which students in your files are already in your system']
-);
-echo '</div>';
-
-// ── AUTO-ENROL WIZARD ─────────────────────────────────────────────────────────
-// Shown after a successful NAT import as optional Step 3.
-// Groups enrolment records from the just-completed import by qualification code
-// and lets the admin map each qual to a Moodle course for bulk enrolment.
-if ($action === 'autoenrol' && $importid) {
-    // Read session vars we need before write_close().
-    $p2matchmethod = (($SESSION->rtocompliance_nat_match_method ?? 'email') === 'studentid') ? 'studentid' : 'email';
-    \core\session\manager::write_close();
-    require_once($CFG->libdir . '/enrollib.php');
-
-    // ── 1. Archive index health check ──────────────────────────────────────────
-    $p2archivecount = 0;
-    try {
-        $p2archivecount = $DB->count_records('local_rtocompliance_archive_index');
-    } catch (Exception $e) {
-    }
-    $p2archiveadminurl = (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'archive_index']))->out(false);
-
-    // Phase 3: Stale index check — warn if rebuilt more than 30 days ago.
-    $p2indexbuiltat = '';
-    $p2indexisstale = false;
-    $p2indexdaysold = 0;
-    try {
-        $p2indexbuiltat = local_rtocompliance_archive_get_meta('last_rebuilt');
-    } catch (Exception $e) {
-    }
-    if ($p2archivecount > 0 && $p2indexbuiltat !== '' && is_numeric($p2indexbuiltat)) {
-        $p2indexdaysold = (int)floor((time() - (int)$p2indexbuiltat) / 86400);
-        $p2indexisstale = ($p2indexdaysold > 30);
-    }
-
-    // ── 2. Qual → Family map (defined in Phase 1 helpers above) ────────────────
-    $p2qualtofamily = local_rtocompliance_qual_to_family();
-
-    // ── 3. Load enrolments + group by family + year + sem ──────────────────────
-    // Dedup by client_id so each student counts once per family+period group.
-    $p2groups = []; // Gkey → [family, year, sem, qualcodes_map, cid_map, studentcount]
-    try {
-        $p2enrolrs = $DB->get_recordset_sql(
-            "SELECT qualcode, startdate, clientid
-               FROM {local_rtocompliance_avetmiss_enrolment}
-              WHERE importid = :importid
-                AND " . $DB->sql_isnotempty('local_rtocompliance_avetmiss_enrolment', 'qualcode', false, true) . "
-              ORDER BY qualcode, startdate",
-            ['importid' => $importid]
-        );
-        foreach ($p2enrolrs as $p2er) {
-            $p2qcupper = strtoupper(trim((string)$p2er->qualcode));
-            $p2family  = $p2qualtofamily[$p2qcupper] ?? '';
-
-            // Extract year+sem from DDMMYYYY start date.
-            $p2sd   = trim((string)($p2er->startdate ?? ''));
-            $p2year = 0;
-            $p2sem = '';
-            if (strlen($p2sd) === 8) {
-                $p2mon = (int)substr($p2sd, 2, 2);
-                $p2yr  = (int)substr($p2sd, 4, 4);
-                if ($p2yr >= 2000 && $p2mon >= 1 && $p2mon <= 12) {
-                    $p2year = $p2yr;
-                    $p2sem  = ($p2mon <= 6) ? 'S1' : 'S2';
-                }
-            }
-
-            // Unknown families get their own bucket per qual code so they
-            // appear as separate MANUAL cards rather than being merged.
-            $p2gkey = ($p2family !== '' ? $p2family : '__unk__' . $p2qcupper)
-                    . '|||' . $p2year . '|||' . $p2sem;
-
-            if (!isset($p2groups[$p2gkey])) {
-                $p2groups[$p2gkey] = [
-                    'family'       => $p2family,
-                    'year'         => $p2year,
-                    'sem'          => $p2sem,
-                    '_qcodes'      => [],
-                    '_cids'        => [],
-                    '_qc_cids'     => [], // Qualcode → [clientid => true]
-                    'studentcount' => 0,
-                ];
-            }
-            $p2groups[$p2gkey]['_qcodes'][$p2qcupper] = true;
-            // Track per-qual-code client IDs so groups can be split later.
-            $p2groups[$p2gkey]['_qc_cids'][$p2qcupper][$p2er->clientid] = true;
-            if (!isset($p2groups[$p2gkey]['_cids'][$p2er->clientid])) {
-                $p2groups[$p2gkey]['_cids'][$p2er->clientid] = true;
-                $p2groups[$p2gkey]['studentcount']++;
-            }
-        }
-        $p2enrolrs->close();
-    } catch (Exception $e) {
-        /* safe */
-    }
-
-    // Flatten qualcodes; compute per-qc student counts; drop dedup maps.
-    foreach ($p2groups as &$p2g) {
-        $p2g['qualcodes'] = array_keys($p2g['_qcodes']);
-        sort($p2g['qualcodes']);
-        $p2g['_qc_studentcounts'] = [];
-        foreach ($p2g['_qc_cids'] as $p2fqc => $p2fcids) {
-            $p2g['_qc_studentcounts'][$p2fqc] = count($p2fcids);
-        }
-        unset($p2g['_qcodes'], $p2g['_cids'], $p2g['_qc_cids']);
-    }
-    unset($p2g);
-
-    // ── 3b. Qual-code-aware group splitting ─────────────────────────────────────
-    // When a family group spans multiple qual codes AND the archive index has a
-    // distinct qual-code-matched category for each, split the group into one
-    // sub-group per qual code so each auto-routes independently.
-    // Example: "customs_broking 2023 S2" with ABC12345+ABC12345 students splits
-    // into two AUTO cards pointing to their respective archive categories.
-    $p2splitkeys = [];
-    foreach ($p2groups as $p2gk => $p2g) {
-        if (count($p2g['qualcodes']) < 2) {
-            continue;
-        }
-        if ($p2g['family'] === '' || $p2g['year'] === 0) {
-            continue;
-        }
-
-        // Fetch archive candidates for this period.
-        try {
-            $p2sarchrows = $DB->get_records(
-                'local_rtocompliance_archive_index',
-                [
-                    'family' => $p2g['family'],
-                    'year'   => $p2g['year'],
-                    'sem'    => $p2g['sem'],
-                ]
-            );
-        } catch (Exception $e) {
-            $p2sarchrows = [];
-        }
-        if (count($p2sarchrows) < 2) {
-            continue;
-        }
-
-        // Map each qual code to the archive whose fullpath contains it (1-to-1).
-        $p2qctoarch = [];
-        foreach ($p2g['qualcodes'] as $p2sqc) {
-            $p2smatched = [];
-            foreach ($p2sarchrows as $p2sar) {
-                $p2shay = strtoupper(($p2sar->fullpath ?? '') . ' ' . ($p2sar->categoryname ?? ''));
-                if (strpos($p2shay, strtoupper($p2sqc)) !== false) {
-                    $p2smatched[] = $p2sar;
-                }
-            }
-            if (count($p2smatched) === 1) {
-                $p2qctoarch[$p2sqc] = $p2smatched[0];
-            }
-        }
-
-        // Only split when EVERY qual code has exactly one unique archive match.
-        if (count($p2qctoarch) !== count($p2g['qualcodes'])) {
-            continue;
-        }
-        $p2splitcatids = array_map(fn($ar) => $ar->categoryid, $p2qctoarch);
-        if (count(array_unique($p2splitcatids)) !== count($p2splitcatids)) {
-            continue;
-        }
-
-        // All clear — replace the combined group with per-qual-code sub-groups.
-        $p2splitkeys[] = $p2gk;
-        foreach ($p2qctoarch as $p2sqc2 => $p2sarch2) {
-            $p2subkey = $p2gk . '|||split|||' . $p2sqc2;
-            $p2groups[$p2subkey] = [
-                'family'              => $p2g['family'],
-                'year'                => $p2g['year'],
-                'sem'                 => $p2g['sem'],
-                'qualcodes'           => [$p2sqc2],
-                '_qc_studentcounts'   => [$p2sqc2 => $p2g['_qc_studentcounts'][$p2sqc2] ?? 0],
-                'studentcount'        => $p2g['_qc_studentcounts'][$p2sqc2] ?? 0,
-                '_preresolved_arch'   => $p2sarch2, // Archive already matched — skip DB lookup
-            ];
-        }
-    }
-    foreach ($p2splitkeys as $p2sk) {
-        unset($p2groups[$p2sk]);
-    }
-
-    // ── 4. Archive index lookup + AUTO / REVIEW / MANUAL classification ─────────
-    foreach ($p2groups as $p2gk => &$p2g) {
-        $p2g['archive_row']  = null;
-        $p2g['course_count'] = 0;
-        $p2g['enrol_count']  = 0;
-        $p2g['cat_visible']  = 0;
-
-        // ── Archive lookup + active-row selection ────────────────────────────────
-        // Pre-resolved split sub-groups (from step 3b) already have their archive;
-        // all other groups go through the normal DB lookup path.
-        $p2activerow      = null;
-        $p2qcresolved     = false;
-        $p2annualfallback = false;
-
-        if (isset($p2g['_preresolved_arch'])) {
-            // Split sub-group: archive was matched by qual code in step 3b.
-            $p2activerow      = $p2g['_preresolved_arch'];
-            $p2qcresolved     = true;
-        } else {
-            if ($p2g['family'] === '') {
-                $p2g['status']        = 'manual';
-                $p2g['status_reason'] = 'Qualification code(s) not in the qualification&rarr;family map. '
-                    . 'Add them under <strong>Archive family map</strong> in the plugin settings '
-                    . '(one "CODE = family" per line).';
-                continue;
-            }
-
-            if ($p2g['year'] === 0) {
-                $p2g['status']        = 'manual';
-                $p2g['status_reason'] = 'No valid start date in NAT00120 for this group. Cannot determine year/semester.';
-                continue;
-            }
-
-            // Look up archive index — exact year+sem first, then annual (sem='') fallback.
-            // RTOs sometimes name categories without a semester suffix (e.g. "CB Archive 2014")
-            // which gets indexed as sem=''. NAT groups always derive S1/S2 from startdate, so
-            // without the fallback those annual categories would never match.
-            $p2archrows = [];
-            try {
-                $p2archrows = $DB->get_records(
-                    'local_rtocompliance_archive_index',
-                    [
-                        'family' => $p2g['family'],
-                        'year'   => $p2g['year'],
-                        'sem'    => $p2g['sem'],
-                    ]
-                );
-                if (empty($p2archrows) && $p2g['sem'] !== '') {
-                    // Annual fallback: category was indexed without a semester suffix.
-                    $p2archrows = $DB->get_records(
-                        'local_rtocompliance_archive_index',
-                        [
-                            'family' => $p2g['family'],
-                            'year'   => $p2g['year'],
-                            'sem'    => '',
-                        ]
-                    );
-                    $p2annualfallback = !empty($p2archrows);
-                }
-            } catch (Exception $e) {
-                /* safe */
-            }
-
-            if (empty($p2archrows)) {
-                $p2period = $p2g['year'] . ($p2g['sem'] !== '' ? ' ' . $p2g['sem'] : '');
-                $p2g['status']        = 'manual';
-                $p2g['status_reason'] = 'No archive category indexed for <strong>'
-                    . htmlspecialchars($p2g['family'], ENT_QUOTES) . ' ' . htmlspecialchars($p2period, ENT_QUOTES)
-                    . '</strong>. '
-                    . '<a href="' . s($p2archiveadminurl) . '">Rebuild the archive index</a> if the Moodle category exists.';
-                continue;
-            }
-
-            // Prefer is_active=1; fall back to qual-code tie-break for single-qual groups.
-            foreach ($p2archrows as $p2ar) {
-                if ((int)$p2ar->is_active === 1) {
-                    $p2activerow = $p2ar;
-                    break;
-                }
-            }
-
-            // Qual-code tie-break: when there is no is_active=1 row AND there are
-            // multiple candidates, check whether the group's qual code(s) appear in
-            // each candidate's fullpath.  Only applies when exactly one candidate matches
-            // (multi-qual-code groups are already split into sub-groups in step 3b).
-            if (!$p2activerow && count($p2archrows) > 1 && !empty($p2g['qualcodes'])) {
-                $p2qcmatched = [];
-                foreach ($p2archrows as $p2ar) {
-                    $p2haystack = strtoupper(($p2ar->fullpath ?? '') . ' ' . ($p2ar->categoryname ?? ''));
-                    foreach ($p2g['qualcodes'] as $p2qc) {
-                        if ($p2qc !== '' && strpos($p2haystack, strtoupper($p2qc)) !== false) {
-                            $p2qcmatched[] = $p2ar;
-                            break;
-                        }
-                    }
-                }
-                if (count($p2qcmatched) === 1) {
-                    $p2activerow  = $p2qcmatched[0];
-                    $p2qcresolved = true;
-                }
-            }
-
-            if (!$p2activerow) {
-                $p2g['status']      = 'review';
-                $p2g['archive_row'] = reset($p2archrows);
-                if (count($p2archrows) === 1) {
-                    $p2inactname = $p2g['archive_row']->fullpath ?? $p2g['archive_row']->categoryname;
-                    $p2g['status_reason'] = 'Archive category <strong>' . htmlspecialchars($p2inactname, ENT_QUOTES)
-                        . '</strong> exists but is marked inactive (is_active = 0). '
-                        . 'Enable it in the <a href="' . s($p2archiveadminurl) . '">Archive Index</a> page.';
-                } else {
-                    $p2g['status_reason'] = count($p2archrows) . ' archive categories found for this period but none is '
-                        . 'marked active. Resolve the conflict in the <a href="' . s($p2archiveadminurl) . '">Archive Index</a> page.';
-                }
-                continue;
-            }
-        } // End else (normal DB lookup path)
-
-        $p2g['qual_code_resolved'] = $p2qcresolved;
-        $p2g['archive_row']        = $p2activerow;
-        $p2g['annual_fallback']    = $p2annualfallback;
-
-        // Check category visibility, course count, enrolment methods.
-        try {
-            $p2g['cat_visible']  = (int)$DB->get_field('course_categories', 'visible', ['id' => (int)$p2activerow->categoryid]);
-            $p2g['course_count'] = (int)$DB->count_records('course', ['category' => (int)$p2activerow->categoryid, 'visible' => 1]);
-            if ($p2g['course_count'] > 0) {
-                $p2g['enrol_count'] = (int)$DB->count_records_select(
-                    'enrol',
-                    "courseid IN (SELECT id FROM {course} WHERE category = :catid AND visible = 1) AND status = 0",
-                    ['catid' => (int)$p2activerow->categoryid]
-                );
-            }
-        } catch (Exception $e) {
-            /* safe */
-        }
-
-        if ($p2g['cat_visible'] == 0 && $p2g['course_count'] > 0 && $p2g['enrol_count'] > 0) {
-            // Category is hidden but otherwise ready — will be auto-unhidden at enrolment time.
-            $p2g['status']        = 'auto';
-            $p2g['status_reason'] = 'Category is currently hidden in Moodle — it will be made visible automatically when you click Enrol.';
-        } else if ($p2g['cat_visible'] == 0 && $p2g['course_count'] === 0) {
-            $p2g['status']        = 'review';
-            $p2g['status_reason'] = 'Archive category is hidden and has no visible courses inside it. Make the category and its courses visible in Moodle before enrolling.';
-        } else if ($p2g['cat_visible'] == 0 && $p2g['enrol_count'] === 0) {
-            $p2g['status']        = 'review';
-            $p2g['status_reason'] = 'Archive category is hidden and its courses have no active manual enrolment methods. Make the category visible and add a manual enrolment method to its courses.';
-        } else if ($p2g['course_count'] === 0) {
-            $p2g['status']        = 'review';
-            $p2g['status_reason'] = 'Archive category found but has no visible courses.';
-        } else if ($p2g['enrol_count'] === 0) {
-            $p2g['status']        = 'review';
-            $p2g['status_reason'] = 'Archive category has visible courses but no active manual enrolment methods.';
-        } else {
-            $p2g['status']        = 'auto';
-            $p2g['status_reason'] = '';
-        }
-    }
-    unset($p2g);
-
-    // ── 5. Sample students (up to 3 names per group, for display only) ────────────
-    // BUG-FIX v5.9.0: table was incorrectly named avetmiss_client (does not exist);
-    // column was incorrectly named lastname (column is familyname). Fixed to use the
-    // actual avetmiss_student table with the correct firstname + familyname columns.
-    $p2samples = [];
-    try {
-        $p2srs = $DB->get_recordset_sql(
-            "SELECT e.qualcode, e.startdate, e.clientid, s.firstname, s.familyname, s.name
-               FROM {local_rtocompliance_avetmiss_enrolment} e
-               JOIN {local_rtocompliance_avetmiss_student}   s
-                 ON s.clientid = e.clientid AND s.importid = e.importid
-              WHERE e.importid = :importid
-              ORDER BY e.qualcode, e.startdate, s.familyname",
-            ['importid' => $importid]
-        );
-        foreach ($p2srs as $p2sr) {
-            $p2sqcup = strtoupper(trim((string)$p2sr->qualcode));
-            $p2sfam  = $p2qualtofamily[$p2sqcup] ?? '';
-            $p2ssd   = trim((string)($p2sr->startdate ?? ''));
-            $p2syear = 0;
-            $p2ssem = '';
-            if (strlen($p2ssd) === 8) {
-                $p2smon = (int)substr($p2ssd, 2, 2);
-                $p2syr = (int)substr($p2ssd, 4, 4);
-                if ($p2syr >= 2000 && $p2smon >= 1 && $p2smon <= 12) {
-                    $p2syear = $p2syr;
-                    $p2ssem = ($p2smon <= 6) ? 'S1' : 'S2';
-                }
-            }
-            $p2sk = ($p2sfam !== '' ? $p2sfam : '__unk__' . $p2sqcup) . '|||' . $p2syear . '|||' . $p2ssem;
-            if (!isset($p2samples[$p2sk]) || count($p2samples[$p2sk]) < 3) {
-                // Prefer firstname+familyname; fall back to composite name from NAT00080.
-                $p2nm = trim(($p2sr->firstname ?? '') . ' ' . ($p2sr->familyname ?? ''));
-                if ($p2nm === '' || $p2nm === ' ') {
-                    $p2nm = trim($p2sr->name ?? '');
-                }
-                if ($p2nm !== '' && $p2nm !== ' ') {
-                    $p2samples[$p2sk][] = $p2nm;
-                }
-            }
-        }
-        $p2srs->close();
-    } catch (Exception $e) {
-        /* safe */
-    }
-
-    // ── 6. Sort: auto → review → manual; within each group: family, year DESC, sem ──
-    $p2sortord = ['auto' => 0, 'review' => 1, 'manual' => 2];
-    uasort(
-        $p2groups,
-        function ($a, $b) use ($p2sortord) {
-            $sa = $p2sortord[$a['status']] ?? 2;
-            $sb = $p2sortord[$b['status']] ?? 2;
-            if ($sa !== $sb) {
-                return $sa - $sb;
-            }
-            $fc = strcmp($a['family'], $b['family']);
-            if ($fc !== 0) {
-                return $fc;
-            }
-            if ($b['year'] !== $a['year']) {
-                return $b['year'] - $a['year'];
-            }
-            return strcmp($a['sem'], $b['sem']);
-        }
-    );
-
-    $p2nauto   = count(array_filter($p2groups, fn($g) => $g['status'] === 'auto'));
-    $p2nreview = count(array_filter($p2groups, fn($g) => $g['status'] === 'review'));
-    $p2nmanual = count(array_filter($p2groups, fn($g) => $g['status'] === 'manual'));
-
-    $p2importrec = $DB->get_record('local_rtocompliance_avetmiss', ['id' => $importid]);
-    $p2yearlbl   = $p2importrec && $p2importrec->collectionyear
-        ? $p2importrec->collectionyear . ' Collection' : 'AVETMISS Import';
-
-    $formurl  = new moodle_url('/local/rtocompliance/data_import.php');
-    $skipurl  = new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid]);
-    $p2skipurl = $skipurl->out(false);
-    $p2jsnauto = (int)$p2nauto;
-
-    // ── 7. Render ───────────────────────────────────────────────────────────────
-
-    // Step progress indicator.
-    echo '<div class="rtoc-step-bar mb-4">';
-    echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Upload NAT Files</span></div>';
-    echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-    echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Review &amp; Confirm</span></div>';
-    echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-    echo '<div class="rtoc-step rtoc-step-active"><span class="rtoc-step-num">3</span><span class="rtoc-step-lbl">Enrol into Courses <em class="text-muted">(optional)</em></span></div>';
-    echo '</div>';
-
-    // ── Step 3 context banner ─────────────────────────────────────────────────
-    echo '<div class="alert alert-secondary mb-3 py-2 px-3 small">';
-    echo '<strong>Step 3 — Enrol into Courses (only for currently in-progress students).</strong> ';
-    echo 'This step creates Moodle accounts for students who don\'t have one, enrols them in their unit courses, '
-        . 'and creates their <strong>Student Record</strong> so certificates can be issued.<br>';
-    echo '<strong>Who gets enrolled?</strong> Only students who have at least one unit still ';
-    echo '<strong>in progress</strong> (AVETMISS outcome code <code>70</code> — Continuing Enrolment). ';
-    echo 'These are the students actively working towards their certificate who may be audited by ASQA.<br>';
-    echo '<strong>Who is skipped?</strong> Students with <em>only</em> terminal outcomes — completed (20), ';
-    echo 'withdrawn (40), not-yet-achieved (30), RPL (51/52/53), credit transfer (60/61), etc. ';
-    echo 'These students do not need Moodle access. Use ';
-    $bfurl = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'backfill_records']);
-    echo html_writer::link($bfurl, 'Backfill Qual Builder', ['class' => 'alert-link font-weight-bold']);
-    echo ' instead — it creates Student Records and qualification history for completed/withdrawn students ';
-    echo 'without enrolling them in any course (for certificate re-issue purposes).';
-    echo '</div>';
-
-    // Archive index warning banners.
-    if ($p2archivecount === 0) {
-        echo '<div class="alert alert-danger mb-3">';
-        echo '<strong>&#9888; Archive index is empty &mdash; action required before you can enrol.</strong>';
-        echo '<p class="mb-1 mt-2">The archive index maps your Moodle course categories to qualification families so the importer can automatically match each NAT intake to the right category. '
-           . 'Until the index is built, every intake is classified as <strong>MANUAL</strong> and cannot be auto-enrolled.</p>';
-        echo '<p class="mb-1"><strong>What to do:</strong></p>';
-        echo '<ol class="mb-2">';
-        echo '<li>Click <strong><a href="' . s($p2archiveadminurl) . '">Open Archive Index Manager</a></strong>.</li>';
-        echo '<li>On that page, click the <strong>&ldquo;Rebuild Archive Index&rdquo;</strong> button — it scans your Moodle category tree automatically (takes a few seconds).</li>';
-        echo '<li>If any categories are listed under <em>Unassigned</em>, assign them a qualification family before returning here.</li>';
-        echo '<li>Come back to this page and re-upload your NAT file.</li>';
-        echo '</ol>';
-        echo '<a href="' . s($p2archiveadminurl) . '" class="btn btn-danger btn-sm" title="Open the Archive Index Manager to assign qualification families">Open Archive Index Manager &rarr;</a>';
-        echo '</div>';
-    } else if ($p2indexisstale) {
-        // Phase 3: Stale index warning — non-blocking, just informs the admin.
-        echo '<div class="alert alert-warning mb-3">';
-        echo '<strong>&#9888; Archive index may be out of date</strong>';
-        echo ' (last rebuilt ' . $p2indexdaysold . ' day' . ($p2indexdaysold !== 1 ? 's' : '') . ' ago). ';
-        echo 'If Moodle categories were added or renamed recently, '
-           . '<a href="' . s($p2archiveadminurl) . '">rebuild the archive index</a> to pick them up before enrolling.';
-        echo '</div>';
-    }
-
-    // Summary badges.
-    echo '<div class="d-flex align-items-center flex-wrap mb-3" style="gap:0.6rem">';
-    if ($p2nauto > 0) {
-        echo '<span class="badge badge-success py-2 px-3" style="font-size:0.875rem" title="Auto means these groups are fully matched to a Moodle course and can be enrolled with no admin action.">&#10003; ' . $p2nauto
-           . ' AUTO — ready to enrol</span>';
-    }
-    if ($p2nreview > 0) {
-        echo '<span class="badge badge-warning py-2 px-3" style="font-size:0.875rem" title="Review means a course was found but needs an admin to check or fix it before students can be enrolled.">&#9888; ' . $p2nreview
-           . ' REVIEW — admin action needed</span>';
-    }
-    if ($p2nmanual > 0) {
-        echo '<span class="badge badge-danger py-2 px-3" style="font-size:0.875rem" title="Manual means no matching Moodle course was found. These students are skipped until someone sets them up by hand.">&#10007; ' . $p2nmanual
-           . ' MANUAL — not matched</span>';
-    }
-    if (empty($p2groups)) {
-        echo '<span class="text-muted">No qualification enrolment data found in this import.</span>';
-    }
-    echo '</div>';
-
-    // ── Step 3 plain-language help block ─────────────────────────────────────
-    echo '<div class="card mb-4 border-0 bg-light">';
-    echo '<div class="card-body py-3 px-4">';
-    echo '<h6 class="mb-3"><strong>&#8505; How does Step 3 work? What do the colours mean?</strong></h6>';
-    echo '<div class="row mb-3">';
-
-    echo '<div class="col-md-4 mb-2">';
-    echo '<span class="badge badge-success">&#10003; AUTO</span>';
-    echo '<p class="mb-0 mt-1 small">The Archive Index matched this qualification + year to a Moodle course category '
-        . 'that has at least one visible course. Students in this group will be processed automatically. '
-        . 'No admin action needed — just include the card and click <strong>Enrol Now</strong>.</p>';
-    echo '</div>';
-
-    echo '<div class="col-md-4 mb-2">';
-    echo '<span class="badge badge-warning">&#9888; REVIEW</span>';
-    echo '<p class="mb-0 mt-1 small">A Moodle category was found, but it is either hidden or has no visible courses. '
-        . 'Students cannot be enrolled here until you fix the visibility. '
-        . 'Either make the category / its courses visible in Moodle, or expand the card and choose a different category.</p>';
-    echo '</div>';
-
-    echo '<div class="col-md-4 mb-2">';
-    echo '<span class="badge badge-danger">&#10007; MANUAL</span>';
-    echo '<p class="mb-0 mt-1 small">No matching Moodle category was found in the Archive Index. '
-        . 'Students in MANUAL groups are <strong>skipped entirely</strong> — no accounts created, no enrolments, no Student Records. '
-        . 'Fix by rebuilding the Archive Index, or expand the card and assign a category manually. '
-        . 'Alternatively, use <a href="' . s($bfurl->out(false)) . '">Backfill</a> to add these students to Student Records without course access.</p>';
-    echo '</div>';
-
-    echo '</div>';
-
-    echo '<hr class="my-2">';
-    echo '<h6 class="mb-2"><strong>How does the system match each student to a Moodle account?</strong></h6>';
-    echo '<ol class="mb-2 small pl-4">';
-    echo '<li class="mb-1"><strong>Email match</strong> — finds an existing Moodle account whose email matches the student\'s email from NAT00085. '
-        . 'This is the preferred method when NAT00085 is uploaded.</li>';
-    echo '<li class="mb-1"><strong>Client ID match</strong> — if email fails, looks for a Moodle account whose username or ID number equals the student\'s Client ID.</li>';
-    echo '<li class="mb-1"><strong>Auto-create account</strong> — if no existing account is found by either method, a new Moodle account is created automatically '
-        . '(username = Client ID; email from NAT00085 or a placeholder if none is available).</li>';
-    echo '<li class="mb-1"><strong>Skip</strong> — if account creation fails for a technical reason (very rare), the student is logged in the skip report but not enrolled. '
-        . 'Check the skip report shown after enrolment for names and reasons.</li>';
-    echo '</ol>';
-
-    echo '<hr class="my-2">';
-    echo '<h6 class="mb-2"><strong>What gets created for each enrolled student?</strong></h6>';
-    echo '<ul class="mb-2 small pl-4">';
-    echo '<li>Enrolled into Moodle courses inside the matched category. With <strong>Unit-accurate enrolment</strong> on: only the specific units in their NAT00120 file. With it off: every visible course in the category.</li>';
-    echo '<li>A <strong>Student Record</strong> is created in RTO Compliance so certificates can be issued.</li>';
-    echo '<li><strong>USI and date of birth</strong> from the NAT file are written directly to the Student Record.</li>';
-    echo '<li>If NAT00130 shows a <strong>Competent outcome (code 20)</strong> for a unit, '
-        . 'the matching Moodle course is immediately marked as complete — no manual grading needed.</li>';
-    echo '<li>Students already enrolled in a course are silently skipped (no duplicate enrolments).</li>';
-    echo '</ul>';
-
-    echo '<div class="alert alert-secondary py-2 px-3 mb-0 small">';
-    echo '<strong>For historical students</strong> who have already completed their training and do not need Moodle course access, '
-        . 'skip Step 3 and use ';
-    echo '<a href="' . s($bfurl->out(false)) . '" class="alert-link font-weight-bold">Backfill Student Records</a>';
-    echo ' instead. Backfill reads every student from all your NAT uploads, creates their Student Record '
-        . '(and a Moodle account if needed), and does <strong>not</strong> touch any course enrolments.';
-    echo '</div>';
-
-    echo '</div>'; // card-body
-    echo '</div>'; // Card
-    // ── end help block ────────────────────────────────────────────────────────
-
-    if (!empty($p2groups)) {
-        echo '<form id="rtoc-autoenrol-form" method="post" action="' . $formurl->out(false) . '">';
-        echo '<input type="hidden" name="sesskey"      value="' . sesskey() . '">';
-        echo '<input type="hidden" name="action"       value="doenrol">';
-        echo '<input type="hidden" name="importid"     value="' . (int)$importid . '">';
-        echo '<input type="hidden" name="match_method" value="' . s($p2matchmethod) . '">';
-
-        // ENROL-UNIT-ACCURATE (v5.9.57): Targeted enrolment toggle.
-        // Let the admin choose between "all courses in category" and "only the student's own units".
-        echo '<div class="card mb-3" style="border:1px solid #17a2b8">';
-        echo '<div class="card-body py-2 px-3 d-flex align-items-start flex-wrap" style="gap:0.75rem">';
-        echo '<div class="custom-control custom-switch mt-1 flex-shrink-0">';
-        echo '<input type="checkbox" class="custom-control-input" id="targeted_enrol_toggle" '
-            . 'name="targeted_enrol" value="1" checked>';
-        echo '<label class="custom-control-label" for="targeted_enrol_toggle"></label>';
-        echo '</div>';
-        echo '<div>';
-        echo '<strong style="color:#117a8b">Unit-accurate enrolment</strong> '
-            . '<span class="badge badge-info ml-1">Recommended</span><br>';
-        echo '<small class="text-muted">'
-            . '<strong>On (recommended):</strong> each student is only enrolled into Moodle courses '
-            . 'whose <strong>Course ID number</strong> matches a unit code in their NAT00120 file. '
-            . 'Students are not enrolled into units they are not actually studying.<br>'
-            . '<strong>Off:</strong> every student is enrolled into <em>all</em> visible courses '
-            . 'in the matched category, regardless of their individual unit enrolments.</small>';
-        echo '</div>';
-        echo '</div>';
-        echo '</div>';
-
-        // Human-readable family labels are derived generically from the family slug
-        // (v5.9.457) — e.g. "my_diploma" → "My Diploma". No provider-specific
-        // qualification names are hardcoded; the fallback below humanises any slug.
-        $p2famlabels = [];
-
-        foreach ($p2groups as $p2gk => $p2g) {
-            $p2gfam      = $p2g['family'];
-            $p2gyear     = (int)$p2g['year'];
-            $p2gsem      = $p2g['sem'];
-            $p2gstudents = (int)$p2g['studentcount'];
-            $p2gstatus   = $p2g['status'];
-            $p2gqcstr    = htmlspecialchars(implode(', ', $p2g['qualcodes']), ENT_QUOTES);
-            $p2garchrow  = $p2g['archive_row'];
-            $p2gsamplearr = $p2samples[$p2gk] ?? [];
-
-            $p2gperiod   = ($p2gyear > 0)
-                ? $p2gyear . ($p2gsem !== '' ? ' ' . $p2gsem : '')
-                : 'Unknown period';
-            $p2gfamlbl   = $p2famlabels[$p2gfam]
-                ?? ($p2gfam !== '' ? ucwords(str_replace('_', ' ', $p2gfam)) : 'Unknown (' . $p2gqcstr . ')');
-
-            // Card styling by status.
-            if ($p2gstatus === 'auto') {
-                $p2cardborder = '#28a745';
-                $p2hdrbg     = '#d4edda';
-                $p2hdrcolor  = '#155724';
-                $p2badge     = '<span class="badge badge-success ml-1" title="Ready to enrol automatically. This group is matched to a Moodle course and needs no admin action.">&#10003; AUTO</span>';
-            } else if ($p2gstatus === 'review') {
-                $p2cardborder = '#ffc107';
-                $p2hdrbg     = '#fff3cd';
-                $p2hdrcolor  = '#856404';
-                $p2badge     = '<span class="badge badge-warning ml-1" title="A course was found but needs an admin to check or fix it before these students can be enrolled.">&#9888; REVIEW</span>';
-            } else {
-                $p2cardborder = '#dc3545';
-                $p2hdrbg     = '#f8d7da';
-                $p2hdrcolor  = '#721c24';
-                $p2badge     = '<span class="badge badge-danger ml-1" title="No matching Moodle course was found. These students are skipped until someone sets them up by hand.">&#10007; MANUAL</span>';
-            }
-
-            echo '<div class="card mb-3" style="border:2px solid ' . $p2cardborder . '">';
-            echo '<div class="card-header d-flex justify-content-between align-items-center flex-wrap"'
-               . ' style="background:' . $p2hdrbg . ';color:' . $p2hdrcolor . ';gap:0.5rem">';
-            echo '<div><strong>' . htmlspecialchars($p2gfamlbl, ENT_QUOTES) . '</strong>'
-               . ' &mdash; <strong>' . htmlspecialchars($p2gperiod, ENT_QUOTES) . '</strong>'
-               . ' <span class="text-muted" style="font-size:0.85rem;font-weight:normal">'
-               . '(' . $p2gstudents . ' student' . ($p2gstudents !== 1 ? 's' : '') . ')'
-               . '</span>' . $p2badge . '</div>';
-            echo '<small style="font-size:0.78rem;opacity:0.7">' . $p2gqcstr . '</small>';
-            echo '</div>'; // card-header
-            echo '<div class="card-body py-2 px-3">';
-
-            if ($p2gstatus === 'auto' && $p2garchrow) {
-                // Show matched category details.
-                $p2catpath = htmlspecialchars($p2garchrow->fullpath ?? $p2garchrow->categoryname, ENT_QUOTES);
-                echo '<div class="d-flex align-items-start flex-wrap mb-1" style="gap:1rem">';
-                echo '<div style="min-width:0;flex:1">';
-                echo '<small class="text-muted d-block">Moodle category</small>';
-                echo '<strong>' . $p2catpath . '</strong>';
-                if ($p2g['annual_fallback'] ?? false) {
-                    echo ' <span class="badge badge-info" style="font-size:0.73rem;vertical-align:middle" title="This qualification was matched to its yearly intake category rather than an exact semester, because no exact match was found.">annual intake</span>';
-                }
-                echo '<br><small class="text-muted">'
-                   . $p2g['course_count'] . ' course' . ($p2g['course_count'] !== 1 ? 's' : '')
-                   . ' &nbsp;&#183;&nbsp; '
-                   . $p2g['enrol_count']  . ' enrolment method' . ($p2g['enrol_count'] !== 1 ? 's' : '')
-                   . '</small>';
-                echo '</div>';
-                if (!empty($p2gsamplearr)) {
-                    echo '<div style="font-size:0.82rem;color:#6c757d;align-self:center">';
-                    echo 'e.g. ' . htmlspecialchars(implode(', ', $p2gsamplearr), ENT_QUOTES);
-                    echo '</div>';
-                }
-                echo '</div>';
-
-                // Hidden doenrol inputs — one entry per qual code in this family group,
-                // all pointing to the same archive category and year/sem.
-                foreach ($p2g['qualcodes'] as $p2hqc) {
-                    echo '<input type="hidden" name="qualcodes[]"  value="' . htmlspecialchars($p2hqc, ENT_QUOTES) . '">';
-                    echo '<input type="hidden" name="categories[]" value="' . (int)$p2garchrow->categoryid . '">';
-                    echo '<input type="hidden" name="yearsems[]"   value="' . htmlspecialchars($p2gperiod, ENT_QUOTES) . '">';
-                }
-            } else if ($p2gstatus === 'review') {
-                if ($p2garchrow) {
-                    $p2catpath = htmlspecialchars($p2garchrow->fullpath ?? $p2garchrow->categoryname, ENT_QUOTES);
-                    echo '<small class="text-muted">Matched category:</small> <strong>' . $p2catpath . '</strong><br>';
-                }
-                echo '<div class="alert alert-warning py-1 px-2 mt-1 mb-0" style="font-size:0.85rem">';
-                echo $p2g['status_reason'];
-                echo '</div>';
-            } else { // Manual
-                echo '<div class="alert alert-danger py-1 px-2 mb-0" style="font-size:0.85rem">';
-                echo $p2g['status_reason'];
-                echo '</div>';
-                if (!empty($p2gsamplearr)) {
-                    echo '<small class="text-muted d-block mt-1">';
-                    echo 'Students: ' . htmlspecialchars(implode(', ', $p2gsamplearr), ENT_QUOTES);
-                    echo '</small>';
-                }
-            }
-
-            echo '</div>'; // card-body
-            echo '</div>'; // Card
-        }
-
-        // Submit footer.
-        echo '<div class="d-flex align-items-center flex-wrap mt-3 mb-4" style="gap:1rem">';
-        if ($p2nauto > 0) {
-            echo '<button type="submit" id="rtoc-enrol-submit-btn" class="btn btn-success btn-lg" title="Confirm and enrol the matched students into their courses">';
-            echo '&#10003; Confirm &amp; Enrol (' . $p2nauto . ' intake' . ($p2nauto !== 1 ? 's' : '') . ')</button>';
-        }
-        echo '<a href="' . $skipurl->out() . '" class="btn btn-outline-secondary">';
-        echo 'Skip &mdash; go to import results</a>';
-        if ($p2nauto > 0) {
-            echo '<small class="text-muted">Students without a Moodle account will have one created automatically.</small>';
-        }
-        if ($p2nreview > 0 || $p2nmanual > 0) {
-            // Phase 3: Re-check button — lets admin fix REVIEW/MANUAL issues then quickly reload.
-            $p2recheckurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php',
-                [
-                    'action'   => 'autoenrol',
-                    'importid' => $importid,
-                ]
-            ))->out(false);
-            echo '<a href="' . s($p2recheckurl) . '" class="btn btn-outline-info">&#8635; Re-check after fixing</a>';
-            if ($p2nauto === 0) {
-                echo '<small class="text-muted">Fix REVIEW / MANUAL items above, then re-check to enable enrolment.</small>';
-            }
-        }
-        echo '</div>';
-
-        // Submit guard.
-        $PAGE->requires->js_call_amd('local_rtocompliance/data_import', 'autoenrolGuard', [$p2skipurl, $p2jsnauto]);
-
-        echo '</form>';
-    } // End if !empty($p2groups)
-
-    // Fix Student Names button (outside main form, always shown).
-    $p2repairurl = new moodle_url('/local/rtocompliance/data_import.php');
-    echo '<div class="alert alert-info d-flex align-items-start mt-4 mb-4" style="gap:0.75rem">';
-    echo '<span style="font-size:1.25rem;line-height:1.4">&#9998;</span>';
-    echo '<div>';
-    echo '<strong>Fix placeholder student names now</strong><br>';
-    echo '<span class="text-muted small">If any student accounts still show &ldquo;Student 0000005776&rdquo;, '
-       . 'click the button below. The NAT00080 data from this import is saved and the tool will update '
-       . 'all placeholder accounts immediately.</span>';
-    echo '<br><form method="post" action="' . $p2repairurl->out(false) . '" style="display:inline;margin-top:0.5rem">';
-    echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-    echo '<input type="hidden" name="action"   value="repairnames">';
-    echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-    echo '<button type="submit" class="btn btn-info mt-1" title="Repair student names on the affected records now">Fix Student Names Now</button>';
-    echo '</form>';
-    echo '</div>';
-    echo '</div>';
-
-    // ── CONFIRMATION VIEW ─────────────────────────────────────────────────────────
-    // USI-NOMORE-PICKER (v4.9.158): The USI column picker has been removed entirely.
-    // USI detection now runs silently in the background using the existing auto-detect
-    // algorithm. The admin never needs to make a decision about USI — it is either
-    // found automatically or the import proceeds without it. This matches how other
-    // AVETMISS-compliant student management systems handle USI data.
-} else if ($pendingconfirm && !empty($SESSION->rtocompliance_nat_pending)) {
+// v6.9.0: the retired auto-enrol wizard (action=autoenrol) was removed; that action is
+// intercepted by the retired-actions guard at the top of this file.
+if ($pendingconfirm && !empty($SESSION->rtocompliance_nat_pending)) {
     $pending = $SESSION->rtocompliance_nat_pending;
     $formurl = new moodle_url('/local/rtocompliance/data_import.php');
 
-    // Step bar.
-    echo '<div class="rtoc-step-bar mb-4">';
-    echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Upload NAT Files</span></div>';
-    echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-    echo '<div class="rtoc-step rtoc-step-active"><span class="rtoc-step-num">2</span><span class="rtoc-step-lbl">Review &amp; Confirm</span></div>';
-    echo '<div class="rtoc-step-line"></div>';
-    echo '<div class="rtoc-step"><span class="rtoc-step-num">3</span><span class="rtoc-step-lbl">Enrol into Courses <em class="text-muted">(optional)</em></span></div>';
-    echo '</div>';
-
-    echo '<div class="alert alert-info mb-3 py-2 px-3">';
-    echo '<strong>Step 2 — Review your data, then click Confirm &amp; Import.</strong><br>';
-    echo '<span class="small">Check that the student records below look correct. '
-        . 'When you confirm, all student data is saved to the RTO Compliance database — but <strong>no Moodle accounts are created yet</strong> and <strong>no course enrolments happen yet</strong>. '
-        . 'That is the optional Step 3 (Enrol into Courses), which you can run for current students who need Moodle access. '
-        . 'Historical/completed students who just need certificates do not need Step 3 — use the Backfill tool instead.</span>';
-    echo '</div>';
-
-    echo '<form method="post" action="' . $formurl->out(false) . '">';
-    echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
     // MATCH-METHOD: carry the chosen method through to finalizenat.
     $currentmatchmethod = (($SESSION->rtocompliance_nat_match_method ?? 'email') === 'studentid')
         ? 'studentid' : 'email';
-    echo '<input type="hidden" name="match_method" value="' . $currentmatchmethod . '">';
+    $pctx = [
+        'formurl' => $formurl->out(false),
+        'sesskey' => sesskey(),
+        'matchmethod' => $currentmatchmethod,
+        'batches' => [],
+    ];
 
     foreach ($pending['groups'] as $idx => $grp) {
         $filenames  = array_map(fn($f) => $f['name'], $grp['files']);
@@ -9486,574 +4210,141 @@ if ($action === 'autoenrol' && $importid) {
         $hasnat85 = isset($batchtypes['NAT00085']);
         $hasnat80 = isset($batchtypes['NAT00080']) || isset($batchtypes['NAT00130']);
 
-        // Pass the auto-detected USI position through to finalizenat unchanged.
-        echo '<input type="hidden" name="usipos_' . $idx . '" value="' . (int)$effusipos . '">';
-
-        echo '<div class="card mb-4">';
-        echo '<div class="card-header d-flex align-items-center justify-content-between">';
-        echo '<h5 class="mb-0">Batch ' . ($idx + 1) . '</h5>';
-        echo '<small class="text-muted">' . s(implode(', ', $filenames)) . '</small>';
-        echo '</div>';
-        echo '<div class="card-body">';
-
         // ── Missing NAT00085 warning ───────────────────────────────────────────
         // Without NAT00085 there are no real email addresses. Auto-switch the
-        // session match method to 'studentid' so the enrol step works without emails
-        // — students are matched by Client ID and accounts created automatically.
+        // session match method to 'studentid' so the enrol step works without emails.
         if (!$hasnat85) {
             $SESSION->rtocompliance_nat_match_method = 'studentid';
-            echo '<div class="alert alert-warning mb-3">';
-            echo '<strong>&#9888; No contact details file included (NAT00085).</strong><br>';
-            echo 'Student records will be saved without email addresses. The matching method has been automatically ';
-            echo 'set to <strong>By student number</strong> — students will be matched to their Moodle accounts ';
-            echo '(or new accounts created) using their Client ID. You can still proceed to enrol students in the next step.';
-            echo '</div>';
         }
 
         // ── USI status (informational only — no user action needed) ──────────
         $usifound    = count(array_filter($previewrows, fn($r) => !empty($r['usi'])));
         $usitotal    = count($previewrows);
-        // FIX-USI-DETECT-PREVIEW-MISS (v5.2.79): Previously the success banner required
-        // BOTH a valid detected position AND at least one USI visible in the first 12
-        // preview rows.  When all USI-bearing students happen to fall beyond row 12 (e.g.
-        // Wisenet exports where clients 14, 20, 24, 27 are USI-holders but the first 12
-        // client IDs are 2–13), $usifound was 0 and the banner incorrectly showed "No USI
-        // codes detected" even though detection correctly found position 149.
-        // Fix: trigger the success banner whenever detection found a valid column position,
-        // regardless of how many USIs appear in the capped preview rows.
+        // FIX-USI-DETECT-PREVIEW-MISS (v5.2.79): trigger the success banner whenever detection
+        // found a valid column position, regardless of how many USIs appear in the preview rows.
         $usidetected = ($effusipos >= 0 || $effusipos === -2);
-
-        if ($usidetected) {
-            echo '<div class="alert alert-success py-2 mb-3" style="font-size:0.9rem">';
-            echo '<strong>&#10003; USI column detected automatically</strong> — ';
-            if ($usifound > 0) {
-                echo 'found for ' . $usifound . ' of the first ' . $usitotal . ' students shown below.';
-            } else {
-                echo 'no USI codes visible in the first ' . $usitotal . ' students previewed, '
-                    . 'but USIs will be read from the full file during import.';
-            }
-            if ($effusipos === -2) {
-                // Pull a real USI example from the preview rows to show the admin.
-                $usiexample = '';
-                foreach ($previewrows as $pr) {
-                    if (!empty($pr['usi']) && preg_match('/^[2-9A-HJ-NP-Z]{10}$/', $pr['usi'])) {
-                        $usiexample = $pr['usi'];
-                        break;
-                    }
+        $usiparams = (object)['found' => $usifound, 'total' => $usitotal];
+        $usiexample = '';
+        if ($effusipos === -2) {
+            // Pull a real USI example from the preview rows to show the admin.
+            foreach ($previewrows as $pr) {
+                if (!empty($pr['usi']) && preg_match('/^[2-9A-HJ-NP-Z]{10}$/', $pr['usi'])) {
+                    $usiexample = $pr['usi'];
+                    break;
                 }
-                echo ' <span class="badge badge-light border ml-1" style="font-size:0.85rem;font-family:monospace">'
-                    . 'Tab-delimited format &mdash; USI is in column&nbsp;3'
-                    . ($usiexample !== '' ? ' (e.g.&nbsp;<strong>' . s($usiexample) . '</strong>)' : '')
-                    . '</span>';
             }
-            if ($usifound > 0 && $usifound < $usitotal) {
-                echo ' Students without a USI in the file will be imported with USI left blank — this is normal.';
-            }
-            echo '</div>';
-        } else {
-            echo '<div class="alert alert-info py-2 mb-3" style="font-size:0.9rem">';
-            echo '<strong>No USI codes detected in this file.</strong> ';
-            echo 'Students will be imported without a USI. This will not prevent the import or enrolment.';
-            echo '</div>';
         }
 
-        // ── Preview table ─────────────────────────────────────────────────────
-        // FIX-PREVIEW-ROW-COUNT (v4.9.163): was max(count,12) which printed "First 12
-        // student records" even when only 2–3 rows were present, making admins think
-        // data was missing from their upload.
-        $previewrowcount = count($previewrows);
-        echo '<h6 class="font-weight-bold mb-2">First ' . $previewrowcount . ' student record' . ($previewrowcount !== 1 ? 's' : '') . '</h6>';
-        echo '<p class="small text-muted mb-2">Check that these look right. If students are missing or the names look wrong, cancel and check your NAT00080 file.</p>';
-        echo '<div class="table-responsive">';
-        echo '<table class="table table-sm table-bordered mb-0">';
-        echo '<thead class="thead-light"><tr>';
-        echo '<th title="AVETMISS client identifier">Client ID</th><th title="Student name">Name</th><th title="Student date of birth">Date of Birth</th><th title="Unique Student Identifier">USI</th>';
-        echo '</tr></thead><tbody>';
-        if (empty($previewrows)) {
-            if (!$hasnat80) {
-                echo '<tr><td colspan="4" class="text-center text-warning py-3">';
-                echo 'No NAT00080 or NAT00130 file was found in this batch. Student records cannot be previewed.';
-                echo '</td></tr>';
-            } else {
-                echo '<tr><td colspan="4" class="text-center text-muted py-3">No student records could be read from the file.</td></tr>';
-            }
-        }
+        $rows = [];
         foreach ($previewrows as $r) {
-            $hasusi = !empty($r['usi']);
-            echo '<tr>';
-            echo '<td><code class="small">' . s($r['clientid']) . '</code></td>';
-            echo '<td class="small">' . s(substr($r['name'] ?? '', 0, 40)) . '</td>';
-            $dob = !empty($r['dob']) ? local_rtocompliance_format_ddmmyyyy($r['dob']) : '—';
-            echo '<td class="text-muted small">' . $dob . '</td>';
-            echo $hasusi
-                ? '<td><code class="text-success">' . s($r['usi']) . '</code></td>'
-                : '<td class="text-muted small">—</td>';
-            echo '</tr>';
+            $rows[] = [
+                'clientid' => $r['clientid'],
+                'name' => substr($r['name'] ?? '', 0, 40),
+                'dob' => !empty($r['dob']) ? local_rtocompliance_format_ddmmyyyy($r['dob']) : '—',
+                'usi' => $r['usi'] ?? '',
+            ];
         }
-        echo '</tbody></table>';
-        echo '</div>'; // table-responsive
+        // FIX-PREVIEW-ROW-COUNT (v4.9.163): show the real number of preview rows.
+        $previewrowcount = count($previewrows);
 
-        if (!empty($previewrows)) {
-            echo '<p class="small text-muted mt-1 mb-0">Showing first ' . count($previewrows) . ' records. All records in the file will be imported.</p>';
-        }
-
-        echo '</div>'; // card-body
-        echo '</div>'; // Card
+        $pctx['batches'][] = [
+            'idx' => $idx,
+            'usipos' => (int)$effusipos,
+            'title' => get_string('di_pc_batch', 'local_rtocompliance', $idx + 1),
+            'filenames' => implode(', ', $filenames),
+            'nonat85' => !$hasnat85,
+            'usidetected' => $usidetected,
+            'usimsg' => $usifound > 0
+                ? get_string('di_pc_usi_found', 'local_rtocompliance', $usiparams)
+                : get_string('di_pc_usi_none_preview', 'local_rtocompliance', $usiparams),
+            'tabformat' => $effusipos === -2,
+            'usiexample' => $usiexample,
+            'usipartial' => $usifound > 0 && $usifound < $usitotal,
+            'previewheading' => get_string($previewrowcount === 1 ? 'di_pc_first_record' : 'di_pc_first_records', 'local_rtocompliance', $previewrowcount),
+            'rows' => $rows,
+            'norows' => empty($previewrows),
+            'nonat80' => !$hasnat80,
+            'showingmsg' => get_string('di_pc_showing', 'local_rtocompliance', $previewrowcount),
+        ];
     }
-
-    // Action buttons — single clear CTA, no "Update Preview" needed.
-    echo '<div class="d-flex align-items-center mb-4" style="gap:1rem;flex-wrap:wrap">';
-    echo '<button type="submit" name="action" value="finalizenat" class="btn btn-primary btn-lg" title="Confirm and import the NAT data into your student records">';
-    echo '&#10003; Confirm &amp; Import</button>';
-    echo '<a href="' . $formurl->out() . '" class="btn btn-outline-secondary">Cancel &amp; re-upload</a>';
-    echo '</div>';
-
-    echo '</form>';
-
-    // Version 5.9.372 DATA-IMPORT-DECLUTTER: the "Fix Student Names" tool repaired names on
-    // auto-created Moodle accounts. The import no longer creates Moodle accounts, so it
-    // has been removed.
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_pending', $pctx);
 
     // ── DETAIL VIEW ───────────────────────────────────────────────────────────────
 } else if ($importid) {
     $imp = $DB->get_record('local_rtocompliance_avetmiss', ['id' => $importid], '*', MUST_EXIST);
 
-    // Back link + delete button
-    echo '<div class="rto-flex rto-flex-between rto-mb-4">';
-    echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php'))->out() . '" class="btn btn-secondary btn-sm">';
-    echo '&larr; ' . get_string('dataimport_back', 'local_rtocompliance');
-    echo '</a>';
-    $deleteurl = new moodle_url(
-        '/local/rtocompliance/data_import.php',
-        [
-            'action'   => 'delete',
-            'importid' => $importid,
-            'sesskey'  => sesskey(),
-        ]
-    );
-    echo '<a href="' . $deleteurl->out() . '" class="btn btn-danger btn-sm" '
-        . 'title="Permanently delete this import and its records" '
-        . 'data-rtoc-confirm="' . s(get_string('dataimport_confirm_delete', 'local_rtocompliance')) . '">'
-        . get_string('dataimport_delete', 'local_rtocompliance') . '</a>';
-
-    // Version 5.9.371 NAT-RESULTS-REGISTER: download the students in this file who are not yet in
-    // your system (so their results could not be imported into the register). Read-only.
-    $unmatchedurl = new moodle_url(
-        '/local/rtocompliance/data_import.php',
-        [
-            'action'   => 'export_unmatched',
-            'importid' => $importid,
-        ]
-    );
-    echo '<a href="' . $unmatchedurl->out() . '" class="btn btn-outline-secondary btn-sm" '
-        . 'title="CSV of students in this NAT file who have no record in your system yet">'
-        . '&#8681; Download unmatched students</a>';
-
-    // Version 5.9.372 DATA-IMPORT-DECLUTTER: the Rollback and Fix-Over-Enrolments buttons and
-    // the rollback status panel were auto-enrol cleanup tools. The import no longer creates
-    // Moodle enrolments, so there is nothing to roll back or over-enrol — removed.
-    echo '</div>';
-
-    // ── Post-enrolment results report ────────────────────────────────────────
-    if ($autoenroldone) {
-        global $SESSION;
-        $reportkey = 'rtoc_ae_report_' . $importid;
-        $report    = !empty($SESSION->$reportkey) ? json_decode($SESSION->$reportkey, true) : null;
-
-        $renrolled         = $report ? (int)$report['totalenrolled'] : (int)$enrolledcount;
-        $ralready          = $report ? (int)$report['totalskipalready'] : 0;
-        $rmatched          = $report ? (int)($report['totalmatched'] ?? 0) : 0;
-        $rmatchedfallback  = $report ? (int)($report['totalmatched_fallback'] ?? 0) : 0;
-        $rcreated          = $report ? (int)($report['totalcreated'] ?? 0) : 0;
-        $rmatchmethod      = $report ? ($report['matchMethod'] ?? 'email') : 'email';
-        $rskipped          = $report ? $report['skipped'] : [];
-        $rskipcount        = count($rskipped);
-
-        // Step bar — all three steps done.
-        echo '<div class="rtoc-step-bar mb-4">';
-        echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Upload NAT Files</span></div>';
-        echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-        echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Review &amp; Confirm</span></div>';
-        echo '<div class="rtoc-step-line rtoc-step-line-done"></div>';
-        echo '<div class="rtoc-step rtoc-step-done"><span class="rtoc-step-num">&#10003;</span><span class="rtoc-step-lbl">Enrol into Courses</span></div>';
-        echo '</div>';
-
-        // ── Enrolled count (green / amber) ───────────────────────────────────
-        $borderclass = $renrolled > 0 ? 'border-success' : 'border-warning';
-        echo '<div class="card ' . $borderclass . ' mb-3">';
-        echo '<div class="card-body py-3">';
-        echo '<div class="d-flex align-items-start" style="gap:1rem">';
-        echo '<span style="font-size:2rem;color:' . ($renrolled > 0 ? '#28a745' : '#ffc107') . '">' . ($renrolled > 0 ? '&#10003;' : '&#9888;') . '</span>';
-        echo '<div style="flex:1">';
-        if ($renrolled > 0) {
-            echo '<h5 class="mb-2 text-success">' . $renrolled . ' student' . ($renrolled !== 1 ? 's' : '') . ' enrolled into Moodle</h5>';
-        } else {
-            echo '<h5 class="mb-2" style="color:#856404">No students were enrolled this run</h5>';
-        }
-
-        // ── Breakdown pills ──
-        $pills = [];
-        if ($rmatched > 0) {
-            $methodlabel = $rmatchmethod === 'studentid' ? 'student ID' : 'email';
-            $pills[] = '<span class="badge badge-success mr-1" title="Existing Moodle accounts found and linked to the national records, so no new account was needed.">' . $rmatched . ' matched by ' . $methodlabel . '</span>';
-        }
-        if ($rmatchedfallback > 0) {
-            $fblabel = $rmatchmethod === 'studentid' ? 'email (fallback)' : 'student ID (fallback)';
-            $pills[] = '<span class="badge badge-info mr-1" title="Students found by a second matching method after the first one did not find them.">' . $rmatchedfallback . ' matched by ' . $fblabel . '</span>';
-        }
-        if ($rcreated > 0) {
-            $pills[] = '<span class="badge badge-primary mr-1" title="New Moodle accounts created for students who did not already have one.">' . $rcreated . ' new account' . ($rcreated !== 1 ? 's' : '') . ' created</span>';
-        }
-        if ($ralready > 0) {
-            $pills[] = '<span class="badge badge-secondary mr-1" title="Students already enrolled in the course, so they were left unchanged.">' . $ralready . ' already enrolled (skipped)</span>';
-        }
-        if (!empty($pills)) {
-            echo '<div class="mb-2">' . implode('', $pills) . '</div>';
-        }
-
-        if ($renrolled === 0 && $ralready > 0 && $rskipcount === 0) {
-            echo '<p class="mb-0 text-muted small">All students from the selected qualification(s) were already enrolled — nothing to do.</p>';
-        } else if ($renrolled === 0 && $rskipcount === 0) {
-            echo '<p class="mb-0 text-muted small">No courses were matched to a qualification, so no enrolments were attempted. Go back and select a course for each program code.</p>';
-        } else if ($renrolled > 0 && $rskipcount === 0 && $ralready === 0) {
-            echo '<p class="mb-0 text-muted small">All students from the selected qualification(s) were enrolled successfully.</p>';
-        }
-        echo '</div></div></div></div>';
-
-        // ── Fix Student Names button (v4.9.183) ──────────────────────────────
-        // Always shown on the results page so the admin can repair placeholder
-        // names ("Student 0000005776") regardless of whether new accounts were
-        // created THIS run.  The NAT00080 data from the current (or any prior)
-        // import is used to update every placeholder account site-wide.
-        $repairurl = new moodle_url('/local/rtocompliance/data_import.php');
-        echo '<div class="card border-info mb-3">';
-        echo '<div class="card-body py-3 d-flex align-items-start" style="gap:1rem">';
-        echo '<span style="font-size:1.5rem;color:#0c5460">&#9998;</span>';
-        echo '<div style="flex:1">';
-        echo '<h6 class="mb-1" style="color:#0c5460">Fix placeholder student names</h6>';
-        echo '<p class="mb-2 small text-muted">If any accounts still show &ldquo;Student 0000005776&rdquo; instead of a real name, click the button below. '
-           . 'The tool reads the NAT00080 data from this import (and all previous imports) and updates every placeholder account in one go.</p>';
-        echo '<form method="post" action="' . $repairurl->out(false) . '" style="display:inline">';
-        echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-        echo '<input type="hidden" name="action"   value="repairnames">';
-        if ($importid) {
-            echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-        }
-        echo '<button type="submit" class="btn btn-info btn-sm" title="Repair student names on the affected records now">Fix Student Names Now</button>';
-        echo '</form>';
-        echo '</div></div></div>';
-
-        // ── Re-hide archive categories card ───────────────────────────────────
-        // Only shown when this import auto-unhid one or more archive categories
-        // during the enrolment step.  Clicking the button re-hides them so students
-        // no longer see the old courses in their My Courses list.
-        global $SESSION;
-        if (!empty($SESSION->rtoc_auto_unhidden_cats)) {
-            $hidecatcount = count($SESSION->rtoc_auto_unhidden_cats);
-            $hideurl = new moodle_url('/local/rtocompliance/data_import.php');
-            echo '<div class="card border-warning mb-3">';
-            echo '<div class="card-body py-3 d-flex align-items-start" style="gap:1rem">';
-            echo '<span style="font-size:1.5rem;color:#856404">&#128065;</span>';
-            echo '<div style="flex:1">';
-            echo '<h6 class="mb-1" style="color:#856404">Hide old archive courses from students</h6>';
-            echo '<p class="mb-2 small text-muted">';
-            echo $hidecatcount . ' archive categor' . ($hidecatcount === 1 ? 'y was' : 'ies were') . ' temporarily made visible so the enrolment could proceed. ';
-            echo 'Click the button below to hide ' . ($hidecatcount === 1 ? 'it' : 'them') . ' again — ';
-            echo 'students will stay enrolled but the old courses will no longer appear in their My Courses list.';
-            echo '</p>';
-            echo '<form method="post" action="' . $hideurl->out(false) . '" style="display:inline">';
-            echo '<input type="hidden" name="sesskey"  value="' . sesskey() . '">';
-            echo '<input type="hidden" name="action"   value="hide_archive_cats">';
-            if ($importid) {
-                echo '<input type="hidden" name="importid" value="' . (int)$importid . '">';
-            }
-            echo '<button type="submit" class="btn btn-warning btn-sm" title="Re-hide the archive courses that were temporarily made visible">Hide Archive Courses Now</button>';
-            echo '</form>';
-            echo '</div></div></div>';
-        }
-
-        // ── Skip report (amber/red) ───────────────────────────────────────────
-        if ($rskipcount > 0) {
-            $csvurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php',
-                [
-                    'action'   => 'ae_skipcsv',
-                    'importid' => $importid,
-                ]
-            ))->out(false);
-
-            echo '<div class="card border-warning mb-4">';
-            echo '<div class="card-header d-flex align-items-center justify-content-between" style="background:#fff8e1;flex-wrap:wrap;gap:0.5rem">';
-            echo '<span class="font-weight-bold" style="color:#856404">&#9888; ' . $rskipcount . ' student' . ($rskipcount !== 1 ? 's' : '') . ' could not be enrolled</span>';
-            echo '<a href="' . s($csvurl) . '" class="btn btn-outline-secondary btn-sm">&#8595; Download list as CSV</a>';
-            echo '</div>';
-            echo '<div class="card-body p-0">';
-
-            // FIX-AUTOENROL-CREATEFAILED-REPORT (v4.9.163): 'createfailed' students
-            // were silently dropped from the UI skip report because the $byreason map
-            // only had three keys.  Add it so they appear in the accordion alongside
-            // the other skip reasons.  The CSV download already included the reason
-            // label (via the $reasonlabels array above), but the on-screen report did
-            // not — meaning the admin could only discover missing students by downloading
-            // the CSV.  Before the password-policy fix these would all be password
-            // failures; after the fix genuine username-collision cases can still occur.
-            $byreason = ['nostudent' => [], 'noemail' => [], 'nouser' => [], 'createfailed' => [], 'enrolfailed' => []];
-            foreach ($rskipped as $sk) {
-                $reason = $sk['reason'] ?? 'nouser';
-                if (!isset($byreason[$reason])) {
-                    $reason = 'nouser';   // Fallback for any unexpected future reason codes
-                }
-                $byreason[$reason][] = $sk;
-            }
-            $reasoninfo = [
-                'nouser'    => [
-                    'label'  => 'No matching Moodle account',
-                    'detail' => 'These students have an email address in the NAT file but no active Moodle account with that email. Ask them to register, or correct their email in your student management system.',
-                    'color'  => '#dc3545',
-                ],
-                'createfailed' => [
-                    'label'  => 'Moodle account could not be created',
-                    'detail' => 'A new Moodle account was attempted for these students but failed — most commonly because another account already uses the same username (Client ID). Check Moodle for a duplicate account and either merge or delete it, then re-run enrolment.',
-                    'color'  => '#dc3545',
-                ],
-                'noemail'   => [
-                    'label'  => 'No email address on record',
-                    'detail' => 'These students have no email stored in the NAT00085 file. Update their contact details in your student management system and re-import.',
-                    'color'  => '#fd7e14',
-                ],
-                'nostudent' => [
-                    'label'  => 'No student demographics (NAT00085 missing)',
-                    'detail' => 'These client IDs appear in the enrolment records (NAT00120) but have no matching demographics row. Re-upload including the NAT00085 file.',
-                    'color'  => '#6c757d',
-                ],
-                'enrolfailed' => [
-                    'label'  => 'Moodle enrolment call failed',
-                    'detail' => 'The student account was found or created, but Moodle rejected the enrolment. The error message below identifies the cause — common reasons are the manual enrolment plugin being disabled site-wide, or a required capability missing for this course.',
-                    'color'  => '#dc3545',
-                ],
-            ];
-
-            $firstgroup = true;
-            foreach ($reasoninfo as $reason => $info) {
-                $students = $byreason[$reason] ?? [];
-                if (empty($students)) {
-                    continue;
-                }
-                $n = count($students);
-                $toggleid = 'rtoc-skip-' . $reason;
-
-                echo $firstgroup ? '' : '<hr class="my-0">';
-                $firstgroup = false;
-
-                echo '<div class="p-3">';
-                echo '<div class="d-flex align-items-start" style="gap:0.75rem">';
-                echo '<span style="color:' . $info['color'] . ';font-size:1.2rem;line-height:1.3">&#9679;</span>';
-                echo '<div style="flex:1">';
-                echo '<strong>' . $n . ' student' . ($n !== 1 ? 's' : '') . ' — ' . $info['label'] . '</strong>';
-                echo '<p class="text-muted small mb-2">' . $info['detail'] . '</p>';
-
-                // Expandable student list.
-                echo '<button type="button" class="btn btn-link btn-sm p-0" style="font-size:0.85rem" '
-                   . 'data-rtoc-toggle="' . s($toggleid) . '" data-rtoc-label-show="&#9660; Show names"'
-                   . ' data-rtoc-label-hide="&#9650; Hide names">'
-                   . '&#9660; Show names</button>';
-                echo '<div id="' . $toggleid . '" style="display:none;margin-top:0.5rem">';
-                echo '<table class="table table-sm table-bordered mb-0" style="font-size:0.82rem">';
-                echo '<thead class="thead-light"><tr>'
-                   . '<th title="AVETMISS client identifier">Client ID</th><th title="Student name">Name</th>'
-                   . ($reason === 'nouser' ? '<th title="Email address from the NAT file">Email (from NAT file)</th>' : '')
-                   . '<th title="Qualification the student is enrolled in">Qualification</th>'
-                   . '</tr></thead><tbody>';
-                foreach ($students as $sk) {
-                    echo '<tr>';
-                    echo '<td>' . s($sk['clientid'] ?? '') . '</td>';
-                    echo '<td>' . s($sk['name'] ?? '—') . '</td>';
-                    if ($reason === 'nouser') {
-                        echo '<td>' . s($sk['email'] ?? '') . '</td>';
-                    }
-                    echo '<td>' . s($sk['qual'] ?? '') . '</td>';
-                    echo '</tr>';
-                }
-                echo '</tbody></table>';
-                echo '</div>'; // Toggle div
-                echo '</div></div>';
-                echo '</div>'; // p-3
-            }
-
-            echo '</div></div>'; // card-body, card
-        }
-
-        // ── DIAG: per-qualification diagnostic table ─────────────────────────
-        // Always shown after an enrolment run (v4.9.174) so admins can see
-        // exactly how many client IDs were found in the DB and where each one went.
-        $rdiaglog = $report ? ($report['diagLog'] ?? []) : [];
-        if (!empty($rdiaglog)) {
-            echo '<div class="card border-info mb-4" style="font-size:0.875rem">';
-            echo '<div class="card-header d-flex align-items-center justify-content-between" style="background:#e8f4fd;flex-wrap:wrap;gap:0.5rem">';
-            echo '<span class="font-weight-bold" style="color:#0c5460">&#128203; Enrolment diagnostic — per-qualification breakdown</span>';
-            echo '<button type="button" class="btn btn-sm btn-outline-secondary" data-rtoc-toggle-class="d-none" data-rtoc-toggle-scope=".card" data-rtoc-toggle-find=".rtoc-diag-body">';
-            echo 'Show / Hide</button>';
-            echo '</div>';
-            echo '<div class="rtoc-diag-body card-body p-0">';
-            echo '<div style="overflow-x:auto">';
-            echo '<table class="table table-sm table-bordered mb-0" style="font-size:0.8rem">';
-            echo '<thead class="thead-light">';
-            echo '<tr>';
-            echo '<th title="Qualification code">Qual</th>';
-            echo '<th title="Distinct client IDs returned from the DB for this qual+importid">DB rows</th>';
-            echo '<th title="Matched by primary method (email or student ID)">P1 match</th>';
-            echo '<th title="Matched by cross-mode fallback (student ID / email)">P2 fallback</th>';
-            echo '<th title="New Moodle accounts created">P2 created</th>';
-            echo '<th title="Account creation failed (duplicate username etc)">P2 create-fail</th>';
-            echo '<th title="Courses in category">Units</th>';
-            echo '<th title="Student already enrolled in all units in the category — skipped">P3 already</th>';
-            echo '<th title="Successfully enrolled this run">P3 enrolled</th>';
-            echo '<th title="enrol_user() threw an exception">P3 enrol-fail</th>';
-            echo '<th title="Students skipped: all units have terminal outcomes (20/30/40/51-53/60/61/81/82/85/90) — use Backfill Qual Builder">Terminal skipped</th>';
-            echo '<th title="Course-enrolments skipped because the student had no NAT00120 record for that unit (Unit-accurate mode only)">P3 unit-skip</th>';
-            echo '</tr>';
-            echo '</thead>';
-            echo '<tbody>';
-            foreach ($rdiaglog as $de) {
-                $total = (int)$de['clientids_db'];
-                $enrolled = (int)$de['phase3_enrolled'];
-                $termsk = (int)($de['terminal_skipped'] ?? 0);
-                $rowstyle = ($total === 0 && $termsk === 0) ? 'background:#fff3cd' : (($enrolled === 0 && $total > 0) ? 'background:#f8d7da' : '');
-                echo '<tr' . ($rowstyle ? ' style="' . $rowstyle . '"' : '') . '>';
-                echo '<td><strong>' . s($de['qualcode']) . '</strong></td>';
-                echo '<td' . ($total === 0 && $termsk === 0 ? ' style="color:#856404;font-weight:bold"' : '') . '>' . $total . '</td>';
-                echo '<td>' . (int)($de['course_count'] ?? 0) . '</td>';
-                echo '<td>' . (int)$de['phase1_matched'] . '</td>';
-                echo '<td>' . (int)$de['phase2_fallback'] . '</td>';
-                echo '<td>' . (int)$de['phase2_created'] . '</td>';
-                echo '<td' . ((int)$de['phase2_createfailed'] > 0 ? ' style="color:#721c24;font-weight:bold"' : '') . '>' . (int)$de['phase2_createfailed'] . '</td>';
-                echo '<td>' . (int)$de['phase3_already'] . '</td>';
-                echo '<td' . ($enrolled > 0 ? ' style="color:#155724;font-weight:bold"' : '') . '>' . $enrolled . '</td>';
-                echo '<td' . ((int)$de['phase3_enrolfailed'] > 0 ? ' style="color:#721c24;font-weight:bold"' : '') . '>' . (int)$de['phase3_enrolfailed'] . '</td>';
-                echo '<td' . ($termsk > 0 ? ' style="color:#856404;font-weight:bold"' : '') . '>' . $termsk . '</td>';
-                $unitskip = (int)($de['phase3_skipped_nonat'] ?? 0);
-                echo '<td' . ($unitskip > 0 ? ' style="color:#0c5460;font-weight:bold"' : '') . '>' . $unitskip . '</td>';
-                echo '</tr>';
-                // Version 4.9.175: When DB rows = 0, show a supplementary row with actual qualcodes in DB.
-                if ($total === 0 && !empty($de['actual_qualcodes_in_db'])) {
-                    echo '<tr style="background:#fff3cd">';
-                    echo '<td colspan="12" class="small" style="color:#856404;padding:0.4rem 0.75rem">';
-                    echo '<strong>&#9888; Qualcode mismatch detected.</strong> ';
-                    echo 'The form sent qualcode <code>' . s($de['qualcode']) . '</code> but the DB has '
-                        . (int)($de['total_rows_in_import'] ?? 0) . ' total rows for this import. ';
-                    echo 'Actual qualcodes stored in DB for this import: ';
-                    $qchtml = [];
-                    foreach ($de['actual_qualcodes_in_db'] as $aqc) {
-                        $qchtml[] = '<code>' . s((string)$aqc) . '</code>';
-                    }
-                    echo implode(', ', $qchtml) . '. ';
-                    echo 'If the qualcode in the form does not match any of the above exactly (case/spaces), '
-                        . 'no students will be enrolled. Please report the exact values above to support.';
-                    echo '</td>';
-                    echo '</tr>';
-                } else if ($total === 0 && isset($de['total_rows_in_import'])) {
-                    echo '<tr style="background:#fff3cd">';
-                    echo '<td colspan="12" class="small" style="color:#856404;padding:0.4rem 0.75rem">';
-                    echo '<strong>&#9888; DB rows = 0</strong> and this import has ';
-                    echo (int)$de['total_rows_in_import'] . ' total enrolment rows but <strong>none</strong> ';
-                    echo 'with qualcode = <code>' . s($de['qualcode']) . '</code>. ';
-                    echo 'The enrolment table may be empty for this import.';
-                    echo '</td>';
-                    echo '</tr>';
-                }
-            }
-            echo '</tbody></table></div>';
-            echo '<p class="small text-muted m-2"><strong>DB rows = 0</strong> means no client IDs were found for that exact qualcode in the database. '
-                . 'The expanded amber row shows what qualcodes ARE actually stored — check for case or spacing differences.</p>';
-            echo '</div></div>'; // card-body, card
-        }
-
-        // ── Context note: what the tabs below show ────────────────────────────
-        echo '<div class="alert alert-light border mb-4 small">';
-        echo '<strong>What are the tabs below?</strong> ';
-        echo 'The Students and Enrolments tabs show <em>AVETMISS records from your NAT file</em> — ';
-        echo 'all ' . (int)$imp->totalstudents . ' students and all their units across every qualification in the file. ';
-        echo 'This is <strong>not</strong> the same as Moodle enrolments. ';
-        if ($search !== '') {
-            echo 'The list is currently filtered to <strong>' . s($search) . '</strong>. ';
-            echo '<a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'enrolments']))->out() . '">Clear filter to see all qualifications.</a>';
-        } else {
-            echo 'Use the search box below to filter by qualification code (e.g. <code>MEM20413</code>).';
-        }
-        echo '</div>';
-    }
-
-    // Summary cards
-    $fileslist = json_decode($imp->filesprocessed ?? '[]', true) ?: [];
-    echo '<div class="rto-grid-4 rto-mb-4">';
-    $cards = [
-        ['label' => get_string('dataimport_students', 'local_rtocompliance'), 'value' => $imp->totalstudents, 'class' => 'text-primary'],
-        ['label' => get_string('dataimport_enrolments', 'local_rtocompliance'), 'value' => $imp->totalenrolments, 'class' => 'text-success'],
-        ['label' => get_string('dataimport_completions', 'local_rtocompliance'), 'value' => $imp->totalcompletions, 'class' => 'text-warning'],
-        ['label' => get_string('dataimport_flagged', 'local_rtocompliance'), 'value' => $imp->flaggedrecords, 'class' => 'text-danger'],
-    ];
-    foreach ($cards as $card) {
-        echo '<div class="card"><div class="card-body py-3">';
-        echo '<div class="h4 mb-0 ' . $card['class'] . '">' . $card['value'] . '</div>';
-        echo '<small class="text-muted">' . $card['label'] . '</small>';
-        echo '</div></div>';
-    }
-    echo '</div>';
+    // Chooses the singular or plural form of a "Showing ..." line.
+    $plural = fn(string $key, int $n) => $key . ($n === 1 ? '_one' : '');
 
     // Import metadata
+    $fileslist = json_decode($imp->filesprocessed ?? '[]', true) ?: [];
     $meta = [];
     if ($imp->rtoid) {
-        $meta[] = get_string('dataimport_rto', 'local_rtocompliance') . ': ' . s($imp->rtoid);
+        $meta[] = get_string('dataimport_rto', 'local_rtocompliance') . ': ' . $imp->rtoid;
     }
     if ($imp->rtoname) {
-        $meta[] = s($imp->rtoname);
+        $meta[] = $imp->rtoname;
     }
     if ($imp->collectionyear) {
-        $meta[] = get_string('dataimport_collection_year', 'local_rtocompliance') . ': ' . s($imp->collectionyear);
+        $meta[] = get_string('dataimport_collection_year', 'local_rtocompliance') . ': ' . $imp->collectionyear;
     }
     $meta[] = get_string('dataimport_imported_at', 'local_rtocompliance') . ': ' . userdate($imp->timecreated);
     if ($fileslist) {
-        $meta[] = count($fileslist) . ' file(s): ' . s(implode(', ', $fileslist));
+        $meta[] = get_string('di_dt_files', 'local_rtocompliance', (object)[
+            'count' => count($fileslist), 'list' => implode(', ', $fileslist),
+        ]);
     }
-    echo '<p class="text-muted small mb-4">' . implode(' &nbsp;·&nbsp; ', $meta) . '</p>';
 
     // Tabs
-    $tabs = [
-        'students'    => get_string('dataimport_students', 'local_rtocompliance')    . ' (' . $imp->totalstudents . ')',
-        'enrolments'  => get_string('dataimport_enrolments', 'local_rtocompliance')  . ' (' . $imp->totalenrolments . ')',
+    $tabdefs = [
+        'students'    => get_string('dataimport_students', 'local_rtocompliance') . ' (' . $imp->totalstudents . ')',
+        'enrolments'  => get_string('dataimport_enrolments', 'local_rtocompliance') . ' (' . $imp->totalenrolments . ')',
         'completions' => get_string('dataimport_completions', 'local_rtocompliance') . ' (' . $imp->totalcompletions . ')',
-        'audit'       => '&#128203; Data Audit',
-        'quality'     => '&#9888; Data Quality' . ($imp->flaggedrecords > 0
-            ? ' <span class="badge badge-warning" style="font-size:0.75rem;vertical-align:middle" title="Number of records in this import flagged with missing or invalid data.">' . $imp->flaggedrecords . '</span>'
-            : ''),
+        'audit'       => get_string('di_dt_tab_audit', 'local_rtocompliance'),
+        'quality'     => get_string('di_dt_tab_quality', 'local_rtocompliance'),
     ];
-    echo '<ul class="nav nav-tabs mb-3">';
-    foreach ($tabs as $key => $label) {
-        $active = ($tab === $key) ? ' active' : '';
-        $url = new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => $key]);
-        echo '<li class="nav-item"><a class="nav-link' . $active . '" href="' . $url->out() . '">' . $label . '</a></li>';
+    $tabs = [];
+    foreach ($tabdefs as $key => $label) {
+        $tabs[] = [
+            'label' => $label,
+            'active' => $tab === $key,
+            'url' => (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => $key]))->out(false),
+            'flagged' => ($key === 'quality' && $imp->flaggedrecords > 0) ? (int)$imp->flaggedrecords : 0,
+        ];
     }
-    echo '</ul>';
 
-    // Search form — students, enrolments, completions only (not the audit tab).
-    // ADD-COMPLETIONS-SEARCH (v4.9.138): completions previously had no search form.
-    // FIX-PHP74-MATCH (v4.9.139): match() is PHP 8.0+ only; Moodle 4.1 LTS still supports PHP 7.4.
-    // Replaced with if/elseif.
-    if ($tab !== 'audit' && $tab !== 'quality') {
-        if ($tab === 'enrolments') {
-            $placeholder = get_string('dataimport_search_enrolments', 'local_rtocompliance');
-        } else if ($tab === 'completions') {
-            $placeholder = get_string('dataimport_search_completions', 'local_rtocompliance');
-        } else {
-            $placeholder = get_string('dataimport_search_students', 'local_rtocompliance');
-        }
-        $formurl = new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => $tab]);
-        echo '<form method="get" action="' . $formurl->out(false) . '" class="mb-3">';
-        echo '<input type="hidden" name="importid" value="' . $importid . '">';
-        echo '<input type="hidden" name="tab" value="' . s($tab) . '">';
-        echo '<input type="text" name="search" value="' . s($search) . '" placeholder="' . s($placeholder) . '" class="form-control" style="max-width:400px">';
-        echo '</form>';
+    // Search form — students, enrolments, completions only (not the audit/quality tabs).
+    $placeholder = '';
+    if ($tab === 'enrolments') {
+        $placeholder = get_string('dataimport_search_enrolments', 'local_rtocompliance');
+    } else if ($tab === 'completions') {
+        $placeholder = get_string('dataimport_search_completions', 'local_rtocompliance');
+    } else {
+        $placeholder = get_string('dataimport_search_students', 'local_rtocompliance');
     }
+
+    // Version 5.9.371 NAT-RESULTS-REGISTER: "Download unmatched students" lists the students in this
+    // file who are not yet in your system. Version 5.9.372 DATA-IMPORT-DECLUTTER: the Rollback and
+    // Fix-Over-Enrolments buttons were auto-enrol cleanup tools and have been removed.
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_detail', [
+        'backurl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+        'deleteurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'delete', 'importid' => $importid, 'sesskey' => sesskey()]))->out(false),
+        'unmatchedurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'export_unmatched', 'importid' => $importid]))->out(false),
+        'cards' => [
+            ['label' => get_string('dataimport_students', 'local_rtocompliance'), 'value' => $imp->totalstudents, 'class' => 'text-primary'],
+            ['label' => get_string('dataimport_enrolments', 'local_rtocompliance'), 'value' => $imp->totalenrolments, 'class' => 'text-success'],
+            ['label' => get_string('dataimport_completions', 'local_rtocompliance'), 'value' => $imp->totalcompletions, 'class' => 'text-warning'],
+            ['label' => get_string('dataimport_flagged', 'local_rtocompliance'), 'value' => $imp->flaggedrecords, 'class' => 'text-danger'],
+        ],
+        'meta' => implode('  ·  ', $meta),
+        'tabs' => $tabs,
+        'showsearch' => $tab !== 'audit' && $tab !== 'quality',
+        'searchurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => $tab]))->out(false),
+        'importid' => $importid,
+        'tab' => $tab,
+        'search' => $search,
+        'placeholder' => $placeholder,
+    ]);
 
     // ── Students tab ──────────────────────────────────────────────────────────
     if ($tab === 'students') {
@@ -10074,57 +4365,34 @@ if ($action === 'autoenrol' && $importid) {
         $totalstudentsmatching = $DB->count_records_select('local_rtocompliance_avetmiss_student', $swhere, $sparams);
         $students = $DB->get_records_select('local_rtocompliance_avetmiss_student', $swhere, $sparams, 'name ASC', '*', 0, 200);
 
-        if ($search !== '') {
-            echo '<p class="text-muted small mb-2">Showing ' . count($students) . ' of ' . $totalstudentsmatching
-                . ' student' . ($totalstudentsmatching !== 1 ? 's' : '') . ' matching <strong>' . s($search) . '</strong>.'
-                . ' <a href="' . (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'students']))->out() . '">Clear filter</a></p>';
-        } else {
-            echo '<p class="text-muted small mb-2">Showing first ' . count($students) . ' of ' . $totalstudentsmatching
-                . ' student' . ($totalstudentsmatching !== 1 ? 's' : '') . ' in this import.'
-                . ($totalstudentsmatching > 200 ? ' <strong>Use the search box above to find specific students.</strong>' : '') . '</p>';
-        }
-
-        echo '<div class="table-responsive"><table class="table table-sm table-hover">';
-        echo '<thead class="thead-light"><tr>';
-        echo '<th title="AVETMISS client identifier">' . get_string('dataimport_clientid', 'local_rtocompliance') . '</th>';
-        echo '<th title="Student name">' . get_string('dataimport_name', 'local_rtocompliance') . '</th>';
-        echo '<th title="Student date of birth">' . get_string('dataimport_dob', 'local_rtocompliance') . '</th>';
-        echo '<th title="Unique Student Identifier">' . get_string('dataimport_usi', 'local_rtocompliance') . '</th>';
-        echo '<th title="Student email address">' . get_string('dataimport_email', 'local_rtocompliance') . '</th>';
-        echo '<th title="Data quality flags raised for this student">' . get_string('dataimport_flags', 'local_rtocompliance') . '</th>';
-        echo '</tr></thead><tbody>';
+        $showparams = (object)['shown' => count($students), 'total' => $totalstudentsmatching, 'search' => s($search)];
+        $rows = [];
         foreach ($students as $s) {
-            $rowclass = $s->hasdataissues ? ' class="table-warning"' : '';
-            echo '<tr' . $rowclass . '>';
-            echo '<td><code class="text-muted small">' . s($s->clientid) . '</code></td>';
-            $displayname = trim(($s->firstname ?? '') . ' ' . ($s->familyname ?? '')) ?: $s->name;
-            echo '<td><strong>' . s($displayname) . '</strong></td>';
-            echo '<td class="text-muted small">' . local_rtocompliance_format_ddmmyyyy($s->dob) . '</td>';
-            if ($s->usi) {
-                echo '<td><span class="text-success"><small>&#10003;</small> <code class="small">' . s($s->usi) . '</code></span></td>';
-            } else {
-                echo '<td><span class="text-muted small">&#10007; —</span></td>';
-            }
-            echo '<td class="text-muted small">' . s($s->email ?? '—') . '</td>';
-            echo '<td>';
-            if ($s->hasdataissues) {
-                echo '<span class="badge badge-warning" title="This student record has missing or invalid data that may need fixing before national reporting.">' . get_string('dataimport_data_issue', 'local_rtocompliance') . '</span>';
-            }
-            echo '</td>';
-            echo '</tr>';
+            $rows[] = [
+                'clientid' => $s->clientid,
+                'name' => trim(($s->firstname ?? '') . ' ' . ($s->familyname ?? '')) ?: $s->name,
+                'dob' => local_rtocompliance_format_ddmmyyyy($s->dob),
+                'usi' => (string)$s->usi,
+                'email' => $s->email ?? '—',
+                'issues' => (bool)$s->hasdataissues,
+            ];
         }
-        if (empty($students)) {
-            echo '<tr><td colspan="6" class="text-center text-muted py-3">No students match your search.</td></tr>';
-        }
-        echo '</tbody></table></div>';
+        echo $OUTPUT->render_from_template('local_rtocompliance/data_import_tab_students', [
+            'showing' => $search !== ''
+                ? get_string($plural('di_dt_students_match', $totalstudentsmatching), 'local_rtocompliance', $showparams)
+                : get_string($plural('di_dt_students_first', $totalstudentsmatching), 'local_rtocompliance', $showparams),
+            'clearurl' => $search !== ''
+                ? (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'students']))->out(false)
+                : '',
+            'capped' => $search === '' && $totalstudentsmatching > 200,
+            'rows' => $rows,
+            'empty' => empty($rows),
+        ]);
 
         // ── Enrolments tab ────────────────────────────────────────────────────────
     } else if ($tab === 'enrolments') {
-        // FIX-ENROL-NAME-SEARCH (v5.2.19): Previous search only matched clientid/unitcode/qualcode.
-        // Searching by student name (e.g. "hunter, riley") always returned 0 because the
-        // enrolments table has no name column. Fixed: LEFT JOIN to avetmiss_student so that
+        // FIX-ENROL-NAME-SEARCH (v5.2.19): LEFT JOIN to avetmiss_student so that
         // the search also matches against the student name field.
-        // Build the WHERE clause and params once; used for both COUNT and SELECT.
         $eparams = ['importid' => $importid];
         $ewhereclause = 'e.importid = :importid';
         if ($search !== '') {
@@ -10155,84 +4423,50 @@ if ($action === 'autoenrol' && $importid) {
             500
         );
 
-        $clearurl = (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'enrolments']))->out();
-        if ($search !== '') {
-            echo '<p class="text-muted small mb-2">Showing ' . count($enrolments) . ' of ' . $totalenrolsmatching
-                . ' enrolment record' . ($totalenrolsmatching !== 1 ? 's' : '') . ' matching <strong>' . s($search) . '</strong>.'
-                . ' <a href="' . $clearurl . '">Clear filter</a></p>';
-        } else {
-            echo '<p class="text-muted small mb-2">Showing first ' . count($enrolments) . ' of ' . $totalenrolsmatching
-                . ' enrolment record' . ($totalenrolsmatching !== 1 ? 's' : '') . '.'
-                . ($totalenrolsmatching > 500 ? ' <strong>Type a qualification code (e.g. MEM20413) in the search box above to filter by qualification.</strong>' : '') . '</p>';
-        }
-
-        echo '<div class="table-responsive"><table class="table table-sm table-hover">';
-        echo '<thead class="thead-light"><tr>';
-        echo '<th title="AVETMISS client identifier">' . get_string('dataimport_clientid', 'local_rtocompliance') . '</th>';
-        echo '<th title="Unit of competency code">' . get_string('dataimport_unit', 'local_rtocompliance') . '</th>';
-        echo '<th title="Qualification code">' . get_string('dataimport_qual', 'local_rtocompliance') . '</th>';
-        echo '<th title="Activity start date">' . get_string('dataimport_start', 'local_rtocompliance') . '</th>';
-        echo '<th title="Activity end date">' . get_string('dataimport_end', 'local_rtocompliance') . '</th>';
-        echo '<th title="AVETMISS outcome identifier">' . get_string('dataimport_outcome', 'local_rtocompliance') . '</th>';
-        echo '<th title="National funding source code">' . get_string('dataimport_funding', 'local_rtocompliance') . '</th>';
-        echo '</tr></thead><tbody>';
+        // FIX-OUTCOME-BADGE-COLORS (v4.9.131 / 5.2.14): full AVETMISS 8 colour map.
+        $outcomecolormap = [
+            '20' => 'badge-success', '41' => 'badge-success', '51' => 'badge-success',
+            '53' => 'badge-success', '60' => 'badge-success', '61' => 'badge-success',
+            '81' => 'badge-success', '85' => 'badge-success',
+            '30' => 'badge-danger', '52' => 'badge-danger',
+            '40' => 'badge-warning', '82' => 'badge-warning',
+            '10' => 'badge-secondary', '70' => 'badge-secondary', '90' => 'badge-secondary',
+        ];
+        $rows = [];
         foreach ($enrolments as $e) {
-            echo '<tr>';
-            echo '<td><code class="text-muted small">' . s($e->clientid) . '</code></td>';
-            echo '<td><strong class="small">' . s($e->unitcode) . '</strong></td>';
-            echo '<td class="text-muted small">' . s($e->qualcode) . '</td>';
-            echo '<td class="text-muted small">' . local_rtocompliance_format_ddmmyyyy($e->startdate) . '</td>';
-            echo '<td class="text-muted small">' . local_rtocompliance_format_ddmmyyyy($e->enddate) . '</td>';
-            echo '<td>';
-            if ($e->outcome) {
-                // FIX-OUTCOME-BADGE-COLORS (v4.9.131): Full AVETMISS 8 colour map.
-                // FIX-PHP74-MATCH (v4.9.139): match() is PHP 8.0+ only — replaced with
-                // a lookup array which is PHP 7.4-compatible and equally readable.
-                // FIX-OUTCOME-BADGE-COLORS-5.2.14: 20/40 were swapped (same bug as label swap
-                // fixed in v5.2.13). 20=Competency Achieved must be SUCCESS (green).
-                // 40=Withdrawn must be WARNING (amber), not success. 53 added. 81 → success.
-                static $outcomecolormap = [
-                    '20' => 'badge-success', '41' => 'badge-success', '51' => 'badge-success',
-                    '53' => 'badge-success', '60' => 'badge-success', '61' => 'badge-success',
-                    '81' => 'badge-success', '85' => 'badge-success',
-                    '30' => 'badge-danger', '52' => 'badge-danger',
-                    '40' => 'badge-warning', '82' => 'badge-warning',
-                    '10' => 'badge-secondary', '70' => 'badge-secondary', '90' => 'badge-secondary',
-                ];
-                $outcomeclass = $outcomecolormap[$e->outcome] ?? 'badge-secondary';
-                echo '<span class="badge ' . $outcomeclass . ' small" title="The result recorded for this unit. Green means achieved, amber means withdrawn or partial, red means not achieved.">' . s(local_rtocompliance_avetmiss_outcome_label($e->outcome)) . '</span>';
-            } else {
-                echo '<span class="text-muted small">—</span>';
-            }
-            echo '</td>';
-            echo '<td>';
-            if ($e->fundingsource) {
-                echo '<span class="badge badge-secondary small">' . s($e->fundingsource) . '</span>';
-            } else {
-                echo '<span class="text-muted small">—</span>';
-            }
-            echo '</td>';
-            echo '</tr>';
+            $rows[] = [
+                'clientid' => $e->clientid,
+                'unitcode' => $e->unitcode,
+                'qualcode' => $e->qualcode,
+                'start' => local_rtocompliance_format_ddmmyyyy($e->startdate),
+                'end' => local_rtocompliance_format_ddmmyyyy($e->enddate),
+                'outcome' => $e->outcome ? local_rtocompliance_avetmiss_outcome_label($e->outcome) : '',
+                'outcomeclass' => $outcomecolormap[$e->outcome] ?? 'badge-secondary',
+                'funding' => (string)$e->fundingsource,
+            ];
         }
-        if (empty($enrolments)) {
-            echo '<tr><td colspan="7" class="text-center text-muted py-3">No enrolments match your search.</td></tr>';
-        }
-        echo '</tbody></table></div>';
+        $showparams = (object)['shown' => count($enrolments), 'total' => $totalenrolsmatching, 'search' => s($search)];
+        echo $OUTPUT->render_from_template('local_rtocompliance/data_import_tab_enrolments', [
+            'showing' => $search !== ''
+                ? get_string($plural('di_dt_enrols_match', $totalenrolsmatching), 'local_rtocompliance', $showparams)
+                : get_string($plural('di_dt_enrols_first', $totalenrolsmatching), 'local_rtocompliance', $showparams),
+            'clearurl' => $search !== ''
+                ? (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'enrolments']))->out(false)
+                : '',
+            'capped' => $search === '' && $totalenrolsmatching > 500,
+            'rows' => $rows,
+            'empty' => empty($rows),
+        ]);
 
         // ── Completions tab ───────────────────────────────────────────────────────
     } else if ($tab === 'completions') {
-        // FIX-COMPLETIONS-ROW-CAP (v4.9.131): capped at 500 rows.
-        // ADD-COMPLETIONS-SEARCH (v4.9.138): completions tab now supports search.
-        // FIX-COMPLETIONS-NAME-SEARCH (v5.2.20): previous search only matched clientid/qualcode.
-        // Searching by name (e.g. "hunter, riley") returned 0. Fixed: LEFT JOIN to avetmiss_student.
         // FIX-NAT00130-SUCCESSFUL-COMPLETION (v5.2.32): Default view hides N records (partial/SoA
         // only). showincomplete=1 param reveals them. All rows now show a Y/N badge.
         $showincomplete = optional_param('showincomplete', 0, PARAM_INT);
         $cparams = ['importid' => $importid];
         $cwhereclause = 'c.importid = :importid';
         if (!$showincomplete) {
-            // Hide records explicitly flagged as N (not completed). NULL = unknown (pre-v5.2.32
-            // imports or files without the flag) — show those to avoid hiding valid data.
+            // Hide records explicitly flagged as N (not completed). NULL = unknown — shown.
             $cwhereclause .= ' AND (c.successfulcompletion IS NULL OR c.successfulcompletion != :notcomplete)';
             $cparams['notcomplete'] = 'N';
         }
@@ -10262,24 +4496,15 @@ if ($action === 'autoenrol' && $importid) {
         );
 
         // DERIVE-COMPLETION-DATE (v5.2.7): When the NAT00130 file has blank completion/
-        // certificate dates (common — many SMSs record completion at unit level in NAT00120
-        // rather than at qualification level), derive the completion date as the latest
-        // end date of any satisfactorily-completed unit for that client+qualification in
-        // the same import.  This mirrors standard RTO practice: qualification completion
-        // date = date of last passing unit outcome.
-        // Derived dates are displayed in italic to distinguish from authoritative NAT00130 dates.
-        // FIX-COMPETENT-5.2.13: Added '41' (Satisfactorily Completed – VETiS) to derive list.
-        // FIX-COMPETENT-5.2.15: Removed '52' (RPL Not Granted) — not a competent outcome.
-        // Competent outcomes: 20/41/51/53/60/61/81/85 (52 excluded — RPL Denied ≠ competent).
-        // A-P1-1 (v5.9.387): canonical competent set. Previously wrongly included
-        // 41 (RTO closure), 53 (deleted RCC code), 61 (superseded) and 85 (not started).
+        // certificate dates, derive the completion date as the latest end date of any
+        // satisfactorily-completed unit for that client+qualification in the same import.
+        // A-P1-1 (v5.9.387): canonical competent set.
         $competentoutcomes = ['20', '51', '60', '81'];
         $deriveddates = [];
         $pairsneedingderived = [];
         foreach ($completions as $c) {
             // FIX-COMPACT-YEAR (v5.2.24): Also attempt derivation when completiondate is
-            // not a full DDMMYYYY string (< 8 chars, e.g. compact NAT00130 year "2016"),
-            // so we can show a specific end date instead of just the year.
+            // not a full DDMMYYYY string.
             $rawcd = (string)($c->completiondate ?? '');
             if ($rawcd === '' || strlen($rawcd) < 8 || preg_match('/^[@\s0]+$/', $rawcd)) {
                 $pairsneedingderived[$c->clientid . ':' . $c->qualcode] = true;
@@ -10293,11 +4518,7 @@ if ($action === 'autoenrol' && $importid) {
                             AND outcome $ocsql
                             AND enddate IS NOT NULL
                             AND " . $DB->sql_length('enddate') . " = 8";
-            // FIX-DUPKEY-DERIVEDATE (v5.2.26): get_records_sql() uses the first column as the PHP
-            // array key — clientid is NOT unique here (one student has multiple units per import),
-            // causing Moodle's "Duplicate value found in column clientid" debug warning and silently
-            // dropping all but the last row per student. Switched to get_recordset_sql() which
-            // streams rows as a forward-only cursor with no uniqueness requirement.
+            // FIX-DUPKEY-DERIVEDATE (v5.2.26): recordset — clientid is not unique here.
             $enrolrs = $DB->get_recordset_sql($enrolsql, array_merge(['importid' => $importid], $ocparams));
             foreach ($enrolrs as $er) {
                 $key = $er->clientid . ':' . $er->qualcode;
@@ -10313,97 +4534,55 @@ if ($action === 'autoenrol' && $importid) {
             $enrolrs->close();
         }
 
-        $clearurlc = (new moodle_url(
-            '/local/rtocompliance/data_import.php',
-            ['importid' => $importid, 'tab' => 'completions']
-        ))->out();
-        $toggleurl = (new moodle_url(
-            '/local/rtocompliance/data_import.php',
-            ['importid' => $importid, 'tab' => 'completions', 'showincomplete' => $showincomplete ? 0 : 1]
-        ))->out();
-        if ($search !== '') {
-            echo '<p class="text-muted small mb-2">Showing ' . count($completions) . ' of ' . $totalcompletionsmatching
-                . ' completion record' . ($totalcompletionsmatching !== 1 ? 's' : '') . ' matching <strong>' . s($search) . '</strong>.'
-                . ' <a href="' . $clearurlc . '">Clear filter</a></p>';
-        } else {
-            echo '<p class="text-muted small mb-2">Showing first ' . count($completions) . ' of ' . $totalcompletionsmatching
-                . ' completion record' . ($totalcompletionsmatching !== 1 ? 's' : '') . '.'
-                . ($totalcompletionsmatching > 500 ? ' <strong>Use the search box above to filter by student ID or qualification code.</strong>' : '') . '</p>';
-        }
-        // FIX-NAT00130-SUCCESSFUL-COMPLETION (v5.2.32): Show toggle for N records.
-        if (!$showincomplete) {
-            echo '<p class="text-muted small mb-2" style="border-left:3px solid #f59e0b;padding-left:8px;background:#fffbeb;">'
-                . '<strong>Showing full qualification completions only (flag = Y).</strong>'
-                . ' Records where the student did <em>not</em> complete the full qualification (flag = N) are hidden.'
-                . ' <a href="' . $toggleurl . '">Show all records including partial/SoA</a></p>';
-        } else {
-            echo '<p class="text-muted small mb-2" style="border-left:3px solid #3b82f6;padding-left:8px;background:#eff6ff;">'
-                . 'Showing <strong>all</strong> NAT00130 records including partial completions (flag = N).'
-                . ' <a href="' . $toggleurl . '">Hide partial/SoA records</a></p>';
-        }
-
-        echo '<div class="table-responsive"><table class="table table-sm table-hover">';
-        echo '<thead class="thead-light"><tr>';
-        echo '<th title="AVETMISS client identifier">' . get_string('dataimport_clientid', 'local_rtocompliance') . '</th>';
-        echo '<th title="Qualification code">' . get_string('dataimport_qual', 'local_rtocompliance') . '</th>';
-        echo '<th title="AVETMISS DE514 — Successful Programme Completion Indicator. Y = full qualification awarded. N = did not complete full qualification (SoA/partial only). Blank = flag not present in NAT file (pre-v5.2.32 import).">Full Qual?</th>';
-        echo '<th title="Whether the qualification was completed">' . get_string('dataimport_completed', 'local_rtocompliance') . '</th>';
-        echo '<th title="Certificate issue date">' . get_string('dataimport_cert_date', 'local_rtocompliance') . '</th>';
-        echo '<th title="AVETMISS Data Element 515 — the certificate/parchment number reported to NCVER. '
-            . 'This identifier is independent of internal cert numbering and provides an immutable audit trail.">'
-            . get_string('dataimport_parchment', 'local_rtocompliance')
-            . ' <span class="badge badge-info badge-sm" style="font-size:0.65rem;vertical-align:middle" title="NCVER is the national body that collects vocational training data. This number is reported to them.">NCVER</span></th>';
-        echo '</tr></thead><tbody>';
+        $rows = [];
         foreach ($completions as $c) {
             $flag = strtoupper(trim($c->successfulcompletion ?? ''));
-            $rowclass = ($flag === 'N') ? ' class="table-warning"' : '';
-            echo '<tr' . $rowclass . '>';
-            echo '<td><code class="text-muted small">' . s($c->clientid) . '</code></td>';
-            echo '<td><strong>' . s($c->qualcode) . '</strong></td>';
-            if ($flag === 'Y') {
-                echo '<td><span class="badge badge-success" title="Full qualification completed">Y</span></td>';
-            } else if ($flag === 'N') {
-                echo '<td><span class="badge badge-warning text-dark" title="Did NOT complete full qualification — SoA or partial only">N</span></td>';
-            } else {
-                echo '<td><span class="text-muted small" title="Flag not recorded in this import (pre-v5.2.32 or absent from NAT file)">—</span></td>';
-            }
             $fcd  = local_rtocompliance_format_ddmmyyyy($c->completiondate);
             $fcdt = local_rtocompliance_format_ddmmyyyy($c->certificatedate);
             $dkey = $c->clientid . ':' . $c->qualcode;
-            // FIX-COMPACT-YEAR (v5.2.24): Prefer a derived full date; fall back to year-only
-            // (e.g. "2016" from compact NAT00130) if no derived date is found.
+            // FIX-COMPACT-YEAR (v5.2.24): Prefer a derived full date; fall back to year-only.
             $rawlen = strlen((string)($c->completiondate ?? ''));
+            $row = [
+                'flagn' => $flag === 'N',
+                'flagy' => $flag === 'Y',
+                'clientid' => $c->clientid,
+                'qualcode' => $c->qualcode,
+                'certdate' => $fcdt === '—' ? '' : $fcdt,
+                'parchment' => (string)($c->parchmentnumber ?? ''),
+            ];
             if ($rawlen < 8 || $fcd === '—') {
                 if (isset($deriveddates[$dkey])) {
-                    $derivedfmt = local_rtocompliance_format_ddmmyyyy($deriveddates[$dkey]['ddmmyyyy']);
-                    echo '<td class="text-muted small"><em title="Derived from latest passing unit outcome in NAT00120">'
-                        . $derivedfmt . '</em></td>';
+                    $row['derived'] = local_rtocompliance_format_ddmmyyyy($deriveddates[$dkey]['ddmmyyyy']);
                 } else if ($fcd !== '—') {
-                    // Year-only fallback (compact format stores only a 4-digit year).
-                    echo '<td class="text-muted small"><em title="Completion year only (compact NAT00130 format)">'
-                        . $fcd . '</em></td>';
+                    $row['yearonly'] = $fcd;
                 } else {
-                    echo '<td class="text-muted small"><em class="text-muted">not recorded</em></td>';
+                    $row['notrecorded'] = true;
                 }
             } else {
-                echo '<td class="text-muted small">' . $fcd . '</td>';
+                $row['completed'] = $fcd;
             }
-            echo '<td class="text-muted small">' . ($fcdt === '—' ? '<em class="text-muted">not recorded</em>' : $fcdt) . '</td>';
-            if (!empty($c->parchmentnumber)) {
-                echo '<td><code class="text-success font-weight-bold">' . s($c->parchmentnumber) . '</code></td>';
-            } else {
-                echo '<td class="text-muted small"><em>not recorded</em></td>';
-            }
-            echo '</tr>';
+            $rows[] = $row;
         }
-        if (empty($completions)) {
-            echo '<tr><td colspan="6" class="text-center text-muted py-3">No completions in this import.</td></tr>';
-        }
-        echo '</tbody></table></div>';
+        $showparams = (object)['shown' => count($completions), 'total' => $totalcompletionsmatching, 'search' => s($search)];
+        echo $OUTPUT->render_from_template('local_rtocompliance/data_import_tab_completions', [
+            'showing' => $search !== ''
+                ? get_string($plural('di_dt_comps_match', $totalcompletionsmatching), 'local_rtocompliance', $showparams)
+                : get_string($plural('di_dt_comps_first', $totalcompletionsmatching), 'local_rtocompliance', $showparams),
+            'clearurl' => $search !== ''
+                ? (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'completions']))->out(false)
+                : '',
+            'capped' => $search === '' && $totalcompletionsmatching > 500,
+            'showincomplete' => (bool)$showincomplete,
+            'toggleurl' => (new moodle_url('/local/rtocompliance/data_import.php', [
+                'importid' => $importid, 'tab' => 'completions', 'showincomplete' => $showincomplete ? 0 : 1,
+            ]))->out(false),
+            'rows' => $rows,
+            'empty' => empty($rows),
+        ]);
 
         // ── Data Audit tab ────────────────────────────────────────────────────────
     } else if ($tab === 'audit') {
-        // All valid AVETMISS 8.0 outcome codes.
+        // All valid AVETMISS 8.0 outcome codes (official NCVER code table labels).
         $knownoutcomes = [
             '10' => 'Not Yet Started',
             '20' => 'Competency Achieved',
@@ -10421,15 +4600,15 @@ if ($action === 'autoenrol' && $importid) {
             '85' => 'Non-Assessable – Sat. Completed',
             '90' => 'Result Not Available',
         ];
+        $colormap = [
+            '20' => 'badge-success', '41' => 'badge-success', '51' => 'badge-success', '53' => 'badge-success',
+            '60' => 'badge-success', '61' => 'badge-success', '81' => 'badge-success', '85' => 'badge-success',
+            '30' => 'badge-danger', '52' => 'badge-danger',
+            '40' => 'badge-warning', '82' => 'badge-warning',
+            '10' => 'badge-secondary', '70' => 'badge-secondary', '90' => 'badge-secondary',
+        ];
 
         // ── Section 1: Outcome code distribution ──────────────────────────────
-        echo '<div class="card mb-4">';
-        echo '<div class="card-header d-flex align-items-center justify-content-between" style="gap:1rem">';
-        echo '<strong>Outcome Code Distribution</strong>';
-        echo '<span class="text-muted small">All enrolment records in this import, grouped by AVETMISS outcome code</span>';
-        echo '</div>';
-        echo '<div class="card-body p-0">';
-
         $outcomerows = $DB->get_records_sql(
             "SELECT COALESCE(outcome, '__null__') AS outcome_val, COUNT(*) AS cnt
                FROM {local_rtocompliance_avetmiss_enrolment}
@@ -10438,83 +4617,31 @@ if ($action === 'autoenrol' && $importid) {
               ORDER BY cnt DESC",
             ['importid' => $importid]
         );
-
         $totalenrols = array_sum(array_column((array)$outcomerows, 'cnt'));
         $unknowncodes = [];
-
-        echo '<table class="table table-sm mb-0">';
-        echo '<thead class="thead-light"><tr>';
-        echo '<th title="AVETMISS code value">Code</th><th title="Human-readable label for the code">Label</th><th style="width:200px" title="Number of records with this code">Count</th><th title="Share of the import that has this code">% of import</th><th title="Whether this code is valid or needs attention">Status</th>';
-        echo '</tr></thead><tbody>';
-
+        $outcomes = [];
         foreach ($outcomerows as $row) {
             $code = ($row->outcome_val === '__null__') ? '' : $row->outcome_val;
             $cnt  = (int)$row->cnt;
             $pct  = $totalenrols > 0 ? round($cnt / $totalenrols * 100, 1) : 0;
-
+            $o = ['code' => $code, 'count' => number_format($cnt), 'pct' => $pct, 'barwidth' => max(2, (int)$pct)];
             if ($code === '') {
-                $label    = '<em class="text-muted">No outcome recorded</em>';
-                $badgeclass = 'badge-light border';
-                $status   = '<span class="badge badge-warning" title="No result code was recorded for these enrolments.">⚠ Missing</span>';
+                $o['missing'] = true;
+                $o['badgeclass'] = 'badge-light border';
             } else if (isset($knownoutcomes[$code])) {
-                $label    = s($knownoutcomes[$code]);
-                $colormap = [
-                    '20' => 'badge-success', '41' => 'badge-success', '51' => 'badge-success', '53' => 'badge-success',
-                    '60' => 'badge-success', '61' => 'badge-success', '81' => 'badge-success', '85' => 'badge-success',
-                    '30' => 'badge-danger', '52' => 'badge-danger',
-                    '40' => 'badge-warning', '82' => 'badge-warning',
-                    '10' => 'badge-secondary', '70' => 'badge-secondary', '90' => 'badge-secondary',
-                ];
-                $badgeclass = $colormap[$code] ?? 'badge-secondary';
-                $status   = '<span class="badge badge-success small" title="This result code is a valid national code.">✓ Recognised</span>';
+                $o['known'] = true;
+                $o['label'] = $knownoutcomes[$code];
+                $o['badgeclass'] = $colormap[$code] ?? 'badge-secondary';
             } else {
-                $label    = '<em class="text-danger">UNRECOGNISED CODE</em>';
-                $badgeclass = 'badge-dark';
-                $status   = '<span class="badge badge-danger" title="This result code is not a recognised national code and will be rejected until corrected.">✗ Unknown</span>';
+                $o['unknown'] = true;
+                $o['badgeclass'] = 'badge-dark';
                 $unknowncodes[] = $code;
             }
-
-            $barwidth = max(2, (int)$pct);
-            echo '<tr>';
-            echo '<td><span class="badge ' . $badgeclass . '">' . ($code !== '' ? s($code) : '—') . '</span></td>';
-            echo '<td>' . $label . '</td>';
-            echo '<td>';
-            echo '<div style="display:flex;align-items:center;gap:8px">';
-            echo '<div style="flex:1;background:#e9ecef;border-radius:3px;height:12px;min-width:80px">';
-            echo '<div style="width:' . $barwidth . '%;background:' . ($code === '' || !isset($knownoutcomes[$code]) ? '#dc3545' : '#28a745') . ';height:100%;border-radius:3px"></div>';
-            echo '</div>';
-            echo '<strong>' . number_format($cnt) . '</strong>';
-            echo '</div>';
-            echo '</td>';
-            echo '<td class="text-muted small">' . $pct . '%</td>';
-            echo '<td>' . $status . '</td>';
-            echo '</tr>';
-        }
-
-        if (empty($outcomerows)) {
-            echo '<tr><td colspan="5" class="text-center text-muted py-3">No enrolment records in this import.</td></tr>';
-        }
-        echo '</tbody></table>';
-        echo '</div></div>';
-
-        // ── Alert: unrecognised codes ─────────────────────────────────────────
-        if (!empty($unknowncodes)) {
-            echo '<div class="alert alert-danger mb-4">';
-            echo '<strong>⚠ Unrecognised outcome codes found:</strong> ';
-            foreach ($unknowncodes as $uc) {
-                echo '<code class="mx-1">' . s($uc) . '</code>';
-            }
-            echo '<br><small>These codes do not match any AVETMISS 8.0 national outcome identifier. '
-               . 'They may be vendor-specific codes or field-position parsing errors. '
-               . 'Check the raw NAT00120 file at positions 58–61 for these records.</small>';
-            echo '</div>';
+            $o['good'] = !empty($o['known']);
+            $outcomes[] = $o;
         }
 
         // ── Alert: suspicious "Not Yet Started" with past end date ─────────────
-        // Find enrolments where outcome='10' and enddate < today (past end date but no result)
-        // FIX-DEAD-TODAY8 (v5.2.16): $today8 was defined here as date('dmY') but never used.
-        // The SQL below correctly uses date('Ymd') (YYYYMMDD) directly for the CONCAT/SUBSTR
-        // comparison which converts stored DDMMYYYY to YYYYMMDD for lexicographic ordering.
         $suspicioussql = "SELECT COUNT(*) AS cnt
                            FROM {local_rtocompliance_avetmiss_enrolment}
                           WHERE importid = :importid
@@ -10537,34 +4664,20 @@ if ($action === 'autoenrol' && $importid) {
             // Fallback: skip date-filter on DB engines that don't support CONCAT/SUBSTR this way.
             $pastcount = $suspcount;
         }
-        if ($pastcount > 0) {
-            echo '<div class="alert alert-warning mb-4">';
-            echo '<strong>&#9888; ' . number_format($pastcount) . ' enrolment(s)</strong> have outcome <code>10</code> (Not Yet Started) ';
-            echo 'but their activity end date has already passed. ';
-            echo 'This is suspicious — these students may have a result in the SMS that did not export correctly, '
-               . 'or the outcome field may have been parsed from the wrong byte position. ';
-            echo 'Check the raw NAT00120 file for these records and compare byte positions 58–61 against the outcome column.';
-            echo '</div>';
-        }
 
         // ── Section 2: Field completeness ─────────────────────────────────────
-        echo '<div class="card mb-4">';
-        echo '<div class="card-header"><strong>Field Completeness</strong></div>';
-        echo '<div class="card-body p-0">';
-        echo '<table class="table table-sm mb-0">';
-        echo '<thead class="thead-light"><tr><th title="Data field name">Field</th><th title="Number of records where this field has a value">Populated</th><th title="Number of records where this field is blank or null">Blank/null</th><th title="Percentage of records with this field populated">% complete</th></tr></thead><tbody>';
-
         $enroltotal = (int)$imp->totalenrolments;
         $fields = [
-            'outcome'      => 'Outcome Code',
-            'enddate'      => 'Activity End Date',
-            'startdate'    => 'Activity Start Date',
-            'fundingsource' => 'Funding Source',
-            'qualcode'     => 'Qualification Code',
-            'unitcode'     => 'Unit Code',
-            'studyreason'  => 'Study Reason',
+            'outcome'       => 'di_au_f_outcome',
+            'enddate'       => 'di_au_f_enddate',
+            'startdate'     => 'di_au_f_startdate',
+            'fundingsource' => 'di_au_f_funding',
+            'qualcode'      => 'di_au_f_qualcode',
+            'unitcode'      => 'di_au_f_unitcode',
+            'studyreason'   => 'di_au_f_studyreason',
         ];
-        foreach ($fields as $col => $label) {
+        $fieldrows = [];
+        foreach ($fields as $col => $labelkey) {
             $filled = (int)$DB->count_records_select(
                 'local_rtocompliance_avetmiss_enrolment',
                 "importid = :importid AND $col IS NOT NULL AND $col != ''",
@@ -10572,21 +4685,16 @@ if ($action === 'autoenrol' && $importid) {
             );
             $blank = $enroltotal - $filled;
             $pct   = $enroltotal > 0 ? round($filled / $enroltotal * 100, 1) : 0;
-            $pctclass = $pct < 50 ? 'text-danger' : ($pct < 90 ? 'text-warning' : 'text-success');
-            echo '<tr>';
-            echo '<td>' . s($label) . '</td>';
-            echo '<td>' . number_format($filled) . '</td>';
-            echo '<td>' . ($blank > 0 ? '<span class="text-muted">' . number_format($blank) . '</span>' : '<span class="text-success">0</span>') . '</td>';
-            echo '<td class="' . $pctclass . ' font-weight-bold">' . $pct . '%</td>';
-            echo '</tr>';
+            $fieldrows[] = [
+                'label' => get_string($labelkey, 'local_rtocompliance'),
+                'filled' => number_format($filled),
+                'blank' => $blank > 0 ? number_format($blank) : '',
+                'pct' => $pct,
+                'pctclass' => $pct < 50 ? 'text-danger' : ($pct < 90 ? 'text-warning' : 'text-success'),
+            ];
         }
-        echo '</tbody></table>';
-        echo '</div></div>';
 
         // ── Section 3: Qualification code summary ─────────────────────────────
-        echo '<div class="card mb-4">';
-        echo '<div class="card-header"><strong>Qualification Codes Found</strong></div>';
-        echo '<div class="card-body p-0">';
         $qualrows = $DB->get_records_sql(
             "SELECT qualcode, COUNT(*) AS enrol_cnt,
                     SUM(CASE WHEN outcome IN ('20','51','60','81') THEN 1 ELSE 0 END) AS competent_cnt,
@@ -10597,29 +4705,27 @@ if ($action === 'autoenrol' && $importid) {
               GROUP BY qualcode ORDER BY enrol_cnt DESC",
             ['importid' => $importid]
         );
-        if (!empty($qualrows)) {
-            echo '<table class="table table-sm mb-0">';
-            echo '<thead class="thead-light"><tr>';
-            echo '<th title="Qualification code">Qual Code</th><th title="Total units in this qualification">Total Units</th><th title="Units with a competent outcome">Competent</th><th title="Units not yet started">Not Yet Started</th><th title="Units with no recorded outcome">No Outcome</th>';
-            echo '</tr></thead><tbody>';
-            foreach ($qualrows as $qr) {
-                $tot = (int)$qr->enrol_cnt;
-                $comp = (int)$qr->competent_cnt;
-                $ns   = (int)$qr->nostart_cnt;
-                $nul  = (int)$qr->null_cnt;
-                echo '<tr>';
-                echo '<td><strong>' . s($qr->qualcode) . '</strong></td>';
-                echo '<td>' . number_format($tot) . '</td>';
-                echo '<td>' . ($comp > 0 ? '<span class="text-success font-weight-bold">' . number_format($comp) . '</span>' : '<span class="text-muted">0</span>') . '</td>';
-                echo '<td>' . ($ns > 0 ? '<span class="text-secondary">' . number_format($ns) . '</span>' : '<span class="text-muted">0</span>') . '</td>';
-                echo '<td>' . ($nul > 0 ? '<span class="text-danger">' . number_format($nul) . '</span>' : '<span class="text-success">0</span>') . '</td>';
-                echo '</tr>';
-            }
-            echo '</tbody></table>';
-        } else {
-            echo '<p class="text-muted p-3 mb-0">No qualification codes found in this import.</p>';
+        $quals = [];
+        foreach ($qualrows as $qr) {
+            $quals[] = [
+                'qualcode' => $qr->qualcode,
+                'total' => number_format((int)$qr->enrol_cnt),
+                'competent' => (int)$qr->competent_cnt > 0 ? number_format((int)$qr->competent_cnt) : '',
+                'nostart' => (int)$qr->nostart_cnt > 0 ? number_format((int)$qr->nostart_cnt) : '',
+                'nooutcome' => (int)$qr->null_cnt > 0 ? number_format((int)$qr->null_cnt) : '',
+            ];
         }
-        echo '</div></div>';
+
+        echo $OUTPUT->render_from_template('local_rtocompliance/data_import_tab_audit', [
+            'outcomes' => $outcomes,
+            'nooutcomes' => empty($outcomes),
+            'unknowncodes' => $unknowncodes,
+            'hasunknown' => !empty($unknowncodes),
+            'pastmsg' => $pastcount > 0 ? get_string('di_au_past', 'local_rtocompliance', number_format($pastcount)) : '',
+            'fields' => $fieldrows,
+            'quals' => $quals,
+            'hasquals' => !empty($quals),
+        ]);
 
         // ── Data Quality tab ──────────────────────────────────────────────────────
     } else if ($tab === 'quality') {
@@ -10632,6 +4738,7 @@ if ($action === 'autoenrol' && $importid) {
         );
         $dqtotal = count($dqflagged);
         $dqusi = $dqdob = $dqsex = 0;
+        $flaggedrows = [];
         foreach ($dqflagged as $dqf) {
             $dqi = json_decode($dqf->dataissuefields ?? '[]', true) ?: [];
             if (in_array('usi_missing', $dqi)) {
@@ -10643,6 +4750,15 @@ if ($action === 'autoenrol' && $importid) {
             if (in_array('sex_not_stated', $dqi)) {
                 $dqsex++;
             }
+            $flaggedrows[] = [
+                'clientid' => $dqf->clientid,
+                'name' => trim(($dqf->firstname ?? '') . ' ' . ($dqf->familyname ?? '')) ?: $dqf->name,
+                'email' => $dqf->email ?? '—',
+                'nousi' => in_array('usi_missing', $dqi),
+                'nodob' => in_array('dob_not_stated', $dqi),
+                'nosex' => in_array('sex_not_stated', $dqi),
+                'findurl' => (new moodle_url('/local/rtocompliance/students.php', ['search' => $dqf->clientid]))->out(false),
+            ];
         }
 
         // Unrecognised outcome codes.
@@ -10657,7 +4773,10 @@ if ($action === 'autoenrol' && $importid) {
         $dqbadoutcomes = [];
         foreach ($dqoutcomes as $dqo) {
             if (!in_array(trim($dqo->outcome ?? ''), $dqknown)) {
-                $dqbadoutcomes[] = $dqo;
+                $dqbadoutcomes[] = [
+                    'code' => $dqo->outcome ?? get_string('di_dq_blank', 'local_rtocompliance'),
+                    'count' => number_format((int)$dqo->cnt),
+                ];
             }
         }
 
@@ -10674,203 +4793,58 @@ if ($action === 'autoenrol' && $importid) {
             ['importid' => $importid]
         );
 
-        $dqexporturl = (new moodle_url(
-            '/local/rtocompliance/data_import.php',
-            [
-                'importid' => $importid, 'action' => 'export_quality_csv',
-            ]
-        ))->out(false);
-
         // ── Alert banner ──────────────────────────────────────────────────────
         $dqclean = ($dqtotal === 0 && empty($dqbadoutcomes) && $dqmissingdate === 0);
-        if ($dqclean) {
-            echo '<div class="alert alert-success"><strong>&#10003; No data quality issues found</strong>'
-                . ' — this import looks clean and ready to submit to NCVER.</div>';
-        } else {
-            $dqissuelist = [];
-            if ($dqtotal > 0) {
-                $dqissuelist[] = $dqtotal . ' student' . ($dqtotal !== 1 ? 's' : '') . ' with incomplete data';
-            }
-            if (!empty($dqbadoutcomes)) {
-                $dqissuelist[] = count($dqbadoutcomes) . ' unrecognised outcome code' . (count($dqbadoutcomes) !== 1 ? 's' : '');
-            }
-            if ($dqmissingdate > 0) {
-                $dqissuelist[] = $dqmissingdate . ' completion' . ($dqmissingdate !== 1 ? 's' : '') . ' missing date';
-            }
-            echo '<div class="alert alert-warning py-2 px-3 mb-4">'
-                . '<strong>&#9888; ' . implode(' &nbsp;·&nbsp; ', $dqissuelist) . '</strong>'
-                . ' — fix these before submitting your annual AVETMISS report to NCVER.</div>';
-        }
-
-        // ── Summary cards ─────────────────────────────────────────────────────
-        echo '<div class="row mb-4">';
-        $dqcards = [
-            ['value' => $dqtotal, 'label' => 'Flagged Students', 'bad' => $dqtotal > 0, 'tip' => 'Number of students in this import with data that is missing or invalid. The national reporting system will reject these until they are fixed.'],
-            ['value' => $dqusi, 'label' => 'Missing USI', 'bad' => $dqusi > 0, 'tip' => 'Students with no valid Unique Student Identifier. The USI is the student identity number required for national reporting.'],
-            ['value' => $dqdob, 'label' => 'Missing DOB', 'bad' => $dqdob > 0, 'tip' => 'Students with no valid date of birth on record.'],
-            ['value' => $dqsex, 'label' => 'Missing Sex', 'bad' => $dqsex > 0, 'tip' => 'Students with no valid sex code on record.'],
-            ['value' => count($dqbadoutcomes), 'label' => 'Bad Outcome Codes', 'bad' => !empty($dqbadoutcomes), 'tip' => 'Enrolments whose result code is not a recognised national code. These will be rejected until corrected.'],
-            ['value' => $dqmissingdate, 'label' => 'Comps Missing Date', 'bad' => $dqmissingdate > 0, 'tip' => 'Completed units that are missing a completion date.'],
-        ];
-        foreach ($dqcards as $dqc) {
-            $bg  = $dqc['bad'] ? '#fff3cd' : '#d4edda';
-            $br  = $dqc['bad'] ? '#ffc107' : '#28a745';
-            $clr = $dqc['bad'] ? '#856404' : '#155724';
-            echo '<div class="col-6 col-md-2 mb-2">';
-            echo '<div class="card h-100 text-center" title="' . s($dqc['tip']) . '" style="border-color:' . $br . ';background:' . $bg . '">';
-            echo '<div class="card-body py-3">';
-            echo '<div style="font-size:1.8rem;font-weight:700;color:' . $clr . '">' . $dqc['value'] . '</div>';
-            echo '<div class="small" style="color:#555">' . $dqc['label'] . '</div>';
-            echo '</div></div></div>';
-        }
-        echo '</div>';
-
-        // ── Action buttons ────────────────────────────────────────────────────
+        $dqissuelist = [];
         if ($dqtotal > 0) {
-            echo '<div class="mb-4 d-flex flex-wrap align-items-center" style="gap:0.5rem">';
-            echo '<a href="' . $dqexporturl . '" class="btn btn-warning btn-sm">&#11015; Export Flagged Students CSV</a>';
-            $dqstudurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php',
-                ['importid' => $importid, 'tab' => 'students']
-            ))->out(false);
-            echo '<a href="' . $dqstudurl . '" class="btn btn-outline-secondary btn-sm" title="View all students in this import">View All Students &rarr;</a>';
-            $dqsrurl = (new moodle_url('/local/rtocompliance/students.php'))->out(false);
-            echo '<a href="' . $dqsrurl . '" class="btn btn-outline-secondary btn-sm" title="Open the Student Records page">Open Student Records &rarr;</a>';
-            echo '<span class="text-muted small">Fix in your SMS and re-import, or update profiles directly in Student Records</span>';
-            echo '</div>';
+            $dqissuelist[] = get_string($plural('di_dq_issue_students', $dqtotal), 'local_rtocompliance', $dqtotal);
         }
-
-        // ── Section 1: Flagged students table ─────────────────────────────────
-        if ($dqtotal > 0) {
-            echo '<div class="card mb-4">';
-            echo '<div class="card-header d-flex align-items-center" style="gap:0.75rem">';
-            echo '<strong>&#9888; Students with Incomplete Data</strong>';
-            echo '<span class="badge badge-warning" title="Number of students in this import with missing or invalid data.">' . $dqtotal . '</span>';
-            echo '<span class="text-muted small ml-auto">NCVER will reject these records until fixed</span>';
-            echo '</div>';
-            echo '<div class="card-body p-0">';
-            echo '<div class="table-responsive"><table class="table table-sm table-hover mb-0">';
-            echo '<thead class="thead-light"><tr>';
-            echo '<th title="AVETMISS client identifier">Client ID</th><th title="Student name">Name</th><th title="Student email address">Email</th>';
-            echo '<th class="text-center" title="Whether the Unique Student Identifier is missing or invalid"><span class="badge badge-danger">USI</span></th>';
-            echo '<th class="text-center" title="Whether the date of birth is missing or invalid"><span class="badge badge-warning">DOB</span></th>';
-            echo '<th class="text-center" title="Whether the sex code is missing or invalid"><span class="badge badge-warning">Sex</span></th>';
-            echo '<th title="Link to fix this student record">Fix</th>';
-            echo '</tr></thead><tbody>';
-            $dqtick = '<span class="text-danger font-weight-bold">&#10007;</span>';
-            $dqok   = '<span class="text-success">&#10003;</span>';
-            foreach ($dqflagged as $dqf) {
-                $dqi    = json_decode($dqf->dataissuefields ?? '[]', true) ?: [];
-                $dqname = trim(($dqf->firstname ?? '') . ' ' . ($dqf->familyname ?? '')) ?: $dqf->name;
-                $dqpurl = (new moodle_url(
-                    '/local/rtocompliance/students.php',
-                    ['search' => $dqf->clientid]
-                ))->out(false);
-                echo '<tr class="table-warning">';
-                echo '<td><code class="small text-muted">' . s($dqf->clientid) . '</code></td>';
-                echo '<td><strong>' . s($dqname) . '</strong></td>';
-                echo '<td class="text-muted small">' . s($dqf->email ?? '—') . '</td>';
-                echo '<td class="text-center">' . (in_array('usi_missing', $dqi) ? $dqtick : $dqok) . '</td>';
-                echo '<td class="text-center">' . (in_array('dob_not_stated', $dqi) ? $dqtick : $dqok) . '</td>';
-                echo '<td class="text-center">' . (in_array('sex_not_stated', $dqi) ? $dqtick : $dqok) . '</td>';
-                echo '<td><a href="' . $dqpurl . '" class="btn btn-outline-secondary"'
-                    . ' title="Find this student in Student Records"'
-                    . ' style="font-size:0.7rem;padding:2px 8px">Find in Student Records &rarr;</a></td>';
-                echo '</tr>';
-            }
-            echo '</tbody></table></div>';
-            echo '</div></div>';
-        }
-
-        // ── Section 2: Unrecognised outcome codes ─────────────────────────────
         if (!empty($dqbadoutcomes)) {
-            echo '<div class="card mb-4">';
-            echo '<div class="card-header d-flex align-items-center" style="gap:0.75rem">';
-            echo '<strong>&#10007; Unrecognised Outcome Codes</strong>';
-            echo '<span class="badge badge-danger" title="Number of result codes in this import that are not recognised national codes.">' . count($dqbadoutcomes) . '</span>';
-            echo '</div>';
-            echo '<div class="card-body">';
-            echo '<p class="small text-muted mb-3">These codes from NAT00120 (positions 58–61) are not valid AVETMISS 8.0 '
-                . 'outcome identifiers. NCVER will reject these enrolment records. Contact your SMS vendor to correct the export.</p>';
-            echo '<table class="table table-sm mb-0">';
-            echo '<thead class="thead-light"><tr>'
-                . '<th title="Invalid outcome code found in the import">Code</th><th title="Number of records affected by this code">Records Affected</th><th title="Recommended action to resolve">Action</th>'
-                . '</tr></thead><tbody>';
-            foreach ($dqbadoutcomes as $dqo) {
-                echo '<tr class="table-danger">';
-                echo '<td><code>' . s($dqo->outcome ?? '(blank)') . '</code></td>';
-                echo '<td>' . number_format((int)$dqo->cnt) . '</td>';
-                echo '<td class="small text-muted">Correct in SMS &rarr; re-export NAT00120 &rarr; re-import</td>';
-                echo '</tr>';
-            }
-            echo '</tbody></table>';
-            echo '</div></div>';
+            $dqissuelist[] = get_string($plural('di_dq_issue_outcomes', count($dqbadoutcomes)), 'local_rtocompliance', count($dqbadoutcomes));
+        }
+        if ($dqmissingdate > 0) {
+            $dqissuelist[] = get_string($plural('di_dq_issue_dates', $dqmissingdate), 'local_rtocompliance', $dqmissingdate);
         }
 
-        // ── Section 3: Completion quality ─────────────────────────────────────
-        if ($dqtotalcomps > 0) {
-            echo '<div class="card mb-4">';
-            echo '<div class="card-header"><strong>&#9432; Completion Record Quality</strong></div>';
-            echo '<div class="card-body">';
-            echo '<p class="small text-muted mb-3">NAT00130 qualification completion records for this import. '
-                . '"Not recorded" means the NAT file did not include this data — expected for students not yet formally issued their certificate.</p>';
-            echo '<div class="row mb-3">';
-            $dqcompcards = [
-                ['value' => $dqtotalcomps, 'label' => 'Total Completions', 'bad' => false, 'tip' => 'Number of finished-qualification records in this import.'],
-                ['value' => $dqmissingdate, 'label' => 'Missing Comp. Date', 'bad' => $dqmissingdate > 0, 'tip' => 'Completed qualifications that are missing the date they were completed.'],
-                ['value' => $dqmissingparchment, 'label' => 'Missing Parchment #', 'bad' => $dqmissingparchment > 0, 'tip' => 'Completed qualifications with no certificate number recorded. The parchment number is the certificate number.'],
-            ];
-            foreach ($dqcompcards as $dqcc) {
-                $bg2  = $dqcc['bad'] ? '#fff3cd' : '#d4edda';
-                $br2  = $dqcc['bad'] ? '#ffc107' : '#28a745';
-                $clr2 = $dqcc['bad'] ? '#856404' : '#155724';
-                echo '<div class="col-md-4 mb-2">';
-                echo '<div class="card text-center" title="' . s($dqcc['tip']) . '" style="border-color:' . $br2 . ';background:' . $bg2 . '">';
-                echo '<div class="card-body py-2">';
-                echo '<div style="font-size:1.5rem;font-weight:700;color:' . $clr2 . '">' . $dqcc['value'] . '</div>';
-                echo '<div class="small" style="color:#555">' . $dqcc['label'] . '</div>';
-                echo '</div></div></div>';
-            }
-            echo '</div>';
-            $dqcompurl = (new moodle_url(
-                '/local/rtocompliance/data_import.php',
-                [
-                    'importid' => $importid, 'tab' => 'completions', 'showincomplete' => 1,
-                ]
-            ))->out(false);
-            echo '<a href="' . $dqcompurl . '" class="btn btn-sm btn-outline-secondary" title="View the completion records for this import">View completion records &rarr;</a>';
-            echo '</div></div>';
-        }
-
-        // ── Section 4: How to fix ─────────────────────────────────────────────
-        echo '<div class="card mb-4" style="border-color:#bee5eb">';
-        echo '<div class="card-header" style="background:#d1ecf1;border-color:#bee5eb">';
-        echo '<strong>&#128196; How to fix these issues</strong>';
-        echo '</div>';
-        echo '<div class="card-body small">';
-        echo '<ol class="mb-0">';
-        echo '<li class="mb-2"><strong>Missing USI</strong> — Collect USIs from students '
-            . '(they can look theirs up at <a href="https://www.usi.gov.au" target="_blank">usi.gov.au</a>). '
-            . 'Enter them in <strong>Student Records</strong> → student profile. '
-            . 'Or export the CSV above, bulk-add USIs in your SMS, then re-import the NAT file.</li>';
-        echo '<li class="mb-2"><strong>Missing DOB or Sex</strong> — Update in your SMS, re-export the NAT file, and re-import. '
-            . 'You can also update individual student profiles directly in Student Records.</li>';
-        echo '<li class="mb-2"><strong>Unrecognised outcome codes</strong> — Contact your SMS vendor. '
-            . 'The code in your NAT00120 file is not a valid AVETMISS 8.0 identifier (e.g. code "04" is not standard). '
-            . 'The vendor needs to map it to the correct AVETMISS code before re-exporting.</li>';
-        echo '<li><strong>Missing completion dates / parchment numbers</strong> — '
-            . 'Expected if the certificate has not been formally issued yet. '
-            . 'Once issued, update via Student Records → Certificates, or correct in your SMS and re-import.</li>';
-        echo '</ol>';
-        echo '</div></div>';
+        $card = fn(int $value, string $key, bool $bad) => [
+            'value' => $value,
+            'label' => get_string('di_dq_card_' . $key, 'local_rtocompliance'),
+            'tip' => get_string('di_dq_card_' . $key . '_tip', 'local_rtocompliance'),
+            'bad' => $bad,
+        ];
+        echo $OUTPUT->render_from_template('local_rtocompliance/data_import_tab_quality', [
+            'clean' => $dqclean,
+            'issues' => implode('  ·  ', $dqissuelist),
+            'cards' => [
+                $card($dqtotal, 'flagged', $dqtotal > 0),
+                $card($dqusi, 'usi', $dqusi > 0),
+                $card($dqdob, 'dob', $dqdob > 0),
+                $card($dqsex, 'sex', $dqsex > 0),
+                $card(count($dqbadoutcomes), 'outcomes', !empty($dqbadoutcomes)),
+                $card($dqmissingdate, 'compdate', $dqmissingdate > 0),
+            ],
+            'hasflagged' => $dqtotal > 0,
+            'flaggedcount' => $dqtotal,
+            'exporturl' => (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'action' => 'export_quality_csv']))->out(false),
+            'studentsurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'students']))->out(false),
+            'recordsurl' => (new moodle_url('/local/rtocompliance/students.php'))->out(false),
+            'flagged' => $flaggedrows,
+            'hasbadoutcomes' => !empty($dqbadoutcomes),
+            'badoutcomecount' => count($dqbadoutcomes),
+            'badoutcomes' => $dqbadoutcomes,
+            'hascomps' => $dqtotalcomps > 0,
+            'compcards' => [
+                $card($dqtotalcomps, 'totalcomps', false),
+                $card($dqmissingdate, 'missingcompdate', $dqmissingdate > 0),
+                $card($dqmissingparchment, 'missingparchment', $dqmissingparchment > 0),
+            ],
+            'compurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $importid, 'tab' => 'completions', 'showincomplete' => 1]))->out(false),
+        ]);
     }
 
     // ── LIST / UPLOAD VIEW ────────────────────────────────────────────────────────
 } else {
-    echo '<p class="text-muted">' . get_string('dataimport_desc', 'local_rtocompliance') . '</p>';
-
     // ── Qual Builder prerequisite check ──────────────────────────────────────
-    // Check if any quals exist in Qual Builder — if not, show a blocking notice.
     $qbcount = 0;
     try {
         $qbcount = $DB->count_records('local_rtocompliance_qualbuilder');
@@ -10878,194 +4852,70 @@ if ($action === 'autoenrol' && $importid) {
         $qbcount = -1;
     }
 
-    if ($qbcount === 0) {
-        $qburl = new moodle_url('/local/rtocompliance/qualbuilder.php');
-        echo '<div class="alert alert-warning mb-4">';
-        echo '<h6 class="font-weight-bold">&#9888;&nbsp; Set up Qual Builder before importing NAT files</h6>';
-        echo '<p class="mb-2 small">No qualifications have been set up in Qual Builder yet. '
-            . 'Qual Builder is where you define every qualification your RTO delivers — the qualification code, title, units of competency, '
-            . 'and which Moodle courses deliver each unit. The NAT import and auto-enrol process use this data to correctly match '
-            . 'students to their courses and to generate accurate certificates.</p>';
-        echo '<p class="mb-2 small"><strong>What to do:</strong></p>';
-        echo '<ol class="small mb-2">';
-        echo '<li>Click <strong>Open Qual Builder</strong> below.</li>';
-        echo '<li>Add each qualification your RTO delivers (e.g. BSB50820 — Diploma of Business). Use the <strong>Fetch from TGA</strong> button to auto-fill units from training.gov.au.</li>';
-        echo '<li>For each unit, link it to the Moodle course that delivers it.</li>';
-        echo '<li>Come back to this page and upload your NAT files.</li>';
-        echo '</ol>';
-        echo html_writer::link($qburl, '&#9654; Open Qual Builder', ['class' => 'btn btn-warning btn-sm', 'title' => 'Open the Qualification Builder to define qualifications and units']);
-        echo '</div>';
-    } else {
-        // Qual Builder has quals — show a subtle reminder with a link.
-        $qburl = new moodle_url('/local/rtocompliance/qualbuilder.php');
-        echo '<div class="alert alert-light border mb-3 py-2 px-3 small d-flex align-items-center justify-content-between flex-wrap" style="gap:0.5rem;">';
-        echo '<span><strong>&#10003; Qual Builder:</strong> ' . $qbcount . ' qualification' . ($qbcount !== 1 ? 's' : '') . ' set up. '
-            . 'Make sure every qualification in your NAT file has a matching entry in Qual Builder before importing.</span>';
-        echo html_writer::link($qburl, 'Review Qual Builder &rarr;', ['class' => 'btn btn-outline-secondary btn-sm flex-shrink-0', 'title' => 'Review the qualifications set up in the Qualification Builder']);
-        echo '</div>';
-    }
-
-    // ── How the NAT Import process works ─────────────────────────────────────
-    echo '<div class="card border-info mb-4" style="background:#f0f8ff;">';
-    echo '<div class="card-body py-3 px-4">';
-    echo '<h6 class="font-weight-bold mb-2" style="color:#0c5460;">&#9432;&nbsp; How this works — getting students into Student Records</h6>';
-    echo '<div class="row mt-2">';
-
-    // Step 0
-    $qburlcard = (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false);
-    echo '<div class="col-md-3 mb-2">';
-    echo '<div class="p-2 border rounded h-100" style="background:#fff;border-color:#bee5eb!important">';
-    echo '<div class="mb-1"><span class="badge badge-secondary" style="font-size:0.7rem;">Before you start</span></div>';
-    echo '<strong style="color:#495057">Set up Qual Builder</strong>';
-    echo '<p class="small mb-1 mt-1">Define every qualification your RTO delivers — qual code, units, and which Moodle course delivers each unit. '
-        . 'The NAT import uses this to match students to courses. Do this once, update when you add new quals.</p>';
-    echo '<a href="' . $qburlcard . '" class="btn btn-outline-secondary btn-sm mt-1" title="Open the Qualification Builder to define qualifications and units">Open Qual Builder &rarr;</a>';
-    echo '</div></div>';
-
-    // Step 1
-    echo '<div class="col-md-3 mb-2">';
-    echo '<div class="p-2 border rounded h-100" style="background:#fff;border-color:#bee5eb!important">';
-    echo '<div class="mb-1"><span class="badge badge-primary" style="font-size:0.7rem;">Step 1</span></div>';
-    echo '<strong style="color:#007bff">Upload NAT Files</strong>';
-    echo '<p class="small mb-0 mt-1">Upload your NAT file set below. All student data is saved into the RTO Compliance database.</p>';
-    echo '</div></div>';
-
-    // Step 2
-    echo '<div class="col-md-3 mb-2">';
-    echo '<div class="p-2 border rounded h-100" style="background:#fff;border-color:#bee5eb!important">';
-    echo '<div class="mb-1"><span class="badge badge-success" style="font-size:0.7rem;">Step 2</span></div>';
-    echo '<strong style="color:#28a745">Confirm &amp; Import</strong>';
-    echo '<p class="small mb-0 mt-1">Review student groups by qualification and semester on the next page. '
-        . 'Confirming writes each student&rsquo;s demographics <strong>and their unit outcomes into your results register</strong>.</p>';
-    echo '</div></div>';
-
-    // Step 3
-    echo '<div class="col-md-3 mb-2">';
-    echo '<div class="p-2 border rounded h-100" style="background:#fff;border-color:#bee5eb!important">';
-    echo '<div class="mb-1"><span class="badge" style="background:#6f42c1;font-size:0.7rem;">Step 3</span></div>';
-    echo '<strong style="color:#6f42c1">See results &amp; review</strong>';
-    echo '<p class="small mb-1 mt-1">Imported outcomes appear in <strong>Student Results</strong> immediately for every student already in your system. '
-        . 'Any student in the file who is <strong>not yet in your system</strong> is listed in a downloadable review file on the import.</p>';
-    echo '</div></div>';
-
-    echo '</div>';
-    echo '<div class="alert alert-info mb-0 mt-2 py-2 px-3 small d-flex align-items-center flex-wrap" style="gap:0.5rem;">';
-    echo '<span><strong>&#9432; No Moodle changes.</strong> Importing populates your plugin&rsquo;s student profiles and results register only &mdash; it never creates or removes Moodle accounts or course enrolments. The link to Moodle is defined once, in the Qualification Builder.</span>';
-    $verifylinkurl   = new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']);
-    echo html_writer::link($verifylinkurl, 'Verify NAT Data &rarr;', ['class' => 'btn btn-sm btn-outline-secondary flex-shrink-0', 'title' => 'Check the NAT data against your records before importing']);
-    echo '</div>';
-    echo '</div></div>';
-
-    // Upload form
-    echo '<div class="card mb-4">';
-    echo '<div class="card-header"><h5 class="mb-0">' . get_string('dataimport_upload_heading', 'local_rtocompliance') . '</h5></div>';
-    echo '<div class="card-body">';
-    echo '<p class="text-muted small">' . get_string('dataimport_upload_desc', 'local_rtocompliance') . '</p>';
-    $formurl = new moodle_url('/local/rtocompliance/data_import.php');
-    echo '<form method="post" enctype="multipart/form-data" action="' . $formurl->out(false) . '">';
-    echo '<input type="hidden" name="sesskey" value="' . sesskey() . '">';
-
-    // MATCH-METHOD (v4.9.159): Let the admin choose how students are matched
-    // to Moodle accounts before uploading. This setting travels through the
-    // entire import flow and is used by the auto-enrol step.
-    echo '<div class="mb-3">';
-    echo '<label class="font-weight-bold d-block mb-1">How should students be matched to their Moodle accounts?</label>';
-    echo '<div class="form-check">';
-    echo '<input class="form-check-input" type="radio" name="match_method" id="mm_email" value="email" checked>';
-    echo '<label class="form-check-label" for="mm_email">';
-    echo '<strong>By email address</strong> — uses the email from your NAT00085 file to find the matching Moodle account';
-    echo '</label>';
-    echo '</div>';
-    echo '<div class="form-check mt-1">';
-    echo '<input class="form-check-input" type="radio" name="match_method" id="mm_studentid" value="studentid">';
-    echo '<label class="form-check-label" for="mm_studentid">';
-    echo '<strong>By student number</strong> — matches the student\'s Client ID from the NAT file against their Moodle <em>ID number</em> or <em>username</em> (whichever is set)';
-    echo '</label>';
-    echo '</div>';
-    echo '<small class="form-text text-muted mt-1">Choose <em>student number</em> if your students don\'t have email in the NAT file. Works whether student numbers are stored in the Moodle ID number field (most SMS integrations) or the username field.</small>';
-    echo '</div>';
-
-    echo '<div class="mb-3">';
-    echo '<label class="font-weight-bold d-block mb-1" for="natfiles">Select NAT files to upload</label>';
-    echo '<input type="file" name="natfiles[]" multiple accept=".txt" class="form-control" id="natfiles">';
-    echo '<small class="form-text text-muted">Hold Ctrl/Cmd to select multiple files. All files from the same SMS export batch should be uploaded together.</small>';
-    echo '</div>';
-    echo '<button type="submit" class="btn btn-primary" title="Upload the selected NAT files and import them into your records">Upload &amp; Import</button>';
-    echo '</form>';
-    echo '</div></div>';
-
-    // Version 5.9.372 DATA-IMPORT-DECLUTTER: the always-visible "Fix Placeholder Student Names"
-    // utility repaired auto-created Moodle accounts. The import no longer creates Moodle
-    // accounts, so it has been removed.
-
-    // Import history — ADD-HISTORY-PAGINATION (v4.9.138): previously hard-capped at 50
-    // records with no way to see older imports. Replaced with 25-per-page pagination.
-    echo '<h5>' . get_string('dataimport_history_heading', 'local_rtocompliance') . '</h5>';
+    // Import history — ADD-HISTORY-PAGINATION (v4.9.138): 25-per-page pagination.
     $histperpage = 25;
     $totalimps   = $DB->count_records('local_rtocompliance_avetmiss');
     $imports     = $DB->get_records('local_rtocompliance_avetmiss', null, 'timecreated DESC', '*', $histpage * $histperpage, $histperpage);
-
-    if (empty($imports)) {
-        echo $OUTPUT->notification(get_string('dataimport_no_imports', 'local_rtocompliance'), 'info');
-    } else {
-        echo '<div class="table-responsive"><table class="table table-hover">';
-        echo '<thead class="thead-light"><tr>';
-        echo '<th title="AVETMISS collection year for the import">' . get_string('dataimport_collection_year', 'local_rtocompliance') . '</th>';
-        echo '<th title="Registered training organisation">' . get_string('dataimport_rto', 'local_rtocompliance') . '</th>';
-        echo '<th title="Number of student records imported">' . get_string('dataimport_students', 'local_rtocompliance') . '</th>';
-        echo '<th title="Number of enrolment records imported">' . get_string('dataimport_enrolments', 'local_rtocompliance') . '</th>';
-        echo '<th title="Number of completion records imported">' . get_string('dataimport_completions', 'local_rtocompliance') . '</th>';
-        echo '<th title="Number of records flagged for review">' . get_string('dataimport_flagged', 'local_rtocompliance') . '</th>';
-        echo '<th title="Date and time the import was performed">' . get_string('dataimport_imported_at', 'local_rtocompliance') . '</th>';
-        echo '<th title="View the details of this import"></th>';
-        echo '</tr></thead><tbody>';
-        foreach ($imports as $imp) {
-            $detailurl = new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $imp->id]);
-            echo '<tr>';
-            echo '<td><a href="' . $detailurl->out() . '"><strong>' . ($imp->collectionyear ? s($imp->collectionyear) . ' Import' : 'AVETMISS Import') . '</strong></a></td>';
-            $rtoinfo = $imp->rtoid ? 'RTO ' . s($imp->rtoid) . ($imp->rtoname ? ' — ' . s($imp->rtoname) : '') : '—';
-            echo '<td class="text-muted small">' . $rtoinfo . '</td>';
-            echo '<td>' . $imp->totalstudents . '</td>';
-            echo '<td>' . $imp->totalenrolments . '</td>';
-            echo '<td>' . $imp->totalcompletions . '</td>';
-            echo '<td>';
-            if ($imp->flaggedrecords > 0) {
-                echo '<span class="badge badge-warning" title="Number of records in this import with data problems that may need fixing.">' . $imp->flaggedrecords . ' flagged</span>';
-            } else {
-                echo '<span class="text-muted">0</span>';
-            }
-            echo '</td>';
-            echo '<td class="text-muted small">' . userdate($imp->timecreated) . '</td>';
-            echo '<td><a href="' . $detailurl->out() . '" class="btn btn-sm btn-outline-secondary" title="View the details of this import">View &rarr;</a></td>';
-            echo '</tr>';
-        }
-        echo '</tbody></table></div>';
-
-        // Pagination controls — shown only when there are multiple pages.
-        if ($totalimps > $histperpage) {
-            $totalpages  = (int)ceil($totalimps / $histperpage);
-            $firstonpage = $histpage * $histperpage + 1;
-            $lastonpage  = min(($histpage + 1) * $histperpage, $totalimps);
-            echo '<p class="text-muted small mt-2">Showing ' . $firstonpage . '–' . $lastonpage . ' of ' . $totalimps
-                . ' import' . ($totalimps !== 1 ? 's' : '') . '</p>';
-            echo '<nav aria-label="Import history pages"><ul class="pagination pagination-sm">';
-            if ($histpage > 0) {
-                $prevurl = new moodle_url('/local/rtocompliance/data_import.php', ['histpage' => $histpage - 1]);
-                echo '<li class="page-item"><a class="page-link" href="' . $prevurl->out() . '">&laquo; Prev</a></li>';
-            }
-            for ($p = 0; $p < $totalpages; $p++) {
-                $pageurl     = new moodle_url('/local/rtocompliance/data_import.php', ['histpage' => $p]);
-                $activeclass = ($p === $histpage) ? ' active' : '';
-                echo '<li class="page-item' . $activeclass . '"><a class="page-link" href="' . $pageurl->out() . '">' . ($p + 1) . '</a></li>';
-            }
-            if ($histpage < $totalpages - 1) {
-                $nexturl = new moodle_url('/local/rtocompliance/data_import.php', ['histpage' => $histpage + 1]);
-                echo '<li class="page-item"><a class="page-link" href="' . $nexturl->out() . '">Next &raquo;</a></li>';
-            }
-            echo '</ul></nav>';
-        }
+    $history = [];
+    foreach ($imports as $imp) {
+        $history[] = [
+            'detailurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['importid' => $imp->id]))->out(false),
+            'title' => $imp->collectionyear
+                ? get_string('di_ls_import_year', 'local_rtocompliance', $imp->collectionyear)
+                : get_string('di_ls_import', 'local_rtocompliance'),
+            'rtoinfo' => $imp->rtoid
+                ? get_string('di_ls_rto', 'local_rtocompliance', $imp->rtoid) . ($imp->rtoname ? ' — ' . $imp->rtoname : '')
+                : '—',
+            'students' => $imp->totalstudents,
+            'enrolments' => $imp->totalenrolments,
+            'completions' => $imp->totalcompletions,
+            'flagged' => $imp->flaggedrecords > 0
+                ? get_string('di_ls_flagged', 'local_rtocompliance', $imp->flaggedrecords)
+                : '',
+            'imported' => userdate($imp->timecreated),
+        ];
     }
-} // End if ($action === 'autoenrol') / elseif / else chain
+    $pages = [];
+    $pagination = null;
+    if ($totalimps > $histperpage) {
+        $totalpages = (int)ceil($totalimps / $histperpage);
+        for ($p = 0; $p < $totalpages; $p++) {
+            $pages[] = [
+                'url' => (new moodle_url('/local/rtocompliance/data_import.php', ['histpage' => $p]))->out(false),
+                'num' => $p + 1,
+                'active' => $p === $histpage,
+            ];
+        }
+        $pagination = [
+            'range' => get_string($totalimps === 1 ? 'di_ls_range_one' : 'di_ls_range', 'local_rtocompliance', (object)[
+                'first' => $histpage * $histperpage + 1,
+                'last' => min(($histpage + 1) * $histperpage, $totalimps),
+                'total' => $totalimps,
+            ]),
+            'prevurl' => $histpage > 0
+                ? (new moodle_url('/local/rtocompliance/data_import.php', ['histpage' => $histpage - 1]))->out(false) : '',
+            'nexturl' => $histpage < $totalpages - 1
+                ? (new moodle_url('/local/rtocompliance/data_import.php', ['histpage' => $histpage + 1]))->out(false) : '',
+            'pages' => $pages,
+        ];
+    }
+
+    // Version 5.9.372 DATA-IMPORT-DECLUTTER: the "Fix Placeholder Student Names" utility was removed.
+    // MATCH-METHOD (v4.9.159): the admin chooses how students are matched before uploading.
+    $qburl = (new moodle_url('/local/rtocompliance/qualbuilder.php'))->out(false);
+    echo $OUTPUT->render_from_template('local_rtocompliance/data_import_list', [
+        'noqualbuilder' => $qbcount === 0,
+        'hasqualbuilder' => $qbcount !== 0,
+        'qbsummary' => get_string($qbcount === 1 ? 'di_ls_qb_count_one' : 'di_ls_qb_count', 'local_rtocompliance', $qbcount),
+        'qburl' => $qburl,
+        'verifyurl' => (new moodle_url('/local/rtocompliance/data_import.php', ['action' => 'verify_nat']))->out(false),
+        'formurl' => (new moodle_url('/local/rtocompliance/data_import.php'))->out(false),
+        'sesskey' => sesskey(),
+        'history' => $history,
+        'hashistory' => !empty($history),
+        'pagination' => $pagination,
+    ]);
+}
 
 echo html_writer::end_div(); // Close compliance-container
 

@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/auditlog
+
+    Plugin activity log (local_rtocompliance_log) with legend and paging bar.
+
+    Context variables required for this template:
+    * heading - Page heading.
+    * haslogs - Whether entries exist.
+    * table - Table, see local_rtocompliance/trainers_register_table.
+    * pagingbar - Rendered core paging bar.
+
+    Example context (json):
+    {
+        "heading": "Audit Log",
+        "haslogs": false,
+        "table": null,
+        "pagingbar": ""
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+    </div>
+    {{#haslogs}}
+    <div class="tdl-legend">
+        <div class="tdl-legend-title">{{#str}} galog_legend_title, local_rtocompliance {{/str}}</div>
+        <div class="tdl-legend-grid">
+            <div><strong>{{#str}} galog_lg_time, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} galog_lg_time_d, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} galog_lg_user, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} galog_lg_user_d, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} galog_lg_component, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} galog_lg_component_d, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} galog_lg_action, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} galog_lg_action_d, local_rtocompliance {{/str}}</div>
+            <div><strong>{{#str}} galog_lg_details, local_rtocompliance {{/str}}</strong> &mdash; {{#str}} galog_lg_details_d, local_rtocompliance {{/str}}</div>
+        </div>
+    </div>
+    {{#table}}{{> local_rtocompliance/trainers_register_table }}{{/table}}
+    {{{pagingbar}}}
+    {{/haslogs}}
+    {{^haslogs}}
+    <div class="no-deadlines">
+        <p>{{#str}} galog_empty, local_rtocompliance {{/str}}</p>
+        <p>{{#str}} galog_empty_text, local_rtocompliance {{/str}}</p>
+    </div>
+    {{/haslogs}}
+</div>

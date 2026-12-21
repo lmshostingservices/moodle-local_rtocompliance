@@ -1,0 +1,100 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_rtocompliance/survey_responses
+
+    Completed survey responses for one questionnaire and year.
+
+    Context variables required for this template:
+    * heading - Page heading.
+    * yeargoto - URL prefix the year select goes to (the year is appended).
+    * years - Year options: value, selected.
+    * statcards - Rendered statistics cards HTML.
+    * hasrows - Whether there are completed responses.
+    * rows - Responses: name, email, satisfaction, satclass, completed.
+    * emptytext - Text shown when there are no responses.
+    * emptyicon - Empty-state icon HTML.
+    * sendurl - Send survey URL.
+    * surveysurl - Surveys page URL.
+    * aiurl - AI analysis URL.
+
+    Example context (json):
+    {
+        "heading": "Learner Survey Responses - 2026",
+        "yeargoto": "?type=learner&year=",
+        "years": [{"value": 2026, "selected": true}],
+        "statcards": "",
+        "hasrows": true,
+        "rows": [{"name": "Sam", "email": "sam@example.com", "satisfaction": "4/5", "satclass": "badge-success",
+            "completed": "01 Dec 2026"}],
+        "emptytext": "",
+        "emptyicon": "",
+        "sendurl": "https://example.com/send",
+        "surveysurl": "https://example.com/surveys",
+        "aiurl": "https://example.com/ai"
+    }
+}}
+<div class="compliance-container">
+    <div class="compliance-header">
+        <h2>{{heading}}</h2>
+        <select data-rtoc-goto="{{yeargoto}}" class="form-control qrs-year-select" aria-label="{{#cleanstr}} year {{/cleanstr}}">
+            {{#years}}
+            <option value="{{value}}"{{#selected}} selected="selected"{{/selected}}>{{value}}</option>
+            {{/years}}
+        </select>
+    </div>
+    {{{statcards}}}
+    {{#hasrows}}
+    <h3 class="section-title">{{#str}} qrs_individual, local_rtocompliance {{/str}}</h3>
+    <div class="qrs-help">
+        <div class="qrs-help-title">{{#str}} qrs_help_title, local_rtocompliance {{/str}}</div>
+        <div class="qrs-help-text">{{#str}} qrs_help_text, local_rtocompliance {{/str}}</div>
+    </div>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th title="{{#cleanstr}} qrs_th_respondent_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qrs_th_respondent, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} qrs_th_email_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qrs_th_email, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} qrs_th_satisfaction_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qrs_th_satisfaction, local_rtocompliance {{/str}}</th>
+                <th title="{{#cleanstr}} qrs_th_completed_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qrs_th_completed, local_rtocompliance {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <td>{{name}}</td>
+                <td>{{email}}</td>
+                <td><span class="badge {{satclass}}">{{satisfaction}}</span></td>
+                <td>{{completed}}</td>
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+    {{/hasrows}}
+    {{^hasrows}}
+    <div class="empty-state">
+        {{{emptyicon}}}
+        <h3>{{#str}} qrs_empty_title, local_rtocompliance {{/str}}</h3>
+        <p>{{emptytext}}</p>
+        <a href="{{sendurl}}" class="btn btn-primary" title="{{#cleanstr}} qrs_send_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qrs_send, local_rtocompliance {{/str}}</a>
+    </div>
+    {{/hasrows}}
+    <div class="qrs-actions">
+        <a href="{{surveysurl}}" class="btn btn-secondary">{{#str}} qi_backtosurveys, local_rtocompliance {{/str}}</a>
+        <a href="{{aiurl}}" class="btn btn-primary qsv-ai-gradient" title="{{#cleanstr}} qrs_ai_tip, local_rtocompliance {{/cleanstr}}">{{#str}} qrs_ai, local_rtocompliance {{/str}}</a>
+    </div>
+</div>
